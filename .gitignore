@@ -1,0 +1,11 @@
+# Local Phase 0 environments and generated runtime state.
+/.venv-deeptutor/
+/.phase0-artifacts/
+/data/
+/upstream/**/node_modules/
+/upstream/**/.next/
+/upstream/**/.env.local
+/upstream/**/openmaic.yml
+/upstream/**/data/
+/upstream/**/test-results/
+/upstream/**/playwright-report/

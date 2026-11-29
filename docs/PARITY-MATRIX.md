@@ -1,63 +1,89 @@
 # Parity matrix: "does everything they do"
 
-Seeded from the upstream READMEs (DeepTutor v1.6.15, OpenMAIC v1.4.2 stable / v1.5.0-rc.1). **Re-verify against the pinned tags in Phase 0**; add rows for anything missing. Each row gets: status (`not started` / `baseline works` / `integrated` / `verified`), evidence link, notes. A row is `verified` only in the merged build with evidence (test or screenshot).
+Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.0**. Every status remains **not started**: no upstream runtime baseline or merged-build verification is recorded here. Paths below show that features are represented in pinned code or documentation, **not** that they run. Optional dependencies, flags, credentials, hardware and licenses need separate checks. Only promote to `baseline works`, `integrated` or `verified` after attaching command/test/screenshot evidence; `verified` requires the merged build.
 
 ## A. DeepTutor features
-| # | Feature | Status | Evidence |
+| # | Feature | Status | Static evidence / notes |
 |---|---|---|---|
-| A1 | Chat agent loop (tools, multi-round, `ask_user` pause, streaming, stop/regenerate) | | |
-| A2 | Chat tools: brainstorm, web_search, paper_search, zotero_search, reason, geogebra_analysis, imagegen, videogen | | |
-| A3 | Contextual tools: rag, kb_files, knowledge_frontier, read_source, read/write memory, read_skill, load_tools, exec, web_fetch, notebook tools, question_bank, github, consult_subagent, workspace_* | | |
-| A4 | Capabilities: Ask Questions, Quiz, Research (deep_research), Visualize, Solve (deep_solve) | | |
-| A5 | Course Study / My Courses (Little Tutor, Ask Questions) | | |
-| A6 | Mastery Path (gated modes) and Practice (daily practice, question-bank practice, mistakes, scheduled repetition) | | |
-| A7 | Immersive Reading: documents, EPUB, YouTube/Bilibili video, audio; citations, annotations, read-aloud | | |
-| A8 | Audio Overview | | |
-| A9 | Task Board | | |
-| A10 | Partners (persistent companions) and IM channels (Feishu, Telegram, Slack, Discord, DingTalk, QQ, WeCom, WhatsApp, Zulip, Mattermost, Matrix, Mochat, Teams, WeChat) | | |
-| A11 | My Agents: connect/consult subagent harnesses (Claude Code, Codex, Grok CLI, Antigravity, Kimi, opencode, MiMo, Hermes, OpenClaw, DeepSeek); import past conversations | | |
-| A12 | Co-Writer (selection-aware editing, docx import, Markdown/Word export) | | |
-| A13 | Book (living books, typed blocks, page chat, export) | | |
-| A14 | Knowledge Center: engines (LlamaIndex, PageIndex, GraphRAG, LightRAG, LightRAG Server, WeKnora, IMA, MarginNote 4, Kiwix, Obsidian), versioned indexes, GitHub/doc-site/folder sync, parsing engines (MinerU, Docling, Tika, markitdown, PyMuPDF4LLM, LiteParse), `kb eval` | | |
-| A15 | Learning Space: notebooks, question bank, personas, skills, EduHub import, MCP services, CLI apps | | |
-| A16 | Memory: 3-layer (L1/L2/L3) with graph, audit/curation | | |
-| A17 | Content Workspaces (folders, isolation, resource assignment, export/migration) | | |
-| A18 | Settings control plane (providers, language/task/embedding/search/voice/multimodal models, readiness, themes, usage stats) | | |
-| A19 | Providers incl. local (Ollama, LM Studio, llama.cpp, vLLM, Lemonade), per-model capability overrides, OpenAI Codex OAuth (experimental, see AGENTS.md rule 5) | | |
-| A20 | Auth: optional multi-user, admin/grants, learner and guardian accounts, device credentials | | |
-| A21 | Code execution sandbox (runner sidecar / bubblewrap / restricted subprocess) and office skills (docx/pdf/pptx/xlsx) | | |
-| A22 | CLI (`deeptutor init/start/chat/run/kb/...`, JSON/NDJSON agent interface) and root SKILL.md | | |
-| A23 | i18n (many locales) and themes (Default, Cream, Dark, Glass) | | |
-| A24 | Install paths: Docker, PyPI, source; Compose | | |
+| A1 | Chat agent loop (tools, multi-round, `ask_user` pause, streaming, stop/regenerate) | not started | Static: `upstream/deeptutor/deeptutor/api/routers/unified_ws.py`; `upstream/deeptutor/deeptutor/runtime/orchestrator.py` |
+| A2 | Chat tools: brainstorm, web_search, paper_search, zotero_search, reason, geogebra_analysis, imagegen, videogen | not started | Static: `upstream/deeptutor/deeptutor/tools/builtin/__init__.py`; `upstream/deeptutor/AGENTS.md` |
+| A3 | Contextual tools: rag, kb_files, knowledge_frontier, read_source, read/write memory, read_skill, load_tools, exec, web_fetch, notebook tools, question_bank, github, consult_subagent, workspace_* | not started | Static: `upstream/deeptutor/deeptutor/agents/_shared/tool_composition.py`; `upstream/deeptutor/README.md` |
+| A4 | Capabilities: Ask Questions, Quiz, Research (deep_research), Visualize, Solve (deep_solve) | not started | Static: `upstream/deeptutor/deeptutor/modules/catalog.py`; `upstream/deeptutor/deeptutor/modules/manifests/questions.json` |
+| A5 | Learning hub / Course Study / My Courses; Little Tutor contextual explanations | not started | Static: `upstream/deeptutor/web/app/(workspace)/learning/page.tsx`; `upstream/deeptutor/README.md` |
+| A6 | Mastery Path (gated modes) and Practice (daily practice, question-bank practice, mistakes, scheduled repetition) | not started | Static: `upstream/deeptutor/web/app/(workspace)/learning/mastery/page.tsx`; `upstream/deeptutor/web/app/(workspace)/learning/practice/page.tsx` |
+| A7 | Immersive Reading: documents, EPUB, YouTube/Bilibili video, audio; citations, annotations, read-aloud | not started | Static: `upstream/deeptutor/web/app/(workspace)/learning/reading/page.tsx`; `upstream/deeptutor/deeptutor/capabilities/reading/capability.py` |
+| A8 | Audio Overview | not started | Static: `upstream/deeptutor/deeptutor/capabilities/audio_overview/capability.py` |
+| A9 | Task Board | not started | Static: `upstream/deeptutor/web/app/(workspace)/kanban/page.tsx` |
+| A10 | Partners (persistent companions) and IM channels (Feishu, Telegram, Slack, Discord, DingTalk, QQ, WeCom, WhatsApp, Zulip, Mattermost, Matrix, Mochat, Teams, WeChat) | not started | Static: `upstream/deeptutor/web/app/(workspace)/partners/page.tsx`; `upstream/deeptutor/README.md`; optional channel SDKs and credentials |
+| A11 | My Agents: connect/consult subagent harnesses (Claude Code, Codex, Grok CLI, Antigravity, Kimi, opencode, MiMo, Hermes, OpenClaw, DeepSeek); import past conversations | not started | Static: `upstream/deeptutor/web/app/(utility)/agents/page.tsx`; `upstream/deeptutor/deeptutor/services/subagent/` |
+| A12 | Learning notebook (formerly Co-Writer): block pages, Word import, Markdown/Word export | not started | Static: `upstream/deeptutor/web/app/(workspace)/co-writer/page.tsx`; `upstream/deeptutor/README.md` |
+| A13 | Book (living books, typed blocks, page chat, export) | not started | Static: `upstream/deeptutor/web/app/(workspace)/learning/books/page.tsx`; `upstream/deeptutor/deeptutor/book/engine.py` |
+| A14 | Knowledge Center: engines (LlamaIndex, PageIndex, GraphRAG, LightRAG, LightRAG Server, WeKnora, IMA, MarginNote 4, Kiwix, Obsidian), versioned indexes, GitHub/doc-site/folder sync, parsing engines (MinerU, Docling, Tika, markitdown, PyMuPDF4LLM, LiteParse), `kb eval` | not started | Static: `upstream/deeptutor/deeptutor/knowledge/manager.py`; `upstream/deeptutor/README.md`; optional parser/engine licensing must be reviewed |
+| A15 | Learning Space: notebooks, question bank, personas, skills, EduHub import, MCP services, CLI apps | not started | Static: `upstream/deeptutor/web/app/(utility)/space/page.tsx`; `upstream/deeptutor/web/app/(utility)/space/skills/page.tsx` |
+| A16 | Memory: 3-layer (L1/L2/L3) with graph, audit/curation | not started | Static: `upstream/deeptutor/web/app/(utility)/memory/page.tsx`; `upstream/deeptutor/web/app/(utility)/memory/graph/page.tsx` |
+| A17 | Content Workspaces (folders, isolation, resource assignment, export/migration) | not started | Static: `upstream/deeptutor/docs-for-dev/workspaces.md`; `upstream/deeptutor/README.md` |
+| A18 | Settings control plane (providers, language/task/embedding/search/voice/multimodal models, readiness, themes, usage stats) | not started | Static: `upstream/deeptutor/web/app/(settings)/settings/page.tsx`; `upstream/deeptutor/deeptutor/services/config/runtime_settings.py` |
+| A19 | Providers including local engines, per-model overrides, experimental Codex OAuth, GitHub Copilot and CodeBuddy account logins | not started | Static: `upstream/deeptutor/README.md`; `upstream/deeptutor/deeptutor_cli/main.py`; Codex OAuth experimental and approval-gated; account provider login also in CLI |
+| A20 | Auth: optional multi-user, admin/grants, learner and guardian accounts, device credentials | not started | Static: `upstream/deeptutor/deeptutor/api/routers/auth.py`; `upstream/deeptutor/web/app/(admin)/admin/users/page.tsx` |
+| A21 | Code execution sandbox (runner sidecar / bubblewrap / restricted subprocess) and office skills (docx/pdf/pptx/xlsx) | not started | Static: `upstream/deeptutor/docs-for-dev/CONTAINERIZATION.md`; `upstream/deeptutor/README.md`; sandbox and optional office dependencies need runtime verification |
+| A22 | CLI (`deeptutor init/start/chat/run/kb/...`, JSON/NDJSON agent interface) and root SKILL.md | not started | Static: `upstream/deeptutor/deeptutor_cli/main.py`; `upstream/deeptutor/SKILL.md` |
+| A23 | i18n (many locales) and themes (Default, Cream, Dark, Glass) | not started | Static: `upstream/deeptutor/web/app/(settings)/settings/page.tsx`; `upstream/deeptutor/README.md` |
+| A24 | Install paths: Docker, PyPI, source, Compose (desktop separately tracked) | not started | Static: `upstream/deeptutor/README.md`; `upstream/deeptutor/apps/desktop/README.md`; desktop builds tracked separately below |
+| A25 | Calendar: repeating study events, reminders, task/review overlays and .ics export | not started | Static: `upstream/deeptutor/web/app/(workspace)/calendar/page.tsx`; `upstream/deeptutor/deeptutor/services/calendar/ics.py`; account-wide events with workspace overlays |
+| A26 | Resources: Chat History, Favorites collections/Markdown export, Learning Journal and session handoff | not started | Static: `upstream/deeptutor/web/app/(utility)/space/chat-history/page.tsx`; `upstream/deeptutor/web/app/(utility)/space/journal/page.tsx`; `upstream/deeptutor/README.md` |
+| A27 | Learning notebook: Dito line chat and reviewable edits; flashcard review queue and Anki export | not started | Static: `upstream/deeptutor/web/app/(workspace)/co-writer/page.tsx`; `upstream/deeptutor/README.md`; README Home/Notebook section documents Dito/Anki |
+| A28 | Math Animator / Manim capability with optional rendered-frame visual review and repair | not started | Static: `upstream/deeptutor/deeptutor/agents/math_animator/capability.py`; `upstream/deeptutor/deeptutor/agents/math_animator/visual_review.py`; optional Manim dependencies |
+| A29 | Video Lesson: narrated Remotion lessons with render/layout checks and browser playback | not started | Static: `upstream/deeptutor/deeptutor/agents/video_lesson/capability.py`; `upstream/deeptutor/deeptutor/agents/video_lesson/remotion/`; generation and speech models needed |
+| A30 | Chat customization: starting prompts, capability/tool controls, sticky context and pinned references | not started | Static: `upstream/deeptutor/README.md`; `upstream/deeptutor/web/app/(workspace)/chat/page.tsx`; README Home/Chat section describes controls |
+| A31 | Partner Groups: multi-companion discussion, selectable memory modes and durable shared history | not started | Static: `upstream/deeptutor/web/app/(workspace)/partners/groups/new/page.tsx`; `upstream/deeptutor/deeptutor/capabilities/partner_group/capability.py` |
+| A32 | Modular feature wheels and plugin management (review/approve/install/disable/rollback, readiness) | not started | Static: `upstream/deeptutor/deeptutor/modules/catalog.py`; `upstream/deeptutor/deeptutor/plugins/lifecycle.py`; `upstream/deeptutor/README.md`; optional features require matching versions |
+| A33 | Python SDK DeepTutorApp, CLI and WebSocket sharing durable turn engine and event replay | not started | Static: `upstream/deeptutor/deeptutor/app/`; `upstream/deeptutor/deeptutor/api/routers/unified_ws.py`; `upstream/deeptutor/AGENTS.md` |
+| A34 | Open DeepTutor desktop Electron shell: macOS arm64/x64 and Windows installer/portable ZIP | not started | Static: `upstream/deeptutor/apps/desktop/README.md`; `upstream/deeptutor/apps/desktop/platforms/`; preview targets; installer not tested |
+| A35 | Shared-book grants and per-reader state; public-device sign-in handoff for optional auth | not started | Static: `upstream/deeptutor/deeptutor/multi_user/book_access.py`; `upstream/deeptutor/web/app/handoff/page.tsx`; `upstream/deeptutor/README.md`; multi-user deployment only |
+| A36 | Archived chat search/restore/delete and account personalization pages | not started | Static: `upstream/deeptutor/web/app/(utility)/personalization/page.tsx`; `upstream/deeptutor/README.md`; Settings Archived chats described |
+| A37 | Whisper two-seat UI for out-of-tree psych-academy capability | not started | Static: `upstream/deeptutor/web/app/(workspace)/whisper/page.tsx`; route explicitly says capability plugin not bundled; license/integration decision needed |
 
 ## B. OpenMAIC features
-| # | Feature | Status | Evidence |
+| # | Feature | Status | Static evidence / notes |
 |---|---|---|---|
-| B1 | One-click lesson generation from a topic or materials (outline stage, then scenes) | | |
-| B2 | Multi-agent classroom: AI teachers and classmates, live discussion, roundtable debate, Q&A | | |
-| B3 | Scene types: slides (narrated, spotlight, laser), quizzes with AI grading, interactive HTML simulations, PBL (v3) | | |
-| B4 | Deep Interactive Mode: 3D, simulation, game, mind map, online programming; AI teacher operating the UI | | |
-| B5 | Whiteboard drawing by agents (equations, flowcharts, shapes, charts) | | |
-| B6 | TTS and speech recognition (providers incl. VoxCPM2 voice cloning, FunASR, Lemonade) | | |
-| B7 | Web search and web fetch inside class | | |
-| B8 | Agent workbench: durable sessions (leases, resume, steer), 24 built-in skills, user skills, course-building tools, PPTX import | | |
-| B9 | Course library: folders, pinning, undo, freshness/sync, per-owner libraries | | |
-| B10 | Knowledge base uploads (foldered, @-mentionable) and material extraction (documents, audio, video; MinerU, AliDocMind, ffmpeg) | | |
-| B11 | Media generation (images, video) via configured providers | | |
-| B12 | Export: PPTX, Resource Pack, offline HTML, classroom ZIP import/export, MP4 via render-service | | |
-| B13 | Model configuration (`openmaic.yml` slots, presets, fallbacks, lock, allowUserKeys) and 20+ providers incl. local | | |
-| B14 | Identity modes (single user, shared team with ACCESS_CODE, anonymous, custom owner auth) and PostgreSQL/S3 persistence | | |
-| B15 | OpenClaw/Codex/DeepSeek/WorkBuddy skill package (`skills/openmaic`) and `@openmaic/*` SDK packages | | |
-| B16 | i18n (12 locales) and dark mode | | |
+| B1 | One-click lesson generation from a topic or materials (outline stage, then scenes) | not started | Static: `upstream/openmaic/app/api/generate-classroom/route.ts`; `upstream/openmaic/packages/@openmaic/generation/` |
+| B2 | Multi-agent classroom: AI teachers and classmates, live discussion, roundtable debate, Q&A | not started | Static: `upstream/openmaic/lib/chat/pi/`; `upstream/openmaic/README.md` |
+| B3 | Scene types: slides (narrated, spotlight, laser), quizzes with AI grading, interactive HTML simulations, PBL (v3) | not started | Static: `upstream/openmaic/components/scene-renderers/quiz-renderer.tsx`; `upstream/openmaic/components/scene-renderers/pbl-renderer.tsx` |
+| B4 | Deep Interactive Mode: 3D, simulation, game, mind map, online programming; AI teacher operating the UI | not started | Static: `upstream/openmaic/components/scene-renderers/interactive-renderer.tsx`; `upstream/openmaic/README.md`; generated content runs sandboxed |
+| B5 | Whiteboard drawing by agents (equations, flowcharts, shapes, charts) | not started | Static: `upstream/openmaic/components/whiteboard/`; `upstream/openmaic/lib/action/engine.ts` |
+| B6 | TTS and speech recognition (providers incl. VoxCPM2 voice cloning, FunASR, Lemonade) | not started | Static: `upstream/openmaic/app/api/transcription/route.ts`; `upstream/openmaic/app/api/generate/tts/route.ts` |
+| B7 | Web search and web fetch inside class | not started | Static: `upstream/openmaic/lib/web-fetch/builtin-extraction.ts`; `upstream/openmaic/README.md` |
+| B8 | Agent workbench runtime: durable leased sessions, resume/steer, 24 built-in and user skills, course tools and PPTX import | not started | Static: `upstream/openmaic/lib/server/agent-runtime/`; `upstream/openmaic/app/api/agent/sessions/route.ts`; workbench requires opt-in flag and runtime |
+| B9 | Course library: folders, search, pinning, move, undo, freshness/sync, per-owner scope | not started | Static: `upstream/openmaic/app/api/folders/route.ts`; `upstream/openmaic/app/api/stages/route.ts` |
+| B10 | Knowledge base uploads (foldered, @-mentionable) and material extraction (documents, audio, video; MinerU, AliDocMind, ffmpeg) | not started | Static: `upstream/openmaic/app/api/materials/route.ts`; `upstream/openmaic/app/api/materials/[id]/extraction/route.ts` |
+| B11 | Media generation (images, video) via configured providers | not started | Static: `upstream/openmaic/app/api/generate/image/route.ts`; `upstream/openmaic/app/api/generate/video/route.ts` |
+| B12 | Export: PPTX, Resource Pack, offline HTML, classroom ZIP import/export, MP4 via render-service | not started | Static: `upstream/openmaic/lib/export/`; `upstream/openmaic/render-service/`; MP4 requires optional render-service |
+| B13 | Model configuration (openmaic.yml slots, presets, fallbacks, locks, user keys, capability discovery, 20+ providers including local) | not started | Static: `upstream/openmaic/app/api/model-config/route.ts`; `upstream/openmaic/packages/docs/content/docs/configuration.mdx` |
+| B14 | Identity modes (single/shared/anonymous/custom owner), PostgreSQL/S3 persistence and role gates | not started | Static: `upstream/openmaic/lib/server/identity/`; `upstream/openmaic/packages/docs/content/docs/hosting.mdx`; PostgreSQL mandatory and S3 optional |
+| B15 | OpenClaw/Codex/DeepSeek/WorkBuddy skill package (`skills/openmaic`) and `@openmaic/*` SDK packages | not started | Static: `upstream/openmaic/skills/openmaic/SKILL.md`; `upstream/openmaic/packages/@openmaic/`; SDK licenses vary by package |
+| B16 | i18n (12 locales) and dark mode | not started | Static: `upstream/openmaic/lib/i18n/`; `upstream/openmaic/README.md` |
+| B17 | v1.5.0 workbench home: split chat/classroom, course tabs, fullscreen Learn/Edit and mobile layout | not started | Static: `upstream/openmaic/components/workbench/workspace/WorkspaceShell.tsx`; `upstream/openmaic/app/workspace/page.tsx`; `upstream/openmaic/README.md`; NEXT_PUBLIC_WORKBENCH_ENABLED plus runtime; off by default |
+| B18 | Direct slide canvas editing, AI-assisted edits, scene/page manipulation and PPTX layout import | not started | Static: `upstream/openmaic/components/slide-renderer/Editor/Canvas/index.tsx`; `upstream/openmaic/packages/@openmaic/importer/`; `upstream/openmaic/README.md` |
+| B19 | Editable lesson outline, generation preview, hold/confirm/retry and asynchronous generation runs | not started | Static: `upstream/openmaic/components/generation/outlines-editor.tsx`; `upstream/openmaic/app/api/generation-runs/[id]/confirm-outline/route.ts`; `upstream/openmaic/app/api/generation-runs/[id]/retry/route.ts` |
+| B20 | Course-level undo for manual edits and agent runs; per-scene revisions and incremental refresh | not started | Static: `upstream/openmaic/README.md`; `upstream/openmaic/app/api/stages/[id]/freshness/route.ts`; `upstream/openmaic/lib/persistence/stage-meta.ts`; v1.4.2 release notes; execution unverified |
+| B21 | Course publish/unpublish role checks, publication metadata and classroom agent roster | not started | Static: `upstream/openmaic/app/api/stages/[id]/publish/route.ts`; `upstream/openmaic/app/api/stages/[id]/unpublish/route.ts`; `upstream/openmaic/app/api/stages/[id]/roster/route.ts`; requires course:publish role |
+| B22 | Per-owner custom agents: create, list, update, delete; built-in agent definitions read-only | not started | Static: `upstream/openmaic/app/api/agents/route.ts`; `upstream/openmaic/app/api/agents/[id]/route.ts`; `upstream/openmaic/lib/server/agents/registry.ts` |
+| B23 | Optional sandbox: environments, files, commands, terminals, desktop and previews | not started | Static: `upstream/openmaic/app/api/sandbox/environments/route.ts`; `upstream/openmaic/components/sandbox/project-terminal.tsx`; `upstream/openmaic/packages/docs/content/docs/configuration.mdx`; experimental; external provider/credentials required |
+| B24 | PBL v3 project milestones, code editor, project reports, app previews and history | not started | Static: `upstream/openmaic/components/scene-renderers/pbl/v3/workspace.tsx`; `upstream/openmaic/app/api/pbl/v3/report/route.ts`; `upstream/openmaic/app/api/pbl/v3/history/route.ts`; v3 separate from legacy PBL v2 |
+| B25 | Owner claim and legacy browser course import/migration for existing account libraries | not started | Static: `upstream/openmaic/app/api/identity/claim/route.ts`; `upstream/openmaic/lib/legacy-browser-import/media.ts`; `upstream/openmaic/packages/docs/content/docs/hosting.mdx`; conditional one-way migration |
+| B26 | Learner playback progress, course-end experience and interactive quiz persistence | not started | Static: `upstream/openmaic/components/classroom/course-end/CourseEnd.tsx`; `upstream/openmaic/lib/quiz/persistence.ts`; `upstream/openmaic/lib/playback/`; per-viewer learner state |
+| B27 | Host extension hooks and embeddable storage, renderer, editor and generation SDK contracts | not started | Static: `upstream/openmaic/lib/server/persistence-hooks/`; `upstream/openmaic/packages/@openmaic/`; `upstream/openmaic/packages/docs/content/docs/hosting.mdx`; audit each SDK package license before integration |
 
 ## C. Integration features (ours; required for "one place")
-| # | Feature | Status | Evidence |
+| # | Feature | Status | Static evidence / notes |
 |---|---|---|---|
-| C1 | Single entry point, navigation, and unified home | | |
-| C2 | One sign-in (SSO) across both products | | |
-| C3 | One settings screen for providers/models that configures both | | |
-| C4 | One knowledge/materials library usable by both (DeepTutor KB to classroom generation and back) | | |
-| C5 | Classroom generation as a DeepTutor capability ("teach this as a classroom") | | |
-| C6 | Quiz/attempt results from classrooms feed DeepTutor memory and mastery | | |
-| C7 | Shared theme and language setting | | |
-| C8 | Single-command deployment (compose) and single backup/export | | |
+| C1 | Single entry point, navigation, and unified home | not started | Plan only: `docs/MERGE-PROGRAM.md` sections 2–3; no merged implementation or runtime evidence |
+| C2 | One sign-in (SSO) across both products | not started | Plan only: `docs/MERGE-PROGRAM.md` sections 2–3; no merged implementation or runtime evidence |
+| C3 | One settings screen for providers/models that configures both | not started | Plan only: `docs/MERGE-PROGRAM.md` sections 2–3; no merged implementation or runtime evidence |
+| C4 | One knowledge/materials library usable by both (DeepTutor KB to classroom generation and back) | not started | Plan only: `docs/MERGE-PROGRAM.md` sections 2–3; no merged implementation or runtime evidence |
+| C5 | Classroom generation as a DeepTutor capability ("teach this as a classroom") | not started | Plan only: `docs/MERGE-PROGRAM.md` sections 2–3; no merged implementation or runtime evidence |
+| C6 | Quiz/attempt results from classrooms feed DeepTutor memory and mastery | not started | Plan only: `docs/MERGE-PROGRAM.md` sections 2–3; no merged implementation or runtime evidence |
+| C7 | Shared theme and language setting | not started | Plan only: `docs/MERGE-PROGRAM.md` sections 2–3; no merged implementation or runtime evidence |
+| C8 | Single-command deployment (compose) and single backup/export | not started | Plan only: `docs/MERGE-PROGRAM.md` sections 2–3; no merged implementation or runtime evidence |
+
+**Evidence policy:** Every entry above is static inspection of a pinned source path or upstream document. Record upstream runtime baseline evidence separately from merged-build parity evidence. Do not mark conditional or externally provided capabilities operational from a route alone.
