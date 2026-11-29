@@ -2,6 +2,12 @@
 
 **Active phase:** Phase 1 — owner explicitly instructed continuation after the native-usage documentation checkpoint. **Gate:** Phase 1 work authorized; remaining G1 technical evidence and individual ADR/license/patch decisions are not implicitly approved. G2 remains mandatory; no merge or release.
 
+## 2026-11-29 · Owner decisions and vertical slice
+
+- Accepted [ADR 0006](adr/0006-fastapi-caddy-vertical-slice.md): FastAPI gateway, Caddy proxy, gateway skill interception; proxy/SSO then real streamed Socratic chat before broader Hub/runner/compatibility/dispatch. No upstream dispatcher patches unless unavoidable and under 50 lines.
+- Local license approvals recorded in [LICENSES.md](LICENSES.md) and THIRD_PARTY_LICENSES.md. PyMuPDF optional/off by default, development/personal only, not distributed; public release license review mandatory.
+- Requested UI brief docs/20-ui-fidelity-brief.md absent from this checkout. Production 1440×900 screenshots required, not mockups. Model/provider and key storage choice requested; no credentials in chat or repository.
+
 ## 2026-11-29 · Phase 1 unified foundation · HANDOFF
 
 - Branch `phase1/unified-foundation`, based on `f22c712` (`docs: native usage parity for skills`). First-party implementation only; upstream trees unchanged. Phase 1 in progress, G2 not reached.

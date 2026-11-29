@@ -55,6 +55,7 @@ Rejected alternatives: (a) rewriting one in the other's language (huge, permanen
 7. Write ADRs: architecture, routing, identity, config sync, upgrade strategy. **Stop at G1.**
 
 ### Phase 1: Unified shell and single deployment (then gate G2)
+- Owner-directed vertical slice (2026-11-29): (a) Caddy reverse proxy and single sign-in opening both upstreams through the shell; (b) real Socratic DeepTutor chat with configured model, streaming and restart persistence; (c) Skills Hub GitHub/skills.sh/ZIP install and marketplace search; (d) runner; (e) compatibility; (f) native dispatch across chat, bot channels, classrooms and CLI; remaining mandatory rows follow. FastAPI gateway intercepts commands and forwards ordinary messages with resolved skill loaded; do not patch upstream dispatchers unless unavoidable (under 50 lines, separate patch record). Capture actual 1440×900 production shell-home and skill-chat screenshots against the UI brief, no dead buttons or scaffolding language. See ADR 0006 and license owner decisions; default Compose excludes PyMuPDF.
 - Repo structure, CI, compose stack, reverse proxy, shell app, gateway skeleton.
 - SSO: sign in once, both products recognize the user (C2). Shared theme/language preference (C7).
 - Unified home and navigation to every DeepTutor and OpenMAIC surface (C1). No dead links.

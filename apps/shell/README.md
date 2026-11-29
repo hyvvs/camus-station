@@ -2,11 +2,11 @@
 
 This is a **reversible Next.js entry/navigation shell**, not a reverse proxy, SSO service, Skills Hub, or a claim of merged parity. It opens the pinned upstream applications at their *own* explicitly configured origins. No iframes, provider/model writes, token forwarding, database mutations, skill installation/execution, or shared sign-in are implemented.
 
-The shell uses **Next.js 16.3.3**, **React 19.2.3** and **React DOM 19.2.3**, pinned exactly in `package.json` and `package-lock.json`. These three direct dependencies are MIT-licensed, but the final lock audit found optional Sharp/libvips entries with LGPL terms, including installed Windows x64 and WASM packages. The initial local build preceded this discovery; further shell dependency installation/build and distribution are gated on the owner's license decision. See [license analysis](../../docs/LICENSES.md). Node **22.19+** required. No host installer is involved: `npm ci` installs local dependencies only.
+The shell uses **Next.js 16.3.3**, **React 19.2.3** and **React DOM 19.2.3**, pinned exactly in `package.json` and `package-lock.json`. The owner approved local Sharp/libvips development/build use subject to unmodified, dynamically linked LGPL terms; public distribution still requires license review. See [license analysis](../../docs/LICENSES.md). Node **22.19+** required. No host installer is involved: `npm ci` installs local dependencies only.
 
 ## Start on Windows / PowerShell
 
-After resolving the dependency license gate, from this folder (`apps/shell`):
+From this folder (`apps/shell`), for local development:
 
 ```powershell
 npm ci
