@@ -87,3 +87,23 @@ Native-name anchors: DT `deeptutor/tools/workspace.py:25–248`, `deeptutor/tool
 - Full = every required component and tested capability available under approved policy; Adapted = meaningful safe operation with explicit translated/disabled pieces; Instructions only = guidance and available safe actions, with inactive features and why. Run anyway applies solely to available permitted actions. An unknown license blocks installation/enablement until reviewed; source metadata may still be catalogued. Compatibility labels are provisional until smoke runs, never a substitute for security or licensing.
 
 Phase 0 acceptance is inventory, not runtime parity. Future tests: cross-owner read/selection/command denial including owner claim, workspace scope and removed skill resume, version pin/rollback, alias collision, support-file preservation, malicious frontmatter/hook/zip/symlink, argv escaping, no-network/secret canaries, HTML frame isolation, tool registration conditional and prompt fence resistance. Keep per-skill Full/Adapted/Instructions-only results with pinned source, test output and skipped components. No C9–C21 parity row is promoted by this document.
+
+## 6. Post-commit native skill baseline (Windows)
+
+After the requirement checkpoint `c504570`, the prime ran existing upstream tests unchanged:
+
+~~~text
+DeepTutor (from upstream/deeptutor, using the existing Python 3.11 venv):
+python -m pytest -q tests/services/skill/test_skill_service_v2.py tests/services/skill/test_install_rollback.py tests/services/skill/test_skill_hub.py tests/tools/builtin/test_read_skill_tool.py tests/multi_user/test_skill_resolution_scoped.py
+2 failed, 39 passed, 1 skipped in 2.78s
+exit 1
+
+OpenMAIC (from upstream/openmaic, pinned pnpm):
+pnpm exec vitest run tests/agent-runtime/user-skills-runtime.test.ts tests/agent-runtime/user-skill-fence.test.ts tests/agent-runtime/skill-preload.test.ts tests/agent-runtime/skills-route.test.ts tests/agent-runtime/runner-skills-registration.test.ts --no-file-parallelism --maxWorkers=1
+Test Files  5 passed (5)
+Tests       80 passed (80)
+Duration    12.16s
+exit 0
+~~~
+
+DeepTutor's two failures were `test_install_tree_skips_disallowed_files_and_rejects_symlinks` (line 149: `OSError: [WinError 1314] A required privilege is not held by the client` while the test itself creates a symlink, before exercising the symlink rejection) and `test_command_provider_failure_cleans_up` (lines 518–521: fixture passes POSIX `false` to CommandProvider, raising `FileNotFoundError: [WinError 2]` instead of the expected HubError). The adjacent POSIX cp test has an explicit Windows skip. These are recorded Windows baseline failures, not resolved or waived. No host privilege changes, shell workaround, or upstream patch was applied. The OpenMAIC subset uses upstream test fixtures; it is not a real shared skill-library session or production database proof.
