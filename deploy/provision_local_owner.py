@@ -42,12 +42,17 @@ def clean_env():
 def run(args, *, input_text=None, timeout=120):
     # No CLI arguments contain credentials; capture output rather than expose
     # Docker's potentially sensitive interpolation/error diagnostics.
-    result = subprocess.run(args, cwd=ROOT, env=clean_env(), text=True,
-                            input=input_text, capture_output=True, timeout=timeout)
+    # Docker/BuildKit can emit UTF-8 or non-UTF-8 console bytes. Capture bytes
+    # so Windows' locale decoder cannot kill subprocess reader threads.
+    result = subprocess.run(args, cwd=ROOT, env=clean_env(),
+                            input=None if input_text is None else input_text.encode("utf-8"),
+                            capture_output=True, timeout=timeout)
+    stdout = result.stdout.decode("utf-8", errors="replace")
+    stderr = result.stderr.decode("utf-8", errors="replace")
     if result.returncode:
         # Classify known transport failures without echoing Docker's raw
         # output, which can include interpolated private configuration.
-        diagnostic = (result.stderr + result.stdout).casefold()
+        diagnostic = (stderr + stdout).casefold()
         if ("failed to connect to the docker api" in diagnostic
                 or "cannot connect to the docker daemon" in diagnostic
                 or "error during connect" in diagnostic
@@ -57,7 +62,7 @@ def run(args, *, input_text=None, timeout=120):
                 "wait until `docker info` succeeds, then retry. No existing volumes will be reset."
             )
         raise RuntimeError(f"Docker step failed (exit {result.returncode}). Inspect local Docker status without sharing secrets.")
-    return result.stdout
+    return stdout
 
 
 def compose_args(project, env_file):
