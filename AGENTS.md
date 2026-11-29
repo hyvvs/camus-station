@@ -1,0 +1,53 @@
+# AGENTS.md: Rules for the DeepTutor + OpenMAIC merge program
+
+Read this first, every session. Then `docs/STATUS.md`, then `docs/MERGE-PROGRAM.md`, then your task.
+
+## 0. Mission
+Build ONE product, in one place, that does everything both upstream projects do:
+- **DeepTutor** (HKUDS/DeepTutor, Apache-2.0): agent-native tutoring workspace. Python 3.11+ / FastAPI backend, Next.js frontend.
+- **OpenMAIC** (THU-MAIC/OpenMAIC, MIT root): multi-agent interactive classroom generator. TypeScript / Next.js, PostgreSQL 16.
+
+"Does everything they do" is defined by `docs/PARITY-MATRIX.md`: every row must be verified working in the merged build, with evidence. Nothing is dropped silently.
+
+## 1. Strategy (decided; change only through an ADR)
+**Thin integration layer, thick upstream.**
+- Both upstreams live unmodified-as-possible in `upstream/deeptutor` and `upstream/openmaic` (git subtree or submodule pinned to release tags). Never reformat, reorganize, or mass-edit upstream code.
+- New code lives in our own directories: `apps/shell` (unified entry/navigation), `services/gateway` (auth, routing, settings sync), `packages/contracts` (shared types/OpenAPI), `deploy/` (compose, proxy), `docs/`.
+- Any change inside `upstream/*` is a **patch**: smallest possible, one logical change per commit, commit message `patch(deeptutor|openmaic): ...`, recorded in `patches/<upstream>/NNNN-name.md` with why it is needed, and whether it can be offered upstream. Prefer configuration, adapters, and proxies over patches.
+- Do not port Python to TypeScript or the reverse. Run both runtimes as services.
+- Keep upstream remotes (`upstream-deeptutor`, `upstream-openmaic`) and follow `docs/MERGE-PROGRAM.md` section 7 to pull upstream releases and security fixes.
+
+## 2. Hard rules
+1. **Licenses.** Preserve every LICENSE, NOTICE, and copyright header. Maintain `THIRD_PARTY_LICENSES.md`. Apache-2.0 and MIT are compatible; OpenMAIC's `packages/mathml2omml` is **LGPL-3.0-or-later**: keep it as an unmodified separate package and do not statically merge it into proprietary code. **Ask first** before adding or enabling any dependency or integration with GPL, AGPL, LGPL, SSPL, or unknown license (for example some optional document parsers). Do not use upstream project names or logos as our product name or branding. Not legal advice; a human reviews before any public release.
+2. **No feature loss.** Do not remove or disable an upstream feature without a human decision recorded in an ADR.
+3. **Single source of truth** for each shared concern (provider/model settings, identity, knowledge bases, learner memory, i18n, theme). Until consolidated, a sync layer generates the other system's config from ours. Never hand-edit generated config.
+4. **Security.** Both upstreams have shipped security advisories (SSRF, DNS rebinding, XSS, framework RCE patches). Track advisories for both and for Next.js. Never log secrets or learner content. Keep upstream's sandboxing and SSRF protections intact. No secrets in the repo.
+5. **Account-based model access.** DeepTutor includes an experimental "sign in with a ChatGPT plan" (Codex OAuth) flow. Do not extend it, do not make it default, and keep it behind a feature flag until a human verifies the vendor's current terms and records the result in an ADR. Never add session-cookie or scraped-token access to any provider.
+6. **Untrusted content stays untrusted**: uploaded materials, web pages, model output, generated classroom HTML. Generated interactive content runs sandboxed. Never weaken upstream sandboxing or CSP.
+7. **Windows is a first-class dev environment.** Scripts must work in PowerShell and in Docker; no bash-only tooling without an alternative.
+8. **Pin everything**: upstream release tags, Docker image digests where practical, lockfiles. Reproducible from a clean clone.
+9. **Tests are the safety net.** Run each upstream's own test suite as a baseline before any change and after every upstream sync. No change merges with a regression in either.
+10. **Evidence over claims.** Report real command output, real screenshots, real test results. Never mark a parity row done without evidence recorded in the matrix.
+
+## 3. Upstream instruction files
+Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code conventions (it applies to files in that directory), but this root file wins on strategy, licensing, and workflow.
+
+## 4. Workflow (the repo is the memory; chats restart with summaries)
+- Start every session with the `lyceum-session-start` skill (copied into `.agents/skills/` from the Lyceum repo, with its project names changed), end with `lyceum-handoff`. Decisions go in ADRs (`docs/adr/`), progress in `docs/STATUS.md`, requirements in `docs/MERGE-PROGRAM.md` and the parity matrix.
+- One phase task per chat where possible. Commit at every green checkpoint on a short-lived branch; open PRs; do not merge without human approval.
+- Keep this file under about 25 KB.
+
+## 5. Approval gates (stop and wait for the human)
+- **G1:** after Phase 0 (inventory, baselines, spikes, architecture decision).
+- **G2:** after Phase 1 (unified shell running both products).
+- Anytime: license questions, removing a feature, adding a patch larger than about 50 changed lines in upstream code, changing a data format, anything touching account-based provider access, any public release.
+When asking: state the question, options, your recommendation, and the default you will take if no answer arrives.
+
+## 6. Definition of Done for any task
+- [ ] Works on Windows (PowerShell + Docker) and in compose.
+- [ ] Upstream test suites still pass (baseline numbers recorded).
+- [ ] New code has tests; integration points have contract tests.
+- [ ] Patches (if any) recorded in `patches/` with rationale.
+- [ ] Parity matrix rows updated with evidence.
+- [ ] Docs, ADRs, and `docs/STATUS.md` updated.
+- [ ] No secrets, no new license risks, no unexplained dependencies.
