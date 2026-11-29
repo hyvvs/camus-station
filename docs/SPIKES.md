@@ -238,3 +238,7 @@ git status --short --branch
 The current release tags are already the newest verified stable releases, so this is a **successful same-tag no-op rehearsal only**. The newer-tag delta/conflict path remains untested. Neither pull altered the primary checkout; both imported source trees matched the tag source-tree hashes before the trial.
 
 **Phase 0 outcome:** All five spike questions have source-backed findings. The prime ran concrete root-path, read-only auth/config, partial resource and same-tag sync probes. **None of the proposed merged-stack routing, SSO, settings reconciliation or full-stack resource scenarios has passed an end-to-end runtime acceptance test.** The outcome is a reviewable set of constraints and choices for G1, with explicit full-stack Docker/license and baseline-test blockers.
+
+## Owner-added Skills Hub workstream
+
+[SKILLS-SPIKES.md](SKILLS-SPIKES.md) records the additional Phase 0 results required by [SKILLS-HUB.md](SKILLS-HUB.md): reference skills and licenses, native storage/loader and vendor-format research, pinned 50-skill corpus, and the offline CLI and frame test. The isolated runner probe passed, but the stock runner and all Hub integration remain unverified. G1 is still pending.

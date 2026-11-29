@@ -17,7 +17,7 @@ Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`
 | Release pace | Weekly (v1.6.15 at last check) | Frequent (v1.4.2 stable, v1.5.0-rc.1 at last check) |
 | Own agent rules | `AGENTS.md`, `SKILL.md` | `AGENTS.md`, `skills/openmaic/` |
 
-Overlaps needing one source of truth: provider/model config, identity, knowledge base, memory/learner data, quizzes/question banks, i18n, theme.
+Overlaps needing one source of truth: provider/model config, identity, knowledge base, memory/learner data, quizzes/question banks, i18n, theme, skill library and workspace enablement.
 
 ## 2. Architecture decision (proposed; confirm at G1)
 
@@ -77,6 +77,17 @@ Rejected alternatives: (a) rewriting one in the other's language (huge, permanen
 
 ### Phase 5: Full parity verification
 - Walk every parity row in the merged build; automate what can be automated (Playwright flows, API contract tests); attach evidence. Publish the final matrix.
+
+### Skills Hub workstream (owner requirement; C9–C21)
+
+[SKILLS-HUB.md](SKILLS-HUB.md) is the governing specification. Skills must be easy to discover, install and run without a terminal, config files or memorized commands. The optional slash palette is a shortcut. The canonical skills service belongs in the gateway; existing upstream skills must remain available through adapters. Pin archive installs, treat all skill content as untrusted, and apply the spec's permissions, sandbox, offline execution, privacy and compatibility policies.
+
+- **Phase 0 (before G1):** Read the three real reference skills' `SKILL.md` files and LICENSEs; investigate how DeepTutor stores and loads skills and how OpenMAIC stores user skills; run `am.mjs` in the DeepTutor sandbox with Node >= 20, no network, and render its output in a sandboxed frame; check book-study's license; inventory Claude Code skills/plugins, Codex skills and Cursor rules from official documentation and draft the tool-name mapping table; assemble the first corpus of 50 real skills. Record source pins, actual results and blockers. No Hub implementation.
+- **Phase 1:** Skills Hub v1 (browse, marketplace search, install from URL/zip, enable per workspace, launcher forms, chat palette), universal compatibility layer v1 (SKILL.md, tool mapping, commands, variables), and the three starters working. Start corpus smoke testing.
+- **Phase 2:** Compatibility layer v2 (plugins, subagents, MCP, hooks policy, rule import), skill builder, versioning, skill-specific views (skill map, page viewer and library, reading dashboard), bridges to Memory/Practice, run history, unified library across both runtimes; corpus at 90% or more Full/Adapted.
+- **Phase 3+:** Polish, safety review, update flow, more starter skills, design-language pass.
+
+The spec's §8 acceptance criteria apply in addition to the existing gates: three clicks or fewer from Hub to first result for each starter; offline operation except model calls; hostile-skill isolation tests; removal preserving user outputs; Windows and Compose runs; every C9–C21 row verified; 50+ installed and smoke-tested skills with >= 90% Full/Adapted; and a Claude Code plugin with commands and a subagent runs without manual editing. Phase 1 acceptance covers the Phase 1 scope; Phase 2 and later rows stay open until verified. License, network/exec exceptions, auto-update/telemetry, third-party bundling, video export and upstream skill-storage patches require approval per §9.
 
 ## 4. Local environment prerequisites (Windows)
 Docker Desktop (with WSL2), Git, Node >= 22.19, pnpm >= 10, Python 3.11 to 3.14 (3.11 recommended by DeepTutor docs for conda/venv), ffmpeg on PATH (OpenMAIC local audio/video extraction and some DeepTutor speech paths), enough RAM for Postgres + two Node servers + Python backend (plan for 16 GB or more; more if running local models or heavy RAG engines).

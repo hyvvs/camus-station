@@ -28,6 +28,8 @@ Build ONE product, in one place, that does everything both upstream projects do:
 8. **Pin everything**: upstream release tags, Docker image digests where practical, lockfiles. Reproducible from a clean clone.
 9. **Tests are the safety net.** Run each upstream's own test suite as a baseline before any change and after every upstream sync. No change merges with a regression in either.
 10. **Evidence over claims.** Report real command output, real screenshots, real test results. Never mark a parity row done without evidence recorded in the matrix.
+11. **Skills are untrusted content.** All skill execution, including scripts, commands and enabled plugin hooks, runs only inside the sandbox. Deny network by default; restrict filesystem access to the skill folder and permitted workspace outputs; never expose secrets. Scan installs, pin versions, require plain-language first-run permission and re-prompt when permissions change. Follow `docs/SKILLS-HUB.md` §4; never run imported installers on the host or relax sandbox/CSP protections.
+12. **Universal skill compatibility.** Never refuse a skill solely because it was written for another agent (Claude Code, Codex, Cursor or others). Translate agent-specific features through the compatibility layer in `docs/SKILLS-HUB.md` §2b, degrading unmappable parts to clearly labeled Instructions only and offering Run anyway for the safe parts. Compatibility never bypasses licensing, user permissions or sandbox/security rules.
 
 ## 3. Upstream instruction files
 Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code conventions (it applies to files in that directory), but this root file wins on strategy, licensing, and workflow.
