@@ -3,6 +3,7 @@
 - **Status:** Proposed — **G1 human acceptance required**
 - **Date:** 2026-11-29
 - **Decision scope:** Phase 0 architecture proposal; no implementation authorization, license clearance, or parity claim
+- **2026-11-29 owner direction:** proceed with reversible Phase 1 work after the native-usage documentation commit. This authorizes implementation increments, not blanket acceptance of ADRs, license dispositions, upstream patches, migration, or release. Skills Hub, persistent skill chats and native usage are mandatory Phase 1 workstreams under [SKILLS-HUB.md](../SKILLS-HUB.md); remaining G1 evidence and G2 acceptance remain open.
 - **Related proposals:** [0002 routing](0002-routing.md), [0003 identity](0003-identity.md), [0004 configuration](0004-config-sync.md), [0005 upgrades](0005-upstream-upgrades.md)
 
 ## Context and evidence
@@ -34,7 +35,7 @@ Adopt the [merge program's](../MERGE-PROGRAM.md) **thin integration layer, thick
 
 The merged product carries multiple Next processes, a Python API, PostgreSQL and DeepTutor state stores, and optionally sidecars. Deployment needs health/readiness, logs without secrets/learner content, start order, volumes, backup/restore, scoped network access, resource measurements and clear restart behavior. Integration contract tests and full upstream regression suites are required before G2; [the parity matrix](../PARITY-MATRIX.md) must record test/screenshot evidence for every claimed row.
 
-**G1 acceptance checks:** review [SPIKES.md](../SPIKES.md) once written, baseline results, licensing decisions, and architecture ownership. **Default if no response:** leave this ADR **Proposed**, implement no Phase 1 integration and distribute no full/production build. License choices (LGPL/AGPL/unknown) and any new upstream patch remain independent human approval gates.
+**G1 acceptance checks:** review [SPIKES.md](../SPIKES.md), baseline results, licensing decisions, and architecture ownership. The owner has since authorized reversible Phase 1 increments; leave unresolved ADR decisions **Proposed**, do not activate gated integrations or distribute a full/production build. License choices (LGPL/AGPL/unknown) and separately gated upstream patches remain independent human approval gates.
 
 ## Revisit when
 

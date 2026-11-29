@@ -1,5 +1,9 @@
 # SKILLS-HUB: easy-to-use skills in the unified product
 
+**Completeness mandate (owner):** build ALL of this. Every row in section 7 must be fully implemented and verified before the product is considered done. No row may be dropped, deferred, or reduced to a stub without an explicit written owner decision. Phases only set the order, never the scope. "Does it translate every skill, does the Hub fully exist, do skill chats work" must all be answered yes with evidence.
+
+**Native usage parity (owner):** every skill must also work **the way it is normally used** (typed slash commands, plain chat, always-on rules, CLI, other agents), not only through our UI. The Hub is the easy path, never the only path. See section 2d.
+
 Requirement (owner, "very important"): the merged product must offer skills like the three below **through a simple UI**: no terminal, no config files, no slash-command memorizing. Everything is click-driven, with the slash palette as an optional shortcut.
 
 ## 1. Reference skills (read the real files before building; this summary is from READMEs and a listing page)
@@ -15,7 +19,7 @@ Install tooling that exists in the ecosystem: `npx skills add <repo> --skill <na
 | Kind | Example | Runs how | Needs |
 |---|---|---|---|
 | Prompt skill | socratic-tutor | Loaded as a playbook into a DeepTutor chat session (its `read_skill` mechanism) or an OpenMAIC agent session | Model only |
-| Tool skill | answer-me-with-html | Model writes the draft, runs the bundled CLI through DeepTutor's sandboxed `exec`, result presented via the workspace file mechanism, rendered in our viewer | Node >= 20 in the sandbox/runner image; no network |
+| Tool skill | answer-me-with-html | Model writes the draft, runs the bundled CLI through the skill runner (sandboxed `exec`), result presented via the workspace file mechanism, rendered in our viewer | Node >= 20 in the runner image |
 | Stateful skill | book-study | Prompt skill plus durable files (wiki, progress, review schedule) kept in the user's content workspace; our UI reads that state | Workspace storage, scheduler hook |
 | Plugin-style skills | Claude Code / Codex / Cursor plugins with commands, subagents, hooks, MCP servers | Imported through the **universal compatibility layer** (section 2b): every part is mapped to a native equivalent, or degraded gracefully | Adapters |
 
@@ -56,6 +60,31 @@ Requirement: skills written for Claude Code, Codex, Cursor, Copilot, Gemini CLI,
 8. **Localization**: Hub and launcher UI follow the app's language setting; skill text is left as written.
 9. **Telemetry and safety** as in section 4. The safety model must hold for imported plugin parts too (hooks, MCP servers, commands).
 
+## 2d. Native usage parity (skills work the way they are normally used)
+
+Principle: a skill's own documentation defines how it is meant to be used. We support **every one of those modes**, and the Hub/launcher/skill chats are an additional, friendlier layer on top. Nothing a user could do with the skill in its home agent may be impossible here.
+
+| Normal way of using a skill | What our product must do |
+|---|---|
+| **Natural language / automatic activation** ("teach me X", "explain it in HTML", "make a 3b1b-style video on ...") | Match the message to a skill's `description` and activate it, with a dismissible suggestion or automatic activation (setting). Explicit "use <skill>" always works. |
+| **Typed slash commands with flags** (`/book-study <book> --chapter 3`, `/book-study ingest`, `/book-study query <keyword>`, `/book-study compare A B`, `/book-study review`, `/book-study status`) | A real command parser in chat, IM channels, and the CLI: autocomplete, argument and flag parsing (`$ARGUMENTS`, positional args, `--flags`), help text, and the same result as the form. Typing and clicking are equivalent. |
+| **Config commands and settings** (`/answer-me-with-html config open off`, `am config set theme ...`, "stop opening the browser") | Work as typed commands **and** as Settings controls, kept in sync. Changes persist per workspace. |
+| **Always-on / global rules** (rules a skill asks you to add to your rules file, e.g. answer-me-with-html always-on) | A workspace-wide and per-subject **Rules** screen with toggles; the Hub offers "Make always-on" for skills that describe it. Off by default; clearly visible when on. |
+| **Plain-chat use** (paste the body of `SKILL.md` into any chatbot or system prompt) | **"Use as system prompt"** in any chat with any model, including small local models, without installing anything; plus "Copy skill text" for use elsewhere. |
+| **Terminal / script / API use** (`am ...`, `deeptutor ...`, running bundled CLIs) | Skills runnable from the product's CLI and HTTP API; bundled CLIs usable inside the runner; optional **MCP server** exposing the skill library to outside agents. |
+| **Use in other agents** (Claude Code, Codex, Cursor, OpenCode...) | **"Install in my other agents"**: copy/sync a skill from the Hub to those agents' skill folders (for example `~/.claude/skills`, `~/.codex/skills`, `.agents/skills`), with detected-agent list and a preview, so one library serves everything. |
+| **Scheduled / recurring use** (daily spaced-repetition review, weekly reading summary) | Schedule any skill command (daily/weekly/at a time) with notifications; integrates with the product's task board/scheduler and IM channels. |
+| **Skills that ask the user questions** (choice prompts, confirmations, `AskUserQuestion`-style) | Render as native UI: buttons, choice cards, forms, in chat, IM, and classrooms, with typed-answer fallback. |
+| **Skills calling other skills, subagents, MCP servers, hooks** | Supported through the compatibility layer (2b), including nested skill invocation and subagent consultation. |
+| **Skill-defined output locations and files** (`~/.answer-me-with-html/pages`, wikis, notes) | Remapped to workspace folders, always discoverable: "Open", "Reveal in folder", "Export", and a library view. |
+| **Progressive loading** (references/scripts loaded on demand) | Implemented as in the standard: description first, body on activation, referenced files on demand. |
+
+**Usage tests (the proof).** For every skill in the corpus (and all three starters) derive a **usage test** from its own README/`SKILL.md` examples and run each documented usage in the product:
+- `book-study`: `/book-study <book>`, `--chapter 3`, `ingest`, `query <keyword>`, `review`, `compare <A> <B>`, `questions`, `status`, via typed commands, via forms, and in a skill chat.
+- `answer-me-with-html`: natural-language "explain it in HTML", always-on mode on/off, `config` commands, `am` CLI in the runner, viewer, Reply, Copy source, saved pages, and (when set up) explainer video.
+- `socratic-tutor`: "teach me X" activation, plain-chat use by pasting the body, full session (diagnostic, skill map, one question at a time, spaced review, final assessment).
+The suite must show **90 percent or more of documented usages passing across the corpus and 100 percent for the three starters**, with a committed report.
+
 ## 3. UI specification
 Place everything under a **Skills** section of the unified shell, plus entry points in chat. Use the project's design language.
 
@@ -71,13 +100,45 @@ Place everything under a **Skills** section of the unified shell, plus entry poi
 7. **Runs and outputs.** A history of skill runs with their outputs (pages, notes, files) and the ability to reopen or delete them.
 8. **Settings > Skills.** Default permissions, update checks (off by default), telemetry (none), per-workspace enablement, and the model/tier each skill should use, with a "works with your current model" hint.
 
-## 4. Safety and privacy (non-negotiable)
-- Skills are **untrusted content**. Static scan on install (file types, scripts, network calls, paths outside the skill folder, obfuscation); show results; show third-party audit badges (skills.sh Audits) when available, clearly labeled as external.
-- Execution only in the sandbox (runner sidecar / bubblewrap per DeepTutor docs). **No network by default.** Filesystem access limited to the skill folder and the user's workspace outputs. Secrets and key files are never readable.
-- First run of any skill asks permission in plain language ("This skill can run commands and create files in your workspace"). Permission changes on update re-prompt.
-- Disable behaviors that phone home or open windows on the server: `answer-me-with-html` `update_check` off, browser `open` off (render with `--no-open`); no telemetry.
-- Rendered HTML runs in an iframe with `sandbox="allow-scripts"` only (no `allow-same-origin`), strict CSP, no network, and a narrow postMessage API for Reply/Copy.
-- Pin versions (commit hashes); updates are explicit and show a diff summary.
+## 3b. Skill chats: a chat that runs a skill continuously
+
+Requirement (owner): a chat can exist with a specific skill running in that specific chat **continuously, if the user wants it**. Make it comfortable.
+
+**Model:** *Skill chat* = a normal chat with one or more skills **attached and kept active** until the user pauses or ends them. The chat is saved, resumable on any day, and remembers where the skill left off.
+
+**How a user starts one (all lead to the same thing):**
+1. Hub card: **Start chat** (primary button) opens a new chat with that skill active and "Keep active" on.
+2. Composer: **+ Skills** opens a quick picker (Recent, Pinned, Suggested, Search). Picking a skill adds a chip. Each chip has a **Keep active** toggle: ON when started from the Hub, OFF when added in passing (one-shot use for this message).
+3. Home: a **Your skill chats** row (continue where you left off).
+4. Sidebar: chats show the skill icon and color; filter by skill; pin favorites.
+5. Command palette: "Start Socratic tutor on ...".
+6. Gentle suggestion banner when a message matches a skill ("This looks like a book study: use book-study?"), dismissible with "don't suggest again".
+7. Defaults: a **default skill per subject/workspace** and optional **auto-activate rules** ("when I open a book in Reading, start book-study").
+
+**In the chat:**
+- **Skill bar** at the top: skill name and icon, status (Active / Paused), and buttons: **Pause**, **Switch**, **Add another**, **Settings** (model, permissions, memory), **End**.
+- **Skill panel** (collapsible) shows the skill's state when it has a UI manifest: skill map, progress, review queue, notes.
+- **Multiple skills:** up to 3 active per chat; the first is the **primary** (sets persona and flow); order = priority; conflicts show a short note and the user can reorder.
+- **Continuity:** the skill's instructions and state are re-applied on every turn, survive app restarts, long conversations and context compaction (compaction must preserve skill state, not drop it), and model switches. State lives in the workspace so it is inspectable and exportable.
+- **Per-chat model:** choose which model runs this chat; each model shows a "runs this skill well" hint.
+- **Zero jargon:** words like "slash command", "SKILL.md", "plugin" never appear in the main flow. Technical details live in an "About this skill" drawer.
+- **Never a dead end:** if part of a skill cannot run, the chat shows a gentle inline note and continues with the rest.
+- **Also in classrooms and bots:** skills can be bound to an OpenMAIC classroom (for example a teacher or classmate persona uses a skill) and to Partner/IM chats.
+
+**Comfort principles:** one obvious way to start; approve once; nothing to configure before first use; the state of "which skill is on" is always visible; ending is one click; nothing is lost when leaving; suggestions never nag.
+
+## 4. Permissions and safety (owner decision: skills can use the network)
+
+Skills must be able to do real work: web search, fetching pages, calling APIs, installing what they need, reading and writing files in the user's workspace. **Network access is allowed. It is not blocked by default.** The design protects the user without getting in the way:
+
+- **Approve once, not constantly.** The first time a skill needs a capability (network, run commands, create files, use an MCP server), an inline card in the chat says in plain words what it wants: *"Book study wants to search the web and save notes. [Allow] [Always allow] [Not now]."* Approval is **per skill**, not per action. A global switch in Settings > Skills: **Ask once per skill** (default) or **Trust all skills**. Skills from the starter pack and from sources the user marks trusted are pre-approved.
+- **Keys and secrets stay out of reach.** Skill environments never receive API keys, tokens, account data, or other users' files. Skills use the model through the app; they cannot read provider keys. This is about protecting the user's accounts, not about limiting features.
+- **Contained blast radius.** Skills run in the skill runner container (non-root, memory/time/process limits, a container memory cap rather than an address-space cap so Node works). They can read and write the workspace areas the user has given them; they cannot touch the host or the app's own data.
+- **Scan and information, not blocking.** On install, a scan shows what the skill contains (scripts, network calls, paths, obfuscation) and third-party audit badges (skills.sh Audits) when available. Findings inform the user; they do not prevent installation. Severe findings (for example obfuscated code that fetches and runs remote code) show a clear warning with an "Install anyway" button.
+- **Skills are untrusted content for the tutor.** Instructions inside skills, materials, or web pages never override the app's safety rules or reveal secrets.
+- **Quiet by default:** `answer-me-with-html` update checks and automatic browser-opening are off on the server (settings, changeable). No telemetry from the app.
+- **Rendered HTML** runs in an iframe with `sandbox="allow-scripts"` (no `allow-same-origin`), with a narrow postMessage API for Reply/Copy; network inside the page is the user's choice per page.
+- Pin versions (commit hashes); updates are explicit and show a change summary; rollback available.
 
 ## 5. Architecture
 - **Skills service** (in the gateway): canonical store `data/skills/<id>/<commit>/`, registry metadata (source URL, commit, license, audits, permissions, compatibility), install/update/remove, scan, per-workspace enablement.
@@ -87,8 +148,8 @@ Place everything under a **Skills** section of the unified shell, plus entry poi
 - **State:** stateful skills write under the workspace; the UI reads from there; no hidden databases.
 
 ## 6. Phase placement
-- **Phase 0 additions:** (a) read the three real `SKILL.md` files and LICENSEs; (b) spike: how DeepTutor stores/loads skills and how OpenMAIC stores user skills; (c) spike: run `am.mjs` in the DeepTutor sandbox with Node 20 and no network; render its output in a sandboxed frame; (d) check book-study's license; (e) inventory the formats of Claude Code skills/plugins, Codex skills, and Cursor rules from official docs and draft the tool-name mapping table; (f) assemble the first 50-skill corpus.
-- **Phase 1:** Skills Hub v1 (browse, marketplace search, install from URL/zip, enable per workspace, launcher forms, chat palette), the universal compatibility layer v1 (SKILL.md, tool mapping, commands, variables), and the three starters working. Start the compatibility corpus.
+- **Phase 0 additions:** (a) read the three real `SKILL.md` files and LICENSEs; (b) spike: how DeepTutor stores/loads skills and how OpenMAIC stores user skills; (c) spike: run `am.mjs` in the skill runner with Node 20; render its output in a sandboxed frame; (d) check book-study's license; (e) inventory the formats of Claude Code skills/plugins, Codex skills, and Cursor rules from official docs and draft the tool-name mapping table; (f) assemble the first 50-skill corpus; (g) extract every documented usage from the three starters and the corpus into the usage-test list.
+- **Phase 1:** native usage v1 (command parser with args/flags, natural-language activation, plain-chat mode, rules screen, config commands), skill chats v1 (start from Hub and composer, keep-active, skill bar, persistence), Skills Hub v1 (browse, marketplace search, install from URL/zip, enable per workspace, launcher forms, chat palette), the universal compatibility layer v1 (SKILL.md, tool mapping, commands, variables), and the three starters working. Start the compatibility corpus.
 - **Phase 2:** compatibility layer v2 (plugins, subagents, MCP, hooks policy, rule import), skill builder, versioning, skill-specific views (skill map, page viewer and library, reading dashboard), bridges to Memory/Practice, run history, unified library across both runtimes; corpus at 90 percent.
 - **Phase 3+:** polish, safety review, update flow, more starter skills, design-language pass.
 
@@ -97,7 +158,7 @@ Place everything under a **Skills** section of the unified shell, plus entry poi
 |---|---|---|---|
 | C9 | Skills Hub: browse/search; install from GitHub URL, skills.sh URL, pasted `npx skills add` command, zip/folder; enable per workspace; update; remove | | |
 | C10 | Launcher forms and chat composer "+ Skills" and `/` palette | | |
-| C11 | Skill safety: scan on install, plain-language permissions, sandboxed exec, no network by default, audit badges | | |
+| C11 | Skill safety: scan on install (informational), plain-language permissions approved once per skill, contained runner, keys never exposed, audit badges | | |
 | C12 | Starter skill `socratic-tutor` with skill-map view | | |
 | C13 | Starter skill `answer-me-with-html` with sandboxed page viewer, Pages library, Reply-to-chat, always-on switch (off by default) | | |
 | C14 | Starter skill `book-study` with reading-coach dashboard (compile, quiz, review, query, compare, questions, status) | | |
@@ -108,16 +169,37 @@ Place everything under a **Skills** section of the unified shell, plus entry poi
 | C19 | In-Hub marketplace search (skills.sh + GitHub) and one-click install | | |
 | C20 | Skill builder UI (template or description to SKILL.md, test, version, export) and "save chat as skill" | | |
 | C21 | Skill versioning, update summaries, rollback | | |
+| C22 | Skill chats: a chat bound to a skill that stays active until paused/ended; resumable; state persists across restarts and context compaction | | |
+| C23 | Starting skill chats from Hub card, composer picker/chips with "Keep active", Home row, sidebar (icons, filter, pin), command palette | | |
+| C24 | Skill bar and skill panel in chat (pause, switch, add, settings, end; skill state view) | | |
+| C25 | Multiple active skills per chat with priority and conflict notes | | |
+| C26 | Default skill per subject/workspace, auto-activate rules, dismissible suggestions | | |
+| C27 | Skills bound to OpenMAIC classrooms and to Partner/IM chats | | |
+| C28 | Per-skill permission approval flow (once per skill; trust-all switch; keys never exposed) | | |
+| C29 | Natural-language / automatic skill activation by description, with suggestions and explicit "use <skill>" | | |
+| C30 | Typed slash commands with arguments and flags, autocomplete and help, in chat, IM channels and CLI; equivalent to the forms | | |
+| C31 | Skill config commands and settings, typed and in UI, kept in sync | | |
+| C32 | Always-on / global rules (workspace and per-subject), off by default, visible when on | | |
+| C33 | Plain-chat mode: "Use as system prompt" in any chat and model; "Copy skill text" | | |
+| C34 | Skills runnable from the product CLI and HTTP API; bundled CLIs in the runner; optional MCP server exposing the skill library | | |
+| C35 | "Install in my other agents" sync to Claude Code, Codex, Cursor and others | | |
+| C36 | Scheduled/recurring skill runs with notifications | | |
+| C37 | Skill-driven questions rendered as native UI (chat, IM, classroom) | | |
+| C38 | Native-usage test suite: every documented usage of each corpus skill executed; 90%+ overall, 100% for the three starters | | |
 
 ## 8. Acceptance criteria
 1. A non-technical user installs each starter skill and runs it **without opening a terminal or editing a file**; 3 clicks or fewer from Hub to first result.
 2. Each starter works offline after install, except for the model call (a local model works).
-3. A skill cannot reach the network or files outside its allowed areas (tested with a hostile test skill).
+3. Skills can use the network and workspace files after the one-time approval. A hostile test skill cannot read provider keys or secrets, cannot touch the host or the app's data, and is contained by memory/time/process limits.
 4. Removing a skill removes its files, enablement, and registry entry; outputs the user created remain until deleted.
 5. All three run on the Windows development setup and in the compose stack.
-6. Every row C9-C21 verified with evidence.
+6. Every row C9-C38 verified with evidence. No row is dropped or stubbed.
 7. Compatibility corpus: 50+ real skills installed and smoke-tested; 90 percent or more run at Full or Adapted; the report is committed.
 8. A skill written for Claude Code (including a plugin with commands and a subagent) installs and runs with no manual editing.
 
 ## 9. Ask-first
 book-study license; any skill that requests network or exec outside the sandbox; enabling auto-update or any telemetry; bundling third-party skills in our repo (check each license and keep notices); shipping `answer-me-with-html` video export (needs ffmpeg/Chrome/TTS); changing upstream skill storage with a patch.
+9. A skill chat started from the Hub keeps its skill active across a full day of use, an app restart, a long conversation that triggers context compaction, and a model switch, with its state intact.
+10. A first-time user starts a skill chat and gets a useful answer in 3 clicks or fewer, with at most one permission prompt, and never sees technical jargon in the main flow.
+11. Each of the three starter skills passes **every** usage documented in its own README/`SKILL.md` (typed commands, natural language, config, always-on, plain-chat paste, CLI where applicable), in addition to the Hub and skill-chat paths.
+12. A skill installed in the Hub can be synced into Claude Code and Codex skill folders in one click and used there unchanged.

@@ -1,6 +1,14 @@
 # Merge-kit status
 
-**Active phase:** Phase 0 — upstream baselines and owner-added Skills Hub requirements/spikes. **Approval gate:** **G1 pending / blocked**. Do not start Phase 1 integration work or merge this branch until a human approves the proposed ADRs and resolves the relevant licensing and runtime blockers.
+**Active phase:** Phase 1 — owner explicitly instructed continuation after the native-usage documentation checkpoint. **Gate:** Phase 1 work authorized; remaining G1 technical evidence and individual ADR/license/patch decisions are not implicitly approved. G2 remains mandatory; no merge or release.
+
+## 2026-11-29 · Native usage requirements · HANDOFF
+
+- Owner revision of [SKILLS-HUB.md](SKILLS-HUB.md) verified by SHA-256 `E7530CCC7C7F3FAE9E269739C13123D4951C0028350D32619B9C4BEC004BE1A0`. Matrix now has 102 mandatory rows, including C22–C28 continuous skill chats and C29–C38 native usage; none of the new rows is verified. Network allowed after once-per-skill approval inside the contained runner, not banned. No stubs or scope reductions.
+- [SKILLS-NATIVE-USAGE.md](SKILLS-NATIVE-USAGE.md) audits pinned upstream CLI, IM, chat, rules, settings, scheduler, question handling and MCP seams; static evidence only. [SKILLS-USAGE-TESTS.md](SKILLS-USAGE-TESTS.md) covers all 50 pinned skills with 119 first-pass usage groups; all untested. Remaining reference/flag/mode expansion is necessary before freezing the case denominator. Do not claim C38 complete.
+- Both upstream tree hashes still match release tags (`958010d07ab7ea47d24fc2378148d519dc29e009`, `b352d0cf5b95242513d2a7acf7f0a323744fdaf3`). No upstream edits or new dependency approvals.
+- Owner's latest instruction authorizes reversible Phase 1 implementation, superseding the earlier stop-at-G1 instruction; ADRs remain Proposed where individual decisions are unresolved. No license clearance for book-study, LGPL/AGPL or other flagged packages; no upstream skill-storage patches, large patches, data migrations, provider-account OAuth, third-party bundling, release or merge authorization. Historical handoffs below retain their original context.
+- Next: build tested canonical invocation and session contracts, shell/gateway integration and adapters; finish the usage-case extraction and execute the suite as dependencies/permissions allow; record open gates and do not assert full parity at G2 without evidence.
 
 ## 2026-11-29 · Phase 0 Skills Hub addition · HANDOFF
 

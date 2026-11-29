@@ -7,7 +7,7 @@ Build ONE product, in one place, that does everything both upstream projects do:
 - **DeepTutor** (HKUDS/DeepTutor, Apache-2.0): agent-native tutoring workspace. Python 3.11+ / FastAPI backend, Next.js frontend.
 - **OpenMAIC** (THU-MAIC/OpenMAIC, MIT root): multi-agent interactive classroom generator. TypeScript / Next.js, PostgreSQL 16.
 
-"Does everything they do" is defined by `docs/PARITY-MATRIX.md`: every row must be verified working in the merged build, with evidence. Nothing is dropped silently.
+"Does everything they do" is defined by `docs/PARITY-MATRIX.md`: every row must be fully implemented and verified working in the merged build, with evidence. No stubs, dropped rows or scope deferrals without an explicit written owner decision. Phases order work, not scope.
 
 ## 1. Strategy (decided; change only through an ADR)
 **Thin integration layer, thick upstream.**
@@ -28,8 +28,9 @@ Build ONE product, in one place, that does everything both upstream projects do:
 8. **Pin everything**: upstream release tags, Docker image digests where practical, lockfiles. Reproducible from a clean clone.
 9. **Tests are the safety net.** Run each upstream's own test suite as a baseline before any change and after every upstream sync. No change merges with a regression in either.
 10. **Evidence over claims.** Report real command output, real screenshots, real test results. Never mark a parity row done without evidence recorded in the matrix.
-11. **Skills are untrusted content.** All skill execution, including scripts, commands and enabled plugin hooks, runs only inside the sandbox. Deny network by default; restrict filesystem access to the skill folder and permitted workspace outputs; never expose secrets. Scan installs, pin versions, require plain-language first-run permission and re-prompt when permissions change. Follow `docs/SKILLS-HUB.md` §4; never run imported installers on the host or relax sandbox/CSP protections.
+11. **Skills are untrusted content.** Skill scripts, commands and enabled plugin hooks execute only in a contained non-root runner with container memory/time/process limits, not a Node-breaking virtual address-space cap. Network and approved workspace reads/writes are allowed: ask once per skill (Allow / Always allow / Not now), not per action; trusted sources and starter pack are pre-approved and Settings provides Trust all skills. No provider credentials, account data, other users' files, host or app data. Install scans are informational, with severe warnings and Install anyway; licensing gates still apply. Pin versions. Render HTML in an opaque sandboxed frame with narrow Reply/Copy bridge and per-page network choice. No host installers or weakened SSRF/sandbox/CSP protections. See `docs/SKILLS-HUB.md` §4.
 12. **Universal skill compatibility.** Never refuse a skill solely because it was written for another agent (Claude Code, Codex, Cursor or others). Translate agent-specific features through the compatibility layer in `docs/SKILLS-HUB.md` §2b, degrading unmappable parts to clearly labeled Instructions only and offering Run anyway for the safe parts. Compatibility never bypasses licensing, user permissions or sandbox/security rules.
+13. **Native usage parity and continuous skill chats.** Each skill must support its own documented modes (§2d), including typed commands/flags/help, natural language, config, workspace/subject rules, plain-chat prompts, CLI/API, other agents, scheduling, questions, nested calls, files and progressive loading. The Hub, forms and resumable skill chats (§3b) are additional equivalent paths, not substitutes; preserve active/paused state and up to three ordered skills across restart, context compaction and model switch. Commit the usage-test list and report: every documented usage executed, >=90% overall and 100% for all three starters. Do not promote incomplete rows.
 
 ## 3. Upstream instruction files
 Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code conventions (it applies to files in that directory), but this root file wins on strategy, licensing, and workflow.
@@ -42,7 +43,7 @@ Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code
 ## 5. Approval gates (stop and wait for the human)
 - **G1:** after Phase 0 (inventory, baselines, spikes, architecture decision).
 - **G2:** after Phase 1 (unified shell running both products).
-- Anytime: license questions, removing a feature, adding a patch larger than about 50 changed lines in upstream code, changing a data format, anything touching account-based provider access, any public release.
+- Anytime: license questions (including book-study), third-party skill bundling, skill network/exec outside the sandbox, enabling auto-update or telemetry, shipping HTML skill video export, upstream skill-storage patches, removing a feature, adding a patch larger than about 50 changed lines in upstream code, changing a data format, anything touching account-based provider access, any public release.
 When asking: state the question, options, your recommendation, and the default you will take if no answer arrives.
 
 ## 6. Definition of Done for any task
