@@ -29,6 +29,12 @@ export async function register(): Promise<void> {
   // one line with the original message, anything else with its stack. The
   // rethrow is reached only where the exit is stubbed (tests).
   try {
+    // prettier-ignore
+    if (process.env.GATEWAY_OWNER_AUTH === '1' && process.env.OWNER_SINGLE_USER === 'false' && process.env.OWNER_ANONYMOUS_PREMINT === 'false') {
+      const { configureOwnerAuthentication } = await import('@/lib/server/identity');
+      const { gatewayJwtMethod } = await import('@/lib/server/identity/host/gateway-jwt');
+      configureOwnerAuthentication({ methods: [gatewayJwtMethod], anonymousFallback: false });
+    } else if (process.env.GATEWAY_OWNER_AUTH && process.env.GATEWAY_OWNER_AUTH !== '0') throw new Error('Gateway owner auth requires enabled hook, disabled single owner and no anonymous premint');
     await validateBootConfiguration();
   } catch (error) {
     const { exitOnBootFailure } = await import('@/lib/server/boot-failure');
