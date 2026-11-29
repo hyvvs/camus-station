@@ -50,11 +50,15 @@ export function SkillChat({ settingsUrl, tutorUrl }) {
     setText(''); setBusy(true); setError(''); setReply('');
     setMessages(previous => [...previous, { role: 'user', content: prompt, id: 'pending-' + Date.now() }]);
     let terminal = false;
+    let modelUnavailable = false;
     try {
       const response = await gatewayPost('/skill-chats/' + chat.chatId + '/messages', { text: prompt }, true);
       await consumeStream(response, event => {
         if (event.type === 'content') setReply(previous => previous + event.content);
-        if (event.type === 'error') { setError(event.message); terminal = true; }
+        if (event.type === 'error') {
+          setError(event.message); terminal = true;
+          modelUnavailable = event.code === 'model_unavailable';
+        }
         if (event.type === 'done') {
           terminal = true;
           if (event.status !== 'completed') setError('The tutor did not complete this reply. Check model settings.');
@@ -62,8 +66,14 @@ export function SkillChat({ settingsUrl, tutorUrl }) {
       });
       if (!terminal) setError('The reply was interrupted. Reopen the conversation to check its progress.');
       await open(chat.chatId);
-    } catch (err) { setError(err.message); }
-    finally { setBusy(false); }
+      await refreshChats();
+    } catch (err) {
+      setError(err.message);
+      // Reconcile the optimistic row with the native transcript. A failed
+      // transport can still have accepted the turn, so do not retry silently.
+      try { await open(chat.chatId); } catch {}
+    }
+    finally { if (modelUnavailable) setText(prompt); setBusy(false); }
   }
   async function choose(id) {
     if (busy) return;

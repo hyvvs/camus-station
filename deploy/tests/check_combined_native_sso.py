@@ -1,0 +1,174 @@
+"""Combined production browser SSO acceptance, using existing locally built images.
+
+Run from the repository with .venv-deeptutor/Scripts/python.exe (Windows)
+or a Python 3.11 environment with the gateway dependencies installed.
+Only a random test project, test-only state and port 18105 are touched.
+"""
+from __future__ import annotations
+
+from http.client import HTTPConnection
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.dont_write_bytecode = True
+import check_openmaic_owner_sso as owner_smoke
+
+ROOT = Path(__file__).resolve().parents[2]
+ARTIFACTS = ROOT / ".phase0-artifacts"
+COMPOSE = ROOT / "deploy" / "compose.combined-native-smoke.yaml"
+PORT = 18105
+
+
+def free_port() -> None:
+    with socket.socket() as sock:
+        if sock.connect_ex(("127.0.0.1", PORT)) == 0:
+            raise RuntimeError("Dedicated loopback test port 18105 already occupied")
+
+
+def request_status(host: str, path: str) -> int:
+    conn = HTTPConnection("127.0.0.1", PORT, timeout=3)
+    try:
+        conn.request("GET", path, headers={"Host": f"{host}.localhost:{PORT}"})
+        response = conn.getresponse()
+        response.read()
+        return response.status
+    finally:
+        conn.close()
+
+
+def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
+    desktop = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / (
+        "Docker/Docker/resources/cli-plugins/docker-compose.exe"
+    )
+    cli = [str(desktop)] if os.name == "nt" and desktop.is_file() else ["docker", "compose"]
+
+    def compose(*args: str, timeout: int = 90, check: bool = True):
+        result = subprocess.run(
+            [*cli, "--env-file", str(env_file), "-f", str(COMPOSE), "-p", project, *args],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
+        )
+        if check and result.returncode:
+            raise RuntimeError(
+                f"Compose {args[0]} exit {result.returncode}: "
+                + sanitize(result.stdout + result.stderr)
+            )
+        return result
+
+    def sanitize(message: str) -> str:
+        for name in ("OWNER_SMOKE_PG_PASSWORD", "OWNER_SMOKE_SESSION_SECRET",
+                     "OWNER_SMOKE_INTERNAL_SECRET", "OWNER_SMOKE_VERIFIER",
+                     "OWNER_SMOKE_RSA_FILE", "NATIVE_TEST_PASSWORD"):
+            message = message.replace(env[name], "<redacted-synthetic-secret>")
+        return message[-3500:]
+
+    def docker(*args: str) -> str:
+        result = subprocess.run(
+            ["docker", *args], cwd=ROOT, env=env,
+            capture_output=True, text=True, timeout=25, check=True,
+        )
+        return result.stdout.strip()
+
+    # Snapshot container identity, not env/config, so no ambient credentials
+    # appear in evidence. Existing named dev volumes are never referenced.
+    existing = set(docker("ps", "-aq").splitlines())
+    existing_volumes = set(docker("volume", "ls", "-q").splitlines())
+    started = False
+    try:
+        compose("config", "--quiet")
+        print("PASS combined Compose schema; explicit empty env-file and allowlisted process environment", flush=True)
+        started = True
+        compose("up", "-d", "--no-build", "--pull", "never", timeout=150)
+        for service in ("shell", "caddy", "gateway", "tutor-core-web", "tutor", "classroom", "postgres"):
+            container_id = compose("ps", "-q", service).stdout.strip()
+            if not container_id:
+                raise RuntimeError(f"Missing combined service {service}")
+            print(f"IMAGE {service}: " + docker("inspect", "--format", "{{.Image}}", container_id), flush=True)
+
+        # Readiness uses real services, private-network requests and the
+        # public shell/gateway. It does not mint sessions or invoke models.
+        deadline = time.monotonic() + 150
+        while time.monotonic() < deadline:
+            try:
+                if request_status("shell", "/gateway/health") == 200 and request_status("shell", "/") == 200:
+                    probe = compose(
+                        "exec", "-T", "gateway", "python", "-c",
+                        "import urllib.request as u; "
+                        "assert u.urlopen('http://tutor:8001/api/auth/status',timeout=3).status==200; "
+                        "assert u.urlopen('http://classroom:3000/api/health',timeout=3).status==200",
+                        check=False, timeout=12,
+                    )
+                    if probe.returncode == 0:
+                        break
+            except (OSError, TimeoutError, subprocess.TimeoutExpired):
+                pass
+            time.sleep(1)
+        else:
+            raise RuntimeError("Combined production upstream readiness timed out")
+        print("PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready", flush=True)
+
+        result = subprocess.run(
+            ["node", str(ROOT / "deploy/tests/check_combined_native_sso.cjs")],
+            cwd=ROOT, env={**env, "COMBINED_ARTIFACTS": str(out)},
+            text=True, capture_output=True, timeout=180,
+        )
+        print(sanitize(result.stdout + result.stderr), flush=True)
+        if result.returncode:
+            raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
+        print(f"PASS Chromium acceptance exit 0; unique screenshots: {out.relative_to(ROOT)}", flush=True)
+    except Exception:
+        if started:
+            # Only test project logs; filter to startup/error keywords and
+            # redact synthetic credentials. Never print cookie/header data.
+            logs = compose("logs", "--no-color", "--tail", "15", "gateway", "tutor", "classroom",
+                           check=False, timeout=20)
+            safe = [line for line in (logs.stdout + logs.stderr).splitlines()
+                    if any(term in line.lower() for term in (
+                        "error", "exception", "ready", "started", "listening", "traceback", "failed"
+                    )) and not any(term in line.lower() for term in ("cookie", "authorization", "bearer", "token"))]
+            print(sanitize("\n".join(safe)), flush=True)
+        raise
+    finally:
+        if started:
+            compose("down", "--volumes", "--remove-orphans", timeout=90)
+        assert not docker("ps", "-aq", "--filter", f"label=com.docker.compose.project={project}")
+        assert not docker("volume", "ls", "-q", "--filter", f"label=com.docker.compose.project={project}")
+        assert not docker("network", "ls", "-q", "--filter", f"label=com.docker.compose.project={project}")
+        assert existing <= set(docker("ps", "-aq").splitlines()), "Existing container disappeared"
+        assert existing_volumes <= set(docker("volume", "ls", "-q").splitlines()), "Existing volume disappeared"
+        free_port()
+        print("PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed", flush=True)
+
+
+def main() -> None:
+    free_port()
+    ARTIFACTS.mkdir(exist_ok=True)
+    project = "merge-kit-combined-" + secrets.token_hex(5)
+    out = ARTIFACTS / project
+    out.mkdir(exist_ok=False)
+    with tempfile.TemporaryDirectory(prefix="combined-secret-", dir=ARTIFACTS) as tmp:
+        folder = Path(tmp)
+        env, _, password = owner_smoke.synthetic_environment(folder)
+        env["OWNER_SMOKE_USERNAME"] = "synthetic-combined-" + secrets.token_hex(6)
+        env["NATIVE_TEST_PASSWORD"] = password
+        empty = folder / "empty.env"
+        empty.write_text("", encoding="utf-8")
+        run(project, env, empty, out)
+    print("NOT CLAIMED: native token invalidation outside Caddy, TLS, multi-user identity migration, model calls or full upstream parity", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        # Only known sanitized RuntimeError text; other exception types can
+        # contain request or environment details, so print their type alone.
+        print("FAIL combined native SSO: " + type(exc).__name__, file=sys.stderr)
+        if isinstance(exc, RuntimeError):
+            print(str(exc), file=sys.stderr)
+        raise SystemExit(1)

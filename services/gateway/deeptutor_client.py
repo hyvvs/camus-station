@@ -166,7 +166,19 @@ class DeepTutorClient:
                         yield {"type": "done", "status": status}
                         return
                     elif kind in ("error", "protocol_error"):
-                        yield {"type": "error", "message": "DeepTutor could not complete this reply. Check model settings and try again."}
+                        # Non-admin admission can reject before a turn starts;
+                        # an admin may instead get a persisted failed turn.
+                        # Never expose raw native exception text.
+                        if kind == "protocol_error" and event.get("error_code") == "no_llm_access":
+                            yield {"type": "error", "code": "model_unavailable",
+                                   "message": "No usable model is configured. Open Model settings to configure one, then try again."}
+                        elif kind == "error" and event.get("content") == "No active LLM model is configured. Please set it in Settings > Language models.":
+                            # Pinned native LLMConfigError text, matched exactly;
+                            # a session may already have been assigned here.
+                            yield {"type": "error", "code": "model_not_configured",
+                                   "message": "No model is configured. Open Model settings, then return to this conversation."}
+                        else:
+                            yield {"type": "error", "message": "DeepTutor could not complete this reply. Check model settings and try again."}
                         return
                     elif kind == "wait_for_input":
                         yield {"type": "error", "message": "This turn needs an answer in the native tutor conversation."}

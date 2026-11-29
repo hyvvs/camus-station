@@ -45,14 +45,58 @@ assertion. **IMPORTANT:** the opt-in OpenMAIC `OwnerAuthMethod` is implemented
 in the recorded patch and passes isolated production HTTP SSO tests. To avoid
 unprovisioned authentication,
 `CLASSROOM_OWNER_BRIDGE_ENABLED=0` remains the real deployment default:
-classroom pages return 503, never anonymous/shared-owner access. Do not
-enable the flag only after provisioning a gateway RSA private key (at least
+classroom pages return 503, never anonymous/shared-owner access.
+Enable the flag only after provisioning a gateway RSA private key (at least
 2048 bits) in its private `/state` volume. Set `GATEWAY_SIGNING_KEY_FILE`
 to that absolute in-container path and `CLASSROOM_OWNER_BRIDGE_ENABLED=1`
 in the ignored local env file. This enables both Caddy and the native verifier;
-no legacy owner migration or combined browser acceptance is implied.
+no legacy owner migration or general multi-user acceptance is implied.
 
 ## Operator preparation
+
+### Fresh persistent local owner (single administrator)
+
+Use the interactive provisioning helper from the repository root, with the
+existing Python venv and Docker Desktop. It creates a separate Compose project
+`merge-kit-local-owner` on loopback port 8081 by default, not the preview on
+8080 or any existing upstream data. It refuses to overwrite an existing
+project/config, prompts privately for a **local** username/password, and
+provisions the matching native account and private RSA key in fresh volumes.
+It does not import upstream `.env.local` or select a provider. This is a
+core/server development profile, not the full optional-module build.
+
+~~~powershell
+.\.venv-deeptutor\Scripts\python.exe -B deploy/provision_local_owner.py init
+~~~
+
+Open `http://shell.localhost:8081/sign-in` and use the new local account.
+Keep `deploy/gateway.owner.env` and the project volumes private. For normal
+shutdown and restart use the same helper with `stop` and `start` (or `rebuild`
+to build updated images); these commands preserve data. If init fails after
+creating state, inspect the failure before attempting recovery. Never delete
+existing volumes as a troubleshooting shortcut. Windows file access depends
+on the host directory ACL; the ignored env file is not a secret vault.
+
+Once the owner has explicitly selected a provider and exact model, configure
+it using the native Tutor Settings page. Enter any required key there, not in
+chat or a command-line argument. Use the opt-in acceptance harness:
+
+~~~powershell
+# Set these to the owner-approved provider binding and model name, NOT a key.
+.\.venv-deeptutor\Scripts\python.exe -B deploy/tests/check_live_socratic.py --preflight --deployment compose --port 8081 --provider "$provider" --model "$model"
+# Only after preflight and explicit approval of actual provider calls:
+.\.venv-deeptutor\Scripts\python.exe -B deploy/tests/check_live_socratic.py --live --deployment compose --port 8081 --provider "$provider" --model "$model"
+~~~
+
+The harness requires interactive confirmation before two real synthetic turns;
+the default invocation does not connect or infer. Follow its stop/start
+prompts in another terminal, preserving all volumes. Native Settings is the
+temporary model authority; no unified settings sync or OAuth enablement is
+implied. The harness currently rejects OAuth and separate task models to avoid
+unapproved secondary model calls. See its module docstring for the distinct
+direct Windows path. Synthetic harness tests alone do not prove inference.
+
+### Manual configuration of the original development profiles
 
 From the repository root, create `deploy/gateway.local.env` from
 `deploy/gateway.local.env.example`. It is gitignored. Never commit
@@ -171,7 +215,13 @@ skill install and authenticated browser capture. The separate
 `deploy/tests/check_openmaic_owner_sso.py` production owner smoke passed
 signed/unsigned/forged native HTTP, one-use Caddy SSO and logout (exit 0).
 The callback was emulated by an HTTP client, not browser JavaScript. No
-live provider reply has been generated.
+live provider reply has been generated. The combined production browser test
+`deploy/tests/check_combined_native_sso.py` additionally passed real callback
+JavaScript, native page readiness, authenticated API access on both hosts in
+one browser context, replay rejection and logout. Its fixture uses the prior
+checkpoint's locally built images (including the isolated patched OpenMAIC
+production image); see STATUS.md for exact image IDs. This is not yet a
+clean-clone build test or full navigation/multi-user acceptance.
 
 Docker Desktop previously showed storage I/O errors when its host volume was
 full. Verify free storage before heavy full upstream builds and preserve

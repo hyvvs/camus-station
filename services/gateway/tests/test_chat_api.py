@@ -1,4 +1,5 @@
 """Synthetic native protocol fixture; no model or provider invocation."""
+import asyncio
 from dataclasses import replace
 import json
 from pathlib import Path
@@ -147,6 +148,45 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(ordinary_message("/native-command x", False), ("/native-command x", False))
         self.assertEqual(ordinary_message("use socratic-tutor fractions", False),
                          (SOCRATIC_PREFIX + "fractions", True))
+
+    def test_native_error_mapping_does_not_leak_details(self):
+        async def check(raw_event, expected):
+            fixture = NativeFixture()
+
+            class RejectedSocket:
+                async def __aenter__(self):
+                    return self
+
+                async def __aexit__(self, *args):
+                    return False
+
+                async def send(self, raw):
+                    pass
+
+                async def __aiter__(self):
+                    yield json.dumps({"protocol_version": "2.0", **raw_event})
+
+            client = DeepTutorClient("http://127.0.0.1:8001", "fixture-token",
+                                     transport=httpx.MockTransport(fixture.http),
+                                     connector=lambda *args, **kwargs: RejectedSocket())
+            events = [event async for event in client.stream(text="fixture", active=True,
+                                                            native_session_id=None)]
+            self.assertEqual(events, [expected])
+
+        asyncio.run(check(
+            {"type": "protocol_error", "error_code": "no_llm_access", "message": "private fixture detail"},
+            {"type": "error", "code": "model_unavailable",
+             "message": "No usable model is configured. Open Model settings to configure one, then try again."},
+        ))
+        asyncio.run(check(
+            {"type": "error", "content": "private fixture detail"},
+            {"type": "error", "message": "DeepTutor could not complete this reply. Check model settings and try again."},
+        ))
+        asyncio.run(check(
+            {"type": "error", "content": "No active LLM model is configured. Please set it in Settings > Language models."},
+            {"type": "error", "code": "model_not_configured",
+             "message": "No model is configured. Open Model settings, then return to this conversation."},
+        ))
 
 
 if __name__ == "__main__":

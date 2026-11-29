@@ -300,6 +300,41 @@ def run_checks(home: Path, native: NativeProcess, username: str, password: str) 
                 raise RuntimeError("Native installed skill differs from the reviewed pinned source")
         print("PASS: real DeepTutor admin JWT validation and native installed reviewed skill read")
 
+        # Exercise the actual WebSocket start_turn path without a provider.
+        # The native catalog is empty and the process inherited no provider
+        # credentials; a fabricated reply or a successful completion is a failure.
+        with TestClient(create_app(config), base_url=ORIGIN, cookies=cookies) as no_model:
+            csrf = expect_http(no_model.get("/gateway/auth/csrf"), 200, "Gateway CSRF for no-model turn")["csrfToken"]
+            reply = no_model.post(
+                "/gateway/skill-chats/" + chat_id + "/messages",
+                json={"text": "/socratic-tutor fractions"},
+                headers={"Origin": ORIGIN, "X-CSRF-Token": csrf},
+            )
+            if reply.status_code != 200:
+                raise RuntimeError("Native no-model stream failed before protocol response")
+            events = [json.loads(line) for line in reply.text.splitlines() if line.strip()]
+            if [event.get("type") for event in events] not in (["error"], ["session", "error"]):
+                raise RuntimeError("Native empty model catalog did not produce a terminal rejection without content")
+            if events[-1].get("code") not in ("model_unavailable", "model_not_configured"):
+                raise RuntimeError("Native failure was not the expected empty-model rejection")
+            if events[-1].get("message") not in (
+                "No usable model is configured. Open Model settings to configure one, then try again.",
+                "No model is configured. Open Model settings, then return to this conversation.",
+            ):
+                raise RuntimeError("Native model error was not safely redacted")
+            empty = expect_http(no_model.get("/gateway/skill-chats/" + chat_id), 200, "No-model conversation")
+            # The admin native runtime may admit a turn and persist a failed
+            # user submission. Preserve that actual history and native ID.
+            if (empty.get("bindings") != chat["bindings"] or any(
+                row.get("role") == "assistant" and row.get("content")
+                for row in empty.get("messages", [])
+            )):
+                raise RuntimeError("Rejected model turn fabricated an answer or lost its binding")
+            if events[0].get("type") == "session" and empty.get("nativeSessionId") != events[0].get("sessionId"):
+                raise RuntimeError("Failed native turn mapping was lost")
+        print("PASS: actual native WebSocket rejects turn with empty model catalog; safe error, no fabricated transcript or lost binding")
+        print("Native error classification:", events[-1].get("code", "generic"))
+
         native.stop()
         native.start()
         with httpx.Client(base_url=NATIVE, timeout=4, trust_env=False) as api:
@@ -324,7 +359,9 @@ def run_checks(home: Path, native: NativeProcess, username: str, password: str) 
                 reloaded.get("/gateway/skill-chats/" + chat_id), 200,
                 "Gateway skill-chat after restart",
             )
-            if recovered.get("bindings") != chat["bindings"] or recovered.get("messages") != []:
+            if (recovered.get("bindings") != chat["bindings"] or
+                    recovered.get("nativeSessionId") != empty.get("nativeSessionId") or
+                    recovered.get("messages") != empty.get("messages")):
                 raise RuntimeError("Gateway binding/session changed across cold app restart")
             if expect_http(reloaded.get("/gateway/auth/session"), 200,
                            "Gateway session after restart").get("authenticated") is not True:

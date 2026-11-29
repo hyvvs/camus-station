@@ -1,0 +1,22 @@
+# Explicit new-owner local development overlay. Never auto-load an existing
+# upstream .env.local, which may contain a different owner's credentials or DB.
+# Invoke via provision_local_owner.py with a separate Compose project.
+services:
+  gateway:
+    env_file: !reset []
+    environment:
+      GATEWAY_LOCAL_USERNAME: ${GATEWAY_LOCAL_USERNAME:?}
+      GATEWAY_LOCAL_SUBJECT: ${GATEWAY_LOCAL_SUBJECT:?}
+      GATEWAY_LOCAL_PASSWORD_SCRYPT: ${GATEWAY_LOCAL_PASSWORD_SCRYPT:?}
+      GATEWAY_SESSION_SECRET: ${GATEWAY_SESSION_SECRET:?}
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET:?}
+      GATEWAY_SIGNING_KEY_FILE: /state/openmaic-issuer-private.pem
+      GATEWAY_DEEPTUTOR_SYNC_LOGIN: "1"
+  tutor-core-web:
+    environment:
+      DEEPTUTOR_AUTH_ENABLED: "true"
+  classroom:
+    env_file: !reset []
+    environment:
+      DATABASE_URL: postgres://openmaic:${PERSISTENCE_POSTGRES_PASSWORD:?}@postgres:5432/openmaic
+      ACCESS_CODE: ""

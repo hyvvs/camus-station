@@ -1,0 +1,184 @@
+// Real Chromium, actual production routes and callback JS. Test-only credentials
+// enter via the parent process environment; never print request payloads or URLs
+// carrying authorization fragments.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const { createRequire } = require('node:module');
+const repo = path.resolve(__dirname, '../..');
+const { chromium } = createRequire(path.join(repo, 'upstream/deeptutor/web/package.json'))('playwright');
+
+const port = 18105;
+const shell = 'http://shell.localhost:' + port;
+const tutor = 'http://tutor.localhost:' + port;
+const classroom = 'http://classroom.localhost:' + port;
+const origins = new Set([shell, tutor, classroom]);
+const out = process.env.COMBINED_ARTIFACTS;
+const username = process.env.OWNER_SMOKE_USERNAME;
+const password = process.env.NATIVE_TEST_PASSWORD;
+let stage = 'initialization';
+
+async function main() {
+  assert.ok(out && username?.startsWith('synthetic-') && password?.length >= 12);
+  assert.ok(fs.statSync(out).isDirectory());
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
+      serviceWorkers: 'block',
+    });
+    // No unrelated network traffic from the test browser. Local requests use
+    // the actual Caddy and upstream services, with no response substitution.
+    await context.route('**/*', route => {
+      const url = new URL(route.request().url());
+      return origins.has(url.origin) ? route.continue() : route.abort();
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    const probePage = await context.newPage();
+    const checkStatus = async (url, expected) => {
+      // Node's HTTP client does not consistently resolve subdomains of
+      // .localhost on Windows. Chromium does, and shares this context's jar.
+      const response = await probePage.goto(url, { waitUntil: 'domcontentloaded' });
+      assert.equal(response.status(), expected);
+      return response;
+    };
+    const save = async name => {
+      const target = path.join(out, name);
+      const image = await page.screenshot({ animations: 'disabled' });
+      // Exclusive write: even a repeated invocation cannot overwrite evidence.
+      fs.writeFileSync(target, image, { flag: 'wx' });
+    };
+    stage = 'signed-out access';
+    await checkStatus(tutor + '/chat', 401);
+    await checkStatus(classroom + '/', 401);
+    await checkStatus(classroom + '/api/stages', 401);
+    console.log('PASS unauthenticated tutor page, classroom page and stages API: 401');
+
+    stage = 'shell login';
+    await page.goto(shell + '/sign-in', { waitUntil: 'domcontentloaded' });
+    await page.getByLabel('Username').fill(username);
+    await page.getByLabel('Password').fill(password);
+    stage = 'shell login POST';
+    const login = page.waitForResponse(r =>
+      r.url() === shell + '/gateway/auth/login' && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    const loginResponse = await login;
+    assert.equal(loginResponse.status(), 200);
+    // The login UI immediately navigates; reading the old document's response
+    // body can race Chromium's navigation. Verify the durable session instead.
+    stage = 'shell login session';
+    await page.waitForURL(shell + '/');
+    await page.getByRole('button', { name: 'Sign out' }).waitFor();
+    const info = await (await checkStatus(shell + '/gateway/auth/session', 200)).json();
+    assert.equal(info.authenticated, true);
+    assert.equal(info.nativeDeeptutorCredentialProvisioned, true);
+    assert.equal(info.ownerId, 'combined-synthetic-owner-01');
+    await checkStatus(tutor + '/chat', 401);
+    await checkStatus(classroom + '/api/stages', 401);
+    console.log('PASS shell UI sign-in with real native credential; host-specific sessions absent before SSO');
+
+    async function navigate(target, destination, link) {
+      const callback = page.waitForResponse(r => {
+        const u = new URL(r.url());
+        return u.origin === target && u.pathname === '/gateway/auth/sso/callback';
+      });
+      const consume = page.waitForResponse(r =>
+        r.url() === target + '/gateway/auth/sso/consume' && r.request().method() === 'POST');
+      const finalPage = page.waitForResponse(r =>
+        r.url() === target + destination && r.request().isNavigationRequest());
+      await link.click();
+      const landing = await callback;
+      assert.equal(landing.status(), 200);
+      assert.match(landing.headers()['content-security-policy'] || '', /script-src 'nonce-/);
+      const consumed = await consume;
+      assert.equal(consumed.status(), 200);
+      assert.equal((await finalPage).status(), 200);
+      await page.waitForURL(target + destination);
+      await page.waitForLoadState('domcontentloaded');
+      const replay = await page.evaluate(async data => (await fetch('/gateway/auth/sso/consume', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+      })).status, consumed.request().postDataJSON());
+      assert.equal(replay, 403);
+      assert.equal(new URL(page.url()).hash, '');
+      // The upstream chat can add its own session-id query after hydration.
+      // Verify that SSO credentials, specifically, never remain in its URL.
+      const current = new URL(page.url());
+      assert.equal(current.pathname, destination);
+      assert.ok(!current.searchParams.has('code') && !current.searchParams.has('state'));
+    }
+
+    stage = 'tutor browser callback and native status';
+    await navigate(tutor, '/chat', page.getByRole('link', { name: /Open tutor/ }));
+    const status = await (await checkStatus(tutor + '/api/auth/status', 200)).json();
+    assert.equal(status.enabled, true);
+    assert.equal(status.authenticated, true);
+    assert.equal(status.is_admin, true);
+    assert.equal(status.username, username);
+    const tutorCookies = await context.cookies(tutor);
+    const native = tutorCookies.find(c => c.name === 'dt_token');
+    assert.ok(native && native.httpOnly && native.domain === 'tutor.localhost');
+    assert.ok(!(await context.cookies(shell)).some(c => c.name === 'dt_token'));
+    assert.ok(!(await context.cookies(classroom)).some(c => c.name === 'dt_token'));
+    await checkStatus(tutor + '/health/ready', 200);
+    await page.locator('textarea').first().waitFor({ state: 'visible', timeout: 45000 });
+    await save('combined-tutor-1440x900.png');
+    console.log('PASS Chromium tutor callback/consume, /chat HTTP 200, real native admin status, host-bound HttpOnly dt_token, replay 403');
+
+    stage = 'classroom browser callback and native stages';
+    await page.goto(shell + '/', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Sign out' }).waitFor();
+    await navigate(classroom, '/', page.getByRole('link', { name: /Open classroom/ }));
+    const stages = await (await checkStatus(classroom + '/api/stages', 200)).json();
+    assert.deepEqual(stages.stages, []);
+    const forged = await page.evaluate(async () => {
+      const response = await fetch('/api/stages', {
+        headers: { Authorization: 'Bearer synthetic.browser.forgery' },
+      });
+      return { status: response.status, body: await response.json() };
+    });
+    assert.equal(forged.status, 200);
+    assert.deepEqual(forged.body.stages, []);
+    await page.getByText(/No courses yet/).waitFor({ state: 'visible', timeout: 45000 });
+    await save('combined-classroom-1440x900.png');
+    console.log('PASS Chromium classroom callback/consume, native home HTTP 200, signed-owner stages 200/empty, forged header stripped, replay 403');
+
+    stage = 'both sessions concurrently authorized';
+    await checkStatus(tutor + '/api/auth/status', 200);
+    await checkStatus(classroom + '/api/stages', 200);
+    console.log('PASS both native upstream sessions work in the same browser context');
+
+    stage = 'shell logout revokes both edge sessions';
+    await page.goto(shell + '/', { waitUntil: 'domcontentloaded' });
+    const logout = page.waitForResponse(r =>
+      r.url() === shell + '/gateway/auth/logout' && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    assert.equal((await logout).status(), 200);
+    await page.getByRole('link', { name: 'Sign in', exact: true }).waitFor();
+    assert.equal((await (await checkStatus(shell + '/gateway/auth/session', 200)).json()).authenticated, false);
+    await checkStatus(tutor + '/api/auth/status', 401);
+    await checkStatus(classroom + '/api/stages', 401);
+    assert.equal((await page.goto(tutor + '/chat')).status(), 401);
+    assert.equal((await page.goto(classroom + '/')).status(), 401);
+    console.log('PASS shell UI logout: signed-out session; both native page and API requests 401 with same browser cookies');
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+main().catch(error => {
+  // Playwright errors can include callback URLs or credential values; print
+  // only stage and error type, plus an assertion's safe expected/actual status.
+  console.error('FAIL Chromium acceptance at ' + stage + ': ' + error.name);
+  const location = String(error.stack || '').match(/check_combined_native_sso\.cjs:(\d+:\d+)/);
+  if (location) console.error('Assertion location: ' + location[1]);
+  const diagnostic = String(error.message || '').split('\n')[0];
+  // Only print transport/error category, not paths, redirect state or secrets.
+  const safe = diagnostic.match(/(?:net::ERR_[A-Z_]+|Protocol error|No resource with given identifier|Timeout \d+ms exceeded|Target page, context or browser has been closed|Execution context was destroyed|Navigation interrupted|ECONNREFUSED|ENOTFOUND)/);
+  if (safe) console.error('Browser error category: ' + safe[0]);
+  if (typeof error.actual === 'number' && typeof error.expected === 'number') {
+    console.error('actual=' + error.actual + ', expected=' + error.expected);
+  }
+  process.exitCode = 1;
+});
