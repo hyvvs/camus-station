@@ -55,7 +55,7 @@ Rejected alternatives: (a) rewriting one in the other's language (huge, permanen
 7. Write ADRs: architecture, routing, identity, config sync, upgrade strategy. **Stop at G1.**
 
 ### Phase 1: Unified shell and single deployment (then gate G2)
-- Owner-directed vertical slice (2026-11-29): (a) Caddy reverse proxy and single sign-in opening both upstreams through the shell; (b) real Socratic DeepTutor chat with configured model, streaming and restart persistence; (c) Skills Hub GitHub/skills.sh/ZIP install and marketplace search; (d) runner; (e) compatibility; (f) native dispatch across chat, bot channels, classrooms and CLI; remaining mandatory rows follow. FastAPI gateway intercepts commands and forwards ordinary messages with resolved skill loaded; do not patch upstream dispatchers unless unavoidable (under 50 lines, separate patch record). Capture actual 1440×900 production shell-home and skill-chat screenshots against the UI brief, no dead buttons or scaffolding language. See ADR 0006 and license owner decisions; default Compose excludes PyMuPDF.
+- Owner-directed order (2026-11-30, supersedes previous sequencing; ADR 0007): (1) record UI/ChatGPT/desktop requirements and assets; (2) rebuild Home plus theming/embedding spike, production 1440x900 screenshot and rubric, stop for owner visual approval; (3) FastAPI+Caddy migration if needed (already implemented, verify); (4) official Continue with ChatGPT and internal provider bridge, mock tests, owner real login; (5) skin tutoring/classroom under the shared chrome, side-by-side production evidence and owner approval; (6) real streamed persistent Socratic skill chat through the bridge plus local Ollama 7-8B acceptance; (7) Hub UI; (8) separate contained skill runner, compatibility and native usage on all surfaces; (9) remaining native pages, appearance/shortcuts/palette/centralized settings, corpus and every parity row, security/license/final verification. All new visual screens require approval before proceeding. UI-STANDARD.md, DESKTOP-EXPERIENCE.md and CHATGPT-LOGIN.md are binding. C39-C54 extend scope; no previous row is removed.
 - Repo structure, CI, compose stack, reverse proxy, shell app, gateway skeleton.
 - SSO: sign in once, both products recognize the user (C2). Shared theme/language preference (C7).
 - Unified home and navigation to every DeepTutor and OpenMAIC surface (C1). No dead links.
@@ -94,7 +94,7 @@ The spec's acceptance criteria apply in addition to the existing gates: three cl
 Docker Desktop (with WSL2), Git, Node >= 22.19, pnpm >= 10, Python 3.11 to 3.14 (3.11 recommended by DeepTutor docs for conda/venv), ffmpeg on PATH (OpenMAIC local audio/video extraction and some DeepTutor speech paths), enough RAM for Postgres + two Node servers + Python backend (plan for 16 GB or more; more if running local models or heavy RAG engines).
 
 ## 5. Ask-first list (human decides)
-License questions; removing/disabling any upstream feature; larger upstream patches; data format changes; anything involving account-based provider access (see AGENTS.md rule 5); choosing which system owns knowledge bases/memory in Phase 3; naming/branding; any public release or hosting for other users.
+License questions; removing/disabling any upstream feature; larger upstream patches; data format changes; account-based provider access beyond the authorized official flow in CHATGPT-LOGIN.md (see ADR 0007); choosing which system owns knowledge bases/memory in Phase 3; naming/branding; any public release or hosting for other users.
 
 ## 6. Risks
 | Risk | Mitigation |

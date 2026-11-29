@@ -118,7 +118,24 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 | C37 | Skill-driven questions rendered as native UI (chat, IM, classroom) | not started | Owner requirement: [SKILLS-HUB.md](SKILLS-HUB.md), §§2d, 3b, 4, 7; no merged-build verification |
 | C38 | Native-usage test suite: every documented usage of each corpus skill executed; 90%+ overall, 100% for the three starters | not started | Owner requirement: [SKILLS-HUB.md](SKILLS-HUB.md), §§2d, 3b, 4, 7; no merged-build verification |
 
-**Evidence policy:** Entries contain static evidence, owner requirements and links to partial Phase 0 runtime probes. Record upstream baselines and isolated spike evidence separately from merged-build parity evidence. Do not mark conditional or externally provided capabilities operational from a route or isolated subtest alone. All 102 rows (A1–A37, B1–B27, C1–C38) are mandatory; phase ordering never reduces scope. No stubs, silently dropped or deferred requirements; only an explicit written owner decision can change scope.
+| C39 | Shared glass design system across shell, tutoring and classrooms | not started | Owner requirement: [UI-STANDARD.md](UI-STANDARD.md); acceptance pending |
+| C40 | One dock/top bar and coherent navigation; chromeless upstream surfaces; no double headers/sidebars | not started | Owner requirement: [UI-STANDARD.md](UI-STANDARD.md); acceptance pending |
+| C41 | Native Home, Chat, Skills, Settings, Library and classroom launcher against real APIs | not started | Owner requirement: [UI-STANDARD.md](UI-STANDARD.md); acceptance pending |
+| C42 | Production 1440x900 visual evidence, rubric >=17/20 with no zeros, owner approval, WCAG 2.2 AA and motion/transparency fallbacks | not started | Owner requirement: [UI-STANDARD.md](UI-STANDARD.md); acceptance pending |
+| C43 | Official Continue with ChatGPT: PKCE, verified identity, per-user registration, consent and local account linking | not started | Owner requirement: [CHATGPT-LOGIN.md](CHATGPT-LOGIN.md); acceptance pending |
+| C44 | Encrypted local per-user vault; refresh, revoke/disconnect, no credential leakage or cross-user access | not started | Owner requirement: [CHATGPT-LOGIN.md](CHATGPT-LOGIN.md); acceptance pending |
+| C45 | Internal session-scoped provider bridge: Responses streaming, history, tool translation, parameter filtering and error mapping | not started | Owner requirement: [CHATGPT-LOGIN.md](CHATGPT-LOGIN.md); acceptance pending |
+| C46 | Token-authorized models, fast/standard/deep defaults, capability routing and first-run provider wizard | not started | Owner requirement: [CHATGPT-LOGIN.md](CHATGPT-LOGIN.md); acceptance pending |
+| C47 | ChatGPT usage/limits, alternative provider switch, local/API/OpenRouter paths and user isolation | not started | Owner requirement: [CHATGPT-LOGIN.md](CHATGPT-LOGIN.md); acceptance pending |
+| C48 | ChatGPT mock OAuth lifecycle/security tests, owner real login and Socratic/classroom acceptance, approved branding/disclosure | not started | Owner requirement: [CHATGPT-LOGIN.md](CHATGPT-LOGIN.md); acceptance pending |
+| C49 | Built-in/custom themes: create, duplicate, rename, delete, edit tokens, import/export and restart persistence across modules | not started | Owner requirement: [DESKTOP-EXPERIENCE.md](DESKTOP-EXPERIENCE.md); acceptance pending |
+| C50 | Local backgrounds: choose, replace/remove, preview/apply, opacity, blur, position, scale, tint/lighting and persistence | not started | Owner requirement: [DESKTOP-EXPERIENCE.md](DESKTOP-EXPERIENCE.md); acceptance pending |
+| C51 | Live transparency/blur/brightness/borders/highlights controls; separate editor theme with Auto; accessible fallbacks | not started | Owner requirement: [DESKTOP-EXPERIENCE.md](DESKTOP-EXPERIENCE.md); acceptance pending |
+| C52 | Shared shortcut registry, Windows/macOS defaults, searchable grouped editor, recording, conflicts, reset and persistence | not started | Owner requirement: [DESKTOP-EXPERIENCE.md](DESKTOP-EXPERIENCE.md); acceptance pending |
+| C53 | Global context-aware command palette and quick open/search; real actions for navigation, workspaces, chats, classrooms, skills and agents | not started | Owner requirement: [DESKTOP-EXPERIENCE.md](DESKTOP-EXPERIENCE.md); acceptance pending |
+| C54 | Central functional Settings: General, Appearance, Keyboard Shortcuts, Connections & Models, Agents & Tools, Skills, Workspace, Privacy & Security | not started | Owner requirement: [DESKTOP-EXPERIENCE.md](DESKTOP-EXPERIENCE.md); acceptance pending |
+
+**Evidence policy:** Entries contain static evidence, owner requirements and links to partial Phase 0 runtime probes. Record upstream baselines and isolated spike evidence separately from merged-build parity evidence. Do not mark conditional or externally provided capabilities operational from a route or isolated subtest alone. All 118 rows (A1–A37, B1–B27, C1–C54) are mandatory; phase ordering never reduces scope. No stubs, silently dropped or deferred requirements; only an explicit written owner decision can change scope.
 
 ## Phase 1 component evidence (not merged parity)
 

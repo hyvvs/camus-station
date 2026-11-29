@@ -1,6 +1,13 @@
 # Merge-kit status
 
-**Active phase:** Phase 1 — owner explicitly instructed continuation after the native-usage documentation checkpoint. **Gate:** Phase 1 work authorized; remaining G1 technical evidence and individual ADR/license/patch decisions are not implicitly approved. G2 remains mandatory; no merge or release.
+**Active phase:** Phase 1 — owner explicitly instructed continuation after the native-usage documentation checkpoint. **Gate:** G1 explicitly approved by owner on 2026-11-30; historical baseline limitations remain recorded. Phase 1 work authorized within current briefs and accepted ADRs. G2 remains mandatory; no merge or release.
+
+## 2026-11-30 · Requirements reconciliation
+
+- Owner briefing and desktop addendum read fully. G1 explicitly approved, G2 not reached. Work order in ADR 0007 supersedes ADR 0006 sequencing. UI, desktop and official ChatGPT specs recorded; parity expanded to 118 mandatory rows, none promoted. Clack references retained. Lyceum gone per owner; owner permits C:/Users/Hayden/Pictures/Wallpapers images.
+- Actual source state before edits: clean phase1/unified-foundation at 76b3e66; DeepTutor v1.7.4 tree 958010d07ab7ea47d24fc2378148d519dc29e009 matches; OpenMAIC v1.5.0 base tree b352d0cf5b95242513d2a7acf7f0a323744fdaf3 plus existing four-file 49-line owner-auth patch. Config alone cannot supply its absent signed JWT verifier; existing opt-in configuration selects the registered hook. No new upstream edit.
+- Executed Windows baseline: gateway unittest 88 run / 87 passed / one symlink skip (7.423s); contracts 29 passed (0.010s); shell npm test 10 passed. Docker ps confirms nine owner containers on 8081; original 8080 preview and database preserved. No init, volume deletion, credential read, model inference or runtime change. Full Linux upstream baseline remains pending, not reclassified from these first-party tests.
+- Next: Home glass foundation and written embedding spike; production screenshot/rubric and owner visual approval. Official flow implementation follows that gate; actual registration name remains TBD.
 
 ## 2026-11-29 · Persistent owner stack started · HANDOFF
 
