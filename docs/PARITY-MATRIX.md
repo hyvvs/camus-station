@@ -1,5 +1,7 @@
 # Parity matrix: "does everything they do"
 
+**2026-11-29 vertical slice evidence (partial, not whole-row acceptance):** C1/C2 real Caddy loopback HTTP/WS/SSE and FastAPI local identity, host-bound SSO, revocation and replay-denial tests; actual native DeepTutor login through Caddy and separate actual patched OpenMAIC production owner-scoped HTTP SSO, signature/forgery rejection and logout (49 upstream lines, 105 focused native identity tests pass). C9/C12/C22/C23/C29 actual pinned Socratic skill install, native backend/gateway restart binding persistence, authenticated production browser chat reload and synthetic native-protocol stream tests. Actual provider/model reply and transcript restart, combined persistent stack/browser acceptance, all other skill surfaces and full corpus remain acceptance work. See STATUS.md for exact evidence and current limitations.
+
 Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.0**. Every status remains **not started**: no upstream runtime baseline or merged-build verification is recorded here. Paths below show that features are represented in pinned code or documentation, **not** that they run. Optional dependencies, flags, credentials, hardware and licenses need separate checks. Only promote to `baseline works`, `integrated` or `verified` after attaching command/test/screenshot evidence; `verified` requires the merged build.
 
 ## A. DeepTutor features

@@ -332,7 +332,6 @@ class SkillRegistryTests(unittest.TestCase):
             replace(self.review, decision_ref=""),
             replace(self.review, selected_skill_file="project/other/SKILL.md"),
             replace(self.review, selected_skill_file=None),
-            replace(self.review, skill_id="book-study"),
         ]
         for review in tests:
             with self.subTest(review=review), self.assertRaises(ReviewRejected):
@@ -352,17 +351,17 @@ class SkillRegistryTests(unittest.TestCase):
         nested = synthetic_zip(extras=[("project/study/extra/SKILL.md", b"Other package")])
         with self.assertRaises(ReviewRejected):
             self.store.install(self.owner, nested, approved(nested))
-        gated_path = zip_bytes([
+        approved_path = zip_bytes([
             ("repo/LICENSE", ROOT_LICENSE),
             ("repo/book-study/SKILL.md", b"synthetic only"),
         ])
-        with self.assertRaises(ReviewRejected):
-            self.store.install(
-                self.owner, gated_path,
-                approved(gated_path, selected="repo/book-study/SKILL.md",
-                         skill_id="renamed-package", license_files=("repo/LICENSE",)),
-            )
         self.assertEqual(self.store.list(self.owner), [])
+        self.store.install(
+            self.owner, approved_path,
+            approved(approved_path, selected="repo/book-study/SKILL.md",
+                     skill_id="book-study", license_files=("repo/LICENSE",)),
+        )
+        self.assertEqual(self.store.read(self.owner, "book-study"), b"synthetic only")
 
     def test_zip_traversal_alias_symlink_and_duplicate_entry_are_rejected(self):
         for entries in [

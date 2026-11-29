@@ -1,6 +1,6 @@
-# Unified learning shell — local Phase 1 foundation
+# Unified learning shell — Phase 1 vertical slice
 
-This is a **reversible Next.js entry/navigation shell**, not a reverse proxy, SSO service, Skills Hub, or a claim of merged parity. It opens the pinned upstream applications at their *own* explicitly configured origins. No iframes, provider/model writes, token forwarding, database mutations, skill installation/execution, or shared sign-in are implemented.
+This Next.js shell offers home, sign-in, skill entry and an authenticated Socratic conversation UI backed by the FastAPI gateway. Caddy is the reverse proxy, with separate hostnames because the upstream root routes overlap. Follow [deployment instructions](../../deploy/README.md) for functional sign-in and chat. Model settings currently use the native DeepTutor Settings page; unified model sync, marketplace/import UI, native dispatch on other surfaces and full parity remain unfinished. No iframe-only integration or fabricated model output.
 
 The shell uses **Next.js 16.3.3**, **React 19.2.3** and **React DOM 19.2.3**, pinned exactly in `package.json` and `package-lock.json`. The owner approved local Sharp/libvips development/build use subject to unmodified, dynamically linked LGPL terms; public distribution still requires license review. See [license analysis](../../docs/LICENSES.md). Node **22.19+** required. No host installer is involved: `npm ci` installs local dependencies only.
 
@@ -22,7 +22,7 @@ Default explicit upstream origins:
 | `SHELL_DEEPTUTOR_URL` | `http://127.0.0.1:3782` | Direct tutor page links; page HTTP check at `/chat` |
 | `SHELL_DEEPTUTOR_API_URL` | `http://127.0.0.1:8001` | Read-only API readiness probe `/health/ready` |
 | `SHELL_OPENMAIC_URL` | `http://127.0.0.1:3000` | Direct classroom links and `/api/health` probe |
-| `SHELL_SKILLS_GATEWAY_URL` | *unset* | Display-only gateway endpoint on `/skills`; not wired/probed |
+| `SHELL_SKILLS_GATEWAY_URL` | *unset* | Configured gateway enables SSO navigation; browser requests use same-origin `/gateway/*` via Caddy |
 | `SHELL_SMOKE_URL` | `http://127.0.0.1:4100` | URL for the local smoke script only |
 
 To change a service origin **before** starting the shell, use PowerShell:
@@ -48,16 +48,16 @@ npm run start
 npm run smoke
 ```
 
-The smoke script makes real HTTP requests to `/`, `/skills`, `/api/health` and `/api/upstream-status`, checks status codes and response contracts, and **does not require upstream services to be running**. Missing upstreams are reported as `unreachable`, not as fake success. The home page and JSON endpoint perform live read-only HTTP checks on the configured origins; a response means only the named HTTP path responded, not that model providers, user authentication, generation, routing or the entire app works.
+The smoke script checks the named shell pages and health endpoints. The JSON status endpoint performs live read-only checks; an HTTP response is not proof of model access or native SSO. For actual production screenshot capture, use `scripts/capture-production.cjs` through the running Caddy stack with an isolated test account and real installed skill. No demo responses or route interception. Screenshots are ignored local artifacts in `.phase0-artifacts/phase1-screenshots`.
 
 The local health API returns truthful negative flags: `sharedSignIn: false`, `prefixRoutingVerified: false`, `skillsHubWired: false`.
 
 ## Integration boundaries
 
-- **Routing:** neither pinned Next frontend has a verified `basePath`. Links directly open upstream root URLs, preserving their separate `/_next`/API paths. No `/tutor/*` or `/classroom/*` proxy is installed.
-- **Identity:** each upstream still manages its own cookies/accounts. The shell creates no session and cannot bridge DeepTutor's `dt_token` or OpenMAIC's owner identity.
+- **Routing:** Caddy uses separate local hostnames, preserving upstream root `/_next` and API paths rather than rewriting unverified `basePath` prefixes.
+- **Identity:** gateway host-bound local sessions and native DeepTutor administrator sign-in are verified. The separate OpenMAIC owner patch passes isolated production HTTP SSO and revocation; combined persistent stack and actual classroom browser acceptance remain.
 - **Settings:** the shell does not read, generate or mutate DeepTutor JSON settings, OpenMAIC YAML or PostgreSQL model preferences.
-- **Skills:** `/skills` is a **connection status page** and links to DeepTutor's real native skills manager. It is not the required unified Skills Hub, skill compatibility layer or sandbox; it never runs imported code. Setting `SHELL_SKILLS_GATEWAY_URL` displays the operator-supplied endpoint but does not connect it.
-- **Compliance:** all upstream license gates remain open, notably OpenMAIC LGPL `mathml2omml` and DeepTutor full-profile AGPL/commercial PyMuPDF. No full/production deployment, Docker exposure, or gated integration is authorized.
+- **Skills:** the authenticated Socratic starter can be installed and opened through the gateway. The full unified Skills Hub, compatibility layer, runner and real model acceptance remain incomplete.
+- **Compliance:** only the recorded local-use license approvals apply; PyMuPDF is personal/development-only and optional. Public release requires license review and G2 approval.
 
-Next's small dependency footprint here is three exact direct dependencies plus their locked transitive dependencies. It is still heavier than a Node standard-library server, but provides the same framework used by both upstream UIs for future shell components, accessibility and tested Next routing without copying upstream code. No Docker or public bind settings are included in this increment. See `docs/INVENTORY.md`, `docs/SPIKES.md`, `docs/STATUS.md` and the proposed routing/identity ADRs.
+Next's dependency footprint is three exact direct dependencies plus their locked transitive dependencies. It provides the framework used by both upstream UIs without copying upstream code. The local Docker proxy publishes loopback only. See `docs/STATUS.md` and accepted ADR 0006 for the latest evidence and remaining gates.

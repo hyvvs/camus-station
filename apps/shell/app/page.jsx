@@ -1,135 +1,39 @@
 import { Frame } from '../components/frame.jsx';
 import { readConfig } from '../lib/config.mjs';
-import { navigation, linkFor } from '../lib/navigation.mjs';
-import { readUpstreamStatus } from '../lib/health.mjs';
+import { tutorLink, classroomLink } from '../lib/navigation.mjs';
 
 export const dynamic = 'force-dynamic';
 
-const labels = {
-  responding: 'HTTP response',
-  redirect: 'Redirected',
-  error: 'HTTP error',
-  unreachable: 'Unreachable',
-};
-
-function HealthCard({ result }) {
-  return (
-    <section className="health-card" aria-label={result.label}>
-      <div className="health-title">
-        <span>{result.label}</span>
-        <span className={`status status-${result.status}`}>{labels[result.status]}</span>
-      </div>
-      <strong className="status-code">{result.httpStatus === null ? 'No response' : `HTTP ${result.httpStatus}`}</strong>
-      <code className="health-url">{result.url}</code>
-      <p>{result.interpretation}</p>
-    </section>
-  );
-}
-
-export default async function Home() {
+export default function Home() {
   const config = readConfig();
-  const checks = await readUpstreamStatus(config);
-
-  return (
-    <Frame config={config}>
-      <div className="hero">
-        <div>
-          <p className="eyebrow">ONE PLACE TO START</p>
-          <h1>Your learning tools,<br /><em>one clear entry.</em></h1>
-          <p className="hero-description">
-            Open real pages in the pinned tutor and classroom applications. This foundation
-            is navigation, not an embedded or merged runtime.
-          </p>
-          <div className="hero-actions">
-            <a className="primary-action" href={linkFor(config.deeptutor, '/chat')} target="_blank" rel="noopener noreferrer">
-              Open tutor chat <span aria-hidden="true">↗</span>
-            </a>
-            <a className="secondary-action" href={linkFor(config.openmaic, '/')} target="_blank" rel="noopener noreferrer">
-              Open classroom <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </div>
-        <div className="hero-aside">
-          <span className="eyebrow">CURRENT STATE</span>
-          <strong>2 upstream apps</strong>
-          <span>Separate origins and sign-ins</span>
-          <div className="rule" />
-          <strong>0 features merged</strong>
-          <span>Integration and parity still require tests</span>
-        </div>
+  return <Frame config={config}>
+    <section className="welcome">
+      <div className="welcome-content"><p className="eyebrow">YOUR LEARNING SPACE</p>
+        <h1>Make sense of<br/><em>something new.</em></h1>
+        <p>Explore a question, work through a difficult idea, or build an interactive lesson. Choose how you want to learn today.</p>
+        <div className="hero-actions"><a className="primary-action" href="/skill-chat">Start learning <span aria-hidden="true">→</span></a>
+          <a className="secondary-action" href="/skills">Explore skills</a></div>
       </div>
-
-      <section className="notice" aria-label="Integration limitations">
-        <div aria-hidden="true" className="notice-symbol">!</div>
-        <div>
-          <strong>Routing and identity are not unified yet.</strong>
-          <p>
-            Links below open the upstream apps directly on their configured origins.
-            The proposed <code>/tutor</code> and <code>/classroom</code> path prefixes are
-            unverified, and each app still handles its own account and model settings.
-            No iframes or provider configuration changes occur here.
-          </p>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="services-heading">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">READ-ONLY LIVE CHECK</p>
-            <h2 id="services-heading">Service responses</h2>
-          </div>
-          <a className="refresh-link" href="/" aria-label="Reload page and recheck upstream services">Recheck now ↻</a>
-        </div>
-        <div className="health-grid">
-          {checks.upstreams.map((result) => <HealthCard result={result} key={result.id} />)}
-        </div>
-        <p className="hint">
-          Checked {checks.checkedAt}. An HTTP response does not mean model access, login,
-          generation, skills, or full feature parity works. Status JSON: <a href="/api/upstream-status">/api/upstream-status</a>.
-        </p>
-      </section>
-
-      <section className="section" aria-labelledby="areas-heading">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">PINNED UPSTREAM PAGES</p>
-            <h2 id="areas-heading">Choose a workspace</h2>
-          </div>
-        </div>
-        <div className="area-grid">
-          {navigation.map((section) => (
-            <section className="area" key={section.id} aria-labelledby={`${section.id}-heading`}>
-              <div className="area-header">
-                <div className={`area-symbol area-symbol-${section.id}`} aria-hidden="true">
-                  {section.id === 'tutor' ? 'T' : 'C'}
-                </div>
-                <div>
-                  <h3 id={`${section.id}-heading`}>{section.heading}</h3>
-                  <p>{section.description}</p>
-                </div>
-              </div>
-              <div className="entries">
-                {section.entries.map((entry) => (
-                  <a className="entry" key={entry.path} href={linkFor(config[section.app], entry.path)}
-                    target="_blank" rel="noopener noreferrer" aria-label={`${entry.label}, opens ${section.heading} in another tab`}>
-                    <span><strong>{entry.label}</strong><small>{entry.summary}</small></span>
-                    <span className="entry-arrow" aria-hidden="true">↗</span>
-                  </a>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      </section>
-
-      <section className="skills-strip" aria-label="Skills entry point">
-        <div>
-          <p className="eyebrow">SKILLS WORKSTREAM</p>
-          <h2>Skills belong in this workspace.</h2>
-          <p>The unified Skills Hub is not yet connected. You can reach the existing DeepTutor skill manager now.</p>
-        </div>
-        <a className="secondary-action" href="/skills">View Skills status →</a>
-      </section>
-    </Frame>
-  );
+      <div className="welcome-art" aria-hidden="true">
+        <svg viewBox="0 0 310 235" role="presentation">
+          <path d="M155 30c-25-19-70-24-117-10v152c48-12 88-6 117 15 29-21 69-27 117-15V20c-47-14-92-9-117 10Z" fill="#f7fbf5" stroke="#6b9c87" strokeWidth="2"/>
+          <path d="M155 30v157M64 63c29-5 52-1 70 10M64 86c29-5 52-1 70 10M64 109c29-5 52-1 70 10M176 73c18-11 41-15 70-10M176 96c18-11 41-15 70-10M176 119c18-11 41-15 70-10" fill="none" stroke="#8db7a1" strokeWidth="2" strokeLinecap="round"/>
+          <circle cx="234" cy="40" r="29" fill="#d7e6a7"/><path d="M234 25v30m-15-15h30" stroke="#52705a" strokeWidth="2" strokeLinecap="round"/>
+          <path d="M39 192c45-12 89-7 116 13 28-20 71-25 116-13" fill="none" stroke="#5d8974" strokeWidth="2" strokeLinecap="round"/>
+        </svg>
+      </div>
+    </section>
+    <section className="section workspace-section">
+      <div className="section-heading"><div><p className="eyebrow">CHOOSE YOUR APPROACH</p><h2>Ways to learn</h2></div></div>
+      <div className="learning-grid">
+        <a className="learning-card" href="/skill-chat"><div className="learning-icon green">S</div><div><h3>Socratic tutor</h3><p>Develop understanding through guided questions and practice.</p></div><span>Start a conversation →</span></a>
+        <a className="learning-card" href={tutorLink(config, 'chat')}><div className="learning-icon teal">T</div><div><h3>Tutor chat</h3><p>Ask questions and explore ideas with DeepTutor.</p></div><span>Open tutor →</span></a>
+        <a className="learning-card" href={classroomLink(config)}><div className="learning-icon blue">C</div><div><h3>Classroom</h3><p>Create and explore interactive lessons with OpenMAIC.</p></div><span>Open classroom →</span></a>
+      </div>
+    </section>
+    <section className="quick-section">
+      <div><p className="eyebrow">YOUR TOOLS</p><h2>Keep learning.</h2><p>Open your learning materials or choose a model for your tutor.</p></div>
+      <div className="quick-links"><a className="secondary-action" href={tutorLink(config, 'learning')}>Learning library →</a><a className="secondary-action" href={tutorLink(config, 'settings')}>Model settings →</a></div>
+    </section>
+  </Frame>;
 }

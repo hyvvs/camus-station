@@ -12,8 +12,11 @@ import subprocess
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[3]
-OPENMAIC = ROOT / "upstream" / "openmaic"
+OPENMAIC = next(
+    (parent / "upstream" / "openmaic" for parent in Path(__file__).resolve().parents
+     if (parent / "upstream" / "openmaic" / "package.json").is_file()),
+    None,
+)
 
 # No network: the verifier's JWK request is intercepted with synthetic keys.
 HOST_CONTRACT = r"""
@@ -107,7 +110,7 @@ const assert = require('node:assert/strict');
 class OpenMaicHostPatchTests(unittest.TestCase):
     def run_node_contract(self, script):
         node = shutil.which("node")
-        if not node or not (OPENMAIC / "node_modules" / "jose" / "package.json").exists() or not (
+        if OPENMAIC is None or not node or not (OPENMAIC / "node_modules" / "jose" / "package.json").exists() or not (
             OPENMAIC / "node_modules" / "tsx" / "package.json"
         ).exists():
             self.skipTest("Pinned local Node/tsx/jose workspace is not installed")

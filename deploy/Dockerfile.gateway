@@ -1,0 +1,16 @@
+# The first-party FastAPI HTTP adapter. No public listener or direct published
+# port; Caddy alone may reach the gateway on the internal edge network.
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /gateway
+COPY services/gateway/requirements.txt services/gateway/requirements.lock ./
+RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY services/gateway/*.py ./
+COPY packages/contracts/python/merge_contracts /contracts/python/merge_contracts
+ENV PYTHONPATH=/gateway:/contracts/python
+RUN groupadd --gid 10001 gateway \
+    && useradd --uid 10001 --gid gateway --system --no-create-home gateway \
+    && install -d -o gateway -g gateway -m 0700 /state
+USER 10001:10001
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]

@@ -1,0 +1,9 @@
+# Dockerfile-specific context exclusions; do not touch the first-party shell
+# working-tree or its local development dependencies.
+node_modules
+.next
+coverage
+test-results
+*.log
+.git
+.DS_Store

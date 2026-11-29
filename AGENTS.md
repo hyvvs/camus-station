@@ -44,7 +44,7 @@ Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code
 ## 5. Approval gates (stop and wait for the human)
 - **G1:** after Phase 0 (inventory, baselines, spikes, architecture decision).
 - **G2:** after Phase 1 (unified shell running both products).
-- Anytime: license questions (including book-study), third-party skill bundling, skill network/exec outside the sandbox, enabling auto-update or telemetry, shipping HTML skill video export, upstream skill-storage patches, removing a feature, adding a patch larger than about 50 changed lines in upstream code, changing a data format, anything touching account-based provider access, any public release.
+- Anytime: license questions not covered by recorded owner approvals, third-party skill bundling, skill network/exec outside the sandbox, enabling auto-update or telemetry, shipping HTML skill video export, upstream skill-storage patches, removing a feature, adding a patch larger than about 50 changed lines in upstream code, changing a data format, anything touching account-based provider access, any public release.
 When asking: state the question, options, your recommendation, and the default you will take if no answer arrives.
 
 ## 6. Definition of Done for any task

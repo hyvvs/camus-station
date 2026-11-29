@@ -1,0 +1,13 @@
+# Dockerfile-specific context allowlist (context is repo root):
+# excludes pinned upstream trees, all user data, tests, logs and local secrets.
+*
+!services/
+!services/gateway/
+!services/gateway/*.py
+!services/gateway/requirements.txt
+!services/gateway/requirements.lock
+!packages/
+!packages/contracts/
+!packages/contracts/python/
+!packages/contracts/python/merge_contracts/
+!packages/contracts/python/merge_contracts/**

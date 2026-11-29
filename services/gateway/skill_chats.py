@@ -212,3 +212,23 @@ class SkillChats:
             b for b in self.get(owner, workspace, chat_id)["bindings"]
             if b["status"] == "active"
         ]
+
+    def bind_upstream_session(self, owner: str, workspace: str, chat_id: str,
+                              native_session_id: str) -> dict[str, Any]:
+        """Persist an upstream-assigned session ID, never accept it from a browser.
+
+        The adapter must obtain this ID from an authenticated upstream stream.
+        An established mapping cannot silently switch conversations.
+        """
+        if not isinstance(native_session_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", native_session_id):
+            raise ValueError("invalid upstream session ID")
+        with _LOCK:
+            record = self._read(owner, workspace, chat_id)
+            previous = record.get("nativeSessionId")
+            if previous and previous != native_session_id:
+                raise RevisionConflict("upstream session changed unexpectedly")
+            if not previous:
+                record["nativeSessionId"] = native_session_id
+                record["revision"] += 1
+                self._write(record)
+            return record

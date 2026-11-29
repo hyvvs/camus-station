@@ -1,0 +1,3 @@
+# Install reproducibly with: python -m pip install -r requirements.txt
+# Pinned closure is recorded in requirements.lock; no optional/AGPL parsers.
+-r requirements.lock

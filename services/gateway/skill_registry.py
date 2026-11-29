@@ -59,12 +59,13 @@ class RemovalCleanupPending(OSError):
 # Temporary allowlist for reviewed inputs only. An SPDX identifier here is
 # NEVER inferred from archive content; the trusted gateway must independently
 # review the actual source, licenses, notices and separate file/asset licenses.
-# Copyleft, unknown, custom and unapproved book-study remain gated.
+# Copyleft, unknown and custom licenses remain gated. The pinned MIT book-study
+# received owner approval for development on 2026-11-29; exact archive review
+# is still required for every import, including same-named skills.
 _PERMISSIVE_LICENSES = frozenset({
     "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC",
     "0BSD", "CC0-1.0", "Unlicense", "OFL-1.1", "CC-BY-4.0",
 })
-_HUMAN_GATED_SKILL_IDS = frozenset({"book-study"})
 _NOTICE_PREFIXES = (
     "license", "licence", "notice", "copying", "copyright",
     "third_party_license", "third-party-license",
@@ -203,10 +204,6 @@ def _review(preview: ArchivePreview, review: ReviewedImport) -> tuple[str, tuple
     selected = review.selected_skill_file
     if not isinstance(selected, str) or not selected.endswith("SKILL.md"):
         raise ReviewRejected("explicit selected SKILL.md path is required")
-    if skill_id in _HUMAN_GATED_SKILL_IDS or "book-study" in (
-        part.casefold() for part in selected.split("/")[:-1]
-    ):
-        raise ReviewRejected("this skill requires an independent human license/integration decision")
     if (
         not isinstance(review.license_ids, tuple)
         or not review.license_ids

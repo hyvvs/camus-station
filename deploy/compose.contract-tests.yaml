@@ -1,8 +1,11 @@
 # Isolated contract/gateway tests only. This is not the merged runtime stack.
 services:
   contract-tests:
-    image: python@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
-    user: "65534:65534"
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.gateway
+    image: merge-kit-contract-tests:local
+    user: "10001:10001"
     working_dir: /gateway
     read_only: true
     network_mode: none

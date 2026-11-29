@@ -1,4 +1,28 @@
-# Gateway Phase 1 foundation
+# FastAPI gateway — Phase 1 vertical slice
+
+`app.py` is the FastAPI application factory (not a generic proxy). Caddy
+owns routing and streaming transport. `identity.py` provides explicit
+single-local-owner identity, host-bound cookies, CSRF, revocable sessions
+and one-use cross-host handoff. Native DeepTutor sync uses only the actual
+native login API for a preprovisioned same-credential admin; no token
+forging, provider-account OAuth or user migration. OpenMAIC has an opt-in
+signed owner verifier recorded in patches/openmaic/0001-gateway-owner-auth.md.
+
+`chat_api.py` authenticates reads and writes, fixes the first-slice
+workspace to the local personal workspace, installs the reviewed pinned
+Socratic starter and creates a persistent binding. `deeptutor_client.py`
+projects that prompt-only skill via the supported native skill API, validates
+the installed body, intercepts its invocation, and consumes native v2
+WebSocket turn events. DeepTutor remains the transcript and model authority;
+the gateway persists its authenticated upstream-assigned session ID.
+No general proxy, arbitrary tool execution, or simulated model replies.
+Model configuration uses native Tutor Settings for this slice; unified
+model/config sync and additional skill/surface adapters are still required.
+Run the local stack following [deploy/README.md](../../deploy/README.md).
+For Windows tests use the venv with the exact requirements lock. The
+synthetic contract fixtures are not a real model acceptance test.
+
+## Existing domain foundation
 
 `skill_chats.py` is the durable control-plane store for ordered, pinned
 skill-chat bindings. It uses Python 3.11 standard library only. An authorized
@@ -20,15 +44,15 @@ user's notes, files and skill-created progress remain in the separately
 authorized workspace content directory. This store assumes a single
 gateway process and a trusted storage root, not shared multi-process writes.
 
-The store is not an authentication or permission system. A future HTTP
-adapter must derive owner/workspace from verified identity and authorize
+The store is not itself an authentication or permission system. The
+first-slice HTTP adapter derives owner from the verified gateway identity
+and fixes the workspace; general multi-workspace adapters must authorize
 membership, never trust raw caller-supplied IDs. Attachments must be resolved
 against the canonical enabled registry, and every turn must revalidate
 permissions and the pinned revision before loading instructions or executing
-anything. No HTTP listener or upstream changes are introduced by this
-increment. Upstream chat history, context compaction, model execution,
-permission prompts, stateful starter workflows and the UI remain unverified;
-these domain tests alone do not satisfy C22–C28.
+anything. General context compaction, model execution, permission prompts
+and stateful starter workflows remain acceptance work; these domain tests
+alone do not satisfy C22–C28.
 
 `skill_sources.py` parses GitHub/skills.sh URLs and pasted ecosystem
 installer commands into inert source references; it never starts a host

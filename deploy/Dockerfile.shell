@@ -1,0 +1,19 @@
+# Pinned runtime image. This builds ONLY the first-party shell; upstreams
+# continue to build from their own unmodified Dockerfiles.
+FROM node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 AS builder
+ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+COPY --from=builder --chown=node:node /app /app
+USER node
+EXPOSE 4100
+# Upstream shell's 'npm start' intentionally binds 127.0.0.1 for host use;
+# container traffic must bind within its isolated network instead.
+CMD ["./node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "4100"]

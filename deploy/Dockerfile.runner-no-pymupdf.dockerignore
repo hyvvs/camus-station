@@ -1,0 +1,9 @@
+# Isolated runner only copies deeptutor/services/sandbox/runner/server.py.
+**/node_modules
+**/.next
+**/__pycache__
+.git
+.venv
+.env
+.env.local
+data

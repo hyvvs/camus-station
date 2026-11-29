@@ -1,0 +1,61 @@
+# Development-only DeepTutor split services, using upstream CORE + SERVER
+# requirements (no PyMuPDF and no unreviewed full-optional module closure).
+# Inputs are the pinned UNMODIFIED upstream source. Rich capabilities requiring
+# optional module packages are NOT present: use the explicitly licensed/
+# reviewed full upstream image under tutor-pymupdf-personal if approved.
+
+FROM node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS frontend
+ENV PORT=3782 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app/web
+COPY web/package.json web/package-lock.json* ./
+RUN npm ci --legacy-peer-deps
+COPY web/ ./
+COPY deeptutor/__version__.py /app/deeptutor/__version__.py
+RUN npm run build
+RUN mkdir -p /app/data && chown -R node:node /app/data /app/web/.next
+ENV NODE_ENV=production
+USER node
+EXPOSE 3782
+CMD ["node", "/app/web/.next/standalone/server.js"]
+
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS backend
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
+WORKDIR /app
+# Install ONLY upstream's versioned core + server requirement groups. The
+# upstream full requirements include many optional module dependencies,
+# including restricted PyMuPDF; review those licenses before enabling them.
+COPY requirements/ ./requirements/
+COPY requirements.txt ./
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl ca-certificates bash git libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+RUN python -m pip install --no-cache-dir -r requirements/server.txt \
+    && python -c "import importlib.util; assert importlib.util.find_spec('pymupdf') is None, 'PyMuPDF unexpectedly installed'; assert importlib.util.find_spec('fitz') is None, 'fitz unexpectedly installed'"
+COPY deeptutor/ ./deeptutor/
+COPY deeptutor_cli/ ./deeptutor_cli/
+COPY scripts/ ./scripts/
+# Build and install the UPSTREAM OFFICIAL disjoint 'core' and 'server'
+# module wheels only. The module catalog validates installed distributions:
+# merely copying source files DOES NOT activate native /api/auth and /ws.
+# Omitting optional wheels is an explicit limited profile, not a source edit.
+COPY build_support.py ./
+# The official wheel builder requires upstream pyproject.toml to derive
+# project metadata. REMOVE its image-local copy after building the two
+# wheels: otherwise the native catalog treats every uninstalled optional
+# module as an available source-checkout module.
+COPY pyproject.toml ./
+COPY build_metadata.py ./
+RUN python -m pip install --no-cache-dir 'setuptools>=61' wheel \
+    && python scripts/build_modules.py --output /tmp/deeptutor-wheels --module core --module server \
+    && python -m pip install --no-cache-dir --no-deps /tmp/deeptutor-wheels/*.whl \
+    && rm -rf /tmp/deeptutor-wheels \
+    && rm -f /app/pyproject.toml \
+    && python -c "from deeptutor.modules.catalog import source_checkout, module_enabled; assert not source_checkout(), 'must not claim full checkout'; assert module_enabled('core') and module_enabled('server'), 'official server distribution not active'; assert not module_enabled('calendar'), 'unreviewed optional module activated'"
+RUN groupadd --gid 1000 deeptutor \
+    && useradd --uid 1000 --gid deeptutor --system --create-home deeptutor \
+    && mkdir -p /app/data/user/settings /workspace/outputs \
+    && chown -R deeptutor:deeptutor /app/data /workspace
+ENV PYTHONPATH=/app
+USER deeptutor
+EXPOSE 8001
+CMD ["python", "-m", "uvicorn", "deeptutor.api.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1", "--no-access-log", "--no-proxy-headers", "--ws-max-size", "16777216", "--timeout-keep-alive", "300"]

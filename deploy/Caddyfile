@@ -1,0 +1,95 @@
+# Local-only merge-kit edge. Docker publishes :8080 on 127.0.0.1 only.
+# Host names are separate because both pinned Next.js applications own /api,
+# /_next and other root paths; no unsupported basePath/asset rewriting.
+# The gateway is the authority for sessions. An absent or failing gateway
+# denies tutor/classroom traffic (Caddy forward_auth fails closed). OpenMAIC
+# also stays blocked until its actual host-owned OwnerAuthMethod is installed.
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	# Do not turn the internal OpenMAIC assertion endpoint into a public
+	# credential minting endpoint, even when a caller knows the path.
+	@internal_assertion path /gateway/auth/openmaic/assertion
+	@internal_verify path /gateway/auth/verify
+	@host_shell host shell.localhost
+	@host_tutor host tutor.localhost
+	@host_classroom host classroom.localhost
+	@gateway_routes path /gateway/*
+	@tutor_backend path /ws /ws/* /health/ready
+	@classroom_bridge_unready expression `"{$CLASSROOM_OWNER_BRIDGE_ENABLED}" != "1"`
+
+	route {
+		# An untrusted client can never supply this privileged proxy credential.
+		request_header -X-Gateway-Internal-Secret
+		respond @internal_assertion "Not found" 404
+		respond @internal_verify "Not found" 404
+
+		handle @host_shell {
+			route {
+				# Preserve /gateway prefix: the gateway owns this namespace.
+				reverse_proxy @gateway_routes {$GATEWAY_UPSTREAM} {
+					flush_interval -1
+				}
+				reverse_proxy {$SHELL_UPSTREAM} {
+					flush_interval -1
+				}
+			}
+		}
+
+		handle @host_tutor {
+			route {
+				# Public SSO start/callback routes remain gateway-owned and
+				# authenticate themselves. They never get routed to DeepTutor.
+				reverse_proxy @gateway_routes {$GATEWAY_UPSTREAM} {
+					flush_interval -1
+				}
+				# All upstream requests, including assets, SSE and WS upgrade,
+				# require a verified, host-specific gateway session. No fallback.
+				forward_auth {$GATEWAY_UPSTREAM} {
+					uri {$GATEWAY_AUTH_VERIFY_URI}
+					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+				}
+				# /ws is native FastAPI: do not depend on a Next.js WebSocket
+				# rewrite. Preserve the original Cookie and Upgrade handshake.
+				reverse_proxy @tutor_backend {$TUTOR_API_UPSTREAM} {
+					flush_interval -1
+				}
+				reverse_proxy {$TUTOR_WEB_UPSTREAM} {
+					flush_interval -1
+				}
+			}
+		}
+
+		handle @host_classroom {
+			route {
+				reverse_proxy @gateway_routes {$GATEWAY_UPSTREAM} {
+					flush_interval -1
+				}
+				# The pinned OpenMAIC binary has not yet been proved to verify
+				# gateway-issued owner JWTs. No anonymous-owner fallback allowed.
+				respond @classroom_bridge_unready "Classroom owner verifier not enabled" 503
+				# Only the gateway can choose the signed Owner assertion sent
+				# to OpenMAIC; never pass a browser-supplied Authorization value.
+				request_header -Authorization
+				forward_auth {$GATEWAY_UPSTREAM} {
+					uri {$GATEWAY_AUTH_VERIFY_URI}
+					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+				}
+				forward_auth {$GATEWAY_UPSTREAM} {
+					uri /gateway/auth/openmaic/assertion
+					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+					copy_headers Authorization
+				}
+				reverse_proxy {$CLASSROOM_UPSTREAM} {
+					flush_interval -1
+				}
+			}
+		}
+
+		# No catch-all proxy to an upstream for an arbitrary Host header.
+		respond "Unknown local host" 404
+	}
+}

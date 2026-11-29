@@ -13,3 +13,4 @@
 # New integration code: local Python bytecode only.
 /services/**/__pycache__/
 /packages/contracts/**/__pycache__/
+/deploy/**/__pycache__/

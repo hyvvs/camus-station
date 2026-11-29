@@ -1,0 +1,79 @@
+# TEST-ONLY isolated real FastAPI/Caddy HTTP SSO exercise, no live user data,
+# no installed model and no native OpenMAIC owner verifier assumption.
+# The Python test generates ephemeral synthetic settings and tears down only
+# this Compose project. Only 127.0.0.1:18081 is published and state is tmpfs.
+name: merge-kit-identity-smoke
+
+services:
+  caddy:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    ports: ["127.0.0.1:18081:8080"]
+    environment:
+      SHELL_UPSTREAM: synthetic-web:9001
+      GATEWAY_UPSTREAM: gateway:8000
+      GATEWAY_AUTH_VERIFY_URI: /gateway/auth/verify
+      GATEWAY_INTERNAL_SECRET:
+      CLASSROOM_OWNER_BRIDGE_ENABLED: "0"
+      TUTOR_WEB_UPSTREAM: synthetic-web:9001
+      TUTOR_API_UPSTREAM: synthetic:9000
+      CLASSROOM_UPSTREAM: synthetic:9000
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on: [gateway, synthetic, synthetic-web]
+    read_only: true
+    tmpfs: [/tmp, /config, /data]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    networks: [smoke]
+
+  gateway:
+    image: merge-kit-dev-gateway:latest
+    environment:
+      GATEWAY_DEV_HTTP: "1"
+      GATEWAY_ALLOWED_ORIGINS: http://shell.localhost:18081,http://tutor.localhost:18081,http://classroom.localhost:18081
+      GATEWAY_AUTHORITY_ORIGIN: http://shell.localhost:18081
+      GATEWAY_ISSUER: http://shell.localhost:18081/gateway/auth
+      GATEWAY_LOCAL_USERNAME: synthetic-local-test
+      GATEWAY_LOCAL_SUBJECT: synthetic-owner-001
+      GATEWAY_LOCAL_PASSWORD_SCRYPT:
+      GATEWAY_SESSION_SECRET:
+      GATEWAY_INTERNAL_SECRET:
+      GATEWAY_STATE_DIR: /state
+    expose: ["8000"]
+    read_only: true
+    # Nonroot identity store is ephemeral. No real Docker or host volumes.
+    tmpfs:
+      - /state:uid=10001,gid=10001,mode=0700
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [smoke]
+
+  synthetic:
+    image: python:3.11-alpine@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+    command: ["python", "-B", "/tests/proxy_fixture.py"]
+    volumes: ["./tests:/tests:ro"]
+    expose: ["9000"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [smoke]
+
+  synthetic-web:
+    image: python:3.11-alpine@sha256:7fbad8e4652eae0186429a6f26cf5b23e27e8c6fd7ac4d0cfd7a6988cdeea1e1
+    command: ["python", "-B", "/tests/proxy_fixture.py"]
+    environment:
+      PROXY_FIXTURE_ROLE: frontend
+      PROXY_FIXTURE_PORT: "9001"
+    volumes: ["./tests:/tests:ro"]
+    expose: ["9001"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [smoke]
+
+networks:
+  smoke: {}

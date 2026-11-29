@@ -92,7 +92,7 @@
             ]
           },
           "status": {
-            "const": "pending-approval"
+            "enum": ["pending-approval", "approved-local"]
           },
           "reason": {
             "type": "string",

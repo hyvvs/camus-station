@@ -1,0 +1,13 @@
+# The upstream tree is read-only; exclude only generated local artifacts,
+# transient Python environments and personal provider secrets.
+**/node_modules
+**/.next
+**/.next-deeptutor
+**/__pycache__
+**/.pytest_cache
+.venv
+.git
+.env
+.env.local
+data
+coverage

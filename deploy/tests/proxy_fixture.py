@@ -1,0 +1,128 @@
+"""Synthetic upstream with strict fixture auth, streaming, and native WebSocket.
+
+Used only for disposable transport verification, never as an application
+gateway, production auth service or upstream implementation.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+import struct
+import time
+from urllib.parse import urlsplit
+
+
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+ROLE = os.environ.get("PROXY_FIXTURE_ROLE", "backend")
+PORT = int(os.environ.get("PROXY_FIXTURE_PORT", "9000"))
+
+
+def exact(socket, size: int) -> bytes:
+    received = bytearray()
+    while len(received) < size:
+        chunk = socket.recv(size - len(received))
+        if not chunk:
+            raise ConnectionError("client disconnected")
+        received.extend(chunk)
+    return bytes(received)
+
+
+class Fixture(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, format_string: str, *args: object) -> None:
+        # No request cookies, tokens or learner content in diagnostic logs.
+        pass
+
+    def do_GET(self) -> None:
+        pathname = urlsplit(self.path).path
+        if pathname in ("/gateway/auth/verify", "/gateway/auth/openmaic/assertion"):
+            if self.headers.get("X-Gateway-Internal-Secret") != "synthetic-proxy-only-internal-secret":
+                self.send_response(403)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            authorized = self.headers.get("Cookie", "") == "proxy_probe=allowed"
+            self.send_response(204 if authorized else 401)
+            if authorized and pathname.endswith("/assertion"):
+                self.send_header("Authorization", "Bearer synthetic-owner-assertion")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if pathname == "/stream":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            for event in (b"data: first\n\n", b"data: second\n\n"):
+                self.wfile.write(f"{len(event):X}\r\n".encode("ascii") + event + b"\r\n")
+                self.wfile.flush()
+                time.sleep(0.85)
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+            return
+
+        if pathname == "/ws":
+            if ROLE != "backend":
+                self.send_error(426, "The frontend cannot accept the API WebSocket")
+                return
+            if (self.headers.get("Upgrade", "").lower() != "websocket"
+                    or "upgrade" not in self.headers.get("Connection", "").lower()):
+                self.send_error(400, "WebSocket upgrade required")
+                return
+            key = self.headers.get("Sec-WebSocket-Key", "")
+            if not key:
+                self.send_error(400, "Missing WebSocket key")
+                return
+            accept = base64.b64encode(
+                hashlib.sha1((key + WS_GUID).encode("ascii")).digest()
+            ).decode("ascii")
+            self.send_response(101, "Switching Protocols")
+            self.send_header("Connection", "Upgrade")
+            self.send_header("Upgrade", "websocket")
+            self.send_header("Sec-WebSocket-Accept", accept)
+            self.end_headers()
+            self.wfile.flush()
+
+            # One RFC 6455 client-to-server masked text frame, then echo it.
+            head = exact(self.connection, 2)
+            length = head[1] & 0x7F
+            if length == 126:
+                length = struct.unpack("!H", exact(self.connection, 2))[0]
+            elif length == 127:
+                length = struct.unpack("!Q", exact(self.connection, 8))[0]
+            if not (head[1] & 0x80) or length > 1024:
+                raise ValueError("expected a bounded masked client frame")
+            mask = exact(self.connection, 4)
+            payload = exact(self.connection, length)
+            decoded = bytes(byte ^ mask[index % 4] for index, byte in enumerate(payload))
+            if head[0] & 0x0F != 1:
+                raise ValueError("expected text frame")
+            self.connection.sendall(bytes((0x81, len(decoded))) + decoded)
+            self.close_connection = True
+            return
+
+        reply = json.dumps({
+            "path": self.path,
+            "role": ROLE,
+            "forwarded_host": self.headers.get("X-Forwarded-Host", ""),
+            "host": self.headers.get("Host", ""),
+            "upgrade": self.headers.get("Upgrade", ""),
+            "authorization": self.headers.get("Authorization", ""),
+            "internal_secret_seen": bool(self.headers.get("X-Gateway-Internal-Secret")),
+        }).encode("utf8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(reply)))
+        self.end_headers()
+        self.wfile.write(reply)
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer(("0.0.0.0", PORT), Fixture).serve_forever()

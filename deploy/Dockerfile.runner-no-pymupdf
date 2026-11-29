@@ -1,0 +1,19 @@
+# Development alternative to the UNMODIFIED upstream Dockerfile.runner:
+# same isolated stdlib runner and office toolbelt, excluding ONLY PyMuPDF.
+# This avoids pulling AGPL/commercial PyMuPDF into the default development
+# images. Full upstream runner is opt-in under tutor-pymupdf-personal.
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git curl ca-certificates ripgrep jq build-essential nodejs fonts-wqy-zenhei \
+    && rm -rf /var/lib/apt/lists/*
+RUN python -m pip install --no-cache-dir \
+    numpy pandas python-docx python-pptx openpyxl pypdf pdfplumber \
+    reportlab lxml defusedxml Pillow \
+    && python -c "import importlib.util; assert importlib.util.find_spec('pymupdf') is None, 'PyMuPDF unexpectedly installed'; assert importlib.util.find_spec('fitz') is None, 'fitz unexpectedly installed'"
+RUN useradd --create-home --uid 1000 --shell /bin/bash runner
+WORKDIR /app
+COPY deeptutor/services/sandbox/runner/server.py /app/server.py
+ENV RUNNER_PORT=8900 PYTHONUNBUFFERED=1
+EXPOSE 8900
+USER runner
+CMD ["python", "/app/server.py"]

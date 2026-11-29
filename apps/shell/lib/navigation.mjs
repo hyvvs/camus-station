@@ -43,3 +43,21 @@ export function linkFor(origin, path) {
   }
   return new URL(path, origin + '/').href;
 }
+
+export function tutorLink(config, destination = 'home') {
+  const paths = { home: '/', chat: '/chat', settings: '/settings', learning: '/learning',
+    reading: '/learning/reading', books: '/learning/books', practice: '/learning/practice',
+    knowledge: '/knowledge-bases', notebook: '/co-writer', memory: '/memory', tasks: '/kanban' };
+  if (!(destination in paths)) throw new Error('Unknown tutor destination');
+  return config.skillsGatewayEndpoint ?
+    linkFor(config.deeptutor, '/gateway/auth/sso/start?target=tutor&dest=' + destination) :
+    linkFor(config.deeptutor, paths[destination]);
+}
+
+export function classroomLink(config, destination = 'home') {
+  const paths = { home: '/', workspace: '/workspace' };
+  if (!(destination in paths)) throw new Error('Unknown classroom destination');
+  return config.skillsGatewayEndpoint ?
+    linkFor(config.openmaic, '/gateway/auth/sso/start?target=classroom&dest=' + destination) :
+    linkFor(config.openmaic, paths[destination]);
+}

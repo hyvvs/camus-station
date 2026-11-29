@@ -1,0 +1,4 @@
+# Real credentials and signing key material are never checked in.
+gateway.local.env
+*.pem
+*.key

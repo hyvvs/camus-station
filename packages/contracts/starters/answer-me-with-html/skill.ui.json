@@ -26,8 +26,8 @@
     {
       "id": "html-bundle-license",
       "scope": "install-enable",
-      "status": "pending-approval",
-      "reason": "Embedded Temml notice and bundled dependency license obligations remain unverified."
+      "status": "approved-local",
+      "reason": "Owner approved bundled HTML dependencies for development/builds on 2026-11-29; retain notices and verify exact embedded dependency terms before release."
     },
     {
       "id": "html-video",

@@ -182,7 +182,9 @@ class StarterManifestsTests(unittest.TestCase):
         html = BY_NAME["answer-me-with-html"]
         self.assertEqual(book["license_evidence"][0]["spdx"], "MIT")
         self.assertEqual(book["gates"][0]["scope"], "install-enable")
-        self.assertTrue(all(g["status"] == "pending-approval" for m in MANIFESTS for g in m["gates"]))
+        self.assertEqual(book["gates"][0]["status"], "approved-local")
+        self.assertEqual(html["gates"][0]["status"], "approved-local")
+        self.assertEqual(next(g for g in html["gates"] if g["id"] == "html-video")["status"], "pending-approval")
         video = next(f for f in html["forms"] if f["id"] == "video")
         self.assertEqual(video["intent"]["kind"], "prompt")
         self.assertIn("html-video", video["gate_ids"])

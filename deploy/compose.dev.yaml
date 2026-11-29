@@ -1,0 +1,376 @@
+# Opt-in localhost development profiles, not the upstream production compose.
+# From repo root:
+# docker compose -f deploy/compose.dev.yaml --profile local up --build
+# Add --profile identity after provisioning deploy/gateway.local.env.
+# Add --profile classroom for the pinned OpenMAIC app + recorded owner patch and PostgreSQL.
+# Add --profile tutor-core for the limited PyMuPDF-free DeepTutor core/server
+# dependencies only (the full optional module graph is NOT installed).
+# Add --profile tutor-pymupdf-personal ONLY under the approved development/
+# personal-use PyMuPDF scope. Upstream app AND sandbox-runner contain PyMuPDF.
+# Nothing except Caddy is host-published; all other ports are network-internal.
+name: merge-kit-dev
+
+services:
+  caddy:
+    profiles: [local]
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    ports:
+      - "127.0.0.1:${MERGE_PROXY_PORT:-8080}:8080"
+    environment:
+      SHELL_UPSTREAM: shell:4100
+      GATEWAY_UPSTREAM: ${MERGE_GATEWAY_UPSTREAM:-gateway:8000}
+      GATEWAY_AUTH_VERIFY_URI: ${MERGE_GATEWAY_AUTH_VERIFY_URI:-/gateway/auth/verify}
+      # Only this isolated proxy credential enters the Caddy environment.
+      # Operator passes --env-file deploy/gateway.local.env to compose.
+      # Login verifier, signing key and session secret NEVER enter Caddy.
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET:-}
+      # Opt in only after provisioning the private gateway signing key.
+      CLASSROOM_OWNER_BRIDGE_ENABLED: ${CLASSROOM_OWNER_BRIDGE_ENABLED:-0}
+      TUTOR_WEB_UPSTREAM: ${MERGE_TUTOR_WEB_UPSTREAM:-tutor-core-web:3782}
+      TUTOR_API_UPSTREAM: ${MERGE_TUTOR_API_UPSTREAM:-tutor-core-api:8001}
+      CLASSROOM_UPSTREAM: classroom:3000
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      edge:
+        # Shell's server-side status probes use the *public* navigation URLs.
+        # Resolve those .localhost names to Caddy INSIDE the bridge, without
+        # publishing any other host port or making the browser use Docker DNS.
+        aliases:
+          - shell.localhost
+          - tutor.localhost
+          - classroom.localhost
+    depends_on: [shell]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+      - /config:size=16m
+      - /data:size=16m
+    cap_drop: [ALL]
+    # Official Caddy binary carries file capability cap_net_bind_service;
+    # retaining this single capability is required for exec even on :8080.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  shell:
+    profiles: [local]
+    build:
+      context: ../apps/shell
+      dockerfile: ../../deploy/Dockerfile.shell
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+      SHELL_DEEPTUTOR_URL: http://tutor.localhost:${MERGE_PROXY_PORT:-8080}
+      # Read-only health probes use the private service URL; browser page
+      # links keep tutor.localhost via SHELL_DEEPTUTOR_URL and Caddy.
+      SHELL_DEEPTUTOR_API_URL: http://${MERGE_TUTOR_API_UPSTREAM:-tutor-core-api:8001}
+      SHELL_OPENMAIC_URL: http://classroom.localhost:${MERGE_PROXY_PORT:-8080}
+      SHELL_SKILLS_GATEWAY_URL: http://shell.localhost:${MERGE_PROXY_PORT:-8080}/gateway
+    expose: ["4100"]
+    networks: [edge]
+    init: true
+    restart: unless-stopped
+
+  # First-party FastAPI gateway, built from worker-1's real HTTP adapter.
+  # Profile is opt-in until an operator provisions explicit local credentials
+  # in deploy/gateway.local.env; missing config fails the app startup CLOSED.
+  # Browser ingress is Caddy ONLY. Do not publish an HTTP port here.
+  gateway:
+    profiles: [identity]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.gateway
+    env_file:
+      - path: ./gateway.local.env
+        required: false
+    environment:
+      GATEWAY_DEV_HTTP: "1"
+      GATEWAY_ALLOWED_ORIGINS: http://shell.localhost:${MERGE_PROXY_PORT:-8080},http://tutor.localhost:${MERGE_PROXY_PORT:-8080},http://classroom.localhost:${MERGE_PROXY_PORT:-8080}
+      GATEWAY_AUTHORITY_ORIGIN: http://shell.localhost:${MERGE_PROXY_PORT:-8080}
+      GATEWAY_ISSUER: http://shell.localhost:${MERGE_PROXY_PORT:-8080}/gateway/auth
+      GATEWAY_STATE_DIR: /state
+      # Strictly allowlisted internal Docker service URL in identity.py.
+      GATEWAY_DEEPTUTOR_API_URL: http://tutor:8001
+    expose: ["8000"]
+    volumes:
+      - gateway-state:/state
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [edge]
+    init: true
+    restart: unless-stopped
+
+  classroom:
+    profiles: [classroom]
+    build:
+      context: ../upstream/openmaic
+      dockerfile: Dockerfile
+      args:
+        ALPINE_MIRROR: ${ALPINE_MIRROR:-}
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
+        ALLOWED_FRAME_ANCESTORS: ${ALLOWED_FRAME_ANCESTORS:-}
+        NEXT_PUBLIC_MAIC_EDITOR_ENABLED: ${NEXT_PUBLIC_MAIC_EDITOR_ENABLED:-}
+        NEXT_PUBLIC_MAIC_EDITOR_RENDERER_ENABLED: ${NEXT_PUBLIC_MAIC_EDITOR_RENDERER_ENABLED:-}
+        NEXT_PUBLIC_MAIC_PLAYBACK_RENDERER_ENABLED: ${NEXT_PUBLIC_MAIC_PLAYBACK_RENDERER_ENABLED:-}
+        NEXT_PUBLIC_PI_CHAT_ENABLED: ${NEXT_PUBLIC_PI_CHAT_ENABLED:-}
+        NEXT_PUBLIC_COURSEWARE_REFERENCE_ENABLED: ${NEXT_PUBLIC_COURSEWARE_REFERENCE_ENABLED:-}
+        NEXT_PUBLIC_SHOW_VOCATIONAL_TEST_UI: ${NEXT_PUBLIC_SHOW_VOCATIONAL_TEST_UI:-}
+        NEXT_PUBLIC_ENABLE_VIDEO_EXPORT: ${NEXT_PUBLIC_ENABLE_VIDEO_EXPORT:-}
+        NEXT_PUBLIC_VIDEO_EXPORT_CTA_DESTINATION: ${NEXT_PUBLIC_VIDEO_EXPORT_CTA_DESTINATION:-}
+        NEXT_PUBLIC_ENABLE_PPTX_IMPORT: ${NEXT_PUBLIC_ENABLE_PPTX_IMPORT:-}
+        NEXT_PUBLIC_WORKBENCH_ENABLED: ${NEXT_PUBLIC_WORKBENCH_ENABLED:-}
+        NEXT_PUBLIC_PRO_WORKBENCH_ENABLED: ${NEXT_PUBLIC_PRO_WORKBENCH_ENABLED:-}
+    env_file:
+      - ../upstream/openmaic/docker-compose.defaults.env
+      - path: ../upstream/openmaic/.env.local
+        required: false
+    environment:
+      # Match the Caddy bridge flag; never collapse owners into a shared ID.
+      OWNER_SINGLE_USER: "false"
+      OWNER_ANONYMOUS_PREMINT: "false"
+      OWNER_CLAIM_TRIGGER: explicit
+      GATEWAY_OWNER_AUTH: ${CLASSROOM_OWNER_BRIDGE_ENABLED:-0}
+      GATEWAY_ISSUER: http://shell.localhost:${MERGE_PROXY_PORT:-8080}/gateway/auth
+      GATEWAY_JWKS_URL: http://gateway:8000/gateway/auth/jwks
+      NEXT_TELEMETRY_DISABLED: "1"
+      OPENMAIC_PUBLISH_ADDRESS: "127.0.0.1"
+      RENDER_SERVICE_URL: http://render-service:9000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose: ["3000"]
+    networks: [edge, render]
+    volumes:
+      - classroom-data:/app/data
+    restart: unless-stopped
+
+  postgres:
+    profiles: [classroom]
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    environment:
+      POSTGRES_DB: openmaic
+      POSTGRES_USER: openmaic
+      POSTGRES_PASSWORD: ${PERSISTENCE_POSTGRES_PASSWORD:-openmaic-dev}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openmaic -d openmaic"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - classroom-postgres:/var/lib/postgresql/data
+    networks: [edge]
+    restart: unless-stopped
+
+  # Matching native OpenMAIC --profile video-export; opt-in, never silently
+  # force this heavyweight Chromium/FFmpeg image into the default profile.
+  render-service:
+    profiles: [classroom-video-export]
+    build:
+      context: ../upstream/openmaic/render-service
+    environment:
+      PORT: "9000"
+      RENDER_RESOURCE_PROFILE: ${RENDER_RESOURCE_PROFILE:-standard}
+      RENDER_CHUNK_EXECUTION: ${RENDER_CHUNK_EXECUTION:-false}
+      RENDER_CHUNK_COUNT: ${RENDER_CHUNK_COUNT:-1}
+      RENDER_CHUNK_WORKERS: ${RENDER_CHUNK_WORKERS:-1}
+      RENDER_MAX_PARALLEL_CHUNKS: ${RENDER_MAX_PARALLEL_CHUNKS:-1}
+      RENDER_CHUNK_SIZE_FRAMES: ${RENDER_CHUNK_SIZE_FRAMES:-0}
+      RENDER_TARGET_CHUNK_FRAMES: ${RENDER_TARGET_CHUNK_FRAMES:-0}
+      RENDER_MAX_CONCURRENCY: "1"
+      RENDER_MAX_CONCURRENT_EXTRACTIONS: "1"
+      PRODUCER_HEADLESS_SHELL_PATH: /usr/bin/chromium-headless-shell
+      PRODUCER_PUPPETEER_PROTOCOL_TIMEOUT_MS: "900000"
+      HF_STATIC_DEDUP: "false"
+      RENDER_MAX_JOBS_PER_USER: "0"
+      RENDER_PREVIEW_TIMEOUT_MS: ${RENDER_PREVIEW_TIMEOUT_MS:-20000}
+      RENDER_PREVIEW_MAX_CONCURRENCY: "1"
+      RENDER_PREVIEW_MAX_IN_FLIGHT: "8"
+      RENDER_PREVIEW_MAX_PER_USER: "2"
+    cap_add: [NET_ADMIN]
+    mem_limit: ${RENDER_SERVICE_MEMORY_LIMIT:-8g}
+    shm_size: 2gb
+    expose: ["9000"]
+    networks: [render]
+    restart: unless-stopped
+
+  # Default recommended tutor mode (explicit --profile tutor-core):
+  # the SAME upstream source with native frontend and FastAPI in separate
+  # services. Python requirements include ONLY upstream core and server;
+  # optional module dependencies (including PyMuPDF) are absent. They
+  # remain in the opt-in full personal/development image, not silently
+  # represented as working here. No code under upstream/* is changed.
+  tutor-core-web:
+    profiles: [tutor-core]
+    build:
+      context: ../upstream/deeptutor
+      dockerfile: ../../deploy/Dockerfile.deeptutor-core
+      target: frontend
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DEEPTUTOR_API_BASE_URL: http://tutor-core-api:8001
+      DEEPTUTOR_AUTH_ENABLED: ${DEEPTUTOR_AUTH_ENABLED:-false}
+    volumes:
+      - tutor-data:/app/data
+    expose: ["3782"]
+    networks: [edge, tutor-internal]
+    restart: unless-stopped
+
+  tutor-core-api:
+    profiles: [tutor-core]
+    build:
+      context: ../upstream/deeptutor
+      dockerfile: ../../deploy/Dockerfile.deeptutor-core
+      target: backend
+    environment:
+      DEEPTUTOR_SANDBOX_RUNNER_URL: http://sandbox-runner-core:8900
+      DEEPTUTOR_WORKSPACE_ROOT: /workspace
+      DEEPTUTOR_WORKSPACE_ALLOWED_ROOTS: /workspace
+    depends_on:
+      redis:
+        condition: service_healthy
+      sandbox-runner-core:
+        condition: service_healthy
+    expose: ["8001"]
+    volumes:
+      - tutor-data:/app/data
+      - tutor-cliapps:/app/data/cli-apps
+      - tutor-workspace:/workspace
+      - tutor-outputs:/workspace/outputs
+    networks:
+      edge:
+        # Only one tutor profile is ever run at once. The alias matches the
+        # exact internal URL permit in worker-1's gateway identity adapter.
+        aliases: [tutor]
+      tutor-internal: {}
+    restart: unless-stopped
+
+  sandbox-runner-core:
+    profiles: [tutor-core]
+    build:
+      context: ../upstream/deeptutor
+      dockerfile: ../../deploy/Dockerfile.runner-no-pymupdf
+    environment:
+      DEEPTUTOR_RUNNER_ALLOWED_WORKDIRS: /workspace/outputs
+    expose: ["8900"]
+    volumes:
+      - tutor-workspace:/workspace:ro
+      - tutor-outputs:/workspace/outputs
+      - tutor-cliapps:/app/data/cli-apps:ro
+    read_only: true
+    tmpfs: [/tmp, /home/runner]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8900/health',timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks: [tutor-internal]
+    restart: unless-stopped
+
+  # This is the UNMODIFIED upstream DeepTutor full image. Its requirements
+  # include PyMuPDF, so it is strictly opt-in development/personal use.
+  tutor:
+    profiles: [tutor-pymupdf-personal]
+    build:
+      context: ../upstream/deeptutor
+      dockerfile: Dockerfile
+      target: production
+    environment:
+      DEEPTUTOR_SANDBOX_RUNNER_URL: http://sandbox-runner:8900
+      DEEPTUTOR_WORKSPACE_ROOT: /workspace
+      DEEPTUTOR_WORKSPACE_ALLOWED_ROOTS: /workspace
+    depends_on:
+      redis:
+        condition: service_healthy
+      pocketbase:
+        condition: service_healthy
+      sandbox-runner:
+        condition: service_healthy
+    expose: ["3782", "8001"]
+    volumes:
+      - tutor-data:/app/data
+      - tutor-cliapps:/app/data/cli-apps
+      - tutor-workspace:/workspace
+      - tutor-outputs:/workspace/outputs
+    networks: [edge, tutor-internal]
+    restart: unless-stopped
+
+  redis:
+    profiles: [tutor-core, tutor-pymupdf-personal]
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - tutor-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [tutor-internal]
+    restart: unless-stopped
+
+  pocketbase:
+    profiles: [tutor-pymupdf-personal]
+    image: ghcr.io/muchobien/pocketbase:latest@sha256:d85edaf7bec244d9460e35b52fd79b2c1c64dc90866f0d6856b03fb04abf195b
+    volumes:
+      - tutor-pocketbase:/pb_data
+    expose: ["8090"]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8090/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks: [tutor-internal]
+    restart: unless-stopped
+
+  sandbox-runner:
+    profiles: [tutor-pymupdf-personal]
+    build:
+      context: ../upstream/deeptutor
+      dockerfile: Dockerfile.runner
+    environment:
+      DEEPTUTOR_RUNNER_ALLOWED_WORKDIRS: /workspace/outputs
+    expose: ["8900"]
+    volumes:
+      - tutor-workspace:/workspace:ro
+      - tutor-outputs:/workspace/outputs
+      - tutor-cliapps:/app/data/cli-apps:ro
+    read_only: true
+    tmpfs: [/tmp, /home/runner]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8900/health',timeout=3).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks: [tutor-internal]
+    restart: unless-stopped
+
+networks:
+  edge: {}
+  tutor-internal:
+    internal: true
+  render:
+    internal: true
+
+volumes:
+  gateway-state: {}
+  classroom-data: {}
+  classroom-postgres: {}
+  tutor-data: {}
+  tutor-redis: {}
+  tutor-pocketbase: {}
+  tutor-cliapps: {}
+  tutor-workspace: {}
+  tutor-outputs: {}

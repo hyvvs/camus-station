@@ -1,0 +1,184 @@
+"""Authenticated first real skill-chat slice; native DeepTutor owns transcripts."""
+from __future__ import annotations
+
+import asyncio
+import io
+import json
+import zipfile
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
+import httpx
+from pydantic import BaseModel, ConfigDict, Field
+from websockets.exceptions import WebSocketException
+
+from deeptutor_client import (
+    DeepTutorClient, MANIFEST, SOCRATIC_BLOB, SOCRATIC_COMMIT, LICENSE_BLOB,
+    SOCRATIC_DESCRIPTION, TutorUnavailable, fetch_socratic, git_blob, prompt_body,
+)
+from skill_archives import inspect_zip
+from skill_chats import ChatNotFound, RevisionConflict, SkillChats
+from skill_registry import ReviewedImport, SkillRegistry, SkillNotFound
+from skill_permissions import ReviewedSkill, SkillPermissions
+from skill_preferences import SkillPreferences
+from skill_turns import ReviewedManifest, SkillTurns, SelectionError
+
+WORKSPACE = "personal"
+SKILL = "socratic-tutor"
+
+
+class Message(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=16000)
+
+
+def make_chat_router(require_session, require_csrf):
+    router = APIRouter(prefix="/gateway/skill-chats")
+    locks = {}
+    install_lock = asyncio.Lock()
+
+    def stores(request):
+        root = request.app.state.gateway_config.state_dir
+        registry = SkillRegistry(root / "skills")
+        chats = SkillChats(root / "skill-chats")
+        permissions = SkillPermissions(root / "skill-permissions")
+        prefs = SkillPreferences(root / "skill-preferences")
+        return registry, chats, permissions, prefs
+
+    def native(request, principal):
+        token = request.app.state.gateway_sessions.native_token_for_session(principal)
+        origin = request.app.state.gateway_config.deeptutor_api_origin
+        if not token or not origin:
+            raise HTTPException(409, "Sign in with your connected tutor account first.")
+        return DeepTutorClient(origin, token)
+
+    def row_public(row):
+        return {"chatId": row["chatId"], "revision": row["revision"],
+                "bindings": row["bindings"], "nativeSessionId": row.get("nativeSessionId")}
+
+    def verified(registry, owner, version):
+        try:
+            source = registry.read(owner, SKILL, version_ref=version)
+            notice = registry.read(owner, SKILL, "LICENSE.md", version_ref=version, inherited_notice=True)
+        except (SkillNotFound, FileNotFoundError, ValueError):
+            raise HTTPException(409, "The reviewed skill package is unavailable.") from None
+        if git_blob(source) != SOCRATIC_BLOB or git_blob(notice) != LICENSE_BLOB:
+            raise HTTPException(409, "The installed skill differs from its reviewed source.")
+        return prompt_body(source.decode("utf-8"))
+
+    async def ensure_installed(registry, owner, tutor):
+        async with install_lock:
+            try:
+                row = registry.detail(owner, SKILL, workspace=WORKSPACE)
+            except SkillNotFound:
+                source, notice = await fetch_socratic()
+                out = io.BytesIO()
+                with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                    archive.writestr("socratic-tutor/SKILL.md", source)
+                    archive.writestr("LICENSE.md", notice)
+                payload = out.getvalue()
+                review = ReviewedImport(
+                    archive_sha256=inspect_zip(payload).sha256,
+                    selected_skill_file="socratic-tutor/SKILL.md", skill_id=SKILL,
+                    display_name="Socratic tutor", license_ids=("MIT",),
+                    reviewed_license_files=("LICENSE.md",), reviewed_by="owner-vertical-slice",
+                    decision_ref="OWNER-2026-11-29-SOCRATIC", approved=True)
+                registry.install(owner, payload, review)
+                row = registry.detail(owner, SKILL, workspace=WORKSPACE)
+            version = row["versionRef"]
+            body = verified(registry, owner, version)
+            await tutor.ensure_starter(body)
+            if not row["enabled"]:
+                registry.set_enabled(owner, WORKSPACE, SKILL, True,
+                                     expected_revision=row["enablementRevision"])
+            return version
+
+    @router.get("")
+    def list_chats(request: Request, principal=Depends(require_session)):
+        _, chats, _, _ = stores(request)
+        return {"chats": [row_public(row) for row in chats.list(principal.owner_id, WORKSPACE)]}
+
+    @router.post("/socratic")
+    async def create_chat(request: Request, principal=Depends(require_csrf)):
+        registry, chats, permissions, prefs = stores(request)
+        owner = principal.owner_id
+        tutor = native(request, principal)
+        try:
+            version = await ensure_installed(registry, owner, tutor)
+        except (httpx.HTTPError, TutorUnavailable, ValueError):
+            raise HTTPException(503, "The tutor or reviewed starter is unavailable.") from None
+        # A local archive digest identifies the stored exact bytes; the
+        # independently verified Git blob/commit remains starter provenance.
+        resolver = lambda o, s, v: ReviewedManifest(MANIFEST, ReviewedSkill(s, v, frozenset(), starter_pack=True)) if (
+            o == owner and s == SKILL and v == version) else None
+        turns = SkillTurns(registry, chats, permissions, prefs, resolver)
+        return row_public(turns.create_chat(owner, WORKSPACE, skill_id=SKILL))
+
+    @router.get("/{chat_id}")
+    async def detail(chat_id: str, request: Request, principal=Depends(require_session)):
+        _, chats, _, _ = stores(request)
+        try:
+            row = chats.get(principal.owner_id, WORKSPACE, chat_id)
+        except (ChatNotFound, ValueError):
+            raise HTTPException(404, "Conversation not found.") from None
+        messages = []
+        if row.get("nativeSessionId"):
+            tutor = native(request, principal)
+            try:
+                messages = await tutor.history(row["nativeSessionId"])
+            except (httpx.HTTPError, TutorUnavailable):
+                raise HTTPException(503, "The linked tutor conversation is unavailable.") from None
+        return {**row_public(row), "messages": messages}
+
+    @router.post("/{chat_id}/messages")
+    async def send(chat_id: str, message: Message, request: Request, principal=Depends(require_csrf)):
+        owner = principal.owner_id
+        registry, chats, permissions, prefs = stores(request)
+        tutor = native(request, principal)
+        try:
+            row = chats.get(owner, WORKSPACE, chat_id)
+        except (ChatNotFound, ValueError):
+            raise HTTPException(404, "Conversation not found.") from None
+        lock = locks.setdefault((owner, chat_id), asyncio.Lock())
+        if lock.locked():
+            raise HTTPException(409, "A reply is already in progress.")
+        await lock.acquire()
+        try:
+            row = chats.get(owner, WORKSPACE, chat_id)
+            active = next((b for b in row["bindings"] if b["skillId"] == SKILL and b["status"] == "active"), None)
+            if not active:
+                raise HTTPException(409, "This conversation has no active Socratic skill.")
+            version = active["versionRef"]
+            body = verified(registry, owner, version)
+            resolver = lambda o, s, v: ReviewedManifest(MANIFEST, ReviewedSkill(s, v, frozenset(), starter_pack=True)) if (
+                o == owner and s == SKILL and v == version) else None
+            selection = SkillTurns(registry, chats, permissions, prefs, resolver).prepare_turn(
+                owner, WORKSPACE, chat_id, message.text)
+            if not any(s["skillId"] == SKILL and s["status"] == "approved" for s in selection["skills"]):
+                raise HTTPException(409, "This skill is not enabled for the conversation.")
+            await tutor.ensure_starter(body)
+        except HTTPException:
+            lock.release()
+            raise
+        except (httpx.HTTPError, TutorUnavailable, SelectionError, ValueError):
+            lock.release()
+            raise HTTPException(503, "The tutor or reviewed skill is unavailable.") from None
+        except BaseException:
+            lock.release()
+            raise
+
+        async def events():
+            try:
+                async for event in tutor.stream(text=message.text, active=True,
+                                                native_session_id=row.get("nativeSessionId")):
+                    if event["type"] == "session":
+                        chats.bind_upstream_session(owner, WORKSPACE, chat_id, event["sessionId"])
+                    yield json.dumps(event, ensure_ascii=False) + "\n"
+            except (httpx.HTTPError, TutorUnavailable, WebSocketException, TimeoutError, ValueError, RevisionConflict):
+                yield json.dumps({"type": "error", "message": "The tutor connection ended. Check model settings and reload the conversation."}) + "\n"
+            finally:
+                lock.release()
+        return StreamingResponse(events(), media_type="application/x-ndjson",
+                                 headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"})
+
+    return router
