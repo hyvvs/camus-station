@@ -1,0 +1,124 @@
+{
+  "$schema": "../../skill.ui.schema.json",
+  "schema_version": 1,
+  "id": "socratic-tutor",
+  "name": "socratic-tutor",
+  "description": "Teach a topic through Socratic questions, diagnosis, guided practice and mastery review.",
+  "source": {
+    "repository": "https://github.com/janestreet/agent_skills",
+    "commit": "469868f4489cbdbe178c775a0af05bb6bef63689",
+    "path": "socratic-tutor/SKILL.md",
+    "blob": "93bb7befeb73c41b4354175f9ef765547d4f3506"
+  },
+  "license_evidence": [
+    {
+      "path": "LICENSE.md",
+      "spdx": "MIT",
+      "blob": "cb7afe58fa6a98b61f7a572e3318b98c28f91955"
+    }
+  ],
+  "gates": [],
+  "auto_activate": true,
+  "commands": [],
+  "forms": [
+    {
+      "id": "learn",
+      "label": "Learn a topic",
+      "intent": {
+        "kind": "prompt",
+        "text": "Teach me"
+      },
+      "inputs": [
+        {
+          "name": "topic",
+          "binding": "prompt",
+          "label": "Topic",
+          "required": true,
+          "widget": "text"
+        },
+        {
+          "name": "materials",
+          "binding": "context",
+          "label": "Optional materials",
+          "required": false,
+          "widget": "material-picker"
+        },
+        {
+          "name": "level",
+          "binding": "context",
+          "label": "Current level (self-reported)",
+          "required": false,
+          "widget": "number"
+        }
+      ],
+      "gate_ids": []
+    },
+    {
+      "id": "progress",
+      "label": "Progress",
+      "intent": {
+        "kind": "prompt",
+        "text": "Show my progress"
+      },
+      "inputs": [],
+      "gate_ids": []
+    },
+    {
+      "id": "harder",
+      "label": "Harder",
+      "intent": {
+        "kind": "prompt",
+        "text": "Make the next question harder"
+      },
+      "inputs": [],
+      "gate_ids": []
+    },
+    {
+      "id": "easier",
+      "label": "Easier",
+      "intent": {
+        "kind": "prompt",
+        "text": "Make the next question easier"
+      },
+      "inputs": [],
+      "gate_ids": []
+    },
+    {
+      "id": "tell",
+      "label": "Just tell me",
+      "intent": {
+        "kind": "prompt",
+        "text": "Just tell me the answer"
+      },
+      "inputs": [],
+      "gate_ids": []
+    }
+  ],
+  "views": [
+    "skill-map",
+    "question",
+    "answer",
+    "hint",
+    "review",
+    "final-assessment"
+  ],
+  "usage_refs": [
+    "U01.01",
+    "U01.02",
+    "U01.03",
+    "U01.04",
+    "U01.05",
+    "U01.06",
+    "U01.07"
+  ],
+  "native_cli_operations": [],
+  "config_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "notes": [
+    "Conversational controls are prompt intents, not imported commands.",
+    "Current level is self-reported context, not a mastery state mutation."
+  ]
+}

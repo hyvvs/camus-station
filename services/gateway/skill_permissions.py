@@ -1,0 +1,199 @@
+"""Once-per-skill consent policy. Does not expose or launch the runner.
+
+All calls require an already authorized workspace principal; the request
+must come from the reviewed, enabled canonical registry (not model output).
+Approval is scoped to the pinned version and its declared capability set.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import tempfile
+import threading
+
+
+CAPABILITIES = frozenset({"network", "exec", "workspace-read", "workspace-write", "mcp"})
+_VERSION = re.compile(r"(?:git:[0-9a-f]{40}|sha256:[0-9a-f]{64})")
+_LOCK = threading.RLock()
+
+
+def _identity(value: str) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > 256:
+        raise ValueError("invalid identity")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise ValueError("invalid identity")
+    return value
+
+
+def _digest(value: str) -> str:
+    return hashlib.sha256(_identity(value).encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class ReviewedSkill:
+    """Trusted gateway adapter input; not an HTTP request schema."""
+
+    skill_id: str
+    version: str
+    capabilities: frozenset[str]
+    verified_source: str | None = None
+    starter_pack: bool = False
+
+    def __post_init__(self):
+        _identity(self.skill_id)
+        if not isinstance(self.version, str) or not _VERSION.fullmatch(self.version):
+            raise ValueError("version must be an immutable Git pin or local archive digest")
+        if not isinstance(self.capabilities, frozenset) or not self.capabilities <= CAPABILITIES:
+            raise ValueError("unknown or prohibited skill capability")
+        if self.verified_source is not None:
+            _identity(self.verified_source)
+        if type(self.starter_pack) is not bool:
+            raise ValueError("invalid starter-pack designation")
+
+    def key(self) -> str:
+        # Expanding the declared envelope requires fresh consent. Neither the
+        # model nor imported frontmatter can change an existing grant.
+        material = json.dumps([self.skill_id, self.version, sorted(self.capabilities)],
+                              ensure_ascii=False, separators=(",", ":"))
+        return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class Decision:
+    status: str  # approved | ask | denied
+    capabilities: frozenset[str]
+    reason: str
+
+
+class SkillPermissions:
+    """Durable private policy for a single gateway process.
+
+    Allow is remembered for the current chat (including restart); Always
+    allow applies across the workspace. Trust settings do not bypass
+    reviewed installation, workspace mounts, runner limits, SSRF or secrets
+    isolation. No permission is available for host execution or host data.
+    """
+
+    def __init__(self, root: Path):
+        self.root = Path(root).resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def _path(self, owner: str, workspace: str) -> Path:
+        path = self.root / _digest(owner) / (_digest(workspace) + ".json")
+        if path.resolve() != path:
+            raise ValueError("permission storage path must not be redirected")
+        return path
+
+    def _load(self, owner: str, workspace: str) -> dict:
+        path = self._path(owner, workspace)
+        if not path.exists():
+            return {
+                "schemaVersion": 1, "ownerId": owner, "workspaceId": workspace,
+                "trustAll": False, "trustedSources": [], "workspace": {}, "chats": {},
+            }
+        with path.open("r", encoding="utf-8") as file:
+            state = json.load(file)
+        if (
+            state.get("schemaVersion") != 1 or state.get("ownerId") != owner
+            or state.get("workspaceId") != workspace
+        ):
+            raise ValueError("invalid permission store")
+        return state
+
+    def _save(self, state: dict) -> None:
+        path = self._path(state["ownerId"], state["workspaceId"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, name = tempfile.mkstemp(dir=path.parent, prefix=".policy-")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
+                json.dump(state, file, indent=2, ensure_ascii=False, allow_nan=False)
+                file.write("\n")
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(name, path)
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
+
+    def set_trust_all(self, owner: str, workspace: str, enabled: bool) -> None:
+        if type(enabled) is not bool:
+            raise ValueError("trust setting must be boolean")
+        with _LOCK:
+            state = self._load(owner, workspace)
+            state["trustAll"] = enabled
+            self._save(state)
+
+    def set_trusted_source(self, owner: str, workspace: str, source: str, enabled: bool) -> None:
+        _identity(source)
+        if type(enabled) is not bool:
+            raise ValueError("trust setting must be boolean")
+        with _LOCK:
+            state = self._load(owner, workspace)
+            sources = set(state["trustedSources"])
+            if enabled:
+                sources.add(source)
+            else:
+                sources.discard(source)
+            state["trustedSources"] = sorted(sources)
+            self._save(state)
+
+    def decide(
+        self, owner: str, workspace: str, chat: str, skill: ReviewedSkill, choice: str
+    ) -> None:
+        """Record an explicit user interaction, never an implicit model choice."""
+        chat_key = _digest(chat)
+        key = skill.key()
+        if choice not in ("allow", "always-allow", "not-now"):
+            raise ValueError("unknown permission choice")
+        with _LOCK:
+            state = self._load(owner, workspace)
+            chat_grants = state["chats"].setdefault(chat_key, {})
+            if choice == "always-allow":
+                state["workspace"][key] = True
+                chat_grants.pop(key, None)
+            else:
+                # A denial is remembered in this chat until the user explicitly
+                # reconsiders. It can override prior trust or a workspace grant.
+                chat_grants[key] = choice == "allow"
+            self._save(state)
+
+    def revoke(self, owner: str, workspace: str, skill: ReviewedSkill) -> None:
+        """Remove explicit grants for this envelope; block it even under trust-all."""
+        with _LOCK:
+            state = self._load(owner, workspace)
+            key = skill.key()
+            state["workspace"][key] = False
+            for grants in state["chats"].values():
+                grants.pop(key, None)
+            self._save(state)
+
+    def evaluate(
+        self, owner: str, workspace: str, chat: str, skill: ReviewedSkill
+    ) -> Decision:
+        chat_key = _digest(chat)
+        key = skill.key()
+        if not skill.capabilities:
+            return Decision("approved", frozenset(), "no privileged capability requested")
+        with _LOCK:
+            state = self._load(owner, workspace)
+            if state["workspace"].get(key) is False:
+                return Decision("denied", frozenset(), "workspace grant revoked")
+            chat_choice = state["chats"].get(chat_key, {}).get(key)
+            if chat_choice is False:
+                return Decision("denied", frozenset(), "not now")
+            if chat_choice is True:
+                return Decision("approved", skill.capabilities, "chat approval")
+            if state["workspace"].get(key) is True:
+                return Decision("approved", skill.capabilities, "workspace approval")
+            if state["trustAll"]:
+                return Decision("approved", skill.capabilities, "workspace trusts all installed skills")
+            if skill.starter_pack:
+                return Decision("approved", skill.capabilities, "approved starter pack")
+            if skill.verified_source is not None and skill.verified_source in state["trustedSources"]:
+                return Decision("approved", skill.capabilities, "trusted verified source")
+            return Decision("ask", frozenset(), "first use of this skill permission envelope")

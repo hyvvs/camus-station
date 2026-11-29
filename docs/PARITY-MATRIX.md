@@ -117,3 +117,13 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 | C38 | Native-usage test suite: every documented usage of each corpus skill executed; 90%+ overall, 100% for the three starters | not started | Owner requirement: [SKILLS-HUB.md](SKILLS-HUB.md), §§2d, 3b, 4, 7; no merged-build verification |
 
 **Evidence policy:** Entries contain static evidence, owner requirements and links to partial Phase 0 runtime probes. Record upstream baselines and isolated spike evidence separately from merged-build parity evidence. Do not mark conditional or externally provided capabilities operational from a route or isolated subtest alone. All 102 rows (A1–A37, B1–B27, C1–C38) are mandatory; phase ordering never reduces scope. No stubs, silently dropped or deferred requirements; only an explicit written owner decision can change scope.
+
+## Phase 1 component evidence (not merged parity)
+
+The local foundation in [shell](../apps/shell/README.md), [contracts](../packages/contracts/README.md) and [gateway](../services/gateway/README.md) has runnable component tests; see [STATUS.md](STATUS.md) for actual counts, commands, limits and license gates. Whole-row status is unchanged until qualifying evidence exists.
+
+- C1: direct upstream navigation and shell HTTP smoke only; no reverse proxy or SSO.
+- C9–C15, C21: local reviewed ZIP registry, preview, starter metadata, version/update and removal tests; no actual unified upstream library, full compatibility, runner or real starter workflow verified.
+- C22–C28: persistent ordered skill bindings, model-ID changes, pause/resume, owner/workspace isolation, settings and approval tests; no live session/IM/classroom or model-switch demonstration.
+- C29–C32: explicit typed command parsing, lexical activation suggestions, completion, form intent metadata and config/rule storage tested; no native surface dispatch or full UI/config round-trip.
+- C38: first-pass 50-skill / 119-group usage inventory remains unexecuted; synthetic component tests are not corpus usage passes.

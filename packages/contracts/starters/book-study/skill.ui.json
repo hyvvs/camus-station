@@ -1,0 +1,251 @@
+{
+  "$schema": "../../skill.ui.schema.json",
+  "schema_version": 1,
+  "id": "book-study",
+  "name": "book-study",
+  "description": "Study books chapter by chapter, compile notes and test understanding through review and practice.",
+  "source": {
+    "repository": "https://github.com/sanyuan0704/sanyuan-skills",
+    "commit": "08b6572ef108f22d4e8a3ecf9182a4bbef097744",
+    "path": "skills/book-study/SKILL.md",
+    "blob": "643977ca2e75527e56c426f6676295a36e649600"
+  },
+  "license_evidence": [
+    {
+      "path": "LICENSE",
+      "spdx": "MIT",
+      "blob": "a3433dae8e06960c2d71999d79834695347963be"
+    }
+  ],
+  "gates": [
+    {
+      "id": "book-license",
+      "scope": "install-enable",
+      "status": "pending-approval",
+      "reason": "Pinned root MIT observed; owner explicitly reserves book-study license approval (SKILLS-HUB section 9)."
+    }
+  ],
+  "auto_activate": true,
+  "commands": [
+    {
+      "name": "start",
+      "description": "Start or resume a book",
+      "positionals": [
+        {
+          "name": "book",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "flags": {
+        "chapter": {
+          "type": "integer",
+          "description": "Chapter number"
+        }
+      }
+    },
+    {
+      "name": "ingest",
+      "description": "Compile chapter notes",
+      "positionals": [],
+      "flags": {}
+    },
+    {
+      "name": "review",
+      "description": "Review due concepts",
+      "positionals": [],
+      "flags": {}
+    },
+    {
+      "name": "query",
+      "description": "Ask compiled notes",
+      "positionals": [
+        {
+          "name": "keyword",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "flags": {}
+    },
+    {
+      "name": "compare",
+      "description": "Compare two books",
+      "positionals": [
+        {
+          "name": "a",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "flags": {}
+    },
+    {
+      "name": "questions",
+      "description": "Open questions",
+      "positionals": [],
+      "flags": {}
+    },
+    {
+      "name": "status",
+      "description": "Show reading progress",
+      "positionals": [],
+      "flags": {}
+    }
+  ],
+  "forms": [
+    {
+      "id": "start-resume",
+      "label": "Start / Resume",
+      "intent": {
+        "kind": "command",
+        "command": "start",
+        "syntax": "default"
+      },
+      "inputs": [
+        {
+          "name": "book",
+          "binding": "argument",
+          "label": "Book",
+          "required": true,
+          "widget": "text"
+        },
+        {
+          "name": "chapter",
+          "binding": "flag",
+          "label": "Chapter",
+          "required": false,
+          "widget": "number"
+        }
+      ]
+    },
+    {
+      "id": "ingest",
+      "label": "Compile chapter notes",
+      "intent": {
+        "kind": "command",
+        "command": "ingest",
+        "syntax": "named"
+      },
+      "inputs": []
+    },
+    {
+      "id": "quiz",
+      "label": "Quiz me",
+      "intent": {
+        "kind": "prompt",
+        "text": "Quiz me"
+      },
+      "inputs": [],
+      "gate_ids": []
+    },
+    {
+      "id": "review",
+      "label": "Review due",
+      "intent": {
+        "kind": "command",
+        "command": "review",
+        "syntax": "named"
+      },
+      "inputs": []
+    },
+    {
+      "id": "query",
+      "label": "Ask my notes",
+      "intent": {
+        "kind": "command",
+        "command": "query",
+        "syntax": "named"
+      },
+      "inputs": [
+        {
+          "name": "keyword",
+          "binding": "argument",
+          "label": "Keyword",
+          "required": true,
+          "widget": "text"
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "label": "Compare books",
+      "intent": {
+        "kind": "command",
+        "command": "compare",
+        "syntax": "named"
+      },
+      "inputs": [
+        {
+          "name": "a",
+          "binding": "argument",
+          "label": "First book",
+          "required": true,
+          "widget": "text"
+        },
+        {
+          "name": "b",
+          "binding": "argument",
+          "label": "Second book",
+          "required": true,
+          "widget": "text"
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "label": "Open questions",
+      "intent": {
+        "kind": "command",
+        "command": "questions",
+        "syntax": "named"
+      },
+      "inputs": []
+    },
+    {
+      "id": "status",
+      "label": "Progress",
+      "intent": {
+        "kind": "command",
+        "command": "status",
+        "syntax": "named"
+      },
+      "inputs": []
+    }
+  ],
+  "views": [
+    "book-picker",
+    "chapter-picker",
+    "notes-viewer",
+    "mastery-map",
+    "review-queue"
+  ],
+  "default_command": "start",
+  "usage_refs": [
+    "U03.01",
+    "U03.02",
+    "U03.03",
+    "U03.04",
+    "U03.05",
+    "U03.06",
+    "U03.07",
+    "U03.08",
+    "U03.09"
+  ],
+  "native_cli_operations": [],
+  "config_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "notes": [
+    "start is the canonical gateway intent for the documented bare title syntax, not a native CLI executable.",
+    "Quiz is conversational, not an asserted slash subcommand.",
+    "Book title is a text argument; library selection and uploads are separate workspace context, not extra flags."
+  ]
+}

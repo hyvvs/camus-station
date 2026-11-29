@@ -9,3 +9,7 @@
 /upstream/**/data/
 /upstream/**/test-results/
 /upstream/**/playwright-report/
+
+# New integration code: local Python bytecode only.
+/services/**/__pycache__/
+/packages/contracts/**/__pycache__/

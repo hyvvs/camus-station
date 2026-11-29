@@ -1,0 +1,349 @@
+{
+  "$schema": "../../skill.ui.schema.json",
+  "schema_version": 1,
+  "id": "answer-me-with-html",
+  "name": "answer-me-with-html",
+  "description": "Explain concepts visually in HTML pages, diagrams and comparisons; optionally make an explainer video on explicit request.",
+  "source": {
+    "repository": "https://github.com/QingYunA/answer-me-with-html",
+    "commit": "4ad397361bcb59b0791b84783ed99ef91d4b2f07",
+    "path": "skills/answer-me-with-html/SKILL.md",
+    "blob": "6a26d9bb98d08fb754e9008a85a0d7cb9bd40a7c"
+  },
+  "license_evidence": [
+    {
+      "path": "LICENSE",
+      "spdx": "MIT",
+      "blob": "17eca290eefa4fa9d5594edcad845be8df899eb0"
+    },
+    {
+      "path": "skills/answer-me-with-html/licenses/OFL-Bangers.txt",
+      "spdx": "OFL-1.1",
+      "blob": "4db15c822a57083086037bc9c84d1f4fe4eef8f1"
+    }
+  ],
+  "gates": [
+    {
+      "id": "html-bundle-license",
+      "scope": "install-enable",
+      "status": "pending-approval",
+      "reason": "Embedded Temml notice and bundled dependency license obligations remain unverified."
+    },
+    {
+      "id": "html-video",
+      "scope": "optional-feature",
+      "status": "pending-approval",
+      "reason": "Separate owner approval required for video export and reviewed browser, ffmpeg and TTS dependencies; no approval inferred."
+    }
+  ],
+  "auto_activate": true,
+  "commands": [
+    {
+      "name": "config",
+      "description": "Show settings or set one documented key",
+      "positionals": [
+        {
+          "name": "key",
+          "type": "string",
+          "required": false,
+          "choices": [
+            "open",
+            "theme",
+            "mode",
+            "style",
+            "scale",
+            "voice",
+            "update_check",
+            "close_after_reply",
+            "colophon",
+            "pages_dir"
+          ]
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false
+        }
+      ],
+      "flags": {}
+    },
+    {
+      "name": "config reset",
+      "description": "Reset one setting or all",
+      "positionals": [
+        {
+          "name": "key",
+          "type": "string",
+          "required": false,
+          "choices": [
+            "open",
+            "theme",
+            "mode",
+            "style",
+            "scale",
+            "voice",
+            "update_check",
+            "close_after_reply",
+            "colophon",
+            "pages_dir"
+          ]
+        }
+      ],
+      "flags": {}
+    },
+    {
+      "name": "clean",
+      "description": "Request cleanup preview; deletion requires confirmation",
+      "positionals": [],
+      "flags": {}
+    },
+    {
+      "name": "update",
+      "description": "Request a reviewed pinned-version update; never execute an updater",
+      "positionals": [],
+      "flags": {}
+    }
+  ],
+  "forms": [
+    {
+      "id": "explain",
+      "label": "Answer as a page",
+      "intent": {
+        "kind": "prompt",
+        "text": "Explain visually in HTML"
+      },
+      "inputs": [
+        {
+          "name": "topic",
+          "binding": "prompt",
+          "label": "Topic",
+          "required": true,
+          "widget": "text"
+        }
+      ],
+      "gate_ids": []
+    },
+    {
+      "id": "config-list",
+      "label": "Show settings",
+      "intent": {
+        "kind": "command",
+        "command": "config",
+        "syntax": "named"
+      },
+      "inputs": []
+    },
+    {
+      "id": "config-set",
+      "label": "Change setting",
+      "intent": {
+        "kind": "command",
+        "command": "config",
+        "syntax": "named"
+      },
+      "inputs": [
+        {
+          "name": "key",
+          "binding": "argument",
+          "label": "Setting",
+          "required": true,
+          "widget": "select"
+        },
+        {
+          "name": "value",
+          "binding": "argument",
+          "label": "Value",
+          "required": true,
+          "widget": "config-value"
+        }
+      ]
+    },
+    {
+      "id": "config-reset",
+      "label": "Reset settings",
+      "intent": {
+        "kind": "command",
+        "command": "config reset",
+        "syntax": "named"
+      },
+      "inputs": [
+        {
+          "name": "key",
+          "binding": "argument",
+          "label": "Setting (blank = all)",
+          "required": false,
+          "widget": "select"
+        }
+      ]
+    },
+    {
+      "id": "clean",
+      "label": "Preview cleanup",
+      "intent": {
+        "kind": "command",
+        "command": "clean",
+        "syntax": "named"
+      },
+      "inputs": []
+    },
+    {
+      "id": "update",
+      "label": "Review update",
+      "intent": {
+        "kind": "command",
+        "command": "update",
+        "syntax": "named"
+      },
+      "inputs": []
+    },
+    {
+      "id": "video",
+      "label": "Explainer video (needs extra setup)",
+      "intent": {
+        "kind": "prompt",
+        "text": "Make an explainer video"
+      },
+      "inputs": [
+        {
+          "name": "topic",
+          "binding": "prompt",
+          "label": "Topic",
+          "required": true,
+          "widget": "text"
+        }
+      ],
+      "gate_ids": [
+        "html-video"
+      ]
+    }
+  ],
+  "views": [
+    "sandboxed-page-viewer",
+    "reply",
+    "copy-source",
+    "pages-library"
+  ],
+  "usage_refs": [
+    "U02.01",
+    "U02.02",
+    "U02.03",
+    "U02.04",
+    "U02.05",
+    "U02.06",
+    "U02.07",
+    "U02.08",
+    "U02.09",
+    "U02.10"
+  ],
+  "native_cli_operations": [
+    "render",
+    "patch",
+    "config",
+    "config set",
+    "config get",
+    "config reset",
+    "theme list",
+    "theme add",
+    "theme update",
+    "theme remove",
+    "clean",
+    "video",
+    "help",
+    "list"
+  ],
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "open": {
+        "type": "boolean",
+        "default": false,
+        "title": "Open browser automatically"
+      },
+      "theme": {
+        "type": "string",
+        "default": "auto",
+        "minLength": 1,
+        "title": "Page theme",
+        "description": "Available themes depend on the approved installed catalog; validate against it."
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "light",
+          "dark"
+        ],
+        "default": "auto",
+        "title": "Appearance"
+      },
+      "style": {
+        "type": "string",
+        "enum": [
+          "off",
+          "80",
+          "strict"
+        ],
+        "default": "80",
+        "title": "Writing check"
+      },
+      "scale": {
+        "type": "number",
+        "minimum": 0.8,
+        "maximum": 1.5,
+        "multipleOf": 0.05,
+        "default": 1,
+        "title": "Text scale"
+      },
+      "voice": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "elevenlabs",
+          "local",
+          "cmd",
+          "system",
+          "off"
+        ],
+        "default": "auto",
+        "title": "Video voice",
+        "description": "All video use is gated; external services and command-based TTS require separate reviewed setup, not credentials or commands in this manifest."
+      },
+      "update_check": {
+        "type": "boolean",
+        "default": false,
+        "title": "Check for updates"
+      },
+      "close_after_reply": {
+        "type": "boolean",
+        "default": false,
+        "title": "Close page after reply"
+      },
+      "colophon": {
+        "type": "boolean",
+        "default": true,
+        "title": "Show attribution line"
+      },
+      "pages_dir": {
+        "type": "string",
+        "default": "",
+        "title": "Pages folder",
+        "description": "Logical workspace-relative output only; empty uses the mapped pages folder. Reject host paths and traversal at the adapter."
+      }
+    },
+    "additionalProperties": false
+  },
+  "rules": [
+    {
+      "id": "always-on",
+      "label": "Always answer as a page",
+      "default": false
+    }
+  ],
+  "notes": [
+    "Native CLI operation names are informational inventory only, not executable argv, dispatch templates or gateway slash commands.",
+    "config with no arguments lists settings; config key value sets a property; config reset optionally names one key. A lone key without value is invalid for a set intent; adapter must enforce this and validate value against config_schema before any mutation.",
+    "The invocation parser returns config values as strings; the settings adapter must coerce on/off and typed values using the property schema, reject invalid values, and keep server reset defaults for open and update_check off.",
+    "Native theme names are catalog-dependent; no remote theme installation or updater is enabled. Clean must preview then confirm; update routes to the pinned-version manager, not native installer.",
+    "Video is an explicit prompt only, additionally gated; no auto video activation."
+  ]
+}
