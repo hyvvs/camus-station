@@ -65,6 +65,11 @@ provisions the matching native account and private RSA key in fresh volumes.
 It does not import upstream `.env.local` or select a provider. This is a
 core/server development profile, not the full optional-module build.
 
+Start Docker Desktop in Linux-container mode first. If its engine is still
+starting, wait until `docker info --format '{{.OSType}}'` returns `linux`.
+The helper checks this before prompting for credentials or creating state;
+an unavailable engine is not a reason to reset Docker or remove volumes.
+
 ~~~powershell
 .\.venv-deeptutor\Scripts\python.exe -B deploy/provision_local_owner.py init
 ~~~

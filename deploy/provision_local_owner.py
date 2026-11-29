@@ -45,6 +45,17 @@ def run(args, *, input_text=None, timeout=120):
     result = subprocess.run(args, cwd=ROOT, env=clean_env(), text=True,
                             input=input_text, capture_output=True, timeout=timeout)
     if result.returncode:
+        # Classify known transport failures without echoing Docker's raw
+        # output, which can include interpolated private configuration.
+        diagnostic = (result.stderr + result.stdout).casefold()
+        if ("failed to connect to the docker api" in diagnostic
+                or "cannot connect to the docker daemon" in diagnostic
+                or "error during connect" in diagnostic
+                or "dockerdesktoplinuxengine" in diagnostic and "cannot find" in diagnostic):
+            raise RuntimeError(
+                "Docker engine is unavailable. Start Docker Desktop (Linux containers), "
+                "wait until `docker info` succeeds, then retry. No existing volumes will be reset."
+            )
         raise RuntimeError(f"Docker step failed (exit {result.returncode}). Inspect local Docker status without sharing secrets.")
     return result.stdout
 
@@ -62,6 +73,8 @@ def compose_args(project, env_file):
 def ensure_fresh(project, env_file, port):
     if env_file.exists() or env_file.is_symlink():
         raise RuntimeError("Owner config already exists; refusing to overwrite it.")
+    if run(["docker", "info", "--format", "{{.OSType}}"], timeout=30).strip() != "linux":
+        raise RuntimeError("This stack requires Linux containers. Switch Docker Desktop to Linux containers, then retry.")
     for cmd in (("ps", "-aq"), ("volume", "ls", "-q"), ("network", "ls", "-q")):
         if run(["docker", *cmd, "--filter", f"label=com.docker.compose.project={project}"]).strip():
             raise RuntimeError("Project has existing containers, volumes or networks; refusing to provision over them.")
@@ -168,7 +181,7 @@ def main():
         return 0
     except (RuntimeError, ValueError) as exc:
         print(str(exc), file=sys.stderr)
-    except (OSError, subprocess.TimeoutExpired, KeyboardInterrupt):
+    except (OSError, subprocess.TimeoutExpired, KeyboardInterrupt, EOFError):
         print("Local owner operation interrupted or unavailable. Existing volumes/config are preserved.", file=sys.stderr)
     return 1
 
