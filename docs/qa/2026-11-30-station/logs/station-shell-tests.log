@@ -1,0 +1,110 @@
+
+> @merge-kit/shell@0.1.0 test
+> node --test
+
+TAP version 13
+# Subtest: explicit default upstream origins are loopback only
+ok 1 - explicit default upstream origins are loopback only
+  ---
+  duration_ms: 0.7176
+  type: 'test'
+  ...
+# Subtest: operator-provided addresses are used rather than invented routing prefixes
+ok 2 - operator-provided addresses are used rather than invented routing prefixes
+  ---
+  duration_ms: 0.1313
+  type: 'test'
+  ...
+# Subtest: upstream origins reject secrets, paths and schemes outside HTTP(S)
+ok 3 - upstream origins reject secrets, paths and schemes outside HTTP(S)
+  ---
+  duration_ms: 0.3436
+  type: 'test'
+  ...
+# Subtest: skills endpoint is operator supplied and never embeds authentication
+ok 4 - skills endpoint is operator supplied and never embeds authentication
+  ---
+  duration_ms: 0.8708
+  type: 'test'
+  ...
+# Subtest: desktop shortcuts respect platform, modifiers and ordinary typing
+ok 5 - desktop shortcuts respect platform, modifiers and ordinary typing
+  ---
+  duration_ms: 1.2579
+  type: 'test'
+  ...
+# Subtest: corrupt appearance preferences cannot produce invalid CSS values
+ok 6 - corrupt appearance preferences cannot produce invalid CSS values
+  ---
+  duration_ms: 1.5213
+  type: 'test'
+  ...
+# Subtest: invalid or duplicate locally stored tasks are ignored
+ok 7 - invalid or duplicate locally stored tasks are ignored
+  ---
+  duration_ms: 0.3456
+  type: 'test'
+  ...
+# Subtest: HTTP probes report an actual responding status without asserting feature parity
+ok 8 - HTTP probes report an actual responding status without asserting feature parity
+  ---
+  duration_ms: 0.613
+  type: 'test'
+  ...
+# Subtest: redirects, failures and connection errors have distinct truthful statuses
+ok 9 - redirects, failures and connection errors have distinct truthful statuses
+  ---
+  duration_ms: 0.7346
+  type: 'test'
+  ...
+# Subtest: the snapshot checks the three fixed upstream targets and no arbitrary browser URL
+ok 10 - the snapshot checks the three fixed upstream targets and no arbitrary browser URL
+  ---
+  duration_ms: 1.2472
+  type: 'test'
+  ...
+# Subtest: all navigation links go to the configured real upstream origins
+ok 11 - all navigation links go to the configured real upstream origins
+  ---
+  duration_ms: 0.8775
+  type: 'test'
+  ...
+# Subtest: navigation refuses protocol-relative and other untrusted paths
+ok 12 - navigation refuses protocol-relative and other untrusted paths
+  ---
+  duration_ms: 0.6293
+  type: 'test'
+  ...
+# Subtest: listed routes have real page modules at the pinned source tags
+ok 13 - listed routes have real page modules at the pinned source tags
+  ---
+  duration_ms: 1.0732
+  type: 'test'
+  ...
+# Subtest: every preset paints a complete distinct palette and follows system mode
+ok 14 - every preset paints a complete distinct palette and follows system mode
+  ---
+  duration_ms: 1.1824
+  type: 'test'
+  ...
+# Subtest: all native syntax options retain their own colours
+ok 15 - all native syntax options retain their own colours
+  ---
+  duration_ms: 1.0409
+  type: 'test'
+  ...
+# Subtest: custom files cannot supply CSS or external image URLs
+ok 16 - custom files cannot supply CSS or external image URLs
+  ---
+  duration_ms: 0.2605
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 99.5435

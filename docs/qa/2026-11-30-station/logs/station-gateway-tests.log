@@ -1,0 +1,6 @@
+C:\Users\Hayden\AppData\Local\Programs\Python\Python311\Lib\zipfile.py:1550: UserWarning: Duplicate name: 'project/study/SKILL.md'
+  return self._open_to_write(zinfo, force_zip64=force_zip64)
+----------------------------------------------------------------------
+Ran 151 tests in 19.474s
+
+OK (skipped=1)

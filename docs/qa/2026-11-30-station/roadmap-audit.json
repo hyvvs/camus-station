@@ -1,0 +1,606 @@
+{
+  "originalBriefAndAddendumSha256": {
+    "ef395ce7-b6a5-4a8e-beb5-e31b9d31d53f": "2d4361dcf904b193610184b209dd411b08e153fd4ba0d477692008c44d920418",
+    "572b2fe3-033d-4b5c-9b65-6cd217ecd1cb": "73fe23938bedeb0f6a66666bfbc6cfc49a9d1a8ca7c28801b4344fdccc6dd5f1",
+    "aee29a1f-a21d-4b5b-8569-e56feb7f1e35": "2d4361dcf904b193610184b209dd411b08e153fd4ba0d477692008c44d920418",
+    "4e7cbd05-4c7f-43fa-8bcc-034c2b8fbeb6": "73fe23938bedeb0f6a66666bfbc6cfc49a9d1a8ca7c28801b4344fdccc6dd5f1"
+  },
+  "requirements": [
+    {
+      "id": "A1",
+      "requirement": "Chat agent loop (tools, multi-round, `ask_user` pause, streaming, stop/regenerate)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A2",
+      "requirement": "Chat tools: brainstorm, web_search, paper_search, zotero_search, reason, geogebra_analysis, imagegen, videogen",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A3",
+      "requirement": "Contextual tools: rag, kb_files, knowledge_frontier, read_source, read/write memory, read_skill, load_tools, exec, web_fetch, notebook tools, question_bank, github, consult_subagent, workspace_*",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A4",
+      "requirement": "Capabilities: Ask Questions, Quiz, Research (deep_research), Visualize, Solve (deep_solve)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A5",
+      "requirement": "Learning hub / Course Study / My Courses; Little Tutor contextual explanations",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A6",
+      "requirement": "Mastery Path (gated modes) and Practice (daily practice, question-bank practice, mistakes, scheduled repetition)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A7",
+      "requirement": "Immersive Reading: documents, EPUB, YouTube/Bilibili video, audio; citations, annotations, read-aloud",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A8",
+      "requirement": "Audio Overview",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A9",
+      "requirement": "Task Board",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A10",
+      "requirement": "Partners (persistent companions) and IM channels (Feishu, Telegram, Slack, Discord, DingTalk, QQ, WeCom, WhatsApp, Zulip, Mattermost, Matrix, Mochat, Teams, WeChat)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A11",
+      "requirement": "My Agents: connect/consult subagent harnesses (Claude Code, Codex, Grok CLI, Antigravity, Kimi, opencode, MiMo, Hermes, OpenClaw, DeepSeek); import past conversations",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A12",
+      "requirement": "Learning notebook (formerly Co-Writer): block pages, Word import, Markdown/Word export",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A13",
+      "requirement": "Book (living books, typed blocks, page chat, export)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A14",
+      "requirement": "Knowledge Center: engines (LlamaIndex, PageIndex, GraphRAG, LightRAG, LightRAG Server, WeKnora, IMA, MarginNote 4, Kiwix, Obsidian), versioned indexes, GitHub/doc-site/folder sync, parsing engines (MinerU, Docling, Tika, markitdown, PyMuPDF4LLM, LiteParse), `kb eval`",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A15",
+      "requirement": "Learning Space: notebooks, question bank, personas, skills, EduHub import, MCP services, CLI apps",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A16",
+      "requirement": "Memory: 3-layer (L1/L2/L3) with graph, audit/curation",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A17",
+      "requirement": "Content Workspaces (folders, isolation, resource assignment, export/migration)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A18",
+      "requirement": "Settings control plane (providers, language/task/embedding/search/voice/multimodal models, readiness, themes, usage stats)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A19",
+      "requirement": "Providers including local engines, per-model overrides, experimental Codex OAuth, GitHub Copilot and CodeBuddy account logins",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A20",
+      "requirement": "Auth: optional multi-user, admin/grants, learner and guardian accounts, device credentials",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A21",
+      "requirement": "Code execution sandbox (runner sidecar / bubblewrap / restricted subprocess) and office skills (docx/pdf/pptx/xlsx)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A22",
+      "requirement": "CLI (`deeptutor init/start/chat/run/kb/...`, JSON/NDJSON agent interface) and root SKILL.md",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A23",
+      "requirement": "i18n (many locales) and themes (Default, Cream, Dark, Glass)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A24",
+      "requirement": "Install paths: Docker, PyPI, source, Compose (desktop separately tracked)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A25",
+      "requirement": "Calendar: repeating study events, reminders, task/review overlays and .ics export",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A26",
+      "requirement": "Resources: Chat History, Favorites collections/Markdown export, Learning Journal and session handoff",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A27",
+      "requirement": "Learning notebook: Dito line chat and reviewable edits; flashcard review queue and Anki export",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A28",
+      "requirement": "Math Animator / Manim capability with optional rendered-frame visual review and repair",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A29",
+      "requirement": "Video Lesson: narrated Remotion lessons with render/layout checks and browser playback",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A30",
+      "requirement": "Chat customization: starting prompts, capability/tool controls, sticky context and pinned references",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A31",
+      "requirement": "Partner Groups: multi-companion discussion, selectable memory modes and durable shared history",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A32",
+      "requirement": "Modular feature wheels and plugin management (review/approve/install/disable/rollback, readiness)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A33",
+      "requirement": "Python SDK DeepTutorApp, CLI and WebSocket sharing durable turn engine and event replay",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A34",
+      "requirement": "Open DeepTutor desktop Electron shell: macOS arm64/x64 and Windows installer/portable ZIP",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A35",
+      "requirement": "Shared-book grants and per-reader state; public-device sign-in handoff for optional auth",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A36",
+      "requirement": "Archived chat search/restore/delete and account personalization pages",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "A37",
+      "requirement": "Whisper two-seat UI for out-of-tree psych-academy capability",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B1",
+      "requirement": "One-click lesson generation from a topic or materials (outline stage, then scenes)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B2",
+      "requirement": "Multi-agent classroom: AI teachers and classmates, live discussion, roundtable debate, Q&A",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B3",
+      "requirement": "Scene types: slides (narrated, spotlight, laser), quizzes with AI grading, interactive HTML simulations, PBL (v3)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B4",
+      "requirement": "Deep Interactive Mode: 3D, simulation, game, mind map, online programming; AI teacher operating the UI",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B5",
+      "requirement": "Whiteboard drawing by agents (equations, flowcharts, shapes, charts)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B6",
+      "requirement": "TTS and speech recognition (providers incl. VoxCPM2 voice cloning, FunASR, Lemonade)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B7",
+      "requirement": "Web search and web fetch inside class",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B8",
+      "requirement": "Agent workbench runtime: durable leased sessions, resume/steer, 24 built-in and user skills, course tools and PPTX import",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B9",
+      "requirement": "Course library: folders, search, pinning, move, undo, freshness/sync, per-owner scope",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B10",
+      "requirement": "Knowledge base uploads (foldered, @-mentionable) and material extraction (documents, audio, video; MinerU, AliDocMind, ffmpeg)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B11",
+      "requirement": "Media generation (images, video) via configured providers",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B12",
+      "requirement": "Export: PPTX, Resource Pack, offline HTML, classroom ZIP import/export, MP4 via render-service",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B13",
+      "requirement": "Model configuration (openmaic.yml slots, presets, fallbacks, locks, user keys, capability discovery, 20+ providers including local)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B14",
+      "requirement": "Identity modes (single/shared/anonymous/custom owner), PostgreSQL/S3 persistence and role gates",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B15",
+      "requirement": "OpenClaw/Codex/DeepSeek/WorkBuddy skill package (`skills/openmaic`) and `@openmaic/*` SDK packages",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B16",
+      "requirement": "i18n (12 locales) and dark mode",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B17",
+      "requirement": "v1.5.0 workbench home: split chat/classroom, course tabs, fullscreen Learn/Edit and mobile layout",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B18",
+      "requirement": "Direct slide canvas editing, AI-assisted edits, scene/page manipulation and PPTX layout import",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B19",
+      "requirement": "Editable lesson outline, generation preview, hold/confirm/retry and asynchronous generation runs",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B20",
+      "requirement": "Course-level undo for manual edits and agent runs; per-scene revisions and incremental refresh",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B21",
+      "requirement": "Course publish/unpublish role checks, publication metadata and classroom agent roster",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B22",
+      "requirement": "Per-owner custom agents: create, list, update, delete; built-in agent definitions read-only",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B23",
+      "requirement": "Optional sandbox: environments, files, commands, terminals, desktop and previews",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B24",
+      "requirement": "PBL v3 project milestones, code editor, project reports, app previews and history",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B25",
+      "requirement": "Owner claim and legacy browser course import/migration for existing account libraries",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B26",
+      "requirement": "Learner playback progress, course-end experience and interactive quiz persistence",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "B27",
+      "requirement": "Host extension hooks and embeddable storage, renderer, editor and generation SDK contracts",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C1",
+      "requirement": "Single entry point, navigation, and unified home",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C2",
+      "requirement": "One sign-in (SSO) across both products",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C3",
+      "requirement": "One settings screen for providers/models that configures both",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C4",
+      "requirement": "One knowledge/materials library usable by both (DeepTutor KB to classroom generation and back)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C5",
+      "requirement": "Classroom generation as a DeepTutor capability (\"teach this as a classroom\")",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C6",
+      "requirement": "Quiz/attempt results from classrooms feed DeepTutor memory and mastery",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C7",
+      "requirement": "Shared theme and language setting",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C8",
+      "requirement": "Single-command deployment (compose) and single backup/export",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C9",
+      "requirement": "Skills Hub: browse/search; install from GitHub URL, skills.sh URL, pasted `npx skills add` command, zip/folder; enable per workspace; update; remove",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C10",
+      "requirement": "Launcher forms and chat composer \"+ Skills\" and `/` palette",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C11",
+      "requirement": "Skill safety: scan on install (informational), plain-language permissions approved once per skill, contained runner, keys never exposed, audit badges",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C12",
+      "requirement": "Starter skill `socratic-tutor` with skill-map view",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C13",
+      "requirement": "Starter skill `answer-me-with-html` with sandboxed page viewer, Pages library, Reply-to-chat, always-on switch (off by default)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C14",
+      "requirement": "Starter skill `book-study` with reading-coach dashboard (compile, quiz, review, query, compare, questions, status)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C15",
+      "requirement": "One skill library visible to both DeepTutor and OpenMAIC runtimes (incl. their existing skills)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C16",
+      "requirement": "Run history and outputs library",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C17",
+      "requirement": "Universal compatibility layer: skills written for Claude Code/Codex/Cursor/others run (tool mapping, commands, plugins, MCP, variables, rule import)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C18",
+      "requirement": "Compatibility corpus of 50+ real skills with 90%+ Full/Adapted",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C19",
+      "requirement": "In-Hub marketplace search (skills.sh + GitHub) and one-click install",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C20",
+      "requirement": "Skill builder UI (template or description to SKILL.md, test, version, export) and \"save chat as skill\"",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C21",
+      "requirement": "Skill versioning, update summaries, rollback",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C22",
+      "requirement": "Skill chats: a chat bound to a skill that stays active until paused/ended; resumable; state persists across restarts and context compaction",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C23",
+      "requirement": "Starting skill chats from Hub card, composer picker/chips with \"Keep active\", Home row, sidebar (icons, filter, pin), command palette",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C24",
+      "requirement": "Skill bar and skill panel in chat (pause, switch, add, settings, end; skill state view)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C25",
+      "requirement": "Multiple active skills per chat with priority and conflict notes",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C26",
+      "requirement": "Default skill per subject/workspace, auto-activate rules, dismissible suggestions",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C27",
+      "requirement": "Skills bound to OpenMAIC classrooms and to Partner/IM chats",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C28",
+      "requirement": "Per-skill permission approval flow (once per skill; trust-all switch; keys never exposed)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C29",
+      "requirement": "Natural-language / automatic skill activation by description, with suggestions and explicit \"use <skill>\"",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C30",
+      "requirement": "Typed slash commands with arguments and flags, autocomplete and help, in chat, IM channels and CLI; equivalent to the forms",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C31",
+      "requirement": "Skill config commands and settings, typed and in UI, kept in sync",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C32",
+      "requirement": "Always-on / global rules (workspace and per-subject), off by default, visible when on",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C33",
+      "requirement": "Plain-chat mode: \"Use as system prompt\" in any chat and model; \"Copy skill text\"",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C34",
+      "requirement": "Skills runnable from the product CLI and HTTP API; bundled CLIs in the runner; optional MCP server exposing the skill library",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C35",
+      "requirement": "\"Install in my other agents\" sync to Claude Code, Codex, Cursor and others",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C36",
+      "requirement": "Scheduled/recurring skill runs with notifications",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C37",
+      "requirement": "Skill-driven questions rendered as native UI (chat, IM, classroom)",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C38",
+      "requirement": "Native-usage test suite: every documented usage of each corpus skill executed; 90%+ overall, 100% for the three starters",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C39",
+      "requirement": "Shared glass design system across shell, tutoring and classrooms",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C40",
+      "requirement": "One dock/top bar and coherent navigation; chromeless upstream surfaces; no double headers/sidebars",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C41",
+      "requirement": "Native Home, Chat, Skills, Settings, Library and classroom launcher against real APIs",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C42",
+      "requirement": "Production 1440x900 visual evidence, rubric >=17/20 with no zeros, owner approval, WCAG 2.2 AA and motion/transparency fallbacks",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C43",
+      "requirement": "Official Continue with ChatGPT: PKCE, verified identity, per-user registration, consent and local account linking",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C44",
+      "requirement": "Encrypted local per-user vault; refresh, revoke/disconnect, no credential leakage or cross-user access",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C45",
+      "requirement": "Internal session-scoped provider bridge: Responses streaming, history, tool translation, parameter filtering and error mapping",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C46",
+      "requirement": "Token-authorized models, fast/standard/deep defaults, capability routing and first-run provider wizard",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C47",
+      "requirement": "ChatGPT usage/limits, alternative provider switch, local/API/OpenRouter paths and user isolation",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C48",
+      "requirement": "ChatGPT mock OAuth lifecycle/security tests, owner real login and Socratic/classroom acceptance, approved branding/disclosure",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C49",
+      "requirement": "Built-in/custom themes: create, duplicate, rename, delete, edit tokens, import/export and restart persistence across modules",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C50",
+      "requirement": "Local backgrounds: choose, replace/remove, preview/apply, opacity, blur, position, scale, tint/lighting and persistence",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C51",
+      "requirement": "Live transparency/blur/brightness/borders/highlights controls; separate editor theme with Auto; accessible fallbacks",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C52",
+      "requirement": "Shared shortcut registry, Windows/macOS defaults, searchable grouped editor, recording, conflicts, reset and persistence",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C53",
+      "requirement": "Global context-aware command palette and quick open/search; real actions for navigation, workspaces, chats, classrooms, skills and agents",
+      "fullAcceptance": "not started"
+    },
+    {
+      "id": "C54",
+      "requirement": "Central functional Settings: General, Appearance, Keyboard Shortcuts, Connections & Models, Agents & Tools, Skills, Workspace, Privacy & Security",
+      "fullAcceptance": "not started"
+    }
+  ],
+  "counts": {
+    "A": 37,
+    "B": 27,
+    "C": 54
+  },
+  "fullyVerified": 0
+}

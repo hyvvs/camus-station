@@ -1,0 +1,392 @@
+[
+  {
+    "text": "Camus Station",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "650",
+    "rects": [
+      {
+        "x": 84,
+        "y": 27,
+        "width": 100.75,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 314,
+        "y": 29.25,
+        "width": 62.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Chat",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 416.8125,
+        "y": 29.25,
+        "width": 27.125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Search or jump to…",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1057.765625,
+        "y": 30,
+        "width": 103.3125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Ctrl",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1192.078125,
+        "y": 30.5,
+        "width": 15.484375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "⇧ P",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1207.5625,
+        "y": 30.5,
+        "width": 17.015625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "AI settings",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1325.578125,
+        "y": 29.25,
+        "width": 62.421875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "GUIDED LEARNING",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 138,
+        "y": 88,
+        "width": 105.515625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Socratic tutor",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 32,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 138,
+        "y": 110,
+        "width": 180.78125,
+        "height": 43
+      }
+    ]
+  },
+  {
+    "text": "Build understanding, one question at a time.",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 14,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 138,
+        "y": 162.390625,
+        "width": 273.515625,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Model settings",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 1274.65625,
+        "y": 126.09375,
+        "width": 87.828125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "↗",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 1371.484375,
+        "y": 126.09375,
+        "width": 9.515625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Conversations",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 14,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 159,
+        "y": 237.296875,
+        "width": 83.1875,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "+ New",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 280.578125,
+        "y": 239.390625,
+        "width": 35.421875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Your saved conversations appear here.",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 161,
+        "y": 300.390625,
+        "width": 133.078125,
+        "height": 16
+      },
+      {
+        "x": 161,
+        "y": 320.78125,
+        "width": 66.171875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "S",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 20,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 408.6875,
+        "y": 237.390625,
+        "width": 10.625,
+        "height": 27
+      }
+    ]
+  },
+  {
+    "text": "Socratic tutor",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 14,
+    "fontWeight": "700",
+    "rects": [
+      {
+        "x": 449,
+        "y": 231.640625,
+        "width": 89.6875,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Guided practice",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 449,
+        "y": 255.640625,
+        "width": 76.359375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "S",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 30,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 876.03125,
+        "y": 355.015625,
+        "width": 15.9375,
+        "height": 40
+      }
+    ]
+  },
+  {
+    "text": "Learn by asking questions.",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 24,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 751.140625,
+        "y": 424.515625,
+        "width": 265.703125,
+        "height": 32
+      }
+    ]
+  },
+  {
+    "text": "Explore an idea, work through a tricky concept, or practice what you already kno",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 14,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 687.84375,
+        "y": 479.703125,
+        "width": 392.3125,
+        "height": 19
+      },
+      {
+        "x": 828.171875,
+        "y": 504.890625,
+        "width": 111.65625,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Start Socratic chat",
+    "color": "rgba(8, 17, 27, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 830.421875,
+        "y": 559.078125,
+        "width": 107.140625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Camus Station",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 138,
+        "y": 861.75,
+        "width": 63.34375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Commands",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 721.703125,
+        "y": 861,
+        "width": 55.171875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Ctrl",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 791.875,
+        "y": 861,
+        "width": 17.03125,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "⇧ P",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 808.90625,
+        "y": 861,
+        "width": 18.71875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Local workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1327.96875,
+        "y": 861.75,
+        "width": 72.03125,
+        "height": 14
+      }
+    ]
+  }
+]

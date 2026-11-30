@@ -1,0 +1,992 @@
+[
+  {
+    "text": "Camus Station",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 16,
+    "fontWeight": "650",
+    "rects": [
+      {
+        "x": 84,
+        "y": 27,
+        "width": 100.75,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 314,
+        "y": 29.25,
+        "width": 62.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Home",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 416.8125,
+        "y": 29.25,
+        "width": 35.75,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Search or jump to…",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1057.765625,
+        "y": 30,
+        "width": 103.3125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Ctrl",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1192.078125,
+        "y": 30.5,
+        "width": 15.484375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "⇧ P",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1207.5625,
+        "y": 30.5,
+        "width": 17.015625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "AI settings",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1325.578125,
+        "y": 29.25,
+        "width": 62.421875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Monday, November 30",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 11,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 138,
+        "y": 88,
+        "width": 147.15625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Good evening",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 32,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 138,
+        "y": 107.5,
+        "width": 186.3125,
+        "height": 43
+      }
+    ]
+  },
+  {
+    "text": "Chats, classrooms, and your study plan",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 138,
+        "y": 155.890625,
+        "width": 222.0625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Start a chat",
+    "color": "rgba(255, 255, 255, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 1313.828125,
+        "y": 126.09375,
+        "width": 67.171875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Skill chats",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 14,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 202,
+        "y": 213.390625,
+        "width": 62.9375,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 34,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 159,
+        "y": 243.390625,
+        "width": 17.1875,
+        "height": 46
+      }
+    ]
+  },
+  {
+    "text": "Saved conversations",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 189.1875,
+        "y": 267.390625,
+        "width": 107.515625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Your plan",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 14,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 628.65625,
+        "y": 213.390625,
+        "width": 59.96875,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 34,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 585.65625,
+        "y": 243.390625,
+        "width": 17.1875,
+        "height": 46
+      }
+    ]
+  },
+  {
+    "text": "Tasks to work through",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 615.84375,
+        "y": 267.390625,
+        "width": 116.703125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Completed",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 14,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1055.328125,
+        "y": 213.390625,
+        "width": 69.84375,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 34,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1012.328125,
+        "y": 243.390625,
+        "width": 17.1875,
+        "height": 46
+      }
+    ]
+  },
+  {
+    "text": "Plan tasks this week",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1042.515625,
+        "y": 267.390625,
+        "width": 104.75,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "YOUR NEXT SESSION",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 9,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 162,
+        "y": 336.390625,
+        "width": 102.03125,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "Learning tools",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 19,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 162,
+        "y": 353.890625,
+        "width": 113.4375,
+        "height": 26
+      }
+    ]
+  },
+  {
+    "text": "Guided learning",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 838.65625,
+        "y": 350.484375,
+        "width": 70.546875,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Choose a guided chat, classroom, or reading session",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 162,
+        "y": 387.578125,
+        "width": 299.890625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Socratic tutor",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 15,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 207,
+        "y": 439.078125,
+        "width": 87.890625,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "text": "Work it out, one question at a time",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 177,
+        "y": 472.578125,
+        "width": 157.5,
+        "height": 16
+      },
+      {
+        "x": 177,
+        "y": 491.171875,
+        "width": 23.59375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Start learning",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 177,
+        "y": 521.765625,
+        "width": 70.703125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Classroom",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 15,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 463.734375,
+        "y": 439.078125,
+        "width": 67.921875,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "text": "Turn a topic into an interactive lesson",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 433.734375,
+        "y": 472.578125,
+        "width": 161.734375,
+        "height": 16
+      },
+      {
+        "x": 433.734375,
+        "y": 491.171875,
+        "width": 33.1875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Create a lesson",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 433.734375,
+        "y": 521.765625,
+        "width": 80.203125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Your library",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 15,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 720.46875,
+        "y": 439.078125,
+        "width": 75.15625,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "text": "Read, annotate, and connect ideas",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 690.46875,
+        "y": 472.578125,
+        "width": 150.578125,
+        "height": 16
+      },
+      {
+        "x": 690.46875,
+        "y": 491.171875,
+        "width": 27.453125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Open library",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 690.46875,
+        "y": 521.765625,
+        "width": 65.578125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Have something specific in mind?",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 185,
+        "y": 596.078125,
+        "width": 177.40625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Ask in chat",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 840.625,
+        "y": 596.078125,
+        "width": 57.578125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "THIS WEEK",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 9,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 162,
+        "y": 669.078125,
+        "width": 53.203125,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "Weekly activity",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 19,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 162,
+        "y": 686.578125,
+        "width": 119.71875,
+        "height": 26
+      }
+    ]
+  },
+  {
+    "text": "Mon – Sun",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 861.59375,
+        "y": 683.171875,
+        "width": 47.609375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 32,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 162,
+        "y": 722.265625,
+        "width": 16.5,
+        "height": 43
+      }
+    ]
+  },
+  {
+    "text": "plan tasks completed",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 187.5,
+        "y": 744.265625,
+        "width": 112.3125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Your completed plan tasks will appear here",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 162,
+        "y": 771.265625,
+        "width": 159.84375,
+        "height": 16
+      },
+      {
+        "x": 162,
+        "y": 791.0625,
+        "width": 63.578125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Open your plan",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 162,
+        "y": 821.859375,
+        "width": 68.671875,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "M",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 522.09375,
+        "y": 822.859375,
+        "width": 8.984375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "T",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 585.4375,
+        "y": 822.859375,
+        "width": 5.25,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "W",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 644.875,
+        "y": 822.859375,
+        "width": 9.34375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "T",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 708.390625,
+        "y": 822.859375,
+        "width": 5.25,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "F",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 770.046875,
+        "y": 822.859375,
+        "width": 4.890625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "S",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 831.3125,
+        "y": 822.859375,
+        "width": 5.3125,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "S",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 892.796875,
+        "y": 822.859375,
+        "width": 5.3125,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "PERSONAL STUDY",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 9,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 987.203125,
+        "y": 335.796875,
+        "width": 87.5,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "Your plan",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 19,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 987.203125,
+        "y": 353.296875,
+        "width": 75.40625,
+        "height": 26
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1348.203125,
+        "y": 349.890625,
+        "width": 5.390625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "%",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1353.59375,
+        "y": 349.890625,
+        "width": 8.1875,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "All",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 997.203125,
+        "y": 400.390625,
+        "width": 13.5625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 9,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1016.765625,
+        "y": 401.640625,
+        "width": 4.859375,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "To do",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1044.625,
+        "y": 400.390625,
+        "width": 29.53125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 9,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1080.15625,
+        "y": 401.640625,
+        "width": 4.859375,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "Done",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1108.015625,
+        "y": 400.390625,
+        "width": 28.515625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 9,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1142.53125,
+        "y": 401.640625,
+        "width": 4.859375,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "No tasks yet",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1145.84375,
+        "y": 491.390625,
+        "width": 72.515625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Add one thing you want to work on",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1095.640625,
+        "y": 515.890625,
+        "width": 172.90625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Saved on this device",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 9,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1004.203125,
+        "y": 615.390625,
+        "width": 80.953125,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "Your skill chats",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 19,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 987.203125,
+        "y": 705.171875,
+        "width": 116.578125,
+        "height": 26
+      }
+    ]
+  },
+  {
+    "text": "View all",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1343.234375,
+        "y": 711.015625,
+        "width": 33.765625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Start with a question",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1022.203125,
+        "y": 753.859375,
+        "width": 113.03125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Your saved skill chats will appear here",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1022.203125,
+        "y": 775.859375,
+        "width": 165.53125,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Start a skill chat",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1008.203125,
+        "y": 823.859375,
+        "width": 82.65625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Personal study",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 138,
+        "y": 870.859375,
+        "width": 63.96875,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Connections & models",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1278.46875,
+        "y": 870.859375,
+        "width": 100.53125,
+        "height": 14
+      }
+    ]
+  }
+]

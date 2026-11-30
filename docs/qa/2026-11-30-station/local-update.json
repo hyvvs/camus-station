@@ -1,0 +1,37 @@
+{
+  "project": "merge-kit-local-owner",
+  "images": {
+    "shell": "merge-kit-glass-shell:local",
+    "gateway": "merge-kit-desktop-gateway:local",
+    "tutor-core-web": "merge-kit-desktop-tutor-web:local",
+    "classroom": "merge-kit-desktop-classroom:local"
+  },
+  "nativeOwnerFingerprintPreserved": true,
+  "nativeOwnerIdSha256": "6a011d29036329dbf8f931028a5261aacd372f52bfbc8a29d1735237248e484a",
+  "preservedUnrelatedContainerIds": true,
+  "preservedAllVolumes": true,
+  "health": "shell 200; shared assets 200; unsigned native pages 401",
+  "beforeImages": {
+    "caddy": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+    "gateway": "sha256:657c2dd4c39d032603b4022d8b738e9dc3ad627b1a218caa57701e2c5c38a44d",
+    "shell": "sha256:a56e78d15369c3477ea97e863648b8da11b93fd879c003af5dae40c96b68da04",
+    "classroom": "sha256:50e76feec19a83df0a0c5038dea3403c1ab4904e7c3e4b9edb9e9c7394cc76d9",
+    "tutor-core-web": "sha256:ec89074a2fce17e255c5c3d02223e25a5a7baa9ee23c26969fb2ec0b7ae9fb21",
+    "tutor-core-api": "sha256:2ff972a9169a1a7928484188dae4f78ef22b842d8f87491b74d8d724cbd84525",
+    "sandbox-runner-core": "sha256:e4c3122b594b119962c122c9edf5fe53d7bec52fc7da9d8cf0e33fda6e869085",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+    "redis": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+  },
+  "afterImages": {
+    "caddy": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+    "tutor-core-api": "sha256:2ff972a9169a1a7928484188dae4f78ef22b842d8f87491b74d8d724cbd84525",
+    "gateway": "sha256:98a363d680a900f61cd871ce93160d1ddaf0c2efa618317db780d268569a4dc4",
+    "tutor-core-web": "sha256:e80b7534c6765fd1feaf2ce6bb7e9155a47b1240a24126c1f558421f453b73d3",
+    "classroom": "sha256:f5ae867359664ff82e729a2c4020ce4d0d9a640041aad500ab21a071c366ddc8",
+    "shell": "sha256:23afa96aacae13a49403a6572b2b922c7ca82a0d6dac3c0bd121861773734932",
+    "sandbox-runner-core": "sha256:e4c3122b594b119962c122c9edf5fe53d7bec52fc7da9d8cf0e33fda6e869085",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+    "redis": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+  },
+  "note": "Existing private loopback owner deployment only. No owner initialization, learning-data deletion or credential import. Caddy and native API configuration recreated; native API image unchanged. Port 8080 preview retained. No account IDs, credentials or full volume/container inventory archived."
+}

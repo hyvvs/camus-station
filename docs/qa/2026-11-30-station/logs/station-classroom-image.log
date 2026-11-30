@@ -1,0 +1,3500 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.06kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.7s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/node:22-alpine
+#4 DONE 0.4s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 552B done
+#5 DONE 0.1s
+
+#6 [base 1/4] FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+#6 resolve docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 472.81kB 0.3s done
+#7 DONE 0.3s
+
+#8 [base 3/4] RUN npm_registry="";     while [ "${npm_registry%/}" != "$npm_registry" ]; do       npm_registry="${npm_registry%/}";     done;     if [ -n "$npm_registry" ]; then       export COREPACK_NPM_REGISTRY="$npm_registry";     fi &&     corepack enable &&     corepack prepare pnpm@10.28.0 --activate
+#8 CACHED
+
+#9 [deps 1/5] RUN apk add --no-cache python3 build-base g++ cairo-dev pango-dev jpeg-dev giflib-dev librsvg-dev
+#9 CACHED
+
+#10 [base 4/4] WORKDIR /app
+#10 CACHED
+
+#11 [deps 4/5] COPY scripts/ ./scripts/
+#11 CACHED
+
+#12 [deps 5/5] RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store     npm_registry="";     while [ "${npm_registry%/}" != "$npm_registry" ]; do       npm_registry="${npm_registry%/}";     done;     if [ -n "$npm_registry" ]; then       pnpm config set registry "$npm_registry";     fi &&     pnpm install --frozen-lockfile --ignore-scripts
+#12 CACHED
+
+#13 [builder 1/5] COPY --from=deps /app/node_modules ./node_modules
+#13 CACHED
+
+#14 [deps 2/5] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#14 CACHED
+
+#15 [deps 3/5] COPY packages/ ./packages/
+#15 CACHED
+
+#16 [base 2/4] RUN if [ -n "" ]; then       sed -i "s|dl-cdn.alpinelinux.org||g" /etc/apk/repositories;     fi &&     apk add --no-cache libc6-compat
+#16 CACHED
+
+#17 [builder 2/5] COPY --from=deps /app/packages ./packages
+#17 CACHED
+
+#18 [builder 3/5] COPY . .
+#18 DONE 2.6s
+
+#19 [builder 4/5] RUN NODE_OPTIONS=--max-old-space-size=1024 pnpm run build:packages
+#19 1.314
+#19 1.314 > openmaic@1.5.0 build:packages /app
+#19 1.314 > cd packages/mathml2omml && npm run build && cd ../pptxgenjs && npm run build && cd ../@openmaic/dsl && pnpm run build && cd ../geometry && pnpm run build && cd ../generation && pnpm run build && cd ../storage && pnpm run build && cd ../importer && pnpm run build && cd ../renderer && pnpm run build && cd ../editor && pnpm run build && cd ../../.. && node scripts/sync-maic-importer.mjs && node scripts/sync-interactive-assets.mjs && node scripts/prepare-code-editor.mjs
+#19 1.314
+#19 1.740
+#19 1.740 > mathml2omml@0.5.0 build
+#19 1.740 > rollup -c && node -e "require('fs').copyFileSync('src/index.d.ts','dist/index.d.ts')"
+#19 1.740
+#19 1.983
+#19 1.983 src/index.js → dist/index.js, dist/index.cjs...
+#19 3.108 created dist/index.js, dist/index.cjs in 1.1s
+#19 3.240 npm notice
+#19 3.240 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+#19 3.240 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#19 3.240 npm notice To update run: npm install -g npm@12.2.3
+#19 3.240 npm notice
+#19 3.843
+#19 3.843 > pptxgenjs@4.0.1 build
+#19 3.843 > rollup -c --bundleConfigAsCjs
+#19 3.843
+#19 4.665
+#19 4.665 src/pptxgen.ts → ./dist/pptxgen.js, ./dist/pptxgen.cjs.js, ./dist/pptxgen.es.js...
+#19 8.552 created ./dist/pptxgen.js, ./dist/pptxgen.cjs.js, ./dist/pptxgen.es.js in 3.8s
+#19 8.855 ../importer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/importer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 8.855 ../renderer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/renderer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 8.861
+#19 8.861 > @openmaic/dsl@0.13.0 build /app/packages/@openmaic/dsl
+#19 8.861 > node -e "require('fs').rmSync('dist',{recursive:true,force:true})" && tsc -p tsconfig.json && node scripts/gen-schema.mjs
+#19 8.861
+#19 13.21 wrote dist/schema/stage.schema.json
+#19 13.25 wrote dist/schema/scene.schema.json
+#19 13.26 wrote dist/schema/action.schema.json
+#19 13.56 ../importer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/importer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 13.56 ../renderer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/renderer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 13.57
+#19 13.57 > @openmaic/geometry@0.1.0 build /app/packages/@openmaic/geometry
+#19 13.57 > tsc -p tsconfig.json
+#19 13.57
+#19 16.83 ../importer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/importer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 16.83 ../renderer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/renderer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 16.83
+#19 16.83 > @openmaic/generation@0.3.33 build /app/packages/@openmaic/generation
+#19 16.83 > node -e "require('fs').rmSync('dist',{recursive:true,force:true})" && tsc -p tsconfig.json
+#19 16.83
+#19 20.52 ../importer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/importer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 20.52 ../renderer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/renderer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 20.53
+#19 20.53 > @openmaic/storage@0.39.4 build /app/packages/@openmaic/storage
+#19 20.53 > node -e "require('fs').rmSync('dist',{recursive:true,force:true})" && tsc -p tsconfig.json
+#19 20.53
+#19 29.16  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/importer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 29.16 ../renderer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/renderer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 29.17
+#19 29.17 > @openmaic/importer@0.3.1 build /app/packages/@openmaic/importer
+#19 29.17 > node -e "require('fs').rmSync('dist',{recursive:true,force:true})" && rollup -c && tsc --emitDeclarationOnly
+#19 29.17
+#19 30.28
+#19 30.28 src/index.ts → dist/index.umd.js...
+#19 51.22 created dist/index.umd.js in 20.9s
+#19 51.22
+#19 51.22 src/index.ts → dist/index.cjs...
+#19 66.94 created dist/index.cjs in 15.7s
+#19 66.94
+#19 66.94 src/index.ts → dist/index.js...
+#19 89.35 created dist/index.js in 22.4s
+#19 95.69 ../importer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/importer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 95.69  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/renderer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 95.70
+#19 95.70 > @openmaic/renderer@0.2.4 build /app/packages/@openmaic/renderer
+#19 95.70 > node scripts/generate-fonts-css.mjs && node scripts/generate-katex-fonts.mjs && node -e "require('fs').rmSync('dist',{recursive:true,force:true})" && rollup -c && tsc --emitDeclarationOnly --declarationDir dist
+#19 95.70
+#19 95.73 [genfonts] wrote 6 @font-face rules → fonts.css and 4 aliases → picker-fonts.css (https://file.maic.chat/fonts)
+#19 95.90 [gen-katex-fonts] embedded 20 KaTeX 0.16.38 faces → src/snapshot/katex-fonts-embed.ts (341 KB)
+#19 96.46
+#19 96.46 src/index.ts, src/elements/index.ts, src/types/index.ts, src/snapshot/index.ts → dist...
+#19 100.9 created dist in 4.4s
+#19 107.7 ../importer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/importer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 107.7 ../renderer                              |  WARN  The field "pnpm.onlyBuiltDependencies" was found in /app/packages/@openmaic/renderer/package.json. This will not take effect. You should configure "pnpm.onlyBuiltDependencies" at the root of the workspace instead.
+#19 107.7
+#19 107.7 > @openmaic/editor@0.0.13 build /app/packages/@openmaic/editor
+#19 107.7 > node -e "require('fs').rmSync('dist',{recursive:true,force:true})" && rollup -c && tsc --emitDeclarationOnly --declarationDir dist
+#19 107.7
+#19 108.4
+#19 108.4 src/core/index.ts, src/react/index.ts, src/ui/index.ts → dist...
+#19 117.1 created dist in 8.6s
+#19 123.5 [sync-maic-importer] copied packages/@openmaic/importer/dist → public/vendor/maic-importer
+#19 124.2 Synced deployment-hosted interactive libraries.
+#19 DONE 124.6s
+
+#20 [builder 5/5] RUN pnpm build
+#20 0.672
+#20 0.672 > openmaic@1.5.0 build /app
+#20 0.672 > node scripts/sync-interactive-assets.mjs && node scripts/prepare-code-editor.mjs && node scripts/assert-vendor-maic-importer.mjs && node scripts/build-standalone-player.mjs && next build
+#20 0.672
+#20 1.433 Synced deployment-hosted interactive libraries.
+#20 1.608 [assert-vendor] ok: public/vendor/maic-importer/index.js
+#20 2.381 [standalone-player] player.min.js: 1086.9 KiB (gzip 354.7 KiB)
+#20 2.392 [standalone-player] player-charts.min.js: 532.5 KiB (gzip 180.8 KiB)
+#20 2.394 [standalone-player] player.min.css: 43.3 KiB (gzip 8.5 KiB)
+#20 2.400 [standalone-player] katex-fonts.min.css: 341.0 KiB (gzip 254.7 KiB)
+#20 2.858 ▲ Next.js 16.3.3 (Turbopack)
+#20 2.960 ✓ Running next.config.ts took 102ms
+#20 2.969 Attention: Next.js now collects completely anonymous telemetry regarding usage.
+#20 2.969 This information is used to shape Next.js' roadmap and prioritize features.
+#20 2.969 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+#20 2.969 https://nextjs.org/telemetry
+#20 2.969
+#20 2.987 - Experiments (use with caution):
+#20 2.987   · proxyClientMaxBodySize: "200mb"
+#20 2.988
+#20 3.011 ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.
+#20 3.011
+#20 3.011   To migrate automatically, run:
+#20 3.011   npx @next/codemod@canary middleware-to-proxy .
+#20 3.011
+#20 3.011   Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+#20 3.051   Creating an optimized production build ...
+#20 49.95 ✓ Compiled successfully in 46s
+#20 49.97   Running TypeScript ...
+#20 111.6   Finished TypeScript in 62s ...
+#20 111.6   Collecting page data using 23 workers ...
+#20 113.5   Generating static pages using 23 workers (0/69) ...
+#20 113.6   Generating static pages using 23 workers (17/69)
+#20 113.8   Generating static pages using 23 workers (34/69)
+#20 114.0   Generating static pages using 23 workers (51/69)
+#20 114.7 ✓ Generating static pages using 23 workers (69/69) in 1190ms
+#20 114.7 Turbopack build encountered 64 warnings:
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:116:5
+#20 114.7 Warning: A Node.js API is used (process.argv at line: 116) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   114 |     process.once('SIGTERM', close);
+#20 114.7   115 | }
+#20 114.7 > 116 | if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+#20 114.7       |     ^^^^^^^^^^^^
+#20 114.7   117 |     void main().catch((error) => {
+#20 114.7   118 |         process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n`);
+#20 114.7   119 |         process.exitCode = 1;
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:116:58
+#20 114.7 Warning: A Node.js API is used (process.argv at line: 116) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   114 |     process.once('SIGTERM', close);
+#20 114.7   115 | }
+#20 114.7 > 116 | if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+#20 114.7       |                                                          ^^^^^^^^^^^^
+#20 114.7   117 |     void main().catch((error) => {
+#20 114.7   118 |         process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n`);
+#20 114.7   119 |         process.exitCode = 1;
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/material-extraction/document-image-parser.ts:135:16
+#20 114.7 Warning: A Node.js API is used (process.cwd at line: 135) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   133 |         // bundled worker chunk used by standalone deployments.
+#20 114.7   134 |         worker = new Worker(
+#20 114.7 > 135 |           join(process.cwd(), 'lib/server/material-extraction/document-image-worker.mjs'),
+#20 114.7       |                ^^^^^^^^^^^
+#20 114.7   136 |           {
+#20 114.7   137 |             workerData: job,
+#20 114.7   138 |             resourceLimits: PARSER_RESOURCE_LIMITS,
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/material-extraction/document-images.ts
+#20 114.7     ./lib/server/materials/owner-material-text.ts
+#20 114.7     ./lib/server/agent-runtime/material-resolver.ts
+#20 114.7     ./app/api/materials/[id]/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/pdf/mineru-chunks.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/pdf/mineru-chunks.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/secret-box.ts:151:31
+#20 114.7 Warning: A Node.js API is used (process.cwd at line: 151) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   149 | export function inspectInstanceSecret(
+#20 114.7   150 |   env: Readonly<Record<string, string | undefined>> = process.env,
+#20 114.7 > 151 |   dataDir: string = path.join(process.cwd(), 'data'),
+#20 114.7       |                               ^^^^^^^^^^^
+#20 114.7   152 | ): InstanceSecretState {
+#20 114.7   153 |   const configured = env.OPENMAIC_SECRET_KEY?.trim();
+#20 114.7   154 |   const file = path.join(dataDir, INSTANCE_SECRET_FILE);
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/api/sandbox/settings/route.ts
+#20 114.7
+#20 114.7   #2 [Server Component]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/media/adapters/comfyui-image-adapter.ts:172:33
+#20 114.7 Warning: A Node.js API is used (process.cwd at line: 172) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   170 |     }
+#20 114.7   171 |
+#20 114.7 > 172 |     const publicDir = path.join(process.cwd(), 'public');
+#20 114.7       |                                 ^^^^^^^^^^^
+#20 114.7   173 |     const filePath = path.join(publicDir, filename);
+#20 114.7   174 |
+#20 114.7   175 |     // Defense in depth: even after the allowlist check above, verify the
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./app/api/verify-image-provider/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/generation/run/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Client Component SSR]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component SSR]
+#20 114.7     ./lib/media/image-providers.ts [Client Component SSR]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component SSR]
+#20 114.7     ./lib/store/settings.ts [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Server Component]
+#20 114.7
+#20 114.7   #6 [Server Component]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #7 [Client Component Browser]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component Browser]
+#20 114.7     ./lib/media/image-providers.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings-import.ts [Client Component Browser]
+#20 114.7     ./components/model-settings-init.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Server Component]
+#20 114.7     ./app/layout.tsx [Server Component]
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/secret-box.ts:182:31
+#20 114.7 Warning: A Node.js API is used (process.cwd at line: 182) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   180 | export function instanceKey(
+#20 114.7   181 |   env: Readonly<Record<string, string | undefined>> = process.env,
+#20 114.7 > 182 |   dataDir: string = path.join(process.cwd(), 'data'),
+#20 114.7       |                               ^^^^^^^^^^^
+#20 114.7   183 | ): InstanceKey {
+#20 114.7   184 |   const configured = env.OPENMAIC_SECRET_KEY?.trim();
+#20 114.7   185 |   const source = configured ? `env:${configured}` : `file:${dataDir}`;
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/api/sandbox/settings/route.ts
+#20 114.7
+#20 114.7   #2 [Server Component]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/provider-config.ts:244:32
+#20 114.7 Warning: A Node.js API is used (process.cwd at line: 244) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   242 | function loadYamlFile(filename: string): YamlData {
+#20 114.7   243 |   try {
+#20 114.7 > 244 |     const filePath = path.join(process.cwd(), filename);
+#20 114.7       |                                ^^^^^^^^^^^
+#20 114.7   245 |     if (!fs.existsSync(filePath)) return {};
+#20 114.7   246 |     const raw = fs.readFileSync(filePath, 'utf-8');
+#20 114.7   247 |     const parsed = yaml.load(raw) as Record<string, unknown> | null;
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./app/api/verify-pdf-provider/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/config-validation.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/model-config/openmaic-yml.ts:536:17
+#20 114.7 Warning: A Node.js API is used (process.cwd at line: 536) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   534 | export function loadModelConfigFile(
+#20 114.7   535 |   env: ConfigEnv = process.env,
+#20 114.7 > 536 |   cwd: string = process.cwd(),
+#20 114.7       |                 ^^^^^^^^^^^
+#20 114.7   537 | ): ModelConfigFile | null {
+#20 114.7   538 |   const explicit = env.OPENMAIC_CONFIG?.trim();
+#20 114.7   539 |   const file = path.resolve(cwd, explicit || DEFAULT_MODEL_CONFIG_FILE);
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/media/comfyui-workflows.ts:81:35
+#20 114.7 Warning: A Node.js API is used (process.cwd at line: 81) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   79 |       const fs = await import('fs');
+#20 114.7   80 |       const path = await import('path');
+#20 114.7 > 81 |       const publicDir = path.join(process.cwd(), 'public');
+#20 114.7      |                                   ^^^^^^^^^^^
+#20 114.7   82 |       if (!fs.existsSync(publicDir)) return [];
+#20 114.7   83 |
+#20 114.7   84 |       return fs
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./app/api/comfyui-workflows/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/generation/run/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Client Component SSR]:
+#20 114.7     ./lib/media/comfyui-workflows.ts [Client Component SSR]
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component SSR]
+#20 114.7     ./lib/media/image-providers.ts [Client Component SSR]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component SSR]
+#20 114.7     ./lib/store/settings.ts [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Server Component]
+#20 114.7
+#20 114.7   #6 [Server Component]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #7 [Client Component Browser]:
+#20 114.7     ./lib/media/comfyui-workflows.ts [Client Component Browser]
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component Browser]
+#20 114.7     ./lib/media/image-providers.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings-import.ts [Client Component Browser]
+#20 114.7     ./components/model-settings-init.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Server Component]
+#20 114.7     ./app/layout.tsx [Server Component]
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:110:43
+#20 114.7 Warning: A Node.js API is used (process.exit at line: 110) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   108 |     const close = () => {
+#20 114.7   109 |         server.close(() => {
+#20 114.7 > 110 |             void pool.end().finally(() => process.exit(0));
+#20 114.7       |                                           ^^^^^^^^^^^^
+#20 114.7   111 |         });
+#20 114.7   112 |     };
+#20 114.7   113 |     process.once('SIGINT', close);
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:119:9
+#20 114.7 Warning: A Node.js API is used (process.exitCode at line: 119) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   117 |     void main().catch((error) => {
+#20 114.7   118 |         process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n`);
+#20 114.7 > 119 |         process.exitCode = 1;
+#20 114.7       |         ^^^^^^^^^^^^^^^^
+#20 114.7   120 |     });
+#20 114.7   121 | }
+#20 114.7   122 | //# sourceMappingURL=reference.js.map
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:113:5
+#20 114.7 Warning: A Node.js API is used (process.once at line: 113) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   111 |         });
+#20 114.7   112 |     };
+#20 114.7 > 113 |     process.once('SIGINT', close);
+#20 114.7       |     ^^^^^^^^^^^^
+#20 114.7   114 |     process.once('SIGTERM', close);
+#20 114.7   115 | }
+#20 114.7   116 | if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:114:5
+#20 114.7 Warning: A Node.js API is used (process.once at line: 114) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   112 |     };
+#20 114.7   113 |     process.once('SIGINT', close);
+#20 114.7 > 114 |     process.once('SIGTERM', close);
+#20 114.7       |     ^^^^^^^^^^^^
+#20 114.7   115 | }
+#20 114.7   116 | if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+#20 114.7   117 |     void main().catch((error) => {
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./instrumentation.ts:287:3
+#20 114.7 Warning: A Node.js API is used (process.once at line: 287) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   285 |   }
+#20 114.7   286 |
+#20 114.7 > 287 |   process.once('SIGTERM', () => void shutdown());
+#20 114.7       |   ^^^^^^^^^^^^
+#20 114.7   288 |   process.once('SIGINT', () => void shutdown());
+#20 114.7   289 |   // Generation and persistence remain active when the Agent feature is off.
+#20 114.7   290 |   // Start after all handles exist, and never revive monitoring during retirement.
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import trace:
+#20 114.7   App Route:
+#20 114.7     ./instrumentation.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./instrumentation.ts:288:3
+#20 114.7 Warning: A Node.js API is used (process.once at line: 288) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   286 |
+#20 114.7   287 |   process.once('SIGTERM', () => void shutdown());
+#20 114.7 > 288 |   process.once('SIGINT', () => void shutdown());
+#20 114.7       |   ^^^^^^^^^^^^
+#20 114.7   289 |   // Generation and persistence remain active when the Agent feature is off.
+#20 114.7   290 |   // Start after all handles exist, and never revive monitoring during retirement.
+#20 114.7   291 |   if (!shutdownPromise) schemaMonitor = startRuntimeSchemaMonitor(retireOnSchemaRefusal);
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import trace:
+#20 114.7   App Route:
+#20 114.7     ./instrumentation.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/secret-box.ts:87:32
+#20 114.7 Warning: A Node.js API is used (process.pid at line: 87) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   85 |   // exclusive link: the file is never visible half written, and of two
+#20 114.7   86 |   // processes starting together exactly one publishes, the other reads it.
+#20 114.7 > 87 |   const temporary = `${file}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+#20 114.7      |                                ^^^^^^^^^^^
+#20 114.7   88 |   try {
+#20 114.7   89 |     const fd = fs.openSync(temporary, 'wx', 0o600);
+#20 114.7   90 |     try {
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/api/sandbox/settings/route.ts
+#20 114.7
+#20 114.7   #2 [Server Component]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:118:9
+#20 114.7 Warning: A Node.js API is used (process.stderr at line: 118) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   116 | if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+#20 114.7   117 |     void main().catch((error) => {
+#20 114.7 > 118 |         process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n`);
+#20 114.7       |         ^^^^^^^^^^^^^^
+#20 114.7   119 |         process.exitCode = 1;
+#20 114.7   120 |     });
+#20 114.7   121 | }
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:107:5
+#20 114.7 Warning: A Node.js API is used (process.stdout at line: 107) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   105 |         throw error;
+#20 114.7   106 |     }
+#20 114.7 > 107 |     process.stdout.write(`Runtime reference server listening on http://127.0.0.1:${port}\...
+#20 114.7       |     ^^^^^^^^^^^^^^
+#20 114.7   108 |     const close = () => {
+#20 114.7   109 |         server.close(() => {
+#20 114.7   110 |             void pool.end().finally(() => process.exit(0));
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/material-extraction/document-image-parser.ts:37:10
+#20 114.7 Warning: A Node.js API is used (process.versions at line: 37) which is not supported in the Edge Runtime.
+#20 114.7     Learn more: https://nextjs.org/docs/api-reference/edge-runtime
+#20 114.7   35 | // worker limit on Node 24+, where the oversized standalone probe fails cleanly.
+#20 114.7   36 | const PARSER_RESOURCE_LIMITS =
+#20 114.7 > 37 |   Number(process.versions.node.split('.')[0]) >= 24 ? { maxOldGenerationSizeMb: 512 } : un...
+#20 114.7      |          ^^^^^^^^^^^^^^^^
+#20 114.7   38 | // A (3.5 MB) and B (1.6 MB, up to 50k span pairs) fit these budgets. Larger
+#20 114.7   39 | // payloads or denser HTML fail before cloning/allocating a parser tree. This
+#20 114.7   40 | // counts tag starts conservatively, including those in code or malformed HTML.
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/material-extraction/document-images.ts
+#20 114.7     ./lib/server/materials/owner-material-text.ts
+#20 114.7     ./lib/server/agent-runtime/material-resolver.ts
+#20 114.7     ./app/api/materials/[id]/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/pdf/mineru-chunks.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/pdf/mineru-chunks.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/media/adapters/kling-adapter.ts:20:1
+#20 114.7 Warning: A Node.js module is loaded ('crypto' at line 20) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   18 |  */
+#20 114.7   19 |
+#20 114.7 > 20 | import crypto from 'crypto';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   21 | import type {
+#20 114.7   22 |   MediaProviderFetch,
+#20 114.7   23 |   VideoGenerationConfig,
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/media/adapters/kling-adapter.ts
+#20 114.7     ./lib/media/video-providers.ts
+#20 114.7     ./app/api/verify-video-provider/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/media/adapters/kling-adapter.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/media/adapters/kling-adapter.ts
+#20 114.7     ./lib/media/video-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/media/adapters/kling-adapter.ts
+#20 114.7     ./lib/media/video-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/generation/run/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Client Component SSR]:
+#20 114.7     ./lib/media/adapters/kling-adapter.ts [Client Component SSR]
+#20 114.7     ./lib/media/video-providers.ts [Client Component SSR]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component SSR]
+#20 114.7     ./lib/store/settings.ts [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Server Component]
+#20 114.7
+#20 114.7   #6 [Server Component]:
+#20 114.7     ./lib/media/adapters/kling-adapter.ts
+#20 114.7     ./lib/media/video-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #7 [Client Component Browser]:
+#20 114.7     ./lib/media/adapters/kling-adapter.ts [Client Component Browser]
+#20 114.7     ./lib/media/video-providers.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings-import.ts [Client Component Browser]
+#20 114.7     ./components/model-settings-init.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Server Component]
+#20 114.7     ./app/layout.tsx [Server Component]
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/media/adapters/comfyui-image-adapter.ts:121:22
+#20 114.7 Warning: A Node.js module is loaded ('fs' at line 121) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   119 |   // Server-side: read from disk (public/ directory relative to cwd)
+#20 114.7   120 |   if (typeof window === 'undefined') {
+#20 114.7 > 121 |     const fs = await import('fs');
+#20 114.7       |                      ^^^^^^^^^^^^
+#20 114.7   122 |     const path = await import('path');
+#20 114.7   123 |     const { isComfyuiWorkflowFilename, listComfyuiWorkflowFilenames } =
+#20 114.7   124 |       await import('../comfyui-workflows');
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./app/api/verify-image-provider/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/generation/run/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Client Component SSR]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component SSR]
+#20 114.7     ./lib/media/image-providers.ts [Client Component SSR]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component SSR]
+#20 114.7     ./lib/store/settings.ts [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Server Component]
+#20 114.7
+#20 114.7   #6 [Server Component]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #7 [Client Component Browser]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component Browser]
+#20 114.7     ./lib/media/image-providers.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings-import.ts [Client Component Browser]
+#20 114.7     ./components/model-settings-init.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Server Component]
+#20 114.7     ./app/layout.tsx [Server Component]
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/provider-config.ts:19:1
+#20 114.7 Warning: A Node.js module is loaded ('fs' at line 19) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   17 |  */
+#20 114.7   18 |
+#20 114.7 > 19 | import fs from 'fs';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^
+#20 114.7   20 | import path from 'path';
+#20 114.7   21 | import yaml from 'js-yaml';
+#20 114.7   22 | import { createLogger } from '@/lib/logger';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./app/api/verify-pdf-provider/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/config-validation.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/media/comfyui-workflows.ts:79:24
+#20 114.7 Warning: A Node.js module is loaded ('fs' at line 79) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   77 |   if (typeof window === 'undefined') {
+#20 114.7   78 |     try {
+#20 114.7 > 79 |       const fs = await import('fs');
+#20 114.7      |                        ^^^^^^^^^^^^
+#20 114.7   80 |       const path = await import('path');
+#20 114.7   81 |       const publicDir = path.join(process.cwd(), 'public');
+#20 114.7   82 |       if (!fs.existsSync(publicDir)) return [];
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./app/api/comfyui-workflows/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/generation/run/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Client Component SSR]:
+#20 114.7     ./lib/media/comfyui-workflows.ts [Client Component SSR]
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component SSR]
+#20 114.7     ./lib/media/image-providers.ts [Client Component SSR]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component SSR]
+#20 114.7     ./lib/store/settings.ts [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Server Component]
+#20 114.7
+#20 114.7   #6 [Server Component]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #7 [Client Component Browser]:
+#20 114.7     ./lib/media/comfyui-workflows.ts [Client Component Browser]
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component Browser]
+#20 114.7     ./lib/media/image-providers.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings-import.ts [Client Component Browser]
+#20 114.7     ./components/model-settings-init.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Server Component]
+#20 114.7     ./app/layout.tsx [Server Component]
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/document/extractors/local-media.ts:1:1
+#20 114.7 Warning: A Node.js module is loaded ('node:child_process' at line 1) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7 > 1 | import { execFile } from 'node:child_process';
+#20 114.7     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   2 | import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+#20 114.7   3 | import { constants as fsConstants } from 'node:fs';
+#20 114.7   4 | import { tmpdir } from 'node:os';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/server/material-extraction/availability.ts
+#20 114.7     ./app/api/generate-classroom/capabilities/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/skill/pg.js:12:1
+#20 114.7 Warning: A Node.js module is loaded ('node:crypto' at line 12) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   10 |  * reproduce it exactly for `ensureUserSkillSchema` to stay the intended no-op.
+#20 114.7   11 |  */
+#20 114.7 > 12 | import { randomBytes } from 'node:crypto';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   13 | import { applySchemaMigrations } from '../pg-migrations.js';
+#20 114.7   14 | import { USER_SKILL_LIMIT, UserSkillError, applyUserSkillPatchOps, validateUserSkillFields...
+#20 114.7   15 | export const DEFAULT_USER_SKILL_TABLE_NAMES = {
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/skill/pg.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/skill/pg.js
+#20 114.7     ./lib/persistence/owner-claims.ts
+#20 114.7     ./lib/persistence/owner-claim-http.ts
+#20 114.7     ./app/api/identity/claim/route.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/skill/pg.js
+#20 114.7     ./lib/persistence/schema-stores.ts
+#20 114.7     ./lib/persistence/schema-boot-check.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/skill/pg.js
+#20 114.7     ./lib/persistence/owner-claims.ts
+#20 114.7     ./lib/persistence/owner-claim-http.ts
+#20 114.7     ./lib/server/identity/with-owner.ts
+#20 114.7     ./lib/server/model-config/media.ts
+#20 114.7     ./lib/server/material-extraction/services.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/skill/pg.js
+#20 114.7     ./lib/persistence/owner-claims.ts
+#20 114.7     ./lib/persistence/owner-claim-http.ts
+#20 114.7     ./lib/server/identity/with-owner.ts
+#20 114.7     ./lib/server/model-config/media.ts
+#20 114.7     ./lib/server/material-extraction/services.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/config/provider-presets.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/secret-box.ts:16:1
+#20 114.7 Warning: A Node.js module is loaded ('node:crypto' at line 16) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   14 |  * so a lost or rotated secret shows up as "enter this key again".
+#20 114.7   15 |  */
+#20 114.7 > 16 | import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   17 | import fs from 'node:fs';
+#20 114.7   18 | import path from 'node:path';
+#20 114.7   19 |
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/api/sandbox/settings/route.ts
+#20 114.7
+#20 114.7   #2 [Server Component]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/persistence/owner-merges.ts:28:1
+#20 114.7 Warning: A Node.js module is loaded ('node:crypto' at line 28) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   26 |  * wait.
+#20 114.7   27 |  */
+#20 114.7 > 28 | import { createHash } from 'node:crypto';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   29 |
+#20 114.7   30 | import { DocumentWriteRefusedError } from '@openmaic/storage';
+#20 114.7   31 | import type { Queryable } from '@openmaic/storage/document/pg';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/persistence/owner-merges.ts
+#20 114.7     ./app/api/stages/[id]/route.ts
+#20 114.7
+#20 114.7   #2 [Edge Instrumentation]:
+#20 114.7     ./lib/persistence/owner-merges.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./lib/persistence/owner-merges.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Server Component]:
+#20 114.7     ./lib/persistence/owner-merges.ts
+#20 114.7     ./lib/server/agent-runtime/store.ts
+#20 114.7     ./lib/workbench/workspace-actions.ts
+#20 114.7
+#20 114.7   #5 [App Route]:
+#20 114.7     ./lib/persistence/owner-merges.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #6 [Server Component]:
+#20 114.7     ./lib/persistence/owner-merges.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/persistence/owner-materials.ts:32:1
+#20 114.7 Warning: A Node.js module is loaded ('node:crypto' at line 32) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   30 |  * loses the pointer to the bytes.
+#20 114.7   31 |  */
+#20 114.7 > 32 | import { randomUUID } from 'node:crypto';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   33 |
+#20 114.7   34 | import type { Queryable } from '@openmaic/storage/document/pg';
+#20 114.7   35 | import { applySchemaMigrations, type SchemaMigrationSet } from '@openmaic/storage/pg-migra...
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/persistence/owner-materials.ts
+#20 114.7     ./app/api/materials/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./lib/persistence/owner-materials.ts
+#20 114.7     ./lib/server/materials/extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/persistence/owner-materials.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/persistence/owner-materials.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/persistence/owner-materials.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/agent-session/pg.js:9:1
+#20 114.7 Warning: A Node.js module is loaded ('node:crypto' at line 9) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7    7 |  * lock followed by max-plus-one child allocation used by both append logs.
+#20 114.7    8 |  */
+#20 114.7 >  9 | import { randomUUID } from 'node:crypto';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   10 | import { applySchemaMigrations } from '../pg-migrations.js';
+#20 114.7   11 | import { encodeJson } from '../pg-json.js';
+#20 114.7   12 | import { sanitizePgText } from '../pg-text.js';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/agent-session/pg.js
+#20 114.7     ./lib/server/pbl-v3/store.ts
+#20 114.7     ./app/api/pbl/v3/route.ts
+#20 114.7
+#20 114.7   #2 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/agent-session/pg.js
+#20 114.7     ./lib/server/agent-runtime/store.ts
+#20 114.7     ./lib/workbench/workspace-actions.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/agent-session/pg.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/agent-session/pg.js
+#20 114.7     ./lib/server/pbl-v3/store.ts
+#20 114.7     ./lib/server/pbl-v3/execution-watchdog.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/agent-session/pg.js
+#20 114.7     ./lib/persistence/owner-claims.ts
+#20 114.7     ./lib/persistence/owner-claim-http.ts
+#20 114.7     ./lib/server/identity/with-owner.ts
+#20 114.7     ./lib/server/model-config/media.ts
+#20 114.7     ./lib/server/material-extraction/services.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #6 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/agent-session/pg.js
+#20 114.7     ./lib/persistence/owner-claims.ts
+#20 114.7     ./lib/persistence/owner-claim-http.ts
+#20 114.7     ./lib/server/identity/with-owner.ts
+#20 114.7     ./lib/server/model-config/media.ts
+#20 114.7     ./lib/server/material-extraction/services.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/config/provider-presets.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/pinned-dispatcher.ts:13:1
+#20 114.7 Warning: A Node.js module is loaded ('node:dns' at line 13) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   11 |  * verification stay normal.
+#20 114.7   12 |  */
+#20 114.7 > 13 | import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   14 |
+#20 114.7   15 | import { Agent, type Dispatcher } from 'undici';
+#20 114.7   16 |
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/pinned-dispatcher.ts
+#20 114.7     ./app/api/proxy-media/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/pinned-dispatcher.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./lib/server/pinned-dispatcher.ts
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/audio/asr-providers.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/pinned-dispatcher.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/firecrawl.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/pinned-dispatcher.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/firecrawl.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/ssrf-guard.ts:7:1
+#20 114.7 Warning: A Node.js module is loaded ('node:dns' at line 7) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7    5 |  * Used by any API route that fetches a user-supplied URL server-side.
+#20 114.7    6 |  */
+#20 114.7 >  7 | import { promises as dns } from 'node:dns';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7    8 | import { isIP } from 'node:net';
+#20 114.7    9 | import ipaddr from 'ipaddr.js';
+#20 114.7   10 |
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./app/api/azure-voices/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./lib/server/agent-runtime/fetch-url.ts
+#20 114.7     ./lib/server/agent-runtime/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./lib/server/pinned-dispatcher.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/firecrawl.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./lib/server/pinned-dispatcher.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/firecrawl.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/config/provider-presets.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/model-config/openmaic-yml.ts:16:1
+#20 114.7 Warning: A Node.js module is loaded ('node:fs' at line 16) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   14 |  */
+#20 114.7   15 | import { DEFAULT_WEB_FETCH_PROVIDER } from '@/lib/web-fetch/registry';
+#20 114.7 > 16 | import fs from 'node:fs';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   17 | import path from 'node:path';
+#20 114.7   18 | import yaml from 'js-yaml';
+#20 114.7   19 | import { z } from 'zod';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/secret-box.ts:17:1
+#20 114.7 Warning: A Node.js module is loaded ('node:fs' at line 17) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   15 |  */
+#20 114.7   16 | import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+#20 114.7 > 17 | import fs from 'node:fs';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   18 | import path from 'node:path';
+#20 114.7   19 |
+#20 114.7   20 | import { createLogger } from '@/lib/logger';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/api/sandbox/settings/route.ts
+#20 114.7
+#20 114.7   #2 [Server Component]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/document/extractors/local-media.ts:3:1
+#20 114.7 Warning: A Node.js module is loaded ('node:fs' at line 3) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   1 | import { execFile } from 'node:child_process';
+#20 114.7   2 | import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+#20 114.7 > 3 | import { constants as fsConstants } from 'node:fs';
+#20 114.7     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   4 | import { tmpdir } from 'node:os';
+#20 114.7   5 | import { basename, delimiter, extname, join, resolve as resolvePath } from 'node:path';
+#20 114.7   6 |
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/server/material-extraction/availability.ts
+#20 114.7     ./app/api/generate-classroom/capabilities/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/document/extractors/local-media.ts:2:1
+#20 114.7 Warning: A Node.js module is loaded ('node:fs/promises' at line 2) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   1 | import { execFile } from 'node:child_process';
+#20 114.7 > 2 | import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+#20 114.7     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   3 | import { constants as fsConstants } from 'node:fs';
+#20 114.7   4 | import { tmpdir } from 'node:os';
+#20 114.7   5 | import { basename, delimiter, extname, join, resolve as resolvePath } from 'node:path';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/server/material-extraction/availability.ts
+#20 114.7     ./app/api/generate-classroom/capabilities/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:12:1
+#20 114.7 Warning: A Node.js module is loaded ('node:http' at line 12) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   10 |  *   DATABASE_URL=postgres://... node dist/server/reference.js
+#20 114.7   11 |  */
+#20 114.7 > 12 | import { createServer } from 'node:http';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   13 | import { pathToFileURL } from 'node:url';
+#20 114.7   14 | import { PgRuntimeStore, ensureSchema } from '../runtime/pg.js';
+#20 114.7   15 | import { createRuntimeHttpHandler, createStorageHttpHandler } from './index.js';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/model-config/media.ts:31:1
+#20 114.7 Warning: A Node.js module is loaded ('node:net' at line 31) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   29 |
+#20 114.7   30 | import { isServerProviderDisabled } from '@/lib/server/provider-config';
+#20 114.7 > 31 | import { isIP } from 'node:net';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   32 | import { isPrivateIP } from '@/lib/server/ssrf-guard';
+#20 114.7   33 |
+#20 114.7   34 | import type { ResolvedModelTarget } from './resolve-slot';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/model-config/media.ts
+#20 114.7     ./app/api/generate-classroom/capabilities/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/model-config/media.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./lib/server/model-config/media.ts
+#20 114.7     ./lib/server/generation/run/services.ts
+#20 114.7     ./lib/server/generation/run/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/model-config/media.ts
+#20 114.7     ./lib/server/material-extraction/services.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/model-config/media.ts
+#20 114.7     ./lib/server/material-extraction/services.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/config/provider-presets.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/audio-provider-fetch.ts:51:1
+#20 114.7 Warning: A Node.js module is loaded ('node:net' at line 51) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   49 | } from 'undici';
+#20 114.7   50 |
+#20 114.7 > 51 | import { isIP } from 'node:net';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   52 |
+#20 114.7   53 | import { createValidatedDispatcher } from '@/lib/server/pinned-dispatcher';
+#20 114.7   54 | import {
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./app/api/azure-voices/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/audio/qwen-voice-clone.ts
+#20 114.7     ./app/api/generate/tts/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/server/model-fetch.ts
+#20 114.7     ./app/api/provider/probe-models/route.ts
+#20 114.7
+#20 114.7   #4 [App Route]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #5 [Instrumentation]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/audio/asr-providers.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #6 [Instrumentation]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #7 [Edge Instrumentation]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/pdf/mineru-cloud.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/firecrawl.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #8 [Edge Instrumentation]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #9 [Server Component]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/pdf/mineru-cloud.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/firecrawl.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #10 [Server Component]:
+#20 114.7     ./lib/server/audio-provider-fetch.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/ssrf-guard.ts:8:1
+#20 114.7 Warning: A Node.js module is loaded ('node:net' at line 8) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7    6 |  */
+#20 114.7    7 | import { promises as dns } from 'node:dns';
+#20 114.7 >  8 | import { isIP } from 'node:net';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7    9 | import ipaddr from 'ipaddr.js';
+#20 114.7   10 |
+#20 114.7   11 | const CLOUD_METADATA_HOSTNAMES = new Set(['metadata.google.internal']);
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./app/api/azure-voices/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./lib/server/agent-runtime/fetch-url.ts
+#20 114.7     ./lib/server/agent-runtime/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./lib/server/pinned-dispatcher.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/firecrawl.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/ssrf-guard.ts
+#20 114.7     ./lib/server/pinned-dispatcher.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/firecrawl.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/config/provider-presets.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/document/extractors/local-media.ts:4:1
+#20 114.7 Warning: A Node.js module is loaded ('node:os' at line 4) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   2 | import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+#20 114.7   3 | import { constants as fsConstants } from 'node:fs';
+#20 114.7 > 4 | import { tmpdir } from 'node:os';
+#20 114.7     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   5 | import { basename, delimiter, extname, join, resolve as resolvePath } from 'node:path';
+#20 114.7   6 |
+#20 114.7   7 | import { transcribeAudio, type ASRTranscriptionResult } from '@/lib/audio/asr-providers';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/server/material-extraction/availability.ts
+#20 114.7     ./app/api/generate-classroom/capabilities/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/model-config/openmaic-yml.ts:17:1
+#20 114.7 Warning: A Node.js module is loaded ('node:path' at line 17) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   15 | import { DEFAULT_WEB_FETCH_PROVIDER } from '@/lib/web-fetch/registry';
+#20 114.7   16 | import fs from 'node:fs';
+#20 114.7 > 17 | import path from 'node:path';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   18 | import yaml from 'js-yaml';
+#20 114.7   19 | import { z } from 'zod';
+#20 114.7   20 | import { sandboxConfigurationSchema } from '@/lib/sandbox/config-schema';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/secret-box.ts:18:1
+#20 114.7 Warning: A Node.js module is loaded ('node:path' at line 18) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   16 | import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+#20 114.7   17 | import fs from 'node:fs';
+#20 114.7 > 18 | import path from 'node:path';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   19 |
+#20 114.7   20 | import { createLogger } from '@/lib/logger';
+#20 114.7   21 |
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/api/sandbox/settings/route.ts
+#20 114.7
+#20 114.7   #2 [Server Component]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Instrumentation]:
+#20 114.7     ./lib/server/secret-box.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/material-extraction/document-image-parser.ts:2:1
+#20 114.7 Warning: A Node.js module is loaded ('node:path' at line 2) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   1 | /** Isolate Markdown/HTML parsing from the shared server event loop. */
+#20 114.7 > 2 | import { join } from 'node:path';
+#20 114.7     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   3 | import { Worker } from 'node:worker_threads';
+#20 114.7   4 | import { isTransientExtractionError, MaterialExtractionError } from './errors';
+#20 114.7   5 | import type { ImagePlan, ImageReference } from './document-image-apply.mjs';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/material-extraction/document-images.ts
+#20 114.7     ./lib/server/materials/owner-material-text.ts
+#20 114.7     ./lib/server/agent-runtime/material-resolver.ts
+#20 114.7     ./app/api/materials/[id]/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/pdf/mineru-chunks.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/pdf/mineru-chunks.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/document/extractors/local-media.ts:5:1
+#20 114.7 Warning: A Node.js module is loaded ('node:path' at line 5) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   3 | import { constants as fsConstants } from 'node:fs';
+#20 114.7   4 | import { tmpdir } from 'node:os';
+#20 114.7 > 5 | import { basename, delimiter, extname, join, resolve as resolvePath } from 'node:path';
+#20 114.7     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   6 |
+#20 114.7   7 | import { transcribeAudio, type ASRTranscriptionResult } from '@/lib/audio/asr-providers';
+#20 114.7   8 | import { ASR_PROVIDERS } from '@/lib/audio/constants';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/server/material-extraction/availability.ts
+#20 114.7     ./app/api/generate-classroom/capabilities/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./packages/@openmaic/storage/dist/server/reference.js:13:1
+#20 114.7 Warning: A Node.js module is loaded ('node:url' at line 13) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   11 |  */
+#20 114.7   12 | import { createServer } from 'node:http';
+#20 114.7 > 13 | import { pathToFileURL } from 'node:url';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   14 | import { PgRuntimeStore, ensureSchema } from '../runtime/pg.js';
+#20 114.7   15 | import { createRuntimeHttpHandler, createStorageHttpHandler } from './index.js';
+#20 114.7   16 | /**
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/asset-collector-schedule.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./packages/@openmaic/storage/dist/server/reference.js
+#20 114.7     ./lib/persistence/server-provider.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/material-extraction/document-image-parser.ts:3:1
+#20 114.7 Warning: A Node.js module is loaded ('node:worker_threads' at line 3) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   1 | /** Isolate Markdown/HTML parsing from the shared server event loop. */
+#20 114.7   2 | import { join } from 'node:path';
+#20 114.7 > 3 | import { Worker } from 'node:worker_threads';
+#20 114.7     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   4 | import { isTransientExtractionError, MaterialExtractionError } from './errors';
+#20 114.7   5 | import type { ImagePlan, ImageReference } from './document-image-apply.mjs';
+#20 114.7   6 | import type { ImagePathIndex } from './document-images';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/server/material-extraction/document-images.ts
+#20 114.7     ./lib/server/materials/owner-material-text.ts
+#20 114.7     ./lib/server/agent-runtime/material-resolver.ts
+#20 114.7     ./app/api/materials/[id]/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/pdf/mineru-chunks.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/material-extraction/document-image-parser.ts
+#20 114.7     ./lib/pdf/mineru-chunks.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/media/adapters/comfyui-image-adapter.ts:122:24
+#20 114.7 Warning: A Node.js module is loaded ('path' at line 122) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   120 |   if (typeof window === 'undefined') {
+#20 114.7   121 |     const fs = await import('fs');
+#20 114.7 > 122 |     const path = await import('path');
+#20 114.7       |                        ^^^^^^^^^^^^^^
+#20 114.7   123 |     const { isComfyuiWorkflowFilename, listComfyuiWorkflowFilenames } =
+#20 114.7   124 |       await import('../comfyui-workflows');
+#20 114.7   125 |
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./app/api/verify-image-provider/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/generation/run/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Client Component SSR]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component SSR]
+#20 114.7     ./lib/media/image-providers.ts [Client Component SSR]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component SSR]
+#20 114.7     ./lib/store/settings.ts [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Server Component]
+#20 114.7
+#20 114.7   #6 [Server Component]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #7 [Client Component Browser]:
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component Browser]
+#20 114.7     ./lib/media/image-providers.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings-import.ts [Client Component Browser]
+#20 114.7     ./components/model-settings-init.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Server Component]
+#20 114.7     ./app/layout.tsx [Server Component]
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/provider-config.ts:20:1
+#20 114.7 Warning: A Node.js module is loaded ('path' at line 20) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   18 |
+#20 114.7   19 | import fs from 'fs';
+#20 114.7 > 20 | import path from 'path';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   21 | import yaml from 'js-yaml';
+#20 114.7   22 | import { createLogger } from '@/lib/logger';
+#20 114.7   23 | import {
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./app/api/verify-pdf-provider/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/config-validation.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/media/comfyui-workflows.ts:80:26
+#20 114.7 Warning: A Node.js module is loaded ('path' at line 80) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7   78 |     try {
+#20 114.7   79 |       const fs = await import('fs');
+#20 114.7 > 80 |       const path = await import('path');
+#20 114.7      |                          ^^^^^^^^^^^^^^
+#20 114.7   81 |       const publicDir = path.join(process.cwd(), 'public');
+#20 114.7   82 |       if (!fs.existsSync(publicDir)) return [];
+#20 114.7   83 |
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./app/api/comfyui-workflows/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/generation/run/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Client Component SSR]:
+#20 114.7     ./lib/media/comfyui-workflows.ts [Client Component SSR]
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component SSR]
+#20 114.7     ./lib/media/image-providers.ts [Client Component SSR]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component SSR]
+#20 114.7     ./lib/store/settings.ts [Client Compon  Finalizing page optimization ...
+#20 114.7 ent SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Client Component SSR]
+#20 114.7     ./app/generation-preview/page.tsx [Server Component]
+#20 114.7
+#20 114.7   #6 [Server Component]:
+#20 114.7     ./lib/media/comfyui-workflows.ts
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts
+#20 114.7     ./lib/media/image-providers.ts
+#20 114.7     ./lib/server/model-config/model-authorization.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7   #7 [Client Component Browser]:
+#20 114.7     ./lib/media/comfyui-workflows.ts [Client Component Browser]
+#20 114.7     ./lib/media/adapters/comfyui-image-adapter.ts [Client Component Browser]
+#20 114.7     ./lib/media/image-providers.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings.ts [Client Component Browser]
+#20 114.7     ./lib/legacy-browser-import/model-settings-import.ts [Client Component Browser]
+#20 114.7     ./components/model-settings-init.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Client Component Browser]
+#20 114.7     ./components/access-code-guard.tsx [Server Component]
+#20 114.7     ./app/layout.tsx [Server Component]
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/pdf/alidocmind-client.ts:11:1
+#20 114.7 Warning: A Node.js module is loaded ('stream' at line 11) which is not supported in the Edge Runtime.
+#20 114.7     Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
+#20 114.7    9 |  */
+#20 114.7   10 |
+#20 114.7 > 11 | import { Readable } from 'stream';
+#20 114.7      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   12 | import Client, * as $Docmind from '@alicloud/docmind-api20220711';
+#20 114.7   13 | import { Config } from '@alicloud/openapi-client';
+#20 114.7   14 | import { RuntimeOptions } from '@alicloud/tea-util';
+#20 114.7
+#20 114.7 Ecmascript file had an error
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/pdf/alidocmind-client.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./lib/pdf/alidocmind-client.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/pdf/alidocmind-client.ts
+#20 114.7     ./lib/media-parse/media-parse-providers.ts
+#20 114.7     ./lib/document/extractors/media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./app/api/parse-pdf/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/pdf/alidocmind-client.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/pdf/alidocmind-client.ts
+#20 114.7     ./lib/pdf/pdf-providers.ts
+#20 114.7     ./lib/document/extractors/pdf.ts
+#20 114.7     ./lib/document/extractors/registry.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/provider-config.ts:244:22
+#20 114.7 Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 10734 files in [project]/
+#20 114.7   242 | function loadYamlFile(filename: string): YamlData {
+#20 114.7   243 |   try {
+#20 114.7 > 244 |     const filePath = path.join(process.cwd(), filename);
+#20 114.7       |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   245 |     if (!fs.existsSync(filePath)) return {};
+#20 114.7   246 |     const raw = fs.readFileSync(filePath, 'utf-8');
+#20 114.7   247 |     const parsed = yaml.load(raw) as Record<string, unknown> | null;
+#20 114.7
+#20 114.7 Overly broad patterns can lead to build performance issues and over bundling.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./app/api/verify-pdf-provider/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/config-validation.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/document/extractors/local-media.ts:214:20
+#20 114.7 Warning: The file pattern ('/usr/local/bin/' <dynamic> | '/opt/homebrew/bin/' <dynamic> | '/usr/bin/' <dynamic> | '/bin/' <dynamic> | <dynamic> '/' <dynamic> | '/usr/local/bin' <dynamic> | '/opt/homebrew/bin' <dynamic> | '/usr/bin' <dynamic> | '/bin' <dynamic> | <dynamic>) matches 10713 files in [project]/
+#20 114.7   212 |   }
+#20 114.7   213 |   for (const directory of ['/usr/local/bin', '/opt/homebrew/bin', '/usr/bin', '/bin']) {
+#20 114.7 > 214 |     candidates.add(join(directory, name));
+#20 114.7       |                    ^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   215 |   }
+#20 114.7   216 |   for (const candidate of candidates) {
+#20 114.7   217 |     try {
+#20 114.7
+#20 114.7 Overly broad patterns can lead to build performance issues and over bundling.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/server/material-extraction/availability.ts
+#20 114.7     ./app/api/generate-classroom/capabilities/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/usage-storage.ts:194:35
+#20 114.7 Warning: The file pattern (<dynamic> '/' <dynamic> | '/ROOT/data/usage/' <dynamic> | <dynamic> | '/ROOT/data/usage' <dynamic>) matches 10713 files in [project]/
+#20 114.7   192 |     let content: string;
+#20 114.7   193 |     try {
+#20 114.7 > 194 |       content = await fs.readFile(path.join(dir, file), 'utf-8');
+#20 114.7       |                                   ^^^^^^^^^^^^^^^^^^^^
+#20 114.7   195 |     } catch {
+#20 114.7   196 |       continue;
+#20 114.7   197 |     }
+#20 114.7
+#20 114.7 Overly broad patterns can lead to build performance issues and over bundling.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./app/api/usage/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./lib/server/agent-runtime/generate-image.ts
+#20 114.7     ./lib/server/agent-runtime/capability-tools.ts
+#20 114.7     ./lib/server/agent-runtime/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/legacy-classroom-import.ts:225:42
+#20 114.7 Warning: The file pattern (<dynamic> '/' <dynamic> | 'null/' <dynamic> | <dynamic> | 'null' <dynamic>) matches 10713 files in [project]/
+#20 114.7   223 | ...
+#20 114.7   224 | ...oomRoot) throw new ImportRefusedError();
+#20 114.7 > 225 | ...ath = await fs.realpath(path.join(classroomRoot, relativeFile));
+#20 114.7       |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   226 | ...th.startsWith(classroomRoot + path.sep)) throw new ImportRefusedError();
+#20 114.7   227 | ... = await fs.readFile(realPath);
+#20 114.7   228 | ...ype = classroomMediaMimeType(path.extname(realPath)) ?? 'application/octet-stream';
+#20 114.7
+#20 114.7 Overly broad patterns can lead to build performance issues and over bundling.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   Instrumentation:
+#20 114.7     ./lib/server/legacy-classroom-import.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   App Route:
+#20 114.7     ./lib/server/legacy-classroom-import.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/document/extractors/local-media.ts:214:20
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   212 |   }
+#20 114.7   213 |   for (const directory of ['/usr/local/bin', '/opt/homebrew/bin', '/usr/bin', '/bin']) {
+#20 114.7 > 214 |     candidates.add(join(directory, name));
+#20 114.7       |                    ^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   215 |   }
+#20 114.7   216 |   for (const candidate of candidates) {
+#20 114.7   217 |     try {
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/material-extraction/owner-extraction.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/server/material-extraction/availability.ts
+#20 114.7     ./app/api/generate-classroom/capabilities/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/document/extractors/local-media.ts
+#20 114.7     ./lib/document/extractors/media-registry.ts
+#20 114.7     ./lib/document/index.ts
+#20 114.7     ./lib/web-fetch/builtin-extraction.ts
+#20 114.7     ./lib/web-fetch/providers/kimi.ts
+#20 114.7     ./lib/web-fetch/registry.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/pbl-v3/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/agent-runtime/skills.ts:712:26
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   710 |       const canonical = await assertAllowed(resolve(skillsDir, params.path), skills);
+#20 114.7   711 |       await access(canonical, constants.R_OK);
+#20 114.7 > 712 |       const text = await readFile(canonical, 'utf8');
+#20 114.7       |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   713 |       const lines = text.split(/\r?\n/);
+#20 114.7   714 |       const offset = Math.max(1, Math.floor(params.offset ?? 1));
+#20 114.7   715 |       const limit = Math.max(1, Math.floor(params.limit ?? NATIVE_READ_DEFAULT_LINE_LIMIT));
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/agent-runtime/skills.ts
+#20 114.7     ./app/api/agent/skills/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./lib/server/agent-runtime/skills.ts
+#20 114.7     ./lib/server/agent-runtime/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/agent-runtime/skills.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/legacy-classroom-import.ts:225:30
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   223 | ...
+#20 114.7   224 | ...classroomRoot) throw new ImportRefusedError();
+#20 114.7 > 225 | ... realPath = await fs.realpath(path.join(classroomRoot, relativeFile));
+#20 114.7       |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   226 | ...realPath.startsWith(classroomRoot + path.sep)) throw new ImportRefusedError();
+#20 114.7   227 | ... bytes = await fs.readFile(realPath);
+#20 114.7   228 | ... mimeType = classroomMediaMimeType(path.extname(realPath)) ?? 'application/octet-stream';
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: fs.realpath(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   Instrumentation:
+#20 114.7     ./lib/server/legacy-classroom-import.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   App Route:
+#20 114.7     ./lib/server/legacy-classroom-import.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/legacy-classroom-import.ts:225:42
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   223 | ...
+#20 114.7   224 | ...oomRoot) throw new ImportRefusedError();
+#20 114.7 > 225 | ...ath = await fs.realpath(path.join(classroomRoot, relativeFile));
+#20 114.7       |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   226 | ...th.startsWith(classroomRoot + path.sep)) throw new ImportRefusedError();
+#20 114.7   227 | ... = await fs.readFile(realPath);
+#20 114.7   228 | ...ype = classroomMediaMimeType(path.extname(realPath)) ?? 'application/octet-stream';
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   Instrumentation:
+#20 114.7     ./lib/server/legacy-classroom-import.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   App Route:
+#20 114.7     ./lib/server/legacy-classroom-import.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/model-config/openmaic-yml.ts:540:8
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   538 |   const explicit = env.OPENMAIC_CONFIG?.trim();
+#20 114.7   539 |   const file = path.resolve(cwd, explicit || DEFAULT_MODEL_CONFIG_FILE);
+#20 114.7 > 540 |   if (!fs.existsSync(file)) {
+#20 114.7       |        ^^^^^^^^^^^^^^^^^^^
+#20 114.7   541 |     if (explicit)
+#20 114.7   542 |       throw new ModelConfigError(file, ['OPENMAIC_CONFIG points at a file that does not e...
+#20 114.7   543 |     return null;
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/model-config/openmaic-yml.ts:545:27
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   543 |     return null;
+#20 114.7   544 |   }
+#20 114.7 > 545 |   return parseModelConfig(fs.readFileSync(file, 'utf-8'), { file, env });
+#20 114.7       |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   546 | }
+#20 114.7   547 |
+#20 114.7   548 | /** Boot check: an invalid configuration file stops the server. */
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: fs.readFileSync(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/persistence/workspace-model-config.ts
+#20 114.7     ./app/api/model-config/import/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Edge Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/resolve-slot.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #4 [Instrumentation]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/provider-config.ts:244:22
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   242 | function loadYamlFile(filename: string): YamlData {
+#20 114.7   243 |   try {
+#20 114.7 > 244 |     const filePath = path.join(process.cwd(), filename);
+#20 114.7       |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   245 |     if (!fs.existsSync(filePath)) return {};
+#20 114.7   246 |     const raw = fs.readFileSync(filePath, 'utf-8');
+#20 114.7   247 |     const parsed = yaml.load(raw) as Record<string, unknown> | null;
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./app/api/verify-pdf-provider/route.ts
+#20 114.7
+#20 114.7   #2 [Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/config-validation.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #3 [App Route]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #4 [Edge Instrumentation]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7   #5 [Server Component]:
+#20 114.7     ./lib/server/provider-config.ts
+#20 114.7     ./lib/server/model-config/deployment-layer.ts
+#20 114.7     ./lib/server/model-config/runtime.ts
+#20 114.7     ./lib/server/sandbox/settings.ts
+#20 114.7     ./app/project-workspace/[workspaceId]/page.tsx
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/usage-storage.ts:194:23
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   192 |     let content: string;
+#20 114.7   193 |     try {
+#20 114.7 > 194 |       content = await fs.readFile(path.join(dir, file), 'utf-8');
+#20 114.7       |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#20 114.7   195 |     } catch {
+#20 114.7   196 |       continue;
+#20 114.7   197 |     }
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./app/api/usage/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./lib/server/agent-runtime/generate-image.ts
+#20 114.7     ./lib/server/agent-runtime/capability-tools.ts
+#20 114.7     ./lib/server/agent-runtime/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/usage-storage.ts:182:20
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   180 |   let files: string[];
+#20 114.7   181 |   try {
+#20 114.7 > 182 |     files = (await fs.readdir(dir)).filter((f) => f.endsWith('.jsonl'));
+#20 114.7       |                    ^^^^^^^^^^^^^^^
+#20 114.7   183 |   } catch {
+#20 114.7   184 |     return [];
+#20 114.7   185 |   }
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: fs.readdir(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./app/api/usage/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./lib/server/agent-runtime/generate-image.ts
+#20 114.7     ./lib/server/agent-runtime/capability-tools.ts
+#20 114.7     ./lib/server/agent-runtime/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 114.7 ./lib/server/usage-storage.ts:194:35
+#20 114.7 Warning: Dynamic filesystem access causes tracing of the whole project
+#20 114.7   192 |     let content: string;
+#20 114.7   193 |     try {
+#20 114.7 > 194 |       content = await fs.readFile(path.join(dir, file), 'utf-8');
+#20 114.7       |                                   ^^^^^^^^^^^^^^^^^^^^
+#20 114.7   195 |     } catch {
+#20 114.7   196 |       continue;
+#20 114.7   197 |     }
+#20 114.7
+#20 114.7 Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+#20 114.7 This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+#20 114.7 This can slow down deployments or lead to failures when size limits are exceeded.
+#20 114.7 To resolve this, you can
+#20 114.7 - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+#20 114.7 - only use them in development, or
+#20 114.7 - opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+#20 114.7 - remove them.
+#20 114.7
+#20 114.7 Import traces:
+#20 114.7   #1 [App Route]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./app/api/usage/route.ts
+#20 114.7
+#20 114.7   #2 [App Route]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./lib/server/model-config/openmaic-yml.ts
+#20 114.7     ./lib/server/model-config/settings.ts
+#20 114.7     ./app/api/model-config/route.ts
+#20 114.7
+#20 114.7   #3 [Instrumentation]:
+#20 114.7     ./lib/server/usage-storage.ts
+#20 114.7     ./lib/server/agent-runtime/generate-image.ts
+#20 114.7     ./lib/server/agent-runtime/capability-tools.ts
+#20 114.7     ./lib/server/agent-runtime/runner.ts
+#20 114.7     ./instrumentation.ts
+#20 114.7
+#20 114.7
+#20 125.7
+#20 125.7 Route (app)
+#20 125.7 ┌ ƒ /
+#20 125.7 ├ ƒ /_not-found
+#20 125.7 ├ ƒ /api/access-code/status
+#20 125.7 ├ ƒ /api/access-code/verify
+#20 125.7 ├ ƒ /api/agent/owner-events
+#20 125.7 ├ ƒ /api/agent/runtime
+#20 125.7 ├ ƒ /api/agent/sessions
+#20 125.7 ├ ƒ /api/agent/sessions/[id]
+#20 125.7 ├ ƒ /api/agent/sessions/[id]/cancel
+#20 125.7 ├ ƒ /api/agent/sessions/[id]/events
+#20 125.7 ├ ƒ /api/agent/sessions/[id]/messages
+#20 125.7 ├ ƒ /api/agent/sessions/status
+#20 125.7 ├ ƒ /api/agent/skills
+#20 125.7 ├ ƒ /api/agent/skills/[id]
+#20 125.7 ├ ƒ /api/agents
+#20 125.7 ├ ƒ /api/agents/[id]
+#20 125.7 ├ ƒ /api/agents/import
+#20 125.7 ├ ƒ /api/azure-voices
+#20 125.7 ├ ƒ /api/chat/pi
+#20 125.7 ├ ƒ /api/chat/pi/whiteboard-visibility
+#20 125.7 ├ ƒ /api/classroom-media/[classroomId]/[...path]
+#20 125.7 ├ ƒ /api/comfyui-workflows
+#20 125.7 ├ ƒ /api/export-video/capability
+#20 125.7 ├ ƒ /api/export-video/render
+#20 125.7 ├ ƒ /api/export-video/render/[jobId]
+#20 125.7 ├ ƒ /api/export-video/render/[jobId]/download
+#20 125.7 ├ ƒ /api/folders
+#20 125.7 ├ ƒ /api/folders/[id]
+#20 125.7 ├ ƒ /api/folders/members
+#20 125.7 ├ ƒ /api/generate-classroom
+#20 125.7 ├ ƒ /api/generate-classroom/[jobId]
+#20 125.7 ├ ƒ /api/generate-classroom/capabilities
+#20 125.7 ├ ƒ /api/generate/image
+#20 125.7 ├ ƒ /api/generate/tts
+#20 125.7 ├ ƒ /api/generate/video
+#20 125.7 ├ ƒ /api/generate/voice
+#20 125.7 ├ ƒ /api/generation-runs
+#20 125.7 ├ ƒ /api/generation-runs/[id]
+#20 125.7 ├ ƒ /api/generation-runs/[id]/confirm-outline
+#20 125.7 ├ ƒ /api/generation-runs/[id]/events
+#20 125.7 ├ ƒ /api/generation-runs/[id]/hold-outline
+#20 125.7 ├ ƒ /api/generation-runs/[id]/retry
+#20 125.7 ├ ƒ /api/generation-runs/events
+#20 125.7 ├ ƒ /api/github-stars
+#20 125.7 ├ ƒ /api/health
+#20 125.7 ├ ƒ /api/identity/claim
+#20 125.7 ├ ƒ /api/identity/legacy-import-binding
+#20 125.7 ├ ƒ /api/materials
+#20 125.7 ├ ƒ /api/materials/[id]
+#20 125.7 ├ ƒ /api/materials/[id]/extraction
+#20 125.7 ├ ƒ /api/materials/[id]/original
+#20 125.7 ├ ƒ /api/materials/folders
+#20 125.7 ├ ƒ /api/materials/folders/[id]
+#20 125.7 ├ ƒ /api/materials/library
+#20 125.7 ├ ƒ /api/materials/move
+#20 125.7 ├ ƒ /api/model-config
+#20 125.7 ├ ƒ /api/model-config/import
+#20 125.7 ├ ƒ /api/parse-pdf
+#20 125.7 ├ ƒ /api/pbl/v2/evaluate
+#20 125.7 ├ ƒ /api/pbl/v2/instructor
+#20 125.7 ├ ƒ /api/pbl/v2/open-task
+#20 125.7 ├ ƒ /api/pbl/v2/simulator
+#20 125.7 ├ ƒ /api/pbl/v2/task/update
+#20 125.7 ├ ƒ /api/pbl/v3
+#20 125.7 ├ ƒ /api/pbl/v3/activity
+#20 125.7 ├ ƒ /api/pbl/v3/application
+#20 125.7 ├ ƒ /api/pbl/v3/events
+#20 125.7 ├ ƒ /api/pbl/v3/history
+#20 125.7 ├ ƒ /api/pbl/v3/onboarding
+#20 125.7 ├ ƒ /api/pbl/v3/packages
+#20 125.7 ├ ƒ /api/pbl/v3/report
+#20 125.7 ├ ƒ /api/pbl/v3/workspace
+#20 125.7 ├ ƒ /api/pbl/v3/workspace/terminal
+#20 125.7 ├ ƒ /api/persistence/[...path]
+#20 125.7 ├ ƒ /api/provider/probe-models
+#20 125.7 ├ ƒ /api/proxy-media
+#20 125.7 ├ ƒ /api/quiz-grade
+#20 125.7 ├ ƒ /api/sandbox/capabilities
+#20 125.7 ├ ƒ /api/sandbox/environments
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/agent-session
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/commands
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/commands/[commandId]
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/desktop
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/files
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/preview
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/terminals
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/terminals/[terminalId]
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/terminals/[terminalId]/events
+#20 125.7 ├ ƒ /api/sandbox/environments/[id]/workspace
+#20 125.7 ├ ƒ /api/sandbox/preview/resolve
+#20 125.7 ├ ƒ /api/sandbox/preview/tunnel
+#20 125.7 ├ ƒ /api/sandbox/settings
+#20 125.7 ├ ƒ /api/sandbox/workspaces
+#20 125.7 ├ ƒ /api/server-providers
+#20 125.7 ├ ƒ /api/skills/[id]
+#20 125.7 ├ ƒ /api/stage-meta/[stageId]
+#20 125.7 ├ ƒ /api/stages
+#20 125.7 ├ ƒ /api/stages/[id]
+#20 125.7 ├ ƒ /api/stages/[id]/freshness
+#20 125.7 ├ ƒ /api/stages/[id]/generation-complete
+#20 125.7 ├ ƒ /api/stages/[id]/manifest
+#20 125.7 ├ ƒ /api/stages/[id]/publish
+#20 125.7 ├ ƒ /api/stages/[id]/roster
+#20 125.7 ├ ƒ /api/stages/[id]/scenes
+#20 125.7 ├ ƒ /api/stages/[id]/status
+#20 125.7 ├ ƒ /api/stages/[id]/unpublish
+#20 125.7 ├ ƒ /api/transcription
+#20 125.7 ├ ƒ /api/usage
+#20 125.7 ├ ƒ /api/verify-image-provider
+#20 125.7 ├ ƒ /api/verify-model
+#20 125.7 ├ ƒ /api/verify-pdf-provider
+#20 125.7 ├ ƒ /api/verify-video-provider
+#20 125.7 ├ ○ /apple-icon.png
+#20 125.7 ├ ƒ /classroom/[id]
+#20 125.7 ├ ƒ /eval/whiteboard
+#20 125.7 ├ ƒ /generation-preview
+#20 125.7 ├ ƒ /pbl-v3
+#20 125.7 ├ ƒ /project-workspace/[workspaceId]
+#20 125.7 ├ ƒ /sandbox-lab
+#20 125.7 ├ ƒ /workbench/new
+#20 125.7 └ ƒ /workspace
+#20 125.7
+#20 125.7
+#20 125.7 ƒ Proxy (Middleware)
+#20 125.7
+#20 125.7 ○  (Static)   prerendered as static content
+#20 125.7 ƒ  (Dynamic)  server-rendered on demand
+#20 125.7
+#20 DONE 126.0s
+
+#21 [runner 4/8] RUN addgroup --system --gid 1001 nodejs &&     adduser --system --uid 1001 nextjs
+#21 CACHED
+
+#22 [runner 2/8] WORKDIR /app
+#22 CACHED
+
+#23 [runner 3/8] RUN if [ -n "" ]; then       cp /etc/apk/repositories /tmp/apk.repositories;       sed -i "s|dl-cdn.alpinelinux.org||g" /etc/apk/repositories;     fi &&     apk add --no-cache libc6-compat cairo pango jpeg giflib librsvg &&     if [ -n "" ]; then       mv /tmp/apk.repositories /etc/apk/repositories;     fi
+#23 CACHED
+
+#24 [runner 5/8] COPY --from=builder /app/public ./public
+#24 CACHED
+
+#25 [runner 6/8] COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+#25 DONE 1.6s
+
+#26 [runner 7/8] COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+#26 DONE 0.3s
+
+#27 [runner 8/8] RUN mkdir -p /app/data && chown -R nextjs:nodejs /app/data
+#27 DONE 0.2s
+
+#28 exporting to image
+#28 exporting layers
+#28 exporting layers 13.3s done
+#28 exporting manifest sha256:4e10afecc31e9aa4512f04bfc5493b2c4e1c3315cd37c683fe80df93cf62985e 0.0s done
+#28 exporting config sha256:fdf6085d45da4c7faf2fb67a4b4c61c8be7e392a57d62f4f7966880e2800f062 0.0s done
+#28 exporting attestation manifest sha256:48a49dff6f74fa6e9e149156cb6a6fca25d73fb49f5691c0c51c7fc675b274f5 0.1s done
+#28 exporting manifest list sha256:f5ae867359664ff82e729a2c4020ce4d0d9a640041aad500ab21a071c366ddc8
+#28 exporting manifest list sha256:f5ae867359664ff82e729a2c4020ce4d0d9a640041aad500ab21a071c366ddc8 0.0s done
+#28 naming to docker.io/library/merge-kit-desktop-classroom:local done
+#28 unpacking to docker.io/library/merge-kit-desktop-classroom:local
+#28 unpacking to docker.io/library/merge-kit-desktop-classroom:local 7.6s done
+#28 DONE 21.1s

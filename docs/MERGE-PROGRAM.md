@@ -1,6 +1,6 @@
 # MERGE-PROGRAM: DeepTutor + OpenMAIC in one place
 
-Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`), built so it can keep absorbing upstream improvements. Product name: Camus Atelier (ADR 0011); upstream names remain attribution and technical identifiers.
+Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`), built so it can keep absorbing upstream improvements. Product name: Camus Station (ADR 0011); upstream names remain attribution and technical identifiers.
 
 ## 1. Facts about the two upstreams (verify at pinned tags in Phase 0)
 
@@ -55,6 +55,9 @@ Rejected alternatives: (a) rewriting one in the other's language (huge, permanen
 7. Write ADRs: architecture, routing, identity, config sync, upgrade strategy. **Stop at G1.**
 
 ### Phase 1: Unified shell and single deployment (then gate G2)
+
+Current owner updates: ADR 0011 sets the functional work order; ADR 0012 selects Camus Station and direct personal workspace access, with optional AI connections in Settings. See [current roadmap audit](ROADMAP-REVIEW-2026-11-30.md) for evidence and unfinished work. The following dated sequence is retained as historical requirements; no remaining requirement is dropped.
+
 - Owner-directed order (2026-11-30, supersedes previous sequencing; ADR 0007): (1) record UI/ChatGPT/desktop requirements and assets; (2) rebuild Home plus theming/embedding spike, production 1440x900 screenshot and rubric, stop for owner visual approval; (3) FastAPI+Caddy migration if needed (already implemented, verify); (4) official Continue with ChatGPT and internal provider bridge, mock tests, owner real login; (5) skin tutoring/classroom under the shared chrome, side-by-side production evidence and owner approval; (6) real streamed persistent Socratic skill chat through the bridge plus local Ollama 7-8B acceptance; (7) Hub UI; (8) separate contained skill runner, compatibility and native usage on all surfaces; (9) remaining native pages, appearance/shortcuts/palette/centralized settings, corpus and every parity row, security/license/final verification. All new visual screens require approval before proceeding. UI-STANDARD.md, DESKTOP-EXPERIENCE.md and CHATGPT-LOGIN.md are binding. C39-C54 extend scope; no previous row is removed.
 - Repo structure, CI, compose stack, reverse proxy, shell app, gateway skeleton.
 - SSO: sign in once, both products recognize the user (C2). Shared theme/language preference (C7).
