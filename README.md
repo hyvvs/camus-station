@@ -1,6 +1,6 @@
-# Learning workspace
+# Herbart
 
-Working product label for one learning application combining the complete pinned DeepTutor and OpenMAIC capability sets with Skills and continuous skill chats. The final brand is an owner decision. This repository is an integration program in progress; it does not claim full product parity or release readiness.
+One learning application combining the complete pinned DeepTutor and OpenMAIC capability sets with Skills and continuous skill chats. Named after philosopher and educational theorist Johann Friedrich Herbart; [brand and logo](docs/BRAND.md). This repository is an integration program in progress; it does not claim full product parity or release readiness.
 
 Start with [STATUS](docs/STATUS.md), then the [development program](docs/MERGE-PROGRAM.md), [project ownership map](docs/PROJECT-MAP.md), [parity matrix](docs/PARITY-MATRIX.md) and accepted [ADRs](docs/adr/). All 118 parity rows remain mandatory.
 
@@ -17,4 +17,4 @@ Start with [STATUS](docs/STATUS.md), then the [development program](docs/MERGE-P
 
 Read [deploy/README.md](deploy/README.md) for local operation. An existing owner stack must be reused: do not reinitialize its owner or delete its volumes. The 8080 preview and 8081 persistent owner stack are distinct. Credentials are entered privately in the application/operator workflow, never in chat or source.
 
-Shared desktop and appearance are being integrated across all three origins. Native providers, data and runtime boundaries remain intact. Centralized model/settings categories, editable shortcuts, custom themes/backgrounds, official account access and complete feature/native usage acceptance remain required. See the current map for work order and the visual/G2/release gates. Preserve all upstream licenses; local development permission is not public release approval.
+Shared desktop and appearance are being integrated across all three origins. Native providers, data and runtime boundaries remain intact. Centralized model/settings categories, editable shortcuts, official account access and complete feature/native usage acceptance remain required. See the current map for work order and the visual/G2/release gates. Preserve all upstream licenses; local development permission is not public release approval.

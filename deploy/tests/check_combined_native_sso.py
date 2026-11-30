@@ -112,6 +112,11 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
             raise RuntimeError("Combined production upstream readiness timed out")
         print("PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready", flush=True)
 
+        if env.get("BRANDING_UI_CHECKS")=="1":
+            for asset in ("/desktop/brand/icon.svg","/desktop/brand/favicon.ico","/desktop/brand/apple-touch-icon.png"):
+                assert request_status("shell",asset)==200
+                print("PASS brand asset exact HTTP route: "+asset,flush=True)
+
         result = subprocess.run(
             ["node", str(ROOT / "deploy/tests/check_combined_native_sso.cjs")],
             cwd=ROOT, env={**env, "COMBINED_ARTIFACTS": str(out)},
@@ -165,8 +170,9 @@ def main() -> None:
         if os.environ.get("HOME_UI_CHECKS") == "1":
             env["HOME_UI_CHECKS"] = "1"
             env["COMBINED_SHELL_IMAGE"] = "merge-kit-glass-shell:local"
-        if os.environ.get("DESKTOP_UI_CHECKS") == "1":
+        if os.environ.get("DESKTOP_UI_CHECKS") == "1" or os.environ.get("BRANDING_UI_CHECKS") == "1":
             env["DESKTOP_UI_CHECKS"] = "1"
+            if os.environ.get("BRANDING_UI_CHECKS") == "1": env["BRANDING_UI_CHECKS"] = "1"
             if os.environ.get("APPEARANCE_UI_ONLY") == "1": env["APPEARANCE_UI_ONLY"] = "1"
             env["COMBINED_SHELL_IMAGE"] = "merge-kit-glass-shell:local"
             env["COMBINED_GATEWAY_IMAGE"] = "merge-kit-desktop-gateway:local"

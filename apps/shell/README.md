@@ -1,4 +1,6 @@
-# Unified learning shell — Phase 1 vertical slice
+# Herbart learning workspace
+
+[Herbart branding](../../docs/BRAND.md) is defined once in lib/brand.json and applied through shared components and generated icons.
 
 This Next.js shell offers home, sign-in, skill entry and an authenticated Socratic conversation UI backed by the FastAPI gateway. Caddy is the reverse proxy, with separate hostnames because the upstream root routes overlap. Follow [deployment instructions](../../deploy/README.md) for functional sign-in and chat. Model settings currently use the native DeepTutor Settings page; unified model sync, marketplace/import UI, native dispatch on other surfaces and full parity remain unfinished. No iframe-only integration or fabricated model output.
 

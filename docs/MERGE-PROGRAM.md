@@ -1,6 +1,6 @@
 # MERGE-PROGRAM: DeepTutor + OpenMAIC in one place
 
-Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`), built so it can keep absorbing upstream improvements. Name: TBD (never use "DeepTutor" or "OpenMAIC" as our product name).
+Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`), built so it can keep absorbing upstream improvements. Product name: Herbart (ADR 0010); upstream names remain attribution and technical identifiers.
 
 ## 1. Facts about the two upstreams (verify at pinned tags in Phase 0)
 

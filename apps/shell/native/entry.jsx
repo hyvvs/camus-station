@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { BrandSignature } from "../components/brand.jsx";
 import { AppearancePanel } from "../components/appearance.jsx";
 import { Desktop } from "../components/desktop.jsx";
 import { desktopNavigation } from "../lib/navigation.mjs";
@@ -28,8 +29,8 @@ async function start() {
   const slots = new Map();
   function mountSlots() {
     for (const [slot,root] of slots) if (!slot.isConnected) { root.unmount(); slots.delete(slot); }
-    document.querySelectorAll('[data-merge-slot="appearance"]').forEach(slot => {
-      if (!slots.has(slot)) { const root=createRoot(slot); slots.set(slot,root); root.render(<AppearancePanel/>); }
+    document.querySelectorAll('[data-merge-slot="appearance"], [data-merge-slot="brand"]').forEach(slot => {
+      if (!slots.has(slot)) { const root=createRoot(slot); slots.set(slot,root); root.render(slot.dataset.mergeSlot === "brand" ? <BrandSignature home={shell}/> : <AppearancePanel/>); }
     });
   }
   mountSlots();

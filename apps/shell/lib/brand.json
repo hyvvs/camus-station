@@ -1,0 +1,13 @@
+{
+  "name": "Herbart",
+  "description": "Your learning workspace",
+  "philosopher": "Johann Friedrich Herbart",
+  "mark": {
+    "viewBox": "0 0 32 32",
+    "path": "M7 6v20M25 6v20M7 16h6l3 2 3-2h6",
+    "strokeWidth": 2.5
+  },
+  "ink": "#182536",
+  "paper": "#f2f4f5",
+  "iconBackground": "#111a20"
+}

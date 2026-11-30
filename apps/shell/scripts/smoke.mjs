@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { BRAND } from '../lib/brand.mjs';
 
 const origin = process.env.SHELL_SMOKE_URL || 'http://127.0.0.1:4100';
 
@@ -13,7 +14,7 @@ async function get(path) {
 }
 
 const home = await get('/');
-assert.match(home.body, /Learning workspace/);
+assert.ok(home.body.includes(BRAND.name));
 assert.match(home.body, /Routing and identity are not unified yet/);
 assert.match(home.body, /http:\/\/127\.0\.0\.1:3782\/chat/);
 assert.match(home.body, /http:\/\/127\.0\.0\.1:3000\//);

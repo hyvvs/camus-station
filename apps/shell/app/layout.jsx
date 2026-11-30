@@ -1,7 +1,10 @@
 import "./globals.css";
+import { BRAND, BRAND_ICONS } from "../lib/brand.mjs";
 export const metadata = {
-  title: "Learning workspace",
-  description: "Your personal learning workspace",
+  title: { default: BRAND.name, template: "%s · " + BRAND.name },
+  applicationName: BRAND.name,
+  icons: BRAND_ICONS,
+  description: BRAND.description,
   robots: { index: false, follow: false },
 };
 export default function RootLayout({ children }) {

@@ -136,3 +136,6 @@ html[data-merge-native][data-merge-desktop-ready="failed"] #merge-native-content
 /* Keep native status/category tints readable over the light wallpaper wash. */
 html[data-merge-native="classroom"][data-theme-mode="light"] .home-page [class*="text-amber-600"] { color: #854400; }
 html[data-merge-native="classroom"][data-theme-mode="light"] .home-page :is([class*="text-cyan-600"], [class*="text-cyan-700"]) { color: #005166; }
+
+html[data-merge-native="classroom"] .home-footer [data-native-credit] { display: block; font-size: 10px; margin-top: 5px; }
+html[data-merge-native="classroom"] .home-footer [data-native-credit]::before { content: "Classroom engine · "; }

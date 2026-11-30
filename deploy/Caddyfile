@@ -19,6 +19,8 @@
 	@host_classroom host classroom.localhost
 	@gateway_routes path /gateway/*
 	@desktop_assets path /desktop/*
+	@native_favicon path /favicon.ico
+	@native_apple_icon path /apple-icon.png
 	@tutor_backend path /ws /ws/* /health/ready
 	@classroom_bridge_unready expression `"{$CLASSROOM_OWNER_BRIDGE_ENABLED}" != "1"`
 
@@ -58,6 +60,14 @@
 				reverse_proxy @tutor_backend {$TUTOR_API_UPSTREAM} {
 					flush_interval -1
 				}
+				handle @native_favicon {
+					rewrite * /desktop/brand/favicon.ico
+					reverse_proxy {$SHELL_UPSTREAM}
+				}
+				handle @native_apple_icon {
+					rewrite * /desktop/brand/apple-touch-icon.png
+					reverse_proxy {$SHELL_UPSTREAM}
+				}
 				reverse_proxy @desktop_assets {$SHELL_UPSTREAM}
 				reverse_proxy {$TUTOR_WEB_UPSTREAM} {
 					flush_interval -1
@@ -84,6 +94,14 @@
 					uri /gateway/auth/openmaic/assertion
 					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
 					copy_headers Authorization
+				}
+				handle @native_favicon {
+					rewrite * /desktop/brand/favicon.ico
+					reverse_proxy {$SHELL_UPSTREAM}
+				}
+				handle @native_apple_icon {
+					rewrite * /desktop/brand/apple-touch-icon.png
+					reverse_proxy {$SHELL_UPSTREAM}
 				}
 				reverse_proxy @desktop_assets {$SHELL_UPSTREAM}
 				reverse_proxy {$CLASSROOM_UPSTREAM} {

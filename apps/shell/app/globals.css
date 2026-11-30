@@ -2527,3 +2527,20 @@ fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 .workspace-settings { border-radius: var(--radius); backdrop-filter: blur(var(--glass-blur)); }
 .desktop:not(.native-desktop) > .desktop-header { position: sticky; top: 0; z-index: 20; }
+
+/* One product signature; the mark inherits the active palette. */
+.brand-wordmark { font-size: 16px; font-weight: 650; letter-spacing: -.035em; }
+.workspace-symbol svg { stroke-width: 2.5; }
+@media (max-width: 650px) {
+  .desktop-header { gap: 8px; padding-inline: 12px; }
+  .workspace-identity { display: flex; min-width: 0; gap: 0; }
+  .workspace-symbol { width: 30px; height: 34px; border: 0; background: transparent; box-shadow: none; }
+  .workspace-symbol svg { width: 23px; height: 23px; }
+  .breadcrumb { padding-inline: 10px; }
+  .header-actions { gap: 6px; }
+}
+
+.embedded-brand-signature { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text); }
+@media (max-width: 380px) {
+  .native-desktop:has(button[aria-label="Tutor tools"]) .breadcrumb { display: none; }
+}

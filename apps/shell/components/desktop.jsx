@@ -25,6 +25,8 @@ import {
   PanelLeftClose,
   Menu,
 } from "lucide-react";
+import { BrandMark } from "./brand.jsx";
+import { BRAND } from "../lib/brand.mjs";
 import { Account } from "./account.jsx";
 import {
   DEFAULT_APPEARANCE,
@@ -61,7 +63,7 @@ export function Desktop({ active, links, tools, children, native = false }) {
       skills: "Skills",
       "skill-chat": "Chat",
       account: "Account",
-      chat: "Tutor",
+      chat: "Chat",
       classroom: "Classroom",
       library: "Library",
       settings: "Settings",
@@ -180,11 +182,11 @@ export function Desktop({ active, links, tools, children, native = false }) {
       <div data-appearance-ready={ready ? "true" : "false"}
         className={"desktop " + (native ? "native-desktop " : "") + (!dockVisible ? "dock-hidden" : "")}>
         <header className="desktop-header">
-          <a href={links.home} className="workspace-identity">
+          <a href={links.home} className="workspace-identity" aria-label={BRAND.name + " Home"} title={BRAND.name}>
             <span className="workspace-symbol">
-              <Library size={20} />
+              <BrandMark size={25} />
             </span>
-            <span>Learning workspace</span>
+            <span className="brand-wordmark">{BRAND.name}</span>
           </a>
           <div className="breadcrumb glass">
             <span>Workspace</span>
@@ -307,7 +309,7 @@ export function Desktop({ active, links, tools, children, native = false }) {
           </motion.main>}
         </LayoutGroup>
         {!native && <footer className="desktop-footer">
-          <span>Learning workspace</span>
+          <span>{BRAND.name}</span>
           <button onClick={() => open("palette")}>
             <Command size={13} /> Commands <kbd>{mac ? "⌘" : "Ctrl"} ⇧ P</kbd>
           </button>

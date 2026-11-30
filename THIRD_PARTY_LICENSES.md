@@ -89,3 +89,8 @@ Pinned esbuild 0.25.12 (MIT) bundles the existing React/Motion/Lucide desktop fo
 ## Shared editor palettes
 
 The 46 editor palette summaries in apps/shell/lib/editor-themes.json are derived from the pinned native react-syntax-highlighter package's installed Prism styles, preserving its option IDs. Its MIT notice is retained in docs/licenses/react-syntax-highlighter-LICENSE.txt. The existing native renderer still renders teaching code with the full original styles; the shared settings control does not replace that renderer or add a runtime dependency. Raster upload validation uses the Python standard library.
+
+
+## Herbart identity assets
+
+The geometric Herbart mark and SVG exports are original project artwork. No philosopher portrait, third-party logo or new font was copied. The existing lock-pinned Sharp 0.35.5 installation is now a direct, pinned development dependency for reproducible SVG-to-icon rasterization. Its Apache-2.0 notice is retained in docs/licenses/sharp-LICENSE.txt. Existing native libvips/Sharp package notices and the owner's unmodified dynamic local-use approval still apply; this introduces no new version or public-release permission.

@@ -1,3 +1,4 @@
+import "./build-brand.mjs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import postcss from "postcss";

@@ -60,6 +60,7 @@ async function main() {
 
     stage = 'shell login';
     await page.goto(shell + '/sign-in', { waitUntil: 'domcontentloaded' });
+    if(process.env.BRANDING_UI_CHECKS==='1'){await page.locator('.sign-in-form[data-login-ready="true"]').waitFor();assert.equal(await page.title(),require('../../apps/shell/lib/brand.json').name);await save('brand-sign-in-1440x900.png');}
     await page.getByLabel('Username').fill(username);
     await page.getByLabel('Password').fill(password);
     stage = 'shell login POST';
@@ -161,7 +162,10 @@ async function main() {
       });
     }
 
-    if (process.env.APPEARANCE_UI_ONLY === '1') {
+    if(process.env.BRANDING_UI_CHECKS==='1'){
+      stage='Herbart identity acceptance';
+      await require('../../apps/shell/scripts/check-brand.cjs').exerciseBrand(page,{shell,tutor,classroom},out).catch(async error=>{const line=String(error.stack).match(/check-brand\.cjs:(\d+:\d+)/);if(line)console.error('Brand check location: '+line[1]);console.error(String(error.message).split('\n')[0].slice(0,140));await save('brand-failure.png');throw error;});
+    } else if (process.env.APPEARANCE_UI_ONLY === '1') {
       stage = 'canonical appearance acceptance';
       await require('../../apps/shell/scripts/check-appearance.cjs').exerciseAppearance(page, { shell, tutor, classroom }, out).catch(async error=>{const a=String(error.stack).match(/check-appearance\.cjs:(\d+:\d+)/);if(a)console.error('Appearance check location: '+a[1]);if(typeof error.actual==='string' && /^(rgb\(|#|light|dark)/.test(error.actual))console.error('Appearance actual='+error.actual+', expected='+error.expected);await save('appearance-failure.png');throw error;});
     } else if (process.env.DESKTOP_UI_CHECKS === '1') {

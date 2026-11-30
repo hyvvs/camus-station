@@ -97,7 +97,7 @@ export function SkillChat({ settingsUrl, tutorUrl }) {
         {!chats.length && <p className="quiet-text">Your saved conversations appear here.</p>}
       </aside>
       <section className="chat-surface" aria-label="Socratic conversation">
-        <header className="skill-bar"><span className="skill-icon">S</span><div><strong>Socratic tutor</strong><small>Guided practice · DeepTutor</small></div>
+        <header className="skill-bar"><span className="skill-icon">S</span><div><strong>Socratic tutor</strong><small>Guided practice</small></div>
           {chat && <span className="active-skill"><i/> Skill active</span>}
         </header>
         <div className="chat-transcript" aria-live="polite">
@@ -119,7 +119,7 @@ export function SkillChat({ settingsUrl, tutorUrl }) {
           <textarea id="chat-message" value={text} onChange={event => setText(event.target.value)} placeholder="Ask about a topic or answer the tutor…" rows="3" disabled={busy}/>
           <div className="composer-controls"><span>Model from Tutor settings</span><button className="primary-action" type="submit" disabled={!text.trim() || busy}>{busy ? 'Replying…' : 'Send ↑'}</button></div>
         </form>}
-        {chat?.nativeSessionId && <a className="native-link" href={tutorUrl}>Open DeepTutor conversations ↗</a>}
+        {chat?.nativeSessionId && <a className="native-link" href={tutorUrl}>Open chat workspace ↗</a>}
       </section>
     </div>
   </div>;

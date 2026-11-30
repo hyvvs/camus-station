@@ -1,6 +1,6 @@
 # One project: ownership and development map
 
-One learning workspace, one desktop, two native capability engines. The final product name is still an owner decision; use the consistent Learning workspace identity meanwhile.
+Herbart: one learning workspace, one desktop, two native capability engines. [Brand definition and assets](BRAND.md), [ADR 0010](adr/0010-herbart-product-identity.md).
 
 ## Ownership
 
