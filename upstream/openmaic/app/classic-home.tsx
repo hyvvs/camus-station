@@ -1616,7 +1616,8 @@ function HomePage() {
 
       {/* Footer — flows with content, at the very end */}
       <div className="home-footer mt-auto pt-12 pb-4 text-center text-xs text-muted-foreground/40">
-        OpenMAIC Open Source Project
+        <span data-merge-slot="brand" />
+        <span data-native-credit>OpenMAIC Open Source Project</span>
       </div>
     </div>
   );

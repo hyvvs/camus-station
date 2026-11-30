@@ -55,7 +55,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: process.env.MERGE_DESKTOP === "1" ? "Learning workspace" : 'OpenMAIC',
+  title: process.env.MERGE_DESKTOP === "1" ? "Herbart" : 'OpenMAIC',
+  icons: process.env.MERGE_DESKTOP === "1" ? { icon: [{ url: "/desktop/brand/icon.svg", type: "image/svg+xml" }], apple: "/desktop/brand/apple-touch-icon.png" } : undefined,
   description:
     'The open-source AI interactive classroom. Upload a PDF to instantly generate an immersive, multi-agent learning experience.',
 };
