@@ -57,6 +57,11 @@ async function main() {
     await checkStatus(classroom + '/', 401);
     await checkStatus(classroom + '/api/stages', 401);
     console.log('PASS unauthenticated tutor page, classroom page and stages API: 401');
+    if(process.env.NATIVE_CHAT_UI_CHECKS==='1'){
+      const opened=await page.evaluate(url=>new Promise(resolve=>{const socket=new WebSocket(url);const timer=setTimeout(()=>{socket.close();resolve(false);},2000);socket.onopen=()=>{clearTimeout(timer);socket.close();resolve(true);};socket.onclose=()=>{clearTimeout(timer);resolve(false);};}),tutor.replace(/^http/,'ws')+'/ws');
+      assert.equal(opened,false);console.log('PASS unauthenticated native WebSocket upgrade denied before reaching the runtime');
+    }
+
 
     stage = 'shell login';
     if(process.env.DIRECT_WORKSPACE_UI_CHECKS==='1'){

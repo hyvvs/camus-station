@@ -3,6 +3,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 module.exports.exerciseSettingsThemes=async(page,{shell,tutor,classroom},out)=>{
  const nav=()=>page.locator('[data-camus-settings-nav]:visible');
  const pick=id=>nav().locator('[data-settings-id="'+id+'"]');
+ const choose=id=>require("./settings-nav.cjs").chooseSetting(page,id);
  const ready=async()=>{await page.locator('html[data-merge-desktop-ready="true"]').waitFor();await nav().waitFor();};
  const nativeActive=async(engine,key)=>{await page.locator('[data-merge-slot="settings-navigation"][data-settings-engine="'+engine+'"][data-settings-active="'+key+'"]').waitFor();await ready();};
  await page.setViewportSize({width:1440,height:900});await page.goto(tutor+"/settings/appearance",{waitUntil:"domcontentloaded"});await nativeActive("tutor","appearance");
@@ -34,10 +35,10 @@ module.exports.exerciseSettingsThemes=async(page,{shell,tutor,classroom},out)=>{
  const delaySave=async route=>{if(route.request().method()!=="POST")return route.continue();writeStarted();await held;await route.continue();};
  await page.route("**/gateway/desktop/appearance",delaySave);
  await appearance.getByRole("button",{name:alternate.name+" "+alternate.detail,exact:true}).click();await started;
- await pick("classroom-course-models").click();await page.waitForTimeout(250);assert.equal(new URL(page.url()).origin,tutor,"Navigation waits for pending appearance persistence");
+ await choose("classroom-course-models");await page.waitForTimeout(250);assert.equal(new URL(page.url()).origin,tutor,"Navigation waits for pending appearance persistence");
  releaseSave();await nativeActive("classroom","course-models");await page.waitForFunction(id=>document.documentElement.dataset.desktopTheme===id,alternate.id);
  await page.unroute("**/gateway/desktop/appearance",delaySave);
- await pick("tutor-appearance").click();await nativeActive("tutor","appearance");await appearance.getByRole("button",{name:restoreTheme.name+" "+restoreTheme.detail,exact:true}).click();await savedTheme(originalTheme);
+ await choose("tutor-appearance");await nativeActive("tutor","appearance");await appearance.getByRole("button",{name:restoreTheme.name+" "+restoreTheme.detail,exact:true}).click();await savedTheme(originalTheme);
  console.log("PASS cross-engine navigation waits for a real in-flight appearance save; new palette persists; original restored");
  page.off("request",themeWrites);
 };

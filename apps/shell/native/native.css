@@ -174,3 +174,8 @@ html[data-merge-native] [data-camus-settings="true"] > div > div:last-child { ba
 /* Full-page settings uses the wallpaper, without launcher text behind its glass. */
 html[data-merge-native="classroom"] #merge-native-content[inert] { visibility:hidden; }
 html[data-merge-native="classroom"] [data-camus-settings="true"] [class*="text-muted-foreground/"] { color:var(--muted-foreground); }
+
+/* Tighter settings rhythm preserves control/touch sizes and native form layouts. */
+#merge-native-content [data-settings-scroll] > .dt-page-container { padding-top:26px; padding-bottom:48px; }
+#merge-native-content [data-settings-page] section.mb-10 { margin-bottom:28px; }
+#merge-native-content [data-settings-page] div.py-5 { padding-top:14px; padding-bottom:14px; }

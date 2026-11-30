@@ -35,9 +35,9 @@ These statements have bounded evidence. A configured model name, a model-catalog
 
 | Area | Actual limit today | Requirement references |
 |---|---|---|
-| Real model workflows | No real ChatGPT/provider conversation, read_skill/tool turn, transcript restart or generated classroom has been accepted. Local Ollama 7-8B acceptance also remains | A1-A4, B1-B7, C12, C22, C43-C48 |
-| Native runtime completeness | Current owner deployment uses the limited core/server profile. Optional wheels/services are not all installed; an observed defusedxml import error remains. Workbench/render/media/local-model services are conditional | A4-A17, A21-A37, B8-B12, B17-B27 |
-| Provider/settings coherence | Shared form maps chat defaults; vendor-specific roles, capabilities, non-chat services, tier defaults, first-run wizard and full usage UI still need canonical mapping | A18-A19, B13, C3, C46-C47, C54 |
+| Real model workflows | Installed real ChatGPT basic arithmetic reply completed without a terminal error and survived conversation reopening/reload. Tool/read_skill/stop/retry, server restart, generated classroom and local Ollama 7-8B acceptance remain; an earlier tool-bearing real attempt failed | A1-A4, B1-B7, C12, C22, C43-C48 |
+| Native runtime completeness | Current owner deployment uses the limited core/server profile. Optional wheels/services are not all installed. The observed defusedxml import was repaired with hash-pinned PSF 0.7.1; protected native configuration routes and a non-migrating Progress read projection were restored. Three optional resource indexes still return 404. Workbench/render/media/local-model services are conditional | A4-A17, A21-A37, B8-B12, B17-B27 |
+| Provider/settings coherence | One shared Settings registry/frame now preserves all native sections and native save/draft controls, refined into eight purpose-led groups. Shared Connections maps chat defaults; vendor-specific roles, capabilities, non-chat services, tier defaults, first-run wizard and full usage UI still need canonical mapping | A18-A19, B13, C3, C46-C47, C54 |
 | Skills Hub | Current Skills page is two navigation cards. It is not the requested browse/install/marketplace/launcher/builder/outputs Hub | C9-C10, C16, C19-C21 |
 | Skill execution and compatibility | Separate first-party skill-runner service and its complete hostile-skill acceptance are absent. Native sandbox/spike code is not the required integrated runner. Plugin/tool/path/hook translation and all native surfaces remain | C11, C13-C18, C27-C38 |
 | Starter/corpus proof | Three complete starter experiences and every documented usage are not demonstrated. The pinned 50-skill inventory/first-pass 119 usage groups are an inventory, not executed compatibility evidence | C12-C14, C18, C38 |
@@ -53,10 +53,13 @@ The original roadmap's three-click starter onboarding, 90% Full/Adapted corpus r
 
 ## Next engineering order
 
-1. Review the implemented direct workspace/identity and branding result; connect an owner-selected model through Settings and execute the existing live Socratic, native Tutor, tool, restart and classroom harnesses. Real OAuth approval is performed by the owner. Continue independent work while model access is unavailable.
+1. Review the installed refined Settings layout. Existing ChatGPT access is connected and selected in both native defaults; do not reconnect or repeat activation. Basic real reply/reopen/reload now passes. Verify real Socratic/read_skill/tools/stop/retry/server restart and generated classroom, including the earlier tool-bearing failure.
 2. Complete the native runtime/dependency/service matrix and canonical provider/capability settings. Then build the full Skills Hub, contained runner, compatibility/native dispatch and three complete starters, with the documented usage suite.
 3. Implement materials/classroom/memory bridges and remaining native pages. Finish keyboard/i18n/settings consolidation, full security/accessibility/performance/backup/license checks, then verify every parity row and present G2/release gates.
 
 No remaining requirement is removed or reduced by this ordering. Broad visual elevation and contextual Motion refinement remain after the first real LLM path, as you requested.
 
 The current implementation checkpoint is 6055fe4 with native title patches 82a3474 / 4299077. Production acceptance, exact image/source hashes and the sanitized preservation record are in [the Camus Station review](qa/2026-11-30-station/REVIEW.md).
+
+
+Latest refinement evidence: [Settings refinement and native basic chat](qa/2026-11-30-settings-refined/REVIEW.md). This is partial progress within Phase 1, not full integration or whole-row verification. The historical checkpoint above remains preserved. Current Tutor frontend checks: 1,407 Node, 1,468 unit tests / 262 files and typecheck pass; earlier full Classroom baseline failures remain unresolved.

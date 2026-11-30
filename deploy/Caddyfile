@@ -68,6 +68,9 @@
 				forward_auth {$GATEWAY_UPSTREAM} {
 					uri {$GATEWAY_AUTH_VERIFY_URI}
 					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+					# Authentication is an HTTP pre-check, not a WebSocket upgrade.
+					header_up -Connection
+					header_up -Upgrade
 				}
 				# /ws is native FastAPI: do not depend on a Next.js WebSocket
 				# rewrite. Preserve the original Cookie and Upgrade handshake.
@@ -104,10 +107,15 @@
 				forward_auth {$GATEWAY_UPSTREAM} {
 					uri {$GATEWAY_AUTH_VERIFY_URI}
 					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+					# Authentication is an HTTP pre-check, not a WebSocket upgrade.
+					header_up -Connection
+					header_up -Upgrade
 				}
 				forward_auth {$GATEWAY_UPSTREAM} {
 					uri /gateway/auth/openmaic/assertion
 					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+					header_up -Connection
+					header_up -Upgrade
 					copy_headers Authorization
 				}
 				handle @native_favicon {

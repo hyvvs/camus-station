@@ -9,7 +9,7 @@ Camus Station: one learning workspace, one desktop, two native capability engine
 | Desktop, navigation, palette, glass material | apps/shell | Same React component and stylesheet built for three origins; native sidebars remain contextual tools. |
 | Appearance | gateway /desktop + shell appearance.schema.json | Revisioned owner record, full semantic palettes and light/dark/system mode; the same panel in shell/dialog/native Appearance. Custom theme/background/editor controls are implemented under ADR 0009; production acceptance is recorded in STATUS. |
 | Identity | gateway | Host-bound sessions, native Tutor token and classroom verifier; general multi-user parity remains open. |
-| Models/providers | Canonical gateway adapter planned | Native catalog and classroom revisioned API retain ownership until a lossless mapping is implemented. Appearance sync is not model sync. See SPIKES and ADR 0004. |
+| Models/providers | gateway Connections + native lossless adapters | Encrypted connections and reviewed two-engine chat-default apply/readback/restore work. Native catalogues/task roles/service options stay intact. Full capability/service/role mapping remains; see ADRs 0004/0013. |
 | Tutoring, knowledge, memory | DeepTutor v1.7.4 | Native APIs and lifecycle, all-tools navigation. Optional modules remain explicit. |
 | Lessons, slides, classrooms | OpenMAIC v1.5.0 | Native authoring/import/export/playback and sandboxing. Workbench flags remain opt-in. |
 | Skills | gateway + contracts + shell | Registry/bindings/native tutoring adapter exist; contained script runner, compatibility and complete usage acceptance remain open. |
@@ -39,3 +39,6 @@ Keep vendored trees pinned rather than reorganizing them. Record minimal opt-in 
 Settings > Connections & models owns encrypted account/API-key connections. The gateway's internal adapter projects reviewed model defaults through both native settings APIs; the engines keep their native provider catalogues, task roles, slots, locks, extensions and exports. Native model controls remain accessible from the same screen. No upstream dispatcher or provider implementation is replaced.
 
 Official ChatGPT registration/refresh/revocation and Responses translation live in services/gateway. Actual credentials remain in the local encrypted vault; native runtimes receive owner/engine-bound opaque handles. The current deployment still has one explicitly provisioned local owner. Live model/tool/classroom acceptance, the first-run capability wizard, all remaining service mappings and general multi-user onboarding remain required.
+
+
+Settings now has one 52-destination / 51-entry registry across both native engines, refined into eight expandable purpose-led groups following owner feedback. Native permissions, controls, validation and save/draft guards remain. Installed real ChatGPT basic reply and transcript reopening/reload pass; tools, restart, skills, classroom generation and optional-runtime acceptance remain. See docs/qa/2026-11-30-settings-refined/REVIEW.md. Owner visual review is still open.

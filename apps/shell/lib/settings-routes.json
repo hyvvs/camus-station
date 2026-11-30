@@ -1,377 +1,288 @@
 [
   {
+    "id": "tutor-general",
+    "label": "General",
+    "group": "General",
+    "engine": "tutor",
+    "section": "general",
+    "path": "/settings/general",
+    "keywords": "general General Interface language, layout, response language, and setup help 常规 界面语言、布局、回复语言与配置帮助"
+  },
+  {
+    "id": "tutor-appearance",
+    "label": "Appearance",
+    "group": "General",
+    "engine": "tutor",
+    "section": "appearance",
+    "path": "/settings/appearance",
+    "keywords": "appearance Appearance Theme, learning text, and code blocks 外观 视觉主题、学习文字与代码块"
+  },
+  {
+    "id": "classroom-general",
+    "label": "Classroom preferences",
+    "group": "General",
+    "engine": "classroom",
+    "section": "general",
+    "path": "/#settings/general",
+    "keywords": "classroom general"
+  },
+  {
     "id": "connections",
     "label": "Connections & models",
-    "group": "Workspace",
+    "group": "AI connections",
     "engine": "shell",
     "section": "connections",
     "path": "/settings/connections",
     "keywords": "ChatGPT API keys OAuth OpenRouter Ollama local providers"
   },
   {
-    "id": "tutor-general",
-    "label": "General",
-    "group": "Workspace",
-    "engine": "tutor",
-    "section": "general",
-    "path": "/settings/general",
-    "keywords": "general General Interface language, layout, response language, and setup help \u5e38\u89c4 \u754c\u9762\u8bed\u8a00\u3001\u5e03\u5c40\u3001\u56de\u590d\u8bed\u8a00\u4e0e\u914d\u7f6e\u5e2e\u52a9"
-  },
-  {
-    "id": "tutor-appearance",
-    "label": "Appearance",
-    "group": "Workspace",
-    "engine": "tutor",
-    "section": "appearance",
-    "path": "/settings/appearance",
-    "keywords": "appearance Appearance Theme, learning text, and code blocks \u5916\u89c2 \u89c6\u89c9\u4e3b\u9898\u3001\u5b66\u4e60\u6587\u5b57\u4e0e\u4ee3\u7801\u5757"
-  },
-  {
-    "id": "tutor-workspace",
-    "label": "Workspace",
-    "group": "Workspace",
-    "engine": "tutor",
-    "section": "workspace",
-    "path": "/settings/workspace",
-    "keywords": "workspace settings.nav.workspace System, general and custom workspaces, root folder and storage migration \u5de5\u4f5c\u533a \u7cfb\u7edf\u3001\u901a\u7528\u4e0e\u81ea\u5efa\u5de5\u4f5c\u533a\uff0c\u6839\u76ee\u5f55\u4e0e\u5b58\u50a8\u8fc1\u79fb"
-  },
-  {
-    "id": "tutor-data-migration",
-    "label": "Data migration",
-    "group": "Workspace",
-    "engine": "tutor",
-    "section": "data-migration",
-    "path": "/settings/data-migration",
-    "keywords": "data-migration Data migration Discover, migrate and export learning data \u6570\u636e\u8fc1\u79fb \u67e5\u627e\u3001\u8fc1\u79fb\u548c\u5bfc\u51fa\u5b66\u4e60\u6570\u636e"
-  },
-  {
-    "id": "tutor-usage",
-    "label": "Usage statistics",
-    "group": "Workspace",
-    "engine": "tutor",
-    "section": "usage",
-    "path": "/settings/usage",
-    "keywords": "usage Usage statistics Model usage and conversation activity \u7528\u91cf\u7edf\u8ba1 \u6a21\u578b\u7528\u91cf\u4e0e\u5bf9\u8bdd\u6d3b\u8dc3\u60c5\u51b5"
-  },
-  {
-    "id": "tutor-archive",
-    "label": "Archived chats",
-    "group": "Workspace",
-    "engine": "tutor",
-    "section": "archive",
-    "path": "/settings/archive",
-    "keywords": "archive Archived chats Search, unarchive, or permanently delete archived conversations \u5df2\u5f52\u6863\u7684\u804a\u5929 \u641c\u7d22\u3001\u53d6\u6d88\u5f52\u6863\u6216\u6c38\u4e45\u5220\u9664\u5df2\u5f52\u6863\u7684\u5bf9\u8bdd"
-  },
-  {
     "id": "tutor-connections",
     "label": "Provider profiles",
-    "group": "Models & services",
+    "group": "AI connections",
     "engine": "tutor",
     "section": "connections",
     "path": "/settings/connections",
-    "keywords": "connections Providers Manage provider names, addresses, credentials, and connectivity. \u63d0\u4f9b\u65b9 \u7ba1\u7406\u63d0\u4f9b\u65b9\u7684\u540d\u79f0\u3001\u5730\u5740\u3001\u5bc6\u94a5\u5e76\u6d4b\u8bd5\u8fde\u63a5\u3002"
+    "keywords": "connections Providers Manage provider names, addresses, credentials, and connectivity. 提供方 管理提供方的名称、地址、密钥并测试连接。"
+  },
+  {
+    "id": "classroom-providers",
+    "label": "Classroom providers",
+    "group": "AI connections",
+    "engine": "classroom",
+    "section": "providers",
+    "path": "/#settings/providers",
+    "keywords": "classroom providers Classroom provider profiles"
   },
   {
     "id": "tutor-llm",
     "label": "Language models",
-    "group": "Models & services",
+    "group": "AI connections",
     "engine": "tutor",
     "section": "llm",
     "path": "/settings/llm",
-    "keywords": "llm Language models Model names, context windows, capabilities, and connection tests. \u8bed\u8a00\u6a21\u578b \u6a21\u578b\u540d\u79f0\u3001\u4e0a\u4e0b\u6587\u7a97\u53e3\u3001\u80fd\u529b\u4e0e\u8fde\u63a5\u6d4b\u8bd5\u3002"
+    "keywords": "llm Language models Model names, context windows, capabilities, and connection tests. 语言模型 模型名称、上下文窗口、能力与连接测试。"
   },
   {
     "id": "tutor-task-models",
     "label": "Task models",
-    "group": "Models & services",
+    "group": "AI connections",
     "engine": "tutor",
     "section": "task-models",
     "path": "/settings/task-models",
-    "keywords": "task-models Task models The model behind the calls DeepTutor makes on its own. \u540e\u53f0\u4efb\u52a1\u6a21\u578b DeepTutor \u81ea\u5df1\u53d1\u8d77\u7684\u8c03\u7528\u4f7f\u7528\u7684\u6a21\u578b\u3002"
-  },
-  {
-    "id": "tutor-embedding",
-    "label": "Embedding models",
-    "group": "Models & services",
-    "engine": "tutor",
-    "section": "embedding",
-    "path": "/settings/embedding",
-    "keywords": "embedding Embedding models Embedding models, dimensions, and connection tests. \u5d4c\u5165\u6a21\u578b \u5d4c\u5165\u6a21\u578b\u3001\u7ef4\u5ea6\u4e0e\u8fde\u63a5\u6d4b\u8bd5\u3002"
-  },
-  {
-    "id": "tutor-search",
-    "label": "Search providers",
-    "group": "Models & services",
-    "engine": "tutor",
-    "section": "search",
-    "path": "/settings/search",
-    "keywords": "search Search Web search providers. \u641c\u7d22 \u8054\u7f51\u641c\u7d22\u4f9b\u5e94\u5546\u3002"
-  },
-  {
-    "id": "tutor-voice",
-    "label": "Voice",
-    "group": "Models & services",
-    "engine": "tutor",
-    "section": "voice",
-    "path": "/settings/voice",
-    "keywords": "voice settings.nav.voice Speech synthesis and transcription models with saved providers. \u8bed\u97f3 \u4f7f\u7528\u5df2\u914d\u7f6e\u7684\u63d0\u4f9b\u65b9\u7ba1\u7406\u8bed\u97f3\u5408\u6210\u4e0e\u8bed\u97f3\u8bc6\u522b\u6a21\u578b\u3002"
-  },
-  {
-    "id": "tutor-multimodal",
-    "label": "Images & video",
-    "group": "Models & services",
-    "engine": "tutor",
-    "section": "multimodal",
-    "path": "/settings/multimodal",
-    "keywords": "multimodal Multimodal generation Image and video generation models with saved providers. \u591a\u6a21\u6001\u751f\u6210 \u4f7f\u7528\u5df2\u914d\u7f6e\u7684\u63d0\u4f9b\u65b9\u7ba1\u7406\u56fe\u7247\u4e0e\u89c6\u9891\u751f\u6210\u6a21\u578b\u3002"
-  },
-  {
-    "id": "tutor-starters",
-    "label": "Conversation",
-    "group": "Learning & conversation",
-    "engine": "tutor",
-    "section": "starters",
-    "path": "/settings/starters",
-    "keywords": "starters Starting points How much history shapes the three lines under the composer. \u8d77\u59cb\u5efa\u8bae \u4e3b\u9875\u8f93\u5165\u6846\u4e0b\u65b9\u90a3\u4e09\u884c\u5f15\u5bfc\u7684\u7d20\u6750\u8303\u56f4\u3002"
-  },
-  {
-    "id": "tutor-attachments",
-    "label": "Attachments",
-    "group": "Learning & conversation",
-    "engine": "tutor",
-    "section": "attachments",
-    "path": "/settings/attachments",
-    "keywords": "attachments Attachments Upload caps and extraction budgets for chat attachments. \u9644\u4ef6 \u804a\u5929\u9644\u4ef6\u7684\u5927\u5c0f\u4e0a\u9650\u4e0e\u6587\u672c\u63d0\u53d6\u9884\u7b97\u3002"
-  },
-  {
-    "id": "tutor-video-learning",
-    "label": "Video learning",
-    "group": "Learning & conversation",
-    "engine": "tutor",
-    "section": "video-learning",
-    "path": "/settings/video-learning",
-    "keywords": "video-learning Video Learning Native YouTube and local Invidious playback providers. \u89c6\u9891\u5b66\u4e60 \u539f\u751f YouTube \u4e0e\u672c\u5730 Invidious \u64ad\u653e\u4f9b\u5e94\u5546\u3002"
-  },
-  {
-    "id": "tutor-learner-profile",
-    "label": "Learner profile",
-    "group": "Learning & conversation",
-    "engine": "tutor",
-    "section": "learner-profile",
-    "path": "/settings/learner-profile",
-    "keywords": "learner-profile Learner profile Adjust age, grade, and explanation preferences. \u5b66\u4e60\u6863\u6848 \u8c03\u6574\u5e74\u9f84\u3001\u5e74\u7ea7\u4e0e\u8bb2\u89e3\u504f\u597d\u3002"
-  },
-  {
-    "id": "tutor-progress",
-    "label": "Learning progress",
-    "group": "Learning & conversation",
-    "engine": "tutor",
-    "section": "progress",
-    "path": "/settings/progress",
-    "keywords": "progress Learning progress Reading progress and recent learning actions \u5b66\u4e60\u8fdb\u5ea6 \u9605\u8bfb\u8fdb\u5ea6\u4e0e\u8fd1\u671f\u5b66\u4e60\u64cd\u4f5c"
-  },
-  {
-    "id": "tutor-guardian",
-    "label": "Guardian",
-    "group": "Learning & conversation",
-    "engine": "tutor",
-    "section": "guardian",
-    "path": "/settings/guardian",
-    "keywords": "guardian Guardian Review authorized learners and learning materials. \u76d1\u62a4\u7ba1\u7406 \u67e5\u770b\u5df2\u6388\u6743\u5b66\u4e60\u8005\u4e0e\u5b66\u4e60\u6750\u6599\u3002"
-  },
-  {
-    "id": "tutor-memory",
-    "label": "Memory",
-    "group": "Learning & conversation",
-    "engine": "tutor",
-    "section": "memory",
-    "path": "/settings/memory",
-    "keywords": "memory Memory Chunking, budget, dedup, and reference policies \u8bb0\u5fc6 \u5206\u5757\u3001\u9884\u7b97\u3001\u53bb\u91cd\u4e0e\u5f15\u7528\u7b56\u7565"
-  },
-  {
-    "id": "tutor-tools",
-    "label": "Tools",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "tools",
-    "path": "/settings/tools",
-    "keywords": "tools Tools Built-in tools the chat agent can invoke. \u5de5\u5177 \u804a\u5929 agent \u53ef\u8c03\u7528\u7684\u5185\u7f6e\u5de5\u5177\u3002"
-  },
-  {
-    "id": "tutor-capabilities",
-    "label": "Capabilities",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "capabilities",
-    "path": "/settings/capabilities",
-    "keywords": "capabilities Capabilities Per-capability LLM parameters and runtime knobs. \u80fd\u529b \u5404\u80fd\u529b\u7684 LLM \u53c2\u6570\u4e0e\u8fd0\u884c\u65f6\u65cb\u94ae\u3002"
-  },
-  {
-    "id": "tutor-knowledge",
-    "label": "Knowledge & documents",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "knowledge",
-    "path": "/settings/knowledge",
-    "keywords": "knowledge Knowledge Base Document parsing engine \u77e5\u8bc6\u5e93 \u6587\u6863\u89e3\u6790\u5f15\u64ce"
-  },
-  {
-    "id": "tutor-network",
-    "label": "Network & access",
-    "group": "System",
-    "engine": "tutor",
-    "section": "network",
-    "path": "/settings/network",
-    "keywords": "network Network Ports, browser API base, and CORS \u7f51\u7edc \u7aef\u53e3\u3001\u6d4f\u89c8\u5668 API \u5730\u5740\u4e0e CORS"
-  },
-  {
-    "id": "tutor-status",
-    "label": "Runtime status",
-    "group": "System",
-    "engine": "tutor",
-    "section": "status",
-    "path": "/settings/status",
-    "keywords": "status Runtime status Service readiness, diagnostics, and memory usage \u8fd0\u884c\u72b6\u6001 \u670d\u52a1\u5c31\u7eea\u60c5\u51b5\u3001\u8bca\u65ad\u4e0e\u5185\u5b58\u5360\u7528"
-  },
-  {
-    "id": "tutor-about",
-    "label": "About",
-    "group": "System",
-    "engine": "tutor",
-    "section": "about",
-    "path": "/settings/about",
-    "keywords": "about About Version, updates, and project resources \u5173\u4e8e \u7248\u672c\u3001\u66f4\u65b0\u4e0e\u9879\u76ee\u8d44\u6e90"
-  },
-  {
-    "id": "tutor-agent-claude-code",
-    "label": "Claude Code",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-claude-code",
-    "path": "/settings/agent-claude-code",
-    "keywords": "partners agents subagent agent-claude-code Claude Code Model, reasoning effort, and run params for the local Claude Code. DeepTutor \u8c03\u7528\u672c\u673a Claude Code \u65f6\u7684\u6a21\u578b\u3001\u63a8\u7406\u5f3a\u5ea6\u4e0e\u8fd0\u884c\u53c2\u6570\u3002"
-  },
-  {
-    "id": "tutor-agent-codex",
-    "label": "Codex",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-codex",
-    "path": "/settings/agent-codex",
-    "keywords": "partners agents subagent agent-codex Codex Model, reasoning effort, and run params for the local Codex. DeepTutor \u8c03\u7528\u672c\u673a Codex \u65f6\u7684\u6a21\u578b\u3001\u63a8\u7406\u5f3a\u5ea6\u4e0e\u8fd0\u884c\u53c2\u6570\u3002"
-  },
-  {
-    "id": "tutor-agent-grok",
-    "label": "Grok CLI",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-grok",
-    "path": "/settings/agent-grok",
-    "keywords": "partners agents subagent agent-grok Grok CLI Model, reasoning effort, and permission mode for the local Grok CLI. DeepTutor \u8c03\u7528\u672c\u673a Grok CLI \u65f6\u7684\u6a21\u578b\u3001\u63a8\u7406\u5f3a\u5ea6\u4e0e\u6743\u9650\u6a21\u5f0f\u3002"
-  },
-  {
-    "id": "tutor-agent-antigravity",
-    "label": "Antigravity CLI",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-antigravity",
-    "path": "/settings/agent-antigravity",
-    "keywords": "partners agents subagent agent-antigravity Antigravity CLI Model and run params for the local Antigravity CLI. DeepTutor \u8c03\u7528\u672c\u673a Antigravity CLI \u65f6\u7684\u6a21\u578b\u4e0e\u8fd0\u884c\u53c2\u6570\u3002"
-  },
-  {
-    "id": "tutor-agent-kimi",
-    "label": "Kimi CLI",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-kimi",
-    "path": "/settings/agent-kimi",
-    "keywords": "partners agents subagent agent-kimi Kimi CLI Model and run params for the local Kimi CLI. DeepTutor \u8c03\u7528\u672c\u673a Kimi CLI \u65f6\u7684\u6a21\u578b\u4e0e\u8fd0\u884c\u53c2\u6570\u3002"
-  },
-  {
-    "id": "tutor-agent-opencode",
-    "label": "opencode",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-opencode",
-    "path": "/settings/agent-opencode",
-    "keywords": "partners agents subagent agent-opencode opencode Model, reasoning effort, and run params for the local opencode. DeepTutor \u8c03\u7528\u672c\u673a opencode \u65f6\u7684\u6a21\u578b\u3001\u63a8\u7406\u5f3a\u5ea6\u4e0e\u8fd0\u884c\u53c2\u6570\u3002"
-  },
-  {
-    "id": "tutor-agent-mimo",
-    "label": "MiMo Code",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-mimo",
-    "path": "/settings/agent-mimo",
-    "keywords": "partners agents subagent agent-mimo MiMo Code Model, reasoning effort, and run params for the local MiMo Code. DeepTutor \u8c03\u7528\u672c\u673a MiMo Code \u65f6\u7684\u6a21\u578b\u3001\u63a8\u7406\u5f3a\u5ea6\u4e0e\u8fd0\u884c\u53c2\u6570\u3002"
-  },
-  {
-    "id": "tutor-agent-hermes",
-    "label": "Hermes Agent",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-hermes",
-    "path": "/settings/agent-hermes",
-    "keywords": "partners agents subagent agent-hermes Hermes Agent Model, reasoning effort, and run params for the local Hermes Agent. DeepTutor \u8c03\u7528\u672c\u673a Hermes Agent \u65f6\u7684\u6a21\u578b\u3001\u63a8\u7406\u5f3a\u5ea6\u4e0e\u8fd0\u884c\u53c2\u6570\u3002"
-  },
-  {
-    "id": "tutor-agent-hermes-remote",
-    "label": "Hermes Agent (remote)",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-hermes-remote",
-    "path": "/settings/agent-hermes-remote",
-    "keywords": "partners agents subagent agent-hermes-remote Hermes Agent (remote) Call a remote Hermes Agent over HTTP with per-chat session continuity. Hermes Agent\uff08\u8fdc\u7a0b\uff09 \u901a\u8fc7 HTTP \u7f51\u5173\u8c03\u7528\u8fdc\u7a0b Hermes Agent\uff0c\u5e76\u6309\u4f1a\u8bdd\u4fdd\u6301\u4e0a\u4e0b\u6587\u3002"
-  },
-  {
-    "id": "tutor-agent-openclaw",
-    "label": "OpenClaw",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-openclaw",
-    "path": "/settings/agent-openclaw",
-    "keywords": "partners agents subagent agent-openclaw OpenClaw Gateway or local-mode run params for the local OpenClaw agent. DeepTutor \u901a\u8fc7 Gateway \u6216\u672c\u5730\u6a21\u5f0f\u8c03\u7528 OpenClaw \u7684\u8fd0\u884c\u53c2\u6570\u3002"
-  },
-  {
-    "id": "tutor-agent-deepseek-harness",
-    "label": "DeepSeek Harness",
-    "group": "Agents & tools",
-    "engine": "tutor",
-    "section": "agent-deepseek-harness",
-    "path": "/settings/agent-deepseek-harness",
-    "keywords": "partners agents subagent agent-deepseek-harness DeepSeek Harness Python SDK or headless CLI settings for DeepSeek Harness. DeepTutor \u901a\u8fc7 Python SDK \u6216 headless CLI \u8c03\u7528 DeepSeek Harness\u3002"
+    "keywords": "task-models Task models The model behind the calls DeepTutor makes on its own. 后台任务模型 DeepTutor 自己发起的调用使用的模型。"
   },
   {
     "id": "classroom-course-models",
     "label": "Classroom model roles",
-    "group": "Classroom",
+    "group": "AI connections",
     "engine": "classroom",
     "section": "course-models",
     "path": "/#settings/course-models",
     "keywords": "classroom course-models"
   },
   {
-    "id": "classroom-providers",
-    "label": "Classroom provider profiles",
-    "group": "Classroom",
-    "engine": "classroom",
-    "section": "providers",
-    "path": "/#settings/providers",
-    "keywords": "classroom providers"
-  },
-  {
     "id": "classroom-token-plan",
     "label": "Classroom token plan",
-    "group": "Classroom",
+    "group": "AI connections",
     "engine": "classroom",
     "section": "token-plan",
     "path": "/#settings/token-plan",
     "keywords": "classroom token-plan"
   },
   {
+    "id": "classroom-model-services",
+    "label": "Classroom model services",
+    "group": "AI connections",
+    "engine": "classroom",
+    "section": "model-services",
+    "path": "/#settings/model-services",
+    "keywords": "classroom model-services",
+    "alias": true
+  },
+  {
+    "id": "tutor-starters",
+    "label": "Conversation",
+    "group": "Learning",
+    "engine": "tutor",
+    "section": "starters",
+    "path": "/settings/starters",
+    "keywords": "starters Starting points How much history shapes the three lines under the composer. 起始建议 主页输入框下方那三行引导的素材范围。"
+  },
+  {
+    "id": "tutor-attachments",
+    "label": "Attachments",
+    "group": "Learning",
+    "engine": "tutor",
+    "section": "attachments",
+    "path": "/settings/attachments",
+    "keywords": "attachments Attachments Upload caps and extraction budgets for chat attachments. 附件 聊天附件的大小上限与文本提取预算。"
+  },
+  {
+    "id": "tutor-video-learning",
+    "label": "Video learning",
+    "group": "Learning",
+    "engine": "tutor",
+    "section": "video-learning",
+    "path": "/settings/video-learning",
+    "keywords": "video-learning Video Learning Native YouTube and local Invidious playback providers. 视频学习 原生 YouTube 与本地 Invidious 播放供应商。"
+  },
+  {
+    "id": "tutor-learner-profile",
+    "label": "Learner profile",
+    "group": "Learning",
+    "engine": "tutor",
+    "section": "learner-profile",
+    "path": "/settings/learner-profile",
+    "keywords": "learner-profile Learner profile Adjust age, grade, and explanation preferences. 学习档案 调整年龄、年级与讲解偏好。"
+  },
+  {
+    "id": "tutor-progress",
+    "label": "Learning progress",
+    "group": "Learning",
+    "engine": "tutor",
+    "section": "progress",
+    "path": "/settings/progress",
+    "keywords": "progress Learning progress Reading progress and recent learning actions 学习进度 阅读进度与近期学习操作"
+  },
+  {
+    "id": "tutor-guardian",
+    "label": "Guardian",
+    "group": "Learning",
+    "engine": "tutor",
+    "section": "guardian",
+    "path": "/settings/guardian",
+    "keywords": "guardian Guardian Review authorized learners and learning materials. 监护管理 查看已授权学习者与学习材料。"
+  },
+  {
+    "id": "tutor-memory",
+    "label": "Memory",
+    "group": "Learning",
+    "engine": "tutor",
+    "section": "memory",
+    "path": "/settings/memory",
+    "keywords": "memory Memory Chunking, budget, dedup, and reference policies 记忆 分块、预算、去重与引用策略"
+  },
+  {
+    "id": "tutor-workspace",
+    "label": "Files & workspace",
+    "group": "Knowledge & files",
+    "engine": "tutor",
+    "section": "workspace",
+    "path": "/settings/workspace",
+    "keywords": "workspace settings.nav.workspace System, general and custom workspaces, root folder and storage migration 工作区 系统、通用与自建工作区，根目录与存储迁移 Workspace"
+  },
+  {
+    "id": "tutor-knowledge",
+    "label": "Document parsing",
+    "group": "Knowledge & files",
+    "engine": "tutor",
+    "section": "knowledge",
+    "path": "/settings/knowledge",
+    "keywords": "knowledge Knowledge Base Document parsing engine 知识库 文档解析引擎 Knowledge & documents"
+  },
+  {
+    "id": "tutor-embedding",
+    "label": "Embedding models",
+    "group": "Knowledge & files",
+    "engine": "tutor",
+    "section": "embedding",
+    "path": "/settings/embedding",
+    "keywords": "embedding Embedding models Embedding models, dimensions, and connection tests. 嵌入模型 嵌入模型、维度与连接测试。"
+  },
+  {
+    "id": "classroom-pdf",
+    "label": "Classroom documents",
+    "group": "Knowledge & files",
+    "engine": "classroom",
+    "section": "pdf",
+    "path": "/#settings/pdf",
+    "keywords": "classroom pdf Classroom document parsing"
+  },
+  {
+    "id": "tutor-data-migration",
+    "label": "Data migration",
+    "group": "Knowledge & files",
+    "engine": "tutor",
+    "section": "data-migration",
+    "path": "/settings/data-migration",
+    "keywords": "data-migration Data migration Discover, migrate and export learning data 数据迁移 查找、迁移和导出学习数据"
+  },
+  {
+    "id": "tutor-archive",
+    "label": "Archived chats",
+    "group": "Knowledge & files",
+    "engine": "tutor",
+    "section": "archive",
+    "path": "/settings/archive",
+    "keywords": "archive Archived chats Search, unarchive, or permanently delete archived conversations 已归档的聊天 搜索、取消归档或永久删除已归档的对话"
+  },
+  {
+    "id": "tutor-search",
+    "label": "Search providers",
+    "group": "Media & web",
+    "engine": "tutor",
+    "section": "search",
+    "path": "/settings/search",
+    "keywords": "search Search Web search providers. 搜索 联网搜索供应商。"
+  },
+  {
+    "id": "classroom-web-search",
+    "label": "Classroom web search",
+    "group": "Media & web",
+    "engine": "classroom",
+    "section": "web-search",
+    "path": "/#settings/web-search",
+    "keywords": "classroom web-search"
+  },
+  {
+    "id": "classroom-web-fetch",
+    "label": "Classroom web pages",
+    "group": "Media & web",
+    "engine": "classroom",
+    "section": "web-fetch",
+    "path": "/#settings/web-fetch",
+    "keywords": "classroom web-fetch Classroom web fetch"
+  },
+  {
+    "id": "tutor-voice",
+    "label": "Chat voice",
+    "group": "Media & web",
+    "engine": "tutor",
+    "section": "voice",
+    "path": "/settings/voice",
+    "keywords": "voice settings.nav.voice Speech synthesis and transcription models with saved providers. 语音 使用已配置的提供方管理语音合成与语音识别模型。 Voice"
+  },
+  {
+    "id": "classroom-tts",
+    "label": "Classroom narration",
+    "group": "Media & web",
+    "engine": "classroom",
+    "section": "tts",
+    "path": "/#settings/tts",
+    "keywords": "classroom tts Classroom speech"
+  },
+  {
+    "id": "classroom-asr",
+    "label": "Classroom transcription",
+    "group": "Media & web",
+    "engine": "classroom",
+    "section": "asr",
+    "path": "/#settings/asr",
+    "keywords": "classroom asr"
+  },
+  {
+    "id": "tutor-multimodal",
+    "label": "Images & video",
+    "group": "Media & web",
+    "engine": "tutor",
+    "section": "multimodal",
+    "path": "/settings/multimodal",
+    "keywords": "multimodal Multimodal generation Image and video generation models with saved providers. 多模态生成 使用已配置的提供方管理图片与视频生成模型。"
+  },
+  {
     "id": "classroom-image",
     "label": "Classroom images",
-    "group": "Classroom",
+    "group": "Media & web",
     "engine": "classroom",
     "section": "image",
     "path": "/#settings/image",
@@ -380,61 +291,34 @@
   {
     "id": "classroom-video",
     "label": "Classroom video",
-    "group": "Classroom",
+    "group": "Media & web",
     "engine": "classroom",
     "section": "video",
     "path": "/#settings/video",
     "keywords": "classroom video"
   },
   {
-    "id": "classroom-tts",
-    "label": "Classroom speech",
-    "group": "Classroom",
-    "engine": "classroom",
-    "section": "tts",
-    "path": "/#settings/tts",
-    "keywords": "classroom tts"
+    "id": "tutor-tools",
+    "label": "Tools",
+    "group": "Agents & tools",
+    "engine": "tutor",
+    "section": "tools",
+    "path": "/settings/tools",
+    "keywords": "tools Tools Built-in tools the chat agent can invoke. 工具 聊天 agent 可调用的内置工具。"
   },
   {
-    "id": "classroom-asr",
-    "label": "Classroom transcription",
-    "group": "Classroom",
-    "engine": "classroom",
-    "section": "asr",
-    "path": "/#settings/asr",
-    "keywords": "classroom asr"
-  },
-  {
-    "id": "classroom-pdf",
-    "label": "Classroom document parsing",
-    "group": "Classroom",
-    "engine": "classroom",
-    "section": "pdf",
-    "path": "/#settings/pdf",
-    "keywords": "classroom pdf"
-  },
-  {
-    "id": "classroom-web-fetch",
-    "label": "Classroom web fetch",
-    "group": "Classroom",
-    "engine": "classroom",
-    "section": "web-fetch",
-    "path": "/#settings/web-fetch",
-    "keywords": "classroom web-fetch"
-  },
-  {
-    "id": "classroom-web-search",
-    "label": "Classroom web search",
-    "group": "Classroom",
-    "engine": "classroom",
-    "section": "web-search",
-    "path": "/#settings/web-search",
-    "keywords": "classroom web-search"
+    "id": "tutor-capabilities",
+    "label": "Capabilities",
+    "group": "Agents & tools",
+    "engine": "tutor",
+    "section": "capabilities",
+    "path": "/settings/capabilities",
+    "keywords": "capabilities Capabilities Per-capability LLM parameters and runtime knobs. 能力 各能力的 LLM 参数与运行时旋钮。"
   },
   {
     "id": "classroom-skills",
     "label": "Classroom skills",
-    "group": "Classroom",
+    "group": "Agents & tools",
     "engine": "classroom",
     "section": "skills",
     "path": "/#settings/skills",
@@ -443,29 +327,145 @@
   {
     "id": "classroom-sandbox",
     "label": "Classroom sandbox",
-    "group": "Classroom",
+    "group": "Agents & tools",
     "engine": "classroom",
     "section": "sandbox",
     "path": "/#settings/sandbox",
     "keywords": "classroom sandbox"
   },
   {
-    "id": "classroom-general",
-    "label": "Classroom preferences",
-    "group": "Classroom",
-    "engine": "classroom",
-    "section": "general",
-    "path": "/#settings/general",
-    "keywords": "classroom general"
+    "id": "tutor-agent-claude-code",
+    "label": "Claude Code",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-claude-code",
+    "path": "/settings/agent-claude-code",
+    "keywords": "partners agents subagent agent-claude-code Claude Code Model, reasoning effort, and run params for the local Claude Code. DeepTutor 调用本机 Claude Code 时的模型、推理强度与运行参数。"
   },
   {
-    "id": "classroom-model-services",
-    "label": "Classroom model services",
-    "group": "Classroom",
-    "engine": "classroom",
-    "section": "model-services",
-    "path": "/#settings/model-services",
-    "keywords": "classroom model-services",
-    "alias": true
+    "id": "tutor-agent-codex",
+    "label": "Codex",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-codex",
+    "path": "/settings/agent-codex",
+    "keywords": "partners agents subagent agent-codex Codex Model, reasoning effort, and run params for the local Codex. DeepTutor 调用本机 Codex 时的模型、推理强度与运行参数。"
+  },
+  {
+    "id": "tutor-agent-grok",
+    "label": "Grok CLI",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-grok",
+    "path": "/settings/agent-grok",
+    "keywords": "partners agents subagent agent-grok Grok CLI Model, reasoning effort, and permission mode for the local Grok CLI. DeepTutor 调用本机 Grok CLI 时的模型、推理强度与权限模式。"
+  },
+  {
+    "id": "tutor-agent-antigravity",
+    "label": "Antigravity CLI",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-antigravity",
+    "path": "/settings/agent-antigravity",
+    "keywords": "partners agents subagent agent-antigravity Antigravity CLI Model and run params for the local Antigravity CLI. DeepTutor 调用本机 Antigravity CLI 时的模型与运行参数。"
+  },
+  {
+    "id": "tutor-agent-kimi",
+    "label": "Kimi CLI",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-kimi",
+    "path": "/settings/agent-kimi",
+    "keywords": "partners agents subagent agent-kimi Kimi CLI Model and run params for the local Kimi CLI. DeepTutor 调用本机 Kimi CLI 时的模型与运行参数。"
+  },
+  {
+    "id": "tutor-agent-opencode",
+    "label": "opencode",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-opencode",
+    "path": "/settings/agent-opencode",
+    "keywords": "partners agents subagent agent-opencode opencode Model, reasoning effort, and run params for the local opencode. DeepTutor 调用本机 opencode 时的模型、推理强度与运行参数。"
+  },
+  {
+    "id": "tutor-agent-mimo",
+    "label": "MiMo Code",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-mimo",
+    "path": "/settings/agent-mimo",
+    "keywords": "partners agents subagent agent-mimo MiMo Code Model, reasoning effort, and run params for the local MiMo Code. DeepTutor 调用本机 MiMo Code 时的模型、推理强度与运行参数。"
+  },
+  {
+    "id": "tutor-agent-hermes",
+    "label": "Hermes Agent",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-hermes",
+    "path": "/settings/agent-hermes",
+    "keywords": "partners agents subagent agent-hermes Hermes Agent Model, reasoning effort, and run params for the local Hermes Agent. DeepTutor 调用本机 Hermes Agent 时的模型、推理强度与运行参数。"
+  },
+  {
+    "id": "tutor-agent-hermes-remote",
+    "label": "Hermes Agent (remote)",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-hermes-remote",
+    "path": "/settings/agent-hermes-remote",
+    "keywords": "partners agents subagent agent-hermes-remote Hermes Agent (remote) Call a remote Hermes Agent over HTTP with per-chat session continuity. Hermes Agent（远程） 通过 HTTP 网关调用远程 Hermes Agent，并按会话保持上下文。"
+  },
+  {
+    "id": "tutor-agent-openclaw",
+    "label": "OpenClaw",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-openclaw",
+    "path": "/settings/agent-openclaw",
+    "keywords": "partners agents subagent agent-openclaw OpenClaw Gateway or local-mode run params for the local OpenClaw agent. DeepTutor 通过 Gateway 或本地模式调用 OpenClaw 的运行参数。"
+  },
+  {
+    "id": "tutor-agent-deepseek-harness",
+    "label": "DeepSeek Harness",
+    "group": "Agent connections",
+    "engine": "tutor",
+    "section": "agent-deepseek-harness",
+    "path": "/settings/agent-deepseek-harness",
+    "keywords": "partners agents subagent agent-deepseek-harness DeepSeek Harness Python SDK or headless CLI settings for DeepSeek Harness. DeepTutor 通过 Python SDK 或 headless CLI 调用 DeepSeek Harness。"
+  },
+  {
+    "id": "tutor-usage",
+    "label": "Usage statistics",
+    "group": "System",
+    "engine": "tutor",
+    "section": "usage",
+    "path": "/settings/usage",
+    "keywords": "usage Usage statistics Model usage and conversation activity 用量统计 模型用量与对话活跃情况"
+  },
+  {
+    "id": "tutor-network",
+    "label": "Network & access",
+    "group": "System",
+    "engine": "tutor",
+    "section": "network",
+    "path": "/settings/network",
+    "keywords": "network Network Ports, browser API base, and CORS 网络 端口、浏览器 API 地址与 CORS"
+  },
+  {
+    "id": "tutor-status",
+    "label": "Runtime status",
+    "group": "System",
+    "engine": "tutor",
+    "section": "status",
+    "path": "/settings/status",
+    "keywords": "status Runtime status Service readiness, diagnostics, and memory usage 运行状态 服务就绪情况、诊断与内存占用"
+  },
+  {
+    "id": "tutor-about",
+    "label": "About",
+    "group": "System",
+    "engine": "tutor",
+    "section": "about",
+    "path": "/settings/about",
+    "keywords": "about About Version, updates, and project resources 关于 版本、更新与项目资源"
   }
 ]

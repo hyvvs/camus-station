@@ -7,19 +7,24 @@ module.exports.exerciseSettings=async(page,{shell,tutor,classroom},out)=>{
  const auditResponse=r=>{const u=new URL(r.url());if(u.pathname.startsWith("/api/") && r.status()>=400)apiErrors.push({path:u.pathname,status:r.status(),at:new URL(page.url()).pathname});};page.on("response",auditResponse);
  const nav=()=>page.locator('[data-camus-settings-nav]:visible');
  const pick=id=>nav().locator('[data-settings-id="'+id+'"]');
+ const choose=id=>require("./settings-nav.cjs").chooseSetting(page,id);
  const ready=async()=>{await page.locator('html[data-merge-desktop-ready="true"]').waitFor();await nav().waitFor();};
  const nativeActive=async(engine,key)=>{await page.locator('[data-merge-slot="settings-navigation"][data-settings-engine="'+engine+'"][data-settings-active="'+key+'"]').waitFor();await ready();};
  if(process.env.SETTINGS_THEME_ONLY==="1")return require("./check-settings-themes.cjs").exerciseSettingsThemes(page,{shell,tutor,classroom},out);
  await page.setViewportSize({width:1440,height:900});
  await page.goto(shell+"/settings",{waitUntil:"domcontentloaded"});await nativeActive("tutor","general");
  assert.equal(new URL(page.url()).origin,tutor);assert.equal(await nav().count(),1);
+ assert.ok(await nav().locator("a:visible").count()<=8,"Initial navigation is compact, with the active category open");
+ const category=nav().locator('[data-settings-group="AI connections"] .settings-group-toggle');
+ await category.focus();await category.press("Enter");assert.equal(await category.getAttribute("aria-expanded"),"true");await category.press("Space");assert.equal(await category.getAttribute("aria-expanded"),"false");
+
  assert.ok(!(await page.locator("[data-settings-shell] main").innerText()).includes("Make DeepTutor feel at home"));
  await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-merge-slot="settings-navigation"][data-settings-engine="tutor"]').dataset.settingsAvailable).includes("agent-claude-code"));
  await nav().getByRole("textbox",{name:"Search all settings"}).fill("语音");await pick("tutor-voice").waitFor({state:"visible"});await nav().getByRole("button",{name:"Clear settings search",exact:true}).click();
  const allowed=JSON.parse(await page.locator('[data-merge-slot="settings-navigation"][data-settings-engine="tutor"]').getAttribute("data-settings-available"));
  for(const row of routes.filter(r=>r.engine==="tutor" && allowed.includes(r.section))){
   console.log("SETTINGS native page "+row.section);
-  await pick(row.id).click();await nativeActive("tutor",row.section);
+  await choose(row.id);await nativeActive("tutor",row.section);
   assert.equal(await pick(row.id).getAttribute("aria-current"),"page");
   await page.locator('[data-settings-page="'+row.section+'"]').getByRole("heading").first().waitFor({state:"visible"});
   if(row.section==="progress"){
@@ -29,7 +34,7 @@ module.exports.exerciseSettings=async(page,{shell,tutor,classroom},out)=>{
   }
   coverage.push({engine:"tutor",section:row.section,path:new URL(page.url()).pathname});
  }
- await pick("tutor-memory").click();await nativeActive("tutor","memory");
+ await choose("tutor-memory");await nativeActive("tutor","memory");
  const budget=page.locator('[data-settings-page="memory"]').getByRole("spinbutton").first();
  const memoryBefore=await budget.inputValue(),memoryChanged=String(Number(memoryBefore)===31?32:31);
  const applyMemory=async()=>{const response=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/memory/settings" && r.request().method()==="PUT");await page.getByRole("button",{name:"Apply changes",exact:true}).click();assert.equal((await response).status(),200);await page.getByRole("button",{name:"Apply changes",exact:true}).waitFor({state:"hidden"});};
@@ -37,12 +42,12 @@ module.exports.exerciseSettings=async(page,{shell,tutor,classroom},out)=>{
  await budget.fill(memoryBefore);await applyMemory();await page.reload();await nativeActive("tutor","memory");assert.equal(await budget.inputValue(),memoryBefore);
  console.log("PASS actual Memory UI change/apply/native readback/reload and restore");
  const applyExtension=async endpoint=>{const response=page.waitForResponse(r=>new URL(r.url()).pathname===endpoint && r.request().method()==="PUT");await page.getByRole("button",{name:"Apply changes",exact:true}).click();assert.equal((await response).status(),200);await page.getByRole("button",{name:"Apply changes",exact:true}).waitFor({state:"hidden"});};
- await pick("tutor-video-learning").click();await nativeActive("tutor","video-learning");
+ await choose("tutor-video-learning");await nativeActive("tutor","video-learning");
  const transcript=page.locator('[data-settings-page="video-learning"]').getByRole("combobox"),transcriptBefore=await transcript.inputValue();
  const transcriptChanged=transcriptBefore==="none"?"youtube_transcript_api":"none";
  await transcript.selectOption(transcriptChanged);await applyExtension("/api/settings/video-learning");await page.reload();await nativeActive("tutor","video-learning");assert.equal(await transcript.inputValue(),transcriptChanged);
  await transcript.selectOption(transcriptBefore);await applyExtension("/api/settings/video-learning");await page.reload();await nativeActive("tutor","video-learning");assert.equal(await transcript.inputValue(),transcriptBefore);
- await pick("tutor-knowledge").click();await nativeActive("tutor","knowledge");
+ await choose("tutor-knowledge");await nativeActive("tutor","knowledge");
  const parserState=()=>page.evaluate(async()=>{const r=await fetch("/api/settings/document-parsing");return {status:r.status,body:await r.json()};});
  const parserBefore=await parserState();assert.equal(parserBefore.status,200);
  const parserChanged=parserBefore.body.engine==="text_only"?"mineru":"text_only";
@@ -51,36 +56,36 @@ module.exports.exerciseSettings=async(page,{shell,tutor,classroom},out)=>{
  await engineButtons.nth(engineIndex(parserChanged)).click();await applyExtension("/api/settings/document-parsing");await page.reload();await nativeActive("tutor","knowledge");assert.equal((await parserState()).body.engine,parserChanged);
  await engineButtons.nth(engineIndex(parserBefore.body.engine)).click();await applyExtension("/api/settings/document-parsing");await page.reload();await nativeActive("tutor","knowledge");assert.equal((await parserState()).body.engine,parserBefore.body.engine);
  console.log("PASS native Video Learning and Document Parsing UI apply/readback/reload/restore; no parser install or generation executed");
- await pick("tutor-general").click();await nativeActive("tutor","general");
+ await choose("tutor-general");await nativeActive("tutor","general");
  const output=page.getByRole("combobox",{name:"Model output language",exact:true});
  const original=await output.inputValue(),choices=await output.locator("option").evaluateAll(es=>es.map(e=>e.value));
  const changed=choices.find(v=>v!==original);assert.ok(changed);
  await output.selectOption(changed);await page.getByText("Unsaved changes",{exact:true}).waitFor();
- await pick("tutor-progress").click();await page.getByRole("heading",{name:"Keep your changes?",exact:true}).waitFor();
+ await choose("tutor-progress");await page.getByRole("heading",{name:"Keep your changes?",exact:true}).waitFor();
  await page.getByRole("button",{name:"Keep editing",exact:true}).click();assert.equal(new URL(page.url()).pathname,"/settings/general");assert.equal(await output.inputValue(),changed);
- await pick("tutor-tools").click();await nativeActive("tutor","tools");await page.getByText("Unsaved changes",{exact:true}).waitFor();
- await pick("connections").click();await page.getByRole("heading",{name:"Keep your changes?",exact:true}).waitFor();
+ await choose("tutor-tools");await nativeActive("tutor","tools");await page.getByText("Unsaved changes",{exact:true}).waitFor();
+ await choose("connections");await page.getByRole("heading",{name:"Keep your changes?",exact:true}).waitFor();
  await page.getByRole("button",{name:"Keep editing",exact:true}).click();assert.equal(new URL(page.url()).pathname,"/settings/tools");
- await pick("tutor-general").click();await nativeActive("tutor","general");assert.equal(await output.inputValue(),changed);
- await pick("connections").click();await page.getByRole("button",{name:"Save draft and return",exact:true}).click();
+ await choose("tutor-general");await nativeActive("tutor","general");assert.equal(await output.inputValue(),changed);
+ await choose("connections");await page.getByRole("button",{name:"Save draft and return",exact:true}).click();
  await page.locator('[data-connections-ready="true"]').waitFor();assert.equal(new URL(page.url()).origin,shell);
- await pick("tutor-general").click();await nativeActive("tutor","general");assert.equal(await output.inputValue(),changed);
+ await choose("tutor-general");await nativeActive("tutor","general");assert.equal(await output.inputValue(),changed);
  await page.getByText("Draft not applied yet",{exact:true}).waitFor();
  const apply=async()=>{const response=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/settings/apply" && r.request().method()==="POST");await page.getByRole("button",{name:"Apply changes",exact:true}).click();assert.equal((await response).status(),200);await page.waitForTimeout(250);};
  await apply();await page.reload();await nativeActive("tutor","general");assert.equal(await output.inputValue(),changed);
  await output.selectOption(original);await apply();await page.reload();await nativeActive("tutor","general");assert.equal(await output.inputValue(),original);
  console.log("PASS native draft survives settings navigation and cross-host save; cancel prevents leaving; apply and restore persist across reload");
- await pick("connections").click();await page.locator('[data-connections-ready="true"]').waitFor();
- await nav().getByRole("textbox",{name:"Search all settings"}).fill("Classroom model roles");await pick("classroom-course-models").click();
+ await choose("connections");await page.locator('[data-connections-ready="true"]').waitFor();
+ await nav().getByRole("textbox",{name:"Search all settings"}).fill("Classroom model roles");await choose("classroom-course-models");
  await nativeActive("classroom","course-models");assert.equal(await nav().count(),1);assert.equal(await page.locator("#merge-native-content").evaluate(e=>e.inert),true);
  const allowedClassroom=JSON.parse(await page.locator('[data-merge-slot="settings-navigation"][data-settings-engine="classroom"]').getAttribute("data-settings-available"));
  for(const row of routes.filter(r=>r.engine==="classroom" && !r.alias && allowedClassroom.includes(r.section))){
   console.log("SETTINGS classroom section "+row.section);
-  await pick(row.id).click();await nativeActive("classroom",row.section);
+  await choose(row.id);await nativeActive("classroom",row.section);
   assert.equal(await pick(row.id).getAttribute("aria-current"),"page");
   coverage.push({engine:"classroom",section:row.section,fragment:new URL(page.url()).hash});
  }
- await pick("classroom-general").click();await nativeActive("classroom","general");
+ await choose("classroom-general");await nativeActive("classroom","general");
  const toggle=page.getByTestId("settings-auto-confirm"),before=await toggle.getAttribute("aria-checked");
  await toggle.click();assert.notEqual(await toggle.getAttribute("aria-checked"),before);await page.waitForTimeout(300);
  await page.reload();await nativeActive("classroom","general");assert.notEqual(await toggle.getAttribute("aria-checked"),before);
