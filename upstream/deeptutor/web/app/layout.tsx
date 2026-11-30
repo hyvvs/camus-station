@@ -29,7 +29,7 @@ const fontSerif = Lora({
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export const metadata: Metadata = {
-  title: process.env.MERGE_DESKTOP === "1" ? "Camus Atelier" : "DeepTutor",
+  title: process.env.MERGE_DESKTOP === "1" ? "Camus Station" : "DeepTutor",
   description: "Agent-native intelligent learning companion",
   icons: process.env.MERGE_DESKTOP === "1" ? { icon: [{ url: "/desktop/brand/icon.svg", type: "image/svg+xml" }], apple: "/desktop/brand/apple-touch-icon.png" } : {
     icon: [
