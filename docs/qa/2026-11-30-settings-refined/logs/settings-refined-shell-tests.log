@@ -1,0 +1,146 @@
+
+> @merge-kit/shell@0.1.0 test
+> node --test
+
+TAP version 13
+# Subtest: explicit default upstream origins are loopback only
+ok 1 - explicit default upstream origins are loopback only
+  ---
+  duration_ms: 0.6909
+  type: 'test'
+  ...
+# Subtest: operator-provided addresses are used rather than invented routing prefixes
+ok 2 - operator-provided addresses are used rather than invented routing prefixes
+  ---
+  duration_ms: 0.1386
+  type: 'test'
+  ...
+# Subtest: upstream origins reject secrets, paths and schemes outside HTTP(S)
+ok 3 - upstream origins reject secrets, paths and schemes outside HTTP(S)
+  ---
+  duration_ms: 0.2794
+  type: 'test'
+  ...
+# Subtest: skills endpoint is operator supplied and never embeds authentication
+ok 4 - skills endpoint is operator supplied and never embeds authentication
+  ---
+  duration_ms: 0.6408
+  type: 'test'
+  ...
+# Subtest: desktop shortcuts respect platform, modifiers and ordinary typing
+ok 5 - desktop shortcuts respect platform, modifiers and ordinary typing
+  ---
+  duration_ms: 0.7274
+  type: 'test'
+  ...
+# Subtest: corrupt appearance preferences cannot produce invalid CSS values
+ok 6 - corrupt appearance preferences cannot produce invalid CSS values
+  ---
+  duration_ms: 0.5979
+  type: 'test'
+  ...
+# Subtest: invalid or duplicate locally stored tasks are ignored
+ok 7 - invalid or duplicate locally stored tasks are ignored
+  ---
+  duration_ms: 0.1233
+  type: 'test'
+  ...
+# Subtest: HTTP probes report an actual responding status without asserting feature parity
+ok 8 - HTTP probes report an actual responding status without asserting feature parity
+  ---
+  duration_ms: 0.6174
+  type: 'test'
+  ...
+# Subtest: redirects, failures and connection errors have distinct truthful statuses
+ok 9 - redirects, failures and connection errors have distinct truthful statuses
+  ---
+  duration_ms: 0.8679
+  type: 'test'
+  ...
+# Subtest: the snapshot checks the three fixed upstream targets and no arbitrary browser URL
+ok 10 - the snapshot checks the three fixed upstream targets and no arbitrary browser URL
+  ---
+  duration_ms: 1.2896
+  type: 'test'
+  ...
+# Subtest: all navigation links go to the configured real upstream origins
+ok 11 - all navigation links go to the configured real upstream origins
+  ---
+  duration_ms: 1.0047
+  type: 'test'
+  ...
+# Subtest: navigation refuses protocol-relative and other untrusted paths
+ok 12 - navigation refuses protocol-relative and other untrusted paths
+  ---
+  duration_ms: 0.7701
+  type: 'test'
+  ...
+# Subtest: listed routes have real page modules at the pinned source tags
+ok 13 - listed routes have real page modules at the pinned source tags
+  ---
+  duration_ms: 0.7435
+  type: 'test'
+  ...
+# Subtest: every native settings page and Classroom service remains in the shared registry
+ok 14 - every native settings page and Classroom service remains in the shared registry
+  ---
+  duration_ms: 3.2171
+  type: 'test'
+  ...
+# Subtest: cross-engine settings use explicit SSO names; same-engine links preserve the native router
+ok 15 - cross-engine settings use explicit SSO names; same-engine links preserve the native router
+  ---
+  duration_ms: 0.6457
+  type: 'test'
+  ...
+# Subtest: search finds both engines; native visibility removes only gated native sections
+ok 16 - search finds both engines; native visibility removes only gated native sections
+  ---
+  duration_ms: 0.6795
+  type: 'test'
+  ...
+# Subtest: native bilingual search metadata survives integration
+ok 17 - native bilingual search metadata survives integration
+  ---
+  duration_ms: 0.4444
+  type: 'test'
+  ...
+# Subtest: bilingual terms work across hosts before the native locale bundle loads
+ok 18 - bilingual terms work across hosts before the native locale bundle loads
+  ---
+  duration_ms: 0.1194
+  type: 'test'
+  ...
+# Subtest: settings categories are organized by purpose and preserve the complete union
+ok 19 - settings categories are organized by purpose and preserve the complete union
+  ---
+  duration_ms: 0.1038
+  type: 'test'
+  ...
+# Subtest: every preset paints a complete distinct palette and follows system mode
+ok 20 - every preset paints a complete distinct palette and follows system mode
+  ---
+  duration_ms: 1.1584
+  type: 'test'
+  ...
+# Subtest: all native syntax options retain their own colours
+ok 21 - all native syntax options retain their own colours
+  ---
+  duration_ms: 1.0774
+  type: 'test'
+  ...
+# Subtest: custom files cannot supply CSS or external image URLs
+ok 22 - custom files cannot supply CSS or external image URLs
+  ---
+  duration_ms: 0.2746
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104.7508

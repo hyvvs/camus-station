@@ -1,0 +1,5 @@
+Installed 8081 deployment; fresh browser and new empty native conversation; public arithmetic prompt only. Existing account/defaults retained. No credentials, account/session IDs, private transcript or owner screenshot archived.
+Terminal status completed; zero server error; actual content was two characters and matched the expected arithmetic result.
+PASS completed real ChatGPT arithmetic assistant answer
+PASS actual parent transcript reopened and reloaded
+Not accepted: tools, skill calls, stop/retry, server restart or classroom generation.

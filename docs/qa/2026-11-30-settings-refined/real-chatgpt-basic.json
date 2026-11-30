@@ -1,0 +1,16 @@
+{
+  "installedBuild": true,
+  "newEmptyConversation": true,
+  "publicPrompt": "Connection check: What is 17 + 25? Reply with only the number.",
+  "expectedAnswer": "42",
+  "actualContentCharacters": 2,
+  "expectedAnswerRendered": true,
+  "terminalStatus": "completed",
+  "serverErrors": 0,
+  "syntheticProviderReply": false,
+  "reopenedAndReloaded": true,
+  "toolsTested": false,
+  "serverRestartTested": false,
+  "classroomGenerationTested": false,
+  "limits": "Only this new public test conversation was inspected; no real owner screenshots, identifiers, credentials or private content archived. Earlier tool-bearing attempt failed; no full inference/tool parity claim."
+}
