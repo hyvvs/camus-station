@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { CSSProperties } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import {
   CONTENT_FONT_SCALES,
   CONTENT_LINE_SPACING,
@@ -45,6 +45,7 @@ const RichCodeBlockPreview = dynamic(
 
 export default function AppearanceSettingsPage() {
   const { t } = useTranslation();
+  const hostAppearance = useSyncExternalStore(() => () => {}, () => Boolean(document.documentElement.dataset.mergeNative), () => false);
   const {
     theme,
     contentFontScale,
@@ -81,7 +82,7 @@ export default function AppearanceSettingsPage() {
         )}
       />
 
-      <SettingSection
+      {hostAppearance ? <div data-merge-slot="appearance" /> : <SettingSection
         title={t("Theme")}
         description={t(
           "Pick the colour palette and interface style. Each tile previews the theme it applies.",
@@ -118,7 +119,7 @@ export default function AppearanceSettingsPage() {
             )}
           </p>
         </div>
-      </SettingSection>
+      </SettingSection>}
 
       <SettingSection
         title={t("Learning text")}
@@ -229,7 +230,7 @@ export default function AppearanceSettingsPage() {
           />
         </div>
 
-        <SettingRow
+        {!hostAppearance && <SettingRow
           title={t("Syntax theme")}
           description={t(
             "Select the Prism theme used for highlighted code blocks.",
@@ -255,7 +256,7 @@ export default function AppearanceSettingsPage() {
               ))}
             </select>
           }
-        />
+        />}
 
         <SettingRow
           title={t("Show line numbers")}

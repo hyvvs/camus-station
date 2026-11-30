@@ -330,7 +330,7 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
       ).detail;
 
       if (detail?.codeBlockTheme !== undefined) {
-        setCodeBlockThemeState(normalizeCodeBlockTheme(detail.codeBlockTheme));
+        setCodeBlockThemeState(normalizeCodeBlockTheme(document.documentElement.dataset.mergeNative ? document.documentElement.dataset.editorTheme || detail.codeBlockTheme : detail.codeBlockTheme));
       }
       if (detail?.codeBlockShowLineNumbers !== undefined) {
         setCodeBlockShowLineNumbersState(
@@ -382,7 +382,7 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setCodeBlockTheme = useCallback((nextTheme: string) => {
-    const normalizedTheme = normalizeCodeBlockTheme(nextTheme);
+    const normalizedTheme = normalizeCodeBlockTheme(document.documentElement.dataset.mergeNative ? document.documentElement.dataset.editorTheme || nextTheme : nextTheme);
     writeStoredCodeBlockTheme(normalizedTheme);
     setCodeBlockThemeState(normalizedTheme);
   }, []);

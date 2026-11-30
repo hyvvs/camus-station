@@ -116,6 +116,7 @@ export function applyThemeToDocument(theme: Theme): void {
   if (typeof document === "undefined") return;
 
   const html = document.documentElement;
+  if (html.dataset.mergeNative) return;
 
   html.classList.remove("dark", "theme-glass", "theme-snow");
 
@@ -169,6 +170,16 @@ function syncSystemThemeSubscription(preference: ThemePreference | null): void {
  * A missing value follows the OS and is not written back.
  */
 export function initializeTheme(): Theme {
+  if (typeof document !== "undefined" && document.documentElement.dataset.mergeNative) {
+    if (!document.documentElement.dataset.mergeThemeSubscribed) {
+      document.documentElement.dataset.mergeThemeSubscribed = "1";
+      window.addEventListener("merge-desktop:theme-applied", (event) => {
+        const detail = (event as CustomEvent<{ mode: string }>).detail;
+        notifyThemeChange(detail.mode === "light" ? "snow" : "dark");
+      });
+    }
+    return document.documentElement.dataset.themeMode === "light" ? "snow" : "dark";
+  }
   const preference = getStoredThemePreference();
   const resolved = resolveTheme(preference);
   applyThemeToDocument(resolved);
@@ -181,6 +192,10 @@ export function initializeTheme(): Theme {
  * "system" is stored as the choice itself; the document gets the live palette.
  */
 export function setTheme(theme: ThemePreference): void {
+  if (typeof document !== "undefined" && document.documentElement.dataset.mergeNative) {
+    window.dispatchEvent(new CustomEvent("merge-desktop:theme-request", { detail: { theme, source: "tutor" } }));
+    return;
+  }
   const resolved = resolveTheme(theme);
   applyThemeToDocument(resolved);
   saveThemeToStorage(theme);

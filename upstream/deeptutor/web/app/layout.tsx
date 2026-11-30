@@ -56,6 +56,7 @@ export default function RootLayout({
       <head>
         {process.env.MERGE_DESKTOP === "1" && <>
           <link rel="stylesheet" href="/desktop/native.css" />
+          <script src="/desktop/boot.js" />
           <Script src="/desktop/native.js" strategy="afterInteractive" />
         </>}
         <ThemeScript />

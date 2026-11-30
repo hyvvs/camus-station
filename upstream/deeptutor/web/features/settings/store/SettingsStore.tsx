@@ -999,7 +999,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const applyUi = useCallback((ui: Partial<UiSettings>) => {
     if (serverThemeLoadedRef.current && ui.theme) {
       setTheme(ui.theme);
-      applyThemePreference(ui.theme);
+      if (!document.documentElement.dataset.mergeNative) applyThemePreference(ui.theme);
     }
     if (ui.language) {
       setLanguage(ui.language);

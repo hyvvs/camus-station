@@ -17,7 +17,9 @@ export default function ThemeScript() {
   const themeScript = `
     (function() {
       try {
-        const stored = localStorage.getItem('deeptutor-theme');
+        const stored = document.documentElement.dataset.mergeNative
+          ? (document.documentElement.dataset.themeMode === 'light' ? 'snow' : 'dark')
+          : localStorage.getItem('deeptutor-theme');
 
         document.documentElement.classList.remove('dark', 'theme-glass', 'theme-snow');
 
