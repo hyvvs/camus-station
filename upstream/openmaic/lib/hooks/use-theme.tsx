@@ -36,7 +36,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Apply theme to document
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || document.documentElement.dataset.mergeNative) return;
     const root = document.documentElement;
     if (resolvedTheme === 'dark') {
       root.classList.add('dark');
@@ -55,8 +55,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
+  useEffect(() => {
+    const apply = (event: Event) => {
+      const detail = (event as CustomEvent<{ theme: string; mode: "light" | "dark" }>).detail;
+      if (document.documentElement.dataset.mergeNative) {
+        setThemeState(detail.theme === "system" ? "system" : detail.mode);
+        setSystemTheme(detail.mode);
+      }
+    };
+    window.addEventListener("merge-desktop:theme-applied", apply);
+    return () => window.removeEventListener("merge-desktop:theme-applied", apply);
+  }, []);
+
   // Save theme to localStorage
   const handleSetTheme = (newTheme: Theme) => {
+    if (document.documentElement.dataset.mergeNative) {
+      window.dispatchEvent(new CustomEvent("merge-desktop:theme-request", { detail: { theme: newTheme, source: "classroom" } }));
+      return;
+    }
     setThemeState(newTheme);
     localStorage.setItem('theme', newTheme);
   };

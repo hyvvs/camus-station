@@ -45,7 +45,7 @@ import './slide-fonts';
  * painted light and flip to dark afterwards. Keep in step with
  * `lib/hooks/use-theme.tsx`.
  */
-const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem('theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+const THEME_INIT_SCRIPT = `try{var t=document.documentElement.dataset.mergeNative?(document.documentElement.dataset.themeMode==='light'?'light':'dark'):localStorage.getItem('theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
 
 // Keep the browser's default cutout avoidance: full-screen routes such as
 // classroom do not yet pad their controls for edge-to-edge rendering.
@@ -80,6 +80,7 @@ export default async function RootLayout({
       <head>
         {process.env.MERGE_DESKTOP === "1" && <>
           <link rel="stylesheet" href="/desktop/native.css" />
+          <script src="/desktop/boot.js" />
           <Script src="/desktop/native.js" strategy="afterInteractive" />
         </>}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
