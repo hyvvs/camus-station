@@ -1,3 +1,4 @@
+import Script from "next/script";
 import type { Metadata, Viewport } from 'next';
 import { AdaptiveProvider } from '@/lib/adaptive/adaptive-provider';
 import { identifyRequestDevice } from '@/lib/adaptive/request-device';
@@ -54,7 +55,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'OpenMAIC',
+  title: process.env.MERGE_DESKTOP === "1" ? "Learning workspace" : 'OpenMAIC',
   description:
     'The open-source AI interactive classroom. Upload a PDF to instantly generate an immersive, multi-agent learning experience.',
 };
@@ -75,14 +76,19 @@ export default async function RootLayout({
   const { initialMobileLayout } = identifyRequestDevice(headerStore.get('user-agent'));
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html data-merge-native={process.env.MERGE_DESKTOP === "1" ? "classroom" : undefined} lang={locale} suppressHydrationWarning>
       <head>
+        {process.env.MERGE_DESKTOP === "1" && <>
+          <link rel="stylesheet" href="/desktop/native.css" />
+          <Script src="/desktop/native.js" strategy="afterInteractive" />
+        </>}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body
         className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}
         suppressHydrationWarning
       >
+        <div id={process.env.MERGE_DESKTOP === "1" ? "merge-native-content" : undefined} style={process.env.MERGE_DESKTOP === "1" ? undefined : { display: "contents" }}>
         <AdaptiveProvider initialMobileLayout={initialMobileLayout}>
           <ThemeProvider>
             <I18nProvider initialLocale={locale} initialResources={resources}>
@@ -103,6 +109,7 @@ export default async function RootLayout({
             </I18nProvider>
           </ThemeProvider>
         </AdaptiveProvider>
+        </div>
       </body>
     </html>
   );
