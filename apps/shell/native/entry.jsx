@@ -1,5 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { BrandSignature } from "../components/brand.jsx";
+import { SettingsNavigation } from "../components/settings-navigation.jsx";
+import { SETTINGS_ROUTES } from "../lib/settings.mjs";
 import { AppearancePanel } from "../components/appearance.jsx";
 import { Desktop } from "../components/desktop.jsx";
 import { desktopNavigation } from "../lib/navigation.mjs";
@@ -15,9 +17,10 @@ async function start() {
   const node = document.createElement("div"); node.id = "merge-desktop-root";
   document.body.append(node);
   const root = createRoot(node);
+  let classroomSettings=false;
   function render() {
     const path = location.pathname;
-    const active = document.documentElement.dataset.mergeNative === "classroom" ? "classroom"
+    const active = document.documentElement.dataset.mergeNative === "classroom" ? (classroomSettings ? "settings" : "classroom")
       : path.startsWith("/settings") ? "settings" : path.startsWith("/learning") ? "library" : "chat";
     root.render(<Desktop native active={active} links={links} tools={tools} />);
   }
@@ -27,22 +30,49 @@ async function start() {
   let previous = location.pathname;
   setInterval(() => { if (previous !== location.pathname) { previous = location.pathname; render(); } }, 400);
   const slots = new Map();
-  let modelsIntent=location.hash==="#models" && document.documentElement.dataset.mergeNative==="classroom", settingsOpened=false;
+  let intent=null, settingsOpened=false, hadSettings=false;
+  function readIntent(){
+    if(document.documentElement.dataset.mergeNative!=="classroom")return;
+    const section=location.hash==="#models"?"model-services":location.hash.startsWith("#settings/")?location.hash.slice(10):null;
+    if(section && SETTINGS_ROUTES.some(row=>row.engine==="classroom" && row.section===section)){intent=section;settingsOpened=false;mountSlots();}
+    else if(hadSettings)window.dispatchEvent(new CustomEvent("camus:settings-navigate",{detail:{engine:"classroom",close:true}}));
+  }
   function mountSlots() {
-    // Invoke existing native controls for an allowlisted desktop destination.
-    if(modelsIntent){
-      const gear=document.querySelector(".home-desktop-settings button");
-      if(gear && !settingsOpened){settingsOpened=true;gear.click();}
-      const models=document.querySelector('[data-testid="settings-nav-model-services"]');
-      if(models){modelsIntent=false;models.click();history.replaceState(history.state,"",location.pathname+location.search);}
+    for (const [slot,entry] of slots) if (!slot.isConnected) { entry.root.unmount(); slots.delete(slot); }
+    const classroomSlot=document.querySelector('[data-merge-slot="settings-navigation"][data-settings-engine="classroom"]');
+    if(classroomSettings!==!!classroomSlot){classroomSettings=!!classroomSlot;render();}
+    const background=document.getElementById("merge-native-content");
+    if(document.documentElement.dataset.mergeNative==="classroom" && background)background.inert=!!classroomSlot && !background.contains(classroomSlot);
+    if(!classroomSlot && hadSettings && !intent){hadSettings=false;if(location.hash.startsWith("#settings/"))history.replaceState(history.state,"",location.pathname+location.search);}
+    if(intent){
+      if(!classroomSlot){const gear=document.querySelector(".home-desktop-settings button");if(gear && !settingsOpened){settingsOpened=true;gear.click();}}
+      else {
+        const event=new CustomEvent("camus:settings-navigate",{cancelable:true,detail:{engine:"classroom",section:intent}});
+        if(!window.dispatchEvent(event)){history.replaceState(history.state,"",location.pathname+location.search+"#settings/"+intent);intent=null;}
+      }
     }
-    for (const [slot,root] of slots) if (!slot.isConnected) { root.unmount(); slots.delete(slot); }
-    document.querySelectorAll('[data-merge-slot="appearance"], [data-merge-slot="brand"]').forEach(slot => {
-      if (!slots.has(slot)) { const root=createRoot(slot); slots.set(slot,root); root.render(slot.dataset.mergeSlot === "brand" ? <BrandSignature home={shell}/> : <AppearancePanel/>); }
+    document.querySelectorAll('[data-merge-slot="appearance"], [data-merge-slot="brand"], [data-merge-slot="settings-navigation"]').forEach(slot => {
+      let entry=slots.get(slot);
+      if(!entry){entry={root:createRoot(slot),signature:null};slots.set(slot,entry);}
+      const signature=[slot.dataset.mergeSlot,slot.dataset.settingsEngine,slot.dataset.settingsActive,slot.dataset.settingsAvailable,slot.dataset.settingsSearch,slot.dataset.settingsBusy,slot.dataset.settingsEngine==="classroom"?location.hash:""].join("|");
+      if(entry.signature===signature)return;
+      entry.signature=signature;
+      if(slot.dataset.mergeSlot==="settings-navigation"){
+        const engine=slot.dataset.settingsEngine,section=slot.dataset.settingsActive;
+        const active=SETTINGS_ROUTES.find(row=>row.engine===engine && row.section===section)?.id;
+        let available,nativeSearch;try{available=JSON.parse(slot.dataset.settingsAvailable);nativeSearch=JSON.parse(slot.dataset.settingsSearch||"{}");}catch{available=[];nativeSearch={};}
+        entry.root.render(<SettingsNavigation config={config} shell={shell} engine={engine} active={active} available={available} nativeSearch={nativeSearch} notice={slot.dataset.settingsBusy==="true" ? "Saving changes. Navigation will be available when saving finishes." : engine==="classroom" && location.hash.startsWith("#settings/") && !available.includes(location.hash.slice(10)) ? "This section is unavailable in this workspace. Choose another section." : undefined} onNavigate={(row,href)=>{
+          const event=new CustomEvent("camus:settings-navigate",{cancelable:true,detail:{engine:row.engine,section:row.section,href}});
+          if(!window.dispatchEvent(event)){if(engine==="classroom"){history.pushState(history.state,"",location.pathname+location.search+"#settings/"+row.section);mountSlots();}return false;}
+        }}/>);
+        slot.dataset.camusMounted="true";
+        if(engine==="classroom"){hadSettings=true;if(!intent && location.hash.startsWith("#settings/") && available.includes(location.hash.slice(10)))history.replaceState(history.state,"",location.pathname+location.search+"#settings/"+section);}
+      }else entry.root.render(slot.dataset.mergeSlot === "brand" ? <BrandSignature home={shell}/> : <AppearancePanel/>);
     });
   }
-  mountSlots();
-  const observer=new MutationObserver(mountSlots); observer.observe(document.body,{childList:true,subtree:true});
+  const observer=new MutationObserver(mountSlots); observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-settings-active","data-settings-available","data-settings-search","data-settings-busy"]});
+  mountSlots();readIntent();
+  window.addEventListener("hashchange",readIntent);window.addEventListener("popstate",readIntent);
   window.addEventListener("merge-desktop:theme-applied", event => {
     if (document.documentElement.dataset.mergeNative === "tutor") window.dispatchEvent(new CustomEvent("deeptutor:code-block-settings", { detail: { codeBlockTheme: event.detail.editorTheme } }));
   });

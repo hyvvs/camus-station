@@ -27,6 +27,7 @@ services:
       - ../apps/shell/lib/appearance.schema.json:/desktop-appearance.schema.json:ro
       - ../apps/shell/lib/themes.json:/desktop-themes.json:ro
       - ../apps/shell/lib/brand.json:/desktop-brand.json:ro
+      - ../apps/shell/lib/settings-routes.json:/desktop-settings-routes.json:ro
     command:
       - sh
       - -ec

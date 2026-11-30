@@ -2572,3 +2572,29 @@ fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 .workspace-settings-nav a { line-height: 1.45; }
 .workspace-settings-nav a > svg { flex-shrink: 0; }
 .workspace-settings-nav a > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Shared Settings hierarchy, search and responsive navigation on all engines. */
+.workspace-settings { height: calc(100dvh - 135px); grid-template-columns: 248px minmax(0,1fr); }
+.workspace-settings-content { overflow-y: auto; }
+.workspace-settings-nav { min-height:0; overflow:hidden; padding:18px 10px; display:flex; flex-direction:column; gap:12px; }
+.settings-nav-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 10px; }
+.settings-nav-heading strong { font-size:18px; }
+.settings-nav-toggle { display:none; }
+.settings-search { display:flex; align-items:center; gap:8px; background:rgb(var(--text-rgb) / .06); border:1px solid var(--rim); border-radius:12px; padding:9px 10px; }
+.settings-search input { width:100%; min-width:0; background:transparent; border:0; outline:none; color:var(--text); font:inherit; font-size:13px; }
+.settings-search:focus-within { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+.settings-search button { display:flex; border:0; background:transparent; color:var(--desktop-muted); }
+.settings-nav-sections { overflow-y:auto; min-height:0; scrollbar-gutter:stable; }
+.settings-nav-sections section { margin-bottom:12px; }
+.settings-nav-sections h2 { padding:10px 12px 5px; font-size:11px; font-weight:600; color:var(--desktop-muted); letter-spacing:.035em; }
+.workspace-settings-nav .settings-nav-sections a { padding:8px 11px; font-size:13px; line-height:1.4; text-decoration:none; }
+.settings-search-empty { padding:12px; font-size:13px; color:var(--desktop-muted); }
+@media (max-width:850px) {
+ .workspace-settings { height:auto; min-height:calc(100dvh - 170px); grid-template-columns:1fr; }
+ .workspace-settings-nav { border-right:0; border-bottom:1px solid var(--rim); padding:14px; }
+ .settings-nav-heading { padding:0; }
+ .settings-nav-toggle { display:inline-flex; padding:7px 9px; font-size:12px; }
+ .settings-nav-sections { display:none; max-height:42dvh; }
+ .settings-nav-sections.expanded { display:block; }
+ .workspace-settings-content { overflow:visible; }
+}

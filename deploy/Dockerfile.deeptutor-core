@@ -22,7 +22,8 @@ CMD ["node", "/app/web/.next/standalone/server.js"]
 FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS backend
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
 WORKDIR /app
-# Install ONLY upstream's versioned core + server requirement groups. The
+# Install upstream core + server groups plus the pinned PSF XML safety
+# dependency needed by native runtime XML import paths. The
 # upstream full requirements include many optional module dependencies,
 # including restricted PyMuPDF; review those licenses before enabling them.
 COPY requirements/ ./requirements/
@@ -31,6 +32,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl ca-certificates bash git libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 RUN python -m pip install --no-cache-dir -r requirements/server.txt \
+    && python -m pip install --no-cache-dir --no-deps defusedxml==0.7.1 \
     && python -c "import importlib.util; assert importlib.util.find_spec('pymupdf') is None, 'PyMuPDF unexpectedly installed'; assert importlib.util.find_spec('fitz') is None, 'fitz unexpectedly installed'"
 COPY deeptutor/ ./deeptutor/
 COPY deeptutor_cli/ ./deeptutor_cli/

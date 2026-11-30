@@ -53,7 +53,7 @@ html[data-merge-native="classroom"] .home-brand { display: none; }
 html[data-merge-native="classroom"] .home-page > .pointer-events-none { display: none; }
 html[data-merge-native] :is([role="dialog"], [role="menu"], [role="listbox"]) { --background: rgb(var(--surface-rgb) / .97); }
 html[data-merge-native][data-transparency="reduced"] { --surface-alpha: .98 !important; --glass-blur: 0px !important; --chrome-blur: 0px !important; --dialog-blur: 0px !important; }
-body:has([role="dialog"][data-state="open"]) #merge-desktop-root :is(.desktop-header,.desktop-dock) { visibility: hidden; }
+body:has([role="dialog"][data-state="open"]:not([data-camus-settings="true"])) #merge-desktop-root :is(.desktop-header,.desktop-dock) { visibility: hidden; }
 body:has(#merge-desktop-root dialog[open]) #merge-native-content { backdrop-filter: none; }
 @media (max-width: 1000px) { html[data-merge-native] { --native-left: 104px; --native-right: 20px; } }
 @media (max-width: 650px) {
@@ -134,8 +134,43 @@ html[data-merge-native][data-merge-desktop-ready="failed"] #merge-native-content
 }
 
 /* Keep native status/category tints readable over the light wallpaper wash. */
-html[data-merge-native="classroom"][data-theme-mode="light"] .home-page [class*="text-amber-600"] { color: #854400; }
+html[data-merge-native="classroom"][data-theme-mode="light"] :is(.home-page, [data-camus-settings="true"]) [class*="text-amber-600"] { color: #854400; }
 html[data-merge-native="classroom"][data-theme-mode="light"] .home-page :is([class*="text-cyan-600"], [class*="text-cyan-700"]) { color: #005166; }
 
 html[data-merge-native="classroom"] .home-footer [data-native-credit] { display: block; font-size: 10px; margin-top: 5px; }
 html[data-merge-native="classroom"] .home-footer [data-native-credit]::before { content: "Classroom engine · "; }
+
+/* Empty opt-in slots leave stock native navigation untouched if chrome fails. */
+[data-merge-slot="settings-navigation"] { display:none; }
+[data-merge-slot="settings-navigation"][data-camus-mounted="true"] { display:flex; min-height:0; flex:1; flex-direction:column; }
+[data-merge-slot="settings-navigation"][data-camus-mounted="true"] > nav { height:100%; flex:1; }
+[data-merge-slot="settings-navigation"][data-camus-mounted="true"] + nav { display:none; }
+#merge-native-content [data-settings-shell]:has([data-camus-mounted="true"]) > aside { display:flex; width:248px; min-height:0; }
+#merge-native-content [data-settings-shell]:has([data-camus-mounted="true"]) [data-merge-settings-mobile-header] { display:none; }
+#merge-native-content [data-settings-shell] > aside .workspace-settings-nav { border:0; background:transparent; }
+html[data-merge-native] [data-camus-settings="true"] {
+ position:fixed !important; top:var(--native-top) !important; left:var(--native-left) !important; right:var(--native-right) !important; bottom:var(--native-bottom) !important;
+ width:auto !important; max-width:none !important; height:auto !important; transform:none !important; translate:none !important; border-radius:20px !important;
+ background:rgb(var(--surface-rgb) / var(--surface-alpha)); border:1px solid var(--rim); backdrop-filter:blur(var(--glass-blur));
+}
+html[data-merge-native] [data-camus-settings="true"] [data-merge-slot="settings-navigation"] { flex:0 0 248px; border-right:1px solid var(--rim); }
+html[data-merge-native] [data-camus-settings="true"] [data-camus-mounted="true"] + div,
+html[data-merge-native] [data-camus-settings="true"] [data-camus-mounted="true"] + div + div { display:none; }
+html[data-merge-native] [data-camus-settings="true"] > div > div:last-child { background:transparent; }
+@media(max-width:850px){
+ #merge-native-content [data-settings-shell]:has([data-camus-mounted="true"]) { flex-direction:column; }
+ #merge-native-content [data-settings-shell]:has([data-camus-mounted="true"]) > aside { width:100%; flex-shrink:0; border-right:0; border-bottom:1px solid var(--rim); }
+ #merge-native-content [data-settings-shell]:has([data-camus-mounted="true"]) > aside > div:first-child:not([data-merge-slot]) { display:none; }
+ html[data-merge-native] [data-camus-settings="true"] > div { flex-direction:column; }
+ html[data-merge-native] [data-camus-settings="true"] [data-merge-slot="settings-navigation"] { flex:0 0 auto; max-height:55%; border-right:0; border-bottom:1px solid var(--rim); }
+ #merge-native-content [data-settings-shell] .settings-nav-sections { max-height:34dvh; }
+}
+
+/* Progress is a native utility route: retain its feature/providers inside Settings. */
+#merge-native-content [data-merge-shell]:has([data-camus-progress]) { border:0; }
+#merge-native-content [data-camus-progress] [data-feature-page] { height:auto; overflow:visible; background:transparent; }
+#merge-native-content [data-camus-progress] [data-page-container] { padding:0; }
+
+/* Full-page settings uses the wallpaper, without launcher text behind its glass. */
+html[data-merge-native="classroom"] #merge-native-content[inert] { visibility:hidden; }
+html[data-merge-native="classroom"] [data-camus-settings="true"] [class*="text-muted-foreground/"] { color:var(--muted-foreground); }

@@ -64,9 +64,9 @@ module.exports.exerciseConnections=async function(page,{shell,tutor,classroom},o
  await page.reload();await page.locator('[data-connections-ready="true"]').waitFor();
  assert.equal(await page.getByRole("button",{name:"Restore previous defaults",exact:true}).count(),0);
  assert.equal(await page.evaluate(async()=> (await(await fetch("/gateway/connections")).json()).learning),null);
- await page.getByRole("link",{name:"Classroom model controls",exact:true}).click();
- await page.locator('[data-testid="settings-nav-model-services"]').waitFor();
- await page.locator('[data-testid="settings-nav-model-services"]').evaluate(e=>{if(!e.className.includes("bg-primary"))throw new Error("Native model section did not open");});
- assert.equal(new URL(page.url()).hash,"");
+ await page.locator(".connection-native-options").getByRole("link",{name:"Classroom model roles",exact:true}).click();
+ await page.locator('[data-merge-slot="settings-navigation"][data-settings-engine="classroom"][data-settings-active="course-models"]').waitFor();
+ await page.locator('[data-settings-id="classroom-course-models"][aria-current="page"]').waitFor();
+ assert.equal(new URL(page.url()).hash,"#settings/course-models");
  console.log("PASS Connections: saved private provider, reviewed two-engine apply/readback, real model catalogue transport, restore/reload, five sizes, native advanced-model destination");
 };

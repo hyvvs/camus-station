@@ -94,3 +94,5 @@ The 46 editor palette summaries in apps/shell/lib/editor-themes.json are derived
 ## Camus Station identity assets
 
 The geometric Camus Station abstract two-plane mark and SVG exports are original project artwork. No philosopher portrait, third-party logo or new font was copied. The existing lock-pinned Sharp 0.35.5 installation is now a direct, pinned development dependency for reproducible SVG-to-icon rasterization. Its Apache-2.0 notice is retained in docs/licenses/sharp-LICENSE.txt. Existing native libvips/Sharp package notices and the owner's unmodified dynamic local-use approval still apply; this introduces no new version or public-release permission.
+
+The development Tutor desktop overlay adds unmodified defusedxml 0.7.1 under the Python Software Foundation License, hash-pinned in deploy/requirements.tutor-desktop.lock. Its full notice is retained in docs/licenses/defusedxml-0.7.1-LICENSE.txt. No optional parser/PyMuPDF module is activated by this overlay.

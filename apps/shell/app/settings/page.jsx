@@ -1,2 +1,5 @@
 import { redirect } from "next/navigation";
-export default function Settings() { redirect("/settings/appearance"); }
+import { readConfig } from "../../lib/config.mjs";
+import { settingsHref, SETTINGS_ROUTES } from "../../lib/settings.mjs";
+export const dynamic="force-dynamic";
+export default function Settings() { redirect(settingsHref(SETTINGS_ROUTES.find(row=>row.id==="tutor-general"),readConfig())); }

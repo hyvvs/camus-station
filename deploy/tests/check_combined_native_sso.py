@@ -173,6 +173,10 @@ def main() -> None:
         if os.environ.get("DIRECT_WORKSPACE_UI_CHECKS") == "1":
             env["DIRECT_WORKSPACE_UI_CHECKS"] = "1"
             env["DIRECT_WORKSPACE"] = "1"
+        if os.environ.get("SETTINGS_UI_CHECKS") == "1":
+            env["SETTINGS_UI_CHECKS"] = "1"
+            if os.environ.get("SETTINGS_THEME_ONLY")=="1": env["SETTINGS_THEME_ONLY"]="1"
+            env["COMBINED_TUTOR_API_IMAGE"] = "merge-kit-desktop-tutor-api:local"
         if os.environ.get("CONNECTIONS_UI_CHECKS") == "1":
             env["CONNECTIONS_UI_CHECKS"] = "1"
         if os.environ.get("DESKTOP_UI_CHECKS") == "1" or os.environ.get("BRANDING_UI_CHECKS") == "1" or os.environ.get("CONNECTIONS_UI_CHECKS") == "1" or os.environ.get("DIRECT_WORKSPACE_UI_CHECKS") == "1":

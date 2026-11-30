@@ -1,0 +1,11 @@
+# Development desktop overlay: retain official core/server source and modules.
+# The base is built with deploy/Dockerfile.deeptutor-core; pass its immutable
+# local digest during acceptance. No optional parser/module is enabled here.
+ARG TUTOR_CORE_BASE=merge-kit-dev-tutor-core-api:latest
+FROM ${TUTOR_CORE_BASE}
+USER root
+COPY deploy/requirements.tutor-desktop.lock /tmp/desktop.lock
+RUN python -m pip install --no-cache-dir --no-deps --require-hashes -r /tmp/desktop.lock \
+    && rm /tmp/desktop.lock \
+    && python -c "import defusedxml, importlib.util; assert defusedxml.__version__ == '0.7.1'; assert importlib.util.find_spec('pymupdf') is None"
+USER deeptutor

@@ -50,6 +50,11 @@ SSO_DESTINATIONS = {
     },
     "classroom": {"home": "/", "workspace": "/workspace", "models": "/#models"},
 }
+_SETTINGS_ROUTES_PATH = Path(__file__).resolve().parent.parent.parent / "apps/shell/lib/settings-routes.json"
+if not _SETTINGS_ROUTES_PATH.is_file(): _SETTINGS_ROUTES_PATH = Path("/desktop-settings-routes.json")
+for _setting in json.loads(_SETTINGS_ROUTES_PATH.read_text(encoding="utf-8")):
+    if _setting["engine"] in SSO_DESTINATIONS:
+        SSO_DESTINATIONS[_setting["engine"]]["settings-"+_setting["section"]] = _setting["path"]
 _SUBJECT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}\Z")
 _SCHEME_HOST = re.compile(r"^[a-z0-9.-]+(?::[0-9]{1,5})?$", re.I)
 _SCRYPT_RE = re.compile(r"scrypt\$16384\$8\$1\$([A-Za-z0-9_-]{22,64})\$([A-Za-z0-9_-]{43})\Z")

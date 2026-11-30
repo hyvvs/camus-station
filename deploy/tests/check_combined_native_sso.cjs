@@ -194,6 +194,10 @@ async function main() {
       stage='canonical Connections acceptance';
       await require('../../apps/shell/scripts/check-connections.cjs').exerciseConnections(page,{shell,tutor,classroom},out).catch(async error=>{const line=String(error.stack).match(/check-connections\.cjs:(\d+:\d+)/);if(line)console.error('Connections check location: '+line[1]);if(typeof error.actual==='number')console.error('actual='+error.actual+', expected='+error.expected);await save('connections-failure.png');throw error;});
     }
+    if(process.env.SETTINGS_UI_CHECKS==='1'){
+      stage='unified Settings acceptance';
+      await require('../../apps/shell/scripts/check-settings.cjs').exerciseSettings(page,{shell,tutor,classroom},out).catch(async error=>{const line=String(error.stack).match(/check-settings\.cjs:(\d+:\d+)/);if(line)console.error('Settings check location: '+line[1]);await save('settings-failure.png');throw error;});
+    }
     if(process.env.DIRECT_WORKSPACE_UI_CHECKS==='1'){
       stage='direct workspace boundaries';
       for(const origin of [shell,tutor,classroom])await checkStatus(origin+'/internal/camus/workspace-session',404);

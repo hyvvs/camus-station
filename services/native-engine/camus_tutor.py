@@ -7,3 +7,23 @@ def native_auth():
     return auth
 
 install_workspace_route(app,native_auth)
+
+# Use the original native auth/learning guard and request-scoped path service.
+from deeptutor.api.routers.auth import require_learning_surface
+from deeptutor.services.path_service import get_path_service
+from deeptutor.learning.models import ReadingLearningRecords
+from progress_route import install_progress_route
+install_progress_route(app,lambda:get_path_service().get_workspace_dir()/"learning",require_learning_surface,
+                       lambda value:ReadingLearningRecords.model_validate(value).model_dump(mode="json"),lambda:native_auth().AUTH_ENABLED)
+
+# Preserve the actual native configuration handlers, not a parallel settings store.
+from deeptutor.api.routers.memory import router as native_memory_router
+from settings_routes import install_memory_settings
+install_memory_settings(app,native_memory_router,require_learning_surface,lambda:native_auth().AUTH_ENABLED)
+
+from deeptutor.api.routers.auth import require_admin
+from deeptutor.api.routers.video_learning import settings_router as native_video_settings
+from deeptutor.api.routers.settings import router as native_settings
+from settings_routes import install_native_settings, VIDEO_CONTRACTS, PARSING_CONTRACTS
+install_native_settings(app,native_video_settings,"/api/settings/video-learning",VIDEO_CONTRACTS,require_admin,lambda:native_auth().AUTH_ENABLED)
+install_native_settings(app,native_settings,"/api/settings",PARSING_CONTRACTS,require_admin,lambda:native_auth().AUTH_ENABLED)

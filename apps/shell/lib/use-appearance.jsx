@@ -52,6 +52,20 @@ function start() {
     const maps = e.detail?.source === "classroom" ? { light: "snow", dark: "graphite", system: "system" } : { snow: "snow", light: "cream", dark: "graphite", glass: "violet", system: "system" };
     if (maps[e.detail?.theme]) selectTheme(maps[e.detail.theme]);
   });
+  // Shared navigation must not discard a debounced/in-flight appearance save.
+  // Replay the click so the native unsaved-draft guard still owns leaving.
+  let navigation = 0;
+  document.addEventListener("click", async event => {
+    if ((!pending && !writing) || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target.closest?.(".desktop a[href], [data-camus-settings-nav] a[href]");
+    if (!anchor || anchor.target || anchor.hasAttribute("download") || !/^https?:/.test(anchor.href)) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    const request = ++navigation;
+    if (await flush() && request === navigation && anchor.isConnected) anchor.click();
+  }, true);
+  window.addEventListener("beforeunload", event => {
+    if (pending || writing) { event.preventDefault(); event.returnValue = ""; }
+  });
   // Reconcile other open app windows without persisting a competing native theme.
   setInterval(() => { if (document.visibilityState === "visible") load(); }, 5000);
   return loading;

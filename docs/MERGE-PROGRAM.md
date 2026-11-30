@@ -1,6 +1,6 @@
 # MERGE-PROGRAM: DeepTutor + OpenMAIC in one place
 
-Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`), built so it can keep absorbing upstream improvements. Product name: Camus Station (ADR 0011); upstream names remain attribution and technical identifiers.
+Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`), built so it can keep absorbing upstream improvements. Product name: Camus Station (ADR 0012); upstream names remain attribution and technical identifiers.
 
 ## 1. Facts about the two upstreams (verify at pinned tags in Phase 0)
 
@@ -63,6 +63,7 @@ Current owner updates: ADR 0011 sets the functional work order; ADR 0012 selects
 - SSO: sign in once, both products recognize the user (C2). Shared theme/language preference (C7).
 - Unified home and navigation to every DeepTutor and OpenMAIC surface (C1). No dead links.
 - Unified Settings v1: one provider/model form generating both configs (C3), including local providers.
+- Owner clarification (ADR 0013): Phase 1 must present one coherent Settings/navigation experience covering both engines, with every advanced control retained, native edits/drafts/save behavior preserved and actual readback/reload evidence. Separate Camus/Tutor/Classroom Settings layouts are incomplete integration. Full canonical mapping and cross-feature workflows remain mandatory; Phase 3 is not permission to leave the user-facing application fragmented.
 - Acceptance: from a clean clone, one command starts everything; all parity rows `baseline works` through the shell; both upstream test suites still pass; screenshots captured.
 
 ### Phase 2: Cross-feature bridges
