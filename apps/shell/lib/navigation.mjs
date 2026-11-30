@@ -61,3 +61,19 @@ export function classroomLink(config, destination = 'home') {
     linkFor(config.openmaic, '/gateway/auth/sso/start?target=classroom&dest=' + destination) :
     linkFor(config.openmaic, paths[destination]);
 }
+
+/** One desktop route map for the shell and both native host adapters. */
+export function desktopNavigation(config, shell = "") {
+  const links = {
+    home: shell + "/", chat: tutorLink(config, "chat"), skills: shell + "/skills",
+    classroom: classroomLink(config), library: tutorLink(config, "learning"),
+    settings: tutorLink(config, "settings"), socratic: shell + "/skill-chat",
+  };
+  const destinations = { "/chat": "chat", "/learning": "learning", "/learning/reading": "reading",
+    "/learning/books": "books", "/learning/practice": "practice", "/knowledge-bases": "knowledge",
+    "/co-writer": "notebook", "/memory": "memory", "/kanban": "tasks", "/settings": "settings" };
+  const tools = navigation.flatMap(section => section.entries.map(entry => ({ label: entry.label,
+    href: section.app === "openmaic" ? classroomLink(config, entry.path === "/workspace" ? "workspace" : "home")
+      : tutorLink(config, destinations[entry.path]) })));
+  return { links, tools };
+}

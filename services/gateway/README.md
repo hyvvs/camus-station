@@ -107,3 +107,7 @@ services, no network, no provider keys):
 ```powershell
 docker compose -f deploy/compose.contract-tests.yaml run --rm --no-deps contract-tests
 ```
+
+## Shared appearance
+
+`desktop.py` exposes authenticated GET /gateway/desktop and CSRF-protected POST /gateway/desktop/appearance. One JSON schema in apps/shell/lib defines defaults and permitted values; the gateway image copies that exact schema. Additive desktop.sqlite3 stores owner + revision + public appearance only. Transactions reject stale revisions with 409, bounded JSON and strict validation reject arbitrary destinations/code. No existing/native configuration is migrated. Tests cover host binding, CSRF/Origin, persistence, owner separation and conflicts.

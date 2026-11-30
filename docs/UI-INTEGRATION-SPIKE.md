@@ -1,6 +1,6 @@
 # Shared chrome and theming spike
 
-2026-11-30, pinned DeepTutor v1.7.4 / OpenMAIC v1.5.0. Source inspection only where identified; no new upstream patch and no claim of runtime visual parity.
+2026-11-30, pinned DeepTutor v1.7.4 / OpenMAIC v1.5.0. The initial source inspection below preceded the implemented adapter described at the end. Current production evidence is in qa/2026-11-30-desktop/REVIEW.md; whole-product visual parity remains unverified.
 
 ## DeepTutor
 
@@ -27,3 +27,11 @@ All current native destinations remain reachable through SSO links and the All l
 ## Validation gates
 
 After Home approval: audit every route group's layout hooks; verify theme variables with real native pages; implement minimal opt-in adapters with patch records; run upstream suites and SSO/streaming contracts; collect side-by-side production 1440x900 captures and scores for Home, Chat and classroom; stop for owner approval. Every less-used screen must retain functionality under shared chrome.
+
+## Implemented adapter (2026-11-30)
+
+ADR 0008 moves shared desktop integration ahead of official account login at the owner's request. `apps/shell` is the canonical component/token/action source and also produces the native bundle with pinned build tools. Native CSS resets are scoped to the separate desktop React root using @scope; a separate opt-in token projection skins native UI. Native React-owned content is never reparented. Root layout hooks preserve providers and add only the host assets/content boundary. Tutor history/workspace tools use the existing drawer, with a host toggle event and state markers, rather than a competing rail. The native mobile header is suppressed only in the integrated projection, replaced by that functional shared control. Settings categories remain contextual; their functions/configuration are not rewritten.
+
+Canonical appearance now lives in authenticated gateway owner records, with one schema, strict validation, CSRF/Origin and revision conflicts. All origins refresh on focus and before initial use; three separate stores are not maintained. Anonymous device-local preference fallback remains. Model settings, i18n, custom themes/background management and editable shortcuts are still separate acceptance work. Native theme controls and settings category integration require complete propagation/behavior acceptance before C49/C54 can be promoted.
+
+Exact production builds, baseline failures, responsive checks, sampled contrast and side-by-side review are recorded in STATUS and docs/qa/2026-11-30-desktop/. The adapter is an integration checkpoint, not a claim that every native feature screen is visually accepted.

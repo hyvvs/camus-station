@@ -1,0 +1,35 @@
+# One project: ownership and development map
+
+One learning workspace, one desktop, two native capability engines. The final product name is still an owner decision; use the consistent Learning workspace identity meanwhile.
+
+## Ownership
+
+| Concern | Canonical owner | Current integration and remaining work |
+|---|---|---|
+| Desktop, navigation, palette, glass material | apps/shell | Same React component and stylesheet built for three origins; native sidebars remain contextual tools. |
+| Appearance | gateway /desktop + shell appearance.schema.json | Revisioned owner record, same schema/defaults, live projection and refresh on focus. Custom theme/background management still required. |
+| Identity | gateway | Host-bound sessions, native Tutor token and classroom verifier; general multi-user parity remains open. |
+| Models/providers | Canonical gateway adapter planned | Native catalog and classroom revisioned API retain ownership until a lossless mapping is implemented. Appearance sync is not model sync. See SPIKES and ADR 0004. |
+| Tutoring, knowledge, memory | DeepTutor v1.7.4 | Native APIs and lifecycle, all-tools navigation. Optional modules remain explicit. |
+| Lessons, slides, classrooms | OpenMAIC v1.5.0 | Native authoring/import/export/playback and sandboxing. Workbench flags remain opt-in. |
+| Skills | gateway + contracts + shell | Registry/bindings/native tutoring adapter exist; contained script runner, compatibility and complete usage acceptance remain open. |
+| Deployment | deploy | One owner stack and edge; preserve the existing 8080 preview, native state and persistent volumes. |
+| Requirements/evidence | MERGE-PROGRAM + PARITY-MATRIX | All 118 rows mandatory. Component checks cannot complete whole rows. |
+
+## Work order
+
+1. Shared glass desktop across Home, Tutor and classroom, low default blur, real controls, responsive captures and owner visual review (ADR 0008).
+2. Consolidate native settings/provider access into central categories, including official ChatGPT login; then live tutoring/Ollama acceptance with owner-selected configuration.
+3. Hub, contained runner, compatibility and native usage; every remaining parity row, centralized settings categories, editable shortcuts, custom themes/backgrounds and localization. Phases schedule work and never remove scope.
+
+G2, merge and release remain gated. New screens receive production captures and owner review. Native settings remain reachable while category-by-category consolidation proceeds; a common header does not prove complete settings parity.
+
+## Repository review
+
+The structural audit includes every tracked path. Semantic review covers the program, ADRs, status/parity records, desktop specification, first-party shell/gateway/deployment entry points, native root layouts, themes, navigation/layout seams and settings ownership. This is not a claimed line-by-line review of every vendored engine, font or generated asset.
+
+Tracked path counts before this change: {"DeepTutor": 4673, "Integration": 153, "OpenMAIC": 4502}. Use git ls-files for the exact inventory. Each upstream AGENTS and patch record remains its source-specific runbook.
+
+## Maintenance
+
+Keep vendored trees pinned rather than reorganizing them. Record minimal opt-in patches independently; use MERGE-PROGRAM section 7 for upstream releases/security fixes; rebase hooks, rebuild the shared desktop and run native baselines plus browser/SSO checks. Skin and behavior budgets stay separate. Keep failures and optional capability gaps visible in STATUS and the parity matrix.

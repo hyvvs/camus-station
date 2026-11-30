@@ -1,0 +1,422 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 69,
+  "minimumRatio": 4.8,
+  "failures": [],
+  "results": [
+    {
+      "text": "Learning workspace",
+      "minimumRatio": 10.15,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 8.93,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Home",
+      "minimumRatio": 12.91,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 8.25,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 7.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 8.02,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sign out",
+      "minimumRatio": 8.08,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Monday, November 30",
+      "minimumRatio": 7.18,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Good evening",
+      "minimumRatio": 9.7,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Chats, classrooms, and your study plan",
+      "minimumRatio": 6.17,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Start a chat",
+      "minimumRatio": 5.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Skill chats",
+      "minimumRatio": 10.41,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 13.91,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Saved conversations",
+      "minimumRatio": 9.31,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Your plan",
+      "minimumRatio": 9.38,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 10.68,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Tasks to work through",
+      "minimumRatio": 6.93,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Completed",
+      "minimumRatio": 8.96,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 8.6,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Plan tasks this week",
+      "minimumRatio": 7.49,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "YOUR NEXT SESSION",
+      "minimumRatio": 8.97,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning tools",
+      "minimumRatio": 13.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Guided learning",
+      "minimumRatio": 4.8,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Choose a guided chat, classroom, or reading session",
+      "minimumRatio": 7.71,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Socratic tutor",
+      "minimumRatio": 11.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Work it out, one question at a time",
+      "minimumRatio": 7.44,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Start learning",
+      "minimumRatio": 10.35,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classroom",
+      "minimumRatio": 10.4,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Turn a topic into an interactive lesson",
+      "minimumRatio": 6.57,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Create a lesson",
+      "minimumRatio": 9.2,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Your library",
+      "minimumRatio": 7.95,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Read, annotate, and connect ideas",
+      "minimumRatio": 5.81,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Open library",
+      "minimumRatio": 9.43,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Have something specific in mind?",
+      "minimumRatio": 9.73,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ask in chat",
+      "minimumRatio": 13.38,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "THIS WEEK",
+      "minimumRatio": 10.12,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Weekly activity",
+      "minimumRatio": 15.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Mon \u2013 Sun",
+      "minimumRatio": 6.75,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 11.12,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "plan tasks completed",
+      "minimumRatio": 10.93,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Your completed plan tasks will appear here",
+      "minimumRatio": 10.27,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Open your plan",
+      "minimumRatio": 13.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "M",
+      "minimumRatio": 14.53,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "T",
+      "minimumRatio": 10.2,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "W",
+      "minimumRatio": 9.6,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "T",
+      "minimumRatio": 10.06,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "F",
+      "minimumRatio": 10.02,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "S",
+      "minimumRatio": 10.07,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "S",
+      "minimumRatio": 10.18,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "PERSONAL STUDY",
+      "minimumRatio": 6.87,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Your plan",
+      "minimumRatio": 7.19,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 12.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "%",
+      "minimumRatio": 12.7,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "All",
+      "minimumRatio": 8.6,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 5.39,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "To do",
+      "minimumRatio": 6.04,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 6.79,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Done",
+      "minimumRatio": 6.24,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 6.82,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "No tasks yet",
+      "minimumRatio": 8.23,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add one thing you want to work on",
+      "minimumRatio": 10.07,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Saved on this device",
+      "minimumRatio": 9.47,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Your skill chats",
+      "minimumRatio": 5.93,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "View all",
+      "minimumRatio": 12.17,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Start with a question",
+      "minimumRatio": 5.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Your saved skill chats will appear here",
+      "minimumRatio": 5.4,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Start a skill chat",
+      "minimumRatio": 8.72,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Personal study",
+      "minimumRatio": 8.27,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Connections & models",
+      "minimumRatio": 6.98,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

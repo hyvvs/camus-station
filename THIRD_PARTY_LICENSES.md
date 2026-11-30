@@ -80,3 +80,7 @@ The three reference skill sources and 50-skill candidate corpus are tracked by i
 Direct dependencies pinned in apps/shell/package-lock.json: motion 14.14.0 (MIT) and lucide-react 1.84.0 (ISC, plus MIT for Feather-derived icons). Full installed notices, including Motion transitive libraries, are retained in docs/licenses/ (relative to repository root). The lock records the complete resolved graph; do not infer all transitive rights from direct manifests. No new copyleft dependency was introduced.
 
 The moonlit-city JPEG is copied unchanged from the owner-authorized Wallpapers collection. Source, original hash and the owner's explicit permission are in apps/shell/public/backgrounds/NOTICE.md. No third-party author/title or independent license was inferred. The owner approved local use; asset provenance remains part of the existing human public-release review. Four Clack screenshots are design references only.
+
+## Shared desktop build tools (local development)
+
+Pinned esbuild 0.25.12 (MIT) bundles the existing React/Motion/Lucide desktop for the native roots. Pinned PostCSS 8.5.34 (MIT) scopes the canonical chrome stylesheet without changing native lesson content. Transitive build tools nanoid (MIT), picocolors (ISC), source-map-js (BSD-3-Clause) retain notices under docs/licenses. Exact versions are locked in apps/shell/package-lock.json. No upstream runtime dependency added. PostCSS was selected after registry audit; inherited shell Next critical audit finding remains tracked, not fixed by this UI task.

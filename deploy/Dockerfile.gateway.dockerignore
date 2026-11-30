@@ -11,3 +11,8 @@
 !packages/contracts/python/
 !packages/contracts/python/merge_contracts/
 !packages/contracts/python/merge_contracts/**
+
+!apps/
+!apps/shell/
+!apps/shell/lib/
+!apps/shell/lib/appearance.schema.json

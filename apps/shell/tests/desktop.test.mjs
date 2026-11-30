@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  DEFAULT_APPEARANCE,
   matchShortcut,
   normalizeAppearance,
   readPlan,
@@ -44,12 +45,9 @@ test("corrupt appearance preferences cannot produce invalid CSS values", () => {
       reducedTransparency: "true",
     }),
     {
-      theme: "graphite",
+      ...DEFAULT_APPEARANCE,
       opacity: 35,
-      blur: 12,
       brightness: 180,
-      backgroundBlur: 0,
-      reducedTransparency: false,
     },
   );
 });

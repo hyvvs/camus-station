@@ -1,0 +1,63 @@
+{
+  "productionImages": {
+    "shell": "sha256:eb8fbdaa3c71d5696252c4ac48b46ad13795aebd3f75f274e880bfcb482455da",
+    "caddy": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+    "gateway": "sha256:208d6a9346c37b7d93c539fb8f565c703faaf63ee1f66f91f343412ed2da7685",
+    "tutor-core-web": "sha256:c3dad68ead369e55e35fdcd8c7e6e54a3074130d003dffe111fb0d28642d0b71",
+    "tutor": "sha256:f6c1b3c1f052df1ecfff177166139e84a644f037256dc6d2d95aa8600d7ad1e3",
+    "classroom": "sha256:5551097b3163c280f2895b8e47eca2773ff157e271f8bc9a6dde5a9bae4c0a1c",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea"
+  },
+  "captures": [
+    {
+      "file": "home-1440x900.png",
+      "source": ".phase0-artifacts/merge-kit-combined-d3dd6cd3e8/review-home-1440x900.png",
+      "sha256": "e3bf28a61c12a1710c3e715b3d5590008dd98801b3ab20f9f3fbcec01ed8aa3a"
+    },
+    {
+      "file": "appearance-1440x900.png",
+      "source": ".phase0-artifacts/merge-kit-combined-d3dd6cd3e8/review-appearance-1440x900.png",
+      "sha256": "51f204181ee25b355ac405290139a0d19a648936feac586b052d2bd69623754b"
+    },
+    {
+      "file": "tutor-1440x900.png",
+      "source": ".phase0-artifacts/merge-kit-combined-d3dd6cd3e8/review-tutor-1440x900.png",
+      "sha256": "131965de63eed247c82d25aa9d28142b873abf10cd20d4738d79dea4c00f3903"
+    },
+    {
+      "file": "classroom-1440x900.png",
+      "source": ".phase0-artifacts/merge-kit-combined-d3dd6cd3e8/review-classroom-1440x900.png",
+      "sha256": "85ed05a34b114042bae599f7b06d1212efa65debc7a89c17da36a2335f9162db"
+    },
+    {
+      "file": "settings-1440x900.png",
+      "source": ".phase0-artifacts/merge-kit-combined-d3dd6cd3e8/review-settings-1440x900.png",
+      "sha256": "31cd43683381120edebe7234ed77922193eb1ce79f3c0fd97a14aac1cd1e77a9"
+    },
+    {
+      "file": "tutor-320x640.png",
+      "source": ".phase0-artifacts/merge-kit-combined-d3dd6cd3e8/desktop-tutor-320x640.png",
+      "sha256": "2efff090f2acd3b41131c15ae8817b8184a39dea737e51259329ab9c623e6b74"
+    },
+    {
+      "file": "classroom-390x844.png",
+      "source": ".phase0-artifacts/merge-kit-combined-d3dd6cd3e8/desktop-classroom-390x844.png",
+      "sha256": "233ed30d88539c9b936e19ef34491d406041f4379d0a2122fd9233ca14925795"
+    },
+    {
+      "file": "settings-390x844.png",
+      "source": ".phase0-artifacts/merge-kit-combined-d3dd6cd3e8/desktop-settings-390x844.png",
+      "sha256": "8cac4dd5c96e11e555e65ed785a3b109b2b2651cc357757990fe8c1f56d4034d"
+    },
+    {
+      "file": "home-390x844.png",
+      "source": ".phase0-artifacts/merge-kit-combined-d3dd6cd3e8/desktop-home-390x844.png",
+      "sha256": "5d606a3d116e51a0d31a258a83385fb97d8da09bccde66d591f7d830411e288c"
+    },
+    {
+      "file": "home-reduced-effects-1440x900.png",
+      "source": ".phase0-artifacts/merge-kit-combined-85cc173df7/home-reduced-effects-1440x900.png",
+      "sha256": "287efbc6416456843631eccfc6839e4f970bb3060d9ee7756f2ed0a3a474ace8"
+    }
+  ]
+}

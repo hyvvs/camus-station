@@ -29,7 +29,6 @@ import { Account } from "./account.jsx";
 import {
   DEFAULT_APPEARANCE,
   THEMES,
-  normalizeAppearance,
   DESKTOP_SHORTCUTS,
   matchShortcut,
   formatShortcut,
@@ -43,15 +42,15 @@ const ICONS = {
   library: Library,
   settings: Settings2,
 };
-const PREFS_KEY = "merge-kit.appearance.v1";
+import { useAppearance } from "../lib/use-appearance.jsx";
 
-export function Desktop({ active, links, tools, children }) {
+export function Desktop({ active, links, tools, children, native = false }) {
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [dockVisible, setDockVisible] = useState(true);
-  const [appearance, setAppearance] = useState(DEFAULT_APPEARANCE);
-  const [storageError, setStorageError] = useState("");
+  const { appearance, change, status, ready, retry, reload } = useAppearance();
   const [mac, setMac] = useState(false);
+  const [nativeToolsOpen, setNativeToolsOpen] = useState(false);
   const dialog = useRef(null);
   const restoreFocus = useRef(null);
   const reduceMotion = useReducedMotion();
@@ -61,59 +60,25 @@ export function Desktop({ active, links, tools, children }) {
       skills: "Skills",
       "skill-chat": "Chat",
       account: "Account",
+      chat: "Tutor",
+      classroom: "Classroom",
+      library: "Library",
+      settings: "Settings",
     }[active] || "Workspace";
   function open(which) {
-    restoreFocus.current = document.activeElement;
+    if (!overlay) restoreFocus.current = document.activeElement;
     setQuery("");
     setOverlay(which);
   }
-  function close() {
+  async function close() {
+    if (overlay === "appearance") await retry();
     setOverlay(null);
-    requestAnimationFrame(() => restoreFocus.current?.focus?.());
+    requestAnimationFrame(() => {
+      const target = restoreFocus.current?.isConnected ? restoreFocus.current : document.querySelector('.search-launch');
+      target?.focus?.();
+    });
   }
-  useEffect(() => {
-    setMac(/Mac|iPhone|iPad/.test(navigator.platform));
-    try {
-      setAppearance(
-        normalizeAppearance(
-          JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"),
-        ),
-      );
-    } catch {
-      setStorageError("Appearance could not be restored on this device.");
-    }
-  }, []);
-  useEffect(() => {
-    const theme = THEMES.find((t) => t.id === appearance.theme);
-    const root = document.documentElement;
-    root.style.setProperty("--surface-rgb", theme.surface);
-    root.style.setProperty("--accent", theme.accent);
-    root.style.setProperty("--surface-alpha", appearance.opacity / 100);
-    root.style.setProperty("--glass-blur", appearance.blur + "px");
-    root.style.setProperty(
-      "--backdrop-brightness",
-      appearance.brightness / 100,
-    );
-    root.style.setProperty(
-      "--backdrop-softness",
-      appearance.backgroundBlur + "px",
-    );
-    root.dataset.transparency = appearance.reducedTransparency
-      ? "reduced"
-      : "full";
-  }, [appearance]);
-  function change(next) {
-    const value = normalizeAppearance({ ...appearance, ...next });
-    setAppearance(value);
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(value));
-      setStorageError("");
-    } catch {
-      setStorageError(
-        "Changes apply now, but this browser could not save them.",
-      );
-    }
-  }
+  useEffect(() => { setMac(/Mac|iPhone|iPad/.test(navigator.platform)); }, []);
   useEffect(() => {
     function keydown(e) {
       if (e.key === "Escape" && overlay) {
@@ -155,6 +120,18 @@ export function Desktop({ active, links, tools, children }) {
       dialog.current?.close();
     };
   }, [overlay]);
+  useEffect(() => {
+    if (!native) return;
+    const observer = new MutationObserver(() => {
+      const panel = document.getElementById("native-workspace-tools");
+      const opened = panel?.dataset.mergeSidebarOpen === "true";
+      setNativeToolsOpen(opened);
+      if (opened) panel.querySelector("button,a,input")?.focus();
+      else if (panel?.contains(document.activeElement)) document.querySelector('[aria-controls="native-workspace-tools"]')?.focus();
+    });
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-merge-sidebar-open"] });
+    return () => observer.disconnect();
+  }, [native]);
   const commands = [
     ...Object.entries(links).map(([id, href]) => ({
       label: {
@@ -194,13 +171,14 @@ export function Desktop({ active, links, tools, children }) {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div className={"desktop " + (!dockVisible ? "dock-hidden" : "")}>
+      <div data-appearance-ready={ready ? "true" : "false"}
+        className={"desktop " + (native ? "native-desktop " : "") + (!dockVisible ? "dock-hidden" : "")}>
         <header className="desktop-header">
-          <a href="/" className="workspace-identity">
+          <a href={links.home} className="workspace-identity">
             <span className="workspace-symbol">
               <Library size={20} />
             </span>
-            <span>Personal workspace</span>
+            <span>Learning workspace</span>
           </a>
           <div className="breadcrumb glass">
             <span>Workspace</span>
@@ -208,6 +186,12 @@ export function Desktop({ active, links, tools, children }) {
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
+            {native && !["classroom", "settings"].includes(active) && <button
+              className="icon-button glass" aria-label="Tutor tools"
+              aria-controls="native-workspace-tools" aria-expanded={nativeToolsOpen}
+              onClick={() => window.dispatchEvent(new Event("merge-desktop:tools"))}
+            ><PanelLeftClose size={19} /></button>}
+
             <button
               className="search-launch glass"
               onClick={() => open("palette")}
@@ -224,7 +208,7 @@ export function Desktop({ active, links, tools, children }) {
             >
               <Palette size={19} />
             </button>
-            <Account />
+            <Account home={links.home} />
           </div>
         </header>
         <LayoutGroup>
@@ -306,7 +290,7 @@ export function Desktop({ active, links, tools, children }) {
               <Menu size={20} />
             </button>
           )}
-          <motion.main
+          {!native && <motion.main
             id="main"
             className="main"
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}
@@ -314,15 +298,15 @@ export function Desktop({ active, links, tools, children }) {
             transition={{ duration: 0.4, ease: [0.2, 0.7, 0.2, 1] }}
           >
             {children}
-          </motion.main>
+          </motion.main>}
         </LayoutGroup>
-        <footer className="desktop-footer">
-          <span>Personal workspace</span>
+        {!native && <footer className="desktop-footer">
+          <span>Learning workspace</span>
           <button onClick={() => open("palette")}>
             <Command size={13} /> Commands <kbd>{mac ? "⌘" : "Ctrl"} ⇧ P</kbd>
           </button>
           <span>Local workspace</span>
-        </footer>
+        </footer>}
       </div>
       <AnimatePresence>
         {overlay && (
@@ -385,6 +369,7 @@ export function Desktop({ active, links, tools, children }) {
                     {THEMES.map((t) => (
                       <button
                         key={t.id}
+                        disabled={!ready}
                         className={
                           "theme-card " +
                           (appearance.theme === t.id ? "chosen" : "")
@@ -403,12 +388,17 @@ export function Desktop({ active, links, tools, children }) {
                       </button>
                     ))}
                   </div>
-                  <div className="appearance-controls">
+                  <fieldset className="appearance-controls" disabled={!ready}><legend className="sr-only">Glass and background</legend>
                     {[
-                      ["opacity", "Surface depth", 35, 95, "%"],
-                      ["blur", "Glass blur", 0, 24, "px"],
+                      ["opacity", "Surface opacity", 35, 95, "%"],
+                      ["blur", "Panel blur", 0, 24, "px"],
+                      ["chromeBlur", "Navigation blur", 0, 24, "px"],
+                      ["dialogBlur", "Dialog blur", 0, 32, "px"],
                       ["brightness", "Background brightness", 70, 180, "%"],
                       ["backgroundBlur", "Background blur", 0, 12, "px"],
+                      ["tint", "Background tint", 0, 70, "%"],
+                      ["border", "Border intensity", 0, 40, "%"],
+                      ["highlight", "Inner highlight", 0, 25, "%"],
                     ].map(([key, label, min, max, suffix]) => (
                       <label className="range-row" key={key}>
                         <span>
@@ -420,6 +410,7 @@ export function Desktop({ active, links, tools, children }) {
                         </span>
                         <input
                           type="range"
+                          aria-label={label}
                           min={min}
                           max={max}
                           value={appearance[key]}
@@ -442,7 +433,7 @@ export function Desktop({ active, links, tools, children }) {
                         }
                       />
                     </label>
-                  </div>
+                  </fieldset>
                   <div className="dialog-footer">
                     <button
                       className="text-button"
@@ -454,11 +445,8 @@ export function Desktop({ active, links, tools, children }) {
                       Done
                     </button>
                   </div>
-                  {storageError && (
-                    <p role="alert" className="error-text">
-                      {storageError}
-                    </p>
-                  )}
+                  <p role="status" className="appearance-save">{status}</p>
+                  {status.includes("preview") && <div className="dialog-footer"><button className="text-button" onClick={retry}>Retry saving</button><button className="text-button" onClick={reload}>Reload saved settings</button></div>}
                 </>
               ) : overlay === "shortcuts" ? (
                 <div className="shortcut-list">

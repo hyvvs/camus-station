@@ -1,0 +1,44 @@
+PASS combined Compose schema; explicit empty env-file and allowlisted process environment
+IMAGE shell: sha256:eb8fbdaa3c71d5696252c4ac48b46ad13795aebd3f75f274e880bfcb482455da
+IMAGE caddy: sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+IMAGE gateway: sha256:208d6a9346c37b7d93c539fb8f565c703faaf63ee1f66f91f343412ed2da7685
+IMAGE tutor-core-web: sha256:c3dad68ead369e55e35fdcd8c7e6e54a3074130d003dffe111fb0d28642d0b71
+IMAGE tutor: sha256:f6c1b3c1f052df1ecfff177166139e84a644f037256dc6d2d95aa8600d7ad1e3
+IMAGE classroom: sha256:5551097b3163c280f2895b8e47eca2773ff157e271f8bc9a6dde5a9bae4c0a1c
+IMAGE postgres: sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready
+PASS unauthenticated tutor page, classroom page and stages API: 401
+PASS shell UI sign-in with real native credential; host-specific sessions absent before SSO
+PASS Chromium tutor callback/consume, /chat HTTP 200, real native admin status, host-bound HttpOnly dt_token, replay 403
+PASS Chromium classroom callback/consume, native home HTTP 200, signed-owner stages 200/empty, forged header stripped, replay 403
+PASS both native upstream sessions work in the same browser context
+DESKTOP loading home
+DESKTOP home 1440x900 {"viewport":1440,"document":1440,"native":null,"header":76}
+DESKTOP home 1024x768 {"viewport":1024,"document":1024,"native":null,"header":76}
+DESKTOP home 768x1024 {"viewport":768,"document":768,"native":null,"header":90}
+DESKTOP home 390x844 {"viewport":390,"document":390,"native":null,"header":76}
+DESKTOP home 320x640 {"viewport":320,"document":320,"native":null,"header":76}
+DESKTOP loading tutor
+DESKTOP tutor 1440x900 {"viewport":1440,"document":1440,"native":{"left":124,"right":1416,"width":1292},"header":76}
+DESKTOP tutor 1024x768 {"viewport":1024,"document":1024,"native":{"left":124,"right":1000,"width":876},"header":76}
+DESKTOP tutor 768x1024 {"viewport":768,"document":768,"native":{"left":104,"right":748,"width":644},"header":76}
+DESKTOP tutor 390x844 {"viewport":390,"document":390,"native":{"left":12,"right":378,"width":366},"header":64}
+DESKTOP tutor 320x640 {"viewport":320,"document":320,"native":{"left":12,"right":308,"width":296},"header":64}
+DESKTOP loading classroom
+DESKTOP classroom 1440x900 {"viewport":1440,"document":1425,"native":{"left":124,"right":1401,"width":1277},"header":76}
+DESKTOP classroom 1024x768 {"viewport":1024,"document":1009,"native":{"left":124,"right":985,"width":861},"header":76}
+DESKTOP classroom 768x1024 {"viewport":768,"document":753,"native":{"left":104,"right":733,"width":629},"header":76}
+DESKTOP classroom 390x844 {"viewport":390,"document":390,"native":{"left":12,"right":378,"width":366},"header":64}
+DESKTOP classroom 320x640 {"viewport":320,"document":320,"native":{"left":12,"right":308,"width":296},"header":64}
+DESKTOP loading settings
+DESKTOP settings 1440x900 {"viewport":1440,"document":1440,"native":{"left":124,"right":1416,"width":1292},"header":76}
+DESKTOP settings 1024x768 {"viewport":1024,"document":1024,"native":{"left":124,"right":1000,"width":876},"header":76}
+DESKTOP settings 768x1024 {"viewport":768,"document":768,"native":{"left":104,"right":748,"width":644},"header":76}
+DESKTOP settings 390x844 {"viewport":390,"document":390,"native":{"left":12,"right":378,"width":366},"header":64}
+DESKTOP settings 320x640 {"viewport":320,"document":320,"native":{"left":12,"right":308,"width":296},"header":64}
+PASS shared desktop Home/Tutor/classroom/Settings: canonical preferences both directions, palette, actual native boundaries and 20 viewport checks
+PASS shell UI logout: signed-out session; both native page and API requests 401 with same browser cookies
+
+PASS Chromium acceptance exit 0; unique screenshots: .phase0-artifacts\merge-kit-combined-d3dd6cd3e8
+PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed
+NOT CLAIMED: native token invalidation outside Caddy, TLS, multi-user identity migration, model calls or full upstream parity

@@ -8,12 +8,13 @@ import sys
 from pathlib import Path
 from PIL import Image
 folder = Path(sys.argv[1]).resolve()
-im = Image.open(folder / 'home-contrast-background.png').convert('RGB')
+prefix = sys.argv[2] if len(sys.argv) > 2 else "home"
+im = Image.open(folder / (prefix + '-contrast-background.png')).convert('RGB')
 def lum(rgb):
     rgb = [v/255 for v in rgb]
     return sum(w * (v/12.92 if v <= .04045 else ((v+.055)/1.055)**2.4) for v,w in zip(rgb,(.2126,.7152,.0722)))
 results = []
-for row in json.loads((folder/'home-contrast-runs.json').read_text(encoding='utf-8')):
+for row in json.loads((folder/(prefix+'-contrast-runs.json')).read_text(encoding='utf-8')):
     nums = [float(v) for v in re.findall(r'[0-9.]+',row['color'])]
     if len(nums) < 3: continue
     alpha = nums[3] if len(nums) > 3 else 1
@@ -32,6 +33,6 @@ for row in json.loads((folder/'home-contrast-runs.json').read_text(encoding='utf
     threshold=3 if large else 4.5
     results.append({'text':row['text'],'minimumRatio':round(min(ratios),2),'required':threshold,'pass':min(ratios)>=threshold})
 report={'method':'Computed foreground vs 15 screenshot background samples per visible text rectangle','textRuns':len(results),'minimumRatio':min(r['minimumRatio'] for r in results),'failures':[r for r in results if not r['pass']],'results':results}
-(folder/'home-contrast-report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+(folder/(prefix+'-contrast-report.json')).write_text(json.dumps(report,indent=2),encoding='utf-8')
 print(json.dumps({k:v for k,v in report.items() if k!='results'}))
 raise SystemExit(1 if report['failures'] else 0)

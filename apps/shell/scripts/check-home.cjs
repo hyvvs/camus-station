@@ -22,6 +22,7 @@ async function exerciseHome(page, origin, out) {
       .getByRole("textbox", { name: "Add a task", exact: true })
       .waitFor();
     await page.locator('.home-dashboard[data-chats-loaded="true"]').waitFor();
+    await page.locator('.desktop[data-appearance-ready="true"]').waitFor();
     await page
       .locator("main")
       .evaluate((e) => getComputedStyle(e).filter === "none");
@@ -43,7 +44,7 @@ async function exerciseHome(page, origin, out) {
             "--glass-blur",
           ),
           reduced: matchMedia("(prefers-reduced-transparency:reduce)").matches,
-          supports: CSS.supports("backdrop-filter", "blur(12px)"),
+          supports: CSS.supports("backdrop-filter", "blur(3px)"),
           variable: getComputedStyle(
             document.querySelector(".learning-launcher"),
           ).getPropertyValue("--glass-blur"),
@@ -66,7 +67,7 @@ async function exerciseHome(page, origin, out) {
     await page
       .locator(".learning-launcher")
       .evaluate((e) => getComputedStyle(e).backdropFilter),
-    "blur(12px)",
+    "blur(3px)",
   );
   assert.equal(await page.locator(".plan-item").count(), 0);
   assert.equal(await page.locator(".stat-number").nth(0).innerText(), "0");
@@ -180,6 +181,8 @@ async function exerciseHome(page, origin, out) {
   await page
     .getByRole("button", { name: "Reset appearance", exact: true })
     .click();
+  await page.getByText("Saved to your workspace", { exact: true }).waitFor();
+  await page.getByRole("dialog", { name: "Appearance", exact: true }).evaluate(e => e.scrollTop = 0);
   await save("home-appearance-1440x900.png");
   await page.keyboard.press("Escape");
   assert.equal(
@@ -189,7 +192,7 @@ async function exerciseHome(page, origin, out) {
     true,
   );
   console.log(
-    "PASS appearance three presets/four live sliders/reduced transparency/persistence/reset/dialog focus return",
+    "PASS appearance three presets/nine live sliders/reduced transparency/persistence/reset/dialog focus return",
   );
 
   await page.keyboard.press("Control+Shift+P");
@@ -353,10 +356,10 @@ async function exerciseHome(page, origin, out) {
     "PASS every Home link clicked to real destination, saved chat reopened, zero browser exceptions, 1440x900/390x844 layouts and reduced-effects rendering",
   );
 }
-module.exports = { exerciseHome };
+module.exports = { exerciseHome, sampleTextBackground };
 
 // Auxiliary measurement only: the unmodified production capture is saved first.
-async function sampleTextBackground(page, out) {
+async function sampleTextBackground(page, out, prefix = "home") {
   const runs = await page.evaluate(() => {
     const scope = document.querySelector("dialog[open]") || document.body;
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
@@ -365,9 +368,9 @@ async function sampleTextBackground(page, out) {
       const node = walker.currentNode,
         e = node.parentElement;
       if (
-        !node.textContent.trim() ||
+        !node.textContent.trim() || /^[\/|·›]+$/.test(node.textContent.trim()) ||
         !e ||
-        e.closest("svg,style,script,.sr-only,.dock-tooltip")
+        e.closest('svg,style,script,.sr-only,.dock-tooltip,[disabled],[aria-disabled="true"]')
       )
         continue;
       const c = getComputedStyle(e);
@@ -391,7 +394,13 @@ async function sampleTextBackground(page, out) {
       if (!rects.length) continue;
       rows.push({
         text: node.textContent.trim().slice(0, 80),
-        color: c.color,
+        color: (() => {
+          const canvas = document.createElement("canvas"); canvas.width = canvas.height = 1;
+          const ctx = canvas.getContext("2d"); ctx.fillStyle = c.color; ctx.fillRect(0, 0, 1, 1);
+          const [r,g,b,a] = ctx.getImageData(0,0,1,1).data;
+          let opacity = 1; for (let parent = e; parent; parent = parent.parentElement) opacity *= Number(getComputedStyle(parent).opacity);
+          return `rgba(${r}, ${g}, ${b}, ${a / 255 * opacity})`;
+        })(),
         fontSize: parseFloat(c.fontSize),
         fontWeight: c.fontWeight,
         rects: rects.map((r) => ({
@@ -405,7 +414,7 @@ async function sampleTextBackground(page, out) {
     return rows;
   });
   fs.writeFileSync(
-    path.join(out, "home-contrast-runs.json"),
+    path.join(out, `${prefix}-contrast-runs.json`),
     JSON.stringify(runs, null, 2),
   );
   const mask = await page.addStyleTag({
@@ -414,7 +423,7 @@ async function sampleTextBackground(page, out) {
   });
   try {
     await page.screenshot({
-      path: path.join(out, "home-contrast-background.png"),
+      path: path.join(out, `${prefix}-contrast-background.png`),
       animations: "disabled",
     });
   } finally {

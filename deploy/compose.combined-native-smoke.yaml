@@ -38,7 +38,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   gateway:
-    image: merge-kit-dev-gateway:latest
+    image: ${COMBINED_GATEWAY_IMAGE:-merge-kit-dev-gateway:latest}
     environment:
       GATEWAY_DEV_HTTP: "1"
       GATEWAY_ALLOWED_ORIGINS: http://shell.localhost:18105,http://tutor.localhost:18105,http://classroom.localhost:18105
@@ -65,7 +65,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   tutor-core-web:
-    image: merge-kit-dev-tutor-core-web:latest
+    image: ${COMBINED_TUTOR_WEB_IMAGE:-merge-kit-dev-tutor-core-web:latest}
     environment:
       NEXT_TELEMETRY_DISABLED: "1"
       DEEPTUTOR_API_BASE_URL: http://tutor:8001
@@ -124,6 +124,7 @@ services:
       OWNER_ANONYMOUS_PREMINT: "false"
       OWNER_CLAIM_TRIGGER: explicit
       GATEWAY_OWNER_AUTH: "1"
+      MERGE_DESKTOP: "1"
       GATEWAY_ISSUER: http://shell.localhost:18105/gateway/auth
       GATEWAY_JWKS_URL: http://gateway:8000/gateway/auth/jwks
       OPENMAIC_AGENT_RUNTIME_ENABLED: "false"

@@ -158,6 +158,15 @@ async function main() {
       });
     }
 
+    if (process.env.DESKTOP_UI_CHECKS === '1') {
+      stage = 'shared native desktop acceptance';
+      await require('../../apps/shell/scripts/check-desktop.cjs').exerciseDesktop(page, { shell, tutor, classroom }, out).catch(async error => {
+        const location = String(error.stack).match(/check-desktop\.cjs:(\d+:\d+)/);
+        if (location) console.error('Desktop check location: ' + location[1]);
+        await save('desktop-failure.png');
+        throw error;
+      });
+    }
     stage = 'shell logout revokes both edge sessions';
     await page.goto(shell + '/', { waitUntil: 'domcontentloaded' });
     const logout = page.waitForResponse(r =>

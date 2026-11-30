@@ -18,6 +18,7 @@
 	@host_tutor host tutor.localhost
 	@host_classroom host classroom.localhost
 	@gateway_routes path /gateway/*
+	@desktop_assets path /desktop/*
 	@tutor_backend path /ws /ws/* /health/ready
 	@classroom_bridge_unready expression `"{$CLASSROOM_OWNER_BRIDGE_ENABLED}" != "1"`
 
@@ -57,6 +58,7 @@
 				reverse_proxy @tutor_backend {$TUTOR_API_UPSTREAM} {
 					flush_interval -1
 				}
+				reverse_proxy @desktop_assets {$SHELL_UPSTREAM}
 				reverse_proxy {$TUTOR_WEB_UPSTREAM} {
 					flush_interval -1
 				}
@@ -83,6 +85,7 @@
 					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
 					copy_headers Authorization
 				}
+				reverse_proxy @desktop_assets {$SHELL_UPSTREAM}
 				reverse_proxy {$CLASSROOM_UPSTREAM} {
 					flush_interval -1
 				}

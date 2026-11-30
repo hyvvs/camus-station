@@ -115,7 +115,7 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         result = subprocess.run(
             ["node", str(ROOT / "deploy/tests/check_combined_native_sso.cjs")],
             cwd=ROOT, env={**env, "COMBINED_ARTIFACTS": str(out)},
-            text=True, capture_output=True, timeout=180,
+            text=True, capture_output=True, timeout=360,
         )
         print(sanitize(result.stdout + result.stderr), flush=True)
         if result.returncode:
@@ -160,6 +160,12 @@ def main() -> None:
         if os.environ.get("HOME_UI_CHECKS") == "1":
             env["HOME_UI_CHECKS"] = "1"
             env["COMBINED_SHELL_IMAGE"] = "merge-kit-glass-shell:local"
+        if os.environ.get("DESKTOP_UI_CHECKS") == "1":
+            env["DESKTOP_UI_CHECKS"] = "1"
+            env["COMBINED_SHELL_IMAGE"] = "merge-kit-glass-shell:local"
+            env["COMBINED_GATEWAY_IMAGE"] = "merge-kit-desktop-gateway:local"
+            env["COMBINED_TUTOR_WEB_IMAGE"] = "merge-kit-desktop-tutor-web:local"
+            env["COMBINED_CLASSROOM_IMAGE"] = "merge-kit-desktop-classroom:local"
         empty = folder / "empty.env"
         empty.write_text("", encoding="utf-8")
         run(project, env, empty, out)

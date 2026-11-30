@@ -115,3 +115,7 @@ License questions; removing/disabling any upstream feature; larger upstream patc
 
 ## 8. Reporting
 Each phase ends with: what was done, real command outputs, screenshots, updated matrix rows with evidence, patches added, open questions. Keep `docs/STATUS.md` truthful.
+
+## Current cohesion priority (owner 2026-11-30)
+
+Use [PROJECT-MAP.md](PROJECT-MAP.md) for canonical concern ownership and the current work order. [ADR 0008](adr/0008-shared-desktop-integration-priority.md) prioritizes responsive shared chrome/appearance inside both native apps before official account access; it drops no requirement. Preserve pinned engines and small recorded hooks instead of reorganizing upstream source. All 118 parity rows, centralized settings, custom appearance and complete native feature acceptance remain mandatory. Production visual review precedes the next new screen.

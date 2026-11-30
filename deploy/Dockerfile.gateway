@@ -7,6 +7,7 @@ COPY services/gateway/requirements.txt services/gateway/requirements.lock ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY services/gateway/*.py ./
 COPY packages/contracts/python/merge_contracts /contracts/python/merge_contracts
+COPY apps/shell/lib/appearance.schema.json /desktop-appearance.schema.json
 ENV PYTHONPATH=/gateway:/contracts/python
 RUN groupadd --gid 10001 gateway \
     && useradd --uid 10001 --gid gateway --system --no-create-home gateway \

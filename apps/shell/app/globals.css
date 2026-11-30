@@ -2,13 +2,17 @@
 :root {
   color-scheme: dark;
   --surface-rgb: 20 25 29;
-  --surface-alpha: 0.62;
-  --glass-blur: 12px;
+  --surface-alpha: 0.58;
+  --glass-blur: 3px;
+  --chrome-blur: 3px;
+  --dialog-blur: 8px;
+  --highlight-alpha: 0.05;
+  --tint-alpha: 0.12;
   --backdrop-brightness: 1.45;
   --backdrop-softness: 0px;
-  --accent: #5995ff;
+  --desktop-accent: #5995ff;
   --text: #f2f4f5;
-  --muted: #bdc5cb;
+  --desktop-muted: #bdc5cb;
   --rim: rgba(229, 239, 246, 0.17);
   --quiet: rgba(229, 239, 246, 0.07);
   --radius: 20px;
@@ -107,7 +111,7 @@ textarea {
 }
 kbd {
   font: 11px/1.5 var(--font-sans);
-  color: var(--muted);
+  color: var(--desktop-muted);
 }
 .sr-only {
   position: absolute;
@@ -141,7 +145,7 @@ kbd {
 }
 .desktop-backdrop {
   z-index: -3;
-  background: url("/backgrounds/moonlit-city.jpeg") center 58% / cover no-repeat;
+  background: var(--desktop-background, url("/backgrounds/moonlit-city.jpeg")) center 58% / cover no-repeat;
   filter: brightness(var(--backdrop-brightness)) saturate(0.82)
     blur(var(--backdrop-softness));
   transform: scale(1.025);
@@ -161,7 +165,7 @@ kbd {
   );
   border: 1px solid var(--rim);
   box-shadow:
-    inset 0 1px 0 #ffffff0d,
+    inset 0 1px 0 rgb(255 255 255 / var(--highlight-alpha)),
     0 8px 30px #00000013,
     0 1px 2px #00000010;
 }
@@ -399,7 +403,7 @@ kbd {
   line-height: 1.5;
 }
 .muted {
-  color: var(--muted);
+  color: var(--desktop-muted);
 }
 .primary-action,
 .secondary-action {
@@ -600,7 +604,7 @@ kbd {
 }
 .panel-description {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--desktop-muted);
   margin-top: 8px;
 }
 .launch-grid {
@@ -1055,7 +1059,7 @@ kbd {
 }
 .recent-empty p {
   font-size: 10px;
-  color: #bfcbd6;
+  color: #dce4eb;
   margin-top: 4px;
 }
 .home-footnote {
@@ -1095,7 +1099,7 @@ kbd {
     rgb(var(--surface-rgb) / 0.87),
     rgb(var(--surface-rgb) / 0.77)
   );
-  backdrop-filter: blur(24px);
+  backdrop-filter: blur(var(--dialog-blur));
 
   box-shadow:
     inset 0 1px 0 #ffffff0f,
@@ -1367,7 +1371,7 @@ body:has(dialog[open])
   margin: 10px 0 14px;
 }
 .page-heading > p:last-child {
-  color: var(--muted);
+  color: var(--desktop-muted);
   font-size: 16px;
   max-width: 650px;
 }
@@ -1409,7 +1413,7 @@ body:has(dialog[open])
   flex-shrink: 0;
 }
 .learning-card p {
-  color: var(--muted);
+  color: var(--desktop-muted);
   font-size: 14px;
   line-height: 1.7;
   margin-top: 10px;
@@ -1435,7 +1439,7 @@ body:has(dialog[open])
   margin: 10px 0 16px;
 }
 .sign-in-card > p:not(.eyebrow) {
-  color: var(--muted);
+  color: var(--desktop-muted);
   line-height: 1.7;
   margin-bottom: 28px;
 }
@@ -1469,7 +1473,7 @@ body:has(dialog[open])
 }
 .chat-header p:not(.eyebrow) {
   font-size: 14px;
-  color: var(--muted);
+  color: var(--desktop-muted);
 }
 .chat-layout {
   display: grid;
@@ -1534,12 +1538,12 @@ body:has(dialog[open])
 .chat-history-item small {
   display: block;
   font-size: 11px;
-  color: var(--muted);
+  color: var(--desktop-muted);
   margin-top: 5px;
 }
 .quiet-text {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--desktop-muted);
   line-height: 1.7;
   padding: 15px 2px;
 }
@@ -1558,7 +1562,7 @@ body:has(dialog[open])
 .skill-bar small {
   display: block;
   font-size: 11px;
-  color: var(--muted);
+  color: var(--desktop-muted);
   margin-top: 4px;
 }
 .active-skill {
@@ -1596,7 +1600,7 @@ body:has(dialog[open])
   font-size: 24px;
 }
 .chat-empty > p {
-  color: var(--muted);
+  color: var(--desktop-muted);
   font-size: 14px;
   max-width: 410px;
   line-height: 1.8;
@@ -1626,7 +1630,7 @@ body:has(dialog[open])
 }
 .composer-controls > span {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--desktop-muted);
 }
 .chat-message {
   max-width: 85%;
@@ -1700,7 +1704,7 @@ body:has(dialog[open])
 }
 @media (prefers-contrast: more) {
   :root {
-    --muted: #e0e5ed;
+    --desktop-muted: #e0e5ed;
     --rim: #dae5f17a;
     --surface-alpha: 0.97;
   }
@@ -2419,4 +2423,25 @@ body:has(dialog[open])
   .stats-grid {
     margin-bottom: 16px;
   }
+}
+
+/* The same controls drive navigation, panels and dialog material independently. */
+.desktop-header, .desktop-dock { backdrop-filter: blur(var(--chrome-blur)); }
+.desktop-light::after { content: ""; position: absolute; inset: 0; background: rgb(6 16 25 / var(--tint-alpha)); }
+.appearance-save { min-height: 1.5em; font-size: 12px; color: var(--desktop-muted); }
+@media (max-width: 650px) { .appearance-controls { gap: 13px; } .desktop-dialog { max-height: calc(100dvh - 24px); } }
+
+fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
+
+@media (min-width: 480px) {
+  .appearance-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .appearance-controls .toggle-row { grid-column: 1 / -1; }
+}
+
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: minmax(0, 1fr); }
+  .stat-card { min-height: 88px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+  .stat-top { font-size: 12px; }
+  .stat-bottom { margin: 0; flex-direction: row; align-items: center; }
+  .stat-bottom > span { max-width: 94px; font-size: 11px; }
 }

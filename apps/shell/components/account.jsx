@@ -3,17 +3,17 @@
 import { useEffect, useState } from 'react';
 import { gatewayGet, gatewayPost } from '../lib/gateway.mjs';
 
-export function Account() {
+export function Account({ home = "/" }) {
   const [session, setSession] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => { gatewayGet('/auth/session').then(setSession).catch(() => setSession(null)); }, []);
   async function logout() {
-    try { await gatewayPost('/auth/logout'); window.location.assign('/'); }
+    try { await gatewayPost('/auth/logout'); window.location.assign(home); }
     catch { setError('Could not sign out. Try again.'); }
   }
   return <div className="account">
     {session?.authenticated ? <button className="account-button" onClick={logout}>Sign out</button> :
-      <a className="account-button" href="/sign-in">Sign in</a>}
+      <a className="account-button" href={home === "/" ? "/sign-in" : new URL("sign-in", home).href}>Sign in</a>}
     {error && <span role="alert" className="account-error">{error}</span>}
   </div>;
 }

@@ -1,0 +1,69 @@
+{
+  "contrast": {
+    "home": {
+      "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+      "textRuns": 69,
+      "minimumRatio": 4.8,
+      "failures": []
+    },
+    "tutor": {
+      "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+      "textRuns": 19,
+      "minimumRatio": 4.23,
+      "failures": []
+    },
+    "classroom": {
+      "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+      "textRuns": 17,
+      "minimumRatio": 4.38,
+      "failures": []
+    },
+    "settings": {
+      "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+      "textRuns": 44,
+      "minimumRatio": 6.59,
+      "failures": []
+    }
+  },
+  "textRuns": 149,
+  "contrastFailures": 0,
+  "viewportChecks": 20,
+  "gatewayWindows": {
+    "run": 91,
+    "passed": 90,
+    "skipped": 1
+  },
+  "gatewayLinux": {
+    "run": 91,
+    "passed": 89,
+    "skipped": 2
+  },
+  "contractsLinux": {
+    "passed": 29
+  },
+  "shellTests": {
+    "passed": 13
+  },
+  "tutorNode": {
+    "passed": 1407
+  },
+  "tutorUnit": {
+    "passed": 1464
+  },
+  "classroomFullBaseline": {
+    "passed": 16346,
+    "failed": 40,
+    "skipped": 922
+  },
+  "classroomFullPostExit": -1073740791,
+  "classroomIdentityPost": {
+    "passed": 278,
+    "files": 14
+  },
+  "upstreamSkinChangedLines": {
+    "deeptutor": 27,
+    "openmaic": 11
+  },
+  "ownerVisualApproved": false,
+  "wholeParityRowsPromoted": 0
+}

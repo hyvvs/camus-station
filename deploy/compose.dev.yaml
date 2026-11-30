@@ -132,6 +132,7 @@ services:
       OWNER_ANONYMOUS_PREMINT: "false"
       OWNER_CLAIM_TRIGGER: explicit
       GATEWAY_OWNER_AUTH: ${CLASSROOM_OWNER_BRIDGE_ENABLED:-0}
+      MERGE_DESKTOP: "1"
       GATEWAY_ISSUER: http://shell.localhost:${MERGE_PROXY_PORT:-8080}/gateway/auth
       GATEWAY_JWKS_URL: http://gateway:8000/gateway/auth/jwks
       NEXT_TELEMETRY_DISABLED: "1"
@@ -207,6 +208,8 @@ services:
       context: ../upstream/deeptutor
       dockerfile: ../../deploy/Dockerfile.deeptutor-core
       target: frontend
+      args:
+        MERGE_DESKTOP: "1"
     environment:
       NEXT_TELEMETRY_DISABLED: "1"
       DEEPTUTOR_API_BASE_URL: http://tutor-core-api:8001

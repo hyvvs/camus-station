@@ -1,12 +1,8 @@
 /** Shared, implemented desktop actions. Unbuilt commands must not be advertised. */
-export const DEFAULT_APPEARANCE = Object.freeze({
-  theme: "graphite",
-  opacity: 62,
-  blur: 12,
-  brightness: 145,
-  backgroundBlur: 0,
-  reducedTransparency: false,
-});
+import schema from "./appearance.schema.json" with { type: "json" };
+export const DEFAULT_APPEARANCE = Object.freeze(Object.fromEntries(
+  Object.entries(schema.properties).map(([key, rule]) => [key, rule.default]),
+));
 export const THEMES = Object.freeze([
   {
     id: "graphite",
@@ -32,18 +28,14 @@ export const THEMES = Object.freeze([
 ]);
 export function normalizeAppearance(raw = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) raw = {};
-  const number = (key, low, high) =>
-    Number.isFinite(raw[key])
-      ? Math.min(high, Math.max(low, raw[key]))
-      : DEFAULT_APPEARANCE[key];
-  return {
-    theme: THEMES.some((t) => t.id === raw.theme) ? raw.theme : "graphite",
-    opacity: number("opacity", 35, 95),
-    blur: number("blur", 0, 24),
-    brightness: number("brightness", 70, 180),
-    backgroundBlur: number("backgroundBlur", 0, 12),
-    reducedTransparency: raw.reducedTransparency === true,
-  };
+  return Object.fromEntries(Object.entries(schema.properties).map(([key, rule]) => {
+    let value = raw[key];
+    if (rule.type === "number") value = Number.isFinite(value)
+      ? Math.min(rule.maximum, Math.max(rule.minimum, value)) : rule.default;
+    if (rule.type === "string") value = rule.enum.includes(value) ? value : rule.default;
+    if (rule.type === "boolean") value = value === true;
+    return [key, value];
+  }));
 }
 export function matchShortcut(event, binding, mac = false) {
   const parts = binding.toLowerCase().split("+");

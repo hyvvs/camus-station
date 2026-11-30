@@ -1,0 +1,118 @@
+{
+  "project": "merge-kit-local-owner",
+  "before": {
+    "caddy": {
+      "id": "288e53506e27ba0d86ff384b9fd70bc0dc98a48c647fcdae56ffeb8d93909a4b",
+      "image": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "ref": "caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "service": "caddy"
+    },
+    "classroom": {
+      "id": "1ff104b804c1677e5ab8141a41d44506fae6899b6ffa8400c78d1ff99bfecc69",
+      "image": "sha256:5551097b3163c280f2895b8e47eca2773ff157e271f8bc9a6dde5a9bae4c0a1c",
+      "ref": "merge-kit-local-owner-classroom",
+      "service": "classroom"
+    },
+    "tutor-core-web": {
+      "id": "42f5d43101048625aba2c4530d37d3a8ebfea1aaa05aea5b99b4cf009816f73e",
+      "image": "sha256:c3dad68ead369e55e35fdcd8c7e6e54a3074130d003dffe111fb0d28642d0b71",
+      "ref": "merge-kit-local-owner-tutor-core-web",
+      "service": "tutor-core-web"
+    },
+    "gateway": {
+      "id": "e064c494cf61ccffe40445aa6644b25ab67b14808b49948d582dce85c908c699",
+      "image": "sha256:208d6a9346c37b7d93c539fb8f565c703faaf63ee1f66f91f343412ed2da7685",
+      "ref": "merge-kit-local-owner-gateway",
+      "service": "gateway"
+    },
+    "shell": {
+      "id": "45f82e7708c69aa6e624638d50ae7ec69e825fce117d965047d5b4dc9338e137",
+      "image": "sha256:209e55f369cdf2fe80a633a23beee40f2e7affa1fc3fee023e98a7f407b82aaf",
+      "ref": "merge-kit-local-owner-shell",
+      "service": "shell"
+    },
+    "tutor-core-api": {
+      "id": "c5dd823e12e6d4a6a67554dd0ea352e8487af7158105875be4cdcf7d0b6ab2b5",
+      "image": "sha256:2ff972a9169a1a7928484188dae4f78ef22b842d8f87491b74d8d724cbd84525",
+      "ref": "merge-kit-local-owner-tutor-core-api",
+      "service": "tutor-core-api"
+    },
+    "sandbox-runner-core": {
+      "id": "9e48b371240458128f3f31ba824cb262636d8d52aee807792bc50124e67b8d37",
+      "image": "sha256:e4c3122b594b119962c122c9edf5fe53d7bec52fc7da9d8cf0e33fda6e869085",
+      "ref": "merge-kit-local-owner-sandbox-runner-core",
+      "service": "sandbox-runner-core"
+    },
+    "postgres": {
+      "id": "05f3938fbec371cf39c04ad6e7000c59dc949cabba50e70311721253ed9031bf",
+      "image": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+      "ref": "postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+      "service": "postgres"
+    },
+    "redis": {
+      "id": "da2ea3bf46787e93150ee088437a3fcc5e71affa795f825bcd4198aca5ed3a1b",
+      "image": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+      "ref": "redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+      "service": "redis"
+    }
+  },
+  "after": {
+    "caddy": {
+      "id": "36d5b40da478fefb76e226d2d611dcc3c26fec5070b59505e7eb8d9cf51277ae",
+      "image": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "ref": "caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "service": "caddy"
+    },
+    "shell": {
+      "id": "4f755a5b643ce1ae28bd54f20cdc01409fd78f3765dace2fff30853de6b65a6e",
+      "image": "sha256:eb8fbdaa3c71d5696252c4ac48b46ad13795aebd3f75f274e880bfcb482455da",
+      "ref": "merge-kit-local-owner-shell",
+      "service": "shell"
+    },
+    "classroom": {
+      "id": "1ff104b804c1677e5ab8141a41d44506fae6899b6ffa8400c78d1ff99bfecc69",
+      "image": "sha256:5551097b3163c280f2895b8e47eca2773ff157e271f8bc9a6dde5a9bae4c0a1c",
+      "ref": "merge-kit-local-owner-classroom",
+      "service": "classroom"
+    },
+    "tutor-core-web": {
+      "id": "42f5d43101048625aba2c4530d37d3a8ebfea1aaa05aea5b99b4cf009816f73e",
+      "image": "sha256:c3dad68ead369e55e35fdcd8c7e6e54a3074130d003dffe111fb0d28642d0b71",
+      "ref": "merge-kit-local-owner-tutor-core-web",
+      "service": "tutor-core-web"
+    },
+    "gateway": {
+      "id": "e064c494cf61ccffe40445aa6644b25ab67b14808b49948d582dce85c908c699",
+      "image": "sha256:208d6a9346c37b7d93c539fb8f565c703faaf63ee1f66f91f343412ed2da7685",
+      "ref": "merge-kit-local-owner-gateway",
+      "service": "gateway"
+    },
+    "tutor-core-api": {
+      "id": "c5dd823e12e6d4a6a67554dd0ea352e8487af7158105875be4cdcf7d0b6ab2b5",
+      "image": "sha256:2ff972a9169a1a7928484188dae4f78ef22b842d8f87491b74d8d724cbd84525",
+      "ref": "merge-kit-local-owner-tutor-core-api",
+      "service": "tutor-core-api"
+    },
+    "sandbox-runner-core": {
+      "id": "9e48b371240458128f3f31ba824cb262636d8d52aee807792bc50124e67b8d37",
+      "image": "sha256:e4c3122b594b119962c122c9edf5fe53d7bec52fc7da9d8cf0e33fda6e869085",
+      "ref": "merge-kit-local-owner-sandbox-runner-core",
+      "service": "sandbox-runner-core"
+    },
+    "postgres": {
+      "id": "05f3938fbec371cf39c04ad6e7000c59dc949cabba50e70311721253ed9031bf",
+      "image": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+      "ref": "postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+      "service": "postgres"
+    },
+    "redis": {
+      "id": "da2ea3bf46787e93150ee088437a3fcc5e71affa795f825bcd4198aca5ed3a1b",
+      "image": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+      "ref": "redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+      "service": "redis"
+    }
+  },
+  "preservedUnrelatedContainerIds": true,
+  "preservedAllVolumes": true,
+  "health": "shell 200; shared assets 200; unsigned native pages 401"
+}

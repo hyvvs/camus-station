@@ -1,0 +1,135 @@
+html[data-merge-native] {
+  --native-top: 86px; --native-left: 124px; --native-right: 24px; --native-bottom: 20px;
+}
+/* Only opt-in host UI. Teaching content, slide canvases and sandboxed HTML retain their own styling. */
+/* Beat upstream layout+theme selectors without changing their source palettes. */
+html:root[data-merge-native][data-merge-native] {
+  --dt-ink: 242 244 245;
+  --dt-page-title-font: var(--font-sans);
+  --background: transparent;
+  --foreground: #f2f4f5; --card-foreground: #f2f4f5; --popover-foreground: #f2f4f5;
+  --primary: var(--desktop-accent); --primary-foreground: #08111b;
+  --card: rgb(var(--surface-rgb) / var(--surface-alpha));
+  --popover: rgb(var(--surface-rgb) / .95);
+  --secondary: rgb(220 230 240 / .045); --secondary-foreground: #e6ebf0;
+  --muted: rgb(220 230 240 / .06); --muted-foreground: #bdc5cb;
+  --accent: rgb(220 230 240 / .09); --accent-foreground: #f2f4f5;
+  --border: var(--rim); --input: rgb(220 230 240 / .09); --ring: var(--desktop-accent);
+  --surface-raised: rgb(var(--surface-rgb) / .96); --overlay: #080f1970;
+  --sidebar: var(--card); --sidebar-foreground: var(--foreground); --sidebar-border: var(--rim);
+  --sidebar-accent: var(--accent); --sidebar-accent-foreground: var(--foreground);
+  --sidebar-primary: var(--primary); --sidebar-primary-foreground: var(--primary-foreground);
+  --desktop-background: url("/desktop/moonlit-city.jpeg");
+  color-scheme: dark; background: #111a20;
+}
+html[data-merge-native] body { margin: 0; background: transparent; color: var(--foreground); }
+#merge-native-content {
+  position: relative; z-index: 0; min-width: 0;
+  margin: var(--native-top) var(--native-right) var(--native-bottom) var(--native-left);
+  min-height: calc(100dvh - var(--native-top) - var(--native-bottom));
+}
+#merge-desktop-root { font: 14px/1.5 Inter, "Segoe UI", Arial, sans-serif; color: var(--text); }
+#merge-desktop-root .native-desktop { min-height: 0; }
+#merge-desktop-root .desktop-header { position: fixed; inset: 0 0 auto; z-index: 70; height: 76px; }
+#merge-desktop-root .desktop-dock { z-index: 70; }
+#merge-desktop-root .show-dock { z-index: 70; }
+#merge-native-content :is([data-merge-shell], [data-settings-shell], .h-screen, .h-dvh) {
+  height: calc(100dvh - var(--native-top) - var(--native-bottom));
+}
+#merge-native-content [data-settings-shell] { position: relative; inset: auto; }
+#merge-native-content [data-merge-shell] { border: 1px solid var(--rim); border-radius: 20px; }
+#merge-native-content [data-merge-shell] > main { background: transparent; }
+#merge-native-content [data-merge-shell] > div:has(> aside),
+#merge-native-content [data-settings-shell] > aside { background: var(--card); backdrop-filter: blur(var(--glass-blur)); }
+#merge-native-content :is(.surface-card, .dt-composer-surface, .home-composer) {
+  background: var(--card); border: 1px solid var(--rim);
+  backdrop-filter: blur(var(--glass-blur)); box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--highlight-alpha));
+}
+#merge-native-content [data-merge-shell] a:has(> img[src*="/brand/"]) { font-size: 0; }
+#merge-native-content [data-merge-shell] a > img[src*="/brand/"] { display: none; }
+#merge-native-content [data-merge-shell] a:has(> img[src*="/brand/"])::after { content: "Tutor tools"; font-size: 13px; color: var(--muted-foreground); }
+html[data-merge-native="classroom"] .home-page { min-height: calc(100dvh - var(--native-top) - var(--native-bottom)); background: transparent; padding-top: 56px; }
+html[data-merge-native="classroom"] .home-top-tools { position: absolute; top: 0; right: 0; background: var(--card); border-color: var(--rim); backdrop-filter: blur(var(--glass-blur)); }
+html[data-merge-native="classroom"] .home-brand { display: none; }
+html[data-merge-native="classroom"] .home-page > .pointer-events-none { display: none; }
+html[data-merge-native] :is([role="dialog"], [role="menu"], [role="listbox"]) { --background: rgb(var(--surface-rgb) / .97); }
+html[data-merge-native][data-transparency="reduced"] { --surface-alpha: .98 !important; --glass-blur: 0px !important; --chrome-blur: 0px !important; --dialog-blur: 0px !important; }
+body:has([role="dialog"][data-state="open"]) #merge-desktop-root :is(.desktop-header,.desktop-dock) { visibility: hidden; }
+body:has(#merge-desktop-root dialog[open]) #merge-native-content { backdrop-filter: none; }
+@media (max-width: 1000px) { html[data-merge-native] { --native-left: 104px; --native-right: 20px; } }
+@media (max-width: 650px) {
+  html[data-merge-native] { --native-top: 74px; --native-left: 12px; --native-right: 12px; --native-bottom: 96px; }
+  #merge-desktop-root .desktop-header { height: 64px; }
+  #merge-native-content [data-merge-shell] { border-radius: 14px; }
+  html[data-merge-native="classroom"] .home-page { padding: 56px 8px 16px; }
+}
+@media (prefers-reduced-transparency: reduce) { html[data-merge-native] { --surface-alpha: .98 !important; --glass-blur: 0px !important; --chrome-blur: 0px !important; --dialog-blur: 0px !important; } }
+
+#merge-native-content [data-merge-shell] > main {
+  background: linear-gradient(135deg, rgb(var(--surface-rgb) / calc(var(--surface-alpha) * .62)), rgb(var(--surface-rgb) / calc(var(--surface-alpha) * .43)));
+}
+#merge-native-content [data-merge-shell] main h1 { font-family: var(--font-sans); color: var(--foreground); font-weight: 600; }
+html[data-merge-native="classroom"] .home-slogan { color: var(--foreground); font-size: 24px; font-weight: 600; letter-spacing: -.035em; margin-bottom: 24px; }
+html[data-merge-native="classroom"] .home-page :is([class*="text-muted-foreground/"], [class*="text-gray-400"], [class*="text-gray-500"]) { color: var(--muted-foreground); }
+html[data-merge-native="classroom"] .home-composer { background: rgb(var(--surface-rgb) / calc(var(--surface-alpha) + .08)); }
+html[data-merge-native="classroom"] .home-composer textarea { color: var(--foreground); }
+html[data-merge-native="classroom"] .home-composer textarea::placeholder { color: #c6cfd6; opacity: 1; }
+html[data-merge-native="classroom"] .home-top-tools { border-radius: 14px; }
+html[data-merge-native="classroom"] .home-page :is(.home-slogan, .home-input-wrap) { max-width: 880px; }
+html[data-merge-native][data-merge-desktop-ready="failed"] #merge-native-content { margin: 0; min-height: 100dvh; }
+html[data-merge-native][data-merge-desktop-ready="failed"] #merge-native-content :is([data-merge-shell], [data-settings-shell], .h-screen, .h-dvh) { height: 100dvh; }
+@media (max-width: 650px) { html[data-merge-native="classroom"] .home-slogan { font-size: 18px; } }
+
+/* Native history, workspace and tools are one contextual drawer, not a second global rail. */
+#merge-native-content [data-merge-shell] { position: relative; }
+#merge-native-content [data-merge-sidebar] {
+  position: absolute !important; inset: 0 auto 0 0 !important; z-index: 42 !important;
+  transform: translateX(-110%); visibility: hidden; pointer-events: none;
+  background: rgb(var(--surface-rgb) / .94) !important;
+}
+#merge-native-content [data-merge-sidebar][data-merge-sidebar-open="true"] {
+  transform: none; translate: 0; visibility: visible; pointer-events: auto;
+  box-shadow: 16px 0 48px #0005;
+}
+#merge-native-content [data-merge-tools-scrim] { display: block; position: absolute; inset: 0; z-index: 41; border-radius: 20px; }
+#merge-native-content [data-merge-mobile-header] { display: none; }
+
+#merge-native-content :is(input,textarea)::placeholder { color: var(--muted-foreground); opacity: 1; }
+
+#merge-native-content [data-settings-shell] {
+  border: 1px solid var(--rim); border-radius: 20px;
+  background: rgb(var(--surface-rgb) / var(--surface-alpha));
+  backdrop-filter: blur(var(--glass-blur));
+}
+#merge-native-content [data-settings-shell] > aside { backdrop-filter: none; background: rgb(var(--surface-rgb) / .24); }
+#merge-native-content .dt-tray-button:not([data-active]) .dt-tray-value { color: var(--muted-foreground); }
+#merge-native-content .home-page .home-slogan { color: var(--foreground); }
+#merge-native-content .home-library-inline {
+  background: rgb(var(--surface-rgb) / var(--surface-alpha));
+  border: 1px solid var(--rim); border-radius: 20px; padding: 20px;
+}
+#merge-native-content .home-library-inline [class~="opacity-60"] { opacity: 1; }
+
+/* The pinned mobile launcher otherwise fixes itself over the entire host viewport. */
+#merge-native-content .home-page[data-mobile="true"] {
+  position: relative; inset: auto; top: auto; min-height: 0;
+  width: 100%; max-width: 100%; box-sizing: border-box;
+  height: calc(100dvh - var(--native-top) - var(--native-bottom));
+  padding: 16px 12px; overflow-y: auto;
+  background: rgb(var(--surface-rgb) / .36);
+  border: 1px solid var(--rim); border-radius: 20px;
+}
+#merge-native-content .home-page[data-mobile="true"] .home-composer {
+  background: rgb(var(--surface-rgb) / var(--surface-alpha));
+  border: 1px solid var(--rim); backdrop-filter: blur(var(--glass-blur));
+}
+#merge-native-content .home-page[data-mobile="true"] .home-send:not(:disabled)::before { background: var(--desktop-accent); }
+/* The native welcome block deliberately clips at short heights; omit that decorative greeting cleanly instead. */
+#merge-native-content [data-merge-shell] main .pb-14:has(h1) img { display: none; }
+@media (max-width: 650px) {
+  #merge-native-content [data-merge-shell] main .pb-14:has(h1) { padding: 12px 16px 24px; }
+  #merge-native-content [data-merge-shell] main .pb-14 h1 { font-size: 24px; line-height: 1.25; }
+}
+@media (max-width: 650px) and (max-height: 700px) {
+  #merge-native-content [data-merge-shell] main .pb-14:has(h1) { display: none; }
+}
