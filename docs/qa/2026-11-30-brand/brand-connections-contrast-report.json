@@ -1,0 +1,200 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 32,
+  "minimumRatio": 6.68,
+  "failures": [],
+  "results": [
+    {
+      "text": "Back to app",
+      "minimumRatio": 13.87,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Personal",
+      "minimumRatio": 9.9,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 14.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 13.7,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Data migration",
+      "minimumRatio": 13.89,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Appearance",
+      "minimumRatio": 14.46,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Usage statistics",
+      "minimumRatio": 14.26,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Models & services",
+      "minimumRatio": 9.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Providers",
+      "minimumRatio": 10.08,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Language models",
+      "minimumRatio": 13.34,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Task models",
+      "minimumRatio": 15.07,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Embedding models",
+      "minimumRatio": 15.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search",
+      "minimumRatio": 15.72,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Voice",
+      "minimumRatio": 15.21,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Multimodal generation",
+      "minimumRatio": 15.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning & conversation",
+      "minimumRatio": 11.15,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Conversation",
+      "minimumRatio": 15.62,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Attachments",
+      "minimumRatio": 15.75,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Video Learning",
+      "minimumRatio": 15.42,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Providers",
+      "minimumRatio": 12.82,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Manage provider names, URLs, and credentials. Configure models on their own page",
+      "minimumRatio": 8.16,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add provider",
+      "minimumRatio": 12.46,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add your first provider to start configuring models.",
+      "minimumRatio": 8.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Nothing selected",
+      "minimumRatio": 7.63,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Select a provider to edit its connection. Models are managed on their own pages.",
+      "minimumRatio": 6.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Herbart",
+      "minimumRatio": 8.33,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 8.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 12.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.41,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.57,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sign out",
+      "minimumRatio": 8.6,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+PASS unauthenticated tutor page, classroom page and stages API: 401
+PASS shell UI sign-in with real native credential; host-specific sessions absent before SSO
+PASS Chromium tutor callback/consume, /chat HTTP 200, real native admin status, host-bound HttpOnly dt_token, replay 403
+PASS Chromium classroom callback/consume, native home HTTP 200, signed-owner stages 200/empty, forged header stripped, replay 403
+PASS both native upstream sessions work in the same browser context
+PASS Herbart home: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Herbart skill-chat: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Herbart appearance: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Herbart chat: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Herbart classroom: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Herbart connections: title, canonical mark/favicon, native icon redirects and five viewports
+PASS theme-aware identity, 30 layouts, canonical assets on all three origins; zero browser exceptions
+PASS shell UI logout: signed-out session; both native page and API requests 401 with same browser cookies

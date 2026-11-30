@@ -1,0 +1,306 @@
+{
+  "iconHash": "6ec5082dd4ae9abacd10320380203d9d4384e799fe1e354a85fb5f986e91240e",
+  "appleHash": "d2c97d5e6bc3989eb713418f3ebbbc3bfdf25700b2c43caeecac4c60cc3beb6b",
+  "metrics": [
+    {
+      "name": "home",
+      "width": 230,
+      "height": 900,
+      "left": 35,
+      "right": 265,
+      "display": "flex",
+      "document": 1440,
+      "viewport": 1440
+    },
+    {
+      "name": "home",
+      "width": 180,
+      "height": 768,
+      "left": 25,
+      "right": 205,
+      "display": "flex",
+      "document": 1024,
+      "viewport": 1024
+    },
+    {
+      "name": "home",
+      "width": 38,
+      "height": 1024,
+      "left": 25,
+      "right": 63,
+      "display": "flex",
+      "document": 768,
+      "viewport": 768
+    },
+    {
+      "name": "home",
+      "width": 30,
+      "height": 844,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 390,
+      "viewport": 390
+    },
+    {
+      "name": "home",
+      "width": 30,
+      "height": 640,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 320,
+      "viewport": 320
+    },
+    {
+      "name": "skill-chat",
+      "width": 230,
+      "height": 900,
+      "left": 35,
+      "right": 265,
+      "display": "flex",
+      "document": 1440,
+      "viewport": 1440
+    },
+    {
+      "name": "skill-chat",
+      "width": 180,
+      "height": 768,
+      "left": 25,
+      "right": 205,
+      "display": "flex",
+      "document": 1024,
+      "viewport": 1024
+    },
+    {
+      "name": "skill-chat",
+      "width": 38,
+      "height": 1024,
+      "left": 25,
+      "right": 63,
+      "display": "flex",
+      "document": 768,
+      "viewport": 768
+    },
+    {
+      "name": "skill-chat",
+      "width": 30,
+      "height": 844,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 390,
+      "viewport": 390
+    },
+    {
+      "name": "skill-chat",
+      "width": 30,
+      "height": 640,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 320,
+      "viewport": 320
+    },
+    {
+      "name": "appearance",
+      "width": 230,
+      "height": 900,
+      "left": 35,
+      "right": 265,
+      "display": "flex",
+      "document": 1440,
+      "viewport": 1440
+    },
+    {
+      "name": "appearance",
+      "width": 180,
+      "height": 768,
+      "left": 25,
+      "right": 205,
+      "display": "flex",
+      "document": 1024,
+      "viewport": 1024
+    },
+    {
+      "name": "appearance",
+      "width": 38,
+      "height": 1024,
+      "left": 25,
+      "right": 63,
+      "display": "flex",
+      "document": 768,
+      "viewport": 768
+    },
+    {
+      "name": "appearance",
+      "width": 30,
+      "height": 844,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 390,
+      "viewport": 390
+    },
+    {
+      "name": "appearance",
+      "width": 30,
+      "height": 640,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 320,
+      "viewport": 320
+    },
+    {
+      "name": "chat",
+      "width": 230,
+      "height": 900,
+      "left": 35,
+      "right": 265,
+      "display": "flex",
+      "document": 1440,
+      "viewport": 1440
+    },
+    {
+      "name": "chat",
+      "width": 180,
+      "height": 768,
+      "left": 25,
+      "right": 205,
+      "display": "flex",
+      "document": 1024,
+      "viewport": 1024
+    },
+    {
+      "name": "chat",
+      "width": 38,
+      "height": 1024,
+      "left": 25,
+      "right": 63,
+      "display": "flex",
+      "document": 768,
+      "viewport": 768
+    },
+    {
+      "name": "chat",
+      "width": 30,
+      "height": 844,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 390,
+      "viewport": 390
+    },
+    {
+      "name": "chat",
+      "width": 30,
+      "height": 640,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 320,
+      "viewport": 320
+    },
+    {
+      "name": "classroom",
+      "width": 230,
+      "height": 900,
+      "left": 35,
+      "right": 265,
+      "display": "flex",
+      "document": 1425,
+      "viewport": 1440
+    },
+    {
+      "name": "classroom",
+      "width": 180,
+      "height": 768,
+      "left": 25,
+      "right": 205,
+      "display": "flex",
+      "document": 1009,
+      "viewport": 1024
+    },
+    {
+      "name": "classroom",
+      "width": 38,
+      "height": 1024,
+      "left": 25,
+      "right": 63,
+      "display": "flex",
+      "document": 753,
+      "viewport": 768
+    },
+    {
+      "name": "classroom",
+      "width": 30,
+      "height": 844,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 390,
+      "viewport": 390
+    },
+    {
+      "name": "classroom",
+      "width": 30,
+      "height": 640,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 320,
+      "viewport": 320
+    },
+    {
+      "name": "connections",
+      "width": 230,
+      "height": 900,
+      "left": 35,
+      "right": 265,
+      "display": "flex",
+      "document": 1440,
+      "viewport": 1440
+    },
+    {
+      "name": "connections",
+      "width": 180,
+      "height": 768,
+      "left": 25,
+      "right": 205,
+      "display": "flex",
+      "document": 1024,
+      "viewport": 1024
+    },
+    {
+      "name": "connections",
+      "width": 38,
+      "height": 1024,
+      "left": 25,
+      "right": 63,
+      "display": "flex",
+      "document": 768,
+      "viewport": 768
+    },
+    {
+      "name": "connections",
+      "width": 30,
+      "height": 844,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 390,
+      "viewport": 390
+    },
+    {
+      "name": "connections",
+      "width": 30,
+      "height": 640,
+      "left": 12,
+      "right": 42,
+      "display": "flex",
+      "document": 320,
+      "viewport": 320
+    }
+  ]
+}

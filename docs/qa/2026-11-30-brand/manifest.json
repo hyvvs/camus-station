@@ -1,0 +1,1771 @@
+{
+  "fixture": "merge-kit-combined-0058d33b96",
+  "sourceCommit": "fdbb6963df1766e6f7bcd0583ca0b64ba8c96fb8",
+  "nativeCommits": {
+    "tutor": "4e9c848",
+    "classroom": "118370c"
+  },
+  "production": true,
+  "syntheticOwner": true,
+  "modelCalls": false,
+  "layouts": 30,
+  "images": [
+    {
+      "file": "brand-appearance-1024x768.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "e944226a3804dcf41dc7def92a773e94934ee1abddd87967fcb239b0d0cee8e7",
+      "committed": false
+    },
+    {
+      "file": "brand-appearance-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "94979e6bc545e8e1b61709c242cae0c8a8b5fc3a4c3d5cdfeea6bae2b38b5f1f",
+      "committed": true
+    },
+    {
+      "file": "brand-appearance-320x640.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "3c76967d1a861183a70e3817c32425ba52b13a562b74cfcd265e1cb34ec03ba5",
+      "committed": true
+    },
+    {
+      "file": "brand-appearance-390x844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "bf40f99e04fde38bda5aebd1a40bd149941e38a5d6db5a5636aa1552e9b943da",
+      "committed": false
+    },
+    {
+      "file": "brand-appearance-768x1024.png",
+      "width": 768,
+      "height": 1024,
+      "sha256": "b33257be35745a369f782081b913481375704b1163e101a61da761dbfea825fd",
+      "committed": false
+    },
+    {
+      "file": "brand-chat-1024x768.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "9f2d0fb608da2569860cec605d846757cf0d8e77ff0f5ef0d8470f756a9d9689",
+      "committed": false
+    },
+    {
+      "file": "brand-chat-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "ebb81d06bf5ed34f62989800b58d8d354745471e53ae26e397cb09af0b351b14",
+      "committed": true
+    },
+    {
+      "file": "brand-chat-320x640.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "2abbc650499f5fb1c8a4b3c84e0a7839d4736003a707e8b8e8cf2bae400966e3",
+      "committed": true
+    },
+    {
+      "file": "brand-chat-390x844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "f91f9b2a8ccc6ac41511dbd330c35988eaf6fcf5b59c87197b2bbec1735eb990",
+      "committed": false
+    },
+    {
+      "file": "brand-chat-768x1024.png",
+      "width": 768,
+      "height": 1024,
+      "sha256": "5272e59af8cca18c8cd8788eec9826c22de4299dbfc5aa6bcaee3901276bce95",
+      "committed": false
+    },
+    {
+      "file": "brand-classroom-1024x768.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "5b996a3e0e4611e46edcc008521ed56eea02f89e43b211cd1585d119e639bfd2",
+      "committed": false
+    },
+    {
+      "file": "brand-classroom-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "ff28a07d6c3e1b4efbb43c9fdbd867d4aee4eef1a7822e8cf533dc7494885cb5",
+      "committed": true
+    },
+    {
+      "file": "brand-classroom-320x640.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "f2b4cfaa22dd5e5cd61de0561d718f22e0e14d480e51d7426b8051e633fe560f",
+      "committed": true
+    },
+    {
+      "file": "brand-classroom-390x844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "0f4bfe1bf7905eb8c0dad344bc177f56f12baea0827053b5816ff429c5fe1138",
+      "committed": false
+    },
+    {
+      "file": "brand-classroom-768x1024.png",
+      "width": 768,
+      "height": 1024,
+      "sha256": "56b39b01fa91e9794ab18beef89f830aa17119d26530329f22f2da4decbf7558",
+      "committed": false
+    },
+    {
+      "file": "brand-connections-1024x768.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "74c31e8e5424b9e427b9eb7ae4c59edf55a026b33ae9fc161fd1b9b6c4bb3b81",
+      "committed": false
+    },
+    {
+      "file": "brand-connections-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "719245851f21958e39e06bf6da5fd5fc57d221edb5f2c4a4411b3ba75506e963",
+      "committed": true
+    },
+    {
+      "file": "brand-connections-320x640.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "c4a6e64c705800ca016eec3bcea308acb9a2b01e118e5747f46dcbfe8159b281",
+      "committed": true
+    },
+    {
+      "file": "brand-connections-390x844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "fccc4755c7fb17a636100a89d479f639a7e2773e727fc66c9788dcecad5f07d3",
+      "committed": false
+    },
+    {
+      "file": "brand-connections-768x1024.png",
+      "width": 768,
+      "height": 1024,
+      "sha256": "d6a1e226c3b893a53b5b2345622e2d22384b5222a714b52adf09e076547388b8",
+      "committed": false
+    },
+    {
+      "file": "brand-home-1024x768.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "0952ffd296eb35d6ff86057203a133b336b5fdb6883f4a9a2df31b11ec25b307",
+      "committed": false
+    },
+    {
+      "file": "brand-home-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "038bb5622a22dd6680a61738dfe0f9f5e18963a651839ce20589f22384062f93",
+      "committed": true
+    },
+    {
+      "file": "brand-home-320x640.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "0933dfbf99f7661c4e5e5391164824a753e5e64e5fbb3fdf955b175a56f25580",
+      "committed": true
+    },
+    {
+      "file": "brand-home-390x844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "72fbf06967fe5451973606df111dced2f96f20971391f127a767bfc8be1469c2",
+      "committed": false
+    },
+    {
+      "file": "brand-home-768x1024.png",
+      "width": 768,
+      "height": 1024,
+      "sha256": "2c7d3c48822eb692108ca07313ff735c392777b5db785b81311e7e2d3ca59004",
+      "committed": false
+    },
+    {
+      "file": "brand-light-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "f8ca63bc02aa21bc43fe9a1ee136be15704609a478176b98e74f06bae132d26f",
+      "committed": true
+    },
+    {
+      "file": "brand-sign-in-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "b4eb915c9c4e65f4a09f0b835ce9aafc210acd96d0ab3f87a8730063d7541b41",
+      "committed": true
+    },
+    {
+      "file": "brand-skill-chat-1024x768.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "5f8f05f9e907d6aaf2bc6e840cc52efc74daf0d0f1d8db96eb6a0beca14dd9ff",
+      "committed": false
+    },
+    {
+      "file": "brand-skill-chat-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "28c1e5d3d9321677202fce73b2ffc8b2d00fcbbeb3b40886b87c587b8aef91f2",
+      "committed": true
+    },
+    {
+      "file": "brand-skill-chat-320x640.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "a7a61df07c4662f4389db503c81ff536bfcf791e8f92d8823c001fdf4723b0f9",
+      "committed": true
+    },
+    {
+      "file": "brand-skill-chat-390x844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "3c80a9f63a99f354b19c0a8da241e12f4f32dc16e5339503a4eb7783ad2a7e7c",
+      "committed": false
+    },
+    {
+      "file": "brand-skill-chat-768x1024.png",
+      "width": 768,
+      "height": 1024,
+      "sha256": "5ec2f996eac3322faa9dc4752a5aa6ae562ae61b1f872b95e5dcf50383fcbea9",
+      "committed": false
+    }
+  ],
+  "productionImages": {
+    "shell": "sha256:2d0d7049f6c44ccc69c4ca0bc9d7e173e53911d023271a443d7bc4f8895c84aa",
+    "caddy": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+    "gateway": "sha256:1ce5cc88a6a4c650962ac207b47d5c524187e4079a7407e29e26229bc44482c9",
+    "tutor-core-web": "sha256:97e34a49700458241b3722194a5e419cce435d9d7d85b107715e8b30929e6cb1",
+    "tutor": "sha256:f6c1b3c1f052df1ecfff177166139e84a644f037256dc6d2d95aa8600d7ad1e3",
+    "classroom": "sha256:1a68b2f379ee0fdf3869bc8524935d48b170a5a5c7832ba658a944ff8ded6ddb",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea"
+  },
+  "assets": {
+    "apple-touch-icon.png": "d2c97d5e6bc3989eb713418f3ebbbc3bfdf25700b2c43caeecac4c60cc3beb6b",
+    "favicon.ico": "6ec5082dd4ae9abacd10320380203d9d4384e799fe1e354a85fb5f986e91240e",
+    "icon-192.png": "7130687435bf1e329a59ba0d576e0cb9fbed4d0650e40edca4f3ad60c006591b",
+    "icon-512.png": "7aee65781dcd067b04a23e248e2932d529b5fd9d56f28e6e378eaa4b44e3d675",
+    "icon.svg": "039acc4e562de2e7497cfb7ab74294696803e515c80543b75532e576678f0cb9",
+    "logo-light.svg": "0631a3c66517bff42a7b5d6353c166c17f3f9921d979bcab4de1de697537730b",
+    "logo.svg": "1d5123bd727aac54e5d7f344eab266b8b0d3732f3e4b57231b8d2915608e83a3",
+    "wordmark-light.svg": "3c632918ad36031d80e36b07f913701a5c402b997ba5ef2fae3886829b206752",
+    "wordmark.svg": "866f8566f2eafa5a1fa7de3acf4bdc0ecfb75098e4a5b331418f8fa7992ae3b2"
+  },
+  "sourceFiles": {
+    "apps/shell/app/globals.css": "de15d043d69ae3e1c9d95e8a08be0a2f8fad379e36cd99169920cf5ca554c537",
+    "apps/shell/app/layout.jsx": "c4267cd1a49dc39a8cc7a1ce8f46a4f2f2235dd248b804d4fd66bce9335c7e98",
+    "apps/shell/app/sign-in/page.jsx": "ff746d718e97a8c91acfca3eba3545ab3bfe069fe526472caa4d26d6ad716fc5",
+    "apps/shell/components/brand.jsx": "ceea8bfaf32192aa6028229870cbac764c00e50f26c1a4c2a0c47c0660ed481a",
+    "apps/shell/components/desktop.jsx": "71a9a3c909ec8ae8a92ddbca01c5260df13416d287914906cfce5702fa0a3d6d",
+    "apps/shell/components/skill-chat.jsx": "f51c6e2b26792ecd751929e4c3fc7462c105044ae731630d5fb22903c141d020",
+    "apps/shell/lib/brand.json": "1871ff1702bac0c4ed334d41d4bfafeffb677fe5aead9d8b1ce85abad91a8999",
+    "apps/shell/lib/brand.mjs": "59a19fa90a185de5e21efad6128dc490277fd40b10cbe96f7e11d363c5d8b83d",
+    "apps/shell/native/entry.jsx": "542bf926b6c243c63f2b13753b19d7a17c9819769902a7dda240319ecb930235",
+    "apps/shell/native/native.css": "5922ca18f8a514820fbc4b8ce87f568d737f8e635df5e68c38e6a3064fa7b889",
+    "apps/shell/package-lock.json": "a5730f56c2d6337a105fe66005d5a29d30146cf351b6e33b4a49572f12d3a9f9",
+    "apps/shell/package.json": "0c0c15d3e61ae57d8cf507ecc0c5bf708a4ce689cddd516538ecb75411a63172",
+    "apps/shell/public/brand/apple-touch-icon.png": "d2c97d5e6bc3989eb713418f3ebbbc3bfdf25700b2c43caeecac4c60cc3beb6b",
+    "apps/shell/public/brand/favicon.ico": "6ec5082dd4ae9abacd10320380203d9d4384e799fe1e354a85fb5f986e91240e",
+    "apps/shell/public/brand/icon-192.png": "7130687435bf1e329a59ba0d576e0cb9fbed4d0650e40edca4f3ad60c006591b",
+    "apps/shell/public/brand/icon-512.png": "7aee65781dcd067b04a23e248e2932d529b5fd9d56f28e6e378eaa4b44e3d675",
+    "apps/shell/public/brand/icon.svg": "039acc4e562de2e7497cfb7ab74294696803e515c80543b75532e576678f0cb9",
+    "apps/shell/public/brand/logo-light.svg": "0631a3c66517bff42a7b5d6353c166c17f3f9921d979bcab4de1de697537730b",
+    "apps/shell/public/brand/logo.svg": "1d5123bd727aac54e5d7f344eab266b8b0d3732f3e4b57231b8d2915608e83a3",
+    "apps/shell/public/brand/wordmark-light.svg": "3c632918ad36031d80e36b07f913701a5c402b997ba5ef2fae3886829b206752",
+    "apps/shell/public/brand/wordmark.svg": "866f8566f2eafa5a1fa7de3acf4bdc0ecfb75098e4a5b331418f8fa7992ae3b2",
+    "apps/shell/README.md": "287fa3cfbb4cfd04b5b9b7067546075bd9853c01bc9b70e64c928d87fea495ea",
+    "apps/shell/scripts/build-brand.mjs": "ec65607dc87e32c69508fda512d3fc2785dad81777e59bd795fc6960dc6474ea",
+    "apps/shell/scripts/build-desktop.mjs": "43145fee60dee72c2c2ee30c67d5d465bc65d500ed8bde215a490a57b31cf9b4",
+    "apps/shell/scripts/check-brand.cjs": "8c6cb049c74cdf986c200e6db3eaec36c09cb9993254a96908b05ccd5cde259e",
+    "apps/shell/scripts/smoke.mjs": "d4e46d8076cf356a6db0e344f9cf732f10c41f18608c7a24dec2bf47f6cf3c8f",
+    "deploy/Caddyfile": "f306c95a91fecbbd87e87f22189aecc682cc4056d2f7a4fe20ad3ca8a4e4acb5",
+    "deploy/tests/check_combined_native_sso.cjs": "d864248649976632c0081ee5f883c28bb27dc50478c0ab73537bb508eeb5de42",
+    "deploy/tests/check_combined_native_sso.py": "67829e6d4561b7e5817efe752234d9c1fe98c8701a804c98e6a56249728ed9c6",
+    "upstream/deeptutor/web/app/layout.tsx": "6e2800a641fedd133d69bcaa941ee79c5fd1125b9d606535f800630f9b6acb66",
+    "upstream/openmaic/app/classic-home.tsx": "a3a80ab9f0058d53a557c2b877a966ad184bf9edf508246da8612a4296eca681",
+    "upstream/openmaic/app/layout.tsx": "1eec55aa3a4544b45a17b8b38ad9df1fb81cbeb77155d35d1bd667fefcc74742"
+  },
+  "contrast": {
+    "textRuns": 231,
+    "failures": 0,
+    "reports": {
+      "brand-appearance": {
+        "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+        "textRuns": 66,
+        "minimumRatio": 6.0,
+        "failures": [],
+        "results": [
+          {
+            "text": "Herbart",
+            "minimumRatio": 8.35,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Workspace",
+            "minimumRatio": 8.83,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Settings",
+            "minimumRatio": 12.54,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Search or jump to\u2026",
+            "minimumRatio": 9.41,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ctrl",
+            "minimumRatio": 9.48,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "\u21e7 P",
+            "minimumRatio": 9.6,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Sign out",
+            "minimumRatio": 8.58,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Settings",
+            "minimumRatio": 14.08,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "General",
+            "minimumRatio": 10.32,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Appearance",
+            "minimumRatio": 10.0,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Connections & models",
+            "minimumRatio": 10.5,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Agents & tools",
+            "minimumRatio": 10.01,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Skills",
+            "minimumRatio": 10.31,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Workspace",
+            "minimumRatio": 10.16,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Network & access",
+            "minimumRatio": 9.52,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "WORKSPACE SETTINGS",
+            "minimumRatio": 9.44,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Appearance",
+            "minimumRatio": 12.15,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Themes, backgrounds, glass and code colours",
+            "minimumRatio": 7.97,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Themes",
+            "minimumRatio": 11.01,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "One palette across your workspace",
+            "minimumRatio": 8.31,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Create",
+            "minimumRatio": 12.76,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Import",
+            "minimumRatio": 14.05,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "System",
+            "minimumRatio": 10.37,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Follow your device",
+            "minimumRatio": 8.19,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Graphite",
+            "minimumRatio": 10.03,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Neutral charcoal",
+            "minimumRatio": 7.02,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Moonstone",
+            "minimumRatio": 10.88,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Midnight blue",
+            "minimumRatio": 7.61,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ember",
+            "minimumRatio": 10.53,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Warm copper",
+            "minimumRatio": 6.21,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Glass",
+            "minimumRatio": 7.35,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Violet dusk",
+            "minimumRatio": 6.32,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Evergreen",
+            "minimumRatio": 9.77,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Forest glass",
+            "minimumRatio": 7.38,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Daylight",
+            "minimumRatio": 9.58,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Cool light glass",
+            "minimumRatio": 7.78,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Cream",
+            "minimumRatio": 10.92,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Warm light glass",
+            "minimumRatio": 8.67,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Customize theme",
+            "minimumRatio": 14.66,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Duplicate",
+            "minimumRatio": 15.21,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Export",
+            "minimumRatio": 15.41,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Glass and lighting",
+            "minimumRatio": 13.98,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Surface opacity",
+            "minimumRatio": 14.17,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "58",
+            "minimumRatio": 9.02,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "%",
+            "minimumRatio": 8.86,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Panel blur",
+            "minimumRatio": 7.75,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "3",
+            "minimumRatio": 9.91,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "px",
+            "minimumRatio": 9.93,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Navigation blur",
+            "minimumRatio": 13.61,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "3",
+            "minimumRatio": 10.91,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "px",
+            "minimumRatio": 9.35,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Dialog blur",
+            "minimumRatio": 6.0,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "8",
+            "minimumRatio": 9.45,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "px",
+            "minimumRatio": 9.45,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Background brightness",
+            "minimumRatio": 14.28,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "145",
+            "minimumRatio": 10.95,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "%",
+            "minimumRatio": 10.86,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Background blur",
+            "minimumRatio": 15.54,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 9.99,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "px",
+            "minimumRatio": 10.08,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Tint strength",
+            "minimumRatio": 15.09,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "12",
+            "minimumRatio": 10.87,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "%",
+            "minimumRatio": 10.96,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Border intensity",
+            "minimumRatio": 14.97,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "17",
+            "minimumRatio": 9.72,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "%",
+            "minimumRatio": 9.62,
+            "required": 4.5,
+            "pass": true
+          }
+        ]
+      },
+      "brand-chat": {
+        "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+        "textRuns": 19,
+        "minimumRatio": 4.23,
+        "failures": [],
+        "results": [
+          {
+            "text": "Chat",
+            "minimumRatio": 9.43,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "New chat",
+            "minimumRatio": 7.96,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "What would you like to learn?",
+            "minimumRatio": 4.23,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Mode",
+            "minimumRatio": 5.13,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Partners",
+            "minimumRatio": 5.53,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Preferences",
+            "minimumRatio": 5.59,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Default",
+            "minimumRatio": 9.04,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Explain",
+            "minimumRatio": 10.21,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Solve",
+            "minimumRatio": 9.14,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Practice",
+            "minimumRatio": 10.85,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Plan",
+            "minimumRatio": 9.56,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Research",
+            "minimumRatio": 9.52,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Herbart",
+            "minimumRatio": 8.35,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Workspace",
+            "minimumRatio": 8.83,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Chat",
+            "minimumRatio": 12.54,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Search or jump to\u2026",
+            "minimumRatio": 9.41,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ctrl",
+            "minimumRatio": 9.48,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "\u21e7 P",
+            "minimumRatio": 9.6,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Sign out",
+            "minimumRatio": 8.58,
+            "required": 4.5,
+            "pass": true
+          }
+        ]
+      },
+      "brand-classroom": {
+        "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+        "textRuns": 18,
+        "minimumRatio": 4.02,
+        "failures": [],
+        "results": [
+          {
+            "text": "EN",
+            "minimumRatio": 9.38,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Generative Learning in Multi-Agent Interactive Classroom",
+            "minimumRatio": 4.02,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Hi, Learner",
+            "minimumRatio": 9.19,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ready to learn together?",
+            "minimumRatio": 5.08,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Set up model",
+            "minimumRatio": 7.8,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Interactive Mode",
+            "minimumRatio": 9.0,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Recent",
+            "minimumRatio": 8.3,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 10.63,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "No courses yet \u2014 create one above, or import a course.",
+            "minimumRatio": 7.78,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Herbart",
+            "minimumRatio": 12.88,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "OpenMAIC Open Source Project",
+            "minimumRatio": 8.49,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Herbart",
+            "minimumRatio": 8.46,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Workspace",
+            "minimumRatio": 8.83,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Classroom",
+            "minimumRatio": 12.75,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Search or jump to\u2026",
+            "minimumRatio": 9.13,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ctrl",
+            "minimumRatio": 9.72,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "\u21e7 P",
+            "minimumRatio": 9.47,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Sign out",
+            "minimumRatio": 8.18,
+            "required": 4.5,
+            "pass": true
+          }
+        ]
+      },
+      "brand-connections": {
+        "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+        "textRuns": 32,
+        "minimumRatio": 6.68,
+        "failures": [],
+        "results": [
+          {
+            "text": "Back to app",
+            "minimumRatio": 13.87,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Personal",
+            "minimumRatio": 9.9,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "General",
+            "minimumRatio": 14.92,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Workspace",
+            "minimumRatio": 13.7,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Data migration",
+            "minimumRatio": 13.89,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Appearance",
+            "minimumRatio": 14.46,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Usage statistics",
+            "minimumRatio": 14.26,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Models & services",
+            "minimumRatio": 9.68,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Providers",
+            "minimumRatio": 10.08,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Language models",
+            "minimumRatio": 13.34,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Task models",
+            "minimumRatio": 15.07,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Embedding models",
+            "minimumRatio": 15.54,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Search",
+            "minimumRatio": 15.72,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Voice",
+            "minimumRatio": 15.21,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Multimodal generation",
+            "minimumRatio": 15.01,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Learning & conversation",
+            "minimumRatio": 11.15,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Conversation",
+            "minimumRatio": 15.62,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Attachments",
+            "minimumRatio": 15.75,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Video Learning",
+            "minimumRatio": 15.42,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Providers",
+            "minimumRatio": 12.82,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Manage provider names, URLs, and credentials. Configure models on their own page",
+            "minimumRatio": 8.16,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Add provider",
+            "minimumRatio": 12.46,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Add your first provider to start configuring models.",
+            "minimumRatio": 8.54,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Nothing selected",
+            "minimumRatio": 7.63,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Select a provider to edit its connection. Models are managed on their own pages.",
+            "minimumRatio": 6.68,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Herbart",
+            "minimumRatio": 8.33,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Workspace",
+            "minimumRatio": 8.83,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Settings",
+            "minimumRatio": 12.54,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Search or jump to\u2026",
+            "minimumRatio": 9.41,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ctrl",
+            "minimumRatio": 9.45,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "\u21e7 P",
+            "minimumRatio": 9.57,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Sign out",
+            "minimumRatio": 8.6,
+            "required": 4.5,
+            "pass": true
+          }
+        ]
+      },
+      "brand-home": {
+        "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+        "textRuns": 69,
+        "minimumRatio": 4.81,
+        "failures": [],
+        "results": [
+          {
+            "text": "Herbart",
+            "minimumRatio": 8.35,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Workspace",
+            "minimumRatio": 8.83,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Home",
+            "minimumRatio": 12.54,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Search or jump to\u2026",
+            "minimumRatio": 9.41,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ctrl",
+            "minimumRatio": 9.48,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "\u21e7 P",
+            "minimumRatio": 9.6,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Sign out",
+            "minimumRatio": 8.58,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Monday, November 30",
+            "minimumRatio": 6.0,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Good evening",
+            "minimumRatio": 8.33,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Chats, classrooms, and your study plan",
+            "minimumRatio": 6.06,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Start a chat",
+            "minimumRatio": 6.48,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Skill chats",
+            "minimumRatio": 12.02,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 13.22,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Saved conversations",
+            "minimumRatio": 9.91,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Your plan",
+            "minimumRatio": 11.33,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 10.53,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Tasks to work through",
+            "minimumRatio": 7.27,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Completed",
+            "minimumRatio": 11.33,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 8.75,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Plan tasks this week",
+            "minimumRatio": 8.21,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "YOUR NEXT SESSION",
+            "minimumRatio": 9.22,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Learning tools",
+            "minimumRatio": 13.55,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Guided learning",
+            "minimumRatio": 4.81,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Choose a guided chat, classroom, or reading session",
+            "minimumRatio": 8.71,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Socratic tutor",
+            "minimumRatio": 11.24,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Work it out, one question at a time",
+            "minimumRatio": 7.81,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Start learning",
+            "minimumRatio": 11.34,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Classroom",
+            "minimumRatio": 10.38,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Turn a topic into an interactive lesson",
+            "minimumRatio": 7.32,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Create a lesson",
+            "minimumRatio": 10.19,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Your library",
+            "minimumRatio": 8.09,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Read, annotate, and connect ideas",
+            "minimumRatio": 6.51,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Open library",
+            "minimumRatio": 11.18,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Have something specific in mind?",
+            "minimumRatio": 10.66,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ask in chat",
+            "minimumRatio": 15.02,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "THIS WEEK",
+            "minimumRatio": 10.75,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Weekly activity",
+            "minimumRatio": 15.01,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Mon \u2013 Sun",
+            "minimumRatio": 6.97,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 11.06,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "plan tasks completed",
+            "minimumRatio": 10.87,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Your completed plan tasks will appear here",
+            "minimumRatio": 11.06,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Open your plan",
+            "minimumRatio": 15.63,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "M",
+            "minimumRatio": 14.76,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "T",
+            "minimumRatio": 11.12,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "W",
+            "minimumRatio": 10.5,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "T",
+            "minimumRatio": 10.98,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "F",
+            "minimumRatio": 11.02,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "S",
+            "minimumRatio": 11.02,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "S",
+            "minimumRatio": 11.11,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "PERSONAL STUDY",
+            "minimumRatio": 7.47,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Your plan",
+            "minimumRatio": 7.51,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 15.29,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "%",
+            "minimumRatio": 15.42,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "All",
+            "minimumRatio": 8.74,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 6.35,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "To do",
+            "minimumRatio": 7.36,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 8.07,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Done",
+            "minimumRatio": 6.97,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "0",
+            "minimumRatio": 7.87,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "No tasks yet",
+            "minimumRatio": 9.0,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Add one thing you want to work on",
+            "minimumRatio": 10.88,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Saved on this device",
+            "minimumRatio": 11.27,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Your skill chats",
+            "minimumRatio": 5.85,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "View all",
+            "minimumRatio": 14.02,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Start with a question",
+            "minimumRatio": 6.01,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Your saved skill chats will appear here",
+            "minimumRatio": 6.2,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Start a skill chat",
+            "minimumRatio": 10.54,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Personal study",
+            "minimumRatio": 9.48,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Connections & models",
+            "minimumRatio": 7.23,
+            "required": 4.5,
+            "pass": true
+          }
+        ]
+      },
+      "brand-skill-chat": {
+        "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+        "textRuns": 27,
+        "minimumRatio": 5.49,
+        "failures": [],
+        "results": [
+          {
+            "text": "Herbart",
+            "minimumRatio": 8.35,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Workspace",
+            "minimumRatio": 8.83,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Chat",
+            "minimumRatio": 12.54,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Search or jump to\u2026",
+            "minimumRatio": 9.41,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ctrl",
+            "minimumRatio": 9.48,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "\u21e7 P",
+            "minimumRatio": 9.6,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Sign out",
+            "minimumRatio": 8.58,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "GUIDED LEARNING",
+            "minimumRatio": 6.68,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Socratic tutor",
+            "minimumRatio": 8.89,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Build understanding, one question at a time.",
+            "minimumRatio": 5.66,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Model settings",
+            "minimumRatio": 7.94,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "\u2197",
+            "minimumRatio": 9.59,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Conversations",
+            "minimumRatio": 13.76,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "+ New",
+            "minimumRatio": 12.34,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Your saved conversations appear here.",
+            "minimumRatio": 9.51,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "S",
+            "minimumRatio": 7.56,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Socratic tutor",
+            "minimumRatio": 11.97,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Guided practice",
+            "minimumRatio": 8.95,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "S",
+            "minimumRatio": 5.49,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Learn by asking questions.",
+            "minimumRatio": 10.48,
+            "required": 3,
+            "pass": true
+          },
+          {
+            "text": "Explore an idea, work through a tricky concept, or practice what you already kno",
+            "minimumRatio": 8.06,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Start Socratic chat",
+            "minimumRatio": 6.48,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Herbart",
+            "minimumRatio": 9.55,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Commands",
+            "minimumRatio": 9.49,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Ctrl",
+            "minimumRatio": 9.28,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "\u21e7 P",
+            "minimumRatio": 9.89,
+            "required": 4.5,
+            "pass": true
+          },
+          {
+            "text": "Local workspace",
+            "minimumRatio": 8.72,
+            "required": 4.5,
+            "pass": true
+          }
+        ]
+      }
+    }
+  },
+  "evidenceFiles": {
+    "acceptance.log": "934819fdf1c273be1d3fcbecc2ec9f8469eedf0fa6d4a06497016dba3bb89f33",
+    "brand-appearance-1440x900.png": "94979e6bc545e8e1b61709c242cae0c8a8b5fc3a4c3d5cdfeea6bae2b38b5f1f",
+    "brand-appearance-320x640.png": "3c76967d1a861183a70e3817c32425ba52b13a562b74cfcd265e1cb34ec03ba5",
+    "brand-appearance-contrast-background.png": "4a692573fdf7a372abc94a84ea264ffc43d5e6d59ac70c5972fcd1020b8eb603",
+    "brand-appearance-contrast-report.json": "ebc630b934f8e5f7164e6b8c705ac5e16f6cbb0ac1254659b97dd4e97a238ca0",
+    "brand-appearance-contrast-runs.json": "55646bfcaa03240052ae5ba1c9878392f18eafaa9f021d12ed43c3b367441ae0",
+    "brand-chat-1440x900.png": "ebb81d06bf5ed34f62989800b58d8d354745471e53ae26e397cb09af0b351b14",
+    "brand-chat-320x640.png": "2abbc650499f5fb1c8a4b3c84e0a7839d4736003a707e8b8e8cf2bae400966e3",
+    "brand-chat-contrast-background.png": "f7bba9f57881b10d2166ab0bc0ce8d0db4d6c53fcf70c1322a1e15bc5c5b875b",
+    "brand-chat-contrast-report.json": "e4fa0756f18632da4f530add1a5957a1499068d58a6867a8b73c00de90be60bf",
+    "brand-chat-contrast-runs.json": "7046826df00fe3012a6c12de1fb570b47f2fe36ebedf01700cce0c95ff378fa7",
+    "brand-classroom-1440x900.png": "ff28a07d6c3e1b4efbb43c9fdbd867d4aee4eef1a7822e8cf533dc7494885cb5",
+    "brand-classroom-320x640.png": "f2b4cfaa22dd5e5cd61de0561d718f22e0e14d480e51d7426b8051e633fe560f",
+    "brand-classroom-contrast-background.png": "c5d77bb5ddcc8657fe3d80bd691893056580d7b09d31fd7314ef57b028d2b138",
+    "brand-classroom-contrast-report.json": "3b4cbd9e722871585e881849b2722280c260365b5b3e2ec106736864534386a9",
+    "brand-classroom-contrast-runs.json": "13db1b4da507e7d0e2b45e035a8fbe72830b1501258ab08a3ddf17b4109473b7",
+    "brand-connections-1440x900.png": "719245851f21958e39e06bf6da5fd5fc57d221edb5f2c4a4411b3ba75506e963",
+    "brand-connections-320x640.png": "c4a6e64c705800ca016eec3bcea308acb9a2b01e118e5747f46dcbfe8159b281",
+    "brand-connections-contrast-background.png": "e7a692c54c9b7d09e3b89553c9491ddbdc4032c26218cffb895220f7bf7c65bd",
+    "brand-connections-contrast-report.json": "5da0b074a1b7a95568c478b4434ccd3ab2807952a4191d536df7980b0f87c623",
+    "brand-connections-contrast-runs.json": "7037d510e27797e86511cecf9cc9d4f6cfaba1c7273d719b0dc6a3083bdc5776",
+    "brand-home-1440x900.png": "038bb5622a22dd6680a61738dfe0f9f5e18963a651839ce20589f22384062f93",
+    "brand-home-320x640.png": "0933dfbf99f7661c4e5e5391164824a753e5e64e5fbb3fdf955b175a56f25580",
+    "brand-home-contrast-background.png": "5241b33cc7fb0b1b15079f9e4a04ae91e4f3f2512545df5d0d8184ba41ec6fa7",
+    "brand-home-contrast-report.json": "8f30a3df50b7fef4728459c0edbaaab646a1216b679cae4b7b731f36597ca1d8",
+    "brand-home-contrast-runs.json": "55e216fa3918dd542e9baea504e92b56d9000259e53a556d76cd4eecf8926a94",
+    "brand-layout-metrics.json": "3bfcf8da990df4dd8a51f8083b0911180336633ed38fd52ebaa6c61878bfd240",
+    "brand-light-1440x900.png": "f8ca63bc02aa21bc43fe9a1ee136be15704609a478176b98e74f06bae132d26f",
+    "brand-sign-in-1440x900.png": "b4eb915c9c4e65f4a09f0b835ce9aafc210acd96d0ab3f87a8730063d7541b41",
+    "brand-skill-chat-1440x900.png": "28c1e5d3d9321677202fce73b2ffc8b2d00fcbbeb3b40886b87c587b8aef91f2",
+    "brand-skill-chat-320x640.png": "a7a61df07c4662f4389db503c81ff536bfcf791e8f92d8823c001fdf4723b0f9",
+    "brand-skill-chat-contrast-background.png": "74725d71b86f8cc575e690b168d2158676b719409061d67893df536cddb72041",
+    "brand-skill-chat-contrast-report.json": "57f2fa8251291cbd6334b43895ed68f0b0aa0e2b8e7f25cea54ec4af2ce7eeae",
+    "brand-skill-chat-contrast-runs.json": "649484b5efee3380bbc3feefa6ac2daf3bdad93c1fead4813f4467e32564599c",
+    "browser-acceptance.log": "0e17dc2d9325eb689c066139afa256b7bcfd930b377100e0edb3067eaa1f56f8",
+    "local-update.json": "7697ad3c46499f550c9e5b1767164380154e53a4623cf8159636b5916c7b44f6",
+    "REVIEW.md": "315a813d1f599dd869505acf5d148e897e4e690582c44f8ddad3d06ca2736d6b"
+  }
+}
