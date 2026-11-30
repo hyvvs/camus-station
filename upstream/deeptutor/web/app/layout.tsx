@@ -29,9 +29,9 @@ const fontSerif = Lora({
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export const metadata: Metadata = {
-  title: process.env.MERGE_DESKTOP === "1" ? "Learning workspace" : "DeepTutor",
+  title: process.env.MERGE_DESKTOP === "1" ? "Herbart" : "DeepTutor",
   description: "Agent-native intelligent learning companion",
-  icons: {
+  icons: process.env.MERGE_DESKTOP === "1" ? { icon: [{ url: "/desktop/brand/icon.svg", type: "image/svg+xml" }], apple: "/desktop/brand/apple-touch-icon.png" } : {
     icon: [
       { url: "/brand/favicon-16x16.png", sizes: "16x16", type: "image/png" },
       { url: "/brand/favicon-32x32.png", sizes: "32x32", type: "image/png" },
