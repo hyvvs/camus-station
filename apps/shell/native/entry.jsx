@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { NativeChatSkills } from "../components/native-chat-skills.jsx";
 import { BrandSignature } from "../components/brand.jsx";
 import { SettingsNavigation } from "../components/settings-navigation.jsx";
 import { SETTINGS_ROUTES } from "../lib/settings.mjs";
@@ -17,9 +18,14 @@ async function start() {
   const node = document.createElement("div"); node.id = "merge-desktop-root";
   document.body.append(node);
   const root = createRoot(node);
+  const chatNode=document.createElement("div");chatNode.id="camus-chat-skills-root";document.body.append(chatNode);
+  const chatRoot=createRoot(chatNode);
   let classroomSettings=false;
   function render() {
     const path = location.pathname;
+    const chatMatch=document.documentElement.dataset.mergeNative==="tutor" && path.match(/^\/chat(?:\/([A-Za-z0-9_-]+))?$/);
+    document.documentElement.toggleAttribute("data-camus-chatbar",!!chatMatch);
+    chatRoot.render(chatMatch?<NativeChatSkills key={path} sessionId={chatMatch[1]||null} shell={shell}/>:null);
     const active = document.documentElement.dataset.mergeNative === "classroom" ? (classroomSettings ? "settings" : "classroom")
       : path.startsWith("/settings") ? "settings" : path.startsWith("/learning") ? "library" : "chat";
     root.render(<Desktop native active={active} links={links} tools={tools} />);

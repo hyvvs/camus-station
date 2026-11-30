@@ -180,6 +180,7 @@ def main() -> None:
         if os.environ.get("CONNECTIONS_UI_CHECKS") == "1":
             env["CONNECTIONS_UI_CHECKS"] = "1"
             if os.environ.get("NATIVE_CHAT_UI_CHECKS")=="1": env["NATIVE_CHAT_UI_CHECKS"]="1"
+            if os.environ.get("UNIFIED_CHAT_UI_CHECKS")=="1": env["UNIFIED_CHAT_UI_CHECKS"]="1"
         if os.environ.get("DESKTOP_UI_CHECKS") == "1" or os.environ.get("BRANDING_UI_CHECKS") == "1" or os.environ.get("CONNECTIONS_UI_CHECKS") == "1" or os.environ.get("DIRECT_WORKSPACE_UI_CHECKS") == "1":
             env["DESKTOP_UI_CHECKS"] = "1"
             if os.environ.get("BRANDING_UI_CHECKS") == "1": env["BRANDING_UI_CHECKS"] = "1"

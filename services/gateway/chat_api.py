@@ -2,6 +2,11 @@
 from __future__ import annotations
 
 import asyncio
+import copy
+import hashlib
+import re
+from urllib.parse import quote
+from typing import Literal
 import io
 import json
 import zipfile
@@ -30,6 +35,18 @@ SKILL = "socratic-tutor"
 class Message(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=16000)
+
+
+class NativeOpen(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    chatId: str | None = Field(default=None,pattern=r"^[a-f0-9-]{36}$")
+    start: bool = False
+    nativeSessionId: str | None = Field(default=None,pattern=r"^[A-Za-z0-9_-]{1,160}$")
+
+class BindingChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision: int = Field(ge=1)
+    action: Literal["pause","resume","end","attach"]
 
 
 def make_chat_router(require_session, require_csrf):
@@ -113,6 +130,95 @@ def make_chat_router(require_session, require_csrf):
             o == owner and s == SKILL and v == version) else None
         turns = SkillTurns(registry, chats, permissions, prefs, resolver)
         return row_public(turns.create_chat(owner, WORKSPACE, skill_id=SKILL))
+
+    def href(request,sid):
+        origin=request.app.state.gateway_config.target_origins["tutor"]
+        return origin+"/gateway/auth/sso/start?target=tutor&dest="+quote("chat/"+sid,safe="")
+
+    def projected(registry,owner,row):
+        result=[]
+        for binding in row["bindings"]:
+            if binding["skillId"]!=SKILL:raise HTTPException(409,"This conversation skill needs its native adapter")
+            body=verified(registry,owner,binding["versionRef"])
+            from deeptutor_client import SOCRATIC_NATIVE
+            result.append({**binding,"nativeName":SOCRATIC_NATIVE,"bodySha256":hashlib.sha256(body.encode()).hexdigest()})
+        return result
+
+    async def project(request,principal,row):
+        registry,chats,_,_=stores(request)
+        tutor=native(request,principal)
+        sid=await tutor.open_native(row,projected(registry,principal.owner_id,row),request.app.state.gateway_config.internal_secret)
+        chats.bind_upstream_session(principal.owner_id,WORKSPACE,row["chatId"],sid)
+        return {**row_public(chats.get(principal.owner_id,WORKSPACE,row["chatId"])),"href":href(request,sid)}
+
+    @router.post("/open-native")
+    async def open_native(value:NativeOpen,request:Request,principal=Depends(require_csrf)):
+        registry,chats,_,_=stores(request)
+        owner=principal.owner_id
+        try:
+            if value.chatId:
+                if value.start or value.nativeSessionId:raise HTTPException(400,"Choose one conversation")
+                row=chats.get(owner,WORKSPACE,value.chatId)
+            elif value.start:
+                if value.nativeSessionId:
+                    existing=next((row for row in chats.list(owner,WORKSPACE) if row.get("nativeSessionId")==value.nativeSessionId),None)
+                    if existing:
+                        async with locks.setdefault((owner,existing["chatId"]),asyncio.Lock()):return await project(request,principal,existing)
+                tutor=native(request,principal)
+                # A browser cannot bind another account's session: native auth
+                # must first confirm this exact session via metadata-only GET.
+                if value.nativeSessionId:
+                    async with tutor.http() as client:
+                        await tutor.verify(client)
+                        response=await client.get("/api/sessions/"+value.nativeSessionId+"/organization")
+                        if response.status_code!=200:raise HTTPException(404,"Conversation not found")
+                created=await create_chat(request,principal)
+                row=chats.get(owner,WORKSPACE,created["chatId"])
+                if value.nativeSessionId:row={**row,"nativeSessionId":value.nativeSessionId}
+            else:raise HTTPException(400,"Choose a conversation or a skill")
+            lock=locks.setdefault((owner,row["chatId"]),asyncio.Lock())
+            async with lock:
+                current=chats.get(owner,WORKSPACE,row["chatId"])
+                row={**current,"nativeSessionId":row["nativeSessionId"]} if row.get("nativeSessionId") else current
+                return await project(request,principal,row)
+        except (ChatNotFound,ValueError):raise HTTPException(404,"Conversation not found") from None
+        except (TutorUnavailable,httpx.HTTPError):raise HTTPException(503,"The native conversation could not open. Your saved chat is retained; retry opening it.") from None
+
+    @router.get("/native/{session_id}")
+    def native_binding(session_id:str,request:Request,principal=Depends(require_session)):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,160}",session_id):raise HTTPException(400,"Invalid conversation")
+        _,chats,_,_=stores(request)
+        rows=[row for row in chats.list(principal.owner_id,WORKSPACE) if row.get("nativeSessionId")==session_id]
+        return {"chat":row_public(rows[0]) if rows else None}
+
+    @router.post("/{chat_id}/binding")
+    async def change_binding(chat_id:str,value:BindingChange,request:Request,principal=Depends(require_csrf)):
+        registry,chats,_,_=stores(request);owner=principal.owner_id
+        lock=locks.setdefault((owner,chat_id),asyncio.Lock())
+        async with lock:
+            try:
+                row=chats.get(owner,WORKSPACE,chat_id)
+                if row["revision"]!=value.revision:raise HTTPException(409,"Conversation changed. Reload its skill controls.")
+                proposed=copy.deepcopy(row)
+                if value.action=="attach":
+                    if proposed["bindings"]:raise HTTPException(409,"A skill is already attached")
+                    version=await ensure_installed(registry,owner,native(request,principal))
+                    proposed["bindings"]=[{"skillId":SKILL,"versionRef":version,"status":"active"}]
+                else:
+                    binding=next((b for b in proposed["bindings"] if b["skillId"]==SKILL),None)
+                    if not binding:raise HTTPException(409,"The skill is no longer attached")
+                    if value.action=="end":proposed["bindings"].remove(binding)
+                    else:binding["status"]="paused" if value.action=="pause" else "active"
+                # Project first, then commit the canonical revision under the
+                # same per-chat lock used by legacy sends/opening. No transcript
+                # mutation or duplicate model turn is involved.
+                await project(request,principal,proposed)
+                changed=chats.change(owner,WORKSPACE,chat_id,revision=row["revision"],action=value.action,skill_id=SKILL,
+                    version_ref=proposed["bindings"][0]["versionRef"] if value.action=="attach" else None)
+                return row_public(changed)
+            except RevisionConflict:raise HTTPException(409,"Conversation changed. Reload its skill controls.") from None
+            except (ChatNotFound,ValueError):raise HTTPException(404,"Conversation not found") from None
+            except (TutorUnavailable,httpx.HTTPError):raise HTTPException(503,"The skill change could not be saved. Reload its controls and retry.") from None
 
     @router.get("/{chat_id}")
     async def detail(chat_id: str, request: Request, principal=Depends(require_session)):

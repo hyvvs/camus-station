@@ -26,7 +26,7 @@ import httpx
 from identity import (
     GatewayConfig, GatewayPrincipal, GatewaySessions, OpenMaicAssertions,
     deeptutor_native_login, deeptutor_native_status, verify_password,
-    SESSION_SECONDS, SSO_DESTINATIONS,
+    SESSION_SECONDS, SSO_DESTINATIONS, sso_destination,
 )
 
 
@@ -349,7 +349,7 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
     @app.get("/gateway/auth/sso/start")
     def sso_start(request: Request, target: str, dest: str = "home"):
         here = _origin(request)
-        if config.target_origins.get(target) != here or dest not in SSO_DESTINATIONS.get(target, {}):
+        if config.target_origins.get(target) != here or not sso_destination(target, dest):
             raise HTTPException(status_code=400, detail="Unknown SSO target")
         if target == "tutor" and not config.deeptutor_sync_login:
             raise HTTPException(status_code=503, detail="Native tutor login bridge is not configured")

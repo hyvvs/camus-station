@@ -1,0 +1,10 @@
+**
+!deploy
+!deploy/requirements.tutor-desktop.lock
+!upstream
+!upstream/deeptutor
+!upstream/deeptutor/deeptutor
+!upstream/deeptutor/deeptutor/services
+!upstream/deeptutor/deeptutor/services/session
+!upstream/deeptutor/deeptutor/services/session/turns
+!upstream/deeptutor/deeptutor/services/session/turns/executor.py

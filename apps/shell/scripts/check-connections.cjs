@@ -58,6 +58,7 @@ module.exports.exerciseConnections=async function(page,{shell,tutor,classroom},o
  },profile.id);
  assert.equal(probe.status,200);
  if(process.env.NATIVE_CHAT_UI_CHECKS==="1")await require("./check-native-chat.cjs").exerciseNativeChat(page,{shell,tutor,classroom},out);
+ if(process.env.UNIFIED_CHAT_UI_CHECKS==="1")await require("./check-unified-chat.cjs").exerciseUnifiedChat(page,{shell,tutor,classroom},out);
  await page.goto(shell+"/settings/connections",{waitUntil:"domcontentloaded"});await page.locator('[data-connections-ready="true"]').waitFor();
  const restore=page.waitForResponse(r=>r.url().endsWith("/gateway/connections/restore"));
  await page.getByRole("button",{name:"Restore previous defaults",exact:true}).click();

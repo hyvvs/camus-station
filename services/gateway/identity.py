@@ -55,6 +55,11 @@ if not _SETTINGS_ROUTES_PATH.is_file(): _SETTINGS_ROUTES_PATH = Path("/desktop-s
 for _setting in json.loads(_SETTINGS_ROUTES_PATH.read_text(encoding="utf-8")):
     if _setting["engine"] in SSO_DESTINATIONS:
         SSO_DESTINATIONS[_setting["engine"]]["settings-"+_setting["section"]] = _setting["path"]
+def sso_destination(target, dest):
+    if target == "tutor" and isinstance(dest,str) and re.fullmatch(r"chat/[A-Za-z0-9_-]{1,160}",dest):
+        return "/"+dest+"?dt_workspace="
+    return SSO_DESTINATIONS.get(target,{}).get(dest)
+
 _SUBJECT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}\Z")
 _SCHEME_HOST = re.compile(r"^[a-z0-9.-]+(?::[0-9]{1,5})?$", re.I)
 _SCRYPT_RE = re.compile(r"scrypt\$16384\$8\$1\$([A-Za-z0-9_-]{22,64})\$([A-Za-z0-9_-]{43})\Z")
@@ -462,7 +467,7 @@ class GatewaySessions:
             db.execute("DELETE FROM login_attempts WHERE source_hash=?", (self._digest("attempt", source),))
 
     def create_sso_state(self, target: str, dest: str) -> str:
-        if target not in self.config.target_origins or dest not in SSO_DESTINATIONS.get(target, {}):
+        if target not in self.config.target_origins or not sso_destination(target, dest):
             raise ValueError("invalid SSO target/destination")
         nonce, created = secrets.token_urlsafe(24), str(int(time.time()))
         data = f"{nonce}.{created}.{target}.{dest}"
@@ -472,7 +477,7 @@ class GatewaySessions:
         return nonce + "." + created + "." + signature
 
     def validate_sso_state(self, target: str, dest: str, state: str) -> bool:
-        if target not in self.config.target_origins or dest not in SSO_DESTINATIONS.get(target, {}):
+        if target not in self.config.target_origins or not sso_destination(target, dest):
             return False
         if not isinstance(state, str) or len(state) > 128:
             return False
@@ -517,11 +522,11 @@ class GatewaySessions:
                     row[1], self._digest("state", state)
                 ):
                     raise PermissionError("invalid or expired one-time code")
-                if row[5] not in SSO_DESTINATIONS.get(target, {}):
+                if not sso_destination(target, row[5]):
                     raise PermissionError("unrecognized SSO destination")
                 db.execute("DELETE FROM sso_codes WHERE code_hash=?", (self._digest("sso", code),))
                 db.execute("COMMIT")
-                return row[4], SSO_DESTINATIONS[target][row[5]]
+                return row[4], sso_destination(target, row[5])
             except BaseException:
                 db.execute("ROLLBACK")
                 raise

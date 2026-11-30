@@ -8,4 +8,5 @@ COPY deploy/requirements.tutor-desktop.lock /tmp/desktop.lock
 RUN python -m pip install --no-cache-dir --no-deps --require-hashes -r /tmp/desktop.lock \
     && rm /tmp/desktop.lock \
     && python -c "import defusedxml, importlib.util; assert defusedxml.__version__ == '0.7.1'; assert importlib.util.find_spec('pymupdf') is None"
+COPY upstream/deeptutor/deeptutor/services/session/turns/executor.py /app/deeptutor/services/session/turns/executor.py
 USER deeptutor

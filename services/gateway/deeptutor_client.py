@@ -124,6 +124,19 @@ class DeepTutorClient:
             if existing.status_code != 200 or prompt_body(existing.json().get("content", "")) != body.strip():
                 raise TutorUnavailable("The native skill does not match its reviewed version.")
 
+    async def open_native(self, row, bindings, internal_secret):
+        async with self.http() as client:
+            await self.verify(client)
+            response=await client.post("/internal/camus/skill-chat",json={"chatId":row["chatId"],
+                "nativeSessionId":row.get("nativeSessionId"),"bindings":bindings},
+                headers={"X-Gateway-Internal-Secret":internal_secret})
+            if response.status_code!=200:raise TutorUnavailable("The linked native conversation could not open.")
+            value=response.json()
+            sid=value.get("nativeSessionId")
+            if not isinstance(sid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}",sid):raise TutorUnavailable("Invalid native conversation.")
+            if row.get("nativeSessionId") and row["nativeSessionId"]!=sid:raise TutorUnavailable("Native conversation changed.")
+            return sid
+
     async def stream(self, *, text: str, active: bool, native_session_id: str | None):
         ordinary, use_skill = ordinary_message(text, active)
         async with self.http() as client:

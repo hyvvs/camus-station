@@ -16,6 +16,9 @@ class Handler(BaseHTTPRequestHandler):
         length=int(self.headers.get("Content-Length",0))
         if length>2*1024*1024:return self.send({"error":"Too large"},413)
         raw=json.loads(self.rfile.read(length));text="Synthetic transport verification completed."
+        inspected=json.dumps(raw.get("messages",[]))
+        if "[Conversation skill selection]" in inspected:
+            text="What do you already know about fractions?" if "<conversation_skill name=" in inspected else "Fractions describe equal parts of a whole."
         base={"id":"chatcmpl-synthetic","object":"chat.completion","created":int(time.time()),"model":"study-model"}
         if raw.get("stream"):
             chunks=[{**base,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":text},"finish_reason":None}]},{**base,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}]

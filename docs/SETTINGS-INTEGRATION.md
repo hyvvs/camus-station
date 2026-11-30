@@ -27,3 +27,6 @@ Canonical appearance now waits for an in-flight/debounced save before shared nav
 
 
 The refined production review is docs/qa/2026-11-30-settings-refined/REVIEW.md. This supersedes the rejected first layout without overwriting its historical evidence. The basic installed real ChatGPT path completed a public arithmetic reply with no terminal error and persisted its answer across reopening/reload. Full tool/skill/restart/Classroom workflows, optional modules and lossless canonical mapping remain separate acceptance work.
+
+
+Chat entry points are consolidated by ADR0014. Settings model access/configuration continues to serve the same native chat, including attached skills; no secondary limited renderer owns skill messages. Gateway pins/binding state project into native session preferences, and the original native store remains authoritative for transcripts. This does not complete every service, provider role or skill-runtime mapping.

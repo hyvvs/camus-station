@@ -2617,3 +2617,5 @@ fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 .workspace-settings-content { padding:clamp(20px,2.5vw,32px); }
 @media(max-width:850px){.workspace-settings-nav { padding:12px; gap:10px; }.settings-search { padding:8px 10px; }.settings-group-toggle { padding:10px 8px; }}
 @media(prefers-reduced-motion:reduce){.settings-group-toggle > svg:last-child { transition:none; }}
+
+.chat-handoff{max-width:640px;margin:48px auto;padding:32px}.chat-handoff .text-link{display:inline-block;margin-left:16px}

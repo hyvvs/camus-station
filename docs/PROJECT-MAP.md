@@ -42,3 +42,8 @@ Official ChatGPT registration/refresh/revocation and Responses translation live 
 
 
 Settings now has one 52-destination / 51-entry registry across both native engines, refined into eight expandable purpose-led groups following owner feedback. Native permissions, controls, validation and save/draft guards remain. Installed real ChatGPT basic reply and transcript reopening/reload pass; tools, restart, skills, classroom generation and optional-runtime acceptance remain. See docs/qa/2026-11-30-settings-refined/REVIEW.md. Owner visual review is still open.
+
+
+## One native chat (owner-approved direction)
+
+ADR0014 consolidates ordinary and skill conversations around DeepTutor's full native chat. Home/dock/ordinary entry points use it; explicit Socratic launch and old /skill-chat?id bookmarks hand off into the same native transcript. The gateway keeps reviewed binding pins and active/paused state; native extensible preferences carry the protected runtime projection. Native tools, uploads, modes, interactive replies, branches, export and transcript ownership remain. The contained runner and complete Book/HTML adapters are separate required work. See docs/qa/2026-11-30-native-chat/REVIEW.md for bounded acceptance and open gates.

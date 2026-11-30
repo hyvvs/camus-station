@@ -205,7 +205,7 @@ export function HomeDashboard({
             Chats, classrooms, and your study plan
           </p>
         </div>
-        <a className="primary-action" href="/skill-chat">
+        <a className="primary-action" href={tutorUrl}>
           <Plus size={18} /> Start a chat
         </a>
       </div>
@@ -263,7 +263,7 @@ export function HomeDashboard({
               Choose a guided chat, classroom, or reading session
             </p>
             <div className="launch-grid">
-              <a className="launch-tile launch-socratic" href="/skill-chat">
+              <a className="launch-tile launch-socratic" href="/skill-chat?start=socratic">
                 <span className="launch-icon">
                   <Brain size={24} />
                 </span>
@@ -619,7 +619,7 @@ export function HomeDashboard({
                 </div>
               </div>
             )}
-            <a className="recent-start" href="/skill-chat">
+            <a className="recent-start" href="/skill-chat?start=socratic">
               <Plus size={15} /> Start a skill chat
             </a>
           </section>

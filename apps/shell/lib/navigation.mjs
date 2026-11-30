@@ -67,7 +67,7 @@ export function desktopNavigation(config, shell = "") {
   const links = {
     home: shell + "/", chat: tutorLink(config, "chat"), skills: shell + "/skills",
     classroom: classroomLink(config), library: tutorLink(config, "learning"),
-    settings: shell + "/settings", socratic: shell + "/skill-chat",
+    settings: shell + "/settings", socratic: shell + "/skill-chat?start=socratic",
   };
   const destinations = { "/chat": "chat", "/learning": "learning", "/learning/reading": "reading",
     "/learning/books": "books", "/learning/practice": "practice", "/knowledge-bases": "knowledge",

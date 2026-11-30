@@ -27,3 +27,6 @@ from deeptutor.api.routers.settings import router as native_settings
 from settings_routes import install_native_settings, VIDEO_CONTRACTS, PARSING_CONTRACTS
 install_native_settings(app,native_video_settings,"/api/settings/video-learning",VIDEO_CONTRACTS,require_admin,lambda:native_auth().AUTH_ENABLED)
 install_native_settings(app,native_settings,"/api/settings",PARSING_CONTRACTS,require_admin,lambda:native_auth().AUTH_ENABLED)
+
+from skill_chat_route import install_skill_chat_route
+install_skill_chat_route(app,require_learning_surface,lambda:native_auth().AUTH_ENABLED)

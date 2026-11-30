@@ -101,7 +101,7 @@ html[data-merge-native][data-merge-desktop-ready="failed"] #merge-native-content
   backdrop-filter: blur(var(--glass-blur));
 }
 #merge-native-content [data-settings-shell] > aside { backdrop-filter: none; background: rgb(var(--surface-rgb) / .24); }
-#merge-native-content .dt-tray-button:not([data-active]) .dt-tray-value { color: var(--muted-foreground); }
+#merge-native-content .dt-tray-button:not([data-active]) .dt-tray-value { color: var(--text); }
 #merge-native-content .home-page .home-slogan { color: var(--foreground); }
 #merge-native-content .home-library-inline {
   background: rgb(var(--surface-rgb) / var(--surface-alpha));
@@ -179,3 +179,33 @@ html[data-merge-native="classroom"] [data-camus-settings="true"] [class*="text-m
 #merge-native-content [data-settings-scroll] > .dt-page-container { padding-top:26px; padding-bottom:48px; }
 #merge-native-content [data-settings-page] section.mb-10 { margin-bottom:28px; }
 #merge-native-content [data-settings-page] div.py-5 { padding-top:14px; padding-bottom:14px; }
+
+/* Own root above the untouched native chat; no native content is reparented. */
+html[data-camus-chatbar] { --native-top: 138px; }
+#camus-chat-skills-root { position:fixed; top:86px; left:var(--native-left); right:var(--native-right); z-index:42; color:var(--text); font:13px/1.4 Inter,"Segoe UI",Arial,sans-serif; }
+.native-chat-skills { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:40px; padding:6px 12px; border:1px solid var(--rim); border-radius:14px; background:var(--card); box-shadow:inset 0 1px 0 rgb(255 255 255 / var(--highlight-alpha)); }
+.native-skill-state,.native-skill-actions { display:flex; align-items:center; gap:12px; min-width:0; }
+.native-skill-state>span,.native-skill-history small { color:var(--desktop-muted); }
+.native-skill-actions :is(button,a,summary) { cursor:pointer; color:var(--text); font:inherit; text-decoration:none; padding:5px 8px; border:1px solid var(--rim); border-radius:8px; background:rgb(var(--text-rgb)/.035); }
+.native-skill-actions button:disabled { opacity:.6; cursor:wait; }
+.native-skill-actions :is(button,a,summary):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+.native-skill-actions details { position:relative; }
+.native-skill-history { position:absolute; right:0; top:calc(100% + 8px); width:230px; max-height:45dvh; overflow:auto; padding:8px; border:1px solid var(--rim); border-radius:12px; background:rgb(var(--surface-rgb)/.98); box-shadow:0 12px 36px #0005; }
+.native-skill-history a { display:grid; gap:3px; margin:4px 0; }
+.native-skill-error { position:absolute; top:100%; padding:8px 12px; max-width:100%; border:1px solid var(--rim); background:rgb(var(--surface-rgb)/.98); border-radius:10px; }
+@media(max-width:650px){html[data-camus-chatbar]{--native-top:160px}#camus-chat-skills-root{top:74px}.native-chat-skills{align-items:flex-start;flex-direction:column;gap:4px}.native-skill-actions{gap:5px;flex-wrap:wrap}.native-skill-actions :is(button,a,summary){font-size:11px;padding:5px}.native-skill-state{font-size:12px}.native-skill-history{right:auto;left:0;width:min(230px,calc(100vw - 44px))}}
+
+/* Friendly title for the reviewed starter; native removal/tooltip stay intact. */
+#merge-native-content .dt-lead-token[aria-label$="merge-socratic-tutor-469868f4489c"] { color:var(--text); }
+#merge-native-content .dt-lead-token[aria-label$="merge-socratic-tutor-469868f4489c"] .dt-lead-label { font-size:0; }
+#merge-native-content .dt-lead-token[aria-label$="merge-socratic-tutor-469868f4489c"] .dt-lead-label::after { content:"Socratic tutor"; font-size:14px; }
+@media(max-width:650px){
+ #merge-native-content .relative:has(>textarea):has(>.dt-composer-lead){padding-top:28px}
+ #merge-native-content .relative:has(>.dt-composer-lead)>textarea{text-indent:0!important}
+ #merge-native-content .relative:has(>.dt-composer-lead)>div[aria-hidden="true"]{top:28px;padding-left:0!important}
+ #merge-native-content .dt-composer-lead{max-width:100%}
+}
+
+/* Keep native usage and preference labels readable over the shared painting. */
+#merge-native-content [data-chat-message-role="assistant"] button[aria-haspopup="dialog"],
+#merge-native-content .dt-tray-button, #merge-native-content .dt-tray-value { color:var(--text); opacity:1; }
