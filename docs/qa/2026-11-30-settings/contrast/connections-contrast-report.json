@@ -1,0 +1,326 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 53,
+  "minimumRatio": 6.01,
+  "failures": [],
+  "results": [
+    {
+      "text": "Camus Station",
+      "minimumRatio": 8.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 8.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 12.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.19,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.72,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI settings",
+      "minimumRatio": 13.5,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 13.9,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 9.62,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Connections & models",
+      "minimumRatio": 10.38,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 10.18,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Appearance",
+      "minimumRatio": 10.05,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 10.06,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Data migration",
+      "minimumRatio": 10.33,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Usage statistics",
+      "minimumRatio": 10.31,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Archived chats",
+      "minimumRatio": 9.67,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Models & services",
+      "minimumRatio": 9.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Provider profiles",
+      "minimumRatio": 9.64,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Language models",
+      "minimumRatio": 10.64,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Task models",
+      "minimumRatio": 11.16,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Embedding models",
+      "minimumRatio": 10.88,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search providers",
+      "minimumRatio": 11.16,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Voice",
+      "minimumRatio": 10.75,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Images & video",
+      "minimumRatio": 10.87,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning & conversation",
+      "minimumRatio": 11.19,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Conversation",
+      "minimumRatio": 11.4,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Attachments",
+      "minimumRatio": 11.41,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Video learning",
+      "minimumRatio": 10.03,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "WORKSPACE SETTINGS",
+      "minimumRatio": 9.44,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Connections & models",
+      "minimumRatio": 11.66,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Choose how your learning tools access AI",
+      "minimumRatio": 7.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning defaults updated in tutor and classroom.",
+      "minimumRatio": 10.39,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning defaults",
+      "minimumRatio": 11.84,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "study-model",
+      "minimumRatio": 12.14,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Applied to tutor and classroom",
+      "minimumRatio": 8.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Restore previous defaults",
+      "minimumRatio": 11.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "ChatGPT",
+      "minimumRatio": 12.51,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Use your ChatGPT plan for supported AI requests",
+      "minimumRatio": 10.52,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Continue with ChatGPT",
+      "minimumRatio": 6.48,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "You approve this app in OpenAI's sign-in page. Your ChatGPT conversations stay p",
+      "minimumRatio": 9.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Other providers",
+      "minimumRatio": 15.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "API keys, OpenRouter and local models",
+      "minimumRatio": 9.69,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add provider",
+      "minimumRatio": 11.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Local learning",
+      "minimumRatio": 14.86,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "1",
+      "minimumRatio": 9.36,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "model",
+      "minimumRatio": 10.41,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "- key saved",
+      "minimumRatio": 9.12,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Chat",
+      "minimumRatio": 9.07,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Camus Station",
+      "minimumRatio": 10.06,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Commands",
+      "minimumRatio": 9.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Local workspace",
+      "minimumRatio": 6.01,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

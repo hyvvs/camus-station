@@ -1,0 +1,7 @@
+{
+  "source": "upstream/deeptutor/web/locales/zh/app.json",
+  "pin": "v1.7.4",
+  "sha256": "ed2467014a45fea5361ea690680ed12aa87849411c4ffd22eb270fa458215072",
+  "license": "Apache-2.0; preserved upstream LICENSE and THIRD_PARTY_LICENSES.md",
+  "note": "Only public native section-label/blurb search terms; canonical labels and native formats unchanged."
+}

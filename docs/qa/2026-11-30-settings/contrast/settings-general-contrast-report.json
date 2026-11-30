@@ -1,0 +1,284 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 46,
+  "minimumRatio": 6.97,
+  "failures": [],
+  "results": [
+    {
+      "text": "Back to app",
+      "minimumRatio": 13.87,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 14.05,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 10.79,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Connections & models",
+      "minimumRatio": 9.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 10.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Appearance",
+      "minimumRatio": 10.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 10.42,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Data migration",
+      "minimumRatio": 9.8,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Usage statistics",
+      "minimumRatio": 9.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Archived chats",
+      "minimumRatio": 9.49,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Models & services",
+      "minimumRatio": 9.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Provider profiles",
+      "minimumRatio": 11.25,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Language models",
+      "minimumRatio": 11.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Task models",
+      "minimumRatio": 10.4,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Embedding models",
+      "minimumRatio": 10.85,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search providers",
+      "minimumRatio": 10.87,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Voice",
+      "minimumRatio": 11.13,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Images & video",
+      "minimumRatio": 11.26,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning & conversation",
+      "minimumRatio": 11.38,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Conversation",
+      "minimumRatio": 11.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Attachments",
+      "minimumRatio": 6.97,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 12.64,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Apply your workspace preferences using the bar below.",
+      "minimumRatio": 8.28,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Language",
+      "minimumRatio": 11.36,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Interface language",
+      "minimumRatio": 11.86,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Controls navigation, settings, and status text only.",
+      "minimumRatio": 8.91,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Model output language",
+      "minimumRatio": 11.96,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sets the default language for chat and capability responses.",
+      "minimumRatio": 7.59,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Layout",
+      "minimumRatio": 12.08,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Interface layout",
+      "minimumRatio": 11.6,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classic keeps the familiar navigation; Modern is the redesigned interface.",
+      "minimumRatio": 10.49,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Set up chat first",
+      "minimumRatio": 13.7,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Connect a provider and choose a language model. Other services are optional.",
+      "minimumRatio": 7.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Follow the steps below, or let your own Agent help you configure DeepTutor.",
+      "minimumRatio": 9.16,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Let your Agent help you configure",
+      "minimumRatio": 13.79,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "1. Connect a provider",
+      "minimumRatio": 13.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add your provider and credentials, then test the connection.",
+      "minimumRatio": 10.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "2. Choose a chat model",
+      "minimumRatio": 14.98,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add a language model, test it, and select it as the default for conversations.",
+      "minimumRatio": 7.23,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Camus Station",
+      "minimumRatio": 8.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 8.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 12.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.19,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.72,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI settings",
+      "minimumRatio": 13.5,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

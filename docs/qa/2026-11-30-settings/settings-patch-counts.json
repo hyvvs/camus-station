@@ -1,0 +1,36 @@
+{
+  "deeptutor": [
+    {
+      "path": "upstream/deeptutor/web/app/(utility)/settings/progress/page.tsx",
+      "added": 8,
+      "removed": 3,
+      "total": 11
+    },
+    {
+      "path": "upstream/deeptutor/web/components/settings/SettingsMain.tsx",
+      "added": 36,
+      "removed": 4,
+      "total": 40
+    },
+    {
+      "path": "upstream/deeptutor/web/components/settings/SettingsNav.tsx",
+      "added": 3,
+      "removed": 2,
+      "total": 5
+    },
+    {
+      "path": "upstream/deeptutor/web/components/settings/SettingsOverview.tsx",
+      "added": 3,
+      "removed": 2,
+      "total": 5
+    }
+  ],
+  "openmaic": [
+    {
+      "path": "upstream/openmaic/components/settings/index.tsx",
+      "added": 53,
+      "removed": 7,
+      "total": 60
+    }
+  ]
+}

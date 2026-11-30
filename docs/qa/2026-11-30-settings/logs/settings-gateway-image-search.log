@@ -1,0 +1,151 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.gateway
+#1 transferring dockerfile: 1.89kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#2 DONE 0.7s
+
+#3 [ 1/11] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#3 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 0.0s done
+#3 DONE 0.1s
+
+#4 [ 2/11] WORKDIR /gateway
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context:
+#5 transferring context: 20.87kB 2.5s done
+#5 DONE 2.5s
+
+#6 [ 3/11] COPY services/gateway/requirements.txt services/gateway/requirements.lock ./
+#6 DONE 0.1s
+
+#7 [ 4/11] RUN python -m pip install --no-cache-dir -r requirements.txt
+#7 1.057 Collecting annotated-doc==0.0.7 (from -r requirements.lock (line 5))
+#7 1.083   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#7 1.094 Collecting annotated-types==0.8.0 (from -r requirements.lock (line 6))
+#7 1.099   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#7 1.117 Collecting anyio==4.16.0 (from -r requirements.lock (line 7))
+#7 1.122   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#7 1.139 Collecting certifi==2026.11.20 (from -r requirements.lock (line 8))
+#7 1.143   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+#7 1.219 Collecting cffi==2.1.1 (from -r requirements.lock (line 9))
+#7 1.224   Downloading cffi-2.1.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+#7 1.238 Collecting click==8.5.1 (from -r requirements.lock (line 10))
+#7 1.243   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#7 1.398 Collecting cryptography==50.0.2 (from -r requirements.lock (line 11))
+#7 1.403   Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (4.4 kB)
+#7 1.458 Collecting fastapi==0.165.0 (from -r requirements.lock (line 12))
+#7 1.463   Downloading fastapi-0.165.0-py3-none-any.whl.metadata (27 kB)
+#7 1.473 Collecting h11==0.16.0 (from -r requirements.lock (line 13))
+#7 1.477   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#7 1.490 Collecting httpcore==1.0.9 (from -r requirements.lock (line 14))
+#7 1.496   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#7 1.513 Collecting httpx==0.29.0 (from -r requirements.lock (line 15))
+#7 1.517   Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+#7 1.528 Collecting idna==3.20 (from -r requirements.lock (line 16))
+#7 1.532   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#7 1.550 Collecting opentelemetry-api==1.45.2 (from -r requirements.lock (line 17))
+#7 1.554   Downloading opentelemetry_api-1.45.2-py3-none-any.whl.metadata (1.4 kB)
+#7 1.563 Collecting pycparser==3.12 (from -r requirements.lock (line 18))
+#7 1.568   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+#7 1.671 Collecting pydantic==2.14.4 (from -r requirements.lock (line 19))
+#7 1.676   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+#7 1.692      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 144.0/144.0 kB 9.0 MB/s eta 0:00:00
+#7 2.615 Collecting pydantic_core==2.50.5 (from -r requirements.lock (line 20))
+#7 2.620   Downloading pydantic_core-2.50.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#7 2.672 Collecting PyJWT==2.15.1 (from -r requirements.lock (line 21))
+#7 2.678   Downloading pyjwt-2.15.1-py3-none-any.whl.metadata (3.5 kB)
+#7 2.822 Collecting starlette==1.10.0 (from -r requirements.lock (line 22))
+#7 2.826   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+#7 2.840 Collecting typing_extensions==4.16.0 (from -r requirements.lock (line 23))
+#7 2.844   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#7 2.852 Collecting typing-inspection==0.4.5 (from -r requirements.lock (line 24))
+#7 2.857   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#7 2.882 Collecting uvicorn==0.55.0 (from -r requirements.lock (line 25))
+#7 2.886   Downloading uvicorn-0.55.0-py3-none-any.whl.metadata (6.8 kB)
+#7 2.982 Collecting websockets==15.0.1 (from -r requirements.lock (line 26))
+#7 2.988   Downloading websockets-15.0.1-cp311-cp311-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (6.8 kB)
+#7 3.137 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#7 3.142 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#7 3.146 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#7 3.161    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 10.2 MB/s eta 0:00:00
+#7 3.165 Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+#7 3.177    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 11.7 MB/s eta 0:00:00
+#7 3.182 Downloading cffi-2.1.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (217 kB)
+#7 3.207    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 217.8/217.8 kB 8.9 MB/s eta 0:00:00
+#7 3.211 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#7 3.226    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 126.2/126.2 kB 8.7 MB/s eta 0:00:00
+#7 3.230 Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+#7 3.721    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 9.7 MB/s eta 0:00:00
+#7 3.726 Downloading fastapi-0.165.0-py3-none-any.whl (159 kB)
+#7 3.741    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 159.5/159.5 kB 11.5 MB/s eta 0:00:00
+#7 3.745 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#7 3.758 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#7 3.761    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 78.8/78.8 kB 33.5 MB/s eta 0:00:00
+#7 3.767 Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+#7 3.771    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.5/73.5 kB 26.9 MB/s eta 0:00:00
+#7 3.776 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#7 3.780    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 69.6/69.6 kB 26.0 MB/s eta 0:00:00
+#7 3.784 Downloading opentelemetry_api-1.45.2-py3-none-any.whl (60 kB)
+#7 3.788    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 60.3/60.3 kB 20.5 MB/s eta 0:00:00
+#7 3.793 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+#7 3.795    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.6/62.6 kB 42.2 MB/s eta 0:00:00
+#7 3.801 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+#7 3.819    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 28.8 MB/s eta 0:00:00
+#7 3.824 Downloading pydantic_core-2.50.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#7 3.943    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 19.6 MB/s eta 0:00:00
+#7 3.948 Downloading pyjwt-2.15.1-py3-none-any.whl (33 kB)
+#7 3.955 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#7 3.961    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 80.6/80.6 kB 14.9 MB/s eta 0:00:00
+#7 3.966 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#7 3.968    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 22.4 MB/s eta 0:00:00
+#7 3.973 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#7 3.978 Downloading uvicorn-0.55.0-py3-none-any.whl (87 kB)
+#7 3.989    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 87.5/87.5 kB 8.3 MB/s eta 0:00:00
+#7 3.995 Downloading websockets-15.0.1-cp311-cp311-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl (182 kB)
+#7 4.004    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 182.3/182.3 kB 24.6 MB/s eta 0:00:00
+#7 4.094 Installing collected packages: websockets, typing_extensions, PyJWT, pycparser, idna, h11, click, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, pydantic_core, opentelemetry-api, httpcore, cffi, anyio, starlette, pydantic, httpx, cryptography, fastapi
+#7 5.048 Successfully installed PyJWT-2.15.1 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.11.20 cffi-2.1.1 click-8.5.1 cryptography-50.0.2 fastapi-0.165.0 h11-0.16.0 httpcore-1.0.9 httpx-0.29.0 idna-3.20 opentelemetry-api-1.45.2 pycparser-3.12 pydantic-2.14.4 pydantic_core-2.50.5 starlette-1.10.0 typing-inspection-0.4.5 typing_extensions-4.16.0 uvicorn-0.55.0 websockets-15.0.1
+#7 5.048 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#7 5.100
+#7 5.100 [notice] A new release of pip is available: 24.0 -> 26.3
+#7 5.100 [notice] To update, run: pip install --upgrade pip
+#7 DONE 5.4s
+
+#8 [ 5/11] COPY services/gateway/*.py ./
+#8 DONE 0.1s
+
+#9 [ 6/11] COPY packages/contracts/python/merge_contracts /contracts/python/merge_contracts
+#9 DONE 0.1s
+
+#10 [ 7/11] COPY apps/shell/lib/appearance.schema.json /desktop-appearance.schema.json
+#10 DONE 0.1s
+
+#11 [ 8/11] COPY apps/shell/lib/themes.json /desktop-themes.json
+#11 DONE 0.1s
+
+#12 [ 9/11] COPY apps/shell/lib/brand.json /desktop-brand.json
+#12 DONE 0.1s
+
+#13 [10/11] COPY apps/shell/lib/settings-routes.json /desktop-settings-routes.json
+#13 DONE 0.1s
+
+#14 [11/11] RUN groupadd --gid 10001 gateway     && useradd --uid 10001 --gid gateway --system --no-create-home gateway     && install -d -o gateway -g gateway -m 0700 /state
+#14 0.300 useradd warning: gateway's uid 10001 is greater than SYS_UID_MAX 999
+#14 DONE 0.4s
+
+#15 exporting to image
+#15 exporting layers
+#15 exporting layers 1.7s done
+#15 exporting manifest sha256:352e9bfd6b218495350437bf26f21564b00e63498713499943edfd1ea6630df0 0.0s done
+#15 exporting config sha256:bc67f6c6074148435b76b5103b8a7f8dbd4114a009532bd2f804269a8ef4c94d 0.0s done
+#15 exporting attestation manifest sha256:18e52f9a6be861cc8cfa45b8675dd10c12ed7af1721498840d40e385368ccad6 0.1s done
+#15 exporting manifest list sha256:b46079d6cb05f57ce0b597c61c46a751e179b15878fdaf3f942908c5ef7c5c23
+#15 exporting manifest list sha256:b46079d6cb05f57ce0b597c61c46a751e179b15878fdaf3f942908c5ef7c5c23 0.0s done
+#15 naming to docker.io/library/merge-kit-desktop-gateway:local done
+#15 unpacking to docker.io/library/merge-kit-desktop-gateway:local
+#15 unpacking to docker.io/library/merge-kit-desktop-gateway:local 0.7s done
+#15 DONE 2.7s

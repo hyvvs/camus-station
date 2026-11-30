@@ -1,0 +1,756 @@
+[
+  {
+    "text": "Camus Station",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "650",
+    "rects": [
+      {
+        "x": 84,
+        "y": 27,
+        "width": 100.75,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 314,
+        "y": 29.25,
+        "width": 62.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Settings",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 416.8125,
+        "y": 29.25,
+        "width": 47.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Search or jump to…",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1057.765625,
+        "y": 30,
+        "width": 103.3125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Ctrl",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1192.078125,
+        "y": 30.5,
+        "width": 15.484375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "⇧ P",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1207.5625,
+        "y": 30.5,
+        "width": 17.015625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "AI settings",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1325.578125,
+        "y": 29.25,
+        "width": 62.421875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Settings",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 18,
+    "fontWeight": "700",
+    "rects": [
+      {
+        "x": 159,
+        "y": 108,
+        "width": 68.90625,
+        "height": 24
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 161,
+        "y": 208.5,
+        "width": 58.234375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Connections & models",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 236.796875,
+        "width": 130.6875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "General",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 270.984375,
+        "width": 44.15625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Appearance",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 305.171875,
+        "width": 68.390625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 339.359375,
+        "width": 62.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Data migration",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 373.546875,
+        "width": 85.984375,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Usage statistics",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 407.734375,
+        "width": 87.765625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Archived chats",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 441.921875,
+        "width": 83.5625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Models & services",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 161,
+        "y": 489.109375,
+        "width": 96.609375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Provider profiles",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 517.40625,
+        "width": 93.796875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Language models",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 551.59375,
+        "width": 101.671875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Task models",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 585.78125,
+        "width": 69.4375,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Embedding models",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 619.96875,
+        "width": 111.1875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Search providers",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 654.15625,
+        "width": 95.40625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Voice",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 688.34375,
+        "width": 30.828125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Images & video",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 722.53125,
+        "width": 90.21875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Learning & conversation",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 161,
+        "y": 769.71875,
+        "width": 130.109375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Conversation",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 798.015625,
+        "width": 75.234375,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Attachments",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 832.203125,
+        "width": 72.453125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Video learning",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 186,
+        "y": 866.390625,
+        "width": 83.453125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "WORKSPACE SETTINGS",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 427,
+        "y": 134,
+        "width": 127.375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Connections & models",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 28,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 427,
+        "y": 148,
+        "width": 265.875,
+        "height": 37
+      }
+    ]
+  },
+  {
+    "text": "Choose how your learning tools access AI",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 427,
+        "y": 192.59375,
+        "width": 237.6875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Learning defaults updated in tutor and classroom.",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 14,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 465,
+        "y": 255.09375,
+        "width": 307.609375,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Learning defaults",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 20,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 427,
+        "y": 305.09375,
+        "width": 145.21875,
+        "height": 27
+      }
+    ]
+  },
+  {
+    "text": "study-model",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 446,
+        "y": 368.09375,
+        "width": 86.109375,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "Applied to tutor and classroom",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 14,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 446,
+        "y": 392.09375,
+        "width": 192.09375,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Restore previous defaults",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 465,
+        "y": 424.09375,
+        "width": 149.078125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "ChatGPT",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 20,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 427,
+        "y": 529.28125,
+        "width": 73.5,
+        "height": 27
+      }
+    ]
+  },
+  {
+    "text": "Use your ChatGPT plan for supported AI requests",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 427,
+        "y": 561.28125,
+        "width": 260.25,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Continue with ChatGPT",
+    "color": "rgba(8, 17, 27, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 1202.796875,
+        "y": 545.1875,
+        "width": 137.203125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "You approve this app in OpenAI's sign-in page. Your ChatGPT conversations stay p",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 427,
+        "y": 595.28125,
+        "width": 459.4375,
+        "height": 17
+      },
+      {
+        "x": 427,
+        "y": 614.78125,
+        "width": 459.046875,
+        "height": 17
+      },
+      {
+        "x": 427,
+        "y": 634.28125,
+        "width": 56.46875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Other providers",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 20,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 427,
+        "y": 728.78125,
+        "width": 132.4375,
+        "height": 27
+      }
+    ]
+  },
+  {
+    "text": "API keys, OpenRouter and local models",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 427,
+        "y": 760.78125,
+        "width": 207.328125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Add provider",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 1262.1875,
+        "y": 744.6875,
+        "width": 77.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Local learning",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 446,
+        "y": 813.78125,
+        "width": 93.4375,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "1",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 14,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 446,
+        "y": 837.78125,
+        "width": 7.546875,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "model",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 14,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 457.390625,
+        "y": 837.78125,
+        "width": 39.21875,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "- key saved",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 14,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 496.609375,
+        "y": 837.78125,
+        "width": 73.5,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Chat",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 446,
+        "y": 870.78125,
+        "width": 24.40625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Camus Station",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 138,
+        "y": 868.75,
+        "width": 63.34375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Commands",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 721.703125,
+        "y": 868,
+        "width": 55.171875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Ctrl",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 791.875,
+        "y": 868,
+        "width": 17.03125,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "⇧ P",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 808.90625,
+        "y": 868,
+        "width": 18.71875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Local workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1327.96875,
+        "y": 868.75,
+        "width": 72.03125,
+        "height": 14
+      }
+    ]
+  }
+]

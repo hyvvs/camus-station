@@ -1,0 +1,151 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.deeptutor-core
+#1 transferring dockerfile: 4.32kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#2 DONE 0.0s
+
+#3 [internal] load build context
+#3 DONE 0.0s
+
+#4 [frontend 1/8] FROM docker.io/library/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#4 resolve docker.io/library/node:22.23.4-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.0s done
+#4 DONE 0.0s
+
+#3 [internal] load build context
+#3 transferring context: 179.44kB 0.1s done
+#3 DONE 0.1s
+
+#5 [frontend 2/8] WORKDIR /app/web
+#5 CACHED
+
+#6 [frontend 3/8] COPY web/package.json web/package-lock.json* ./
+#6 CACHED
+
+#7 [frontend 4/8] RUN npm ci --legacy-peer-deps
+#7 CACHED
+
+#8 [frontend 5/8] COPY web/ ./
+#8 DONE 0.2s
+
+#9 [frontend 6/8] COPY deeptutor/__version__.py /app/deeptutor/__version__.py
+#9 DONE 0.1s
+
+#10 [frontend 7/8] RUN npm run build
+#10 0.318
+#10 0.318 > opentutor-web@1.0.0 build
+#10 0.318 > node ./scripts/build.mjs
+#10 0.318
+#10 0.576 ▲ Next.js 16.4.5 (webpack)
+#10 0.591 ✓ Running next.config.js took 15ms
+#10 0.603 - Experiments (use with caution):
+#10 0.603   · proxyClientMaxBodySize: 220200960
+#10 0.603   · proxyTimeout: 1800000
+#10 0.603
+#10 0.628   Creating an optimized production build ...
+#10 0.762   Using tsconfig file: tsconfig.deeptutor-build-19.json
+#10 65.89 ✓ Compiled successfully in 65s
+#10 65.90   Running TypeScript ...
+#10 103.9   Finished TypeScript in 38.0s ...
+#10 103.9   Collecting page data using 23 workers ...
+#10 108.6   Generating static pages using 23 workers (0/46) ...
+#10 109.0   Generating static pages using 23 workers (11/46)
+#10 109.0   Generating static pages using 23 workers (22/46)
+#10 109.8   Generating static pages using 23 workers (34/46)
+#10 110.1 ✓ Generating static pages using 23 workers (46/46) in 1444ms
+#10 110.6   Finalizing page optimization ...
+#10 110.6   Collecting build traces ...
+#10 140.3
+#10 140.3 Route (app)
+#10 140.3 ┌ ○ /
+#10 140.3 ├ ○ /_not-found
+#10 140.3 ├ ○ /admin/users
+#10 140.3 ├ ○ /agents
+#10 140.3 ├ ƒ /api/knowledge-bases
+#10 140.3 ├ ƒ /api/knowledge-bases/[kbName]/upload
+#10 140.3 ├ ○ /avatar-preview
+#10 140.3 ├ ○ /calendar
+#10 140.3 ├ ○ /chat
+#10 140.3 ├ ƒ /chat/[sessionId]
+#10 140.3 ├ ○ /co-writer
+#10 140.3 ├ ƒ /co-writer/[docId]
+#10 140.3 ├ ○ /handoff
+#10 140.3 ├ ○ /kanban
+#10 140.3 ├ ○ /knowledge-bases
+#10 140.3 ├ ƒ /knowledge-bases/[kbName]
+#10 140.3 ├ ○ /learning
+#10 140.3 ├ ○ /learning/books
+#10 140.3 ├ ƒ /learning/books/[bookId]
+#10 140.3 ├ ƒ /learning/books/[bookId]/pages/[pageId]
+#10 140.3 ├ ○ /learning/mastery
+#10 140.3 ├ ƒ /learning/mastery/[pathId]
+#10 140.3 ├ ƒ /learning/mastery/[pathId]/sessions
+#10 140.3 ├ ƒ /learning/mastery/[pathId]/sessions/[sessionId]
+#10 140.3 ├ ○ /learning/new
+#10 140.3 ├ ○ /learning/practice
+#10 140.3 ├ ○ /learning/reading
+#10 140.3 ├ ƒ /learning/reading/[workspaceId]
+#10 140.3 ├ ƒ /learning/reading/[workspaceId]/sessions
+#10 140.3 ├ ƒ /learning/reading/[workspaceId]/sessions/[sessionId]
+#10 140.3 ├ ƒ /learning/reading/folders/[folderId]
+#10 140.3 ├ ○ /learning/reading/materials
+#10 140.3 ├ ƒ /learning/watching
+#10 140.3 ├ ƒ /learning/watching/[sessionId]
+#10 140.3 ├ ○ /login
+#10 140.3 ├ ○ /memory
+#10 140.3 ├ ○ /memory/graph
+#10 140.3 ├ ○ /memory/l1
+#10 140.3 ├ ○ /memory/l2
+#10 140.3 ├ ƒ /memory/l2/[surface]
+#10 140.3 ├ ○ /memory/l3
+#10 140.3 ├ ƒ /memory/l3/[slot]
+#10 140.3 ├ ○ /memory/resolve
+#10 140.3 ├ ○ /notebooks
+#10 140.3 ├ ƒ /notebooks/[notebookId]
+#10 140.3 ├ ○ /partners
+#10 140.3 ├ ƒ /partners/[partnerId]
+#10 140.3 ├ ƒ /partners/groups/[groupId]
+#10 140.3 ├ ○ /partners/groups/new
+#10 140.3 ├ ○ /partners/new
+#10 140.3 ├ ○ /personalization
+#10 140.3 ├ ○ /profile
+#10 140.3 ├ ○ /register
+#10 140.3 ├ ○ /session-handoff
+#10 140.3 ├ ○ /settings
+#10 140.3 ├ ƒ /settings/[section]
+#10 140.3 ├ ○ /settings/progress
+#10 140.3 ├ ○ /space
+#10 140.3 ├ ○ /space/chat-history
+#10 140.3 ├ ○ /space/cli-apps
+#10 140.3 ├ ○ /space/journal
+#10 140.3 ├ ○ /space/mcp
+#10 140.3 ├ ○ /space/personas
+#10 140.3 ├ ○ /space/questions
+#10 140.3 ├ ○ /space/skills
+#10 140.3 └ ○ /whisper
+#10 140.3
+#10 140.3
+#10 140.3 ƒ Proxy (Middleware)
+#10 140.3
+#10 140.3 ○  (Static)   prerendered as static content
+#10 140.3 ƒ  (Dynamic)  server-rendered on demand
+#10 140.3
+#10 DONE 140.5s
+
+#11 [frontend 8/8] RUN mkdir -p /app/data && chown -R node:node /app/data /app/web/.next
+#11 DONE 23.2s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 24.4s done
+#12 exporting manifest sha256:d477657caecf6818990762c1af8b1044addd31066a9f80dc6bf5dd1d0f5701f6 0.0s done
+#12 exporting config sha256:acd261e4420f066388c8f0c3a117446d458c0e52f9657d07a710aa743787f09a 0.0s done
+#12 exporting attestation manifest sha256:04c4e55dca24cf6de4a5b4b9d4ddce0133fe412ef85d6ac1a8a21a9b8d0c88be 0.1s done
+#12 exporting manifest list sha256:6cccb0b3f0619acf72a55669f52dab3fa85218d0bd781224acb871ce59c06d71
+#12 exporting manifest list sha256:6cccb0b3f0619acf72a55669f52dab3fa85218d0bd781224acb871ce59c06d71 0.0s done
+#12 naming to docker.io/library/merge-kit-desktop-tutor-web:local done
+#12 unpacking to docker.io/library/merge-kit-desktop-tutor-web:local
+#12 unpacking to docker.io/library/merge-kit-desktop-tutor-web:local 15.0s done
+#12 DONE 39.7s

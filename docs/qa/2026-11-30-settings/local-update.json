@@ -1,0 +1,37 @@
+{
+  "project": "merge-kit-local-owner",
+  "nativeOwnerFingerprintPreserved": true,
+  "preservedUnrelatedContainerIds": true,
+  "preservedAllVolumes": true,
+  "health": "shell 200; shared assets 200; unsigned native pages 401",
+  "testedImageAliases": {
+    "shell": "merge-kit-glass-shell:local",
+    "gateway": "merge-kit-desktop-gateway:local",
+    "tutor-core-web": "merge-kit-desktop-tutor-web:local",
+    "classroom": "merge-kit-desktop-classroom:local",
+    "tutor-core-api": "merge-kit-desktop-tutor-api:local"
+  },
+  "beforeImages": {
+    "caddy": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+    "tutor-core-api": "sha256:2ff972a9169a1a7928484188dae4f78ef22b842d8f87491b74d8d724cbd84525",
+    "gateway": "sha256:98a363d680a900f61cd871ce93160d1ddaf0c2efa618317db780d268569a4dc4",
+    "tutor-core-web": "sha256:e80b7534c6765fd1feaf2ce6bb7e9155a47b1240a24126c1f558421f453b73d3",
+    "classroom": "sha256:f5ae867359664ff82e729a2c4020ce4d0d9a640041aad500ab21a071c366ddc8",
+    "shell": "sha256:23afa96aacae13a49403a6572b2b922c7ca82a0d6dac3c0bd121861773734932",
+    "sandbox-runner-core": "sha256:e4c3122b594b119962c122c9edf5fe53d7bec52fc7da9d8cf0e33fda6e869085",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+    "redis": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+  },
+  "afterImages": {
+    "caddy": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+    "tutor-core-api": "sha256:1742fc45f8b01df0528f0a1dcb6bb1da5fa7f1f14303dd6bfe7562440ace0343",
+    "tutor-core-web": "sha256:6cccb0b3f0619acf72a55669f52dab3fa85218d0bd781224acb871ce59c06d71",
+    "gateway": "sha256:b46079d6cb05f57ce0b597c61c46a751e179b15878fdaf3f942908c5ef7c5c23",
+    "classroom": "sha256:68cb49379e327cc547ade1de4dd927dcf0e46aa12a6a9ef7ae300a081e5fedd3",
+    "shell": "sha256:99a30bd29efd0943f42964083f7216e8dd821d0e6ee4a8a86760a2f62938deb0",
+    "sandbox-runner-core": "sha256:e4c3122b594b119962c122c9edf5fe53d7bec52fc7da9d8cf0e33fda6e869085",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+    "redis": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+  },
+  "note": "Existing 8081 owner deployment; exact five tested images; native owner fingerprint unchanged; all data volumes and unrelated services/8080 retained. No credentials, account IDs, container/volume inventory or owner screenshots archived."
+}

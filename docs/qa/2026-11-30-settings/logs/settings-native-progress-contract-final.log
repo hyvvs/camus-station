@@ -1,0 +1,3 @@
+PASS read-only projection equals actual native LearningStore records for V1/V2; DB bytes unchanged; no migration
+PASS original native Memory settings GET/PUT, actual YAML persistence and unrelated configuration retained; no memory migration or optional module enabled
+PASS all 18 original Video/Parsing configuration/readiness/job routes mount with access denial; no optional module activation or external calls
