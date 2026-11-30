@@ -1,0 +1,36 @@
+
+> @merge-kit/shell@0.1.0 build
+> node scripts/build-desktop.mjs && next build
+
+Built Camus Station vector and application icons
+Built shared desktop assets from canonical shell components and tokens
+▲ Next.js 16.3.3 (Turbopack)
+✓ Running next.config.mjs took 20ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 367ms
+  Running TypeScript ...
+  Finished TypeScript in 1ms ...
+  Collecting page data using 12 workers ...
+  Generating static pages using 12 workers (0/4) ...
+  Generating static pages using 12 workers (1/4)
+  Generating static pages using 12 workers (2/4)
+  Generating static pages using 12 workers (3/4)
+✓ Generating static pages using 12 workers (4/4) in 717ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /api/health
+├ ƒ /api/upstream-status
+├ ƒ /settings
+├ ƒ /settings/appearance
+├ ƒ /settings/connections
+├ ○ /sign-in
+├ ƒ /skill-chat
+└ ○ /skills
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

@@ -1,0 +1,2 @@
+PASS real native final-answer renderer contains a tutoring question; canonical assistant body is saved
+PASS real native skill binding, exact final-answer data and rendered question persisted across SSO reopen/reload; no additional tutoring turn sent

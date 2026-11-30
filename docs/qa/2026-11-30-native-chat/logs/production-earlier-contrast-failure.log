@@ -1,0 +1,103 @@
+PASS combined Compose schema; explicit empty env-file and allowlisted process environment
+IMAGE shell: sha256:25bec409f817b4d2f9717d0a3353d8eb0fddd41a38f81a514ef25dc9a78b2b3d
+IMAGE caddy: sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+IMAGE gateway: sha256:93b690d7d732e0fc6cc64f95597be4300da558c7b6fd2287f80f339b0a331fce
+IMAGE tutor-core-web: sha256:62e24e6d7248434dd338e935dbd85000a3e4c360ef4d8fcce9982318faf81172
+IMAGE tutor: sha256:0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40
+IMAGE classroom: sha256:68cb49379e327cc547ade1de4dd927dcf0e46aa12a6a9ef7ae300a081e5fedd3
+IMAGE postgres: sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready
+IFIED native user admitted
+UNIFIED outbound turn content chars 30
+UNIFIED native terminal completed
+UNIFIED sending turn 4
+UNIFIED native user admitted
+UNIFIED outbound turn content chars 26
+UNIFIED native terminal completed
+PASS one native chat: Home/dock/legacy entry, actual reviewed skill context reaches synthetic model, pause/resume/end, persisted transcript and binding reload, no auto-send, five sizes; all native controls retained
+PASS Connections: saved private provider, reviewed two-engine apply/readback, real model catalogue transport, restore/reload, five sizes, native advanced-model destination
+SETTINGS native page general
+SETTINGS native page appearance
+SETTINGS native page connections
+SETTINGS native page llm
+SETTINGS native page task-models
+SETTINGS native page starters
+SETTINGS native page attachments
+SETTINGS native page video-learning
+SETTINGS native page progress
+SETTINGS native page memory
+SETTINGS native page workspace
+SETTINGS native page knowledge
+SETTINGS native page embedding
+SETTINGS native page data-migration
+SETTINGS native page archive
+SETTINGS native page search
+SETTINGS native page voice
+SETTINGS native page multimodal
+SETTINGS native page tools
+SETTINGS native page capabilities
+SETTINGS native page agent-claude-code
+SETTINGS native page agent-codex
+SETTINGS native page agent-grok
+SETTINGS native page agent-antigravity
+SETTINGS native page agent-kimi
+SETTINGS native page agent-opencode
+SETTINGS native page agent-mimo
+SETTINGS native page agent-hermes
+SETTINGS native page agent-hermes-remote
+SETTINGS native page agent-openclaw
+SETTINGS native page agent-deepseek-harness
+SETTINGS native page usage
+SETTINGS native page network
+SETTINGS native page status
+SETTINGS native page about
+PASS actual Memory UI change/apply/native readback/reload and restore
+PASS native Video Learning and Document Parsing UI apply/readback/reload/restore; no parser install or generation executed
+PASS native draft survives settings navigation and cross-host save; cancel prevents leaving; apply and restore persist across reload
+SETTINGS classroom section general
+SETTINGS classroom section providers
+SETTINGS classroom section course-models
+SETTINGS classroom section token-plan
+SETTINGS classroom section pdf
+SETTINGS classroom section web-search
+SETTINGS classroom section web-fetch
+SETTINGS classroom section tts
+SETTINGS classroom section asr
+SETTINGS classroom section image
+SETTINGS classroom section video
+PASS Classroom preference changes save and survive reload; original preference restored
+PASS closing full-page Classroom settings restores the native launcher and keyboard access
+SETTINGS theme write snow
+SETTINGS theme write cream
+SETTINGS theme write graphite
+SETTINGS theme write slate
+SETTINGS theme write graphite
+PASS cross-engine navigation waits for a real in-flight appearance save; new palette persists; original restored
+SETTINGS API audit [{"path":"/api/mastery-paths/topics/index","status":404,"at":"/settings/archive"},{"path":"/api/reading/workspaces/index","status":404,"at":"/settings/archive"},{"path":"/api/reading/library/materials","status":404,"at":"/settings/progress"},{"path":"/api/sandbox/settings","status":403,"at":"/"}]
+PASS unified settings: 46 accessible native sections, shared search/one sidebar, draft guard, both native saves/reload, Appearance consolidation and 15 viewport cases
+PASS direct workspace persists across reload; local account endpoints disabled; private native session route denied on every public host
+
+CONTRAST connections: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 48, "minimumRatio": 6.01, "failures": []}
+
+CONTRAST settings-classroom: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 70, "minimumRatio": 4.61, "failures": []}
+
+CONTRAST settings-connections: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 47, "minimumRatio": 5.54, "failures": []}
+
+CONTRAST settings-general: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 39, "minimumRatio": 8.06, "failures": []}
+
+CONTRAST settings-light-cream-classroom: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 70, "minimumRatio": 5.74, "failures": []}
+
+CONTRAST settings-light-cream-general: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 39, "minimumRatio": 6.47, "failures": []}
+
+CONTRAST settings-light-snow-classroom: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 70, "minimumRatio": 5.9, "failures": []}
+
+CONTRAST settings-light-snow-general: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 39, "minimumRatio": 7.44, "failures": []}
+
+CONTRAST unified-chat: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 32, "minimumRatio": 3.55, "failures": [{"text": "5.5K", "minimumRatio": 4.17, "required": 4.5, "pass": false}, {"text": "tokens", "minimumRatio": 4.25, "required": 4.5, "pass": false}, {"text": "Preferences", "minimumRatio": 3.55, "required": 4.5, "pass": false}, {"text": "Default", "minimumRatio": 4.27, "required": 4.5, "pass": false}]}
+
+gateway-1  | INFO:     Started server process [1]
+classroom-1  | ✓ Ready in 0ms
+classroom-1  | [2026-11-30T12:18:38.566Z] [INFO] [GenerationRunner] generation runner 1:de1bf89b-b799-49ca-b88a-8365cd663604 started (scan=1000ms, heartbeat=2000ms, leaseTtl=10000ms, maxConcurrent=4)
+PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed
+FAIL combined native SSO: RuntimeError
+Text contrast failed in unified-chat

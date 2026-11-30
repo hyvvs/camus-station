@@ -1,0 +1,3 @@
+Real public Socratic turn admitted in full native chat
+{"terminal":{"status":"completed"},"readSkillToolCall":true,"readSkillToolResult":true,"failures":[]}
+PASS actual ChatGPT-backed native read_skill turn completed and rendered a tutoring question

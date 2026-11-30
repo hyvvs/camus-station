@@ -1,0 +1,2 @@
+PASS private native projection requires internal secret plus native auth; idempotent native session creation; no user message submitted
+PASS actual native SQLite preference persistence, original manifest retained, real playbook body loaded, changed pin/native grant denial, pause/end, unrelated preferences and empty transcript preserved

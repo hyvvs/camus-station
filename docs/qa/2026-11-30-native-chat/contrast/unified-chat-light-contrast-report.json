@@ -1,0 +1,200 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 32,
+  "minimumRatio": 7.44,
+  "failures": [],
+  "results": [
+    {
+      "text": "Chat",
+      "minimumRatio": 9.75,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Socratic tutor",
+      "minimumRatio": 10.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Chat",
+      "minimumRatio": 7.91,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Help me understand fractions.",
+      "minimumRatio": 9.17,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Done",
+      "minimumRatio": 10.57,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0s",
+      "minimumRatio": 10.86,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "What do you already know about fractions?",
+      "minimumRatio": 10.35,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "5.5K",
+      "minimumRatio": 10.57,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "tokens",
+      "minimumRatio": 10.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Cache hit rate",
+      "minimumRatio": 10.62,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u2014",
+      "minimumRatio": 10.26,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "58%",
+      "minimumRatio": 11.14,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Mode",
+      "minimumRatio": 9.18,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Partners",
+      "minimumRatio": 8.71,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Preferences",
+      "minimumRatio": 8.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Default",
+      "minimumRatio": 8.7,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Camus Station",
+      "minimumRatio": 7.44,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 10.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Chat",
+      "minimumRatio": 12.09,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.99,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.71,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI settings",
+      "minimumRatio": 10.67,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Socratic tutor",
+      "minimumRatio": 13.12,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Kept active",
+      "minimumRatio": 10.76,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Pause skill",
+      "minimumRatio": 12.33,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "End skill",
+      "minimumRatio": 12.23,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Skill conversations",
+      "minimumRatio": 12.11,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "(1)",
+      "minimumRatio": 12.11,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Socratic tutor",
+      "minimumRatio": 9.76,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "1",
+      "minimumRatio": 9.66,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Open conversation",
+      "minimumRatio": 7.91,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

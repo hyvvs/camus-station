@@ -1,0 +1,20 @@
+{
+  "provider": "Existing selected ChatGPT connection; existing reviewed gpt-6.2-sol defaults retained",
+  "prompt": "Use the attached Socratic tutor to teach fractions. Before answering, call read_skill for the attached skill. Ask one short question. Do not create files or use external services.",
+  "nativeChat": true,
+  "readSkillToolCall": true,
+  "successfulReadSkillToolResultWithNonemptyBody": true,
+  "terminalStatus": "completed",
+  "serverErrors": 0,
+  "finalAnswerContainsTutoringQuestion": true,
+  "canonicalFinalAnswerUnchangedAfterReopenReload": true,
+  "renderedFinalAnswerUnchangedAfterReopenReload": true,
+  "keptActiveBindingAfterReopenReload": true,
+  "reloadCheckSentAnotherTurn": false,
+  "privacy": "Only acceptance facts and the public prompt. No account/session identifiers, transcript, credentials or owner screenshot.",
+  "limits": [
+    "One bounded real tool-bearing question, not full diagnostic/practice/review/skill-map acceptance.",
+    "Stop/retry, server restart, model switch, other tools, Classroom generation and full starter usage remain unverified.",
+    "Initial browser readiness attempts and final-prose assertion attempts timed out; they are not passing evidence. The accepted turn and subsequent renderer/canonical-data reload checks are separate completed checks."
+  ]
+}

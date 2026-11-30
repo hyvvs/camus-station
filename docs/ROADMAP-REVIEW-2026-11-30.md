@@ -15,7 +15,7 @@ Your latest changes are recorded in ADR 0012: Camus Station with a fully abstrac
 | Original phase | Current state | What remains |
 |---|---|---|
 | 0: inventory, pins, licenses, spikes, baselines | Research/inventory and many spikes exist; G1 was approved | Complete full-runtime/optional dependency baselines, reconcile existing failures and finish resource/upgrade evidence |
-| 1: one shell, one deployment, identity, settings, first real skill chat, Hub/runner | In progress | Real inference/tools/transcript/classroom acceptance; full native runtime; complete settings/skills/native dispatch |
+| 1: one shell, one deployment, identity, settings, first real skill chat, Hub/runner | In progress; one native chat and a bounded real skill/tool turn now pass | Full starter/tools/restart/classroom acceptance; full native runtime; complete settings/skills/native dispatch |
 | 2: materials, classroom capability and learning-event bridges | Not implemented as cross-product workflows | Shared materials in both directions; Teach as a classroom; quiz/PBL events into Memory/Mastery |
 | 3: consolidate duplicate settings, identity, materials, memory, i18n | Appearance and some connection ownership established | Complete overlap decisions, reversible migrations where needed, all settings/providers and common language source |
 | 4: hardening/release | Not reached | Security/advisories, backup/restore, observability/load, full accessibility/performance and release license review |
@@ -27,7 +27,7 @@ Your latest changes are recorded in ADR 0012: Camus Station with a fully abstrac
 - Shared Camus chrome, dock, navigation, command entry and appearance controller mount in the shell and both native roots. Production responsive screens and sampled text/background contrast checks exist.
 - Built-in/custom palettes, background management, separate blur/opacity controls and editor theme mapping have actual browser tests. Complete all-screen accessibility and performance still need verification.
 - Connections stores encrypted provider records, implements the official OAuth protocol and internal Responses bridge, and applies/restores chat defaults through both actual native settings APIs. Unknown native fields, explicit task roles and locks are preserved.
-- The prompt-only Socratic starter can be installed into the native runtime and bound to a persistent conversation. Gateway registry, permissions, parser and binding primitives have component tests.
+- Generic and skill conversations now use full native DeepTutor chat with Camus styling (ADR 0014). Legacy mappings/transcripts remain. The reviewed Socratic binding has actual native kept-active/pause/resume/end and draft/answer/binding reload evidence. One installed ChatGPT turn successfully used read_skill and completed with a tutoring question; complete starter journeys are still unverified.
 
 These statements have bounded evidence. A configured model name, a model-catalogue response or a synthetic provider reply is not evidence of a completed learning session.
 
@@ -35,7 +35,7 @@ These statements have bounded evidence. A configured model name, a model-catalog
 
 | Area | Actual limit today | Requirement references |
 |---|---|---|
-| Real model workflows | Installed real ChatGPT basic arithmetic reply completed without a terminal error and survived conversation reopening/reload. Tool/read_skill/stop/retry, server restart, generated classroom and local Ollama 7-8B acceptance remain; an earlier tool-bearing real attempt failed | A1-A4, B1-B7, C12, C22, C43-C48 |
+| Real model workflows | Installed real basic reply and one native read_skill Socratic question completed without server errors. Exact final-answer data/prose and binding survived reopen/reload. Full Socratic journey, other tools/stop/retry, server restart, generated classroom and local Ollama 7-8B acceptance remain; earlier failed attempts are retained as historical failures | A1-A4, B1-B7, C12, C22, C43-C48 |
 | Native runtime completeness | Current owner deployment uses the limited core/server profile. Optional wheels/services are not all installed. The observed defusedxml import was repaired with hash-pinned PSF 0.7.1; protected native configuration routes and a non-migrating Progress read projection were restored. Three optional resource indexes still return 404. Workbench/render/media/local-model services are conditional | A4-A17, A21-A37, B8-B12, B17-B27 |
 | Provider/settings coherence | One shared Settings registry/frame now preserves all native sections and native save/draft controls, refined into eight purpose-led groups. Shared Connections maps chat defaults; vendor-specific roles, capabilities, non-chat services, tier defaults, first-run wizard and full usage UI still need canonical mapping | A18-A19, B13, C3, C46-C47, C54 |
 | Skills Hub | Current Skills page is two navigation cards. It is not the requested browse/install/marketplace/launcher/builder/outputs Hub | C9-C10, C16, C19-C21 |
@@ -53,13 +53,15 @@ The original roadmap's three-click starter onboarding, 90% Full/Adapted corpus r
 
 ## Next engineering order
 
-1. Review the installed refined Settings layout. Existing ChatGPT access is connected and selected in both native defaults; do not reconnect or repeat activation. Basic real reply/reopen/reload now passes. Verify real Socratic/read_skill/tools/stop/retry/server restart and generated classroom, including the earlier tool-bearing failure.
+1. Review the installed native-chat consolidation and refined Settings. Existing ChatGPT access is connected and selected in both native defaults; do not reconnect or repeat activation. Basic reply plus one native read_skill tutoring turn and exact answer/binding reopen/reload now pass. Complete the Socratic journey, other tools, stop/retry/server restart and generated classroom acceptance.
 2. Complete the native runtime/dependency/service matrix and canonical provider/capability settings. Then build the full Skills Hub, contained runner, compatibility/native dispatch and three complete starters, with the documented usage suite.
 3. Implement materials/classroom/memory bridges and remaining native pages. Finish keyboard/i18n/settings consolidation, full security/accessibility/performance/backup/license checks, then verify every parity row and present G2/release gates.
 
 No remaining requirement is removed or reduced by this ordering. Broad visual elevation and contextual Motion refinement remain after the first real LLM path, as you requested.
 
-The current implementation checkpoint is 6055fe4 with native title patches 82a3474 / 4299077. Production acceptance, exact image/source hashes and the sanitized preservation record are in [the Camus Station review](qa/2026-11-30-station/REVIEW.md).
+The historical branding checkpoint was 6055fe4 with native title patches 82a3474 / 4299077. Production acceptance, exact image/source hashes and the sanitized preservation record are in [the Camus Station review](qa/2026-11-30-station/REVIEW.md).
 
 
 Latest refinement evidence: [Settings refinement and native basic chat](qa/2026-11-30-settings-refined/REVIEW.md). This is partial progress within Phase 1, not full integration or whole-row verification. The historical checkpoint above remains preserved. Current Tutor frontend checks: 1,407 Node, 1,468 unit tests / 262 files and typecheck pass; earlier full Classroom baseline failures remain unresolved.
+
+Latest native-chat checkpoint: **1e8919b**, isolated native extension **c3b484e**, [production review and sanitized real read_skill/reload evidence](qa/2026-11-30-native-chat/REVIEW.md). Full functional baseline covered all 46 Settings sections; final installed-image focused run adds complete chat/draft/five-size acceptance plus theme-only Settings, with 7 contrast reports/330 sampled runs/zero failures. It is not a final full 46-section rerun. General-workspace reviewed Socratic kept-active support does not establish Book/HTML/runner/Hub/three ordered skills/corpus/cross-workspace acceptance. Still Phase 1; all 118 requirements remain, with no whole-row promotion.
