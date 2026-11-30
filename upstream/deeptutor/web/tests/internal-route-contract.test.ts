@@ -71,7 +71,7 @@ test("literal frontend navigation targets resolve to real pages", () => {
           target.startsWith("/api/") ||
           target.startsWith("/ws/") ||
           target.startsWith("/files/") ||
-          /\.(?:png|jpe?g|gif|svg|ico|webp|woff2?)(?:[?#]|$)/i.test(target)
+          /\.(?:png|jpe?g|gif|svg|ico|webp|woff2?|css)(?:[?#]|$)/i.test(target)
         ) {
           continue;
         }

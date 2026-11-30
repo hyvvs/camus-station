@@ -69,6 +69,13 @@ export default function AppShell({ sidebar, pageBar, children, homeHref = "/" }:
     setDrawerOpen(false);
   }
 
+  // Optional host chrome can open the existing contextual tools drawer.
+  useEffect(() => {
+    const toggle = () => setDrawerOpen((open) => !open);
+    window.addEventListener("merge-desktop:tools", toggle);
+    return () => window.removeEventListener("merge-desktop:tools", toggle);
+  }, []);
+
   useEffect(() => {
     if (!drawerOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -82,9 +89,10 @@ export default function AppShell({ sidebar, pageBar, children, homeHref = "/" }:
     <SidebarDrawerContext.Provider value={{ close }}>
       {/* dvh, not vh: iOS Safari's 100vh includes the retracted address bar, so
           a vh-sized shell pushes the composer under it. */}
-      <div className="flex h-dvh overflow-hidden">
+      <div data-merge-shell className="flex h-dvh overflow-hidden">
         {drawerOpen ? (
           <div
+            data-merge-tools-scrim
             onClick={close}
             aria-hidden
             className="fixed inset-0 z-40 bg-black/40 md:hidden"
@@ -96,6 +104,9 @@ export default function AppShell({ sidebar, pageBar, children, homeHref = "/" }:
             Tab walks the user into a sidebar they cannot see. This is the
             half `max-md:` cannot express, hence useDevice(). */}
         <div
+          id="native-workspace-tools"
+          data-merge-sidebar
+          data-merge-sidebar-open={drawerOpen ? "true" : "false"}
           inert={isMobile && !drawerOpen ? true : undefined}
           className={`max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:shadow-xl max-md:transition-transform max-md:duration-200 max-md:ease-out ${
             drawerOpen ? "max-md:translate-x-0" : "max-md:-translate-x-full"
@@ -105,7 +116,7 @@ export default function AppShell({ sidebar, pageBar, children, homeHref = "/" }:
         </div>
 
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--background)]">
-          <div className="flex h-11 shrink-0 items-center gap-1 border-b border-[var(--border)] px-2 md:hidden">
+          <div data-merge-mobile-header className="flex h-11 shrink-0 items-center gap-1 border-b border-[var(--border)] px-2 md:hidden">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}

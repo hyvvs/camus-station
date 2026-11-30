@@ -1,3 +1,4 @@
+import Script from "next/script";
 import type { Metadata, Viewport } from "next";
 import { Geist, Lora } from "next/font/google";
 import "./globals.css";
@@ -28,7 +29,7 @@ const fontSerif = Lora({
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export const metadata: Metadata = {
-  title: "DeepTutor",
+  title: process.env.MERGE_DESKTOP === "1" ? "Learning workspace" : "DeepTutor",
   description: "Agent-native intelligent learning companion",
   icons: {
     icon: [
@@ -46,18 +47,24 @@ export default function RootLayout({
 }>) {
   return (
     <html
+      data-merge-native={process.env.MERGE_DESKTOP === "1" ? "tutor" : undefined}
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
       className={`${fontSans.variable} ${fontSerif.variable}`}
     >
       <head>
+        {process.env.MERGE_DESKTOP === "1" && <>
+          <link rel="stylesheet" href="/desktop/native.css" />
+          <Script src="/desktop/native.js" strategy="afterInteractive" />
+        </>}
         <ThemeScript />
       </head>
       <body
         className="font-sans bg-[var(--background)] text-[var(--foreground)]"
         suppressHydrationWarning
       >
+        <div id={process.env.MERGE_DESKTOP === "1" ? "merge-native-content" : undefined} style={process.env.MERGE_DESKTOP === "1" ? undefined : { display: "contents" }}>
         <AppShellProvider>
           <SettingsReturnTracker />
           <WorkspaceNavigation />
@@ -66,6 +73,7 @@ export default function RootLayout({
           </MotionProvider>
           <ToastViewport />
         </AppShellProvider>
+        </div>
       </body>
     </html>
   );
