@@ -640,6 +640,9 @@ class TurnExecutor:
             from deeptutor.services.skill.runtime import skill_manifest
 
             skills_manifest = skill_manifest()
+            manifest_extension = getattr(self, "skill_manifest_extension", None)
+            if manifest_extension is not None:
+                skills_manifest = await manifest_extension(self.store, session_id, skills_manifest)
 
             # Chat capability uses the lightweight manifest + read_source
             # affordance (no upstream LLM call, no wholesale-dump into the
