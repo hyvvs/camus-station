@@ -133,6 +133,7 @@ import {
   type OutlineItem,
 } from "@/lib/research-types";
 import { listKnowledgeBases } from "@/features/knowledge/api/catalog";
+import { apiFetch, apiUrl } from "@/lib/api";
 import { getSubagentSettings } from "@/lib/subagents-api";
 import { useLLMOptions } from "@/hooks/useLLMOptions";
 import {
@@ -1414,9 +1415,20 @@ export default function ChatWorkspace() {
         setKnowledgeBasesLoaded(false);
         setKnowledgeBasesFailed(true);
         setKnowledgeBases([]);
+        // A deliberately disabled optional module cannot select sources for a
+        // new chat. Keep discovery failed; initialize only its empty selection.
+        try {
+          const response = await apiFetch(apiUrl("/api/modules"));
+          const inventory = response.ok ? await response.json() : null;
+          if (request === knowledgeBasesRequest.current && !state.sessionId &&
+              state.workspaceId === requestedWorkspaceId && inventory?.modules?.some(
+                (module: { id: string; enabled: boolean }) => module.id === "knowledge" && module.enabled === false)) {
+            initializeKBs(state.sessionKey, state.workspaceId, []);
+          }
+        } catch { /* Unknown/failed inventory retains the existing discovery error. */ }
       }
     },
-    [requestedWorkspaceId],
+    [requestedWorkspaceId, state.sessionId, state.sessionKey, state.workspaceId, initializeKBs],
   );
 
   /* Load KBs.

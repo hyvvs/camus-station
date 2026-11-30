@@ -57,6 +57,7 @@ const fixture = vi.hoisted(() => ({
   },
   routeSessionId: null as string | null,
   listKnowledgeBases: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []),
+  moduleInventory: vi.fn(async (_url: unknown) => ({ ok: false, json: async () => ({ modules: [] as { id: string; enabled: boolean }[] }) })),
   composerProps: null as Record<string, unknown> | null,
   listProps: null as {
     messages: MessageItem[]
@@ -79,6 +80,11 @@ const fixture = vi.hoisted(() => ({
     openSubagentTab: vi.fn(),
     focusActivityHome: vi.fn(),
   },
+}))
+
+vi.mock('@/lib/api', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/api')>(),
+  apiFetch: (url: unknown) => fixture.moduleInventory(url),
 }))
 
 vi.mock('@/features/chat/ChatStateAdapter', () => ({
@@ -331,6 +337,7 @@ describe('ChatWorkspace smoke', () => {
     vi.clearAllMocks()
     fixture.routeSessionId = null
     fixture.listKnowledgeBases.mockResolvedValue([])
+    fixture.moduleInventory.mockResolvedValue({ ok: false, json: async () => ({ modules: [] }) })
     fixture.composerProps = null
     fixture.listProps = null
     fixture.adapter.state = emptyChatState()
@@ -377,6 +384,17 @@ describe('ChatWorkspace smoke', () => {
     await waitFor(() => expect(fixture.adapter.initializeKBs).toHaveBeenCalledWith(
       'draft:general', null, [],
     ))
+  })
+
+  it.each([false, true, undefined, null])('admits an empty source selection only for an explicitly disabled Knowledge module (%s)', async enabled => {
+    applyState({ knowledgeBasesInitialized: false })
+    fixture.listKnowledgeBases.mockRejectedValue(new Error('discovery unavailable'))
+    fixture.moduleInventory.mockResolvedValue({ ok: enabled !== null, json: async () => ({ modules: typeof enabled === 'boolean' ? [{ id: 'knowledge', enabled }] : [] }) })
+    renderWorkspace()
+    await waitFor(() => expect(fixture.moduleInventory).toHaveBeenCalled())
+    await act(async () => {})
+    expect(fixture.adapter.initializeKBs).toHaveBeenCalledTimes(enabled === false ? 1 : 0)
+    if (enabled === false) expect(fixture.adapter.initializeKBs).toHaveBeenCalledWith('draft:general', null, [])
   })
 
   it('does not send an unresolved untouched draft', async () => {
