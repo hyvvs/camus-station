@@ -1,0 +1,13 @@
+{
+  "port": 8081,
+  "previousShellImage": "sha256:a0ea3e8961b1efd768bd9e7a84f6827b6cd6ea2881000e0a6e7de0109a4a9b09",
+  "newShellImage": "sha256:fbc340dfc1985906354b9ec7c087749ed8c312fb8eb213df9c3832bda0355b18",
+  "verificationContainerCount": 23,
+  "otherOwnerContainersAnd8080PreviewStartedBeforeShellUpdate": true,
+  "idempotentVerificationPreservedEveryFullContainerId": true,
+  "preexistingVolumeNamesUnchanged": true,
+  "shellHttpStatus": 200,
+  "backgroundHttpStatus": 200,
+  "provisioningOrVolumeDeletion": false,
+  "diagnostic": "Initial post-update preservation assertion mixed full inspect IDs and truncated docker-ps IDs. Fixed the comparison to full IDs; idempotent verification changed no containers or volumes."
+}

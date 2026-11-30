@@ -149,13 +149,22 @@ async function main() {
     await checkStatus(classroom + '/api/stages', 200);
     console.log('PASS both native upstream sessions work in the same browser context');
 
+    if (process.env.HOME_UI_CHECKS === '1') {
+      stage = 'glass Home interaction acceptance';
+      await require('../../apps/shell/scripts/check-home.cjs').exerciseHome(page, shell, out).catch(error => {
+        const location = String(error.stack).match(/check-home\.cjs:(\d+:\d+)/);
+        if (location) console.error('Home check location: ' + location[1]);
+        throw error;
+      });
+    }
+
     stage = 'shell logout revokes both edge sessions';
     await page.goto(shell + '/', { waitUntil: 'domcontentloaded' });
     const logout = page.waitForResponse(r =>
       r.url() === shell + '/gateway/auth/logout' && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Sign out' }).click();
     assert.equal((await logout).status(), 200);
-    await page.getByRole('link', { name: 'Sign in', exact: true }).waitFor();
+    await page.locator('.account').getByRole('link', { name: 'Sign in', exact: true }).waitFor();
     assert.equal((await (await checkStatus(shell + '/gateway/auth/session', 200)).json()).authenticated, false);
     await checkStatus(tutor + '/api/auth/status', 401);
     await checkStatus(classroom + '/api/stages', 401);

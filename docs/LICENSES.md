@@ -89,3 +89,9 @@ The pinned complete reference license files were retrieved and read: Jane Street
 - **Before approval/ship:** resolve actual third-party versions, obtain SPDX/license and NOTICE files for each bundled module and native/container dependency, check transitive copyleft and downloadable model weights, trace whether LGPL code is emitted into standalone JS, verify full license text and corresponding-source obligations, check fonts and logos, inspect generated offline output for included notices, and record human counsel/owner sign-off in an ADR.
 
 The Phase 0 goal here is to surface decisions and maintain parity while stopping at gate **G1**. Completing this inventory is **not** an authorization to enable restricted integrations or ship the merged product.
+
+## Glass Home additions (2026-11-30)
+
+Direct dependencies pinned in apps/shell/package-lock.json: motion 14.14.0 (MIT) and lucide-react 1.84.0 (ISC, plus MIT for Feather-derived icons). Full installed notices, including Motion transitive libraries, are retained in docs/licenses/ (relative to repository root). The lock records the complete resolved graph; do not infer all transitive rights from direct manifests. No new copyleft dependency was introduced.
+
+The moonlit-city JPEG is copied unchanged from the owner-authorized Wallpapers collection. Source, original hash and the owner's explicit permission are in apps/shell/public/backgrounds/NOTICE.md. No third-party author/title or independent license was inferred. The owner approved local use; asset provenance remains part of the existing human public-release review. Four Clack screenshots are design references only.

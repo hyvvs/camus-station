@@ -4,6 +4,26 @@ This Next.js shell offers home, sign-in, skill entry and an authenticated Socrat
 
 The shell uses **Next.js 16.3.3**, **React 19.2.3** and **React DOM 19.2.3**, pinned exactly in `package.json` and `package-lock.json`. The owner approved local Sharp/libvips development/build use subject to unmodified, dynamically linked LGPL terms; public distribution still requires license review. See [license analysis](../../docs/LICENSES.md). Node **22.19+** required. No host installer is involved: `npm ci` installs local dependencies only.
 
+## Glass Home checkpoint (2026-11-30)
+
+Home uses the owner-authorized moonlit-city background, shared glass tokens, a floating dock, actual saved skill-chat links, and an owner-scoped plan stored on this device. Plan tasks can be added, completed, reopened, filtered and deleted; the weekly chart and ring derive from those actions. No example progress or model response is generated. Actual credential-backed chat data comes from the gateway.
+
+The shared desktop provides three appearance presets, live surface/blur/brightness controls and reduced-transparency mode, a command palette, quick open, shortcut help and all existing learning-tool links. Implemented shortcuts are centralized in lib/desktop.mjs; normal typing is preserved. Theme import/export, background replacement, shortcut customization, global content search, terminal and all-module preference synchronization remain mandatory future acceptance work (C49-C54). The current Settings destination still uses native Settings until the unified page is built. This checkpoint does not establish whole-product parity.
+
+Motion 14.14.0 and Lucide React 1.84.0 are pinned alongside the existing framework dependencies. Full notices are in docs/licenses. At most six backdrop-blur groups are visible on Home; overlays suspend those groups. The source uses the unprefixed backdrop-filter declaration so the production compiler emits both supported variants correctly. Parent entrance motion uses transform/opacity to preserve backdrop compositing.
+
+Run actual Home interaction acceptance with the existing isolated native production images available:
+
+```powershell
+docker build -f deploy/Dockerfile.shell -t merge-kit-glass-shell:local apps/shell
+$env:HOME_UI_CHECKS = '1'
+.venv-deeptutor/Scripts/python.exe -B -u deploy/tests/check_combined_native_sso.py
+# Then measure the newly printed artifact directory:
+.venv-deeptutor/Scripts/python.exe -B apps/shell/scripts/measure-contrast.py .phase0-artifacts/<printed-directory>
+```
+
+Run those commands from the repository root. The script uses a disposable synthetic owner and port 18105, actual native services and pinned starter downloads, no model inference, and no response mocks. Do not run other disposable container jobs concurrently with its preservation snapshot. The 8080 preview, 8081 owner state and existing volumes are preserved. Selected review screenshots and the report belong in docs/qa/.
+
 ## Start on Windows / PowerShell
 
 From this folder (`apps/shell`), for local development:
@@ -60,4 +80,4 @@ The local health API returns truthful negative flags: `sharedSignIn: false`, `pr
 - **Skills:** the authenticated Socratic starter can be installed and opened through the gateway. The full unified Skills Hub, compatibility layer, runner and real model acceptance remain incomplete.
 - **Compliance:** only the recorded local-use license approvals apply; PyMuPDF is personal/development-only and optional. Public release requires license review and G2 approval.
 
-Next's dependency footprint is three exact direct dependencies plus their locked transitive dependencies. It provides the framework used by both upstream UIs without copying upstream code. The local Docker proxy publishes loopback only. See `docs/STATUS.md` and accepted ADR 0006 for the latest evidence and remaining gates.
+The shell has five exact direct dependencies plus their locked transitive dependencies. It provides the framework used by both upstream UIs without copying upstream code. The local Docker proxy publishes loopback only. See `docs/STATUS.md` and accepted ADR 0006 for the latest evidence and remaining gates.

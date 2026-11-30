@@ -23,7 +23,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   shell:
-    image: merge-kit-dev-shell:latest
+    image: ${COMBINED_SHELL_IMAGE:-merge-kit-dev-shell:latest}
     environment:
       NEXT_TELEMETRY_DISABLED: "1"
       SHELL_DEEPTUTOR_URL: http://tutor.localhost:18105
@@ -57,7 +57,8 @@ services:
       - gateway-private-state:/state
     secrets: [test-signing-key]
     expose: ["8000"]
-    networks: [private]
+    # Gateway downloads the reviewed pinned starter; no provider keys are passed.
+    networks: [private, edge]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

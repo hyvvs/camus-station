@@ -1,11 +1,9 @@
-import './globals.css';
-
+import "./globals.css";
 export const metadata = {
-  title: 'Learning workspace • local foundation',
-  description: 'Unified local entry for two independently running learning applications.',
+  title: "Learning workspace",
+  description: "Your personal learning workspace",
   robots: { index: false, follow: false },
 };
-
 export default function RootLayout({ children }) {
   return (
     <html lang="en">

@@ -156,6 +156,10 @@ def main() -> None:
         env, _, password = owner_smoke.synthetic_environment(folder)
         env["OWNER_SMOKE_USERNAME"] = "synthetic-combined-" + secrets.token_hex(6)
         env["NATIVE_TEST_PASSWORD"] = password
+        # Explicit opt-in, fixed local image; never pass arbitrary ambient env.
+        if os.environ.get("HOME_UI_CHECKS") == "1":
+            env["HOME_UI_CHECKS"] = "1"
+            env["COMBINED_SHELL_IMAGE"] = "merge-kit-glass-shell:local"
         empty = folder / "empty.env"
         empty.write_text("", encoding="utf-8")
         run(project, env, empty, out)

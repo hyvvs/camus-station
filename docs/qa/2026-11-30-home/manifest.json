@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-30",
+  "artifactSource": ".phase0-artifacts/merge-kit-combined-d0ab259aee",
+  "shellImage": "sha256:fbc340dfc1985906354b9ec7c087749ed8c312fb8eb213df9c3832bda0355b18",
+  "files": {
+    "home-1440x900.png": {
+      "sha256": "54fbbf2cf60d9c72c9cce741eb70b33f69dde83207de4be70127c79f0bbf3503",
+      "dimensions": [
+        1440,
+        900
+      ]
+    },
+    "home-empty-1440x900.png": {
+      "sha256": "ae4b501d8b87e023d7c10fb674df7332a41597c01c5c771b2981541b83a9e0ee",
+      "dimensions": [
+        1440,
+        900
+      ]
+    },
+    "home-appearance-1440x900.png": {
+      "sha256": "9dda34c98f86ed545cc34291fe39f674998965f3430d16d15ff3c2822a893b8b",
+      "dimensions": [
+        1440,
+        900
+      ]
+    },
+    "home-reduced-effects-1440x900.png": {
+      "sha256": "3d6938b8c09b2a6234d08db73c049e0864676ff71257d44687e6077d069ac89d",
+      "dimensions": [
+        1440,
+        900
+      ]
+    },
+    "home-mobile-390x844.png": {
+      "sha256": "e66083d9faa1f0d713dc47506989a3d48308c12544eeffaf4cedf8d7984166b4",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "home-contrast-report.json": {
+      "sha256": "169f2c9e47d98759d28e2b17b432465a1f3d3d373918dd87758047f138f88fa7"
+    }
+  }
+}
