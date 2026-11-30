@@ -17,7 +17,7 @@ async function exerciseDesktop(page, origins, out) {
   await page.getByRole("dialog", { name: "Appearance", exact: true }).waitFor();
   fs.writeFileSync(path.join(out, "review-appearance-1440x900.png"), await page.screenshot({ animations: "disabled" }), { flag: "wx" });
   const values = { "Panel blur": 2, "Navigation blur": 1, "Dialog blur": 5, "Surface opacity": 58,
-    "Border intensity": 20, "Inner highlight": 6, "Background tint": 10 };
+    "Border intensity": 20, "Inner highlight": 6, "Tint strength": 10 };
   for (const [label, value] of Object.entries(values)) {
     const slider = page.getByRole("slider", { name: new RegExp("^" + label) });
     await slider.press("Home");
@@ -102,6 +102,7 @@ async function exerciseDesktop(page, origins, out) {
     fs.writeFileSync(path.join(out, `review-${name}-1440x900.png`), await page.screenshot({ animations: "disabled" }), { flag: "wx" });
     await require("./check-home.cjs").sampleTextBackground(page, out, "review-" + name);
   }
+  await require("./check-appearance.cjs").exerciseAppearance(page, origins, out);
   fs.writeFileSync(path.join(out, "desktop-layout-metrics.json"), JSON.stringify(rows, null, 2));
   assert.deepEqual(errors, [], "No browser exceptions on tested desktop routes");
   console.log("PASS shared desktop Home/Tutor/classroom/Settings: canonical preferences both directions, palette, actual native boundaries and 20 viewport checks");

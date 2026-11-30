@@ -23,6 +23,9 @@ async function exerciseHome(page, origin, out) {
       .waitFor();
     await page.locator('.home-dashboard[data-chats-loaded="true"]').waitFor();
     await page.locator('.desktop[data-appearance-ready="true"]').waitFor();
+    const backdrop = await page.locator('.desktop-backdrop').evaluate(e=>{const s=getComputedStyle(e);return {position:s.position,pointerEvents:s.pointerEvents,image:s.backgroundImage,width:e.getBoundingClientRect().width};});
+    assert.equal(backdrop.position,"fixed"); assert.equal(backdrop.pointerEvents,"none");
+    assert.ok(backdrop.image.includes("moonlit-city.jpeg") && backdrop.width>300,"The actual wallpaper layer must remain visible and cover the viewport");
     await page
       .locator("main")
       .evaluate((e) => getComputedStyle(e).filter === "none");
@@ -148,9 +151,9 @@ async function exerciseHome(page, origin, out) {
     1,
   );
   for (const theme of [
-    "Moonstone Cool silver",
-    "Ember Warm charcoal",
-    "Graphite Neutral glass",
+    "Moonstone Midnight blue",
+    "Ember Warm copper",
+    "Graphite Neutral charcoal",
   ]) {
     await page.getByRole("button", { name: theme, exact: true }).click();
     assert.equal(
@@ -192,7 +195,7 @@ async function exerciseHome(page, origin, out) {
     true,
   );
   console.log(
-    "PASS appearance three presets/nine live sliders/reduced transparency/persistence/reset/dialog focus return",
+    "PASS appearance preset palettes/all live sliders/reduced transparency/persistence/reset/dialog focus return",
   );
 
   await page.keyboard.press("Control+Shift+P");
@@ -288,7 +291,7 @@ async function exerciseHome(page, origin, out) {
     if (u.origin === origin && u.hash) {
       assert.equal(new URL(page.url()).hash, u.hash);
     } else if (u.origin === origin) {
-      await page.waitForURL(item.href, { waitUntil: "domcontentloaded" });
+      await page.waitForURL(u.pathname === "/settings" ? origin + "/settings/appearance" : item.href, { waitUntil: "domcontentloaded" });
       assert.ok(await page.locator("main").count());
     } else {
       await page.waitForURL(

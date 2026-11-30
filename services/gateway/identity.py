@@ -43,7 +43,7 @@ FAILED_LOGIN_LIMIT = 5
 FAILED_LOGIN_WINDOW = 5 * 60
 SSO_DESTINATIONS = {
     "tutor": {
-        "home": "/", "chat": "/chat", "settings": "/settings", "learning": "/learning",
+        "home": "/", "chat": "/chat", "settings": "/settings", "providers": "/settings/connections", "tools": "/settings/tools", "workspace-settings": "/settings/workspace", "auth-settings": "/settings/network", "learning": "/learning",
         "reading": "/learning/reading", "books": "/learning/books", "practice": "/learning/practice",
         "knowledge": "/knowledge-bases", "notebook": "/co-writer", "memory": "/memory",
         "tasks": "/kanban",

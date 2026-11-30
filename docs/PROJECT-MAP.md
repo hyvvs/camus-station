@@ -7,7 +7,7 @@ One learning workspace, one desktop, two native capability engines. The final pr
 | Concern | Canonical owner | Current integration and remaining work |
 |---|---|---|
 | Desktop, navigation, palette, glass material | apps/shell | Same React component and stylesheet built for three origins; native sidebars remain contextual tools. |
-| Appearance | gateway /desktop + shell appearance.schema.json | Revisioned owner record, same schema/defaults, live projection and refresh on focus. Custom theme/background management still required. |
+| Appearance | gateway /desktop + shell appearance.schema.json | Revisioned owner record, full semantic palettes and light/dark/system mode; the same panel in shell/dialog/native Appearance. Custom theme/background/editor controls are implemented under ADR 0009; production acceptance is recorded in STATUS. |
 | Identity | gateway | Host-bound sessions, native Tutor token and classroom verifier; general multi-user parity remains open. |
 | Models/providers | Canonical gateway adapter planned | Native catalog and classroom revisioned API retain ownership until a lossless mapping is implemented. Appearance sync is not model sync. See SPIKES and ADR 0004. |
 | Tutoring, knowledge, memory | DeepTutor v1.7.4 | Native APIs and lifecycle, all-tools navigation. Optional modules remain explicit. |
@@ -20,7 +20,7 @@ One learning workspace, one desktop, two native capability engines. The final pr
 
 1. Shared glass desktop across Home, Tutor and classroom, low default blur, real controls, responsive captures and owner visual review (ADR 0008).
 2. Consolidate native settings/provider access into central categories, including official ChatGPT login; then live tutoring/Ollama acceptance with owner-selected configuration.
-3. Hub, contained runner, compatibility and native usage; every remaining parity row, centralized settings categories, editable shortcuts, custom themes/backgrounds and localization. Phases schedule work and never remove scope.
+3. Hub, contained runner, compatibility and native usage; every remaining parity row, centralized settings categories, editable shortcuts and localization; retain appearance coverage as new surfaces are integrated. Phases schedule work and never remove scope.
 
 G2, merge and release remain gated. New screens receive production captures and owner review. Native settings remain reachable while category-by-category consolidation proceeds; a common header does not prove complete settings parity.
 

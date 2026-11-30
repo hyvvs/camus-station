@@ -4,23 +4,22 @@ html[data-merge-native] {
 /* Only opt-in host UI. Teaching content, slide canvases and sandboxed HTML retain their own styling. */
 /* Beat upstream layout+theme selectors without changing their source palettes. */
 html:root[data-merge-native][data-merge-native] {
-  --dt-ink: 242 244 245;
+  --dt-ink: var(--text-rgb);
   --dt-page-title-font: var(--font-sans);
   --background: transparent;
-  --foreground: #f2f4f5; --card-foreground: #f2f4f5; --popover-foreground: #f2f4f5;
-  --primary: var(--desktop-accent); --primary-foreground: #08111b;
+  --foreground: var(--text); --card-foreground: var(--text); --popover-foreground: var(--text);
+  --primary: var(--desktop-accent); --primary-foreground: var(--accent-text);
   --card: rgb(var(--surface-rgb) / var(--surface-alpha));
   --popover: rgb(var(--surface-rgb) / .95);
-  --secondary: rgb(220 230 240 / .045); --secondary-foreground: #e6ebf0;
-  --muted: rgb(220 230 240 / .06); --muted-foreground: #bdc5cb;
-  --accent: rgb(220 230 240 / .09); --accent-foreground: #f2f4f5;
-  --border: var(--rim); --input: rgb(220 230 240 / .09); --ring: var(--desktop-accent);
+  --secondary: rgb(var(--text-rgb) / .045); --secondary-foreground: var(--text);
+  --muted: rgb(var(--text-rgb) / .06); --muted-foreground: var(--desktop-muted);
+  --accent: rgb(var(--text-rgb) / .09); --accent-foreground: var(--text);
+  --border: var(--rim); --input: rgb(var(--text-rgb) / .09); --ring: var(--desktop-accent);
   --surface-raised: rgb(var(--surface-rgb) / .96); --overlay: #080f1970;
   --sidebar: var(--card); --sidebar-foreground: var(--foreground); --sidebar-border: var(--rim);
   --sidebar-accent: var(--accent); --sidebar-accent-foreground: var(--foreground);
   --sidebar-primary: var(--primary); --sidebar-primary-foreground: var(--primary-foreground);
-  --desktop-background: url("/desktop/moonlit-city.jpeg");
-  color-scheme: dark; background: #111a20;
+  background: var(--backdrop-base);
 }
 html[data-merge-native] body { margin: 0; background: transparent; color: var(--foreground); }
 #merge-native-content {
@@ -73,7 +72,7 @@ html[data-merge-native="classroom"] .home-slogan { color: var(--foreground); fon
 html[data-merge-native="classroom"] .home-page :is([class*="text-muted-foreground/"], [class*="text-gray-400"], [class*="text-gray-500"]) { color: var(--muted-foreground); }
 html[data-merge-native="classroom"] .home-composer { background: rgb(var(--surface-rgb) / calc(var(--surface-alpha) + .08)); }
 html[data-merge-native="classroom"] .home-composer textarea { color: var(--foreground); }
-html[data-merge-native="classroom"] .home-composer textarea::placeholder { color: #c6cfd6; opacity: 1; }
+html[data-merge-native="classroom"] .home-composer textarea::placeholder { color: var(--desktop-muted); opacity: 1; }
 html[data-merge-native="classroom"] .home-top-tools { border-radius: 14px; }
 html[data-merge-native="classroom"] .home-page :is(.home-slogan, .home-input-wrap) { max-width: 880px; }
 html[data-merge-native][data-merge-desktop-ready="failed"] #merge-native-content { margin: 0; min-height: 100dvh; }
@@ -133,3 +132,7 @@ html[data-merge-native][data-merge-desktop-ready="failed"] #merge-native-content
 @media (max-width: 650px) and (max-height: 700px) {
   #merge-native-content [data-merge-shell] main .pb-14:has(h1) { display: none; }
 }
+
+/* Keep native status/category tints readable over the light wallpaper wash. */
+html[data-merge-native="classroom"][data-theme-mode="light"] .home-page [class*="text-amber-600"] { color: #854400; }
+html[data-merge-native="classroom"][data-theme-mode="light"] .home-page :is([class*="text-cyan-600"], [class*="text-cyan-700"]) { color: #005166; }

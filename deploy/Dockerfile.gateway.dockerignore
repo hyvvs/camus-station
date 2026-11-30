@@ -16,3 +16,4 @@
 !apps/shell/
 !apps/shell/lib/
 !apps/shell/lib/appearance.schema.json
+!apps/shell/lib/themes.json

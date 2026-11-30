@@ -43,6 +43,7 @@ const ICONS = {
   settings: Settings2,
 };
 import { useAppearance } from "../lib/use-appearance.jsx";
+import { AppearancePanel } from "./appearance.jsx";
 
 export function Desktop({ active, links, tools, children, native = false }) {
   const [overlay, setOverlay] = useState(null);
@@ -78,6 +79,11 @@ export function Desktop({ active, links, tools, children, native = false }) {
       target?.focus?.();
     });
   }
+  useEffect(() => {
+    const show = () => open("appearance");
+    window.addEventListener("merge-desktop:open-appearance", show);
+    return () => window.removeEventListener("merge-desktop:open-appearance", show);
+  }, []);
   useEffect(() => { setMac(/Mac|iPhone|iPad/.test(navigator.platform)); }, []);
   useEffect(() => {
     function keydown(e) {
@@ -364,89 +370,8 @@ export function Desktop({ active, links, tools, children, native = false }) {
               </div>
               {overlay === "appearance" ? (
                 <>
-                  <p className="muted">Theme and lighting</p>
-                  <div className="theme-options">
-                    {THEMES.map((t) => (
-                      <button
-                        key={t.id}
-                        disabled={!ready}
-                        className={
-                          "theme-card " +
-                          (appearance.theme === t.id ? "chosen" : "")
-                        }
-                        onClick={() => change({ theme: t.id })}
-                        aria-pressed={appearance.theme === t.id}
-                      >
-                        <span className={"theme-swatch swatch-" + t.id}>
-                          <i />
-                          <i />
-                          <i />
-                          {appearance.theme === t.id && <Check size={14} />}
-                        </span>
-                        <strong>{t.name}</strong>
-                        <small>{t.detail}</small>
-                      </button>
-                    ))}
-                  </div>
-                  <fieldset className="appearance-controls" disabled={!ready}><legend className="sr-only">Glass and background</legend>
-                    {[
-                      ["opacity", "Surface opacity", 35, 95, "%"],
-                      ["blur", "Panel blur", 0, 24, "px"],
-                      ["chromeBlur", "Navigation blur", 0, 24, "px"],
-                      ["dialogBlur", "Dialog blur", 0, 32, "px"],
-                      ["brightness", "Background brightness", 70, 180, "%"],
-                      ["backgroundBlur", "Background blur", 0, 12, "px"],
-                      ["tint", "Background tint", 0, 70, "%"],
-                      ["border", "Border intensity", 0, 40, "%"],
-                      ["highlight", "Inner highlight", 0, 25, "%"],
-                    ].map(([key, label, min, max, suffix]) => (
-                      <label className="range-row" key={key}>
-                        <span>
-                          {label}
-                          <output>
-                            {appearance[key]}
-                            {suffix}
-                          </output>
-                        </span>
-                        <input
-                          type="range"
-                          aria-label={label}
-                          min={min}
-                          max={max}
-                          value={appearance[key]}
-                          onChange={(e) =>
-                            change({ [key]: Number(e.target.value) })
-                          }
-                        />
-                      </label>
-                    ))}
-                    <label className="toggle-row">
-                      <span>
-                        <strong>Reduce transparency</strong>
-                        <small>Increase contrast and simplify effects</small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={appearance.reducedTransparency}
-                        onChange={(e) =>
-                          change({ reducedTransparency: e.target.checked })
-                        }
-                      />
-                    </label>
-                  </fieldset>
-                  <div className="dialog-footer">
-                    <button
-                      className="text-button"
-                      onClick={() => change(DEFAULT_APPEARANCE)}
-                    >
-                      Reset appearance
-                    </button>
-                    <button className="secondary-action" onClick={close}>
-                      Done
-                    </button>
-                  </div>
-                  <p role="status" className="appearance-save">{status}</p>
-                  {status.includes("preview") && <div className="dialog-footer"><button className="text-button" onClick={retry}>Retry saving</button><button className="text-button" onClick={reload}>Reload saved settings</button></div>}
+                  <AppearancePanel compact />
+                  <div className="dialog-footer"><button className="secondary-action" onClick={close}>Done</button></div>
                 </>
               ) : overlay === "shortcuts" ? (
                 <div className="shortcut-list">

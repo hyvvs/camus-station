@@ -3,36 +3,14 @@ import schema from "./appearance.schema.json" with { type: "json" };
 export const DEFAULT_APPEARANCE = Object.freeze(Object.fromEntries(
   Object.entries(schema.properties).map(([key, rule]) => [key, rule.default]),
 ));
-export const THEMES = Object.freeze([
-  {
-    id: "graphite",
-    name: "Graphite",
-    detail: "Neutral glass",
-    accent: "#5995ff",
-    surface: "20 25 29",
-  },
-  {
-    id: "slate",
-    name: "Moonstone",
-    detail: "Cool silver",
-    accent: "#78aaff",
-    surface: "29 38 48",
-  },
-  {
-    id: "warm",
-    name: "Ember",
-    detail: "Warm charcoal",
-    accent: "#70a2ff",
-    surface: "39 31 29",
-  },
-]);
+export { THEMES, resolveTheme, themeVariables, validateTheme, readableContrast } from "./themes.mjs";
 export function normalizeAppearance(raw = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) raw = {};
   return Object.fromEntries(Object.entries(schema.properties).map(([key, rule]) => {
     let value = raw[key];
     if (rule.type === "number") value = Number.isFinite(value)
       ? Math.min(rule.maximum, Math.max(rule.minimum, value)) : rule.default;
-    if (rule.type === "string") value = rule.enum.includes(value) ? value : rule.default;
+    if (rule.type === "string") value = typeof value === "string" && (rule.enum ? rule.enum.includes(value) : new RegExp(rule.pattern).test(value)) ? value : rule.default;
     if (rule.type === "boolean") value = value === true;
     return [key, value];
   }));

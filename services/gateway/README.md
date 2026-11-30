@@ -111,3 +111,6 @@ docker compose -f deploy/compose.contract-tests.yaml run --rm --no-deps contract
 ## Shared appearance
 
 `desktop.py` exposes authenticated GET /gateway/desktop and CSRF-protected POST /gateway/desktop/appearance. One JSON schema in apps/shell/lib defines defaults and permitted values; the gateway image copies that exact schema. Additive desktop.sqlite3 stores owner + revision + public appearance only. Transactions reject stale revisions with 409, bounded JSON and strict validation reject arbitrary destinations/code. No existing/native configuration is migrated. Tests cover host binding, CSRF/Origin, persistence, owner separation and conflicts.
+
+
+The appearance context also returns owner-scoped custom themes and background metadata. POST /desktop/themes creates or updates a validated palette; /themes/delete requires its current revision. POST /desktop/backgrounds accepts a bounded raw PNG/JPEG/WebP body with CSRF and an optional X-File-Name display name; GET /backgrounds/{id} serves only the requesting owner's saved copy. POST /backgrounds/delete removes that copy and its selection. All paths below /gateway. Theme colours accept only six-digit hex values; raster dimensions/chunk structure are bounded. Old appearance records/clients remain compatible; see ADR 0009. Asset bytes and provider credentials never enter the browser paint cache.

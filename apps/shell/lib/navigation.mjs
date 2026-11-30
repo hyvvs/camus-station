@@ -47,7 +47,7 @@ export function linkFor(origin, path) {
 export function tutorLink(config, destination = 'home') {
   const paths = { home: '/', chat: '/chat', settings: '/settings', learning: '/learning',
     reading: '/learning/reading', books: '/learning/books', practice: '/learning/practice',
-    knowledge: '/knowledge-bases', notebook: '/co-writer', memory: '/memory', tasks: '/kanban' };
+    knowledge: '/knowledge-bases', notebook: '/co-writer', memory: '/memory', tasks: '/kanban', providers: '/settings/connections', tools: '/settings/tools', 'workspace-settings': '/settings/workspace', 'auth-settings': '/settings/network' };
   if (!(destination in paths)) throw new Error('Unknown tutor destination');
   return config.skillsGatewayEndpoint ?
     linkFor(config.deeptutor, '/gateway/auth/sso/start?target=tutor&dest=' + destination) :
@@ -67,7 +67,7 @@ export function desktopNavigation(config, shell = "") {
   const links = {
     home: shell + "/", chat: tutorLink(config, "chat"), skills: shell + "/skills",
     classroom: classroomLink(config), library: tutorLink(config, "learning"),
-    settings: tutorLink(config, "settings"), socratic: shell + "/skill-chat",
+    settings: shell + "/settings", socratic: shell + "/skill-chat",
   };
   const destinations = { "/chat": "chat", "/learning": "learning", "/learning/reading": "reading",
     "/learning/books": "books", "/learning/practice": "practice", "/knowledge-bases": "knowledge",

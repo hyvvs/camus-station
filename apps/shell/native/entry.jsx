@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { AppearancePanel } from "../components/appearance.jsx";
 import { Desktop } from "../components/desktop.jsx";
 import { desktopNavigation } from "../lib/navigation.mjs";
 import { gatewayGet } from "../lib/gateway.mjs";
@@ -24,6 +25,18 @@ async function start() {
   // Observe native SPA location changes without patching its router/history methods.
   let previous = location.pathname;
   setInterval(() => { if (previous !== location.pathname) { previous = location.pathname; render(); } }, 400);
+  const slots = new Map();
+  function mountSlots() {
+    for (const [slot,root] of slots) if (!slot.isConnected) { root.unmount(); slots.delete(slot); }
+    document.querySelectorAll('[data-merge-slot="appearance"]').forEach(slot => {
+      if (!slots.has(slot)) { const root=createRoot(slot); slots.set(slot,root); root.render(<AppearancePanel/>); }
+    });
+  }
+  mountSlots();
+  const observer=new MutationObserver(mountSlots); observer.observe(document.body,{childList:true,subtree:true});
+  window.addEventListener("merge-desktop:theme-applied", event => {
+    if (document.documentElement.dataset.mergeNative === "tutor") window.dispatchEvent(new CustomEvent("deeptutor:code-block-settings", { detail: { codeBlockTheme: event.detail.editorTheme } }));
+  });
   document.documentElement.dataset.mergeDesktopReady = "true";
 }
 start().catch(() => {

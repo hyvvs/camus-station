@@ -115,11 +115,16 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         result = subprocess.run(
             ["node", str(ROOT / "deploy/tests/check_combined_native_sso.cjs")],
             cwd=ROOT, env={**env, "COMBINED_ARTIFACTS": str(out)},
-            text=True, capture_output=True, timeout=360,
+            text=True, capture_output=True, timeout=600,
         )
         print(sanitize(result.stdout + result.stderr), flush=True)
         if result.returncode:
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
+        for sample in sorted(out.glob("*-contrast-runs.json")):
+            prefix=sample.name.removesuffix("-contrast-runs.json")
+            measured=subprocess.run([sys.executable,"-B",str(ROOT/"apps/shell/scripts/measure-contrast.py"),str(out),prefix],cwd=ROOT,capture_output=True,text=True,timeout=30)
+            print("CONTRAST "+prefix+": "+sanitize(measured.stdout),flush=True)
+            if measured.returncode: raise RuntimeError("Text contrast failed in "+prefix)
         print(f"PASS Chromium acceptance exit 0; unique screenshots: {out.relative_to(ROOT)}", flush=True)
     except Exception:
         if started:
@@ -162,6 +167,7 @@ def main() -> None:
             env["COMBINED_SHELL_IMAGE"] = "merge-kit-glass-shell:local"
         if os.environ.get("DESKTOP_UI_CHECKS") == "1":
             env["DESKTOP_UI_CHECKS"] = "1"
+            if os.environ.get("APPEARANCE_UI_ONLY") == "1": env["APPEARANCE_UI_ONLY"] = "1"
             env["COMBINED_SHELL_IMAGE"] = "merge-kit-glass-shell:local"
             env["COMBINED_GATEWAY_IMAGE"] = "merge-kit-desktop-gateway:local"
             env["COMBINED_TUTOR_WEB_IMAGE"] = "merge-kit-desktop-tutor-web:local"

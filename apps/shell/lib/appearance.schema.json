@@ -6,11 +6,7 @@
   "properties": {
     "theme": {
       "type": "string",
-      "enum": [
-        "graphite",
-        "slate",
-        "warm"
-      ],
+      "pattern": "^(system|graphite|slate|warm|violet|forest|snow|cream|custom-[a-f0-9]{32})$",
       "default": "graphite"
     },
     "opacity": {
@@ -70,6 +66,101 @@
     "reducedTransparency": {
       "type": "boolean",
       "default": false
+    },
+    "background": {
+      "type": "string",
+      "pattern": "^(default|none|[a-f0-9]{32})$",
+      "default": "default"
+    },
+    "backgroundOpacity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 100
+    },
+    "backgroundX": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 50
+    },
+    "backgroundY": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 58
+    },
+    "backgroundScale": {
+      "type": "string",
+      "enum": [
+        "cover",
+        "contain"
+      ],
+      "default": "cover"
+    },
+    "backgroundZoom": {
+      "type": "number",
+      "minimum": 50,
+      "maximum": 200,
+      "default": 100
+    },
+    "tintColor": {
+      "type": "string",
+      "pattern": "^(|#[a-fA-F0-9]{6})$",
+      "default": ""
+    },
+    "editorTheme": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "a11yDark",
+        "a11yOneLight",
+        "atomDark",
+        "base16AteliersulphurpoolLight",
+        "cb",
+        "coldarkCold",
+        "coldarkDark",
+        "coyWithoutShadows",
+        "coy",
+        "darcula",
+        "dark",
+        "dracula",
+        "duotoneDark",
+        "duotoneEarth",
+        "duotoneForest",
+        "duotoneLight",
+        "duotoneSea",
+        "duotoneSpace",
+        "funky",
+        "ghcolors",
+        "gruvboxDark",
+        "gruvboxLight",
+        "holiTheme",
+        "hopscotch",
+        "lucario",
+        "materialDark",
+        "materialLight",
+        "materialOceanic",
+        "nightOwl",
+        "nord",
+        "okaidia",
+        "oneDark",
+        "oneLight",
+        "pojoaque",
+        "prism",
+        "shadesOfPurple",
+        "solarizedDarkAtom",
+        "solarizedlight",
+        "synthwave84",
+        "tomorrow",
+        "twilight",
+        "vsDark",
+        "vs",
+        "vscDarkPlus",
+        "xonokai",
+        "zTouch"
+      ],
+      "default": "auto"
     }
   },
   "required": [

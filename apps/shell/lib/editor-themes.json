@@ -1,0 +1,370 @@
+[
+  {
+    "id": "a11yDark",
+    "label": "A11Y Dark",
+    "background": "#2b2b2b",
+    "foreground": "#f8f8f2",
+    "keyword": "#00e0e0",
+    "string": "#abe338"
+  },
+  {
+    "id": "a11yOneLight",
+    "label": "A11Y One Light",
+    "background": "#ffffff",
+    "foreground": "#111827",
+    "keyword": "#a21caf",
+    "string": "#4d7c0f"
+  },
+  {
+    "id": "atomDark",
+    "label": "Atom Dark",
+    "background": "#1d1f21",
+    "foreground": "#c5c8c6",
+    "keyword": "#96CBFE",
+    "string": "#A8FF60"
+  },
+  {
+    "id": "base16AteliersulphurpoolLight",
+    "label": "Base16 Atelier Sulphurpool Light",
+    "background": "#f5f7ff",
+    "foreground": "#5e6687",
+    "keyword": "#ac9739",
+    "string": "#22a2c9"
+  },
+  {
+    "id": "cb",
+    "label": "CB",
+    "background": "#222",
+    "foreground": "#fff",
+    "keyword": "#c27628",
+    "string": "#B0C975"
+  },
+  {
+    "id": "coldarkCold",
+    "label": "Coldark Cold",
+    "background": "#e3eaf2",
+    "foreground": "#111b27",
+    "keyword": "#a04900",
+    "string": "#116b00"
+  },
+  {
+    "id": "coldarkDark",
+    "label": "Coldark Dark",
+    "background": "#111b27",
+    "foreground": "#e3eaf2",
+    "keyword": "#e9ae7e",
+    "string": "#91d076"
+  },
+  {
+    "id": "coyWithoutShadows",
+    "label": "Coy Without Shadows",
+    "background": "none",
+    "foreground": "black",
+    "keyword": "#1990b8",
+    "string": "#2f9c0a"
+  },
+  {
+    "id": "coy",
+    "label": "Coy",
+    "background": "none",
+    "foreground": "black",
+    "keyword": "#1990b8",
+    "string": "#2f9c0a"
+  },
+  {
+    "id": "darcula",
+    "label": "Darcula",
+    "background": "#2b2b2b",
+    "foreground": "#a9b7c6",
+    "keyword": "#cc7832",
+    "string": "#6a8759"
+  },
+  {
+    "id": "dark",
+    "label": "Dark",
+    "background": "hsl(30, 20%, 25%)",
+    "foreground": "white",
+    "keyword": "hsl(350, 40%, 70%)",
+    "string": "hsl(75, 70%, 60%)"
+  },
+  {
+    "id": "dracula",
+    "label": "Dracula",
+    "background": "#282a36",
+    "foreground": "#f8f8f2",
+    "keyword": "#8be9fd",
+    "string": "#50fa7b"
+  },
+  {
+    "id": "duotoneDark",
+    "label": "Duotone Dark",
+    "background": "#2a2734",
+    "foreground": "#9a86fd",
+    "keyword": "#ffcc99",
+    "string": "#ffcc99"
+  },
+  {
+    "id": "duotoneEarth",
+    "label": "Duotone Earth",
+    "background": "#322d29",
+    "foreground": "#88786d",
+    "keyword": "#fcc440",
+    "string": "#fcc440"
+  },
+  {
+    "id": "duotoneForest",
+    "label": "Duotone Forest",
+    "background": "#2a2d2a",
+    "foreground": "#687d68",
+    "keyword": "#e5fb79",
+    "string": "#e5fb79"
+  },
+  {
+    "id": "duotoneLight",
+    "label": "Duotone Light",
+    "background": "#faf8f5",
+    "foreground": "#728fcb",
+    "keyword": "#728fcb",
+    "string": "#728fcb"
+  },
+  {
+    "id": "duotoneSea",
+    "label": "Duotone Sea",
+    "background": "#1d262f",
+    "foreground": "#57718e",
+    "keyword": "#47ebb4",
+    "string": "#47ebb4"
+  },
+  {
+    "id": "duotoneSpace",
+    "label": "Duotone Space",
+    "background": "#24242e",
+    "foreground": "#767693",
+    "keyword": "#fe8c52",
+    "string": "#fe8c52"
+  },
+  {
+    "id": "funky",
+    "label": "Funky",
+    "background": "url('data:image/svg+xml;charset=utf-8,<svg%20version%3D\"1.1\"%20xmlns%3D\"http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg\"%20width%3D\"100\"%20height%3D\"100\"%20fill%3D\"rgba(0%2C0%2C0%2C.2)\">%0D%0A<polygon%20points%3D\"0%2C50%2050%2C0%200%2C0\"%20%2F>%0D%0A<polygon%20points%3D\"0%2C100%2050%2C100%20100%2C50%20100%2C0\"%20%2F>%0D%0A<%2Fsvg>')",
+    "foreground": "white",
+    "keyword": "deeppink",
+    "string": "yellow"
+  },
+  {
+    "id": "ghcolors",
+    "label": "GH Colors",
+    "background": "white",
+    "foreground": "#393A34",
+    "keyword": "#00a4db",
+    "string": "#e3116c"
+  },
+  {
+    "id": "gruvboxDark",
+    "label": "Gruvbox Dark",
+    "background": "#1d2021",
+    "foreground": "#ebdbb2",
+    "keyword": "#fb4934",
+    "string": "#b8bb26"
+  },
+  {
+    "id": "gruvboxLight",
+    "label": "Gruvbox Light",
+    "background": "#f9f5d7",
+    "foreground": "#3c3836",
+    "keyword": "#9d0006",
+    "string": "#797403"
+  },
+  {
+    "id": "holiTheme",
+    "label": "Holi Theme",
+    "background": "#171d27",
+    "foreground": "#d4d4d4",
+    "keyword": "#0fe468",
+    "string": "#49c6ec"
+  },
+  {
+    "id": "hopscotch",
+    "label": "Hopscotch",
+    "background": "#322931",
+    "foreground": "#b9b5b8",
+    "keyword": "#8fc13e",
+    "string": "#149b93"
+  },
+  {
+    "id": "lucario",
+    "label": "Lucario",
+    "background": "#263E52",
+    "foreground": "#f8f8f2",
+    "keyword": "#6EB26E",
+    "string": "#FCFCD6"
+  },
+  {
+    "id": "materialDark",
+    "label": "Material Dark",
+    "background": "#2f2f2f",
+    "foreground": "#eee",
+    "keyword": "#c792ea",
+    "string": "#a5e844"
+  },
+  {
+    "id": "materialLight",
+    "label": "Material Light",
+    "background": "#fafafa",
+    "foreground": "#90a4ae",
+    "keyword": "#7c4dff",
+    "string": "#f6a434"
+  },
+  {
+    "id": "materialOceanic",
+    "label": "Material Oceanic",
+    "background": "#263238",
+    "foreground": "#c3cee3",
+    "keyword": "#c792ea",
+    "string": "#c3e88d"
+  },
+  {
+    "id": "nightOwl",
+    "label": "Night Owl",
+    "background": "#011627",
+    "foreground": "#d6deeb",
+    "keyword": "rgb(127, 219, 202)",
+    "string": "rgb(173, 219, 103)"
+  },
+  {
+    "id": "nord",
+    "label": "Nord",
+    "background": "#2E3440",
+    "foreground": "#f8f8f2",
+    "keyword": "#81A1C1",
+    "string": "#A3BE8C"
+  },
+  {
+    "id": "okaidia",
+    "label": "Okaidia",
+    "background": "#272822",
+    "foreground": "#f8f8f2",
+    "keyword": "#66d9ef",
+    "string": "#a6e22e"
+  },
+  {
+    "id": "oneDark",
+    "label": "One Dark",
+    "background": "hsl(220, 13%, 18%)",
+    "foreground": "hsl(220, 14%, 71%)",
+    "keyword": "hsl(286, 60%, 67%)",
+    "string": "hsl(95, 38%, 62%)"
+  },
+  {
+    "id": "oneLight",
+    "label": "One Light",
+    "background": "hsl(230, 1%, 98%)",
+    "foreground": "hsl(230, 8%, 24%)",
+    "keyword": "hsl(301, 63%, 40%)",
+    "string": "hsl(119, 34%, 47%)"
+  },
+  {
+    "id": "pojoaque",
+    "label": "Pojoaque",
+    "background": "#181914 url('data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAZABkAAD/7AARRHVja3kAAQAEAAAAMAAA/+4ADkFkb2JlAGTAAAAAAf/bAIQACQYGBgcGCQcHCQ0IBwgNDwsJCQsPEQ4ODw4OERENDg4ODg0RERQUFhQUERoaHBwaGiYmJiYmKysrKysrKysrKwEJCAgJCgkMCgoMDwwODA8TDg4ODhMVDg4PDg4VGhMRERERExoXGhYWFhoXHR0aGh0dJCQjJCQrKysrKysrKysr/8AAEQgAjACMAwEiAAIRAQMRAf/EAF4AAQEBAAAAAAAAAAAAAAAAAAABBwEBAQAAAAAAAAAAAAAAAAAAAAIQAAEDAwIHAQEAAAAAAAAAAADwAREhYaExkUFRcYGxwdHh8REBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AyGFEjHaBS2fDDs2zkhKmBKktb7km+ZwwCnXPkLVmCTMItj6AXFxRS465/BTnkAJvkLkJe+7AKKoi2AtRS2zuAWsCb5GOlBN8gKfmuGHZ8MFqIth3ALmFoFwbwKWyAlTAp17uKqBvgBD8sM4fTjhvAhkzhaRkBMKBrfs7jGPIpzy7gFrAqnC0C0gB0EWwBDW2cBVQwm+QtPpa3wBO3sVvszCnLAhkzgL5/RLf13cLQd8/AGlu0Cb5HTx9KuAEieGJEdcehS3eRTp2ATdt3CpIm+QtZwAhROXFeb7swp/ahaM3kBE/jSIUBc/AWrgBN8uNFAl+b7sAXFxFn2YLUU5Ns7gFX8C4ib+hN8gFWXwK3bZglxEJm+gKdciLPsFV/TClsgJUwKJ5FVA7tvIFrfZhVfGJDcsCKaYgAqv6YRbE+RWOWBtu7+AL3yRalXLyKqAIIfk+zARbDgFyEsncYwJvlgFRW+GEWntIi2P0BooyFxcNr8Ep3+ANLbMO+QyhvbiqdgC0kVvgUUiLYgBS2QtPbiVI1/sgOmG9uO+Y8DW+7jS2zAOnj6O2BndwuIAUtkdRN8gFoK3wwXMQyZwHVbClsuNLd4E3yAUR6FVDBR+BafQGt93LVMxJTv8ABts4CVLhcfYWsCb5kC9/BHdU8CLYFY5bMAd+eX9MGthhpbA1vu4B7+RKkaW2Yq4AQtVBBFsAJU/AuIXBhN8gGWnstefhiZyWvLAEnbYS1uzSFP6Jvn4Baxx70JKkQojLib5AVTey1jjgkKJGO0AKWyOm7N7cSpgSpAdPH0Tfd/gp1z5C1ZgKqN9J2wFxcUUuAFLZAm+QC0Fb4YUVRFsAOvj4KW2dwtYE3yAWk/wS/PLMKfmuGHZ8MAXF/Ja32Yi5haAKWz4Ydm2cSpgU693Atb7km+Zwwh+WGcPpxw3gAkzCLY+iYUDW/Z3Adc/gpzyFrAqnALkJe+7DoItgAtRS2zuKqGE3yAx0oJvkdvYrfZmALURbDuL5/RLf13cAuDeBS2RpbtAm+QFVA3wR+3fUtFHoBDJnC0jIXH0HWsgMY8inPLuOkd9chp4z20ALQLSA8cI9jYAIa2zjzjBd8gRafS1vgiUho/kAKcsCGTOGWvoOpkAtB3z8Hm8x2Ff5ADp4+lXAlIvcmwH/2Q==') repeat left top",
+    "foreground": "#dccf8f",
+    "keyword": "#cb4b16",
+    "string": "#468966"
+  },
+  {
+    "id": "prism",
+    "label": "Prism",
+    "background": "#f5f2f0",
+    "foreground": "black",
+    "keyword": "#07a",
+    "string": "#690"
+  },
+  {
+    "id": "shadesOfPurple",
+    "label": "Shades of Purple",
+    "background": "#171d27",
+    "foreground": "#d4d4d4",
+    "keyword": "#ff9d00",
+    "string": "#a5ff90"
+  },
+  {
+    "id": "solarizedDarkAtom",
+    "label": "Solarized Dark Atom",
+    "background": "#002b36",
+    "foreground": "#839496",
+    "keyword": "#268bd2",
+    "string": "#859900"
+  },
+  {
+    "id": "solarizedlight",
+    "label": "Solarized Light",
+    "background": "#fdf6e3",
+    "foreground": "#657b83",
+    "keyword": "#859900",
+    "string": "#2aa198"
+  },
+  {
+    "id": "synthwave84",
+    "label": "Synthwave 84",
+    "background": "none",
+    "foreground": "#f92aad",
+    "keyword": "#f4eee4",
+    "string": "#f87c32"
+  },
+  {
+    "id": "tomorrow",
+    "label": "Tomorrow",
+    "background": "#2d2d2d",
+    "foreground": "#ccc",
+    "keyword": "#cc99cd",
+    "string": "#7ec699"
+  },
+  {
+    "id": "twilight",
+    "label": "Twilight",
+    "background": "hsl(0, 0%, 8%)",
+    "foreground": "white",
+    "keyword": "hsl(53, 89%, 79%)",
+    "string": "hsl(76, 21%, 52%)"
+  },
+  {
+    "id": "vsDark",
+    "label": "VS Dark",
+    "background": "#1e1e1e",
+    "foreground": "#c5c8c6",
+    "keyword": "#569cd6",
+    "string": "#ce9178"
+  },
+  {
+    "id": "vs",
+    "label": "VS",
+    "background": "white",
+    "foreground": "#393A34",
+    "keyword": "#0000ff",
+    "string": "#A31515"
+  },
+  {
+    "id": "vscDarkPlus",
+    "label": "VSC Dark Plus",
+    "background": "#1e1e1e",
+    "foreground": "#d4d4d4",
+    "keyword": "#569CD6",
+    "string": "#ce9178"
+  },
+  {
+    "id": "xonokai",
+    "label": "Xonokai",
+    "background": "#2a2a2a",
+    "foreground": "#76d9e6",
+    "keyword": "#ef3b7d",
+    "string": "#e6d06c"
+  },
+  {
+    "id": "zTouch",
+    "label": "Z Touch",
+    "background": "#0a143c",
+    "foreground": "#22da17",
+    "keyword": "rgb(127, 219, 202)",
+    "string": "rgb(173, 219, 103)"
+  }
+]

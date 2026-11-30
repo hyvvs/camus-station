@@ -1,0 +1,114 @@
+[
+  {
+    "id": "graphite",
+    "name": "Graphite",
+    "detail": "Neutral charcoal",
+    "mode": "dark",
+    "colors": {
+      "surface": "#14191d",
+      "text": "#f2f4f5",
+      "muted": "#cbd2d9",
+      "accent": "#5995ff",
+      "accentText": "#08111b",
+      "backdrop": "#111a20",
+      "tint": "#08131d",
+      "border": "#e5eff6"
+    }
+  },
+  {
+    "id": "slate",
+    "name": "Moonstone",
+    "detail": "Midnight blue",
+    "mode": "dark",
+    "colors": {
+      "surface": "#23334d",
+      "text": "#eef4ff",
+      "muted": "#c6d5ed",
+      "accent": "#84b9ff",
+      "accentText": "#071525",
+      "backdrop": "#0d192c",
+      "tint": "#152f59",
+      "border": "#dbeaff"
+    }
+  },
+  {
+    "id": "warm",
+    "name": "Ember",
+    "detail": "Warm copper",
+    "mode": "dark",
+    "colors": {
+      "surface": "#442b27",
+      "text": "#fff4eb",
+      "muted": "#eed0c0",
+      "accent": "#f2a17f",
+      "accentText": "#2a140e",
+      "backdrop": "#231714",
+      "tint": "#582721",
+      "border": "#ffe5ce"
+    }
+  },
+  {
+    "id": "violet",
+    "name": "Glass",
+    "detail": "Violet dusk",
+    "mode": "dark",
+    "colors": {
+      "surface": "#30243e",
+      "text": "#f8f0ff",
+      "muted": "#ddcee9",
+      "accent": "#b79aff",
+      "accentText": "#1b102c",
+      "backdrop": "#161020",
+      "tint": "#362249",
+      "border": "#eaddff"
+    }
+  },
+  {
+    "id": "forest",
+    "name": "Evergreen",
+    "detail": "Forest glass",
+    "mode": "dark",
+    "colors": {
+      "surface": "#1b3730",
+      "text": "#effbf2",
+      "muted": "#c7e0d1",
+      "accent": "#8bd5b1",
+      "accentText": "#092218",
+      "backdrop": "#0e211b",
+      "tint": "#164735",
+      "border": "#daffea"
+    }
+  },
+  {
+    "id": "snow",
+    "name": "Daylight",
+    "detail": "Cool light glass",
+    "mode": "light",
+    "colors": {
+      "surface": "#eff4fa",
+      "text": "#182536",
+      "muted": "#223449",
+      "accent": "#2867cd",
+      "accentText": "#ffffff",
+      "backdrop": "#dfe7f1",
+      "tint": "#e9f2ff",
+      "border": "#304960"
+    }
+  },
+  {
+    "id": "cream",
+    "name": "Cream",
+    "detail": "Warm light glass",
+    "mode": "light",
+    "colors": {
+      "surface": "#f7efe3",
+      "text": "#362b24",
+      "muted": "#514239",
+      "accent": "#b44e2e",
+      "accentText": "#ffffff",
+      "backdrop": "#efe3d1",
+      "tint": "#fff0d6",
+      "border": "#654e3b"
+    }
+  }
+]

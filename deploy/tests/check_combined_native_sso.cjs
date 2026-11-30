@@ -21,6 +21,8 @@ let stage = 'initialization';
 async function main() {
   assert.ok(out && username?.startsWith('synthetic-') && password?.length >= 12);
   assert.ok(fs.statSync(out).isDirectory());
+  const log=console.log;
+  console.log=(...items)=>{const line=items.map(String).join(" ").replaceAll(password,"<redacted>").replaceAll(username,"<synthetic-owner>");fs.appendFileSync(path.join(out,"browser-progress.log"),line+"\n");log(line);};
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
     const context = await browser.newContext({
@@ -34,6 +36,7 @@ async function main() {
       return origins.has(url.origin) ? route.continue() : route.abort();
     });
     const page = await context.newPage();
+    page.on("pageerror",e=>console.error("Browser exception: "+e.name+" "+e.message.replaceAll(password,"<redacted>").replaceAll(username,"<synthetic-owner>").slice(0,180)));
     page.setDefaultTimeout(30000);
     const probePage = await context.newPage();
     const checkStatus = async (url, expected) => {
@@ -60,10 +63,9 @@ async function main() {
     await page.getByLabel('Username').fill(username);
     await page.getByLabel('Password').fill(password);
     stage = 'shell login POST';
-    const login = page.waitForResponse(r =>
-      r.url() === shell + '/gateway/auth/login' && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    const loginResponse = await login;
+    const [loginResponse] = await Promise.all([page.waitForResponse(r =>
+      r.url() === shell + '/gateway/auth/login' && r.request().method() === 'POST'),
+      page.getByRole('button', { name: 'Sign in', exact: true }).click()]).catch(async e=>{ await page.locator('.sign-in-form input[type=password]').fill(''); await save('login-failure.png'); throw e; });
     assert.equal(loginResponse.status(), 200);
     // The login UI immediately navigates; reading the old document's response
     // body can race Chromium's navigation. Verify the durable session instead.
@@ -151,18 +153,24 @@ async function main() {
 
     if (process.env.HOME_UI_CHECKS === '1') {
       stage = 'glass Home interaction acceptance';
-      await require('../../apps/shell/scripts/check-home.cjs').exerciseHome(page, shell, out).catch(error => {
+      await require('../../apps/shell/scripts/check-home.cjs').exerciseHome(page, shell, out).catch(async error => {
         const location = String(error.stack).match(/check-home\.cjs:(\d+:\d+)/);
         if (location) console.error('Home check location: ' + location[1]);
+        await save('home-failure.png');
         throw error;
       });
     }
 
-    if (process.env.DESKTOP_UI_CHECKS === '1') {
+    if (process.env.APPEARANCE_UI_ONLY === '1') {
+      stage = 'canonical appearance acceptance';
+      await require('../../apps/shell/scripts/check-appearance.cjs').exerciseAppearance(page, { shell, tutor, classroom }, out).catch(async error=>{const a=String(error.stack).match(/check-appearance\.cjs:(\d+:\d+)/);if(a)console.error('Appearance check location: '+a[1]);if(typeof error.actual==='string' && /^(rgb\(|#|light|dark)/.test(error.actual))console.error('Appearance actual='+error.actual+', expected='+error.expected);await save('appearance-failure.png');throw error;});
+    } else if (process.env.DESKTOP_UI_CHECKS === '1') {
       stage = 'shared native desktop acceptance';
       await require('../../apps/shell/scripts/check-desktop.cjs').exerciseDesktop(page, { shell, tutor, classroom }, out).catch(async error => {
         const location = String(error.stack).match(/check-desktop\.cjs:(\d+:\d+)/);
         if (location) console.error('Desktop check location: ' + location[1]);
+        const a=String(error.stack).match(/check-appearance\.cjs:(\d+:\d+)/); if(a)console.error('Appearance check location: '+a[1]);
+        if(a && typeof error.actual === 'string' && /^(rgb\(|#|light|dark)/.test(error.actual))console.error('Appearance actual='+error.actual+', expected='+error.expected);
         await save('desktop-failure.png');
         throw error;
       });

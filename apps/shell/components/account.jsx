@@ -23,16 +23,18 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setReady(true); }, []);
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError('');
     try { await gatewayPost('/auth/login', { username, password }); window.location.assign('/'); }
     catch (err) { setError(err.message); }
     finally { setBusy(false); setPassword(''); }
   }
-  return <form className="sign-in-form" onSubmit={submit}>
-    <label>Username<input autoComplete="username" required value={username} onChange={e => setUsername(e.target.value)}/></label>
-    <label>Password<input autoComplete="current-password" type="password" required value={password} onChange={e => setPassword(e.target.value)}/></label>
+  return <form className="sign-in-form" data-login-ready={ready} onSubmit={submit}>
+    <label>Username<input autoComplete="username" disabled={!ready} required value={username} onChange={e => setUsername(e.target.value)}/></label>
+    <label>Password<input autoComplete="current-password" type="password" disabled={!ready} required value={password} onChange={e => setPassword(e.target.value)}/></label>
     {error && <p role="alert" className="chat-error">{error}</p>}
-    <button className="primary-action" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+    <button className="primary-action" type="submit" disabled={!ready || busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
   </form>;
 }

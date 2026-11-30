@@ -84,3 +84,8 @@ The moonlit-city JPEG is copied unchanged from the owner-authorized Wallpapers c
 ## Shared desktop build tools (local development)
 
 Pinned esbuild 0.25.12 (MIT) bundles the existing React/Motion/Lucide desktop for the native roots. Pinned PostCSS 8.5.34 (MIT) scopes the canonical chrome stylesheet without changing native lesson content. Transitive build tools nanoid (MIT), picocolors (ISC), source-map-js (BSD-3-Clause) retain notices under docs/licenses. Exact versions are locked in apps/shell/package-lock.json. No upstream runtime dependency added. PostCSS was selected after registry audit; inherited shell Next critical audit finding remains tracked, not fixed by this UI task.
+
+
+## Shared editor palettes
+
+The 46 editor palette summaries in apps/shell/lib/editor-themes.json are derived from the pinned native react-syntax-highlighter package's installed Prism styles, preserving its option IDs. Its MIT notice is retained in docs/licenses/react-syntax-highlighter-LICENSE.txt. The existing native renderer still renders teaching code with the full original styles; the shared settings control does not replace that renderer or add a runtime dependency. Raster upload validation uses the Python standard library.

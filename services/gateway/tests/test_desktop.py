@@ -1,5 +1,10 @@
 """Authenticated cross-origin appearance persistence; synthetic fixtures only."""
 import unittest
+import base64
+import json
+import sqlite3
+from fastapi import HTTPException
+from desktop import validate, validate_theme, image_shape, BUILTINS
 from fastapi.testclient import TestClient
 from desktop import AppearanceStore, DEFAULTS
 import test_identity as fixture
@@ -46,3 +51,79 @@ class AppearanceTests(unittest.TestCase):
         response = self.shell.post("/gateway/desktop/appearance", json={"revision":0,"appearance":DEFAULTS},
                                    headers={"Origin": TUTOR, "X-CSRF-Token": token})
         self.assertEqual(response.status_code, 403)
+
+    def post(self, route, value, client=None):
+        client=client or self.shell
+        return client.post("/gateway/desktop/"+route, json=value,
+                           headers={"Origin": str(client.base_url).rstrip("/"), "X-CSRF-Token": self.csrf(client)})
+
+    def test_custom_theme_crud_owner_and_revision(self):
+        self.login(); theme={k:BUILTINS[0][k] for k in ("name","mode","colors")}
+        created=self.post("themes",{"theme":theme}); self.assertEqual(created.status_code,200)
+        saved=created.json(); theme_id=saved["id"]
+        self.assertEqual(self.save(self.shell,{**DEFAULTS,"theme":theme_id}).status_code,200)
+        self.assertEqual(self.post("themes",{"theme":{**theme,"name":"Renamed"},"id":theme_id,"revision":1}).status_code,200)
+        self.assertEqual(self.post("themes",{"theme":theme,"id":theme_id,"revision":1}).status_code,409)
+        store=AppearanceStore(self.config.state_dir)
+        self.assertEqual(store.context("other-owner")["themes"],[])
+        with self.assertRaises(HTTPException) as missing: store.delete_theme("other-owner",theme_id,2)
+        self.assertEqual(missing.exception.status_code,404)
+        self.assertEqual(store.context(self.config.local_subject)["themes"][0]["name"],"Renamed")
+        deleted=self.post("themes/delete",{"id":theme_id,"revision":2})
+        self.assertEqual(deleted.status_code,200); self.assertEqual(deleted.json()["appearance"]["theme"],"graphite")
+        self.assertEqual(deleted.json()["revision"],2)
+
+    def test_theme_validation_blocks_injection_and_builtin_overwrites(self):
+        self.login(); theme={k:BUILTINS[0][k] for k in ("name","mode","colors")}
+        for payload in ({"theme":theme,"id":42}, {"theme":theme,"id":"graphite"}, {"theme":theme,"revision":-1},
+                        {"theme":{**theme,"colors":{**theme["colors"],"text":"url(https://invalid/)"}}},
+                        {"theme":{**theme,"name":"bad\nname"}}):
+            self.assertEqual(self.post("themes",payload).status_code,400)
+        self.assertEqual(self.save(self.shell,{**DEFAULTS,"theme":"custom-"+"a"*32}).status_code,400)
+
+    def test_legacy_record_reads_defaults_and_old_clients_preserve_new_fields(self):
+        self.login(); store=AppearanceStore(self.config.state_dir)
+        legacy={k:DEFAULTS[k] for k in __import__('desktop').SCHEMA['required']}
+        with store.connect() as db:
+            db.execute("INSERT INTO appearance VALUES(?,?,?)",(self.config.local_subject,4,json.dumps(legacy)))
+        self.assertEqual(store.get(self.config.local_subject)["appearance"]["background"],"default")
+        self.assertEqual(self.save(self.shell,{**DEFAULTS,"editorTheme":"nord","backgroundX":23},4).status_code,200)
+        result=self.save(self.shell,{**legacy,"blur":0},5)
+        self.assertEqual(result.json()["appearance"]["editorTheme"],"nord")
+        self.assertEqual(result.json()["appearance"]["backgroundX"],23)
+        self.assertEqual(result.json()["appearance"]["blur"],0)
+
+    def test_private_background_upload_read_delete_and_cancel_selection(self):
+        self.login()
+        # Valid 1x1 PNG, no executable markup; fixture only.
+        image=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        response=self.shell.post("/gateway/desktop/backgrounds",content=image,headers={"Origin":AUTHORITY,"X-CSRF-Token":self.csrf(),"X-File-Name":"wall.png"})
+        self.assertEqual(response.status_code,200,response.text); asset=response.json()["id"]
+        url="/gateway/desktop/backgrounds/"+asset
+        self.assertEqual(self.shell.get(url).content,image)
+        self.assertEqual(self.tutor.get(url).status_code,401)
+        store=AppearanceStore(self.config.state_dir)
+        with self.assertRaises(HTTPException) as missing: store.background("other-owner",asset)
+        self.assertEqual(missing.exception.status_code,404)
+        # Upload is a saved copy; selecting it is explicit and revisioned.
+        self.assertIsNone(store.get(self.config.local_subject)["appearance"])
+        self.assertEqual(self.save(self.shell,{**DEFAULTS,"background":asset}).status_code,200)
+        deleted=self.post("backgrounds/delete",{"id":asset})
+        self.assertEqual(deleted.json()["appearance"]["background"],"none")
+        self.assertEqual(self.shell.get(url).status_code,404)
+        self.assertFalse(store.asset_path(self.config.local_subject,asset).exists())
+
+    def test_background_rejects_markup_truncation_invalid_crc_and_unknown_assets(self):
+        self.login()
+        for image in (b'<svg onload="alert(1)"></svg>', b'\x89PNG\r\n\x1a\n', b'RIFF'+bytes(26), b'\xff\xd8\xff'):
+            response=self.shell.post("/gateway/desktop/backgrounds",content=image,headers={"Origin":AUTHORITY,"X-CSRF-Token":self.csrf()})
+            self.assertEqual(response.status_code,400)
+        self.assertEqual(self.save(self.shell,{**DEFAULTS,"background":"a"*32}).status_code,400)
+        self.assertEqual(self.shell.get("/gateway/desktop/backgrounds/not-an-id").status_code,404)
+
+    def test_valid_jpeg_and_webp_headers_keep_raster_dimensions(self):
+        fixtures=[('image/jpeg', '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAADAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkKKKK9E8s/9k='), ('image/webp', 'UklGRjQAAABXRUJQVlA4ICgAAACQAQCdASoCAAMAAUAmJZACdLoAA5gA/vFNr4oBSOHO/3NjnFshgAAA')]
+        for mime, encoded in fixtures:
+            data=base64.b64decode(encoded)
+            self.assertEqual(image_shape(data),(mime,2,3))
+            with self.assertRaises(ValueError): image_shape(data[:-4])
