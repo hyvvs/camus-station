@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { X, Settings, Boxes, CreditCard, GraduationCap, Sparkles } from 'lucide-react';
@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/hooks/use-i18n';
 import { useAgentRuntimeAvailable } from '@/lib/hooks/use-agent-runtime-available';
 import { settingsSections } from '@/lib/model-settings/shape';
 import { useModelSettingsView } from '@/lib/model-settings/use-model-settings';
+import type { ApplyChange } from '@/lib/model-settings/client';
 import { cn } from '@/lib/utils';
 import { sandboxRequest } from '@/components/sandbox/client';
 import { SandboxSettings } from './sandbox-settings';
@@ -49,8 +50,32 @@ const NAV: { id: SettingsSection; icon: typeof Settings; label: string }[] = [
  * only where they can change something (see `settingsSections`); Course
  * Model always is. Skills and General are the user's own.
  */
-export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsDialogProps) {
+export function SettingsDialog({ open, onOpenChange: changeOpen, initialSection }: SettingsDialogProps) {
   const { t } = useI18n();
+
+  const integrated = useSyncExternalStore(() => () => {}, () => Boolean(document.documentElement.dataset.mergeNative), () => false);
+
+  const [hostSaving, setHostSaving] = useState(0);
+  const onOpenChange = (next: boolean) => { if (!integrated || !hostSaving || next) changeOpen(next); };
+  const trackedSaves = useRef(new WeakMap<ApplyChange, ApplyChange>());
+  const trackSave = (apply: ApplyChange): ApplyChange => {
+    if (!integrated) return apply;
+    let tracked = trackedSaves.current.get(apply);
+    if (!tracked) { tracked = async (...args) => {
+      setHostSaving(count => count + 1);
+      try { return await apply(...args); } finally { setHostSaving(count => count - 1); }
+    }; trackedSaves.current.set(apply, tracked); }
+    return tracked;
+  };
+  useEffect(() => {
+    if (!open || !integrated || !hostSaving) return;
+    const guard = (event: MouseEvent) => {
+      if (!event.button && !event.ctrlKey && !event.metaKey && (event.target as Element).closest?.('a[href]')) { event.preventDefault(); event.stopPropagation(); }
+    };
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    document.addEventListener('click', guard, true); window.addEventListener('beforeunload', warn);
+    return () => { document.removeEventListener('click', guard, true); window.removeEventListener('beforeunload', warn); };
+  }, [open, integrated, hostSaving]);
 
   // Navigation
   const [requestedSection, setActiveSection] = useState<SettingsSection>('token-plan');
@@ -99,6 +124,23 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
   // 「模型服务」分区内的服务 tab（沿用旧一级分区值）
   const [requestedTab, setServiceTab] = useState<ServiceTab>('providers');
   const serviceTab = serviceTabs.includes(requestedTab) ? requestedTab : serviceTabs[0];
+
+  useEffect(() => {
+    if (!open || !integrated) return;
+    const navigate = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail?.engine !== 'classroom') return;
+      if (hostSaving) { event.preventDefault(); return; }
+      if (detail.close) { onOpenChange(false); event.preventDefault(); return; }
+      const section = detail.section as SettingsSection;
+      if (SERVICE_TABS.includes(section as ServiceTab)) { setServiceTab(section as ServiceTab); setActiveSection('model-services'); }
+      else if (NAV.some(item => item.id === section)) setActiveSection(section);
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener('camus:settings-navigate', navigate);
+    return () => window.removeEventListener('camus:settings-navigate', navigate);
+  }, [open, integrated, hostSaving, serviceTabs.join(','), nav.map(item => item.id).join(',')]);
 
   // Navigate to initialSection when dialog opens
   useEffect(() => {
@@ -194,15 +236,18 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
   const fillsHeight = activeSection === 'model-services' || activeSection === 'course-models';
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} modal={!integrated}>
       <DialogContent
         className="home-settings-dialog h-[85vh] p-0 gap-0 block max-sm:h-[100dvh] max-sm:max-w-none max-sm:rounded-none"
+        data-camus-settings={integrated ? "true" : undefined}
+        onInteractOutside={integrated ? event => event.preventDefault() : undefined}
         showCloseButton={false}
       >
         <DialogTitle className="sr-only">{t('settings.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('settings.description')}</DialogDescription>
         {/* Below `sm` the nav becomes a strip above the panel. */}
         <div className="flex h-full flex-col overflow-hidden sm:flex-row">
+          <div data-merge-slot="settings-navigation" data-settings-engine="classroom" data-settings-busy={hostSaving ? "true" : undefined} data-settings-active={activeSection === 'model-services' ? serviceTab : activeSection} data-settings-available={JSON.stringify([...nav.map(item => item.id), ...serviceTabs])} />
           {/* Left Sidebar - Navigation */}
           <div
             className="flex flex-shrink-0 gap-1 overflow-x-auto border-b bg-muted/30 p-2 sm:block sm:w-[var(--settings-nav-width)] sm:space-y-1 sm:overflow-visible sm:border-b-0 sm:p-3"
@@ -244,6 +289,7 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
                   variant="ghost"
                   size="icon"
                   aria-label={t('common.close')}
+                  disabled={integrated && !!hostSaving}
                   onClick={() => onOpenChange(false)}
                 >
                   <X className="h-4 w-4" />
@@ -265,7 +311,7 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
 
               {activeSection === 'token-plan' && (
                 <ServerSettingsGate>
-                  {(view, apply) => <TokenPlanSettings view={view} apply={apply} />}
+                  {(view, apply) => <TokenPlanSettings view={view} apply={trackSave(apply)} />}
                 </ServerSettingsGate>
               )}
 
@@ -274,7 +320,7 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
                   {(view, apply) => (
                     <CourseModelMap
                       view={view}
-                      apply={apply}
+                      apply={trackSave(apply)}
                       onManageProviders={() => {
                         setServiceTab('providers');
                         setActiveSection('model-services');
@@ -289,7 +335,7 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
                   {(view, apply) => (
                     <ModelServicesPanel
                       view={view}
-                      apply={apply}
+                      apply={trackSave(apply)}
                       tabs={serviceTabs}
                       tab={serviceTab}
                       onTabChange={setServiceTab}
@@ -301,7 +347,7 @@ export function SettingsDialog({ open, onOpenChange, initialSection }: SettingsD
 
             {/* Footer: every change is saved as it is made; only close here. */}
             <div className="flex items-center justify-end gap-3 px-5 py-3 border-t bg-muted/30">
-              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+              <Button variant="outline" size="sm" disabled={integrated && !!hostSaving} onClick={() => onOpenChange(false)}>
                 {t('settings.close')}
               </Button>
             </div>
