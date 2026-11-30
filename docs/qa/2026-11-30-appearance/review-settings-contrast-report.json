@@ -1,0 +1,272 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 44,
+  "minimumRatio": 7.23,
+  "failures": [],
+  "results": [
+    {
+      "text": "Back to app",
+      "minimumRatio": 13.87,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Personal",
+      "minimumRatio": 9.9,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 11.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 13.7,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Data migration",
+      "minimumRatio": 13.89,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Appearance",
+      "minimumRatio": 14.46,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Usage statistics",
+      "minimumRatio": 14.26,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Models & services",
+      "minimumRatio": 9.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Providers",
+      "minimumRatio": 13.13,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Language models",
+      "minimumRatio": 13.34,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Task models",
+      "minimumRatio": 15.07,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Embedding models",
+      "minimumRatio": 15.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search",
+      "minimumRatio": 15.72,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Voice",
+      "minimumRatio": 15.21,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Multimodal generation",
+      "minimumRatio": 15.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning & conversation",
+      "minimumRatio": 11.15,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Conversation",
+      "minimumRatio": 15.62,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Attachments",
+      "minimumRatio": 15.75,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Video Learning",
+      "minimumRatio": 15.42,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 12.64,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Make DeepTutor feel at home. Apply your preferences using the bar below.",
+      "minimumRatio": 8.4,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Language",
+      "minimumRatio": 11.36,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Interface language",
+      "minimumRatio": 11.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Controls navigation, settings, and status text only.",
+      "minimumRatio": 8.91,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Model output language",
+      "minimumRatio": 11.85,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sets the default language for chat and capability responses.",
+      "minimumRatio": 7.59,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Layout",
+      "minimumRatio": 12.12,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Interface layout",
+      "minimumRatio": 11.6,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classic keeps the familiar navigation; Modern is the redesigned interface.",
+      "minimumRatio": 10.49,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Set up chat first",
+      "minimumRatio": 13.7,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Connect a provider and choose a language model. Other services are optional.",
+      "minimumRatio": 7.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Follow the steps below, or let your own Agent help you configure DeepTutor.",
+      "minimumRatio": 9.16,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Let your Agent help you configure",
+      "minimumRatio": 13.79,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "1. Connect a provider",
+      "minimumRatio": 13.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add your provider and credentials, then test the connection.",
+      "minimumRatio": 10.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "2. Choose a chat model",
+      "minimumRatio": 14.98,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add a language model, test it, and select it as the default for conversations.",
+      "minimumRatio": 7.23,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning workspace",
+      "minimumRatio": 8.71,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 8.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 12.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.41,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.57,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sign out",
+      "minimumRatio": 8.6,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

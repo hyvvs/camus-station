@@ -1,0 +1,416 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 68,
+  "minimumRatio": 6.0,
+  "failures": [],
+  "results": [
+    {
+      "text": "Learning workspace",
+      "minimumRatio": 8.71,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 8.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 12.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.41,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.48,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.6,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sign out",
+      "minimumRatio": 8.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 14.08,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 10.32,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Appearance",
+      "minimumRatio": 10.0,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Connections & models",
+      "minimumRatio": 10.5,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Agents & tools",
+      "minimumRatio": 10.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Skills",
+      "minimumRatio": 10.31,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 10.16,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Network & access",
+      "minimumRatio": 9.52,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "WORKSPACE SETTINGS",
+      "minimumRatio": 9.44,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Appearance",
+      "minimumRatio": 12.15,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Themes, backgrounds, glass and code colours",
+      "minimumRatio": 7.97,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Themes",
+      "minimumRatio": 11.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "One palette across your workspace",
+      "minimumRatio": 8.31,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Create",
+      "minimumRatio": 12.76,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Import",
+      "minimumRatio": 14.05,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "System",
+      "minimumRatio": 10.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Follow your device",
+      "minimumRatio": 8.19,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Graphite",
+      "minimumRatio": 10.03,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Neutral charcoal",
+      "minimumRatio": 7.02,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Moonstone",
+      "minimumRatio": 10.88,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Midnight blue",
+      "minimumRatio": 7.61,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ember",
+      "minimumRatio": 10.53,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Warm copper",
+      "minimumRatio": 6.21,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Glass",
+      "minimumRatio": 7.35,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Violet dusk",
+      "minimumRatio": 6.32,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Evergreen",
+      "minimumRatio": 9.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Forest glass",
+      "minimumRatio": 7.38,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Daylight",
+      "minimumRatio": 9.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Cool light glass",
+      "minimumRatio": 7.78,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Cream",
+      "minimumRatio": 10.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Warm light glass",
+      "minimumRatio": 8.67,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Forest dusk",
+      "minimumRatio": 11.0,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Custom theme",
+      "minimumRatio": 9.64,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Customize theme",
+      "minimumRatio": 14.66,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Duplicate",
+      "minimumRatio": 15.21,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Export",
+      "minimumRatio": 15.41,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Glass and lighting",
+      "minimumRatio": 13.98,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Surface opacity",
+      "minimumRatio": 14.17,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "58",
+      "minimumRatio": 9.02,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "%",
+      "minimumRatio": 8.86,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Panel blur",
+      "minimumRatio": 7.75,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "3",
+      "minimumRatio": 9.91,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "px",
+      "minimumRatio": 9.93,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Navigation blur",
+      "minimumRatio": 13.61,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "3",
+      "minimumRatio": 10.91,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "px",
+      "minimumRatio": 9.35,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Dialog blur",
+      "minimumRatio": 6.0,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "8",
+      "minimumRatio": 9.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "px",
+      "minimumRatio": 9.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Background brightness",
+      "minimumRatio": 14.28,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "145",
+      "minimumRatio": 10.95,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "%",
+      "minimumRatio": 10.86,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Background blur",
+      "minimumRatio": 15.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 9.99,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "px",
+      "minimumRatio": 10.08,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Tint strength",
+      "minimumRatio": 15.09,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "12",
+      "minimumRatio": 10.87,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "%",
+      "minimumRatio": 10.96,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Border intensity",
+      "minimumRatio": 14.97,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "17",
+      "minimumRatio": 9.72,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "%",
+      "minimumRatio": 9.62,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

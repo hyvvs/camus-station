@@ -1,0 +1,57 @@
+PASS unauthenticated tutor page, classroom page and stages API: 401
+PASS shell UI sign-in with real native credential; host-specific sessions absent before SSO
+PASS Chromium tutor callback/consume, /chat HTTP 200, real native admin status, host-bound HttpOnly dt_token, replay 403
+PASS Chromium classroom callback/consume, native home HTTP 200, signed-owner stages 200/empty, forged header stripped, replay 403
+PASS both native upstream sessions work in the same browser context
+Home material: {"blur":"blur(3px)","rootBlur":"3px","reduced":false,"supports":true,"variable":"3px","dialogs":0,"rules":[".learning-launcher, .activity-panel, .plan-panel, .recent-panel { border-radius: var(--radius); backdrop-filter: blur(var(--glass-blur)); min-width: 0px; padding: 24px; }"]}
+PASS Home actual authenticated empty state; no invented chats or progress
+PASS Home plan add/complete/reopen/filter/delete/reload; progress ring and weekly chart derive from saved actions
+PASS appearance preset palettes/all live sliders/reduced transparency/persistence/reset/dialog focus return
+PASS command search/actions/empty state; quick open; shortcuts; dock toggle; all-tools search; Escape
+PASS Home destination link 3
+PASS Home destination link 5
+PASS Home destination link 6
+PASS Home destination link 13
+PASS Home destination link 14
+PASS Home destination link 15
+PASS Home destination link 20
+PASS every Home link clicked to real destination, saved chat reopened, zero browser exceptions, 1440x900/390x844 layouts and reduced-effects rendering
+DESKTOP loading home
+DESKTOP home 1440x900 {"viewport":1440,"document":1440,"native":null,"header":76}
+DESKTOP home 1024x768 {"viewport":1024,"document":1024,"native":null,"header":76}
+DESKTOP home 768x1024 {"viewport":768,"document":768,"native":null,"header":90}
+DESKTOP home 390x844 {"viewport":390,"document":390,"native":null,"header":76}
+DESKTOP home 320x640 {"viewport":320,"document":320,"native":null,"header":76}
+DESKTOP loading tutor
+DESKTOP tutor 1440x900 {"viewport":1440,"document":1440,"native":{"left":124,"right":1416,"width":1292},"header":76}
+DESKTOP tutor 1024x768 {"viewport":1024,"document":1024,"native":{"left":124,"right":1000,"width":876},"header":76}
+DESKTOP tutor 768x1024 {"viewport":768,"document":768,"native":{"left":104,"right":748,"width":644},"header":76}
+DESKTOP tutor 390x844 {"viewport":390,"document":390,"native":{"left":12,"right":378,"width":366},"header":64}
+DESKTOP tutor 320x640 {"viewport":320,"document":320,"native":{"left":12,"right":308,"width":296},"header":64}
+DESKTOP loading classroom
+DESKTOP classroom 1440x900 {"viewport":1440,"document":1425,"native":{"left":124,"right":1401,"width":1277},"header":76}
+DESKTOP classroom 1024x768 {"viewport":1024,"document":1009,"native":{"left":124,"right":985,"width":861},"header":76}
+DESKTOP classroom 768x1024 {"viewport":768,"document":753,"native":{"left":104,"right":733,"width":629},"header":76}
+DESKTOP classroom 390x844 {"viewport":390,"document":390,"native":{"left":12,"right":378,"width":366},"header":64}
+DESKTOP classroom 320x640 {"viewport":320,"document":320,"native":{"left":12,"right":308,"width":296},"header":64}
+DESKTOP loading settings
+DESKTOP settings 1440x900 {"viewport":1440,"document":1440,"native":{"left":124,"right":1416,"width":1292},"header":76}
+DESKTOP settings 1024x768 {"viewport":1024,"document":1024,"native":{"left":124,"right":1000,"width":876},"header":76}
+DESKTOP settings 768x1024 {"viewport":768,"document":768,"native":{"left":104,"right":748,"width":644},"header":76}
+DESKTOP settings 390x844 {"viewport":390,"document":390,"native":{"left":12,"right":378,"width":366},"header":64}
+DESKTOP settings 320x640 {"viewport":320,"document":320,"native":{"left":12,"right":308,"width":296},"header":64}
+APPEARANCE preset graphite
+APPEARANCE preset slate
+APPEARANCE preset warm
+APPEARANCE preset violet
+APPEARANCE preset forest
+APPEARANCE preset snow
+APPEARANCE preset cream
+APPEARANCE system mode
+APPEARANCE before reload {"saved":"snow","revision":17,"painted":"snow","mode":"light"}
+APPEARANCE after reload {"saved":"snow","revision":17,"painted":"snow","mode":"light"}
+APPEARANCE light reload
+PASS all seven full palettes change rendered colours; light mode persists and applies on both native origins
+PASS native Appearance uses canonical theme/editor; custom create/edit/import/export/delete; private background preview/cancel/apply/framing/reload/delete; five settings widths
+PASS shared desktop Home/Tutor/classroom/Settings: canonical preferences both directions, palette, actual native boundaries and 20 viewport checks
+PASS shell UI logout: signed-out session; both native page and API requests 401 with same browser cookies

@@ -1,0 +1,110 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 17,
+  "minimumRatio": 3.74,
+  "failures": [],
+  "results": [
+    {
+      "text": "EN",
+      "minimumRatio": 9.25,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Generative Learning in Multi-Agent Interactive Classroom",
+      "minimumRatio": 3.74,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Hi, Learner",
+      "minimumRatio": 9.0,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ready to learn together?",
+      "minimumRatio": 4.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Set up model",
+      "minimumRatio": 7.61,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Interactive Mode",
+      "minimumRatio": 8.84,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Recent",
+      "minimumRatio": 8.06,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 10.53,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "No courses yet \u2014 create one above, or import a course.",
+      "minimumRatio": 7.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "OpenMAIC Open Source Project",
+      "minimumRatio": 7.09,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning workspace",
+      "minimumRatio": 7.25,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 8.42,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classroom",
+      "minimumRatio": 12.4,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 8.84,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.11,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sign out",
+      "minimumRatio": 7.47,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

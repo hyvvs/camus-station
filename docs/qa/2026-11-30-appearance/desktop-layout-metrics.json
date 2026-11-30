@@ -1,0 +1,242 @@
+[
+  {
+    "screen": "home",
+    "width": 1440,
+    "height": 900,
+    "viewport": 1440,
+    "document": 1440,
+    "native": null,
+    "header": 76
+  },
+  {
+    "screen": "home",
+    "width": 1024,
+    "height": 768,
+    "viewport": 1024,
+    "document": 1024,
+    "native": null,
+    "header": 76
+  },
+  {
+    "screen": "home",
+    "width": 768,
+    "height": 1024,
+    "viewport": 768,
+    "document": 768,
+    "native": null,
+    "header": 90
+  },
+  {
+    "screen": "home",
+    "width": 390,
+    "height": 844,
+    "viewport": 390,
+    "document": 390,
+    "native": null,
+    "header": 76
+  },
+  {
+    "screen": "home",
+    "width": 320,
+    "height": 640,
+    "viewport": 320,
+    "document": 320,
+    "native": null,
+    "header": 76
+  },
+  {
+    "screen": "tutor",
+    "width": 1440,
+    "height": 900,
+    "viewport": 1440,
+    "document": 1440,
+    "native": {
+      "left": 124,
+      "right": 1416,
+      "width": 1292
+    },
+    "header": 76
+  },
+  {
+    "screen": "tutor",
+    "width": 1024,
+    "height": 768,
+    "viewport": 1024,
+    "document": 1024,
+    "native": {
+      "left": 124,
+      "right": 1000,
+      "width": 876
+    },
+    "header": 76
+  },
+  {
+    "screen": "tutor",
+    "width": 768,
+    "height": 1024,
+    "viewport": 768,
+    "document": 768,
+    "native": {
+      "left": 104,
+      "right": 748,
+      "width": 644
+    },
+    "header": 76
+  },
+  {
+    "screen": "tutor",
+    "width": 390,
+    "height": 844,
+    "viewport": 390,
+    "document": 390,
+    "native": {
+      "left": 12,
+      "right": 378,
+      "width": 366
+    },
+    "header": 64
+  },
+  {
+    "screen": "tutor",
+    "width": 320,
+    "height": 640,
+    "viewport": 320,
+    "document": 320,
+    "native": {
+      "left": 12,
+      "right": 308,
+      "width": 296
+    },
+    "header": 64
+  },
+  {
+    "screen": "classroom",
+    "width": 1440,
+    "height": 900,
+    "viewport": 1440,
+    "document": 1425,
+    "native": {
+      "left": 124,
+      "right": 1401,
+      "width": 1277
+    },
+    "header": 76
+  },
+  {
+    "screen": "classroom",
+    "width": 1024,
+    "height": 768,
+    "viewport": 1024,
+    "document": 1009,
+    "native": {
+      "left": 124,
+      "right": 985,
+      "width": 861
+    },
+    "header": 76
+  },
+  {
+    "screen": "classroom",
+    "width": 768,
+    "height": 1024,
+    "viewport": 768,
+    "document": 753,
+    "native": {
+      "left": 104,
+      "right": 733,
+      "width": 629
+    },
+    "header": 76
+  },
+  {
+    "screen": "classroom",
+    "width": 390,
+    "height": 844,
+    "viewport": 390,
+    "document": 390,
+    "native": {
+      "left": 12,
+      "right": 378,
+      "width": 366
+    },
+    "header": 64
+  },
+  {
+    "screen": "classroom",
+    "width": 320,
+    "height": 640,
+    "viewport": 320,
+    "document": 320,
+    "native": {
+      "left": 12,
+      "right": 308,
+      "width": 296
+    },
+    "header": 64
+  },
+  {
+    "screen": "settings",
+    "width": 1440,
+    "height": 900,
+    "viewport": 1440,
+    "document": 1440,
+    "native": {
+      "left": 124,
+      "right": 1416,
+      "width": 1292
+    },
+    "header": 76
+  },
+  {
+    "screen": "settings",
+    "width": 1024,
+    "height": 768,
+    "viewport": 1024,
+    "document": 1024,
+    "native": {
+      "left": 124,
+      "right": 1000,
+      "width": 876
+    },
+    "header": 76
+  },
+  {
+    "screen": "settings",
+    "width": 768,
+    "height": 1024,
+    "viewport": 768,
+    "document": 768,
+    "native": {
+      "left": 104,
+      "right": 748,
+      "width": 644
+    },
+    "header": 76
+  },
+  {
+    "screen": "settings",
+    "width": 390,
+    "height": 844,
+    "viewport": 390,
+    "document": 390,
+    "native": {
+      "left": 12,
+      "right": 378,
+      "width": 366
+    },
+    "header": 64
+  },
+  {
+    "screen": "settings",
+    "width": 320,
+    "height": 640,
+    "viewport": 320,
+    "document": 320,
+    "native": {
+      "left": 12,
+      "right": 308,
+      "width": 296
+    },
+    "header": 64
+  }
+]

@@ -1,0 +1,192 @@
+{
+  "fixture": "merge-kit-combined-add7d277b8",
+  "production": true,
+  "syntheticOwner": true,
+  "modelCalls": false,
+  "images": [
+    {
+      "file": "review-home-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "a89d5b863e2d6c6ef0ee845380ce68a7824b97d7a54f2ce422181705d00bbe41"
+    },
+    {
+      "file": "home-appearance-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "26875968b38f89ac9441b8ebeb7c34c6b92ad0327dc4b6163896704348645953"
+    },
+    {
+      "file": "review-tutor-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "e3e24f7cf900c6bf0d0e107c541fdff9905a0e8b91309e5f1bbd3c643c5df834"
+    },
+    {
+      "file": "review-classroom-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "0a4eb195b44d3f9de0dbfe73c2e4bf9767202f0e7f83fccb56a1fceac81a01af"
+    },
+    {
+      "file": "review-settings-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "0b16818a274b868f5892bc7650b6995307e8df05f5a3d0bcc5dc057125b951ed"
+    },
+    {
+      "file": "appearance-settings-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "af00d6e56aeb2c9e87acc9c3a5a4958d79e14d26ca1268cd811dcfe67a00bf63"
+    },
+    {
+      "file": "appearance-settings-390x844.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "2c7c2c855fe70f1dad72fdda9a562d78fb5e5e24efcfeaeb9e940b38cf44eeaa"
+    },
+    {
+      "file": "appearance-settings-320x640.png",
+      "width": 320,
+      "height": 640,
+      "sha256": "6b6ffd0746c06bb58bb7b753af3baf652a98940de9a1b983370a391b9900402f"
+    },
+    {
+      "file": "appearance-light-tutor-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "780ab250df00f64c69a6d7d2fca6094c9ca6faba93661b26d8e8cdc7c0b8fe06"
+    },
+    {
+      "file": "appearance-light-classroom-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "5d567870a6133ca918ea15b21a5d2b40bbfae84c108af36a0787ecebd6b3ae89"
+    },
+    {
+      "file": "appearance-native-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "77f7a8177b921dbea954f32116268deec025545bdf5dd501a6e38f84d115fbd2"
+    },
+    {
+      "file": "home-1440x900.png",
+      "width": 1440,
+      "height": 900,
+      "sha256": "c5d088937a375e71ec985272e882692f9bbb2aab2892d1652d6485bf22883c1f",
+      "note": "Settled Home counts after actual saved actions; review-home records the earlier loading/count-up frame."
+    }
+  ],
+  "runtimeImages": {
+    "shell": "sha256:680ac60a2f0d65f6ffac4fe5bb5a60fab7290ee03ce606acf12fba9c52d0c996",
+    "caddy": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+    "gateway": "sha256:1ce5cc88a6a4c650962ac207b47d5c524187e4079a7407e29e26229bc44482c9",
+    "tutor-core-web": "sha256:37470a00f875c73fb9a3542a60383afcd56b3d365d7ab0571c95b1ba5a79ed02",
+    "tutor": "sha256:f6c1b3c1f052df1ecfff177166139e84a644f037256dc6d2d95aa8600d7ad1e3",
+    "classroom": "sha256:93bdb0197cd213f2575785e3300da492fef2425eda2383ce95f2bd0878f7fa4d",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea"
+  },
+  "sourceFilesSHA256": {
+    "apps/shell/app/settings/appearance/page.jsx": "81b6e3931421b13c478d90a62037a24b0cee304e966264c7e43dc92b92ad16a3",
+    "apps/shell/app/settings/page.jsx": "1e64345a8bb0a5166149066457d61542238c8b6807ba2b88d32370b8edeef2a7",
+    "apps/shell/components/appearance.jsx": "ba14d765f34cd2ad69835682c9d1c705bb56fc40cdba3980380f4d905f40298f",
+    "apps/shell/components/settings-navigation.jsx": "61d6899c20b7fa211d6f15046b55ca3f7379504fc7510ff55696b954a53935d1",
+    "apps/shell/lib/editor-themes.json": "811cc8ceb77aafccfd124c2f64812574e3eacc5be1d8285472525b0e4cf87e12",
+    "apps/shell/lib/themes.json": "7e373c86323dbb99819e730f2d99134790dc33e987e0d00b8f54bbe943f55a4b",
+    "apps/shell/lib/themes.mjs": "9e04a37452a1518179000f93381fbdec3fce2ccc5705145c40a28da923e78a01",
+    "apps/shell/native/boot.mjs": "68671f89e9674bc9c4f8703c0c882f95f16d9581bf707c7281b3f7fc8a3db53d",
+    "apps/shell/scripts/check-appearance.cjs": "af1d54ff3eaff20742664bce6a6efe88f5853575b0c21df8c3d988f7c2c14595",
+    "apps/shell/tests/themes.test.mjs": "e71dc24285be3d85f1ec31baee7f261c13a94038f515b2f49a701c11d4fade57",
+    "apps/shell/README.md": "0488e5e1ad04dda5a0fc4ad8ec6c591313244cc2600fe86a41f4c7bb03438b61",
+    "apps/shell/app/globals.css": "7020213444f5e1837c3e701f3687cc115f3328a91a758baf4ddf7d7fbbab42f4",
+    "apps/shell/app/layout.jsx": "53906288f8c51ec5f9db412833aa9b490089d749830e4a777d6eaa235663c0f5",
+    "apps/shell/components/account.jsx": "17f264d725de352846cfd7ba91b9540e319aa956a35237f2dc1a40c18af7fb87",
+    "apps/shell/components/desktop.jsx": "044a0341ea801f98cc2db13d4c9e1867c5e099fba4bf9200be1c2f4f1d8375ea",
+    "apps/shell/lib/appearance.schema.json": "1adb1abf56002a62f09eeb411f1881873e09fdd63974bb7be7f2e5cce87c2a56",
+    "apps/shell/lib/desktop.mjs": "2c06b17f6981ea579a0e382f4c4c652bab423b59eecefadc5a41add67260396f",
+    "apps/shell/lib/navigation.mjs": "c0bcb63e2bc1350ee4e93efbc8de39ee0272ba95d96287cbe7133ac1cf0f0e88",
+    "apps/shell/lib/use-appearance.jsx": "714fb36272f14dfbada6061f492663e1c34200fac3217c271f042cd541605929",
+    "apps/shell/native/entry.jsx": "9beb8e5084748f20856c81911355282a34682f31f1f60a42d3c0613c062e58ad",
+    "apps/shell/native/native.css": "0d66beb11ab4cb071bf4ba0d5d4f76b08e65928ce467ddfd0863644e972acca0",
+    "apps/shell/scripts/build-desktop.mjs": "746242e3ad9df9e0624931517bd8befe154a4b56876f8c891e3693ab80c47ade",
+    "apps/shell/scripts/check-desktop.cjs": "eba586533bf7a395cfc20b804b844f7b9d834b19f946dae8b0c1dcaaa5d0aee7",
+    "apps/shell/scripts/check-home.cjs": "634a7cca3b515729d9a1ec24f6997b8e5c3c59b77fa741f60856587a7e85dc69",
+    "deploy/Dockerfile.gateway": "8b37db91d975171e7eb673d05d6f82731bde7d5486b301e6c8bbfc7bb96cb45d",
+    "deploy/Dockerfile.gateway.dockerignore": "67533be111deb46ddcf4459e64af5af22d35a5f61cf5dd9e9623d0e9ed0166c9",
+    "deploy/compose.contract-tests.yaml": "4ee311f50d6c781db183feda700112934a18d07fc9418a5684bc9f9ce9c241f6",
+    "deploy/tests/check_combined_native_sso.cjs": "d225e245d803ec9fa8a80fcce0b84e4ac9cdd9dc82890f638d57e85d560e2afc",
+    "deploy/tests/check_combined_native_sso.py": "80105afe52e773e2e5cad8bff8d306048fd60dd3ab9242f60984a0c4c72148b1",
+    "services/gateway/README.md": "01183c5562bcdddc172de9a5ccd80ac28a2514d045e0b0ab3738664398c76111",
+    "services/gateway/desktop.py": "b32cb447433bcfe76ec9f8b49fdf7e155ed73cbd359fe762c655f1bf33998fba",
+    "services/gateway/identity.py": "11ace893b47ac07a99fca3d41ca3a66ef68cfd4f07747a79aee80ad8fb810102",
+    "services/gateway/tests/test_desktop.py": "471f8092ef970a1a7947d7154acad01f0708e5d43788df1a64843a4dcba6a282"
+  },
+  "contrast": {
+    "appearance-settings": {
+      "textRuns": 68,
+      "minimumRatio": 6.0,
+      "failures": 0
+    },
+    "classroom": {
+      "textRuns": 17,
+      "minimumRatio": 3.74,
+      "failures": 0
+    },
+    "home": {
+      "textRuns": 71,
+      "minimumRatio": 4.51,
+      "failures": 0
+    },
+    "light-classroom": {
+      "textRuns": 17,
+      "minimumRatio": 4.58,
+      "failures": 0
+    },
+    "light-tutor": {
+      "textRuns": 19,
+      "minimumRatio": 4.54,
+      "failures": 0
+    },
+    "review-classroom": {
+      "textRuns": 17,
+      "minimumRatio": 4.02,
+      "failures": 0
+    },
+    "review-home": {
+      "textRuns": 71,
+      "minimumRatio": 4.81,
+      "failures": 0
+    },
+    "review-settings": {
+      "textRuns": 44,
+      "minimumRatio": 7.23,
+      "failures": 0
+    },
+    "review-tutor": {
+      "textRuns": 19,
+      "minimumRatio": 5.13,
+      "failures": 0
+    },
+    "settings": {
+      "textRuns": 44,
+      "minimumRatio": 6.99,
+      "failures": 0
+    },
+    "tutor": {
+      "textRuns": 19,
+      "minimumRatio": 3.95,
+      "failures": 0
+    }
+  },
+  "implementationCommit": "edf2184",
+  "engineHookCommits": {
+    "deeptutor": "de4d15e",
+    "openmaic": "879f728"
+  },
+  "skinChangedLines": {
+    "deeptutor": 64,
+    "openmaic": 32
+  },
+  "openmaicBehaviorChangedLines": 49
+}
