@@ -1,6 +1,6 @@
 import { mkdir, writeFile, copyFile } from "node:fs/promises";
 import sharp from "sharp";
-import { brandSvg } from "../lib/brand.mjs";
+import { BRAND, brandSvg } from "../lib/brand.mjs";
 const exportsDir = new URL("../public/brand/", import.meta.url);
 const runtimeDir = new URL("../public/desktop/brand/", import.meta.url);
 await Promise.all([mkdir(exportsDir, { recursive: true }), mkdir(runtimeDir, { recursive: true })]);
@@ -19,4 +19,4 @@ let offset=header.length;
 for(let i=0;i<sizes.length;i++) { const at=6+i*16;header[at]=sizes[i];header[at+1]=sizes[i];header.writeUInt16LE(1,at+4);header.writeUInt16LE(32,at+6);header.writeUInt32LE(pngs[i].length,at+8);header.writeUInt32LE(offset,at+12);offset+=pngs[i].length; }
 const ico=Buffer.concat([header,...pngs]);
 await writeFile(new URL("favicon.ico",exportsDir),ico);await writeFile(new URL("favicon.ico",runtimeDir),ico);
-console.log("Built Herbart vector and application icons");
+console.log(`Built ${BRAND.name} vector and application icons`);

@@ -1,6 +1,15 @@
 # Test-only production binaries; no dev Compose files, ambient env files, or
 # persistent data. Run via check_combined_native_sso.py with unique project.
 services:
+  model-fixture:
+    image: ${COMBINED_GATEWAY_IMAGE:-merge-kit-dev-gateway:latest}
+    command: ["python", "-B", "/fixture.py"]
+    volumes: ["./tests/model_fixture.py:/fixture.py:ro"]
+    networks: [private]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
   caddy:
     image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
     ports: ["127.0.0.1:18105:8080"]
@@ -50,6 +59,7 @@ services:
       GATEWAY_SESSION_SECRET: ${OWNER_SMOKE_SESSION_SECRET:?}
       GATEWAY_INTERNAL_SECRET: ${OWNER_SMOKE_INTERNAL_SECRET:?}
       GATEWAY_DEEPTUTOR_API_URL: http://tutor:8001
+      GATEWAY_OPENMAIC_API_URL: http://classroom:3000
       GATEWAY_DEEPTUTOR_SYNC_LOGIN: "1"
       GATEWAY_STATE_DIR: /state
       GATEWAY_SIGNING_KEY_FILE: /run/secrets/test-signing-key
@@ -126,6 +136,7 @@ services:
       GATEWAY_OWNER_AUTH: "1"
       MERGE_DESKTOP: "1"
       GATEWAY_ISSUER: http://shell.localhost:18105/gateway/auth
+      ALLOW_LOCAL_NETWORKS: "true"
       GATEWAY_JWKS_URL: http://gateway:8000/gateway/auth/jwks
       OPENMAIC_AGENT_RUNTIME_ENABLED: "false"
       ACCESS_CODE: ""

@@ -1,0 +1,8 @@
+
+ RUN  v4.1.8 A:/merge-kit/upstream/openmaic
+
+
+ Test Files  47 passed (47)
+      Tests  1094 passed (1094)
+   Start at  07:39:00
+   Duration  30.79s (transform 22.45s, setup 6.96s, import 53.06s, tests 95.98s, environment 4.87s)

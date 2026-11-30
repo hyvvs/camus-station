@@ -91,6 +91,7 @@ services:
       GATEWAY_STATE_DIR: /state
       # Strictly allowlisted internal Docker service URL in identity.py.
       GATEWAY_DEEPTUTOR_API_URL: http://tutor:8001
+      GATEWAY_OPENMAIC_API_URL: http://classroom:3000
     expose: ["8000"]
     volumes:
       - gateway-state:/state

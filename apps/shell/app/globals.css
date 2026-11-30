@@ -1,6 +1,6 @@
 /* Shared material tokens. Native adapters will project these into upstream variables. */
 :root {
-  color-scheme: dark;
+  color-scheme: only dark;
   --surface-rgb: 20 25 29;
   --surface-alpha: 0.58;
   --glass-blur: 3px;
@@ -280,7 +280,7 @@ kbd {
   padding: 10px 16px;
   min-height: 42px;
   border: 1px solid var(--rim);
-  background: linear-gradient(135deg, #c8d6ec12, #1c242d60);
+  background: linear-gradient(135deg, rgb(var(--surface-rgb) / .76), rgb(var(--surface-rgb) / .5));
   font-weight: 500;
   font-size: 13px;
 }
@@ -1701,7 +1701,7 @@ body:has(dialog[open])
   background: rgb(var(--surface-rgb));
 }
 [data-transparency="reduced"] .desktop-light {
-  background: #0d1724aa;
+  background: rgb(var(--light-wash-rgb) / var(--light-wash));
 }
 @supports not (backdrop-filter: blur(1px)) {
   .glass {
@@ -1719,12 +1719,11 @@ body:has(dialog[open])
 }
 @media (prefers-contrast: more) {
   :root {
-    --desktop-muted: #e0e5ed;
-    --rim: #dae5f17a;
+    --rim: rgb(var(--text-rgb) / .48);
     --surface-alpha: 0.97;
   }
   .desktop-light {
-    background: #07101ba6;
+    background: rgb(var(--light-wash-rgb) / var(--light-wash));
   }
   .eyebrow,
   kbd,
@@ -2544,3 +2543,32 @@ fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 @media (max-width: 380px) {
   .native-desktop:has(button[aria-label="Tutor tools"]) .breadcrumb { display: none; }
 }
+.connections-panel { min-width: 0; }
+.connection-section + .connection-section { margin-top: 30px; padding-top: 26px; border-top: 1px solid var(--rim); }
+.connection-disclosure { max-width: 72ch; margin: 14px 0 20px; font-size: 13px; }
+.connection-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 14px; margin-top: 16px; }
+.connection-card { min-width: 0; padding: 18px; border: 1px solid var(--rim); border-radius: 15px; background: linear-gradient(135deg,rgb(var(--surface-rgb) / .32),rgb(var(--surface-rgb) / .16)); }
+.connection-card h3 { overflow-wrap: anywhere; }
+.connection-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-bottom: 14px; }
+.connection-status { color: var(--desktop-muted); font-size: 11px; margin-left: auto; }
+.connection-capabilities { margin: 12px 0; font-size: 12px; color: var(--desktop-muted); }
+.connection-message { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin: 12px 0 18px; padding: 12px; border: 1px solid var(--rim); border-radius: 10px; }
+.connection-model-choice { display: grid; gap: 12px; margin: 14px 0; }
+.connection-model-choice select { max-width: 100%; }
+.provider-form { margin-top: 18px; }
+.provider-form > fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.provider-form textarea { min-height: 90px; border: 1px solid var(--rim); border-radius: 9px; padding: 10px 12px; width: 100%; background: rgb(var(--surface-rgb) / .5); resize: vertical; }
+.connection-capability-options { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 10px 18px; border: 1px solid var(--rim); border-radius: 10px; padding: 14px; }
+.connection-capability-options label { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.connection-capability-options input { accent-color: var(--desktop-accent); }
+.connection-capability-options legend { color: var(--desktop-muted); font-size: 12px; }
+.connection-native-options p { margin: 10px 0 15px; }
+.connection-review { width: min(540px,calc(100vw - 32px)); padding: 24px; color: var(--text); border-radius: 20px; }
+.connection-review::backdrop { background: rgb(0 0 0 / .35); }
+.connection-review ul { margin: 18px 0; padding-left: 20px; }
+.connection-review .appearance-actions { margin-top: 22px; }
+@media(max-width:650px) { .provider-form > fieldset { grid-template-columns: minmax(0,1fr); } .connection-section > .appearance-section-heading { align-items: flex-start; } .connection-section > .appearance-section-heading > button { margin-top: 8px; } }
+
+.workspace-settings-nav a { line-height: 1.45; }
+.workspace-settings-nav a > svg { flex-shrink: 0; }
+.workspace-settings-nav a > span { min-width: 0; overflow-wrap: anywhere; }

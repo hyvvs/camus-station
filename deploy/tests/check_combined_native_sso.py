@@ -170,7 +170,9 @@ def main() -> None:
         if os.environ.get("HOME_UI_CHECKS") == "1":
             env["HOME_UI_CHECKS"] = "1"
             env["COMBINED_SHELL_IMAGE"] = "merge-kit-glass-shell:local"
-        if os.environ.get("DESKTOP_UI_CHECKS") == "1" or os.environ.get("BRANDING_UI_CHECKS") == "1":
+        if os.environ.get("CONNECTIONS_UI_CHECKS") == "1":
+            env["CONNECTIONS_UI_CHECKS"] = "1"
+        if os.environ.get("DESKTOP_UI_CHECKS") == "1" or os.environ.get("BRANDING_UI_CHECKS") == "1" or os.environ.get("CONNECTIONS_UI_CHECKS") == "1":
             env["DESKTOP_UI_CHECKS"] = "1"
             if os.environ.get("BRANDING_UI_CHECKS") == "1": env["BRANDING_UI_CHECKS"] = "1"
             if os.environ.get("APPEARANCE_UI_ONLY") == "1": env["APPEARANCE_UI_ONLY"] = "1"

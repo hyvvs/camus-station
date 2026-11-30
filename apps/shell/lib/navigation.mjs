@@ -55,7 +55,7 @@ export function tutorLink(config, destination = 'home') {
 }
 
 export function classroomLink(config, destination = 'home') {
-  const paths = { home: '/', workspace: '/workspace' };
+  const paths = { home: '/', workspace: '/workspace', models: '/#models' };
   if (!(destination in paths)) throw new Error('Unknown classroom destination');
   return config.skillsGatewayEndpoint ?
     linkFor(config.openmaic, '/gateway/auth/sso/start?target=classroom&dest=' + destination) :

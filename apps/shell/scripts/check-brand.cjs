@@ -20,7 +20,7 @@ async function exerciseBrand(page,origins,out) {
   assert.equal(await page.title(),brand.name,name+" browser title");
   const signature=page.locator('.desktop-header .workspace-identity');
   assert.equal(await signature.getAttribute("aria-label"),brand.name+" Home");
-  assert.equal(await signature.locator(".brand-wordmark").textContent(),brand.name);
+  assert.equal(await signature.locator(".brand-wordmark").textContent(),brand.shortName || brand.name);
   assert.equal(await signature.locator("svg path").getAttribute("d"),brand.mark.path);
   const icons=await page.locator('link[rel="icon"]').evaluateAll(els=>els.map(e=>e.getAttribute("href")));
   assert.ok(icons.some(url=>url==="/desktop/brand/icon.svg"),name+" canonical SVG favicon");
@@ -30,7 +30,7 @@ async function exerciseBrand(page,origins,out) {
   assert.ok(await page.evaluate(async()=>{const image=new Image();image.src="/desktop/brand/favicon.ico?brand-acceptance";await image.decode();return image.naturalWidth>0;}),name+" decodable browser icon");
   if(name==="classroom"){
    await page.locator('.home-footer [data-merge-slot="brand"] a').waitFor();
-   assert.equal(await page.locator('.home-footer [data-merge-slot="brand"]').innerText(),brand.name);
+   assert.equal(await page.locator('.home-footer [data-merge-slot="brand"]').innerText(),brand.shortName || brand.name);
    assert.ok((await page.locator('.home-footer [data-native-credit]').innerText()).includes("OpenMAIC"));
   }
   for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,640]]){
@@ -44,7 +44,7 @@ async function exerciseBrand(page,origins,out) {
    if(width===1440)await require("./check-home.cjs").sampleTextBackground(page,out,"brand-"+name);
    metrics.push({name,width,height,...value});
   }
-  console.log("PASS Herbart "+name+": title, canonical mark/favicon, native icon redirects and five viewports");
+  console.log("PASS Camus Atelier "+name+": title, canonical mark/favicon, native icon redirects and five viewports");
  }
  await page.setViewportSize({width:1440,height:900});await page.goto(shell+"/",{waitUntil:"domcontentloaded"});await ready();
  await page.getByRole("button",{name:"Appearance",exact:true}).click();
@@ -57,6 +57,7 @@ async function exerciseBrand(page,origins,out) {
  assert.ok(mark.stroke && mark.ink);fs.writeFileSync(path.join(out,"brand-light-1440x900.png"),await page.screenshot({animations:"disabled"}),{flag:"wx"});
  await page.getByRole("button",{name:"Appearance",exact:true}).click();await page.getByRole("button",{name:"Reset appearance",exact:true}).click();await page.getByRole("button",{name:"Done",exact:true}).click();
  fs.writeFileSync(path.join(out,"brand-layout-metrics.json"),JSON.stringify({iconHash,appleHash,metrics},null,2));
+ await require("./check-light.cjs").exerciseLight(page,origins,out);
  assert.deepEqual(errors,[]);console.log("PASS theme-aware identity, 30 layouts, canonical assets on all three origins; zero browser exceptions");
 }
 module.exports={exerciseBrand};

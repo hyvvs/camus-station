@@ -163,12 +163,12 @@ async function main() {
     }
 
     if(process.env.BRANDING_UI_CHECKS==='1'){
-      stage='Herbart identity acceptance';
+      stage='Camus identity acceptance';
       await require('../../apps/shell/scripts/check-brand.cjs').exerciseBrand(page,{shell,tutor,classroom},out).catch(async error=>{const line=String(error.stack).match(/check-brand\.cjs:(\d+:\d+)/);if(line)console.error('Brand check location: '+line[1]);console.error(String(error.message).split('\n')[0].slice(0,140));await save('brand-failure.png');throw error;});
     } else if (process.env.APPEARANCE_UI_ONLY === '1') {
       stage = 'canonical appearance acceptance';
       await require('../../apps/shell/scripts/check-appearance.cjs').exerciseAppearance(page, { shell, tutor, classroom }, out).catch(async error=>{const a=String(error.stack).match(/check-appearance\.cjs:(\d+:\d+)/);if(a)console.error('Appearance check location: '+a[1]);if(typeof error.actual==='string' && /^(rgb\(|#|light|dark)/.test(error.actual))console.error('Appearance actual='+error.actual+', expected='+error.expected);await save('appearance-failure.png');throw error;});
-    } else if (process.env.DESKTOP_UI_CHECKS === '1') {
+    } else if (process.env.DESKTOP_UI_CHECKS === '1' && process.env.CONNECTIONS_UI_CHECKS !== '1') {
       stage = 'shared native desktop acceptance';
       await require('../../apps/shell/scripts/check-desktop.cjs').exerciseDesktop(page, { shell, tutor, classroom }, out).catch(async error => {
         const location = String(error.stack).match(/check-desktop\.cjs:(\d+:\d+)/);
@@ -178,6 +178,10 @@ async function main() {
         await save('desktop-failure.png');
         throw error;
       });
+    }
+    if(process.env.CONNECTIONS_UI_CHECKS==='1'){
+      stage='canonical Connections acceptance';
+      await require('../../apps/shell/scripts/check-connections.cjs').exerciseConnections(page,{shell,tutor,classroom},out).catch(async error=>{const line=String(error.stack).match(/check-connections\.cjs:(\d+:\d+)/);if(line)console.error('Connections check location: '+line[1]);if(typeof error.actual==='number')console.error('actual='+error.actual+', expected='+error.expected);await save('connections-failure.png');throw error;});
     }
     stage = 'shell logout revokes both edge sessions';
     await page.goto(shell + '/', { waitUntil: 'domcontentloaded' });

@@ -6,5 +6,5 @@ export function BrandMark({ size = 24, className = "" }) {
 }
 
 export function BrandSignature({ home = "/" }) {
-  return <a className="embedded-brand-signature" href={home} aria-label={BRAND.name + " Home"}><BrandMark size={16}/><span>{BRAND.name}</span></a>;
+  return <a className="embedded-brand-signature" href={home} aria-label={BRAND.name + " Home"}><BrandMark size={16}/><span>{BRAND.shortName || BRAND.name}</span></a>;
 }

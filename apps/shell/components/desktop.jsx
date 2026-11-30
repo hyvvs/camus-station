@@ -186,7 +186,7 @@ export function Desktop({ active, links, tools, children, native = false }) {
             <span className="workspace-symbol">
               <BrandMark size={25} />
             </span>
-            <span className="brand-wordmark">{BRAND.name}</span>
+            <span className="brand-wordmark">{BRAND.shortName || BRAND.name}</span>
           </a>
           <div className="breadcrumb glass">
             <span>Workspace</span>

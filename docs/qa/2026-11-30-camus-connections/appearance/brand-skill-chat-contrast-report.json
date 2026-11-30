@@ -1,0 +1,170 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 27,
+  "minimumRatio": 5.49,
+  "failures": [],
+  "results": [
+    {
+      "text": "Camus",
+      "minimumRatio": 8.75,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 8.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Chat",
+      "minimumRatio": 12.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.41,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.57,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sign out",
+      "minimumRatio": 13.71,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "GUIDED LEARNING",
+      "minimumRatio": 6.67,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Socratic tutor",
+      "minimumRatio": 8.75,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Build understanding, one question at a time.",
+      "minimumRatio": 5.66,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Model settings",
+      "minimumRatio": 7.94,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u2197",
+      "minimumRatio": 9.59,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Conversations",
+      "minimumRatio": 13.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "+ New",
+      "minimumRatio": 12.34,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Your saved conversations appear here.",
+      "minimumRatio": 9.51,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "S",
+      "minimumRatio": 7.56,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Socratic tutor",
+      "minimumRatio": 11.97,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Guided practice",
+      "minimumRatio": 8.95,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "S",
+      "minimumRatio": 5.49,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Learn by asking questions.",
+      "minimumRatio": 10.4,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Explore an idea, work through a tricky concept, or practice what you already kno",
+      "minimumRatio": 8.06,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Start Socratic chat",
+      "minimumRatio": 6.48,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Camus Atelier",
+      "minimumRatio": 9.47,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Commands",
+      "minimumRatio": 9.64,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.47,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Local workspace",
+      "minimumRatio": 8.84,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

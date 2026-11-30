@@ -1,0 +1,926 @@
+[
+  {
+    "text": "Camus",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "650",
+    "rects": [
+      {
+        "x": 84,
+        "y": 27,
+        "width": 47.171875,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 314,
+        "y": 29.25,
+        "width": 62.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Settings",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 416.8125,
+        "y": 29.25,
+        "width": 47.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Search or jump to…",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1070.671875,
+        "y": 30,
+        "width": 103.3125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Ctrl",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1204.984375,
+        "y": 30.5,
+        "width": 15.484375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "⇧ P",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1220.46875,
+        "y": 30.5,
+        "width": 17.015625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Sign out",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1338.484375,
+        "y": 29.25,
+        "width": 49.515625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Settings",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 17,
+    "fontWeight": "700",
+    "rects": [
+      {
+        "x": 167,
+        "y": 115,
+        "width": 65.078125,
+        "height": 22
+      }
+    ]
+  },
+  {
+    "text": "General",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 194,
+        "y": 174.5,
+        "width": 44.15625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Appearance",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 194,
+        "y": 221.34375,
+        "width": 68.390625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Connections & models",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 194,
+        "y": 268.1875,
+        "width": 130.6875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Agents & tools",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 194,
+        "y": 315.03125,
+        "width": 85.953125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Skills",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 194,
+        "y": 361.875,
+        "width": 28.34375,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 194,
+        "y": 408.71875,
+        "width": 62.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Network & access",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 194,
+        "y": 455.5625,
+        "width": 102.90625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "WORKSPACE SETTINGS",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 399,
+        "y": 134,
+        "width": 127.375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Appearance",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 28,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 399,
+        "y": 148,
+        "width": 141.59375,
+        "height": 37
+      }
+    ]
+  },
+  {
+    "text": "Themes, backgrounds, glass and code colours",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 399,
+        "y": 192.59375,
+        "width": 262.265625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Themes",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 399,
+        "y": 242.09375,
+        "width": 52.859375,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "One palette across your workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 399,
+        "y": 270.09375,
+        "width": 184.765625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Create",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 1189.203125,
+        "y": 255,
+        "width": 38,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Import",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 1299.203125,
+        "y": 255,
+        "width": 40.796875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "System",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 413,
+        "y": 376.09375,
+        "width": 38.796875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Follow your device",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 413,
+        "y": 396.09375,
+        "width": 82.171875,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Graphite",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 551.84375,
+        "y": 376.09375,
+        "width": 47.0625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Neutral charcoal",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 551.84375,
+        "y": 396.09375,
+        "width": 72.328125,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Moonstone",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 690.703125,
+        "y": 376.09375,
+        "width": 62.421875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Midnight blue",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 690.703125,
+        "y": 396.09375,
+        "width": 62.25,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Ember",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 829.5625,
+        "y": 376.09375,
+        "width": 34.890625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Warm copper",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 829.5625,
+        "y": 396.09375,
+        "width": 59.8125,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Glass",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 968.421875,
+        "y": 376.09375,
+        "width": 28.125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Violet dusk",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 968.421875,
+        "y": 396.09375,
+        "width": 49.046875,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Evergreen",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 1107.28125,
+        "y": 376.09375,
+        "width": 54.234375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Forest glass",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1107.28125,
+        "y": 396.09375,
+        "width": 51.71875,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Daylight",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 1246.140625,
+        "y": 376.09375,
+        "width": 45.796875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Cool light glass",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1246.140625,
+        "y": 396.09375,
+        "width": 67.484375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Cream",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 413,
+        "y": 512.09375,
+        "width": 35.0625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Warm light glass",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 413,
+        "y": 532.09375,
+        "width": 73.28125,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Customize theme",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 420,
+        "y": 578.09375,
+        "width": 92.390625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Duplicate",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 545.390625,
+        "y": 578.09375,
+        "width": 50.0625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Export",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 628.453125,
+        "y": 578.09375,
+        "width": 33.90625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Glass and lighting",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 399,
+        "y": 647.09375,
+        "width": 119.78125,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "Surface opacity",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 399,
+        "y": 705.09375,
+        "width": 80.828125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "58",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 846.125,
+        "y": 704.09375,
+        "width": 11.859375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "%",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 857.984375,
+        "y": 704.09375,
+        "width": 9.015625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Panel blur",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 891,
+        "y": 705.09375,
+        "width": 52.609375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "3",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1341.546875,
+        "y": 704.09375,
+        "width": 5.9375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "px",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1347.484375,
+        "y": 704.09375,
+        "width": 11.515625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Navigation blur",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 399,
+        "y": 763.09375,
+        "width": 81.921875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "3",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 849.546875,
+        "y": 762.09375,
+        "width": 5.9375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "px",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 855.484375,
+        "y": 762.09375,
+        "width": 11.515625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Dialog blur",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 891,
+        "y": 763.09375,
+        "width": 58.640625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "8",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1341.546875,
+        "y": 762.09375,
+        "width": 5.9375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "px",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1347.484375,
+        "y": 762.09375,
+        "width": 11.515625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Background brightness",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 399,
+        "y": 821.09375,
+        "width": 122.015625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "145",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 840.1875,
+        "y": 820.09375,
+        "width": 17.796875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "%",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 857.984375,
+        "y": 820.09375,
+        "width": 9.015625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Background blur",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 891,
+        "y": 821.09375,
+        "width": 87.625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1341.546875,
+        "y": 820.09375,
+        "width": 5.9375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "px",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1347.484375,
+        "y": 820.09375,
+        "width": 11.515625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Tint strength",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 399,
+        "y": 879.09375,
+        "width": 67.671875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "12",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 846.125,
+        "y": 878.09375,
+        "width": 11.859375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "%",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 857.984375,
+        "y": 878.09375,
+        "width": 9.015625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Border intensity",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 891,
+        "y": 879.09375,
+        "width": 83.59375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "17",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1338.125,
+        "y": 878.09375,
+        "width": 11.859375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "%",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1349.984375,
+        "y": 878.09375,
+        "width": 9.015625,
+        "height": 15
+      }
+    ]
+  }
+]

@@ -1,13 +1,14 @@
 {
-  "name": "Herbart",
+  "name": "Camus Atelier",
   "description": "Your learning workspace",
-  "philosopher": "Johann Friedrich Herbart",
+  "philosopher": "Albert Camus",
   "mark": {
     "viewBox": "0 0 32 32",
-    "path": "M7 6v20M25 6v20M7 16h6l3 2 3-2h6",
+    "path": "M25 7H12a6 6 0 0 0-6 6v6a6 6 0 0 0 6 6h13M13 12h9M13 20h9",
     "strokeWidth": 2.5
   },
   "ink": "#182536",
   "paper": "#f2f4f5",
-  "iconBackground": "#111a20"
+  "iconBackground": "#111a20",
+  "shortName": "Camus"
 }

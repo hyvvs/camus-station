@@ -1,0 +1,122 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 19,
+  "minimumRatio": 4.65,
+  "failures": [],
+  "results": [
+    {
+      "text": "Chat",
+      "minimumRatio": 9.81,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "New chat",
+      "minimumRatio": 8.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "What would you like to learn?",
+      "minimumRatio": 10.66,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Mode",
+      "minimumRatio": 4.96,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Partners",
+      "minimumRatio": 4.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Preferences",
+      "minimumRatio": 4.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Default",
+      "minimumRatio": 7.29,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Explain",
+      "minimumRatio": 7.78,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Solve",
+      "minimumRatio": 7.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Practice",
+      "minimumRatio": 7.52,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Plan",
+      "minimumRatio": 7.6,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Research",
+      "minimumRatio": 7.6,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Camus",
+      "minimumRatio": 7.7,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 10.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Chat",
+      "minimumRatio": 12.09,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.93,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.72,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sign out",
+      "minimumRatio": 10.77,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

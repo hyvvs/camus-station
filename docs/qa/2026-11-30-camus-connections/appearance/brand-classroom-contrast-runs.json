@@ -1,0 +1,254 @@
+[
+  {
+    "text": "EN",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "700",
+    "rects": [
+      {
+        "x": 1281.5625,
+        "y": 101,
+        "width": 16.4375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Generative Learning in Multi-Agent Interactive Classroom",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 24,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 453.25,
+        "y": 234,
+        "width": 618.484375,
+        "height": 29
+      }
+    ]
+  },
+  {
+    "text": "Hi, Learner",
+    "color": "rgba(242, 243, 244, 0.8509803921568627)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 432.5,
+        "y": 319.78125,
+        "width": 68.984375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Ready to learn together?",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 776.5,
+        "y": 322.28125,
+        "width": 140.859375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Set up model",
+    "color": "rgba(255, 185, 0, 1)",
+    "fontSize": 12,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 406.5,
+        "y": 512.28125,
+        "width": 75.328125,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Interactive Mode",
+    "color": "rgba(83, 234, 253, 1)",
+    "fontSize": 12,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 853.515625,
+        "y": 509.28125,
+        "width": 96.53125,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Recent",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 675.578125,
+        "y": 616.53125,
+        "width": 42.703125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "0",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 726.28125,
+        "y": 618.03125,
+        "width": 7.140625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "No courses yet — create one above, or import a course.",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 590.59375,
+        "y": 676.28125,
+        "width": 343.8125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Camus",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 753.25,
+        "y": 793.671875,
+        "width": 40.484375,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "OpenMAIC Open Source Project",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 733.265625,
+        "y": 818.671875,
+        "width": 152.0625,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "Camus",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "650",
+    "rects": [
+      {
+        "x": 84,
+        "y": 28,
+        "width": 51.515625,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 314,
+        "y": 29.25,
+        "width": 69.4375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Classroom",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 423.4375,
+        "y": 29.25,
+        "width": 66.6875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Search or jump to…",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1044.09375,
+        "y": 30,
+        "width": 110.90625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Ctrl",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1186,
+        "y": 31.5,
+        "width": 16.921875,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "⇧ P",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1202.921875,
+        "y": 31.5,
+        "width": 17.953125,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "Sign out",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1321.875,
+        "y": 29.25,
+        "width": 51.125,
+        "height": 16
+      }
+    ]
+  }
+]

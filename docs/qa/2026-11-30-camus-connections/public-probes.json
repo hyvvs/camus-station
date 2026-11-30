@@ -1,0 +1,14 @@
+[
+  {
+    "path": "/settings/connections",
+    "status": 200
+  },
+  {
+    "path": "/gateway/connections",
+    "status": 401
+  },
+  {
+    "path": "/internal/providers/v1/models",
+    "status": 404
+  }
+]

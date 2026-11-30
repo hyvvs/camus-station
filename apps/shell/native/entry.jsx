@@ -27,7 +27,15 @@ async function start() {
   let previous = location.pathname;
   setInterval(() => { if (previous !== location.pathname) { previous = location.pathname; render(); } }, 400);
   const slots = new Map();
+  let modelsIntent=location.hash==="#models" && document.documentElement.dataset.mergeNative==="classroom", settingsOpened=false;
   function mountSlots() {
+    // Invoke existing native controls for an allowlisted desktop destination.
+    if(modelsIntent){
+      const gear=document.querySelector(".home-desktop-settings button");
+      if(gear && !settingsOpened){settingsOpened=true;gear.click();}
+      const models=document.querySelector('[data-testid="settings-nav-model-services"]');
+      if(models){modelsIntent=false;models.click();history.replaceState(history.state,"",location.pathname+location.search);}
+    }
     for (const [slot,root] of slots) if (!slot.isConnected) { root.unmount(); slots.delete(slot); }
     document.querySelectorAll('[data-merge-slot="appearance"], [data-merge-slot="brand"]').forEach(slot => {
       if (!slots.has(slot)) { const root=createRoot(slot); slots.set(slot,root); root.render(slot.dataset.mergeSlot === "brand" ? <BrandSignature home={shell}/> : <AppearancePanel/>); }

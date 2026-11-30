@@ -1,6 +1,6 @@
 # One project: ownership and development map
 
-Herbart: one learning workspace, one desktop, two native capability engines. [Brand definition and assets](BRAND.md), [ADR 0010](adr/0010-herbart-product-identity.md).
+Camus Atelier: one learning workspace, one desktop, two native capability engines. [Brand definition and assets](BRAND.md), [ADR 0011](adr/0011-camus-and-functional-integration-order.md).
 
 ## Ownership
 
@@ -33,3 +33,9 @@ Tracked path counts before this change: {"DeepTutor": 4673, "Integration": 153, 
 ## Maintenance
 
 Keep vendored trees pinned rather than reorganizing them. Record minimal opt-in patches independently; use MERGE-PROGRAM section 7 for upstream releases/security fixes; rebase hooks, rebuild the shared desktop and run native baselines plus browser/SSO checks. Skin and behavior budgets stay separate. Keep failures and optional capability gaps visible in STATUS and the parity matrix.
+
+## Shared connections slice
+
+Settings > Connections & models owns encrypted account/API-key connections. The gateway's internal adapter projects reviewed model defaults through both native settings APIs; the engines keep their native provider catalogues, task roles, slots, locks, extensions and exports. Native model controls remain accessible from the same screen. No upstream dispatcher or provider implementation is replaced.
+
+Official ChatGPT registration/refresh/revocation and Responses translation live in services/gateway. Actual credentials remain in the local encrypted vault; native runtimes receive owner/engine-bound opaque handles. The current deployment still has one explicitly provisioned local owner. Live model/tool/classroom acceptance, the first-run capability wizard, all remaining service mappings and general multi-user onboarding remain required.

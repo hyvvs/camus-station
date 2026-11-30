@@ -48,7 +48,7 @@ SSO_DESTINATIONS = {
         "knowledge": "/knowledge-bases", "notebook": "/co-writer", "memory": "/memory",
         "tasks": "/kanban",
     },
-    "classroom": {"home": "/", "workspace": "/workspace"},
+    "classroom": {"home": "/", "workspace": "/workspace", "models": "/#models"},
 }
 _SUBJECT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}\Z")
 _SCHEME_HOST = re.compile(r"^[a-z0-9.-]+(?::[0-9]{1,5})?$", re.I)
@@ -125,6 +125,12 @@ def _deeptutor_api_origin(value: str, *, dev_http: bool) -> str:
     return _origin(value, dev_http=dev_http)
 
 
+def _openmaic_api_origin(value: str, *, dev_http: bool) -> str:
+    if value == "http://classroom:3000":
+        return value
+    return _origin(value, dev_http=dev_http)
+
+
 @dataclass(frozen=True, repr=False)
 class GatewayConfig:
     allowed_origins: tuple[str, ...]
@@ -138,6 +144,7 @@ class GatewayConfig:
     issuer: str
     signing_key_file: Path | None = None
     deeptutor_api_origin: str | None = None
+    openmaic_api_origin: str | None = None
     deeptutor_sync_login: bool = False
     dev_http: bool = False
 
@@ -160,6 +167,7 @@ class GatewayConfig:
             raise ValueError("GATEWAY_SESSION_SECRET must be base64url-encoded random bytes") from exc
         signing_path = env.get("GATEWAY_SIGNING_KEY_FILE", "")
         deeptutor = env.get("GATEWAY_DEEPTUTOR_API_URL", "")
+        classroom = env.get("GATEWAY_OPENMAIC_API_URL", "")
         config = cls(
             allowed_origins=origins,
             authority_origin=authority,
@@ -172,6 +180,7 @@ class GatewayConfig:
             issuer=env.get("GATEWAY_ISSUER", ""),
             signing_key_file=Path(signing_path) if signing_path else None,
             deeptutor_api_origin=_deeptutor_api_origin(deeptutor, dev_http=dev_http) if deeptutor else None,
+            openmaic_api_origin=_openmaic_api_origin(classroom, dev_http=dev_http) if classroom else None,
             deeptutor_sync_login=env.get("GATEWAY_DEEPTUTOR_SYNC_LOGIN") == "1",
             dev_http=dev_http,
         )
@@ -220,6 +229,8 @@ class GatewayConfig:
             raise ValueError("DeepTutor native sync requires an explicitly configured API origin")
         if self.deeptutor_api_origin is not None:
             _deeptutor_api_origin(self.deeptutor_api_origin, dev_http=self.dev_http)
+        if self.openmaic_api_origin is not None:
+            _openmaic_api_origin(self.openmaic_api_origin, dev_http=self.dev_http)
         if self.signing_key_file is not None and not self.signing_key_file.is_absolute():
             raise ValueError("signing key file path must be absolute")
 
@@ -379,6 +390,12 @@ class GatewaySessions:
         with _LOCK, self._db() as db:
             db.execute("DELETE FROM sessions WHERE subject=?", (subject,))
             db.execute("DELETE FROM sso_codes WHERE subject=?", (subject,))
+
+    def has_live_owner(self, owner: str) -> bool:
+        if owner != self.config.local_subject:
+            return False
+        with self._db() as db:
+            return db.execute("SELECT 1 FROM sessions WHERE subject=? AND expires>? LIMIT 1", (owner, int(time.time()))).fetchone() is not None
 
     def native_token(self, principal: GatewayPrincipal) -> str | None:
         return self._decrypt_native(principal.native_token_ciphertext, principal.subject)

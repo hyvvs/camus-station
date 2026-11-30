@@ -1,11 +1,11 @@
-# Herbart
+# Camus Atelier
 
-Herbart is the product name, chosen and applied at the owner's request on 2026-11-30. It honours Johann Friedrich Herbart, the philosopher and educational theorist. The University of Edinburgh's [encyclopedia entry](https://www.research.ed.ac.uk/en/publications/herbart-johann-f/) documents that connection. This is a naming inspiration; it does not prescribe a teaching doctrine.
+Camus Atelier is the replacement identity delegated by the owner on 2026-11-30 (ADR 0011), inspired by Albert Camus. “Atelier” suggests a place to study, practise and make things. The everyday interface uses the shorter Camus wordmark; the full name identifies the app in browser titles and official account consent.
 
 ## Identity
 
-- Name: **Herbart**, title case.
-- Mark: a geometric H with a folded crossbar suggesting an open book. Original vector geometry authored for this project.
+- Full name: **Camus Atelier**; compact wordmark: **Camus**, title case.
+- Mark: an open C with two book-page strokes. Original vector geometry authored for this project.
 - Type: the existing Inter / Segoe UI / Arial UI stack, semibold. Keep the wordmark restrained and readable.
 - UI mark: monochrome, inheriting the current theme's text colour. Favicons/application icons use pale ink on the graphite backplate for legibility at small sizes.
 - Descriptor: **Your learning workspace**. Do not add slogans to product screens.
@@ -27,4 +27,4 @@ npm run build/dev regenerates these assets and the same files under /desktop/bra
 
 Shared desktop header/footer, compact mobile identity, sign-in heading, shell metadata/application name, both opt-in native browser titles/icons, a shared classroom footer signature, and consistent guided-tutor labels. Native credits are explicitly labelled as the classroom engine. Caddy serves the shared favicon/Apple icon on integrated native file-based icon routes after the existing authentication checks. Stock native builds retain their own titles/icons and attribution.
 
-Existing service names, origins, volume names, session/data keys and provider registrations retain their compatible identifiers. Future official app registration uses Herbart; this branding task does not implement or register a provider.
+Existing service names, origins, volume names, session/data keys and provider registrations retain their compatible identifiers. Official application registration uses Camus Atelier. Existing host/service/data identifiers stay compatible; historical Herbart evidence remains historical.

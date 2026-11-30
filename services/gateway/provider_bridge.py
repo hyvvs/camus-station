@@ -1,0 +1,209 @@
+"""Application-internal provider ingress; never exposed by Caddy.
+
+Native engines receive owner/engine-bound opaque capabilities, never OAuth or
+provider credentials. Actual keys stay encrypted in the canonical vault.
+"""
+from __future__ import annotations
+import hashlib
+import json
+import secrets
+import time
+from urllib.parse import urlencode
+import httpx
+from fastapi import HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+from chatgpt import ConnectionError, RESOURCE
+from response_bridge import Completion, response_body, events, stream_error
+from provider_transport import ProviderTransport
+
+
+class ProviderBridge:
+    def __init__(self,vault,chatgpt,sessions):
+        self.vault,self.chatgpt,self.sessions=vault,chatgpt,sessions
+        self.transport=None
+        self.catalog_cache={}
+        self.active={}
+
+    async def cancel_owner(self,owner):
+        for client,response in list(self.active.get(owner,set())):
+            try:await response.aclose();await client.aclose()
+            except httpx.HTTPError:pass
+
+    def capability(self,owner,connection,kind,engine):
+        if kind not in {'chatgpt','provider'} or engine not in {'tutor','classroom'} or not self.vault.get(owner,kind,connection):
+            raise ConnectionError('not_found','Choose an existing connection.',404)
+        id=connection+'.'+engine
+        old=self.vault.get(owner,'native-capability',id)
+        if old:return old['key']
+        key=secrets.token_urlsafe(48);digest=hashlib.sha256(key.encode()).hexdigest()
+        self.vault.put('_bridge','capability',digest,{'owner':owner,'connection':connection,'kind':kind,'engine':engine},0)
+        self.vault.put(owner,'native-capability',id,{'key':key},0)
+        return key
+
+    def authenticate(self,request):
+        authorization=request.headers.get('authorization','')
+        key=authorization[7:] if authorization.startswith('Bearer ') else request.headers.get('x-api-key') or request.headers.get('api-key') or request.headers.get('x-goog-api-key','')
+        if not 32<=len(key)<=256:
+            raise ConnectionError('unauthorized','A native engine connection is required.',401)
+        cap=self.vault.get('_bridge','capability',hashlib.sha256(key.encode()).hexdigest())
+        if not cap or not self.sessions.has_live_owner(cap['owner']):
+            raise ConnectionError('sign_in_required','Sign in to the learning workspace.',401)
+        return cap
+
+    async def allowed_models(self,owner,account):
+        key=(owner,account);cached=self.catalog_cache.get(key)
+        if cached and cached[0]>time.time():return cached[1]
+        models=await self.chatgpt.models(owner,account)
+        self.catalog_cache[key]=(time.time()+180,models)
+        return models
+
+    def live(self,cap):
+        if not self.sessions.has_live_owner(cap['owner']):
+            raise ConnectionError('sign_in_required','The workspace session ended.',401)
+        value=self.vault.get(cap['owner'],cap['kind'],cap['connection'])
+        if not value or (cap['kind']=='chatgpt' and not value.get('access_token')):
+            raise ConnectionError('disconnected','The provider connection ended.',401)
+        return value
+
+    def replay_reasoning(self,cap,body):
+        if not isinstance(body.get('input'),list):return
+        items=[];seen=set()
+        for item in body['input']:
+            if item.get('type')=='function_call':
+                key=hashlib.sha256((cap['connection']+':'+item.get('call_id','')).encode()).hexdigest()
+                saved=self.vault.get(cap['owner'],'reasoning',key)
+                signature=hashlib.sha256(json.dumps({k:item.get(k) for k in ('call_id','name','arguments')},sort_keys=True).encode()).hexdigest()
+                if saved and saved['expires']>time.time() and saved['signature']==signature:
+                    for reasoning in saved['items']:
+                        identity=hashlib.sha256(json.dumps(reasoning,sort_keys=True).encode()).hexdigest()
+                        if identity not in seen:items.append(reasoning);seen.add(identity)
+            items.append(item)
+        body['input']=items
+
+    def remember_reasoning(self,cap,response):
+        preceding=[];group=secrets.token_hex(16)
+        for item in response.get('output',[]):
+            if item.get('type')=='reasoning':preceding.append(item)
+            if item.get('type')=='function_call' and preceding:
+                key=hashlib.sha256((cap['connection']+':'+item.get('call_id','')).encode()).hexdigest()
+                signature=hashlib.sha256(json.dumps({k:item.get(k) for k in ('call_id','name','arguments')},sort_keys=True).encode()).hexdigest()
+                old=self.vault.get(cap['owner'],'reasoning',key)
+                self.vault.put(cap['owner'],'reasoning',key,{'signature':signature,'group':group,'items':preceding,'expires':time.time()+7*86400},old['revision'] if old else 0)
+        records=self.vault.list(cap['owner'],'reasoning')
+        for index,record in enumerate(records):
+            if record['expires']<time.time() or index<len(records)-5000:
+                self.vault.delete(cap['owner'],'reasoning',record['id'],record['revision'])
+
+    async def handle(self,request,path):
+        cap=self.authenticate(request);record=self.live(cap)
+        if not path or any(part in {'.','..'} for part in path.split('/')) or '\\' in path or ':' in path:
+            raise ConnectionError('invalid_path','Unsupported provider route.',404)
+        chunks=bytearray()
+        async for chunk in request.stream():
+            chunks.extend(chunk)
+            if len(chunks)>64*1024*1024:raise ConnectionError('request_too_large','The model request exceeds 64 MB.',413)
+        content_type=request.headers.get('content-type','application/json')
+        raw=None
+        if chunks and content_type.split(';')[0]=='application/json':
+            try:raw=json.loads(chunks)
+            except (ValueError,UnicodeError):raise ConnectionError('invalid_request','Invalid model request.') from None
+            if not isinstance(raw,dict):raise ConnectionError('invalid_request','Expected a model request object.')
+        if cap['kind']=='provider':
+            return await self.proxy(request,path,cap,record,bytes(chunks),content_type)
+        if request.method=='GET' and path=='models':
+            models=await self.allowed_models(cap['owner'],cap['connection'])
+            return JSONResponse({'object':'list','data':[{'id':m['id'],'object':'model','created':0,'owned_by':'chatgpt'} for m in models]})
+        if request.method!='POST' or path not in {'chat/completions','responses'} or raw is None:
+            raise ConnectionError('unsupported_capability','This capability needs another configured provider.',422)
+        model=raw.get('model');models=await self.allowed_models(cap['owner'],cap['connection'])
+        if model not in {m['id'] for m in models}:
+            raise ConnectionError('model_unavailable','Choose a model available to this ChatGPT account.',400)
+        try:body=response_body(raw)
+        except (KeyError,TypeError,AttributeError):raise ConnectionError('invalid_request','Invalid conversation or tool definition.') from None
+        direct=path=='responses'
+        if not direct:self.replay_reasoning(cap,body)
+        token=await self.chatgpt.access(cap['owner'],cap['connection'])
+        self.live(cap)
+        client=httpx.AsyncClient(timeout=httpx.Timeout(900,connect=15),trust_env=False,follow_redirects=False,transport=self.chatgpt.transport)
+        try:
+            response=await client.send(client.build_request('POST',RESOURCE+'/responses',headers={'Authorization':'Bearer '+token,'Accept':'text/event-stream'},json=body),stream=True)
+        except httpx.HTTPError:
+            await client.aclose();raise ConnectionError('provider_unavailable','The model connection is unavailable. Try again.',503) from None
+        if response.status_code!=200:
+            await response.aclose();await client.aclose()
+            raise ConnectionError('provider_unavailable','ChatGPT rejected this request. Check the connection and usage limits.',429 if response.status_code==429 else 502)
+        self.active.setdefault(cap["owner"],set()).add((client,response))
+        direct=path=='responses';stream=raw.get('stream') is True
+        async def generate():
+            completion=Completion(model);terminal=None
+            try:
+                if not direct:yield 'data: '+json.dumps(completion.chunk({'role':'assistant'}))+'\n\n'
+                async for event in events(response):
+                    self.live(cap)
+                    if direct:
+                        if event.get('type') in {'response.failed','response.incomplete','error'}:raise stream_error(event)
+                        if event.get('type')=='response.completed':terminal=event.get('response')
+                        if stream:yield 'event: '+str(event.get('type','message'))+'\ndata: '+json.dumps(event)+'\n\n'
+                    else:
+                        if event.get('type')=='response.completed':self.remember_reasoning(cap,event.get('response',{}))
+                        for chunk in completion.feed(event):
+                            if stream:yield 'data: '+json.dumps(chunk)+'\n\n'
+                if direct:
+                    if not terminal or terminal.get('status','completed')!='completed':raise ConnectionError('interrupted_stream','The response ended before completion.',502)
+                    if not stream:yield terminal
+                else:
+                    result=completion.result()
+                    if stream:
+                        if (raw.get('stream_options') or {}).get('include_usage'):yield 'data: '+json.dumps(completion.chunk(usage=completion.usage))+'\n\n'
+                        yield 'data: [DONE]\n\n'
+                    else:yield result
+            except (httpx.HTTPError,ConnectionError,ValueError,KeyError,TypeError) as error:
+                safe=error if isinstance(error,ConnectionError) else ConnectionError('interrupted_stream','The model response was interrupted.',502)
+                if stream:
+                    value={'error':{'message':str(safe),'type':'provider_error','code':safe.code}}
+                    yield 'data: '+json.dumps(value)+'\n\n'
+                else:raise safe from None
+            finally:
+                self.active.get(cap["owner"],set()).discard((client,response))
+                await response.aclose();await client.aclose()
+        if stream:return StreamingResponse(generate(),media_type='text/event-stream',headers={'Cache-Control':'no-store','X-Accel-Buffering':'no'})
+        result=None
+        async for item in generate():result=item
+        return JSONResponse(result)
+
+    async def proxy(self,request,path,cap,record,body,content_type):
+        if record['kind'] not in {'openai-compatible','openrouter','ollama'}:
+            raise ConnectionError('unsupported_provider','Use this provider through its native controls.',422)
+        headers={'Content-Type':content_type,'Accept':request.headers.get('accept','application/json')}
+        if record.get('apiKey'):headers['Authorization']='Bearer '+record['apiKey']
+        query=[(key,value) for key,value in request.query_params.multi_items() if key.lower() not in {'key','api_key','access_token'}]
+        url=record['endpoint'].rstrip('/')+'/'+path+('?' + urlencode(query) if query else '')
+        transport=self.transport or ProviderTransport(local=record['kind']=='ollama')
+        client=httpx.AsyncClient(timeout=httpx.Timeout(900,connect=15),transport=transport,follow_redirects=False,trust_env=False)
+        try:
+            response=await client.send(client.build_request(request.method,url,headers=headers,content=body),stream=True)
+        except httpx.HTTPError:
+            await client.aclose();raise ConnectionError('provider_unavailable','The configured provider is unavailable or its address is not allowed.',503) from None
+        if not 200<=response.status_code<300:
+            status=response.status_code
+            await response.aclose();await client.aclose()
+            raise ConnectionError('provider_rejected','The provider rejected this request. Check its models, credentials and usage limits.',status if status in {400,401,403,404,409,413,422,429} else 502)
+        self.active.setdefault(cap["owner"],set()).add((client,response))
+        async def forward():
+            try:
+                async for chunk in response.aiter_bytes():
+                    self.live(cap);yield chunk
+            finally:
+                self.active.get(cap["owner"],set()).discard((client,response))
+                await response.aclose();await client.aclose()
+        return StreamingResponse(forward(),status_code=response.status_code,headers={'Content-Type':response.headers.get('content-type','application/octet-stream'),'Cache-Control':'no-store'})
+
+
+def register_provider_bridge(app,config):
+    bridge=ProviderBridge(app.state.connection_vault,app.state.chatgpt,app.state.gateway_sessions)
+    app.state.provider_bridge=bridge
+    @app.api_route('/internal/providers/v1/{path:path}',methods=['GET','POST','PUT','DELETE','PATCH'])
+    async def provider_request(request:Request,path:str):
+        try:return await bridge.handle(request,path)
+        except ConnectionError as error:
+            return JSONResponse({'error':{'message':str(error),'code':error.code,'type':'provider_error'}},status_code=error.status)

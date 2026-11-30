@@ -1,0 +1,83 @@
+PASS combined Compose schema; explicit empty env-file and allowlisted process environment
+IMAGE shell: sha256:0d8bdd36e50b7f26ed5bccceda86872a048e77f59e0b11d24e07aad56ed8ee30
+IMAGE caddy: sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+IMAGE gateway: sha256:8614a3e06b5e21223d4fd3815c6c588fbe347c2ae07add43879a65ec71f839a9
+IMAGE tutor-core-web: sha256:ec89074a2fce17e255c5c3d02223e25a5a7baa9ee23c26969fb2ec0b7ae9fb21
+IMAGE tutor: sha256:f6c1b3c1f052df1ecfff177166139e84a644f037256dc6d2d95aa8600d7ad1e3
+IMAGE classroom: sha256:50e76feec19a83df0a0c5038dea3403c1ab4904e7c3e4b9edb9e9c7394cc76d9
+IMAGE postgres: sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready
+PASS brand asset exact HTTP route: /desktop/brand/icon.svg
+PASS brand asset exact HTTP route: /desktop/brand/favicon.ico
+PASS brand asset exact HTTP route: /desktop/brand/apple-touch-icon.png
+PASS unauthenticated tutor page, classroom page and stages API: 401
+PASS shell UI sign-in with real native credential; host-specific sessions absent before SSO
+PASS Chromium tutor callback/consume, /chat HTTP 200, real native admin status, host-bound HttpOnly dt_token, replay 403
+PASS Chromium classroom callback/consume, native home HTTP 200, signed-owner stages 200/empty, forged header stripped, replay 403
+PASS both native upstream sessions work in the same browser context
+PASS Camus Atelier home: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Camus Atelier skill-chat: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Camus Atelier appearance: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Camus Atelier chat: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Camus Atelier classroom: title, canonical mark/favicon, native icon redirects and five viewports
+PASS Camus Atelier connections: title, canonical mark/favicon, native icon redirects and five viewports
+Forced-dark state {"mode":"light","scheme":"light only","theme":"snow"}
+PASS forced-dark browser: selected light palette preserved; native pages protected; pixel error 0.0000
+PASS Daylight/Cream, wallpaper on/off, glass/solid, normal/increased contrast: 16 combinations
+PASS theme-aware identity, 30 layouts, canonical assets on all three origins; zero browser exceptions
+PASS Connections: saved private provider, reviewed two-engine apply/readback, real model catalogue transport, restore/reload, five sizes, native advanced-model destination
+PASS shell UI logout: signed-out session; both native page and API requests 401 with same browser cookies
+
+CONTRAST brand-appearance: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 66, "minimumRatio": 6.0, "failures": []}
+
+CONTRAST brand-chat: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 19, "minimumRatio": 5.13, "failures": []}
+
+CONTRAST brand-classroom: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 18, "minimumRatio": 4.02, "failures": []}
+
+CONTRAST brand-connections: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 32, "minimumRatio": 6.68, "failures": []}
+
+CONTRAST brand-home: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 4.81, "failures": []}
+
+CONTRAST brand-skill-chat: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 27, "minimumRatio": 5.49, "failures": []}
+
+CONTRAST connections: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 35, "minimumRatio": 6.48, "failures": []}
+
+CONTRAST light-cream-default-glass-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-default-glass-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-default-solid-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-default-solid-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-none-glass-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-none-glass-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-none-solid-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-none-solid-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-forced-chat: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 19, "minimumRatio": 4.65, "failures": []}
+
+CONTRAST light-forced-classroom: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 18, "minimumRatio": 5.28, "failures": []}
+
+CONTRAST light-snow-default-glass-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.06, "failures": []}
+
+CONTRAST light-snow-default-glass-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.06, "failures": []}
+
+CONTRAST light-snow-default-solid-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.06, "failures": []}
+
+CONTRAST light-snow-default-solid-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.06, "failures": []}
+
+CONTRAST light-snow-none-glass-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.37, "failures": []}
+
+CONTRAST light-snow-none-glass-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.37, "failures": []}
+
+CONTRAST light-snow-none-solid-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.37, "failures": []}
+
+CONTRAST light-snow-none-solid-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.37, "failures": []}
+
+PASS Chromium acceptance exit 0; unique screenshots: .phase0-artifacts\merge-kit-combined-3596aa1b90
+PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed
+NOT CLAIMED: native token invalidation outside Caddy, TLS, multi-user identity migration, model calls or full upstream parity

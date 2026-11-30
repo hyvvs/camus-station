@@ -16,7 +16,10 @@ function apply() {
   if (snapshot.previewBackground) root.style.setProperty("--desktop-background", `url("${snapshot.previewBackground}")`);
   root.dataset.themeMode = result.mode; root.dataset.desktopTheme = snapshot.appearance.theme;
   root.dataset.transparency = snapshot.appearance.reducedTransparency ? "reduced" : "full";
-  root.style.colorScheme = result.mode;
+  root.style.colorScheme = "only " + result.mode;
+  let scheme = document.querySelector('meta[name="color-scheme"]');
+  if (!scheme) { scheme = document.createElement("meta"); scheme.name = "color-scheme"; document.head.prepend(scheme); }
+  scheme.content = "only " + result.mode;
   root.classList.remove("theme-snow", "theme-glass"); root.classList.toggle("dark", result.mode === "dark");
   const editor = snapshot.appearance.editorTheme === "auto" ? (result.mode === "dark" ? "oneDark" : "oneLight") : snapshot.appearance.editorTheme;
   root.dataset.editorTheme = editor;

@@ -6,6 +6,6 @@ export const dynamic = 'force-dynamic';
 export default function SkillChatPage() {
   const config = readConfig();
   return <Frame config={config} active="skill-chat">
-    <SkillChat settingsUrl={tutorLink(config, 'settings')} tutorUrl={tutorLink(config, 'chat')}/>
+    <SkillChat settingsUrl="/settings/connections" tutorUrl={tutorLink(config, 'chat')}/>
   </Frame>;
 }

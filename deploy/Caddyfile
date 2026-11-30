@@ -14,6 +14,10 @@
 	# credential minting endpoint, even when a caller knows the path.
 	@internal_assertion path /gateway/auth/openmaic/assertion
 	@internal_verify path /gateway/auth/verify
+	@chatgpt_callback {
+		host 127.0.0.1
+		path /auth/callback
+	}
 	@host_shell host shell.localhost
 	@host_tutor host tutor.localhost
 	@host_classroom host classroom.localhost
@@ -29,6 +33,12 @@
 		request_header -X-Gateway-Internal-Secret
 		respond @internal_assertion "Not found" 404
 		respond @internal_verify "Not found" 404
+
+		# Official OAuth returns through the existing loopback-published port.
+		handle @chatgpt_callback {
+			rewrite * /gateway/chatgpt/callback
+			reverse_proxy {$GATEWAY_UPSTREAM}
+		}
 
 		handle @host_shell {
 			route {

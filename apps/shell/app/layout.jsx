@@ -10,7 +10,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head><script src="/desktop/boot.js" /></head>
+      <head><meta name="color-scheme" content="dark light"/><script src="/desktop/boot.js" /></head>
       <body>{children}</body>
     </html>
   );

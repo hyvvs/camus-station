@@ -1,0 +1,215 @@
+ Container deploy-contract-tests-run-f76683809da3 Creating
+ Container deploy-contract-tests-run-f76683809da3 Created
+test_boolean_defaults_and_explicit_false (test_invocation.InvocationTests.test_boolean_defaults_and_explicit_false) ... ok
+test_completion_uses_declared_names_and_available_flags (test_invocation.InvocationTests.test_completion_uses_declared_names_and_available_flags) ... ok
+test_description_matching_only_suggests_by_default (test_invocation.InvocationTests.test_description_matching_only_suggests_by_default) ... ok
+test_explicit_use_selects_guidance (test_invocation.InvocationTests.test_explicit_use_selects_guidance) ... ok
+test_flag_terminator_and_quoted_flag_like_value (test_invocation.InvocationTests.test_flag_terminator_and_quoted_flag_like_value) ... ok
+test_help_reflects_schema (test_invocation.InvocationTests.test_help_reflects_schema) ... ok
+test_literal_apostrophes_and_doubled_quotes (test_invocation.InvocationTests.test_literal_apostrophes_and_doubled_quotes) ... ok
+test_longest_declared_subcommand_and_choice (test_invocation.InvocationTests.test_longest_declared_subcommand_and_choice) ... ok
+test_manual_only_skill_requires_explicit_selection_or_per_skill_opt_in (test_invocation.InvocationTests.test_manual_only_skill_requires_explicit_selection_or_per_skill_opt_in) ... ok
+test_missing_unknown_duplicate_and_invalid_values (test_invocation.InvocationTests.test_missing_unknown_duplicate_and_invalid_values) ... ok
+test_no_invented_prompt_skill_commands (test_invocation.InvocationTests.test_no_invented_prompt_skill_commands) ... ok
+test_no_shell_expansion (test_invocation.InvocationTests.test_no_shell_expansion) ... ok
+test_quoted_book_and_typed_flags (test_invocation.InvocationTests.test_quoted_book_and_typed_flags) ... ok
+test_required_flag_and_choice_default (test_invocation.InvocationTests.test_required_flag_and_choice_default) ... ok
+test_reserved_slash_and_caller_extensions (test_invocation.InvocationTests.test_reserved_slash_and_caller_extensions) ... ok
+test_subcommand_without_default (test_invocation.InvocationTests.test_subcommand_without_default) ... ok
+test_unknown_explicit_use_does_not_trigger_description_matching (test_invocation.InvocationTests.test_unknown_explicit_use_does_not_trigger_description_matching) ... ok
+test_unknown_slash_does_not_trigger_description_matching (test_invocation.InvocationTests.test_unknown_slash_does_not_trigger_description_matching) ... ok
+test_windows_paths_are_literal_even_at_closing_quote (test_invocation.InvocationTests.test_windows_paths_are_literal_even_at_closing_quote) ... ok
+test_detached_and_idempotent_normalization (test_invocation.ManifestTests.test_detached_and_idempotent_normalization) ... ok
+test_invalid_reserved_configuration (test_invocation.ManifestTests.test_invalid_reserved_configuration) ... ok
+test_reject_invalid_manifest_fields (test_invocation.ManifestTests.test_reject_invalid_manifest_fields) ... ok
+test_book_study_all_eight_forms (test_starter_manifests.StarterManifestsTests.test_book_study_all_eight_forms) ... ok
+test_forms_only_reference_declared_intents_parameters_and_gates (test_starter_manifests.StarterManifestsTests.test_forms_only_reference_declared_intents_parameters_and_gates) ... ok
+test_html_config_forms_equivalence (test_starter_manifests.StarterManifestsTests.test_html_config_forms_equivalence) ... ok
+test_html_settings_schema_and_server_defaults (test_starter_manifests.StarterManifestsTests.test_html_settings_schema_and_server_defaults) ... ok
+test_license_and_video_gates_are_not_permissions (test_starter_manifests.StarterManifestsTests.test_license_and_video_gates_are_not_permissions) ... ok
+test_schema_version_pins_and_parser_validation (test_starter_manifests.StarterManifestsTests.test_schema_version_pins_and_parser_validation) ... ok
+test_socratic_prompt_form (test_starter_manifests.StarterManifestsTests.test_socratic_prompt_form) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.012s
+
+OK
+/usr/local/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_gateway_chat_install_stream_and_restart (test_chat_api.ChatTests.test_gateway_chat_install_stream_and_restart) ... ok
+test_intercept_only_recognized_command (test_chat_api.ChatTests.test_intercept_only_recognized_command) ... ok
+test_native_error_mapping_does_not_leak_details (test_chat_api.ChatTests.test_native_error_mapping_does_not_leak_details) ... ok
+test_native_session_mapping_cannot_switch (test_chat_api.ChatTests.test_native_session_mapping_cannot_switch) ... ok
+test_declined_consent_missing_registration_and_cancel (test_chatgpt.OAuthTests.test_declined_consent_missing_registration_and_cancel) ... ok
+test_dynamic_registration_pkce_host_identity_and_restart (test_chatgpt.OAuthTests.test_dynamic_registration_pkce_host_identity_and_restart) ... ok
+test_invalid_state_replay_and_owner_status (test_chatgpt.OAuthTests.test_invalid_state_replay_and_owner_status) ... ok
+test_models_and_disconnect_keep_scopes_owner_private (test_chatgpt.OAuthTests.test_models_and_disconnect_keep_scopes_owner_private) ... ok
+test_plan_permission_is_separate_from_identity (test_chatgpt.OAuthTests.test_plan_permission_is_separate_from_identity) ... ok
+test_refresh_failure_clears_tokens_preserves_registration (test_chatgpt.OAuthTests.test_refresh_failure_clears_tokens_preserves_registration) ... ok
+test_refresh_rotates_and_serializes_across_service_instances (test_chatgpt.OAuthTests.test_refresh_rotates_and_serializes_across_service_instances) ... ok
+test_remote_revocation_failure_is_explicit_and_local_clear_wins (test_chatgpt.OAuthTests.test_remote_revocation_failure_is_explicit_and_local_clear_wins) ... ok
+test_returning_identity_and_client_must_match (test_chatgpt.OAuthTests.test_returning_identity_and_client_must_match) ... ok
+test_signature_claim_failures_do_not_link (test_chatgpt.OAuthTests.test_signature_claim_failures_do_not_link) ... ok
+test_at_rest_owner_binding_and_conflicts (test_chatgpt.VaultTests.test_at_rest_owner_binding_and_conflicts) ... ok
+test_different_chatgpt_subject_refused_and_no_session_created (test_chatgpt_login.LoginTests.test_different_chatgpt_subject_refused_and_no_session_created) ... ok
+test_expired_native_identity_requires_local_reauthorization (test_chatgpt_login.LoginTests.test_expired_native_identity_requires_local_reauthorization) ... ok
+test_fresh_oauth_matches_link_and_one_use_browser_bound_ticket (test_chatgpt_login.LoginTests.test_fresh_oauth_matches_link_and_one_use_browser_bound_ticket) ... ok
+test_logout_cancels_inflight_connection (test_chatgpt_login.LoginTests.test_logout_cancels_inflight_connection) ... ok
+test_origin_csrf_and_browser_cookie_binding (test_chatgpt_login.LoginTests.test_origin_csrf_and_browser_cookie_binding) ... ok
+test_unknown_browser_cannot_inherit_local_owner (test_chatgpt_login.LoginTests.test_unknown_browser_cannot_inherit_local_owner) ... ok
+test_api_key_relay_binary_payload_and_redirect_refusal (test_connections.BridgeTests.test_api_key_relay_binary_payload_and_redirect_refusal) ... ok
+test_capability_is_private_owner_bound_and_logout_revokes_use (test_connections.BridgeTests.test_capability_is_private_owner_bound_and_logout_revokes_use) ... ok
+test_native_stream_shape_tools_schema_and_usage (test_connections.BridgeTests.test_native_stream_shape_tools_schema_and_usage) ... ok
+test_partial_quota_failure_and_interruption_never_report_completion (test_connections.BridgeTests.test_partial_quota_failure_and_interruption_never_report_completion) ... ok
+test_unknown_model_and_hosted_capabilities_do_not_reach_inference (test_connections.BridgeTests.test_unknown_model_and_hosted_capabilities_do_not_reach_inference) ... ok
+test_connections_require_owner_origin_csrf_and_revisions (test_connections.ConnectionApiTests.test_connections_require_owner_origin_csrf_and_revisions) ... ok
+test_official_start_and_callback_host_rules (test_connections.ConnectionApiTests.test_official_start_and_callback_host_rules) ... ok
+test_reasoning_survives_chat_tool_round_trip_without_exposure (test_connections.ReasoningRoundTripTests.test_reasoning_survives_chat_tool_round_trip_without_exposure) ... ok
+test_authenticated_csrf_and_host_bound (test_desktop.AppearanceTests.test_authenticated_csrf_and_host_bound) ... ok
+test_background_rejects_markup_truncation_invalid_crc_and_unknown_assets (test_desktop.AppearanceTests.test_background_rejects_markup_truncation_invalid_crc_and_unknown_assets) ... ok
+test_conflicting_writes_do_not_overwrite (test_desktop.AppearanceTests.test_conflicting_writes_do_not_overwrite) ... ok
+test_custom_theme_crud_owner_and_revision (test_desktop.AppearanceTests.test_custom_theme_crud_owner_and_revision) ... ok
+test_invalid_or_executable_preferences_rejected (test_desktop.AppearanceTests.test_invalid_or_executable_preferences_rejected) ... ok
+test_legacy_record_reads_defaults_and_old_clients_preserve_new_fields (test_desktop.AppearanceTests.test_legacy_record_reads_defaults_and_old_clients_preserve_new_fields) ... ok
+test_private_background_upload_read_delete_and_cancel_selection (test_desktop.AppearanceTests.test_private_background_upload_read_delete_and_cancel_selection) ... ok
+test_theme_validation_blocks_injection_and_builtin_overwrites (test_desktop.AppearanceTests.test_theme_validation_blocks_injection_and_builtin_overwrites) ... ok
+test_valid_jpeg_and_webp_headers_keep_raster_dimensions (test_desktop.AppearanceTests.test_valid_jpeg_and_webp_headers_keep_raster_dimensions) ... ok
+test_actual_loopback_uvicorn_http_login_session_logout_smoke (test_identity.IdentityTests.test_actual_loopback_uvicorn_http_login_session_logout_smoke)
+Real TCP/HTTP smoke, not only in-process FastAPI TestClient. ... ok
+test_authenticated_logout_requires_rotated_csrf_and_revokes_sessions (test_identity.IdentityTests.test_authenticated_logout_requires_rotated_csrf_and_revokes_sessions) ... ok
+test_body_limit_and_json_type_do_not_echo_password (test_identity.IdentityTests.test_body_limit_and_json_type_do_not_echo_password) ... ok
+test_csrf_origin_and_invalid_login_are_rejected (test_identity.IdentityTests.test_csrf_origin_and_invalid_login_are_rejected) ... ok
+test_fail_closed_configuration_and_password_hash (test_identity.IdentityTests.test_fail_closed_configuration_and_password_hash) ... ok
+test_health_is_minimal_and_other_routes_need_valid_host (test_identity.IdentityTests.test_health_is_minimal_and_other_routes_need_valid_host) ... ok
+test_internal_verify_needs_secret_and_host_specific_session (test_identity.IdentityTests.test_internal_verify_needs_secret_and_host_specific_session) ... ok
+test_native_deeptutor_refuses_disabled_or_mismatched_auth (test_identity.IdentityTests.test_native_deeptutor_refuses_disabled_or_mismatched_auth) ... ok
+test_native_deeptutor_session_requires_verified_login_and_admin_role (test_identity.IdentityTests.test_native_deeptutor_session_requires_verified_login_and_admin_role) ... ok
+test_openmaic_assertion_requires_internal_key_and_classroom_session (test_identity.IdentityTests.test_openmaic_assertion_requires_internal_key_and_classroom_session) ... ok
+test_openmaic_signing_not_configured_fails_closed (test_identity.IdentityTests.test_openmaic_signing_not_configured_fails_closed) ... ok
+test_production_cookies_are_secure_host_only_prefixes (test_identity.IdentityTests.test_production_cookies_are_secure_host_only_prefixes) ... ok
+test_rate_limit_blocks_repeated_bad_password_even_if_correct_later (test_identity.IdentityTests.test_rate_limit_blocks_repeated_bad_password_even_if_correct_later) ... ok
+test_sso_requires_authority_session_and_state_cookie (test_identity.IdentityTests.test_sso_requires_authority_session_and_state_cookie) ... ok
+test_sso_sets_separate_host_only_cookie_for_classroom (test_identity.IdentityTests.test_sso_sets_separate_host_only_cookie_for_classroom) ... ok
+test_strict_native_adapter_failure_does_not_create_gateway_session (test_identity.IdentityTests.test_strict_native_adapter_failure_does_not_create_gateway_session) ... ok
+test_strict_native_token_encrypted_and_used_only_on_tutor_origin (test_identity.IdentityTests.test_strict_native_token_encrypted_and_used_only_on_tutor_origin) ... ok
+test_success_session_cookie_is_host_only_and_not_in_body (test_identity.IdentityTests.test_success_session_cookie_is_host_only_and_not_in_body) ... ok
+test_trusted_chat_dependencies_require_session_and_write_csrf (test_identity.IdentityTests.test_trusted_chat_dependencies_require_session_and_write_csrf) ... ok
+test_jwks_outage_throws_instead_of_anon_fallback (test_identity_openmaic_patch.OpenMaicHostPatchTests.test_jwks_outage_throws_instead_of_anon_fallback) ... skipped 'Pinned local Node/tsx/jose workspace is not installed'
+test_real_signed_owner_verifier_with_synthetic_jwks (test_identity_openmaic_patch.OpenMaicHostPatchTests.test_real_signed_owner_verifier_with_synthetic_jwks) ... skipped 'Pinned local Node/tsx/jose workspace is not installed'
+test_apply_verify_idempotence_restore_preserves_native_options (test_native_settings.NativeSettingsTests.test_apply_verify_idempotence_restore_preserves_native_options) ... ok
+test_classroom_preflight_failure_writes_neither_engine (test_native_settings.NativeSettingsTests.test_classroom_preflight_failure_writes_neither_engine) ... ok
+test_clear_inherited_slot_and_restore_empty_tutor (test_native_settings.NativeSettingsTests.test_clear_inherited_slot_and_restore_empty_tutor) ... ok
+test_drift_after_review_refuses_without_writes (test_native_settings.NativeSettingsTests.test_drift_after_review_refuses_without_writes) ... ok
+test_expired_review_and_cross_owner_review_denied (test_native_settings.NativeSettingsTests.test_expired_review_and_cross_owner_review_denied) ... ok
+test_lock_and_missing_capability_cannot_be_bypassed (test_native_settings.NativeSettingsTests.test_lock_and_missing_capability_cannot_be_bypassed) ... ok
+test_lost_write_response_rolls_back_defaults (test_native_settings.NativeSettingsTests.test_lost_write_response_rolls_back_defaults) ... ok
+test_restore_preserves_newer_native_default (test_native_settings.NativeSettingsTests.test_restore_preserves_newer_native_default) ... ok
+test_all_dns_answers_validated_before_any_connection (test_provider_transport.PolicyTests.test_all_dns_answers_validated_before_any_connection) ... ok
+test_connect_uses_validated_numeric_ip_once_without_second_dns (test_provider_transport.PolicyTests.test_connect_uses_validated_numeric_ip_once_without_second_dns) ... ok
+test_metadata_reserved_and_tunnels_denied_even_with_local_models (test_provider_transport.PolicyTests.test_metadata_reserved_and_tunnels_denied_even_with_local_models) ... ok
+test_tls_validates_original_host_after_pinned_tcp_connection (test_provider_transport.PolicyTests.test_tls_validates_original_host_after_pinned_tcp_connection) ... Error on transport creation for incoming connection
+handle_traceback: Handle created at (most recent call last):
+  File "/usr/local/lib/python3.11/asyncio/base_events.py", line 1928, in _run_once
+    handle._run()
+  File "/usr/local/lib/python3.11/asyncio/events.py", line 84, in _run
+    self._context.run(self._callback, *self._args)
+  File "/usr/local/lib/python3.11/asyncio/selector_events.py", line 956, in _read_ready
+    self._read_ready_cb()
+  File "/usr/local/lib/python3.11/asyncio/selector_events.py", line 984, in _read_ready__get_buffer
+    self._read_ready__on_eof()
+  File "/usr/local/lib/python3.11/asyncio/selector_events.py", line 1025, in _read_ready__on_eof
+    keep_open = self._protocol.eof_received()
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 464, in eof_received
+    self._on_handshake_complete(ConnectionResetError)
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 589, in _on_handshake_complete
+    self._wakeup_waiter(exc)
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 369, in _wakeup_waiter
+    self._waiter.set_exception(exc)
+protocol: <asyncio.streams.StreamReaderProtocol object at 0x7851238999d0>
+transport: <asyncio.sslproto._SSLProtocolTransport object at 0x78512213c950>
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/asyncio/selector_events.py", line 222, in _accept_connection2
+    await waiter
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 578, in _on_handshake_complete
+    raise handshake_exc
+ConnectionResetError
+ok
+test_full_history_and_native_function_names_are_preserved (test_response_bridge.BodyTests.test_full_history_and_native_function_names_are_preserved) ... ok
+test_inline_images_files_and_structured_output (test_response_bridge.BodyTests.test_inline_images_files_and_structured_output) ... ok
+test_tool_choice_and_direct_responses (test_response_bridge.BodyTests.test_tool_choice_and_direct_responses) ... ok
+test_unsupported_capabilities_fail_explicitly (test_response_bridge.BodyTests.test_unsupported_capabilities_fail_explicitly) ... ok
+test_aggregated_answer_requires_terminal_completion (test_response_bridge.CompletionTests.test_aggregated_answer_requires_terminal_completion) ... ok
+test_late_quota_failure_is_not_success (test_response_bridge.CompletionTests.test_late_quota_failure_is_not_success) ... ok
+test_streamed_tool_arguments_and_call_ids (test_response_bridge.CompletionTests.test_streamed_tool_arguments_and_call_ids) ... ok
+test_terminal_only_text_and_incomplete_stream (test_response_bridge.CompletionTests.test_terminal_only_text_and_incomplete_stream) ... ok
+test_multiline_sse_and_trailing_event (test_response_bridge.EventTests.test_multiline_sse_and_trailing_event) ... ok
+test_explicit_directory_is_valid (test_skill_archives.ArchiveTests.test_explicit_directory_is_valid) ... ok
+test_limits_and_invalid_content (test_skill_archives.ArchiveTests.test_limits_and_invalid_content) ... ok
+test_path_collision_and_implicit_parent_alias (test_skill_archives.ArchiveTests.test_path_collision_and_implicit_parent_alias) ... ok
+test_preview_multiple_packages_and_informational_scripts (test_skill_archives.ArchiveTests.test_preview_multiple_packages_and_informational_scripts) ... ok
+test_raw_backslash_entry (test_skill_archives.ArchiveTests.test_raw_backslash_entry) ... ok
+test_symlink_and_reparse_point_rejected (test_skill_archives.ArchiveTests.test_symlink_and_reparse_point_rejected) ... ok
+test_windows_and_unix_path_hazards (test_skill_archives.ArchiveTests.test_windows_and_unix_path_hazards) ... ok
+test_duplicate_cannot_silently_update_pin (test_skill_chats.SkillChatsTest.test_duplicate_cannot_silently_update_pin) ... ok
+test_invalid_edit_does_not_change_disk (test_skill_chats.SkillChatsTest.test_invalid_edit_does_not_change_disk) ... ok
+test_invalid_pin_and_missing_pair (test_skill_chats.SkillChatsTest.test_invalid_pin_and_missing_pair) ... ok
+test_owner_and_workspace_isolation (test_skill_chats.SkillChatsTest.test_owner_and_workspace_isolation) ... ok
+test_pause_resume_end_persist (test_skill_chats.SkillChatsTest.test_pause_resume_end_persist) ... ok
+test_restart_and_model_change_preserve_pinned_skill (test_skill_chats.SkillChatsTest.test_restart_and_model_change_preserve_pinned_skill) ... ok
+test_stale_revision_and_concurrent_updates (test_skill_chats.SkillChatsTest.test_stale_revision_and_concurrent_updates) ... ok
+test_three_ordered_skills_and_primary (test_skill_chats.SkillChatsTest.test_three_ordered_skills_and_primary) ... ok
+test_untrusted_identifiers_are_not_paths (test_skill_chats.SkillChatsTest.test_untrusted_identifiers_are_not_paths) ... ok
+test_always_approval_workspace_scope (test_skill_permissions.PermissionTests.test_always_approval_workspace_scope) ... ok
+test_not_now_is_remembered_and_overrides_trust (test_skill_permissions.PermissionTests.test_not_now_is_remembered_and_overrides_trust) ... ok
+test_once_per_chat_survives_restart (test_skill_permissions.PermissionTests.test_once_per_chat_survives_restart) ... ok
+test_prompt_only_needs_no_permission (test_skill_permissions.PermissionTests.test_prompt_only_needs_no_permission) ... ok
+test_revocation_overrides_trust_and_explicit_grant (test_skill_permissions.PermissionTests.test_revocation_overrides_trust_and_explicit_grant) ... ok
+test_trust_all_does_not_add_capabilities_or_allow_host (test_skill_permissions.PermissionTests.test_trust_all_does_not_add_capabilities_or_allow_host) ... ok
+test_trusted_source_and_starter_pack (test_skill_permissions.PermissionTests.test_trusted_source_and_starter_pack) ... ok
+test_version_and_envelope_changes_do_not_inherit_explicit_grant (test_skill_permissions.PermissionTests.test_version_and_envelope_changes_do_not_inherit_explicit_grant) ... ok
+test_configuration_never_silently_migrates_version (test_skill_preferences.PreferenceTests.test_configuration_never_silently_migrates_version) ... ok
+test_default_off_and_persistent_rule_toggle (test_skill_preferences.PreferenceTests.test_default_off_and_persistent_rule_toggle) ... ok
+test_dismiss_and_auto_activation_and_isolation (test_skill_preferences.PreferenceTests.test_dismiss_and_auto_activation_and_isolation) ... ok
+test_shared_config_values_are_typed_and_persistent (test_skill_preferences.PreferenceTests.test_shared_config_values_are_typed_and_persistent) ... ok
+test_stale_revision_rejected (test_skill_preferences.PreferenceTests.test_stale_revision_rejected) ... ok
+test_subject_default_precedes_workspace_default (test_skill_preferences.PreferenceTests.test_subject_default_precedes_workspace_default) ... ok
+test_subject_rule_deduplication (test_skill_preferences.PreferenceTests.test_subject_rule_deduplication) ... ok
+test_atomic_install_failure_leaves_no_registered_skill_or_version (test_skill_registry.SkillRegistryTests.test_atomic_install_failure_leaves_no_registered_skill_or_version) ... ok
+test_atomic_scope_enablement_failure_preserves_old_decision (test_skill_registry.SkillRegistryTests.test_atomic_scope_enablement_failure_preserves_old_decision) ... ok
+test_atomic_staging_write_failure_cleans_pending_version (test_skill_registry.SkillRegistryTests.test_atomic_staging_write_failure_cleans_pending_version) ... ok
+test_atomic_update_failure_keeps_old_version_and_enablement (test_skill_registry.SkillRegistryTests.test_atomic_update_failure_keeps_old_version_and_enablement) ... ok
+test_concurrent_install_same_owner_allows_only_one (test_skill_registry.SkillRegistryTests.test_concurrent_install_same_owner_allows_only_one) ... ok
+test_enabling_is_scoped_to_owner_workspace_and_content_version (test_skill_registry.SkillRegistryTests.test_enabling_is_scoped_to_owner_workspace_and_content_version) ... ok
+test_immutable_file_tampering_is_detected (test_skill_registry.SkillRegistryTests.test_immutable_file_tampering_is_detected) ... ok
+test_install_detail_list_and_exact_file_bytes (test_skill_registry.SkillRegistryTests.test_install_detail_list_and_exact_file_bytes) ... ok
+test_install_rejects_same_owner_name_collision_in_any_case (test_skill_registry.SkillRegistryTests.test_install_rejects_same_owner_name_collision_in_any_case) ... ok
+test_missing_license_or_nested_skill_is_rejected (test_skill_registry.SkillRegistryTests.test_missing_license_or_nested_skill_is_rejected) ... ok
+test_owner_private_installs_can_have_same_casefolded_name (test_skill_registry.SkillRegistryTests.test_owner_private_installs_can_have_same_casefolded_name) ... ok
+test_owner_storage_redirect_is_rejected_if_symlinks_available (test_skill_registry.SkillRegistryTests.test_owner_storage_redirect_is_rejected_if_symlinks_available) ... ok
+test_read_rejects_traversal_and_unlisted_content (test_skill_registry.SkillRegistryTests.test_read_rejects_traversal_and_unlisted_content) ... ok
+test_remove_deletes_package_versions_and_scopes_but_preserves_outputs (test_skill_registry.SkillRegistryTests.test_remove_deletes_package_versions_and_scopes_but_preserves_outputs) ... ok
+test_remove_postcommit_cleanup_failure_is_explicit_and_retryable (test_skill_registry.SkillRegistryTests.test_remove_postcommit_cleanup_failure_is_explicit_and_retryable) ... ok
+test_remove_precommit_rename_failure_preserves_package_and_enablement (test_skill_registry.SkillRegistryTests.test_remove_precommit_rename_failure_preserves_package_and_enablement) ... ok
+test_removing_one_owner_does_not_touch_another_owner_or_outputs (test_skill_registry.SkillRegistryTests.test_removing_one_owner_does_not_touch_another_owner_or_outputs) ... ok
+test_selects_only_one_package_preserving_ancestor_and_nested_notices (test_skill_registry.SkillRegistryTests.test_selects_only_one_package_preserving_ancestor_and_nested_notices) ... ok
+test_tombstone_cleanup_rejects_unexpected_names_and_preserves_them (test_skill_registry.SkillRegistryTests.test_tombstone_cleanup_rejects_unexpected_names_and_preserves_them) ... ok
+test_update_revision_preserves_old_exact_version_and_requires_reenable (test_skill_registry.SkillRegistryTests.test_update_revision_preserves_old_exact_version_and_requires_reenable) ... ok
+test_wrong_archive_or_license_review_does_not_write_any_version (test_skill_registry.SkillRegistryTests.test_wrong_archive_or_license_review_does_not_write_any_version) ... ok
+test_zip_traversal_alias_symlink_and_duplicate_entry_are_rejected (test_skill_registry.SkillRegistryTests.test_zip_traversal_alias_symlink_and_duplicate_entry_are_rejected) ... /usr/local/lib/python3.11/zipfile.py:1606: UserWarning: Duplicate name: 'project/study/SKILL.md'
+  return self._open_to_write(zinfo, force_zip64=force_zip64)
+ok
+test_blob_and_skills_sh (test_skill_sources.SourceTests.test_blob_and_skills_sh) ... ok
+test_github_repo_and_pin (test_skill_sources.SourceTests.test_github_repo_and_pin) ... ok
+test_pasted_installer_is_only_parsed (test_skill_sources.SourceTests.test_pasted_installer_is_only_parsed) ... ok
+test_reject_untrusted_hosts_and_shell_syntax (test_skill_sources.SourceTests.test_reject_untrusted_hosts_and_shell_syntax) ... ok
+test_attached_turns_reapply_after_restart_and_model_change (test_skill_turns.TurnSelectionTests.test_attached_turns_reapply_after_restart_and_model_change) ... ok
+test_cross_owner_cannot_resolve_installed_skill (test_skill_turns.TurnSelectionTests.test_cross_owner_cannot_resolve_installed_skill) ... ok
+test_disabled_pin_never_reapplies_even_with_permission (test_skill_turns.TurnSelectionTests.test_disabled_pin_never_reapplies_even_with_permission) ... ok
+test_dismissal_disables_implicit_not_explicit (test_skill_turns.TurnSelectionTests.test_dismissal_disables_implicit_not_explicit) ... ok
+test_suggestion_does_not_load_body (test_skill_turns.TurnSelectionTests.test_suggestion_does_not_load_body) ... ok
+test_typed_command_validates_and_asks_once (test_skill_turns.TurnSelectionTests.test_typed_command_validates_and_asks_once) ... ok
+
+----------------------------------------------------------------------
+Ran 143 tests in 12.231s
+
+OK (skipped=2)

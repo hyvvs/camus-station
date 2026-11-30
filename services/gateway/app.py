@@ -163,6 +163,14 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
 
     from desktop import register_desktop
     register_desktop(app, config, require_gateway_session, require_gateway_csrf, _json_body)
+    from connections import register_connections
+    register_connections(app, config, require_gateway_session, require_gateway_csrf)
+    from provider_bridge import register_provider_bridge
+    register_provider_bridge(app, config)
+    from native_settings import register_native_settings
+    register_native_settings(app, config, require_gateway_session, require_gateway_csrf)
+    from chatgpt_login import register_chatgpt_login
+    register_chatgpt_login(app, config)
 
     @app.middleware("http")
     async def secure_headers(request: Request, call_next):
@@ -252,11 +260,14 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
         }
 
     @app.post("/gateway/auth/logout")
-    def logout(request: Request, response: Response):
+    async def logout(request: Request, response: Response):
         _require_origin(request)
         principal = require_gateway_session(request)
         _csrf(request, principal)
+        app.state.chatgpt.cancel(principal.owner_id)
         sessions.revoke_all(principal.subject)
+        await app.state.provider_bridge.cancel_owner(principal.owner_id)
+        confirmed=await app.state.chatgpt.sign_out(principal.owner_id)
         _clear(response, config)
         if _origin(request) == config.target_origins.get("tutor"):
             response.delete_cookie(
@@ -266,6 +277,8 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
         return {
             "authenticated": False, "gatewaySessionsRevoked": True,
             "upstreamNativeLogoutVerified": False,
+            "chatgptRevocationConfirmed": confirmed,
+            "message": "Signed out" if confirmed else "Signed out locally. Remote ChatGPT revocation was not confirmed; disconnect this app in ChatGPT Settings.",
         }
 
     @app.get("/gateway/auth/adapters")

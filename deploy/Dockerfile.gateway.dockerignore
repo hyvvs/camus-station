@@ -17,3 +17,4 @@
 !apps/shell/lib/
 !apps/shell/lib/appearance.schema.json
 !apps/shell/lib/themes.json
+!apps/shell/lib/brand.json

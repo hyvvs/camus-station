@@ -11,7 +11,7 @@ export default function Home() {
         tutorUrl={tutorLink(config, "chat")}
         classroomUrl={classroomLink(config)}
         libraryUrl={tutorLink(config, "learning")}
-        settingsUrl={tutorLink(config, "settings")}
+        settingsUrl="/settings/connections"
       />
     </Frame>
   );

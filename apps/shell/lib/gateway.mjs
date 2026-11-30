@@ -1,6 +1,6 @@
 export async function gatewayGet(path) {
   const response = await fetch('/gateway' + path, { cache: 'no-store', credentials: 'same-origin' });
-  if (!response.ok) throw new Error('Could not load your workspace.');
+  if (!response.ok) { const error = new Error(response.status === 401 ? 'Sign in to manage your workspace.' : 'Could not load your workspace. Try again.'); error.status = response.status; throw error; }
   return response.json();
 }
 

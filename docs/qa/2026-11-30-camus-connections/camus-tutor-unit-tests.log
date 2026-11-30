@@ -1,0 +1,15 @@
+
+> opentutor-web@1.0.0 test:unit
+> vitest run
+
+
+ RUN  v4.1.11 A:/merge-kit/upstream/deeptutor/web
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+
+ Test Files  262 passed (262)
+      Tests  1464 passed (1464)
+   Start at  07:39:21
+   Duration  54.60s (transform 34.13s, setup 198.86s, import 143.93s, tests 164.16s, environment 635.46s)

@@ -20,3 +20,6 @@ services:
     environment:
       DATABASE_URL: postgres://openmaic:${PERSISTENCE_POSTGRES_PASSWORD:?}@postgres:5432/openmaic
       ACCESS_CODE: ""
+      # Native documented self-hosted policy for the private model gateway.
+      # Metadata denial, DNS pinning and redirect refusal remain enforced.
+      ALLOW_LOCAL_NETWORKS: "true"
