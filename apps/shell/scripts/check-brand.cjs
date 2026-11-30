@@ -44,7 +44,7 @@ async function exerciseBrand(page,origins,out) {
    if(width===1440)await require("./check-home.cjs").sampleTextBackground(page,out,"brand-"+name);
    metrics.push({name,width,height,...value});
   }
-  console.log("PASS Camus Atelier "+name+": title, canonical mark/favicon, native icon redirects and five viewports");
+  console.log("PASS Camus Station "+name+": title, canonical mark/favicon, native icon redirects and five viewports");
  }
  await page.setViewportSize({width:1440,height:900});await page.goto(shell+"/",{waitUntil:"domcontentloaded"});await ready();
  await page.getByRole("button",{name:"Appearance",exact:true}).click();

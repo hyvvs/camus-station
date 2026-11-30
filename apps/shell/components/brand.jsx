@@ -1,7 +1,7 @@
 import { BRAND } from "../lib/brand.mjs";
 export function BrandMark({ size = 24, className = "" }) {
   return <svg className={className} width={size} height={size} viewBox={BRAND.mark.viewBox} fill="none" aria-hidden="true" focusable="false">
-    <path d={BRAND.mark.path} stroke="currentColor" strokeWidth={BRAND.mark.strokeWidth} strokeLinecap="round" strokeLinejoin="round"/>
+    <path d={BRAND.mark.path} fill={BRAND.mark.solid ? "currentColor" : "none"} stroke={BRAND.mark.solid ? "none" : "currentColor"} strokeWidth={BRAND.mark.strokeWidth} strokeLinecap="round" strokeLinejoin="round"/>
   </svg>;
 }
 

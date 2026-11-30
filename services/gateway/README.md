@@ -114,3 +114,7 @@ docker compose -f deploy/compose.contract-tests.yaml run --rm --no-deps contract
 
 
 The appearance context also returns owner-scoped custom themes and background metadata. POST /desktop/themes creates or updates a validated palette; /themes/delete requires its current revision. POST /desktop/backgrounds accepts a bounded raw PNG/JPEG/WebP body with CSRF and an optional X-File-Name display name; GET /backgrounds/{id} serves only the requesting owner's saved copy. POST /backgrounds/delete removes that copy and its selection. All paths below /gateway. Theme colours accept only six-digit hex values; raster dimensions/chunk structure are bounded. Old appearance records/clients remain compatible; see ADR 0009. Asset bytes and provider credentials never enter the browser paint cache.
+
+## Personal desktop access
+
+workspace.py implements the owner-selected direct loopback workspace mode. It verifies a normal token from the native issuer through the private deployment adapter, caches it encrypted, and opens host-only sessions with Origin/CSRF and trusted-edge checks. Native owner IDs/data are preserved. User-facing local password login/logout are disabled in this mode; AI access is optional in Connections. See ADR 0012 and docs/ROADMAP-REVIEW-2026-11-30.md for current scope. The opening paragraph above documents the older/general account mode.

@@ -1,26 +1,35 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { gatewayGet, gatewayPost } from '../lib/gateway.mjs';
+import { BRAND } from '../lib/brand.mjs';
+import { gatewayGet, gatewayPost, getIdentityMode, workspaceReady } from '../lib/gateway.mjs';
 
 export function Account({ home = "/" }) {
   const [session, setSession] = useState(null);
   const [error, setError] = useState('');
   const [signingOut,setSigningOut]=useState(false);
   useEffect(()=>{try{const message=sessionStorage.getItem('camus.logoutNotice');if(message){setError(message);sessionStorage.removeItem('camus.logoutNotice');}}catch{}},[]);
-  useEffect(() => { gatewayGet('/auth/session').then(setSession).catch(() => setSession(null)); }, []);
+  useEffect(() => {
+    let stopped=false;
+    async function load(){try{const value=await gatewayGet('/auth/session');if(!stopped){setSession(value);setError('');}}catch(e){if(!stopped)setError(e.message);}}
+    load();
+    const refresh=()=>workspaceReady().catch(e=>{if(!stopped)setError(e.message);});
+    const timer=setInterval(refresh,60000);window.addEventListener('focus',refresh);
+    return()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',refresh);};
+  }, []);
+  if(session?.mode==='local-workspace')return <div className="account"><a className="account-button" href={home==='/'?'/settings/connections':new URL('settings/connections',home).href}>AI settings</a></div>;
   async function logout() {
     setSigningOut(true);try { const result=await gatewayPost('/auth/logout'); if(result.chatgptRevocationConfirmed===false){try{sessionStorage.setItem('camus.logoutNotice',result.message);}catch{window.alert(result.message);}}window.location.assign(home); }
     catch { setError('Could not sign out. Try again.');setSigningOut(false); }
   }
   return <div className="account">
-    {session?.authenticated ? <button className="account-button" disabled={signingOut} onClick={logout}>{signingOut?"Signing out...":"Sign out"}</button> :
+    {session===null ? null : session.authenticated ? <button className="account-button" disabled={signingOut} onClick={logout}>{signingOut?"Signing out...":"Sign out"}</button> :
       <a className="account-button" href={home === "/" ? "/sign-in" : new URL("sign-in", home).href}>Sign in</a>}
     {error && <span role="alert" className="account-error">{error}</span>}
   </div>;
 }
 
-export function Login() {
+function LegacyLogin() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -43,4 +52,14 @@ export function Login() {
     {error && <p role="alert" className="chat-error">{error}</p>}
     <button className="primary-action" type="submit" disabled={!ready || busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
   </form>;
+}
+
+
+export function Login() {
+  const [mode,setMode]=useState(null),[error,setError]=useState('');
+  async function open(){setError('');try{const value=await getIdentityMode();setMode(value);if(value==='local-workspace'){await workspaceReady(true);window.location.replace('/');}}catch(e){setError(e.message);}}
+  useEffect(()=>{open();},[]);
+  return <section className="sign-in-card">
+    {mode==='account'?<><p className="eyebrow">YOUR WORKSPACE</p><h1>Sign in to {BRAND.name}</h1><p>Access your learning conversations and tools.</p><LegacyLogin/></>:<><h1>Opening your workspace</h1><p>Your personal learning tools are opening.</p>{error && <><p role="alert">{error}</p><button className="secondary-action" onClick={open}>Try again</button></>}</>}
+  </section>;
 }

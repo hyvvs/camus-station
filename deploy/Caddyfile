@@ -12,6 +12,7 @@
 :8080 {
 	# Do not turn the internal OpenMAIC assertion endpoint into a public
 	# credential minting endpoint, even when a caller knows the path.
+	@private_native path /internal/*
 	@internal_assertion path /gateway/auth/openmaic/assertion
 	@internal_verify path /gateway/auth/verify
 	@chatgpt_callback {
@@ -31,6 +32,7 @@
 	route {
 		# An untrusted client can never supply this privileged proxy credential.
 		request_header -X-Gateway-Internal-Secret
+		respond @private_native "Not found" 404
 		respond @internal_assertion "Not found" 404
 		respond @internal_verify "Not found" 404
 
@@ -44,6 +46,7 @@
 			route {
 				# Preserve /gateway prefix: the gateway owns this namespace.
 				reverse_proxy @gateway_routes {$GATEWAY_UPSTREAM} {
+					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
 					flush_interval -1
 				}
 				reverse_proxy {$SHELL_UPSTREAM} {
@@ -57,6 +60,7 @@
 				# Public SSO start/callback routes remain gateway-owned and
 				# authenticate themselves. They never get routed to DeepTutor.
 				reverse_proxy @gateway_routes {$GATEWAY_UPSTREAM} {
+					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
 					flush_interval -1
 				}
 				# All upstream requests, including assets, SSE and WS upgrade,
@@ -88,6 +92,7 @@
 		handle @host_classroom {
 			route {
 				reverse_proxy @gateway_routes {$GATEWAY_UPSTREAM} {
+					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
 					flush_interval -1
 				}
 				# The pinned OpenMAIC binary has not yet been proved to verify

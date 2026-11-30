@@ -59,6 +59,16 @@ async function main() {
     console.log('PASS unauthenticated tutor page, classroom page and stages API: 401');
 
     stage = 'shell login';
+    if(process.env.DIRECT_WORKSPACE_UI_CHECKS==='1'){
+      await page.goto(shell+'/',{waitUntil:'domcontentloaded'});
+      await page.getByRole('link',{name:'AI settings',exact:true}).waitFor();
+      assert.equal(await page.getByLabel('Username',{exact:true}).count(),0);
+      await page.goto(shell+'/sign-in',{waitUntil:'domcontentloaded'});
+      await page.waitForURL(shell+'/');
+      assert.equal(await page.getByLabel('Password',{exact:true}).count(),0);
+      console.log('PASS direct personal workspace: no username/password, legacy entry opens Home');
+    }else{
+    stage = 'shell login';
     await page.goto(shell + '/sign-in', { waitUntil: 'domcontentloaded' });
     if(process.env.BRANDING_UI_CHECKS==='1'){await page.locator('.sign-in-form[data-login-ready="true"]').waitFor();assert.equal(await page.title(),require('../../apps/shell/lib/brand.json').name);await save('brand-sign-in-1440x900.png');}
     await page.getByLabel('Username').fill(username);
@@ -70,16 +80,17 @@ async function main() {
     assert.equal(loginResponse.status(), 200);
     // The login UI immediately navigates; reading the old document's response
     // body can race Chromium's navigation. Verify the durable session instead.
+    }
     stage = 'shell login session';
     await page.waitForURL(shell + '/');
-    await page.getByRole('button', { name: 'Sign out' }).waitFor();
+    if(process.env.DIRECT_WORKSPACE_UI_CHECKS==='1')await page.getByRole('link',{name:'AI settings',exact:true}).waitFor();else await page.getByRole('button', { name: 'Sign out' }).waitFor();
     const info = await (await checkStatus(shell + '/gateway/auth/session', 200)).json();
     assert.equal(info.authenticated, true);
     assert.equal(info.nativeDeeptutorCredentialProvisioned, true);
     assert.equal(info.ownerId, 'combined-synthetic-owner-01');
     await checkStatus(tutor + '/chat', 401);
     await checkStatus(classroom + '/api/stages', 401);
-    console.log('PASS shell UI sign-in with real native credential; host-specific sessions absent before SSO');
+    console.log('PASS shell session with real native credential; host-specific sessions absent before SSO');
 
     async function navigate(target, destination, link) {
       const callback = page.waitForResponse(r => {
@@ -131,7 +142,7 @@ async function main() {
 
     stage = 'classroom browser callback and native stages';
     await page.goto(shell + '/', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Sign out' }).waitFor();
+    if(process.env.DIRECT_WORKSPACE_UI_CHECKS==='1')await page.getByRole('link',{name:'AI settings',exact:true}).waitFor();else await page.getByRole('button', { name: 'Sign out' }).waitFor();
     await navigate(classroom, '/', page.getByRole('link', { name: /Open classroom/ }));
     const stages = await (await checkStatus(classroom + '/api/stages', 200)).json();
     assert.deepEqual(stages.stages, []);
@@ -183,6 +194,16 @@ async function main() {
       stage='canonical Connections acceptance';
       await require('../../apps/shell/scripts/check-connections.cjs').exerciseConnections(page,{shell,tutor,classroom},out).catch(async error=>{const line=String(error.stack).match(/check-connections\.cjs:(\d+:\d+)/);if(line)console.error('Connections check location: '+line[1]);if(typeof error.actual==='number')console.error('actual='+error.actual+', expected='+error.expected);await save('connections-failure.png');throw error;});
     }
+    if(process.env.DIRECT_WORKSPACE_UI_CHECKS==='1'){
+      stage='direct workspace boundaries';
+      for(const origin of [shell,tutor,classroom])await checkStatus(origin+'/internal/camus/workspace-session',404);
+      await page.goto(shell+'/',{waitUntil:'domcontentloaded'});
+      const denied=await page.evaluate(async()=>({login:(await fetch('/gateway/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,logout:(await fetch('/gateway/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status}));
+      assert.equal(denied.login,409);assert.equal(denied.logout,409);
+      assert.equal(await page.getByRole('button',{name:'Sign out',exact:true}).count(),0);
+      await page.reload({waitUntil:'domcontentloaded'});await page.getByRole('link',{name:'AI settings',exact:true}).waitFor();
+      console.log('PASS direct workspace persists across reload; local account endpoints disabled; private native session route denied on every public host');
+    }else{
     stage = 'shell logout revokes both edge sessions';
     await page.goto(shell + '/', { waitUntil: 'domcontentloaded' });
     const logout = page.waitForResponse(r =>
@@ -196,6 +217,7 @@ async function main() {
     assert.equal((await page.goto(tutor + '/chat')).status(), 401);
     assert.equal((await page.goto(classroom + '/')).status(), 401);
     console.log('PASS shell UI logout: signed-out session; both native page and API requests 401 with same browser cookies');
+    }
     await context.close();
   } finally {
     await browser.close();

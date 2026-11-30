@@ -12,6 +12,15 @@ services:
       GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET:?}
       GATEWAY_SIGNING_KEY_FILE: /state/openmaic-issuer-private.pem
       GATEWAY_DEEPTUTOR_SYNC_LOGIN: "1"
+      GATEWAY_LOCAL_WORKSPACE: "1"
+  tutor-core-api:
+    environment:
+      CAMUS_LOCAL_WORKSPACE: "1"
+      GATEWAY_INTERNAL_SECRET: ${GATEWAY_INTERNAL_SECRET:?}
+      PYTHONPATH: /bridge:/app
+    volumes:
+      - ../services/native-engine:/bridge:ro
+    command: ["python", "-m", "uvicorn", "camus_tutor:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1", "--no-access-log", "--no-proxy-headers", "--ws-max-size", "16777216", "--timeout-keep-alive", "300"]
   tutor-core-web:
     environment:
       DEEPTUTOR_AUTH_ENABLED: "true"

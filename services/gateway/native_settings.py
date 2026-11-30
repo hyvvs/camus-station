@@ -111,7 +111,7 @@ class NativeSettings:
         if engine=="tutor":
             view=await self.view(principal,engine)
             existing=next((p for p in view["services"]["llm"]["profiles"] if p.get("id")==id),{})
-            profile={**existing,"id":id,"name":"Camus / "+review["name"],"binding":"openai","base_url":BRIDGE_URL,
+            profile={**existing,"id":id,"name":self.app.state.chatgpt.app_name+" / "+review["name"],"binding":"openai","base_url":BRIDGE_URL,
                      "api_key":key,"api_format":"openai_responses" if review["kind"]=="chatgpt" else "openai_chat","wire_api":"responses" if review["kind"]=="chatgpt" else "chat_completions","extra_headers":{},
                      "owner_bound":review["kind"]=="chatgpt"}
             # Keep every existing model and extension on a generated profile too.

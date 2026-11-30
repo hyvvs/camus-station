@@ -162,16 +162,12 @@ def main():
     try:
         if args.action == "init":
             ensure_fresh(PROJECT, ENV_FILE, args.port)
-            if not sys.stdin.isatty():
-                raise RuntimeError("Run init in your own interactive terminal to enter local credentials privately.")
-            username = input("New local account name: ").strip()
-            password = getpass.getpass("New local password (not a provider key): ")
-            if password != getpass.getpass("Repeat local password: "):
-                raise RuntimeError("Passwords do not match.")
+            username = "workspace-owner"
+            password = secrets.token_urlsafe(32)  # Native bootstrap only; never a user account prompt.
             auth = prepare_config(ENV_FILE, username, password, args.port)
             del password
             bootstrap(PROJECT, ENV_FILE, auth)
-            print(f"Local stack started at http://shell.localhost:{args.port}/sign-in. Wait for native readiness, then sign in.")
+            print(f"Local stack started at http://shell.localhost:{args.port}/. Wait for native readiness; the personal workspace opens directly.")
         else:
             if not ENV_FILE.is_file() or ENV_FILE.is_symlink():
                 raise RuntimeError("No local owner config; run init once in an interactive terminal.")

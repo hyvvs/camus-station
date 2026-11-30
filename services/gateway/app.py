@@ -171,6 +171,8 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
     register_native_settings(app, config, require_gateway_session, require_gateway_csrf)
     from chatgpt_login import register_chatgpt_login
     register_chatgpt_login(app, config)
+    from workspace import register_workspace
+    register_workspace(app, config)
 
     @app.middleware("http")
     async def secure_headers(request: Request, call_next):
@@ -207,6 +209,7 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
 
     @app.post("/gateway/auth/login")
     async def login(request: Request, response: Response):
+        if config.local_workspace:raise HTTPException(409,"This personal workspace opens directly. Connect AI in Settings.")
         _require_origin(request)
         _csrf(request)
         body = await _json_body(request)
@@ -257,10 +260,12 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
             "nativeDeeptutorCredentialProvisioned":
                 bool(principal and principal.native_token_ciphertext),
             "crossHostSessionAutomatic": False,
+            "mode":"local-workspace" if config.local_workspace else "account",
         }
 
     @app.post("/gateway/auth/logout")
     async def logout(request: Request, response: Response):
+        if config.local_workspace:raise HTTPException(409,"Disconnect an AI provider in Settings; this personal workspace has no local sign-in.")
         _require_origin(request)
         principal = require_gateway_session(request)
         _csrf(request, principal)
@@ -370,7 +375,12 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
             or not sessions.validate_sso_state(target, dest, state)
         ):
             raise HTTPException(status_code=400, detail="Invalid SSO request")
-        principal = require_gateway_session(request)
+        principal = _principal(request, optional=True)
+        if principal is None and config.local_workspace:
+            nonce=secrets.token_urlsafe(24)
+            script="""(async()=>{try{const c=await fetch('/gateway/auth/csrf',{credentials:'same-origin'});const {csrfToken}=await c.json();const r=await fetch('/gateway/workspace/open',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:'{}'});if(!r.ok)throw new Error();location.reload();}catch{document.getElementById('status').textContent='Your workspace could not open. Reload to try again.';}})();"""
+            return HTMLResponse('<!doctype html><title>Opening workspace</title><p id="status">Opening your workspace...</p><script nonce="'+nonce+'">'+script+'</script>',headers={"Content-Security-Policy":"default-src 'none'; connect-src 'self'; script-src 'nonce-"+nonce+"'; frame-ancestors 'none'; base-uri 'none'"})
+        if principal is None:raise HTTPException(401,"Sign in required")
         if target == "tutor" and (
             not config.deeptutor_sync_login or not principal.native_token_ciphertext
         ):

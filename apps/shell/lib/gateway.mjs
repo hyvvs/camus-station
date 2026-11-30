@@ -1,22 +1,41 @@
+let identityMode, modeLoading, opening, refreshAfter = 0;
+const rawGet = path => fetch('/gateway' + path, {cache:'no-store',credentials:'same-origin'});
+async function failure(response, fallback) {
+  let message=fallback;
+  try { const value=await response.json(); if(typeof value.detail==='string')message=value.detail; } catch {}
+  const error=new Error(message);error.status=response.status;return error;
+}
+export async function getIdentityMode() {
+  if(identityMode)return identityMode;
+  if(!modeLoading)modeLoading=(async()=>{const response=await rawGet('/auth/mode');if(!response.ok)throw await failure(response,'Your workspace is not ready. Try again.');const value=await response.json();if(!['account','local-workspace'].includes(value.mode))throw new Error('Workspace mode is unavailable.');identityMode=value.mode;return identityMode;})().finally(()=>{modeLoading=null;});
+  return modeLoading;
+}
+export async function workspaceReady(force=false) {
+  if(await getIdentityMode()!=='local-workspace')return false;
+  if(!force && Date.now()/1000<refreshAfter)return true;
+  if(!opening)opening=(async()=>{
+    const csrfResponse=await rawGet('/auth/csrf');if(!csrfResponse.ok)throw await failure(csrfResponse,'Your workspace could not open.');
+    const {csrfToken}=await csrfResponse.json();
+    const response=await fetch('/gateway/workspace/open',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:'{}'});
+    if(!response.ok)throw await failure(response,'Your workspace could not open. Try again.');
+    const value=await response.json();refreshAfter=value.refreshAfter;return true;
+  })().finally(()=>{opening=null;});
+  return opening;
+}
 export async function gatewayGet(path) {
-  const response = await fetch('/gateway' + path, { cache: 'no-store', credentials: 'same-origin' });
-  if (!response.ok) { const error = new Error(response.status === 401 ? 'Sign in to manage your workspace.' : 'Could not load your workspace. Try again.'); error.status = response.status; throw error; }
+  if(path==='/auth/mode')return {mode:await getIdentityMode()};
+  await workspaceReady();
+  let response=await rawGet(path);
+  if(response.status===401 && identityMode==='local-workspace'){await workspaceReady(true);response=await rawGet(path);}
+  if(!response.ok)throw await failure(response,response.status===401?'Sign in to manage your workspace.':'Could not load your workspace. Try again.');
   return response.json();
 }
-
 export async function gatewayPost(path, body = {}, stream = false) {
-  const { csrfToken } = await gatewayGet('/auth/csrf');
-  const response = await fetch('/gateway' + path, {
-    method: 'POST', credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    let message = 'The request could not be completed.';
-    try { const error = await response.json(); if (typeof error.detail === 'string') message = error.detail; } catch {}
-    throw new Error(message);
-  }
-  return stream ? response : response.json();
+  await workspaceReady();
+  const {csrfToken}=await gatewayGet('/auth/csrf');
+  const response=await fetch('/gateway'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify(body)});
+  if(!response.ok)throw await failure(response,'The request could not be completed.');
+  return stream?response:response.json();
 }
 
 export async function consumeStream(response, onEvent) {

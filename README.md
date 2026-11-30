@@ -1,6 +1,6 @@
-# Camus Atelier
+# Camus Station
 
-One learning application combining the complete pinned DeepTutor and OpenMAIC capability sets with Skills and continuous skill chats. A restrained reference to Albert Camus, with an atelier for learning and practice; [brand and logo](docs/BRAND.md). This repository is an integration program in progress; it does not claim full product parity or release readiness.
+One learning application combining the complete pinned DeepTutor and OpenMAIC capability sets with Skills and continuous skill chats. A restrained reference to Albert Camus, a personal station for learning and practice; [brand and logo](docs/BRAND.md). This repository is an integration program in progress; it does not claim full product parity or release readiness.
 
 Start with [STATUS](docs/STATUS.md), then the [development program](docs/MERGE-PROGRAM.md), [project ownership map](docs/PROJECT-MAP.md), [parity matrix](docs/PARITY-MATRIX.md) and accepted [ADRs](docs/adr/). All 118 parity rows remain mandatory.
 

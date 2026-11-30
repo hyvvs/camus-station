@@ -41,7 +41,7 @@ class ConnectionApiTests(unittest.TestCase):
         self.assertEqual(result.status_code,200)
         query=parse_qs(urlsplit(result.json()['authorizeUrl']).query)
         self.assertEqual(query['client_id'],['dynamic_agent_client'])
-        self.assertEqual(query['agent_name_hint'],['Camus Atelier'])
+        self.assertEqual(query['agent_name_hint'],['Camus Station'])
         self.assertEqual(urlsplit(query['redirect_uri'][0]).hostname,'127.0.0.1')
         self.assertEqual(self.shell.get('/gateway/chatgpt/callback?state=invalid').status_code,403)
         self.assertEqual(self.post('/chatgpt/cancel',{'attempt':result.json()['attempt']}).status_code,200)

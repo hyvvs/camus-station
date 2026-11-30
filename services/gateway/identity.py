@@ -147,6 +147,7 @@ class GatewayConfig:
     openmaic_api_origin: str | None = None
     deeptutor_sync_login: bool = False
     dev_http: bool = False
+    local_workspace: bool = False
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "GatewayConfig":
@@ -183,6 +184,7 @@ class GatewayConfig:
             openmaic_api_origin=_openmaic_api_origin(classroom, dev_http=dev_http) if classroom else None,
             deeptutor_sync_login=env.get("GATEWAY_DEEPTUTOR_SYNC_LOGIN") == "1",
             dev_http=dev_http,
+            local_workspace=env.get("GATEWAY_LOCAL_WORKSPACE") == "1",
         )
         config.validate()
         return config
@@ -225,6 +227,14 @@ class GatewayConfig:
             raise ValueError("invalid GATEWAY_ISSUER")
         if not self.state_dir.is_absolute():
             raise ValueError("state directory must be absolute")
+        if self.local_workspace:
+            if not self.dev_http or any(urlsplit(origin).scheme!="http" or not (urlsplit(origin).hostname in {"localhost","127.0.0.1"} or urlsplit(origin).hostname.endswith(".localhost")) for origin in self.allowed_origins):
+                raise ValueError("Direct workspace requires only explicit HTTP loopback origins")
+            native=urlsplit(self.deeptutor_api_origin or "")
+            if native.scheme!="http" or native.hostname not in {"tutor","tutor-core-api","127.0.0.1","localhost"}:
+                raise ValueError("Direct workspace requires a fixed private or loopback native API")
+            if not self.deeptutor_sync_login or self.deeptutor_api_origin is None:
+                raise ValueError("Direct workspace requires the native owner adapter")
         if self.deeptutor_sync_login and self.deeptutor_api_origin is None:
             raise ValueError("DeepTutor native sync requires an explicitly configured API origin")
         if self.deeptutor_api_origin is not None:
@@ -385,6 +395,10 @@ class GatewaySessions:
     def csrf_cookie_equal(self, header: str | None, cookie: str | None) -> bool:
         return bool(header and cookie and len(header) <= 128 and len(cookie) <= 128
                     and hmac.compare_digest(header, cookie))
+
+    def revoke_session(self, principal: GatewayPrincipal) -> None:
+        with self._db() as db:
+            db.execute("DELETE FROM sessions WHERE token_hash=? AND subject=?",(principal.session_hash,principal.subject))
 
     def revoke_all(self, subject: str) -> None:
         with _LOCK, self._db() as db:

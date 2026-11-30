@@ -129,7 +129,7 @@ def register_connections(app, config, session_dependency, write_dependency):
     def status(attempt:str,principal=Depends(session_dependency)):
         value=service.status(principal.owner_id,attempt)
         response=JSONResponse(value)
-        if value["phase"]=="connected":
+        if value["phase"]=="connected" and not config.local_workspace:
             app.state.chatgpt_login.remember(response,principal.owner_id,service.jobs[attempt]["account_id"])
         return response
 

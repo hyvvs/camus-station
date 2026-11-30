@@ -234,3 +234,11 @@ volumes. For normal shutdown use `docker compose ... stop`; **never** use
 `down -v`, `docker system prune`, factory reset or manual VHDX deletion as
 an app troubleshooting shortcut. Keep these dev credentials and app ports
 off the LAN until public architecture/auth approval.
+
+## Direct personal workspace (owner overlay, ADR 0012)
+
+The owner overlay enables GATEWAY_LOCAL_WORKSPACE=1 only on the loopback stack. Open http://shell.localhost:8081/ directly and connect ChatGPT/API/local models in Settings > Connections & models. There is no local account form. The compatibility /sign-in route opens Home.
+
+The native API still verifies its own credentials and uses its original owner ID. Its opt-in first-party entry point mounts services/native-engine read-only, adds a service-authenticated fixed-owner endpoint on the existing unpublished API, and issues normal native sessions. Caddy denies /internal/* publicly and forwards its private credential only to trusted gateway routes. The gateway also enforces Origin/CSRF and rejects non-loopback direct-mode configurations. No new port, native auth bypass, account/data deletion or public hosting is enabled.
+
+Existing operator configuration and data are retained. A fresh init uses a random one-off native bootstrap value internally rather than prompting the user for an account. The legacy/general account deployment remains separate; old dated instructions above describe that mode.

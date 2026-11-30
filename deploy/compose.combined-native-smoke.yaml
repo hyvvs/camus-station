@@ -61,6 +61,7 @@ services:
       GATEWAY_DEEPTUTOR_API_URL: http://tutor:8001
       GATEWAY_OPENMAIC_API_URL: http://classroom:3000
       GATEWAY_DEEPTUTOR_SYNC_LOGIN: "1"
+      GATEWAY_LOCAL_WORKSPACE: ${DIRECT_WORKSPACE:-0}
       GATEWAY_STATE_DIR: /state
       GATEWAY_SIGNING_KEY_FILE: /run/secrets/test-signing-key
     volumes:
@@ -93,13 +94,16 @@ services:
     image: merge-kit-dev-tutor-core-api:latest
     entrypoint: ["sh", "-c"]
     command:
-      - "python -B /tests/native_auth_bootstrap.py && exec python -m uvicorn deeptutor.api.main:app --host 0.0.0.0 --port 8001 --workers 1 --no-access-log --no-proxy-headers --ws-max-size 16777216 --timeout-keep-alive 300"
+      - "python -B /tests/native_auth_bootstrap.py && exec python -m uvicorn camus_tutor:app --host 0.0.0.0 --port 8001 --workers 1 --no-access-log --no-proxy-headers --ws-max-size 16777216 --timeout-keep-alive 300"
     environment:
+      CAMUS_LOCAL_WORKSPACE: ${DIRECT_WORKSPACE:-0}
+      GATEWAY_INTERNAL_SECRET: ${OWNER_SMOKE_INTERNAL_SECRET:?}
+      PYTHONPATH: /bridge:/app
       NATIVE_TEST_USERNAME: ${OWNER_SMOKE_USERNAME:?}
       NATIVE_TEST_PASSWORD: ${NATIVE_TEST_PASSWORD:?}
       DEEPTUTOR_WORKSPACE_ROOT: /workspace
       DEEPTUTOR_WORKSPACE_ALLOWED_ROOTS: /workspace
-    volumes: ["./tests:/tests:ro"]
+    volumes: ["./tests:/tests:ro", "../services/native-engine:/bridge:ro"]
     expose: ["8001"]
     networks: [private]
     read_only: true

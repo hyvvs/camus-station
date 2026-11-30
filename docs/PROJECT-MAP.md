@@ -1,6 +1,6 @@
 # One project: ownership and development map
 
-Camus Atelier: one learning workspace, one desktop, two native capability engines. [Brand definition and assets](BRAND.md), [ADR 0011](adr/0011-camus-and-functional-integration-order.md).
+Camus Station: one learning workspace, one desktop, two native capability engines. [Brand definition and assets](BRAND.md), [ADR 0011](adr/0011-camus-and-functional-integration-order.md).
 
 ## Ownership
 

@@ -65,9 +65,10 @@ def register_chatgpt_login(app,config):
     @app.get("/gateway/chatgpt/sign-in/available")
     def available(request:Request):
         _origin(request)
-        return {"available":bool(service.registration(request))}
+        return {"available":not config.local_workspace and bool(service.registration(request))}
     @app.post("/gateway/chatgpt/sign-in/start")
     async def start(request:Request):
+        if config.local_workspace:raise ConnectionError("direct_workspace","Open your workspace directly and connect ChatGPT in Settings.",409)
         _require_origin(request);_csrf(request)
         if await connection_body(request)!={}:raise ConnectionError("invalid_request","Start sign-in from this browser.")
         link=service.registration(request)
