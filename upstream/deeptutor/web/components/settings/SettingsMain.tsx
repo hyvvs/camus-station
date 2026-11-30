@@ -24,6 +24,8 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
   const scroller = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const priorPath = useRef(pathname)
+  const pendingHref = useRef<string | null>(null)
+  const leaveApproved = useRef(false)
   const section = pathname.split('/')[2] || 'general'
 
   useEffect(() => {
@@ -33,7 +35,37 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
     priorPath.current = pathname
   }, [pathname, section, setActiveSection])
 
+  useEffect(() => {
+    if (!document.documentElement.dataset.mergeNative) return
+    const navigate = (event: Event) => {
+      const { engine, href } = (event as CustomEvent).detail || {}
+      if (engine !== 'tutor' || typeof href !== 'string') return
+      const target = new URL(href, location.href)
+      if (target.origin !== location.origin || !target.pathname.startsWith('/settings/')) return
+      event.preventDefault(); setMobileOpen(false)
+      if (saving || applying) return
+      if (hasUnsavedChanges && pathname.endsWith('/progress') !== target.pathname.endsWith('/progress')) { pendingHref.current = target.href; setLeaving(true); return }
+      router.push(target.pathname + target.search + target.hash)
+    }
+    const leavingSettings = (event: MouseEvent) => {
+      if (!hasUnsavedChanges || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const anchor = (event.target as Element).closest?.('a[href]') as HTMLAnchorElement | null
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return
+      const target = new URL(anchor.href)
+      if (target.origin === location.origin && target.pathname.startsWith('/settings') && pathname.endsWith('/progress') === target.pathname.endsWith('/progress')) return
+      event.preventDefault(); event.stopPropagation()
+      if (!saving && !applying) { pendingHref.current = target.href; setLeaveFailed(false); setLeaving(true) }
+    }
+    const approved = (event: BeforeUnloadEvent) => { if (leaveApproved.current) event.stopImmediatePropagation() }
+    window.addEventListener('camus:settings-navigate', navigate)
+    document.addEventListener('click', leavingSettings, true)
+    window.addEventListener('beforeunload', approved, true)
+    return () => { window.removeEventListener('camus:settings-navigate', navigate); document.removeEventListener('click', leavingSettings, true); window.removeEventListener('beforeunload', approved, true) }
+  }, [hasUnsavedChanges, saving, applying, router, pathname])
+
   const returnToApp = () => {
+    if (pendingHref.current) { leaveApproved.current = true; window.location.assign(pendingHref.current); return }
+
     let destination = '/'
     try {
       const stored = browserStorage.readRaw('session', SETTINGS_RETURN_KEY)
@@ -48,7 +80,7 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
     <button
       type="button"
       disabled={saving || applying}
-      onClick={() => (hasUnsavedChanges ? setLeaving(true) : returnToApp())}
+      onClick={() => { pendingHref.current = null; hasUnsavedChanges ? setLeaving(true) : returnToApp() }}
       className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-foreground outline-none transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-40"
     >
       <ArrowLeft size={16} strokeWidth={1.7} />
@@ -66,7 +98,7 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
         <SettingsNav />
       </aside>
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/50 px-3 md:hidden">
+        <div data-merge-settings-mobile-header className="flex h-14 shrink-0 items-center justify-between border-b border-border/50 px-3 md:hidden">
           {returnButton}
           <button
             type="button"
@@ -103,7 +135,7 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
       <Modal
         isOpen={leaving}
         onClose={() => {
-          if (!saving) setLeaving(false)
+          if (!saving) { pendingHref.current = null; setLeaving(false) }
         }}
         title={t('Keep your changes?')}
         width="sm"
@@ -123,7 +155,7 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
             <button
               type="button"
               disabled={saving}
-              onClick={() => setLeaving(false)}
+              onClick={() => { pendingHref.current = null; setLeaving(false) }}
               className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
             >
               {t('Keep editing')}

@@ -1,8 +1,10 @@
 "use client";
 
 import { FeaturePage, PageHeader } from '@/components/layout/FeaturePage'
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import SettingsLayout from "@/app/(settings)/settings/layout";
+import { SettingsPageHeader } from "@/components/settings/shared";
 
 import {
   listLearningRecords,
@@ -16,6 +18,7 @@ function percent(value: number): number {
 
 export default function LearningProgressPage() {
   const { t } = useTranslation();
+  const integrated = useSyncExternalStore(() => () => {}, () => Boolean(document.documentElement.dataset.mergeNative), () => false);
   const [records, setRecords] = useState<LearningRecords | null>(null);
   const [materialTitles, setMaterialTitles] = useState<Record<string, string>>({});
   const [error, setError] = useState(false);
@@ -33,13 +36,14 @@ export default function LearningProgressPage() {
       });
   }, []);
 
+  const Header = integrated ? SettingsPageHeader : PageHeader;
   const progress = records?.progress ?? [];
   const activities = records?.activities ?? [];
   const hasRecords = progress.length > 0 || activities.length > 0;
 
-  return (
+  const content = (
     <FeaturePage>
-      <PageHeader title={t("Learning progress")} description={t("Review your own reading and learning activity.")} />
+      <Header title={t("Learning progress")} description={t("Review your own reading and learning activity.")} />
       {error ? (
         <p className="mt-8 text-sm text-red-600">{t("Unable to load learning progress")}</p>
       ) : records === null ? (
@@ -111,4 +115,5 @@ export default function LearningProgressPage() {
       )}
     </FeaturePage>
   );
+  return integrated ? <SettingsLayout><div data-settings-page="progress" data-camus-progress>{content}</div></SettingsLayout> : content;
 }

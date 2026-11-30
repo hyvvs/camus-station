@@ -64,7 +64,8 @@ export default function SettingsNav({ onNavigate }: { onNavigate?: () => void })
         }),
       }))
 
-  return (
+  return (<>
+    <div data-merge-slot="settings-navigation" data-settings-engine="tutor" data-settings-active={currentKey} data-settings-available={JSON.stringify(pages.map(page => page.key))} data-settings-search={JSON.stringify(Object.fromEntries(pages.map(page => [page.key, [t(page.label), tEn(page.label), tZh(page.label), t(page.blurb), tEn(page.blurb), tZh(page.blurb)].join(" ")])))} />
     <nav aria-label={t('Settings sections')} className="flex min-h-0 flex-1 flex-col">
       <div className="relative mx-2.5 mb-2">
         <Search
@@ -130,5 +131,5 @@ export default function SettingsNav({ onNavigate }: { onNavigate?: () => void })
         )}
       </div>
     </nav>
-  )
+  </>)
 }

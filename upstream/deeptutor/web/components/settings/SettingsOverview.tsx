@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, type SetStateAction } from "react";
+import { useCallback, useSyncExternalStore, type SetStateAction } from "react";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { APP_LANGUAGES, isAppLanguage, type AppLanguage } from "@/i18n/init";
@@ -55,6 +55,7 @@ function LanguageSelect({
 
 export default function SettingsOverview() {
   const { t } = useTranslation();
+  const integrated = useSyncExternalStore(() => () => {}, () => Boolean(document.documentElement.dataset.mergeNative), () => false);
   const { language, responseLanguage, updateLanguage, updateResponseLanguage } =
     useUiSettings();
   const { catalogEditable } = useSettings();
@@ -74,7 +75,7 @@ export default function SettingsOverview() {
       <SettingsPageHeader
         title={t("General")}
         description={t(
-          "Make DeepTutor feel at home. Apply your preferences using the bar below.",
+          integrated ? "Apply your workspace preferences using the bar below." : "Make DeepTutor feel at home. Apply your preferences using the bar below.",
         )}
       />
       <SettingSection title={t("Language")}>
