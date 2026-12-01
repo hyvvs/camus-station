@@ -17,20 +17,20 @@ Read AGENTS, current STATUS, this file and the next task's source/ADR. Check wor
 
 ## Current checkpoint
 
-Baseline source 1a8549e; branch integration/seamless-foundation. Private backup A:/merge-kit-backups/2026-12-01-before-seamless contains verified full-history bundle, eight clean-shutdown server-data volume archives and private deployment configuration; seven restored SQLite copies pass quick_check. Original nine containers restarted, app HTTP 200. Full isolated PostgreSQL/deployment restore rehearsal remains S8 work. Browser-local plan/media/undo data is not included in server volume archives; it remains untouched and requires explicit export before any browser-data migration. Backup bytes, credentials and learner content must never enter Git.
+Baseline source 1a8549e; branch integration/seamless-foundation. Private backup A:/merge-kit-backups/2026-12-01-before-seamless contains verified full-history bundle, eight clean-shutdown server-data volume archives and private deployment configuration; seven restored SQLite copies pass quick_check. Original nine containers restarted, app HTTP 200. Isolated PostgreSQL restore and a full current-profile nine-service restore, native-owner comparison, tested-image upgrade and rollback passed; temporary resources were removed. Revalidate after optional modules/data bridges are added in S8. Browser-local plan/media/undo data is not included in server volume archives; it remains untouched and requires explicit export before any browser-data migration. Backup bytes, credentials and learner content must never enter Git.
 
-First-party baseline: gateway 166 run/165 pass/one Windows symlink skip; shell 22 pass. Full upstream baseline failures and optional modules remain open as recorded in STATUS. No whole parity row is complete.
+First-party baseline: gateway 166 run/165 pass/one Windows symlink skip; shell 22 pass. Fresh full native Classroom suite: 16,419 pass / 889 skipped, exit 0; host Bash/concurrency failure reproduction is recorded in [the readiness ledger](execution/READINESS.md). Full optional DeepTutor backend and database/external-service acceptance remain open. No whole parity row is complete. First functional checkpoint 3ee9247 is installed; see [production evidence](qa/2026-12-01-foundation/REVIEW.md) and [actual native module snapshot](execution/runtime-readiness.json).
 
 ## Task register
 
 | Task | Stage | Work and completion evidence | State |
 |---|---|---|---|
 | S1-01 | 1 | Source/config/server-data backup; hashes, archive reads and SQLite integrity; restart original containers | complete |
-| S1-02 | 1 | Runtime-configured routes: repair static Skills links; production-test all shell route origins/deep links | active |
-| S1-03 | 1 | Maintain 118-row trace index and native capability/module/dependency/failure ledger; reproduce full baseline failures | active |
-| S1-04 | 1 | Document/test rollback of exact deployed images and state, retaining every owner volume and unrelated service | pending |
-| S2-01 | 2 | Reuse valid destination sessions with native verification; cold/expired/revoked/forged-session tests | active |
-| S2-02 | 2 | Frontend boundary spike/ADR: persistent frame and coherent routing while retaining all native features | pending |
+| S1-02 | 1 | Runtime Skills repair and production shell-origin checks; source 3ee9247, [evidence](qa/2026-12-01-foundation/REVIEW.md) | complete |
+| S1-03 | 1 | 118-row trace index, [25-module declaration/dependency/failure ledger](execution/READINESS.md) and Classroom full baseline pass; advanced route labels/deep-link coverage remain | active |
+| S1-04 | 1 | Current-profile isolated nine-service restore, native owner and tested-image upgrade/rollback pass; [receipt](qa/2026-12-01-foundation/backup-receipt.json). Revalidate expanded profiles in S8 | complete |
+| S2-01 | 2 | Verified warm target-session reuse; cold/expired/revoked/forged denial, source 3ee9247 and [production evidence](qa/2026-12-01-foundation/REVIEW.md); full expiry recovery remains S2-03 | complete |
+| S2-02 | 2 | Frontend boundary spike/ADR: persistent frame and coherent routing while retaining all native features | active |
 | S2-03 | 2 | Preserve draft/resource/workspace/scroll state; correct navigation labels; Back/Forward/deep-link/reload/expiry tests | pending |
 | S3-01 | 3 | Canonical identity/workspace/conversation/material references and selected study-context contracts; grants/isolation | pending |
 | S3-02 | 3 | Lossless centralized Settings behavior/config ownership, scopes/search/drafts/save/readback/rollback | pending |

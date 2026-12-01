@@ -1,0 +1,275 @@
+{
+  "snapshotDate": "2026-12-01",
+  "profile": "Current installed native core/server image; no optional module activation by this change",
+  "nativeApiImage": "sha256:0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40",
+  "moduleCount": 25,
+  "installed": 2,
+  "ready": 2,
+  "modules": [
+    {
+      "id": "audio-overview",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge"
+      ],
+      "requires": [
+        "knowledge"
+      ]
+    },
+    {
+      "id": "books",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge",
+        "Required module unavailable: parsing",
+        "Required module unavailable: questions",
+        "Required module unavailable: visualize",
+        "Required module unavailable: mastery"
+      ],
+      "requires": [
+        "knowledge",
+        "parsing",
+        "questions",
+        "visualize",
+        "mastery"
+      ]
+    },
+    {
+      "id": "calendar",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "co-writer",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge"
+      ],
+      "requires": [
+        "knowledge"
+      ]
+    },
+    {
+      "id": "core",
+      "installed": true,
+      "enabled": true,
+      "ready": true,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "knowledge",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ]
+    },
+    {
+      "id": "mastery",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge"
+      ],
+      "requires": [
+        "knowledge"
+      ]
+    },
+    {
+      "id": "memory",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "notebook",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "parser-docling",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ]
+    },
+    {
+      "id": "parser-liteparse",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ]
+    },
+    {
+      "id": "parser-markitdown",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ]
+    },
+    {
+      "id": "parser-pymupdf4llm",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ]
+    },
+    {
+      "id": "parsing",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "partners",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: memory"
+      ],
+      "requires": [
+        "memory"
+      ]
+    },
+    {
+      "id": "providers",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "questions",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ]
+    },
+    {
+      "id": "reading",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge",
+        "Required module unavailable: parsing",
+        "Required module unavailable: mastery",
+        "Required module unavailable: notebook"
+      ],
+      "requires": [
+        "knowledge",
+        "parsing",
+        "mastery",
+        "notebook"
+      ]
+    },
+    {
+      "id": "renderer-manim",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "research",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "server",
+      "installed": true,
+      "enabled": true,
+      "ready": true,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "solve",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "video-lesson",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "visualize",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": []
+    },
+    {
+      "id": "web",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": [
+        "server"
+      ]
+    }
+  ],
+  "limits": "Readiness is native module discovery, not full feature acceptance. Dependency/license closure and native suite failures remain tasks S1-03/S4-01/S8-03."
+}

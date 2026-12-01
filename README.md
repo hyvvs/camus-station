@@ -2,7 +2,7 @@
 
 One learning application combining the complete pinned DeepTutor and OpenMAIC capability sets with Skills and continuous skill chats. A restrained reference to Albert Camus, a personal station for learning and practice; [brand and logo](docs/BRAND.md). This repository is an integration program in progress; it does not claim full product parity or release readiness.
 
-Start with [STATUS](docs/STATUS.md), then the [development program](docs/MERGE-PROGRAM.md), [project ownership map](docs/PROJECT-MAP.md), [parity matrix](docs/PARITY-MATRIX.md) and accepted [ADRs](docs/adr/). All 118 parity rows remain mandatory.
+Start with [STATUS](docs/STATUS.md) and the [active execution plan](docs/EXECUTION-PLAN.md), then the [development program](docs/MERGE-PROGRAM.md), [project ownership map](docs/PROJECT-MAP.md), [parity matrix](docs/PARITY-MATRIX.md) and accepted [ADRs](docs/adr/). All 118 parity rows remain mandatory.
 
 | Source | Responsibility |
 |---|---|

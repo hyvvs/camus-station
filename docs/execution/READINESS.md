@@ -1,0 +1,38 @@
+# Native readiness and baseline ledger
+
+2026-12-01 foundation checkpoint; source implementation 3ee9247. This ledger distinguishes native source preservation, installation, configured readiness and actual execution. All 118 full-row acceptance obligations remain in PARITY-MATRIX.
+
+## Runtime inventory
+
+[native-capabilities.json](native-capabilities.json) preserves all 25 pinned DeepTutor module manifests, with normalized source hashes, original routes/tools/capabilities/CLI/service/dependency declarations, related requirement IDs and repair tasks. [runtime-readiness.json](runtime-readiness.json) is native catalog discovery from the actual installed immutable API image: core and server are the only two installed/ready modules. Copying optional source into that image does not activate the native module wheel. No optional module was added by this checkpoint.
+
+Every unavailable module is assigned to S4-01/S4-03 and final S8-03 verification. Dependencies with no manifest requirements still need import, permissions, persistence and actual workflow checks. Do not equate an empty requirement array with a proven working or license-cleared feature. S4 must resolve exact dependency closure, binaries/services/weights and licenses, preserve every original deployment choice, then prove native feature execution. Unknown/copyleft activation follows the existing recorded license decisions; no blanket approval is inferred.
+
+OpenMAIC's original generation/player/editor/PBL/workbench/materials/persistence/export/server implementations remain in upstream/openmaic. B1-B27 map to their native paths in PARITY-MATRIX and primary delivery tasks in requirements.json. Workbench/runtime flags, PostgreSQL-specific tests, media/parser/render services, sandbox and configured models require their own execution acceptance. Visible Settings and a green unit suite are insufficient.
+
+## Baselines
+
+| Check | Current evidence | Remaining obligation |
+|---|---|---|
+| First-party gateway | Windows 173 run / 172 pass / 1 symlink skip; Linux 173 run / 171 pass / 2 Node-only skips | Full new-feature/security regressions as added |
+| Shared contracts / shell | 29 contracts / 22 shell tests pass; production build passes | Extend for new shared ownership and execution paths |
+| Native Classroom full unit suite | Fresh 16,419 pass / 889 skipped; 1,265 passed files / 46 skipped files; exit 0 | Run database/service/real-model acceptance separately; repeat after native sync/changes |
+| Native Classroom failure reproduction | Initial isolated run: 16,398 pass / 21 fail / 889 skipped. 16 failures selected Windows WSL Bash (exit 127); remaining timeout/cascaded assertions occurred under full concurrency. All 28 tests in the three affected files pass with Git Bash/one worker; full suite passes with Git Bash/two workers, original timeouts retained | Keep explicit environment and worker profile; do not alter working engine code to accommodate a host harness issue |
+| DeepTutor frontend | Previous native-chat checkpoint: 1,468 unit / 1,407 Node tests and typecheck pass | Historical, not rerun this checkpoint; repeat around native changes |
+| DeepTutor backend | Previous documented focused skill subset 42 passes; full optional baseline incomplete | S4-01 dependency profile, then full backend baseline and actual capability tests; no full-green claim |
+| Merged production | Disposable ce71d4f914 exit 0; actual cold/warm SSO protections, origins, native chat and all 46 available Settings sections | Persistent cross-engine frame, canonical state, all skills/tools and three equally required real journeys remain |
+
+## Reproduction
+
+Use the existing pinned/installed dev dependencies, without loading native .env.local or owner credentials:
+
+```powershell
+python deploy/tests/check_classroom_baseline.py
+python deploy/tests/check_classroom_baseline.py --workers 1 tests/ci/publish-openmaic-skill.test.ts tests/video-export/eslint-boundary.test.ts tests/workbench/material-seed-cold.test.ts
+```
+
+The committed runner allowlists host execution environment variables, sets TEST_LOAD_LOCAL_ENV=0 and envDir=false, and selects Git Bash on Windows. It retains original Vitest config/setup/timeouts and writes reports only to ignored .phase0-artifacts. It does not install dependencies, edit native code or activate services. Full rerun evidence used the equivalent isolated wrapper; the committed runner independently passes the 28-test focused reproduction. See [sanitized baseline receipt](../qa/2026-12-01-foundation/native-baseline.json).
+
+## Ready work
+
+S1-03 remains active: finish native route labels/advanced deep-link boundary coverage, retain this failure/module ledger, and turn runtime gaps into reviewed profiles. S2-02 remains active: demonstrate the frontend boundary approach before larger frontend integration. Existing separate native documents still unload across engines; valid-session reuse does not solve that. Preserve native providers, route guards, workspace scoping, editors, job lifecycles and standalone builds in the spike.

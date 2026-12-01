@@ -60,21 +60,23 @@ Use the interactive provisioning helper from the repository root, with the
 existing Python venv and Docker Desktop. It creates a separate Compose project
 `merge-kit-local-owner` on loopback port 8081 by default, not the preview on
 8080 or any existing upstream data. It refuses to overwrite an existing
-project/config, prompts privately for a **local** username/password, and
-provisions the matching native account and private RSA key in fresh volumes.
+project/config, and provisions a private technical native owner and RSA key
+in fresh volumes. The personal workspace opens directly; there is no local
+username/password step. Connect optional AI access in Settings.
 It does not import upstream `.env.local` or select a provider. This is a
 core/server development profile, not the full optional-module build.
 
 Start Docker Desktop in Linux-container mode first. If its engine is still
 starting, wait until `docker info --format '{{.OSType}}'` returns `linux`.
-The helper checks this before prompting for credentials or creating state;
+The helper checks this before creating state;
 an unavailable engine is not a reason to reset Docker or remove volumes.
 
 ~~~powershell
 .\.venv-deeptutor\Scripts\python.exe -B deploy/provision_local_owner.py init
 ~~~
 
-Open `http://shell.localhost:8081/sign-in` and use the new local account.
+Open `http://shell.localhost:8081/`. Existing owner deployments must use `start`,
+never `init`; the legacy `/sign-in` address opens the same personal workspace.
 Keep `deploy/gateway.owner.env` and the project volumes private. For normal
 shutdown and restart use the same helper with `stop` and `start` (or `rebuild`
 to build updated images); these commands preserve data. If init fails after

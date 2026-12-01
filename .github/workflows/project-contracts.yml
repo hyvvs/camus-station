@@ -1,0 +1,21 @@
+name: Project contracts
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  execution-and-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, MIT
+        with:
+          persist-credentials: false
+      - name: Preserve execution scope
+        run: python3 deploy/check_execution_plan.py
+      - name: Validate shared invocation contracts
+        env:
+          PYTHONPATH: packages/contracts/python
+        run: python3 -B -m unittest discover -s packages/contracts/tests -v

@@ -1,7 +1,7 @@
 {
   "requirementsAuthority": "../PARITY-MATRIX.md",
   "executionAuthority": "../EXECUTION-PLAN.md",
-  "note": "Derived ownership index only. All118 full parity requirements remain mandatory; complete acceptance is verified in Stage8, and canonical status stays in PARITY-MATRIX.",
+  "note": "Derived ownership index only. All 118 full parity requirements remain mandatory; complete acceptance is verified in Stage 8, and canonical status stays in PARITY-MATRIX.",
   "requirements": {
     "A1": {
       "primaryTask": "S4-03",

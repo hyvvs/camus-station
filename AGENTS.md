@@ -39,6 +39,7 @@ Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code
 
 ## 4. Workflow (the repo is the memory; chats restart with summaries)
 - Start every session with the `lyceum-session-start` skill (copied into `.agents/skills/` from the Lyceum repo, with its project names changed), end with `lyceum-handoff`. Decisions go in ADRs (`docs/adr/`), progress in `docs/STATUS.md`, requirements in `docs/MERGE-PROGRAM.md` and the parity matrix.
+- Run `python deploy/check_execution_plan.py` before a handoff to check requirement/task coverage.
 - Follow `docs/EXECUTION-PLAN.md`: resume the next ready active task, preserve all 118 parity requirements, update task/evidence status at green checkpoints, and add enhancements only when they solve an observed user problem without bloat.
 - One phase task per chat where possible. Commit at every green checkpoint on a short-lived branch; open PRs; do not merge without human approval.
 - Keep this file under about 25 KB.
