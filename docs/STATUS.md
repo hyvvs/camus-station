@@ -6,6 +6,14 @@
 
 
 
+## 2026-12-01 - Complete integration execution plan - HANDOFF
+
+- **Branch / inspected source:** phase1/unified-foundation @ a6c3100. Owner requested a clean plan to fix every audited gap; [MERGE-PROGRAM section 9](MERGE-PROGRAM.md#9-seamless-integration-completion-plan---2026-12-01) records the eight-stage execution proposal and pass conditions. Planning is complete; application implementation/deployment is unchanged.
+- **Order:** stabilize actual deployed links/baselines; settle continuous navigation/session lifecycle and persistent frontend boundary; canonical shared state/settings; full reviewed runtime/provider capability readiness; one centralized Skills system; materials/learning bridges across all three equally required journeys; app-wide interaction/visual refinement; recovery/operations and full parity acceptance. Checks run throughout, with final all-feature verification. Existing 118 requirements, native advanced features/data/grants, original roadmap and visual/G2/license/release gates remain.
+- **Important design boundary:** session reuse removes redundant SSO; persistent cross-engine navigation needs an evidenced frontend integration decision, not a hidden callback page. Any change to accepted strategy, large native patches, ownership/data formats or unreviewed dependencies follows the existing concrete-ADR/rollback/approval rules. No three skill collections or duplicate installs; no browser-local task overwrite, credential reactivation, native rewrite or feature removal is proposed.
+- **Verified for this planning checkpoint:** current source/worktree and original roadmap/audit were read; no new runtime tests or app acceptance claimed. Documentation-only diff/links/118-row preservation checks apply. No new screen, model call, connection/configuration change, production update, merge or public push.
+- **Next:** (1) Execute the scoped deployed-link repair and session-aware navigation checkpoint with production tests and rollback. (2) Complete the frontend-boundary decision and shared ownership contracts before broad consolidation. (3) Follow the remaining stage gates through every required feature and all three journeys. Current request is for this proposal; it is not treated as authorization to deploy the whole program. No additional confirmation question is needed to explain the plan.
+
 ## 2026-12-01 - App-wide seamlessness audit - HANDOFF
 
 - **Branch / inspected source:** phase1/unified-foundation @ 45c05e9. Audit complete; implementation remains in Phase 1. No application source, settings, credentials, data, modules or deployment changed. Owner requires one centralized skill library and one seamless experience; all three proposed learning journeys have equal acceptance importance, with no scope reduction.
