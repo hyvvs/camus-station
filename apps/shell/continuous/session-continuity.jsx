@@ -4,7 +4,7 @@ import {setUnauthorizedRecovery} from '@tutor/shared/api/client';
 import {getIdentityMode,workspaceReady} from '../lib/gateway.mjs';
 import {workspaceRecovery} from './session-recovery.mjs';
 
-export function SessionContinuity(){
+export function SessionContinuity({contextError='',onRetryContext}){
  const [state,setState]=useState(''),recover=useRef(null);
  useEffect(()=>{
   let alive=true,installed=false;
@@ -13,9 +13,10 @@ export function SessionContinuity(){
   return()=>{alive=false;recover.current=null;if(installed)setUnauthorizedRecovery(undefined);};
  },[]);
  useEffect(()=>{if(state!=='restored')return;const timer=setTimeout(()=>setState(''),5000);return()=>clearTimeout(timer);},[state]);
- if(!state)return null;
- return <aside className="workspace-recovery" role={state==='unavailable'?'alert':'status'}>
-  <span>{state==='restoring'?'Restoring your workspace connection…':state==='restored'?'Connected. If an action failed, you can try it again.':'Your learning engine is unavailable. Your current page is still open.'}</span>
-  {state==='unavailable'&&<button type="button" className="secondary-action" onClick={()=>recover.current?.()}>Try again</button>}
+ if(!state&&!contextError)return null;
+ const contextOnly=!state&&!!contextError;
+ return <aside className="workspace-recovery" role={state==='unavailable'||contextOnly?'alert':'status'}>
+  <span>{contextOnly?'Your study context could not sync. Your current view is still open.':state==='restoring'?'Restoring your workspace connection…':state==='restored'?'Connected. If an action failed, you can try it again.':'Your learning engine is unavailable. Your current page is still open.'}</span>
+  {(state==='unavailable'||contextOnly)&&<button type="button" className="secondary-action" onClick={()=>contextOnly?onRetryContext?.():recover.current?.()}>Try again</button>}
  </aside>;
 }

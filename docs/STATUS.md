@@ -6,6 +6,10 @@
 
 
 
+## 2026-12-01 - Native navigation uses saved study context - GREEN EXECUTION CHECKPOINT
+
+S3-01 active: frontend **b4a3113 / gateway 6b230a15**, real **93d1851bce** and **f43a2cf69c** both exit 0. Native conversation/scope selection persists; fresh Home resumes Chat, explicit new Chat/General retain intent, scoped drafts survive Classroom, and another tab never redirects the active view. Genuine CAS conflict retains draft, avoids automatic mutation replay and resolves via explicit retry. Existing Settings guards/scopes/background/expiry/transcript/default restoration pass again. Shell 47 pass Windows/Linux; native composition 8,755 files/zero diagnostics. [Exact evidence and limits](qa/2026-12-01-shared-context/REVIEW.md#native-navigation-and-saved-context). No native source/dependency, owner data/image/default change or install; composed Classroom/material contexts and S2 browser preservation/install plus all remaining S3-S8/118-row work remain. No visual/G2/merge/release claim.
+
 ## 2026-12-01 - Durable current-reference metadata - GREEN EXECUTION CHECKPOINT
 
 S3-01 active, [ADR 0018](adr/0018-owner-bound-current-context-metadata.md): real isolated **f47cb7961f exits 0** through native-verified selection/readback, second browser, wrong-scope preservation and stale-revision denial; native frame/state/expiry/background/transcript/default restoration repeats. Gateway **207 run** on Windows/Linux with existing 1/2 skips; 19 focused checks include encrypted storage, restart/recreation, owner isolation, actor/entity drift and schema preservation. [Exact image and limits](qa/2026-12-01-shared-context/REVIEW.md#durable-owner-bound-current-reference-metadata). Native formats/content/settings remain native; no owner data/default/image changes. Frontend projection, composed context and Classroom/material handlers remain; S2 browser preservation/install and all 118 rows/three journeys remain. No visual/G2/merge/release claim.

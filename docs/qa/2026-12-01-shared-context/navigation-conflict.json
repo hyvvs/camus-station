@@ -1,0 +1,16 @@
+{
+  "coldHomeResumesSavedConversation": true,
+  "explicitStartChatCreatesNewView": true,
+  "automaticNativeScopeSelection": true,
+  "coldBrowserUsesVerifiedScope": true,
+  "explicitGeneralOverridesSavedScope": true,
+  "otherTabFocusDoesNotRedirectOrLoseDraft": true,
+  "scopedChatAcrossClassroom": true,
+  "realConflictPreservesDraft": true,
+  "noAutomaticMutationReplay": true,
+  "explicitRetryResolvesConflict": true,
+  "documentRequests": [],
+  "ssoHandoffs": [],
+  "pageErrors": [],
+  "limit": "Tutor scopes/conversations only; composed resource/Classroom context and owner installation remain."
+}

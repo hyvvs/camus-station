@@ -10,10 +10,12 @@ import {NativeSlots} from './native-slots.jsx';
 import {NativeStyles} from './native-styles.jsx';
 import {SessionContinuity} from './session-continuity.jsx';
 import {nativeRoute} from '../lib/native-navigation.mjs';
-import {activeWorkspaceId,scopedUrl} from './tutor-workspace-scope';
+import {activeWorkspaceId,scopedUrl,rememberWorkspaceId,workspaceIdOf} from './tutor-workspace-scope';
+import {SharedContext,contextScope,nativePointer,resumeContextChat} from './shared-context.mjs';
+import {subscribeSessionChanges} from '@tutor/lib/session-events';
 import {invalidateLLMOptionsCache} from '@tutor/lib/llm-options';
 import {modelSettingsClient} from '@classroom/lib/model-settings/client';
-import {workspaceReady} from '../lib/gateway.mjs';
+import {workspaceReady,gatewayGet,gatewayPost} from '../lib/gateway.mjs';
 
 export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,locale,resources,initialMobileLayout}){
  const pathname=usePathname(),router=useRouter(),search=useSearchParams();
@@ -22,16 +24,17 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  const snapshots=useRef({tutor:{pathname:'/chat',search:'',params:{}},classroom:{pathname:'/classroom',search:'',params:{}}});
  useLayoutEffect(()=>{if(snapshot&&owner!=='shell')snapshots.current[owner]=snapshot;},[snapshot,owner]);
  const tutorRoute=owner==='tutor'&&snapshot?snapshot:snapshots.current.tutor,classroomRoute=owner==='classroom'&&snapshot?snapshot:snapshots.current.classroom;
- const [ready,setReady]=useState(false),[error,setError]=useState(''),[styled,setStyled]=useState(null);
+ const [ready,setReady]=useState(false),[error,setError]=useState(''),[styled,setStyled]=useState(null),[contextError,setContextError]=useState('');
+ const contextClient=useMemo(()=>new SharedContext(gatewayGet,gatewayPost,setContextError),[]);
  const tutorWasSettings=useRef(false);
  useLayoutEffect(()=>{if(owner==='tutor')tutorWasSettings.current=pathname.startsWith('/settings');},[owner,pathname]);
  const retainedTutor=owner!=='tutor'&&(!pathname.startsWith('/settings')||pathname==='/settings/connections')&&tutorWasSettings.current?null:tutor;
  const chatRoutes=useRef(new Map());
- useLayoutEffect(()=>{if(owner==='tutor'&&/^\/chat(?:\/|$)/.test(pathname))chatRoutes.current.set(activeWorkspaceId(),pathname+(search.size?'?'+search.toString():''));},[owner,pathname,search]);
+ useLayoutEffect(()=>{if(ready&&owner==='tutor'&&/^\/chat(?:\/|$)/.test(pathname))chatRoutes.current.set(activeWorkspaceId(),pathname+(search.size?'?'+search.toString():''));},[ready,owner,pathname,search]);
  const [workspace,setWorkspace]=useState(null);
- useEffect(()=>{if(owner==='tutor')setWorkspace(activeWorkspaceId());},[owner,pathname,search]);
- const localHref=href=>{const url=new URL(href,'http://workspace.local');return routeOwners.find(row=>new RegExp(row.pattern).test(url.pathname))?.engine==='tutor'&&workspace!==null?scopedUrl(href,workspace):href;};
- const resumeChat=owner==='tutor'&&/^\/chat(?:\/|$)/.test(pathname)?pathname+(search.size?'?'+search.toString():''):chatRoutes.current.get(workspace??'');
+ useEffect(()=>{if(ready&&owner==='tutor')setWorkspace(activeWorkspaceId());},[ready,owner,pathname,search]);
+ const localHref=useCallback(href=>{const url=new URL(href,'http://workspace.local');return routeOwners.find(row=>new RegExp(row.pattern).test(url.pathname))?.engine==='tutor'&&workspace!==null?scopedUrl(href,workspace):href;},[routeOwners,workspace]);
+ const resumeChat=owner==='tutor'&&/^\/chat(?:\/|$)/.test(pathname)?pathname+(search.size?'?'+search.toString():''):chatRoutes.current.get(workspace??'')||(workspace!==null?resumeContextChat(contextClient.current,workspace):null);
  const hostNavigation={links:Object.fromEntries(Object.entries(navigation.links).map(([id,href])=>[id,id==='chat'&&resumeChat?resumeChat:localHref(href)])),tools:navigation.tools.map(row=>({...row,href:row.label==='Chat'&&resumeChat?resumeChat:localHref(row.href)}))};
  const styleReady=useCallback(value=>setStyled(value),[]);
  const chatMatch=owner==='tutor'&&pathname.match(/^\/chat(?:\/([A-Za-z0-9_-]+))?$/);
@@ -41,8 +44,27 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   const changed=()=>{invalidateLLMOptionsCache();void modelSettingsClient.load().catch(()=>{});};
   window.addEventListener('camus:engine-settings-changed',changed);return()=>window.removeEventListener('camus:engine-settings-changed',changed);
  },[]);
- async function open(){setError('');try{await workspaceReady();setReady(true);}catch(e){setError(e.message);}}
+ async function open(){setError('');try{
+  await workspaceReady();const saved=await contextClient.load();
+  const explicit=workspaceIdOf(new URLSearchParams(location.search));
+  if(explicit===null&&saved?.selection)rememberWorkspaceId(contextScope(saved.selection));
+  setWorkspace(activeWorkspaceId());setReady(true);
+ }catch(e){setError(e.message);}}
  useEffect(()=>{void open();},[]);
+ useEffect(()=>{
+  if(!ready||owner!=='tutor')return;
+  const sync=()=>{
+   if(!contextClient.current)return;
+   const id=activeWorkspaceId(),stored=contextScope(contextClient.current.selection);
+   if(/^\/chat(?:\/|$)/.test(pathname)||stored!==id)void contextClient.select(nativePointer(pathname,id));
+  };
+  sync();return subscribeSessionChanges(sync);
+ },[ready,owner,pathname,search,contextClient]);
+ useEffect(()=>{
+  const refresh=()=>{if(document.visibilityState==='visible')void contextClient.load();};
+  window.addEventListener('focus',refresh);window.addEventListener('online',refresh);
+  return()=>{window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);};
+ },[contextClient]);
  useLayoutEffect(()=>{document.documentElement.dataset.mergeNative=owner;document.documentElement.dataset.mergeContinuous="true";document.documentElement.toggleAttribute("data-camus-chatbar",!!chatMatch);},[owner]);
  useEffect(()=>{
   const navigate=event=>{
@@ -52,10 +74,10 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
    if(url.origin!==location.origin||url.pathname.startsWith('/gateway/')||url.pathname.startsWith('/api/')||url.pathname.startsWith('/native/')||url.pathname.startsWith('/native-assets/'))return;
    if(!routeOwners.some(row=>new RegExp(row.pattern).test(url.pathname)))return;
    if(url.pathname===location.pathname&&url.search===location.search&&url.hash)return;
-   event.preventDefault();router.push(url.pathname+url.search+url.hash);window.dispatchEvent(new Event('merge-desktop:navigated'));
+   event.preventDefault();router.push(localHref(url.pathname+url.search+url.hash));window.dispatchEvent(new Event('merge-desktop:navigated'));
   };
   document.addEventListener('click',navigate);return()=>document.removeEventListener('click',navigate);
- },[router,routeOwners]);
+ },[router,routeOwners,localHref]);
  useEffect(()=>{
   // Activity suspends native effects. Reapply the canonical palette on return,
   // including components whose theme listener was inactive during the change.
@@ -71,7 +93,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  },[owner]);
  return <ContinuousFrameContext.Provider value={true}>
   <NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
-  <div id="merge-desktop-root"><SessionContinuity/><NativeStyles engine={owner} onReady={styleReady}/>
+  <div id="merge-desktop-root"><SessionContinuity contextError={contextError} onRetryContext={()=>contextClient.retry()}/><NativeStyles engine={owner} onReady={styleReady}/>
    <Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?children:null}</Desktop>
    {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}
    {ready&&owner!=='shell'&&styled!==owner&&styled!=='failed'&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
@@ -79,6 +101,6 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   <div id="merge-native-content" hidden={owner==='shell'||!ready||styled!==owner}>
    {ready&&<NativeProviders engine={owner} tutor={retainedTutor} classroom={classroom} locale={locale} resources={resources} initialMobileLayout={initialMobileLayout} tutorRoute={tutorRoute} classroomRoute={classroomRoute}/>}
   </div>
-  <div id="camus-chat-skills-root">{chatMatch&&<NativeChatSkills key={pathname} sessionId={chatMatch[1]||null} shell="" onNavigate={href=>router.push(href)}/>}</div>
+  <div id="camus-chat-skills-root">{ready&&styled===owner&&chatMatch&&<NativeChatSkills key={pathname} sessionId={chatMatch[1]||null} shell="" onNavigate={href=>router.push(href)}/>}</div>
  </ContinuousFrameContext.Provider>;
 }
