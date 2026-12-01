@@ -33,6 +33,8 @@ Current recovery/appearance checkpoint **36c7d5d5b4 / frontend 080d142 exits 0**
 
 Asset-recovery run **30507f1f2c exits 0**: real failed stylesheet / bounded error / retry / persistent frame pass, alongside native state, expiry and running work. [Receipt](qa/2026-12-01-continuous-recovery/REVIEW.md#failed-asset-recovery). Old-origin browser-state preservation is still pending because both UI-control kernels fail to initialize; data is untouched. Reading-position/resource-context and remaining S3-S8 work continue, without installing prematurely.
 
+Reading-position run **4cede92491 exits 0**: original Chat scroll remains exactly 3928 px after a cross-engine round trip through a 60-paragraph streamed answer; no native scrolling changes. Material/Book/media/grant checks require the broader runtime (current core: 2/25 modules ready). S3-01 contract preparation can proceed independently; no dependent live feature or stage is accepted before its foundations.
+
 ## Task register
 
 | Task | Stage | Work and completion evidence | State |
@@ -42,8 +44,8 @@ Asset-recovery run **30507f1f2c exits 0**: real failed stylesheet / bounded erro
 | S1-03 | 1 | 118-row trace index, [25-module/failure ledger](execution/READINESS.md), all 63 Tutor page-family labels and production advanced navigation/context coverage; [evidence](qa/2026-12-01-native-navigation/REVIEW.md). Optional execution/grants remain S3/S4/S8 | complete |
 | S1-04 | 1 | Current-profile isolated nine-service restore, native owner and tested-image upgrade/rollback pass; [receipt](qa/2026-12-01-foundation/backup-receipt.json). Revalidate expanded profiles in S8 | complete |
 | S2-01 | 2 | Verified warm target-session reuse; cold/expired/revoked/forged denial, source 3ee9247 and [production evidence](qa/2026-12-01-foundation/REVIEW.md); full expiry recovery remains S2-03 | complete |
-| S2-02 | 2 | Frontend boundary spike/ADR: original entry graph compile, explicit type probe (6,486 files/zero diagnostics), blocked-API component mounting and lexical transport inventory [captured](qa/2026-12-01-frontend-boundary/README.md); native bootstrap, transport/style/routing and real workflow/state preservation still required | active |
-| S2-03 | 2 | Same-engine chrome, Back/Forward, ordinary/workspace drafts and original Settings guard pass at 3d765b0; cross-engine context, resource/scroll and expiry/recovery coverage remain | active |
+| S2-02 | 2 | Opt-in persistent original native frontend/73 routes, original transports/gates/styles, 8,754-file type probe and real state/stream/recovery/appearance checks [pass](qa/2026-12-01-continuous-recovery/REVIEW.md). Owner browser-data preservation/installation, visual review and broader runtime preservation remain | active |
+| S2-03 | 2 | Cross-engine frame, Back/Forward, native drafts/workspace switch/save guards, actual background reply, authority expiry, asset retry and native Chat scroll pass (4cede92491). Book/media/selected-material contexts require the full native runtime; old-origin browser-data preservation and broader recovery remain | active |
 | S3-01 | 3 | Canonical identity/workspace/conversation/material references and selected study-context contracts; grants/isolation | pending |
 | S3-02 | 3 | Lossless centralized Settings behavior/config ownership, scopes/search/drafts/save/readback/rollback | pending |
 | S3-03 | 3 | Memory/Knowledge/task/calendar/progress ownership ADRs and reversible browser-plan migration design | pending |

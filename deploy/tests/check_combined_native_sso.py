@@ -224,6 +224,7 @@ def main() -> None:
             if os.environ.get("CONTINUOUS_LIGHT_CHECKS")=="1":env["CONTINUOUS_LIGHT_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_EXPIRY_CHECKS")=="1":env["CONTINUOUS_EXPIRY_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_ASSET_FAILURE_CHECKS")=="1":env["CONTINUOUS_ASSET_FAILURE_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_SCROLL_CHECKS")=="1":env["CONTINUOUS_SCROLL_CHECKS"]="1"
         empty = folder / "empty.env"
         empty.write_text("", encoding="utf-8")
         run(project, env, empty, out)

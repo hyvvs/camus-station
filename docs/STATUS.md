@@ -6,6 +6,10 @@
 
 
 
+## 2026-12-01 - Original reader position retained - GREEN EXECUTION CHECKPOINT
+
+Isolated **4cede92491 exits 0** on acad1a1: the original Chat reader stays exactly at 3928 px across Classroom/back after an actual wheel gesture through a long streamed native answer. No native scrolling change. Running work, transcript/default restoration, frame/navigation and cleanup pass again. [Receipt](qa/2026-12-01-continuous-recovery/REVIEW.md#original-native-reading-position). S2 remains active for broader Book/media/material context, which requires the full native runtime (2/25 modules currently ready), and old-origin browser-data preservation/installation. S3-01 contract preparation proceeds independently. All owner data/defaults/images remain; no parity/visual/G2/merge/release claim.
+
 ## 2026-12-01 - Recover failed native assets - GREEN EXECUTION CHECKPOINT
 
 - Isolated **30507f1f2c exits 0**: a real failed native stylesheet becomes one bounded, styled error notice; retry restores the original native page in the same frame, with no document navigation/page errors. Original drafts/guards, scope switching, background completion, expired-session recovery and transcript/default restoration pass again. No additional native patch/dependency. [Receipt and exact image](qa/2026-12-01-continuous-recovery/REVIEW.md#failed-asset-recovery).

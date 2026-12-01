@@ -19,8 +19,11 @@ class Handler(BaseHTTPRequestHandler):
         inspected=json.dumps(raw.get("messages",[]))
         if "[Conversation skill selection]" in inspected:
             text="What do you already know about fractions?" if "<conversation_skill name=" in inspected else "Fractions describe equal parts of a whole."
+        last_user=json.dumps(next((m.get("content","") for m in reversed(raw.get("messages",[])) if m.get("role")=="user"),""))
+        if "CONTINUOUS_SCROLL_ACCEPTANCE" in last_user:
+            text="\n\n".join(f"Reading section {i+1}. A careful explanation builds understanding from evidence, examples, and questions before moving on to the next idea." for i in range(60))
         base={"id":"chatcmpl-synthetic","object":"chat.completion","created":int(time.time()),"model":"study-model"}
-        if raw.get("stream") and "CONTINUOUS_BACKGROUND_ACCEPTANCE" in inspected:
+        if raw.get("stream") and "CONTINUOUS_BACKGROUND_ACCEPTANCE" in last_user:
             # Flush a real partial stream, then complete while its native UI is hidden.
             self.send_response(200);self.send_header("Content-Type","text/event-stream");self.end_headers()
             for index,content in enumerate(["Working through this. ","Synthetic background verification completed."]):

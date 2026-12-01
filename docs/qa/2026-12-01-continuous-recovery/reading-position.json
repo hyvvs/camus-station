@@ -1,0 +1,16 @@
+{
+  "nativeReader": true,
+  "actualWheelGesture": true,
+  "before": {
+    "top": 3928,
+    "height": 5159,
+    "viewport": 531
+  },
+  "after": {
+    "top": 3928,
+    "height": 5159,
+    "viewport": 531
+  },
+  "positionRetainedAcrossEngines": true,
+  "limit": "Current native Chat reading position only; all other reading/media/resource contexts remain required."
+}

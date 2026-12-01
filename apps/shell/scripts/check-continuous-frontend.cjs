@@ -53,6 +53,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  }
  const nativeAction=await page.evaluate(async()=>{const c=await(await fetch('/gateway/auth/csrf')).json();const r=await fetch('/gateway/engines/classroom/actions/delete-workspace',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':c.csrfToken},body:JSON.stringify({id:'missing-synthetic-session'})});return {status:r.status,type:r.headers.get('content-type'),body:await r.text()};});assert.equal(nativeAction.status,200);assert.ok(nativeAction.type.startsWith('text/x-component'));assert.ok(nativeAction.body.includes('deleted'));
  assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);assert.deepEqual(errors,[]);
+ if(process.env.CONTINUOUS_SCROLL_CHECKS==='1')await require('./check-continuous-scroll.cjs').exerciseContinuousScroll({page,out,dock,composer,at,conversationPath});
  if(process.env.CONTINUOUS_EXPIRY_CHECKS==='1')await require('./check-continuous-expiry.cjs').exerciseContinuousExpiry({page,shell,out,dock,composer,at,conversationPath});
  if(process.env.CONTINUOUS_STATE_CHECKS==='1'){
   await require('./check-continuous-state.cjs').exerciseContinuousState({page,shell,out,dock,composer,at,enter:async target=>{
