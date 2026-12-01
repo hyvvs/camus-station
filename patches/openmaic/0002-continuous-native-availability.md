@@ -1,0 +1,5 @@
+# Native page-gate projection for the continuous frontend
+
+The optional CAMUS_CONTINUOUS_FRONTEND=1 profile adds only sandboxWorkspace to the original /api/agent/runtime response by invoking the exact sandboxWorkspaceEnabled() function used by the original PBL/project server pages. No settings/private fields, owner role changes or copied database/configuration authority. Without the flag the original response and work remain identical. This prevents a client host from using the admin-only settings editor as a page gate and preserves the original non-admin page behavior. The native API remains behind its existing private edge/session boundary.
+
+One added native line; total behavior patch size is now 50 added source/manifest/lock lines. Native full suite immediately before: 16,419 pass / 889 skipped / 17,308 total, exit 0; tsc exit 0. Native post-checks and real production proof required before installation. Rollback: unset the flag or revert this property. Offerable upstream as an optional public availability boolean; no new dependency or data format.
