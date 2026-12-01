@@ -100,3 +100,9 @@ The development Tutor desktop overlay adds unmodified defusedxml 0.7.1 under the
 ## CI tooling
 
 GitHub Actions checkout v6, pinned to d23441a48e516b6c34aea4fa41551a30e30af803, is MIT licensed: https://github.com/actions/checkout/blob/d23441a48e516b6c34aea4fa41551a30e30af803/LICENSE. Used only by the read-only project contract workflow; no runtime dependency or bundled application artifact is added.
+
+## Original Calendar and isolated backend test additions (2026-12-01)
+
+The explicit development Calendar image uses unmodified, universal croniter 6.0.0 (MIT), python-dateutil 2.9.0.post0 (Apache-2.0 OR BSD-3-Clause), pytz 2026.6 (MIT) and the existing unchanged six 1.17.0 (MIT). Exact wheel hashes are in deploy/requirements.tutor-calendar.lock and full original notices in docs/licenses/native-calendar. The source wheel remains original DeepTutor Apache-2.0, with its LICENSE/THIRD_PARTY_NOTICES preserved. No new copyleft parser is installed; the owner runtime is unchanged. This bounded local build is not a public artifact license clearance.
+
+The separate native-test image adds pytest 9.2.0 (MIT), pytest-asyncio 1.5.0 (Apache-2.0), pluggy 1.7.0 (MIT), iniconfig 2.3.1 (MIT), hash-locked in deploy/requirements.native-tests.lock with notices in docs/licenses/native-calendar-tests. They are development-only and do not enter the application runtime. All prior image/binary/source/release reviews remain.
