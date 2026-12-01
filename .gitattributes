@@ -11,3 +11,7 @@ docs/execution/native-office-simulation.log -text -whitespace
 docs/execution/native-office-package-metadata.txt -text -whitespace
 
 docs/qa/2026-12-02-native-liteparse/** -text -whitespace
+
+docs/licenses/native-web/** -text -whitespace
+
+docs/qa/2026-12-02-native-web/** -text -whitespace

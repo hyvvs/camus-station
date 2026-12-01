@@ -82,3 +82,7 @@ A native stale-revalidation race is reproduced from actual DONE/snapshot/render 
 ## Original LiteParse and offline Office/OCR - 2026-12-02
 
 Optional production **176c37cc01 / fc1eb1a** passes with **20/25** installed/ready modules, actual original PDF/DOCX/XLSX/PPTX extraction, raster/scanned-PDF OCR, links/images/page provenance/max-pages, native/gateway restart and the existing full continuous-state/storage acceptance. [Evidence, exact approvals and remaining scope](../qa/2026-12-02-native-liteparse/REVIEW.md). No native source patch or installed owner update; owner remains 2/25. All five remaining module families, configured capabilities/all native modes and stages/118 requirements remain open. The expanded complete backend unit rerun is recorded in that review when finished.
+
+## Original packaged Web/CLI mode - 2026-12-02
+
+Optional native API **5d43b1c / 21/25**, original actual CLI twice, all 3,548 standalone assets, proxy/static assets, default-disabled telemetry and production **85a26426d2** pass. Full original units again 13,750 pass / 136 original skips / zero failures. [Exact evidence, prior isolated-test and parallel-cleanup failures, limits](../qa/2026-12-02-native-web/REVIEW.md). All existing versions and pinned native source files remain; owner remains 2/25. Docling, MarkItDown, PyMuPDF4LLM and Manim remain, with configured operations and full integration/118-row acceptance still mandatory.

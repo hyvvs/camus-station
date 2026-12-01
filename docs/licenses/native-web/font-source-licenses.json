@@ -1,0 +1,16 @@
+{
+  "googleFontsSourceCommit": "3be84ecb1cb6f259e6766badc72d86fcb28f5232",
+  "originalNotices": {
+    "geist": {
+      "url": "https://raw.githubusercontent.com/google/fonts/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/geist/OFL.txt",
+      "sha256": "1781d2806a07d91c4edf4740b88449fab7d0eadad53f7c351b94cd4d4eb8c00f",
+      "bytes": 4387
+    },
+    "lora": {
+      "url": "https://raw.githubusercontent.com/google/fonts/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/lora/OFL.txt",
+      "sha256": "1d9a970809ac804b582a6ce7f0ebc4e7fefcbfd7ff6299cad35ee656a21be716",
+      "bytes": 4423
+    }
+  },
+  "assetVerification": "Every emitted font byte matches the already accepted immutable native frontend image 618ce8eb495f; no changed font version is enabled"
+}

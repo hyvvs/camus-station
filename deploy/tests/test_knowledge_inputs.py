@@ -103,9 +103,24 @@ class VersionedEvidenceTests(unittest.TestCase):
             self.assertTrue(row["archiveUrl"].startswith("https://deb.debian.org/"))
         self.assertEqual(sum(p["bytes"] for p in data["packages"]), data["archiveBytes"])
 
+    def test_original_packaged_web_notices_and_fonts(self):
+        import json
+        folder = self.root / "docs/licenses/native-web"
+        notices = json.loads((folder / "notice-manifest.json").read_text(encoding="utf-8"))
+        body = (folder / "NOTICES.txt").read_bytes()
+        self.assertEqual(hashlib.sha256(body).hexdigest(), notices["sha256"])
+        self.assertEqual(len(notices["entries"]), 1115)
+        for row in notices["entries"]:
+            with self.subTest(notice=row["name"]):
+                self.assertEqual(hashlib.sha256(body[row["offset"]:row["offset"]+row["bytes"]]).hexdigest(), row["sha256"])
+        fonts = json.loads((folder / "font-source-licenses.json").read_text(encoding="utf-8"))
+        for name,row in fonts["originalNotices"].items():
+            with self.subTest(font=name):
+                self.assertEqual(hashlib.sha256((folder / (name+"-OFL.txt")).read_bytes()).hexdigest(), row["sha256"])
+
     def test_production_receipt_bytes(self):
         import json
-        for name in ("2026-12-01-native-documents", "2026-12-01-native-services", "2026-12-02-native-liteparse"):
+        for name in ("2026-12-01-native-documents", "2026-12-01-native-services", "2026-12-02-native-liteparse", "2026-12-02-native-web"):
             folder = self.root / "docs/qa" / name
             data = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
             for name, digest in data["evidenceHashes"].items():

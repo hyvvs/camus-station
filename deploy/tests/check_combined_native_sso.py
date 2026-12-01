@@ -244,6 +244,11 @@ def main() -> None:
                     raise RuntimeError("LiteParse checks require the complete approved service fixture")
                 env["LITEPARSE_MODULE_CHECKS"]="1"
                 env["COMBINED_TUTOR_API_IMAGE"]="camus-native-office-personal-api:probe"
+            if os.environ.get("NATIVE_WEB_MODULE_CHECKS")=="1":
+                if env.get("LITEPARSE_MODULE_CHECKS") != "1":
+                    raise RuntimeError("Native Web checks require the complete approved parser/service fixture")
+                env["NATIVE_WEB_MODULE_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-web-personal-api:probe"
             if os.environ.get("CONTEXT_RESOLUTION_CHECKS")=="1":
                 env["CONTEXT_RESOLUTION_CHECKS"]="1"
                 if os.environ.get("SELECTED_CONTEXT_CHECKS")=="1":env["SELECTED_CONTEXT_CHECKS"]="1"

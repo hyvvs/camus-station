@@ -1,0 +1,192 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.75kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context:
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [stage-1 1/8] FROM docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#5 resolve docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c 0.1s done
+#5 DONE 0.1s
+
+#6 [assets 1/7] FROM docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#6 resolve docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9 0.1s done
+#6 DONE 0.1s
+
+#7 [assets 2/7] WORKDIR /app/web
+#7 CACHED
+
+#8 [internal] load build context
+#8 transferring context: 215.43kB 0.1s done
+#8 DONE 0.2s
+
+#9 [stage-1 2/8] COPY . /native-web-source/
+#9 CACHED
+
+#10 [assets 3/7] RUN sha256sum package-lock.json > /tmp/accepted-web-lock.sha256     && node -e "const f=require('fs'),c=require('crypto'),p='/app/web/.next/static/media/'; f.writeFileSync('/tmp/accepted-fonts.json',JSON.stringify(f.readdirSync(p).filter(n=>/\\.woff2?$/.test(n)).map(n=>c.createHash('sha256').update(f.readFileSync(p+n)).digest('hex')).sort()))"
+#10 DONE 0.3s
+
+#11 [assets 4/7] COPY web/ /app/web/
+#11 DONE 0.3s
+
+#12 [assets 5/7] COPY deeptutor/__version__.py /app/deeptutor/__version__.py
+#12 DONE 0.1s
+
+#13 [assets 6/7] COPY collect_native_web_notices.cjs /tmp/collect_native_web_notices.cjs
+#13 DONE 0.1s
+
+#14 [assets 7/7] RUN --network=default sha256sum -c /tmp/accepted-web-lock.sha256     && node /tmp/collect_native_web_notices.cjs     && npm run build     && node -e "const f=require('fs'),c=require('crypto'),a=JSON.parse(f.readFileSync('/tmp/accepted-fonts.json')),p='/app/web/.next/static/media/'; const b=f.readdirSync(p).filter(n=>/\\.woff2?$/.test(n)).map(n=>c.createHash('sha256').update(f.readFileSync(p+n)).digest('hex')).sort(); require('assert/strict').deepEqual(b,a); if(!b.length)throw Error('Missing original fonts'); f.copyFileSync('/tmp/accepted-fonts.json','/tmp/camus-web-notices/fonts.json'); console.log('PASS every original font byte matches the immutable accepted native build')"
+#14 0.271 package-lock.json: OK
+#14 0.459 PASS preserved 1115 original existing frontend notice files
+#14 0.523 
+#14 0.523 > opentutor-web@1.0.0 build
+#14 0.523 > node ./scripts/build.mjs
+#14 0.523 
+#14 0.846 ▲ Next.js 16.4.5 (webpack)
+#14 0.866 ✓ Running next.config.js took 19ms
+#14 1.392 - Experiments (use with caution):
+#14 1.392   · proxyClientMaxBodySize: 220200960
+#14 1.392   · proxyTimeout: 1800000
+#14 1.392 
+#14 1.414   Creating an optimized production build ...
+#14 1.551   Using tsconfig file: tsconfig.deeptutor-build-27.json
+#14 39.32 ✓ Compiled successfully in 37.6s
+#14 39.32   Running TypeScript ...
+#14 64.37   Finished TypeScript in 25.0s ...
+#14 64.37   Collecting page data using 23 workers ...
+#14 68.46   Generating static pages using 23 workers (0/46) ...
+#14 68.90   Generating static pages using 23 workers (11/46) 
+#14 68.90   Generating static pages using 23 workers (22/46) 
+#14 68.92   Generating static pages using 23 workers (34/46) 
+#14 68.92 ✓ Generating static pages using 23 workers (46/46) in 453ms
+#14 69.75   Finalizing page optimization ...
+#14 69.75   Collecting build traces ...
+#14 89.33 
+#14 89.33 Route (app)
+#14 89.33 ┌ ○ /
+#14 89.33 ├ ○ /_not-found
+#14 89.33 ├ ○ /admin/users
+#14 89.33 ├ ○ /agents
+#14 89.33 ├ ƒ /api/knowledge-bases
+#14 89.33 ├ ƒ /api/knowledge-bases/[kbName]/upload
+#14 89.33 ├ ○ /avatar-preview
+#14 89.33 ├ ○ /calendar
+#14 89.33 ├ ○ /chat
+#14 89.33 ├ ƒ /chat/[sessionId]
+#14 89.33 ├ ○ /co-writer
+#14 89.33 ├ ƒ /co-writer/[docId]
+#14 89.33 ├ ○ /handoff
+#14 89.33 ├ ○ /kanban
+#14 89.33 ├ ○ /knowledge-bases
+#14 89.33 ├ ƒ /knowledge-bases/[kbName]
+#14 89.33 ├ ○ /learning
+#14 89.33 ├ ○ /learning/books
+#14 89.33 ├ ƒ /learning/books/[bookId]
+#14 89.33 ├ ƒ /learning/books/[bookId]/pages/[pageId]
+#14 89.33 ├ ○ /learning/mastery
+#14 89.33 ├ ƒ /learning/mastery/[pathId]
+#14 89.33 ├ ƒ /learning/mastery/[pathId]/sessions
+#14 89.33 ├ ƒ /learning/mastery/[pathId]/sessions/[sessionId]
+#14 89.33 ├ ○ /learning/new
+#14 89.33 ├ ○ /learning/practice
+#14 89.33 ├ ○ /learning/reading
+#14 89.33 ├ ƒ /learning/reading/[workspaceId]
+#14 89.33 ├ ƒ /learning/reading/[workspaceId]/sessions
+#14 89.33 ├ ƒ /learning/reading/[workspaceId]/sessions/[sessionId]
+#14 89.33 ├ ƒ /learning/reading/folders/[folderId]
+#14 89.33 ├ ○ /learning/reading/materials
+#14 89.33 ├ ƒ /learning/watching
+#14 89.33 ├ ƒ /learning/watching/[sessionId]
+#14 89.33 ├ ○ /login
+#14 89.33 ├ ○ /memory
+#14 89.33 ├ ○ /memory/graph
+#14 89.33 ├ ○ /memory/l1
+#14 89.33 ├ ○ /memory/l2
+#14 89.33 ├ ƒ /memory/l2/[surface]
+#14 89.33 ├ ○ /memory/l3
+#14 89.33 ├ ƒ /memory/l3/[slot]
+#14 89.33 ├ ○ /memory/resolve
+#14 89.33 ├ ○ /notebooks
+#14 89.33 ├ ƒ /notebooks/[notebookId]
+#14 89.33 ├ ○ /partners
+#14 89.33 ├ ƒ /partners/[partnerId]
+#14 89.33 ├ ƒ /partners/groups/[groupId]
+#14 89.33 ├ ○ /partners/groups/new
+#14 89.33 ├ ○ /partners/new
+#14 89.33 ├ ○ /personalization
+#14 89.33 ├ ○ /profile
+#14 89.33 ├ ○ /register
+#14 89.33 ├ ○ /session-handoff
+#14 89.33 ├ ○ /settings
+#14 89.33 ├ ƒ /settings/[section]
+#14 89.33 ├ ○ /settings/progress
+#14 89.33 ├ ○ /space
+#14 89.33 ├ ○ /space/chat-history
+#14 89.33 ├ ○ /space/cli-apps
+#14 89.33 ├ ○ /space/journal
+#14 89.33 ├ ○ /space/mcp
+#14 89.33 ├ ○ /space/personas
+#14 89.33 ├ ○ /space/questions
+#14 89.33 ├ ○ /space/skills
+#14 89.33 └ ○ /whisper
+#14 89.33 
+#14 89.33 
+#14 89.33 ƒ Proxy (Middleware)
+#14 89.33 
+#14 89.33 ○  (Static)   prerendered as static content
+#14 89.33 ƒ  (Dynamic)  server-rendered on demand
+#14 89.33 
+#14 89.48 PASS every original font byte matches the immutable accepted native build
+#14 DONE 89.6s
+
+#15 [stage-1 3/8] COPY --from=assets /app/web/.next/standalone /native-web-source/web/.next/standalone
+#15 DONE 0.4s
+
+#16 [stage-1 4/8] COPY --from=assets /app/web/.next/static /native-web-source/web/.next/static
+#16 DONE 0.2s
+
+#17 [stage-1 5/8] COPY --from=assets /app/web/public /native-web-source/web/public
+#17 DONE 0.1s
+
+#18 [stage-1 6/8] COPY --from=assets /tmp/camus-web-notices /usr/share/licenses/camus-native-web
+#18 DONE 0.1s
+
+#19 [stage-1 7/8] RUN --network=none test "1" = "1"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/     && rm -rf /native-web-source /tmp/native-web-wheels
+#19 0.321 Traceback (most recent call last):
+#19 0.321   File "/native-web-source/install_native_web.py", line 46, in <module>
+#19 0.321     if __name__=="__main__":main()
+#19 0.321                             ^^^^^^
+#19 0.321   File "/native-web-source/install_native_web.py", line 19, in main
+#19 0.321     raise RuntimeError("Expected the approved twenty-module native runtime")
+#19 0.321 RuntimeError: Expected the approved twenty-module native runtime
+#19 ERROR: process "/bin/sh -c test \"$CAMUS_PERSONAL_WEB\" = \"1\"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/     && rm -rf /native-web-source /tmp/native-web-wheels" did not complete successfully: exit code: 1
+------
+ > [stage-1 7/8] RUN --network=none test "1" = "1"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/     && rm -rf /native-web-source /tmp/native-web-wheels:
+0.321 Traceback (most recent call last):
+0.321   File "/native-web-source/install_native_web.py", line 46, in <module>
+0.321     if __name__=="__main__":main()
+0.321                             ^^^^^^
+0.321   File "/native-web-source/install_native_web.py", line 19, in main
+0.321     raise RuntimeError("Expected the approved twenty-module native runtime")
+0.321 RuntimeError: Expected the approved twenty-module native runtime
+------
+Dockerfile:27
+--------------------
+  26 |     COPY --from=assets /tmp/camus-web-notices /usr/share/licenses/camus-native-web
+  27 | >>> RUN --network=none test "$CAMUS_PERSONAL_WEB" = "1" \
+  28 | >>>     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py \
+  29 | >>>     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/ \
+  30 | >>>     && rm -rf /native-web-source /tmp/native-web-wheels
+  31 |     WORKDIR /app
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c test \"$CAMUS_PERSONAL_WEB\" = \"1\"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/     && rm -rf /native-web-source /tmp/native-web-wheels" did not complete successfully: exit code: 1
