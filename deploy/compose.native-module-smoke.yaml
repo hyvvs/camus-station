@@ -2,6 +2,7 @@
 # No existing installation or named owner volume is referenced.
 services:
   tutor:
+    init: true
     environment:
       NATIVE_TEST_PERSISTENT_STATE: "1"
     tmpfs: !override [/tmp]

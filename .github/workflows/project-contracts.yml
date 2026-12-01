@@ -17,6 +17,8 @@ jobs:
         run: python3 deploy/check_execution_plan.py
       - name: Verify source rollback across history boundaries
         run: python3 -B -m unittest discover -s deploy/tests -p test_backup_source.py -v
+      - name: Reviewed native wheel input integrity
+        run: python3 -B -m unittest discover -s deploy/tests -p test_knowledge_inputs.py -v
       - name: Validate shared invocation contracts
         env:
           PYTHONPATH: packages/contracts/python

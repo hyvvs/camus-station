@@ -6,6 +6,8 @@
 
 ## First-party source and bundled workspaces
 
+**Additional owner decision 2026-12-01:** python-telegram-bot 22.8 (LGPL-3.0-only) and edge-tts 7.4.2 (LGPL-3.0-only AND MIT) are approved for local development/personal use, unmodified with notices and replaceability retained. [Exact candidate and decision](execution/NATIVE-SERVICE-DEPENDENCIES.md). Do not ask again for this scope. Approval does not grant public distribution or new service/account access; existing document/PyMuPDF restrictions remain.
+
 ### Owner decision — 2026-12-01 (native document dependencies)
 
 The owner explicitly approved the exact pending [native document dependency request](execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md): ReportLab 5.1.3's unmodified DarkGarden GPL font and NumPy 2.4.6 / FAISS CPU 1.16.0's unmodified shared GCC runtimes (GPL with GCC Runtime Library Exception; libquadmath LGPL), for local development and personal use. Retain original notices and replaceability. This resolves this dependency approval and must not be re-requested in later sessions. Public distribution and unrelated restricted/unknown integrations remain separately gated; existing PyMuPDF restrictions remain. The candidate is not yet installed or technically accepted.
@@ -101,3 +103,11 @@ The Phase 0 goal here is to surface decisions and maintain parity while stopping
 Direct dependencies pinned in apps/shell/package-lock.json: motion 14.14.0 (MIT) and lucide-react 1.84.0 (ISC, plus MIT for Feather-derived icons). Full installed notices, including Motion transitive libraries, are retained in docs/licenses/ (relative to repository root). The lock records the complete resolved graph; do not infer all transitive rights from direct manifests. No new copyleft dependency was introduced.
 
 The moonlit-city JPEG is copied unchanged from the owner-authorized Wallpapers collection. Source, original hash and the owner's explicit permission are in apps/shell/public/backgrounds/NOTICE.md. No third-party author/title or independent license was inferred. The owner approved local use; asset provenance remains part of the existing human public-release review. Four Clack screenshots are design references only.
+
+## Complete local service profile approval - 2026-12-01
+
+The owner explicitly approved all 32 exact wheels in [the service candidate](execution/native-services-candidate.json), HTTPX 0.29.0 to 0.28.1 and existing Node 22.23.4 reuse, for local development/personal build and isolated testing. The WeCom MIT publisher notice gap was explicitly disclosed and acknowledged. Preserve notices and replaceability; public distribution remains gated, and no owner installation/account/credential changes are granted by this decision. [Full decision and automatic-review history](execution/NATIVE-SERVICE-DEPENDENCIES.md). Do not ask again for this exact scope.
+
+## Original test utility approval - 2026-12-01
+
+The owner explicitly approved procps and libproc2-0, Debian 2:4.0.4-9, unmodified for isolated local development/personal test-image use with all original GPL/LGPL notices retained. [Exact signed-package hashes and decision](execution/NATIVE-TEST-SYSTEM-DEPENDENCIES.md). Do not ask again for this scope. This does not change application images, owner data or public-distribution gates.

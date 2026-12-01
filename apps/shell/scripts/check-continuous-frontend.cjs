@@ -62,9 +62,11 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);assert.deepEqual(errors,[]);
  const boundaryFailure=error=>{const location=String(error.stack).match(/(check-(?:native-context|context-navigation|native-modules)\.cjs:\d+:\d+)/);if(location)console.error('Native boundary assertion: '+location[1]);if(['number','boolean'].includes(typeof error.actual))console.error('Native boundary actual='+error.actual+', expected='+error.expected);throw error;};
  if(process.env.CONTEXT_RESOLUTION_CHECKS==='1')await require('./check-native-context.cjs').exerciseNativeContext({page,out,call,conversationPath}).catch(boundaryFailure);
+ const documentsCheck=process.env.KNOWLEDGE_MODULE_CHECKS==='1'?await require('./check-native-documents.cjs').exerciseNativeDocuments({page,out,dock,at}):null;
  const calendar=process.env.CALENDAR_MODULE_CHECKS==='1'?await require('./check-native-calendar.cjs').exerciseNativeCalendar({page,out,dock,at}):null;
  if(process.env.NATIVE_MODULE_CHECKS==='1')await require('./check-native-modules.cjs').exerciseNativeModules({page,out,dock,at}).catch(boundaryFailure);
  if(calendar)await calendar.afterRestart();
+ if(documentsCheck)await documentsCheck.afterRestart();
  if(process.env.SKILL_LIBRARY_CHECKS==='1')await require('./check-skill-library.cjs').exerciseSkillLibrary({page,out});
  if(process.env.CONTINUOUS_SCROLL_CHECKS==='1')await require('./check-continuous-scroll.cjs').exerciseContinuousScroll({page,out,dock,composer,at,conversationPath});
  if(process.env.CONTINUOUS_EXPIRY_CHECKS==='1')await require('./check-continuous-expiry.cjs').exerciseContinuousExpiry({page,shell,out,dock,composer,at,conversationPath});

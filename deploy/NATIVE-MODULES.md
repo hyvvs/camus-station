@@ -43,3 +43,33 @@ docker run --rm --network none --read-only --memory 2g --cpus 2 --pids-limit 256
 ```
 
 Current result is **90 passed / 2 failed**, exit 1: the two original Partner executor tests correctly require the absent Partners module. They remain visible and assigned to S4-01/S4-03/S8-03, not filtered, skipped or promoted. The complete native backend baseline remains open. Test-only pytest/pytest-asyncio/pluggy/iniconfig pins and notices do not enter the application runtime.
+
+## Personal document profile and original source baselines
+
+This explicit local-only profile adds the original Parsing, Knowledge, Questions, Mastery, Books and Reading wheels over immutable Calendar image 69276ce5aa877ef3cc0c0812350939dc30dfe74983aac0331b07d6122426966f. Existing external versions remain fixed except setuptools 79.0.1 to 80.9.0. Exact hashes, 66-wheel Linux lock, full original notices and supplemental source provenance are tracked. PyMuPDF remains personal/development only, default-off and never distributed. [Accepted 13-module production evidence and limits](../docs/qa/2026-12-01-native-documents/REVIEW.md).
+
+Populate a dedicated ignored wheel directory using the exact Linux CPython 3.11 wheels in deploy/requirements.tutor-knowledge-personal.lock (the source URLs and hashes are also in docs/execution/native-knowledge-candidate.json). Do not use Windows wheels for a Linux image. Downloading with the exact existing Linux API image's `python -m pip download --only-binary=:all: --no-deps --require-hashes -r <mounted-lock> --dest <dedicated-mounted-wheel-dir>` avoids cross-platform resolution; mount only this public lock and the new wheel directory, never owner data/env. Then:
+
+```powershell
+$documentContext = python -B deploy/prepare_knowledge_context.py .phase0-artifacts/native-knowledge-dependency-a03/wheels --personal-only
+if ($LASTEXITCODE -ne 0) { throw 'Document input verification failed' }
+docker build --build-arg CAMUS_PERSONAL_DOCUMENTS=1 --tag camus-native-knowledge-personal-api:probe $documentContext
+```
+
+Without the explicit argument the build fails before installation. No default Compose profile changes. Add KNOWLEDGE_MODULE_CHECKS=1 to the isolated full continuity/native-module fixture flags; the harness selects/fixes this exact local tag and includes original PDF extraction/download/annotation/export, Reading position/collection/session and Knowledge CRUD with native/gateway restart. Catalogue readiness is not indexing, Book generation or model acceptance.
+
+For the original complete source baseline, `prepare_native_test_context.py <dev-wheel-dir> --source-baseline` copies the complete tracked native tree from `git archive HEAD` (committed LF bytes, original executable list), never .env/untracked data or a live host mount. The development Dockerfile restores the committed executable modes. Pass `--build-arg NATIVE_TEST_IMAGE=<exact-personal-image-repository>@<immutable-digest>` when building. Run offline/read-only/non-root with the earlier tmpfs/memory/CPU/process/capability limits plus `--init`; use the original default pytest paths (no positional tests directory) so both tests/ and deeptutor/learning/tests/ run. This source baseline deliberately imports the committed source under its original pytest configuration; it is separate from the installed-runtime production proof. Default narrow Calendar test context still imports the built runtime and remains available.
+
+## Explicitly approved native service profile
+
+The owner explicitly approved all 32 exact wheels in deploy/requirements.tutor-services-personal.lock, compatible HTTPX 0.28.1 and existing Node 22.23.4 reuse. See [the complete review/approval](../docs/execution/NATIVE-SERVICE-DEPENDENCIES.md). Other existing external versions are frozen. The profile adds original Audio Overview, Co-writer, Partners, Providers, Research and Video Lesson wheels; module readiness is not configured delivery/generation acceptance.
+
+```powershell
+$serviceContext = python -B deploy/prepare_services_context.py .phase0-artifacts/native-services-dependency-a02/wheels --personal-only
+if ($LASTEXITCODE -ne 0) { throw 'Service input verification failed' }
+docker build --build-arg CAMUS_PERSONAL_SERVICES=1 --tag camus-native-services-personal-api:probe $serviceContext
+```
+
+The source image inputs are immutable accepted document/native-web digests. Node and the complete unmodified npm tree/notices are copied from the existing accepted native frontend; no remote npm install occurs. All Python installation/native wheel builds run offline with hashes and pip check. Four first-party MIME registrations restore original EPUB/Office response types absent from the slim system image. The optional module overlay now enables Docker's init process to reap orphaned subprocesses; it is not applied to the installed owner stack. SERVICE_MODULE_CHECKS=1 selects/fixes the service tag in the isolated fixture, preserving document, original Settings/state/recovery checks and original Telegram/Slack schemas across restart. Real external channel/provider access, render assets/services, remaining parsers and full parity are still separately required.
+
+These are bounded incremental recipes requiring the exact existing base images. Clean-clone/operator rebuild and expanded data upgrade/rollback acceptance remain S8 work; these recipes alone do not claim a distributed or fully reproducible public release.

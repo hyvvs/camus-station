@@ -36,6 +36,12 @@ Build ONE product, in one place, that does everything both upstream projects do:
 
 15. **Owner dependency approval 2026-12-01.** The owner explicitly approved local development/personal use of ReportLab 5.1.3's unmodified DarkGarden GPL font and NumPy 2.4.6 / FAISS CPU 1.16.0's unmodified shared GCC runtimes (GPL with GCC Runtime Library Exception; libquadmath LGPL). Retain notices and replaceability. This resolves the exact pending dependency question; do not ask again for this scope. Public distribution and other unknown/restricted dependencies remain separately gated. Existing PyMuPDF personal/development/default-off/non-distribution restrictions remain. See docs/execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md.
 
+16. **Owner additional dependency approval 2026-12-01.** python-telegram-bot 22.8 (LGPL-3.0-only) and edge-tts 7.4.2 (LGPL-3.0-only AND MIT) are explicitly approved for local development/personal use, unmodified with notices and replaceability retained. Do not re-request this scope. Public distribution and actual service/account access retain their existing gates. Exact candidate: docs/execution/NATIVE-SERVICE-DEPENDENCIES.md.
+
+17. **Owner complete service profile approval 2026-12-01.** All 32 exact wheels in docs/execution/native-services-candidate.json, HTTPX 0.29.0 to 0.28.1 and existing Node 22.23.4 reuse are explicitly approved for local development/personal build and isolated testing. The owner acknowledged the WeCom MIT publisher notice gap; preserve declarations/notices and keep public distribution gated. Do not ask again for this exact profile. Owner installation/data/credentials/account connections and release permissions are not changed. See docs/execution/NATIVE-SERVICE-DEPENDENCIES.md.
+
+18. **Owner test utility approval 2026-12-01.** procps and libproc2-0, both Debian 2:4.0.4-9 (original GPL-2.0+/LGPL-2.0+/LGPL-2.1+ notices), are explicitly approved unmodified for isolated local development/personal test-image use with notices retained. Do not ask again for this scope. No owner/app runtime or release change. Exact signed-package hashes and decision: docs/execution/NATIVE-TEST-SYSTEM-DEPENDENCIES.md.
+
 ## 3. Upstream instruction files
 Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code conventions (it applies to files in that directory), but this root file wins on strategy, licensing, and workflow.
 

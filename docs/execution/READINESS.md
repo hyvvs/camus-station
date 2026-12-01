@@ -1,5 +1,9 @@
 # Native readiness and baseline ledger
 
+## Latest bounded runtime increment - 2026-12-01
+
+The installed owner snapshot remains core/server **2/25**, unchanged. The isolated explicitly approved personal document/service profile now reports **19/25** installed/ready; actual full continuity and native storage/channel schema production run **5f7b1463ea exits 0**. [Exact image, original operations, approvals and limits](../qa/2026-12-01-native-services/REVIEW.md). Complete original default backend unit paths pass: 13,750 pass / 136 original skip / zero fail or collection errors, plus 31 passing subtests. Exact owner-approved dev ps/libproc2 and corrected Git/LF/executable tmpfs/init inputs preserve original source/tests. Configured services/hardware/real-model and full parity/owner installation remain open. Remaining parser/render/packaged-web families and all configured services/roles/tools are still S4/S8 work. The older evidence below is historical and does not override this distinction.
+
 2026-12-01 foundation checkpoint; source implementation 3ee9247. This ledger distinguishes native source preservation, installation, configured readiness and actual execution. All 118 full-row acceptance obligations remain in PARITY-MATRIX.
 
 ## Runtime inventory

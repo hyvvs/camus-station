@@ -225,6 +225,15 @@ def main() -> None:
                 if os.environ.get("CALENDAR_MODULE_CHECKS")=="1":
                     env["CALENDAR_MODULE_CHECKS"]="1"
                     env["COMBINED_TUTOR_API_IMAGE"]="camus-native-calendar-api:probe"
+                if os.environ.get("KNOWLEDGE_MODULE_CHECKS")=="1":
+                    env["KNOWLEDGE_MODULE_CHECKS"]="1"
+                    env["CALENDAR_MODULE_CHECKS"]="1"
+                    env["COMBINED_TUTOR_API_IMAGE"]="camus-native-knowledge-personal-api:probe"
+                if os.environ.get("SERVICE_MODULE_CHECKS")=="1":
+                    env["SERVICE_MODULE_CHECKS"]="1"
+                    env["KNOWLEDGE_MODULE_CHECKS"]="1"
+                    env["CALENDAR_MODULE_CHECKS"]="1"
+                    env["COMBINED_TUTOR_API_IMAGE"]="camus-native-services-personal-api:probe"
             if os.environ.get("CONTEXT_RESOLUTION_CHECKS")=="1":
                 env["CONTEXT_RESOLUTION_CHECKS"]="1"
                 if os.environ.get("SELECTED_CONTEXT_CHECKS")=="1":env["SELECTED_CONTEXT_CHECKS"]="1"

@@ -4,5 +4,6 @@
 # Supply its exact immutable image ID, not an unreviewed mutable image.
 services:
   tutor-core-api:
+    init: true
     image: ${CAMUS_NATIVE_MODULE_IMAGE:?Supply the exact tested native module image ID}
     build: !reset null
