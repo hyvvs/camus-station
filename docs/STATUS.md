@@ -1,5 +1,14 @@
 # Merge-kit status
 
+## 2026-12-01 · Dependency approval and stage review · HANDOFF
+
+- Branch / source base: integration/seamless-foundation @ **b715265**; this is a documentation-only owner-decision checkpoint. The latest runtime implementation remains **99a8ed5** and the accepted isolated production evidence remains **7a0cfe45db**. No image, owner installation, data, connection or default changes.
+- Decision: the owner explicitly approved the exact pending ReportLab 5.1.3 DarkGarden font and NumPy 2.4.6 / FAISS CPU 1.16.0 shared GCC/LGPL runtimes for **local development and personal use**, retaining notices and replaceability. [Exact scope](execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md) is also recorded in AGENTS section 2.15, LICENSES, THIRD_PARTY_LICENSES and the execution plan. This supersedes earlier pending entries for this specific request; **do not ask again**. Public distribution, unrelated restricted/unknown integrations and existing PyMuPDF restrictions are unchanged.
+- Stages: **S1 complete**; **S2/S3/S4 active**; **S5-01 read integration preparation active**, with common Skills UI/writes/enablement/permissions/dispatch unfinished; **S6/S7/S8 pending**. The tested build preserves the continuous frame, drafts, native chat and recovery, but is not yet installed in the owner's app. Optional runtime tested at **7/25** modules; installed owner remains **2/25**. All 118 requirements / 32 tasks / three equal journeys remain mandatory; no full parity claim.
+- Verification: `python deploy/check_execution_plan.py` passes: **118 requirements mapped to 32 tasks; all three journeys retained**. Documentation diff checks pass. No application test/build rerun is claimed for this decision-only update.
+- Next: (1) close exact binary/source notices, hash-lock/install the now-approved document dependencies and verify original Knowledge/Book/Reading operations plus remaining modules/services/full backend baselines; (2) finish shared context/Settings ownership and centralized Skills behavior; (3) preserve old-origin browser data, install the exact accepted build with rollback, then complete every journey and S7/S8 acceptance.
+- Human gate: this specific dependency approval is **resolved**. The browser-control initialization failure still prevents the required old-origin export/install step; it is a technical issue, not another approval request. Later existing visual, migration, G2, merge and release gates are not granted by this dependency decision.
+
 ## 2026-12-01 · Continuous app integration · HANDOFF
 
 - Branch / last implementation: integration/seamless-foundation @ **99a8ed5**; published in [draft PR #1](https://github.com/hyvvs/camus-station/pull/1), unmerged. [Current GitHub contracts](https://github.com/hyvvs/camus-station/actions/runs/46656982775) pass.

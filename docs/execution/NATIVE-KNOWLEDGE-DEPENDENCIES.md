@@ -4,7 +4,7 @@
 
 The first resolution conflicted with the base setuptools 79.0.1; the original llama-index-core requires at least 80.9.0. The candidate changes only that already-installed external version. It pins PyMuPDF 1.26.7 within the native range and existing personal/development approval, avoiding the newer package family's additional layout dependencies. Other existing external versions remain constrained. This is a candidate closure, not a fully locked/accepted runtime.
 
-## Explicit activation decision needed
+## Owner approval recorded - 2026-12-01
 
 Root AGENTS.md section 2.1 says: **“Ask first before adding or enabling any dependency or integration with GPL, AGPL, LGPL, SSPL, or unknown license.”** Existing PyMuPDF, Sharp and mathml2omml approvals do not cover every native Python dependency.
 
@@ -12,7 +12,9 @@ Root AGENTS.md section 2.1 says: **“Ask first before adding or enabling any de
 - NumPy 2.4.6 and FAISS CPU 1.16.0 Linux wheels include unmodified shared GCC runtimes: libgfortran, and FAISS libgomp, under GPL with the GCC Runtime Library Exception, plus libquadmath under LGPL. The package's top-level BSD/MIT metadata alone does not establish these binary terms. Exact wheel hashes and names are in the inventory.
 - setuptools 80.9.0 retains the original vendored autocommand 2.2.2 LGPL component, also verified present in the frozen setuptools 79.0.1 base. No modification to that component is proposed. This existing component is documented rather than treated as a newly permissive license.
 
-Recommended scope: approve the listed unmodified native dependencies for local development and personal use, retain notices and replaceability, and keep public distribution separately gated. Without approval, the candidate remains disabled while independent integration work continues. This does not request blanket approval for unknown dependencies, additional parsers or releases.
+The owner answered the exact pending request on 2026-12-01: **"I approve it."** This authorizes the listed unmodified ReportLab font and NumPy/FAISS shared runtimes for **local development and personal use**, retaining notices and replaceability. The dependency activation approval gate for this exact scope is resolved; future sessions must not ask again. Public distribution remains separately gated. This is not blanket approval for unknown dependencies, additional parsers or releases. Existing PyMuPDF restrictions are unchanged.
+
+Approval is permission to proceed, not evidence of installation or acceptance. At this checkpoint the 66-wheel candidate remains uninstalled; complete the technical and notice work below before declaring a working runtime.
 
 ## Remaining work
 

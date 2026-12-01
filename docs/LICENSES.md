@@ -6,6 +6,10 @@
 
 ## First-party source and bundled workspaces
 
+### Owner decision — 2026-12-01 (native document dependencies)
+
+The owner explicitly approved the exact pending [native document dependency request](execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md): ReportLab 5.1.3's unmodified DarkGarden GPL font and NumPy 2.4.6 / FAISS CPU 1.16.0's unmodified shared GCC runtimes (GPL with GCC Runtime Library Exception; libquadmath LGPL), for local development and personal use. Retain original notices and replaceability. This resolves this dependency approval and must not be re-requested in later sessions. Public distribution and unrelated restricted/unknown integrations remain separately gated; existing PyMuPDF restrictions remain. The candidate is not yet installed or technically accepted.
+
 ### Owner decision — 2026-11-29 (supersedes earlier pending decisions)
 
 Development and builds we run ourselves are approved for Sharp/libvips (LGPL, unmodified, dynamically linked), mathml2omml (separate unmodified package), book-study (MIT), and the bundled answer-me-with-html dependencies, with notices maintained in THIRD_PARTY_LICENSES.md. These approvals unblock local installs and builds; they do not authorize public redistribution. Preserve source, notices and replaceability; audit the actual linking/bundle output before release. PyMuPDF (AGPL) is approved for development and personal use only, optional and off by default in our Compose profile, never bundled in a distributed artifact. Keep its upstream feature available via an explicitly selected local-only profile. A mandatory **license review** gate precedes any public release. Other unknown/restricted integrations, provider-account OAuth, video export, auto-update and telemetry remain separately gated. The historical findings below record the earlier state, not a renewed block on the approved local uses.
@@ -92,7 +96,7 @@ The Phase 0 goal here is to surface decisions and maintain parity while stopping
 
 ## Glass Home additions (2026-11-30)
 
-**2026-12-01 native document candidate, not activated:** [Exact dependency review](execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md) records the reviewed resolution/download, the necessary setuptools constraint change and new ReportLab font/scientific GCC/LGPL runtime decision. The owner question is pending; no blanket approval or package installation is inferred. Existing PyMuPDF personal/development/default-off/non-distribution restrictions remain.
+**2026-12-01 native document candidate, local-use approval recorded:** [Exact dependency review](execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md) records the reviewed resolution/download, necessary setuptools constraint change and explicit owner approval for the listed ReportLab font/scientific GCC/LGPL runtimes. Notice closure, installation and runtime acceptance remain technical work; no blanket approval or completed installation is inferred. Existing PyMuPDF personal/development/default-off/non-distribution restrictions remain.
 
 Direct dependencies pinned in apps/shell/package-lock.json: motion 14.14.0 (MIT) and lucide-react 1.84.0 (ISC, plus MIT for Feather-derived icons). Full installed notices, including Motion transitive libraries, are retained in docs/licenses/ (relative to repository root). The lock records the complete resolved graph; do not infer all transitive rights from direct manifests. No new copyleft dependency was introduced.
 
