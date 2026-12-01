@@ -30,8 +30,8 @@
       "sha256": "05b82f5c0d340d110cbfe4b06d21fb1cbe3da9ed0db0ca6a11168f16122f605b"
     },
     "REVIEW.md": {
-      "bytes": 5152,
-      "sha256": "1d494261324509b00ea55e50e0d2eb3e91b287370b7cf009d1a74b273ee9dd80"
+      "bytes": 7177,
+      "sha256": "089d2ebeeb434f365a1ffcd92e615d3bb097bd6a88db71607731d3a2835931f7"
     },
     "shell-linux.log": {
       "bytes": 7180,
@@ -44,6 +44,22 @@
     "type-probe.json": {
       "bytes": 61,
       "sha256": "4300ff103cc8201b5a1588bb304649c4fa9e87d6217714457591c8a7dda606c0"
+    },
+    "state-acceptance.json": {
+      "bytes": 623,
+      "sha256": "d689294c54d9d574670ed48c58811164a17ce307c5d59808314ac84775a1e6e8"
+    },
+    "continuous-classroom-settled-1440x900.png": {
+      "bytes": 1719876,
+      "sha256": "3c2a46ad858f25dbc585c0119c99091aed760fc1b40c36404b3d09d078793e5a"
+    },
+    "state-production.log": {
+      "bytes": 2998,
+      "sha256": "eb0d9ca8a5b93bff4fb93a90a28f61b3711848ed2cd4fb1d2de358d2705cb322"
+    },
+    "native-guard-checks.log": {
+      "bytes": 150,
+      "sha256": "285e291db8e4528beaec0249ce65273642743a35717d42b1d13cb66a346c2465"
     }
   }
 }

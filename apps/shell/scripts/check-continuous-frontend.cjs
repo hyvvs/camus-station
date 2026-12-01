@@ -42,6 +42,14 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  await dock('Classroom').click();await at('/classroom','classroom');await dock('Chat').click();await at(conversationPath,'tutor');await page.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Synthetic transport verification completed.'}).waitFor();
  const nativeAction=await page.evaluate(async()=>{const c=await(await fetch('/gateway/auth/csrf')).json();const r=await fetch('/gateway/engines/classroom/actions/delete-workspace',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':c.csrfToken},body:JSON.stringify({id:'missing-synthetic-session'})});return {status:r.status,type:r.headers.get('content-type'),body:await r.text()};});assert.equal(nativeAction.status,200);assert.ok(nativeAction.type.startsWith('text/x-component'));assert.ok(nativeAction.body.includes('deleted'));
  assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);assert.deepEqual(errors,[]);
+ if(process.env.CONTINUOUS_STATE_CHECKS==='1'){
+  await require('./check-continuous-state.cjs').exerciseContinuousState({page,shell,out,dock,composer,at,enter:async target=>{
+   tracking=false;await page.goto(shell+target,{waitUntil:'domcontentloaded'});await composer().waitFor();await page.evaluate(()=>{window.__continuousFrame=document.getElementById('merge-desktop-root');});tracking=true;
+  }}).catch(error=>{console.error('State check location: '+(String(error.stack).match(/check-continuous-state\.cjs:(\d+:\d+)/)||[])[1]);if(['boolean','number'].includes(typeof error.actual))console.error('State actual='+error.actual+', expected='+error.expected);throw error;});
+  assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);assert.deepEqual(errors,[]);
+  // Resume the completed General conversation before proving durable reload.
+  tracking=false;await page.goto(shell+conversationPath+'?dt_workspace=',{waitUntil:'domcontentloaded'});
+ }
  tracking=false;await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Synthetic transport verification completed.'}).waitFor();
  assert.equal((await call('/connections/restore',{review:learning.review})).status,200);
  fs.writeFileSync(path.join(out,'continuous-frontend-acceptance.json'),JSON.stringify({visits,documentRequests:documents,ssoHandoffs:handoffs,pageErrors:errors,sharedFrameRetained:true,tutorDraftRetained:true,classroomDraftRetained:true,backForward:true,originalSettingsGuard:true,nativeStreamedSyntheticReply:true,replyAcrossEnginesAndReload:true,nativeActionOriginalResponse:true,limit:'Current isolated personal-workspace profile. Approved Settings discard/save, scopes, player/editor/Workbench/jobs, browser-origin data migration, expiry, full parity and owner visual approval remain unaccepted.'},null,2),{flag:'wx'});

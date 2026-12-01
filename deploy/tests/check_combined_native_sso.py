@@ -204,6 +204,10 @@ def main() -> None:
                 raise RuntimeError("Continuous UI checks require isolated native transports and the direct workspace")
             import json
             env["COMBINED_SHELL_IMAGE"]="camus-continuous-frontend:probe"
+            # Freeze every mutable fixture tag before metadata probes and up.
+            # Another build cannot change the image under a running acceptance.
+            for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:
+                env[image_key]=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}",env[image_key]],cwd=ROOT,env=env,text=True,timeout=20).strip()
             command=["docker","run","--rm","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges:true","--entrypoint","node"]
             action_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/native-actions.json','utf8'))"
             actions=json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",action_read],cwd=ROOT,env=env,text=True,timeout=30))
@@ -214,7 +218,7 @@ def main() -> None:
                 raise RuntimeError("Native action inventory changed")
             env["CLASSROOM_DELETE_WORKSPACE_ACTION"]=next(iter(actions))
             env["CONTINUOUS_FRONTEND_CHECKS"]="1"
-            env["COMBINED_SHELL_IMAGE"]="camus-continuous-frontend:probe"
+            if os.environ.get("CONTINUOUS_STATE_CHECKS")=="1":env["CONTINUOUS_STATE_CHECKS"]="1"
         empty = folder / "empty.env"
         empty.write_text("", encoding="utf-8")
         run(project, env, empty, out)

@@ -27,6 +27,8 @@ Current installed increment **3d765b0** / native seam **aa74833**: original Tuto
 
 Current opt-in continuity increment: real joined frontend run 4ef14f5f7e retains one frame, both native drafts and Back/Forward through 13 visits with zero document navigation/SSO; native Settings guard, actual canonical provider apply, completed streamed chat/resume/reload and original native action response pass. Original route context/provider/page-gate boundaries remain native; 73 reviewed route entries compile. Expanded Settings save/discard/scopes/expiry/running-work and visual/data-migration acceptance remain. [Evidence and remaining work](qa/2026-12-01-continuous-frontend/REVIEW.md). This is not an installed persistent frontend; S2-02/S2-03 remain active.
 
+Expanded state run **4df47c3a2d / frontend 9eb6db6 exits 0**: original Settings saved draft/return/Discard/approved exit, Classroom Settings close/focus, scoped entry and native workspace switcher with independent drafts pass. Subsequent soft navigation retains the frame with zero document requests/SSO/page errors. Settled Classroom capture added; appearance/expiry/running work and old-origin browser-data preservation remain prerequisites to installation. [Receipt](qa/2026-12-01-continuous-frontend/REVIEW.md#expanded-native-state-checkpoint). No scope or parity row is dropped.
+
 ## Task register
 
 | Task | Stage | Work and completion evidence | State |

@@ -6,6 +6,11 @@
 
 
 
+## 2026-12-01 - Expanded continuous native state - GREEN EXECUTION CHECKPOINT
+
+- **State:** S2-02/S2-03 remain active. Isolated run **4df47c3a2d exits 0** on frontend 9eb6db6. Original Settings Cancel/saved draft/restore/Discard/approved exit and reentry, native Classroom Settings preference/close/focus, scoped direct entry and the original workspace switcher with independent drafts pass. Subsequent soft navigation has zero document requests/SSO/page errors; real streamed synthetic reply/resume/reload/default restoration passes again. All existing containers/volumes remain; fixture cleanup succeeds. [Bounded receipt and limits](qa/2026-12-01-continuous-frontend/REVIEW.md#expanded-native-state-checkpoint).
+- **Preservation:** native guard is opt-in and keeps the original provider behavior; fresh Tutor 1,407 Node / 1,468 unit / 262 files / typecheck pass. Exact fixture images are pinned before startup. Owner 8081, data, ChatGPT and gpt-6.2-sol defaults unchanged. No installation, G2, merge or release. Next: shared appearance, settled/light/responsive/contrast, expiry/running work and browser-origin data preservation; S3-S8 and all 118 requirements remain.
+
 ## 2026-12-01 - Joined native frontend - GREEN EXECUTION CHECKPOINT
 
 - **State:** S2-02/S2-03 active; [ADR 0017](adr/0017-persistent-native-frontend.md). The real opt-in host composes 73 native/shared route entries, original nested layouts/providers, engine-specific route context, canonical chrome/styles and same-origin transports. Native page gates and the sole Classroom Server Action remain in the original backend. Standalone modes/locks and all 118 requirements remain; no installed owner change, merge, G2 or release.

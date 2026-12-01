@@ -24,7 +24,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  const [ready,setReady]=useState(false),[error,setError]=useState(''),[styled,setStyled]=useState(null);
  const tutorWasSettings=useRef(false);
  useLayoutEffect(()=>{if(owner==='tutor')tutorWasSettings.current=pathname.startsWith('/settings');},[owner,pathname]);
- const retainedTutor=owner!=='tutor'&&!pathname.startsWith('/settings')&&tutorWasSettings.current?null:tutor;
+ const retainedTutor=owner!=='tutor'&&(!pathname.startsWith('/settings')||pathname==='/settings/connections')&&tutorWasSettings.current?null:tutor;
  const chatRoutes=useRef(new Map());
  useLayoutEffect(()=>{if(owner==='tutor'&&/^\/chat(?:\/|$)/.test(pathname))chatRoutes.current.set(activeWorkspaceId(),pathname+(search.size?'?'+search.toString():''));},[owner,pathname,search]);
  const [workspace,setWorkspace]=useState(null);
