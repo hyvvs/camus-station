@@ -8,6 +8,7 @@ import {routeSnapshot} from './route-snapshot.mjs';
 import {NativeProviders} from './native-providers.jsx';
 import {NativeSlots} from './native-slots.jsx';
 import {NativeStyles} from './native-styles.jsx';
+import {SessionContinuity} from './session-continuity.jsx';
 import {nativeRoute} from '../lib/native-navigation.mjs';
 import {activeWorkspaceId,scopedUrl} from './tutor-workspace-scope';
 import {invalidateLLMOptionsCache} from '@tutor/lib/llm-options';
@@ -69,7 +70,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   const timer=requestAnimationFrame(paint);return()=>cancelAnimationFrame(timer);
  },[owner]);
  return <ContinuousFrameContext.Provider value={true}>
-  <NativeStyles engine={owner} onReady={styleReady}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
+  <SessionContinuity/><NativeStyles engine={owner} onReady={styleReady}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
   <div id="merge-desktop-root"><Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>
    {owner==='shell'?children:null}
   </Desktop></div>

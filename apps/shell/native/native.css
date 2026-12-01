@@ -213,3 +213,13 @@ html[data-camus-chatbar] { --native-top: 138px; }
 /* The shared header reserves its space on Home as well as native pages. */
 html[data-merge-continuous] #merge-desktop-root .desktop:not(.native-desktop) { padding-top:76px; }
 @media(max-width:650px){html[data-merge-continuous] #merge-desktop-root .desktop:not(.native-desktop){padding-top:64px}}
+
+/* Recover connectivity without replacing the active page or its native drafts. */
+.workspace-recovery, .workspace-opening, .surface-error {
+ position:fixed; z-index:90; top:90px; right:24px; max-width:min(420px,calc(100vw - 24px));
+ padding:12px 16px; border:1px solid var(--rim); border-radius:14px;
+ background:rgb(var(--surface-rgb)/.96); color:var(--text); font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif;
+ box-shadow:0 12px 32px #0003,inset 0 1px 0 rgb(255 255 255/var(--highlight-alpha));
+}
+.workspace-recovery { display:flex; align-items:center; gap:12px; }
+@media(max-width:650px){.workspace-recovery,.workspace-opening,.surface-error{top:72px;right:12px}}

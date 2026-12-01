@@ -1,0 +1,197 @@
+{
+  "scope": "Bounded continuous recovery/appearance; no installation/full parity/visual acceptance",
+  "files": {
+    "acceptance.json": {
+      "bytes": 5280,
+      "sha256": "1694460b637c65502e3b4a95839f113405933687ac41b79070615d260fccb171"
+    },
+    "appearance.json": {
+      "bytes": 9805,
+      "sha256": "bb8ae4f749a125d63f76bd19a0046b4ca54bc58b6ec628bb3c5b3361825038de"
+    },
+    "continuous-appearance-1440.png": {
+      "bytes": 1068347,
+      "sha256": "fb8534c97b59d46a987b36c8a22bb3d0f32cc986f4df7fbbff949dff9cf5eb11"
+    },
+    "continuous-appearance-cream-contrast-report.json": {
+      "bytes": 8457,
+      "sha256": "236742043811257cccf037e036a614d3546ac1f8db37ff1845c6e8bbf0e15bc7"
+    },
+    "continuous-appearance-snow-1440x900.png": {
+      "bytes": 655896,
+      "sha256": "d2e4f786b542768f87887ba34f6b9317447ce4dc85e22a71f72b04d52e74608b"
+    },
+    "continuous-appearance-snow-contrast-report.json": {
+      "bytes": 7778,
+      "sha256": "cd49a025d7a06b69f0fbf5ceaf604e63e7ed5906ce00a76a7da53fc9c41029fb"
+    },
+    "continuous-chat-1440x900.png": {
+      "bytes": 1673767,
+      "sha256": "7ddd34cf5ebd112290a5990ccffc63abee0511dcc592470c9923df284715a06c"
+    },
+    "continuous-chat-cream-contrast-report.json": {
+      "bytes": 2917,
+      "sha256": "7d2c45dce2833d66fb1661552220c27df5f3d4ff0540c323024f8c6c4916c6ef"
+    },
+    "continuous-chat-snow-contrast-report.json": {
+      "bytes": 2893,
+      "sha256": "b228153b1448c7328f1d564f846b1dc3766bf83fe9bc1b889550f416ffae871d"
+    },
+    "continuous-classroom-320.png": {
+      "bytes": 272077,
+      "sha256": "8a9af58441047f5c6d08696460c897f9b021111380007d8793e63a3e79c40a38"
+    },
+    "continuous-classroom-cream-1440x900.png": {
+      "bytes": 1259852,
+      "sha256": "f6cb2dca555fc36c33d1ff7c3ad215d1ed6b202af5b004859fbd5bb8da690c8c"
+    },
+    "continuous-classroom-cream-contrast-report.json": {
+      "bytes": 2422,
+      "sha256": "678e45b183bb6ce12843320598b86bb4631ab477892d093b9baa6181e0212a3c"
+    },
+    "continuous-classroom-settled-1440x900.png": {
+      "bytes": 1719876,
+      "sha256": "3c2a46ad858f25dbc585c0119c99091aed760fc1b40c36404b3d09d078793e5a"
+    },
+    "continuous-classroom-snow-contrast-report.json": {
+      "bytes": 2422,
+      "sha256": "715658660ea96e777dc52229f1113ac3a63eb7cea0c2c363f4150da1bdfd1b2f"
+    },
+    "continuous-connections-cream-contrast-report.json": {
+      "bytes": 6138,
+      "sha256": "4a02f15b3c212f704c8f3c4e1a838a100aeb88cd1392ad77798d20b7286b4796"
+    },
+    "continuous-connections-snow-contrast-report.json": {
+      "bytes": 6138,
+      "sha256": "fd4d0771279d2d9ba9b6cd00487f36a80787db1f3376170617b8bf677805aadd"
+    },
+    "continuous-general-320.png": {
+      "bytes": 205156,
+      "sha256": "678f0501cffbd394d237416e05237246933a4886368fe12daad730577d85e5a2"
+    },
+    "continuous-general-cream-contrast-report.json": {
+      "bytes": 5327,
+      "sha256": "d62f682d9b83aa537fc2df1a1f15237f7e676b7a184e1a92c9704ac3764b78d2"
+    },
+    "continuous-general-snow-contrast-report.json": {
+      "bytes": 5208,
+      "sha256": "03b8454fbe5fafe77d0b780812e0029087d751e56b21594203e6b03b32c72a3a"
+    },
+    "contrast-summary.json": {
+      "bytes": 227,
+      "sha256": "032c33d14768f6d0824f6b49d40fddbf42aa8ee00a4ecac17381a9352b00ad56"
+    },
+    "expiry.json": {
+      "bytes": 279,
+      "sha256": "8849ec8b0ef9360f1b384eff12666cb8396a98b2fd13daf65deb5e3b5df27fd1"
+    },
+    "light-cream-default-glass-more-contrast-report.json": {
+      "bytes": 8535,
+      "sha256": "887fd088d876feafd2c15eb1e394603391ef8e382458aae6258da0887731b3f0"
+    },
+    "light-cream-default-glass-no-preference-contrast-report.json": {
+      "bytes": 8532,
+      "sha256": "81fd8060fd911b5309b73e4795b750b5ae6f8139b61bb6c32daf0c059b077d56"
+    },
+    "light-cream-default-solid-more-contrast-report.json": {
+      "bytes": 8539,
+      "sha256": "de5811c78d4028646bc04b1f1a34e395ee67b2becbb1e7703be0b35d8b94e225"
+    },
+    "light-cream-default-solid-no-preference-contrast-report.json": {
+      "bytes": 8540,
+      "sha256": "873830c26bb32fc4161e4e687ce8ee07e58f737e37f842846f0f261be6e2ffec"
+    },
+    "light-cream-none-glass-more-contrast-report.json": {
+      "bytes": 8558,
+      "sha256": "c8494a2b12236698cb36c6390f640e5871ffa1864f3736e26672c0c9bbc875ae"
+    },
+    "light-cream-none-glass-no-preference-contrast-report.json": {
+      "bytes": 8558,
+      "sha256": "6e5d43a8df2ee9cac45b5f15335bacd247ed9caf71ecf5e802ae02c5f29523a6"
+    },
+    "light-cream-none-solid-more-contrast-report.json": {
+      "bytes": 8557,
+      "sha256": "9ee2af768b021c4a9ea6c3fb450205ebf5c1d0246a714579171ec34530ce2bdd"
+    },
+    "light-cream-none-solid-no-preference-contrast-report.json": {
+      "bytes": 8557,
+      "sha256": "3f6adb88090b7911d8f9fbb6d73766286c0b092036a58940be20092648476499"
+    },
+    "light-forced-chat-contrast-report.json": {
+      "bytes": 2909,
+      "sha256": "e723a025b9561a54ff5032ad792999f0801cfa31ccecb59e377de8a1a40825c9"
+    },
+    "light-forced-classroom-contrast-report.json": {
+      "bytes": 2422,
+      "sha256": "30d925959fc3db2caa1f758d3b67f07a72ec43ccaa84b439aec41dd55b4f380a"
+    },
+    "light-forced-dark-protected.png": {
+      "bytes": 1115269,
+      "sha256": "9f51f8f3c951400075c62e08cc9393a453886d184f35a6760150cfef4bf97c71"
+    },
+    "light-snow-default-glass-more-contrast-report.json": {
+      "bytes": 8536,
+      "sha256": "6ef06e44cf05d0a65e9ee30ff3471fba928dd818d97f0664f30b41670481a90c"
+    },
+    "light-snow-default-glass-no-preference-contrast-report.json": {
+      "bytes": 8533,
+      "sha256": "976960b76a209f04f9966bbe1647ca2d9196a3846703f91ddb69c406668edc9d"
+    },
+    "light-snow-default-solid-more-contrast-report.json": {
+      "bytes": 8539,
+      "sha256": "7ebfd790031553ce22afe6467751aad29ed8dcd325d6ef45d78533fffa79cfd9"
+    },
+    "light-snow-default-solid-no-preference-contrast-report.json": {
+      "bytes": 8540,
+      "sha256": "3867fea8cd81296651f69e7073eceaf743170c6d8738258c6b2149f90c713168"
+    },
+    "light-snow-none-glass-more-contrast-report.json": {
+      "bytes": 8557,
+      "sha256": "99123e7a3fe814d8fa7c86cf59b5ba946bcc13c232ed8d2d916c6438ce7cf83c"
+    },
+    "light-snow-none-glass-no-preference-contrast-report.json": {
+      "bytes": 8557,
+      "sha256": "c01378ea3b635fcc4688941c7b0fd57ba58ba2969900b892162cf2cf5be7d9cb"
+    },
+    "light-snow-none-solid-more-contrast-report.json": {
+      "bytes": 8551,
+      "sha256": "d9dcb18389a7e08dd1fe23672d0150bf043fe27d7f3fb163f22f1bddf0abb6a2"
+    },
+    "light-snow-none-solid-no-preference-contrast-report.json": {
+      "bytes": 8552,
+      "sha256": "1da6ab53facdbabf4f3dd814c1996837032ad82e1d1be6e43f83935ccd51080b"
+    },
+    "native-checks.log": {
+      "bytes": 150,
+      "sha256": "03bd176619fce77ba10248ea42083c942287b350e568206421ccaddd257433da"
+    },
+    "production.log": {
+      "bytes": 10140,
+      "sha256": "0da415db91b66eb4d4150774df6ed7ee67b0212b032bc393104538d6b9d0ea7a"
+    },
+    "REVIEW.md": {
+      "bytes": 5035,
+      "sha256": "a0433bfc73898722287d5586434a94652f7b3aaef25cc9ee9afd0883370f1f52"
+    },
+    "running-work.json": {
+      "bytes": 262,
+      "sha256": "b21df2597dfa80fded021596ddd89687af33c1ae0ebaf26073331d4bd3133179"
+    },
+    "shell-linux.log": {
+      "bytes": 8454,
+      "sha256": "e913ed3d9525a1b8875a1f5635e4ffc50ed301226571e360b7ba73606d8236ab"
+    },
+    "shell-windows.log": {
+      "bytes": 8374,
+      "sha256": "329f6f26f3d26e12996571f5fd5ed42319cbed4c9604820d0c33ac0612f0d83a"
+    },
+    "state.json": {
+      "bytes": 623,
+      "sha256": "d689294c54d9d574670ed48c58811164a17ce307c5d59808314ac84775a1e6e8"
+    },
+    "type-probe.json": {
+      "bytes": 61,
+      "sha256": "b2115208e2fbf4d298cda77d2167910e1b9b54d24b33b5d2905803a497f11c8b"
+    }
+  }
+}

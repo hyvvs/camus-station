@@ -219,6 +219,11 @@ def main() -> None:
             env["CLASSROOM_DELETE_WORKSPACE_ACTION"]=next(iter(actions))
             env["CONTINUOUS_FRONTEND_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_STATE_CHECKS")=="1":env["CONTINUOUS_STATE_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_APPEARANCE_CHECKS")=="1":env["CONTINUOUS_APPEARANCE_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_WORK_CHECKS")=="1":env["CONTINUOUS_WORK_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_LIGHT_CHECKS")=="1":env["CONTINUOUS_LIGHT_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_EXPIRY_CHECKS")=="1":env["CONTINUOUS_EXPIRY_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_ASSET_FAILURE_CHECKS")=="1":env["CONTINUOUS_ASSET_FAILURE_CHECKS"]="1"
         empty = folder / "empty.env"
         empty.write_text("", encoding="utf-8")
         run(project, env, empty, out)

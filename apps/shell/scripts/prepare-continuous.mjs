@@ -12,6 +12,8 @@ if(!out.startsWith(artifacts)||out===assets||!assets.startsWith(artifacts))throw
 try{await stat(out);throw new Error('Output already exists');}catch(e){if(e.code!=='ENOENT')throw e;}
 const manifest=JSON.parse(await readFile(path.join(assets,'manifest.json'),'utf8'));
 if(!manifest.images?.tutor?.cssSha256||!manifest.images?.classroom?.cssSha256)throw new Error('Missing immutable asset provenance');
+// Build the shared stylesheet from this checkout, never a stale public cache.
+await import('./build-desktop.mjs');
 await mkdir(out,{recursive:true});
 async function write(file,text){const target=path.join(out,file);await mkdir(path.dirname(target),{recursive:true});await writeFile(target,text,'utf8');}
 async function files(dir){const result=[];for(const e of await readdir(dir,{withFileTypes:true})){if(e.name==='node_modules'||e.name.startsWith('.'))continue;const p=path.join(dir,e.name);if(e.isDirectory())result.push(...await files(p));else result.push(p);}return result;}
