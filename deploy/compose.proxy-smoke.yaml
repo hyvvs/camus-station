@@ -16,6 +16,7 @@ services:
       GATEWAY_AUTH_VERIFY_URI: /gateway/auth/verify
       GATEWAY_INTERNAL_SECRET: synthetic-proxy-only-internal-secret
       CLASSROOM_OWNER_BRIDGE_ENABLED: "1"
+      CAMUS_CONTINUOUS_FRONTEND: ${CAMUS_CONTINUOUS_FRONTEND:-0}
       TUTOR_WEB_UPSTREAM: synthetic-web:9001
       TUTOR_API_UPSTREAM: synthetic:9000
       CLASSROOM_UPSTREAM: synthetic:9000

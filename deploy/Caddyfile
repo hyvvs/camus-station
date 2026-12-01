@@ -12,9 +12,9 @@
 :8080 {
 	# Do not turn the internal OpenMAIC assertion endpoint into a public
 	# credential minting endpoint, even when a caller knows the path.
-	@private_native path /internal/*
+	@private_native path /internal/* /native/tutor/internal/*
 	@internal_assertion path /gateway/auth/openmaic/assertion
-	@internal_verify path /gateway/auth/verify
+	@internal_verify path /gateway/auth/verify /gateway/auth/native/*
 	@chatgpt_callback {
 		host 127.0.0.1
 		path /auth/callback
@@ -27,6 +27,14 @@
 	@native_favicon path /favicon.ico
 	@native_apple_icon path /apple-icon.png
 	@tutor_backend path /ws /ws/* /health/ready
+	@continuous_tutor {
+		expression `"{$CAMUS_CONTINUOUS_FRONTEND}" == "1"`
+		path /native/tutor/api/* /native/tutor/ws /native/tutor/ws/* /native/tutor/health/ready
+	}
+	@continuous_classroom {
+		expression `"{$CAMUS_CONTINUOUS_FRONTEND}" == "1"`
+		path /api/*
+	}
 	@classroom_bridge_unready expression `"{$CLASSROOM_OWNER_BRIDGE_ENABLED}" != "1"`
 
 	route {
@@ -44,6 +52,41 @@
 
 		handle @host_shell {
 			route {
+				# Opt-in common-origin engine transports. API/stream/file bytes
+				# remain native; only the trusted gateway selects credentials.
+				handle @continuous_tutor {
+					route {
+						request_header -Authorization
+						forward_auth {$GATEWAY_UPSTREAM} {
+							uri /gateway/auth/native/tutor
+							header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+							header_up -Connection
+							header_up -Upgrade
+							copy_headers Authorization Cookie
+						}
+						uri strip_prefix /native/tutor
+						reverse_proxy {$TUTOR_API_UPSTREAM} {
+							flush_interval -1
+						}
+					}
+				}
+				handle @continuous_classroom {
+					route {
+						respond @classroom_bridge_unready "Classroom owner verifier not enabled" 503
+						request_header -Authorization
+						forward_auth {$GATEWAY_UPSTREAM} {
+							uri /gateway/auth/native/classroom
+							header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+							header_up -Connection
+							header_up -Upgrade
+							copy_headers Authorization
+						}
+						reverse_proxy {$CLASSROOM_UPSTREAM} {
+							header_up -Cookie
+							flush_interval -1
+						}
+					}
+				}
 				# Preserve /gateway prefix: the gateway owns this namespace.
 				reverse_proxy @gateway_routes {$GATEWAY_UPSTREAM} {
 					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}

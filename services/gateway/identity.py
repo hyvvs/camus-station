@@ -158,6 +158,7 @@ class GatewayConfig:
     deeptutor_sync_login: bool = False
     dev_http: bool = False
     local_workspace: bool = False
+    continuous_frontend: bool = False
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "GatewayConfig":
@@ -195,6 +196,7 @@ class GatewayConfig:
             deeptutor_sync_login=env.get("GATEWAY_DEEPTUTOR_SYNC_LOGIN") == "1",
             dev_http=dev_http,
             local_workspace=env.get("GATEWAY_LOCAL_WORKSPACE") == "1",
+            continuous_frontend=env.get("CAMUS_CONTINUOUS_FRONTEND") == "1",
         )
         config.validate()
         return config
@@ -237,6 +239,8 @@ class GatewayConfig:
             raise ValueError("invalid GATEWAY_ISSUER")
         if not self.state_dir.is_absolute():
             raise ValueError("state directory must be absolute")
+        if self.continuous_frontend and (not self.deeptutor_sync_login or self.deeptutor_api_origin is None or self.signing_key_file is None):
+            raise ValueError("Continuous frontend requires the native owner adapters")
         if self.local_workspace:
             if not self.dev_http or any(urlsplit(origin).scheme!="http" or not (urlsplit(origin).hostname in {"localhost","127.0.0.1"} or urlsplit(origin).hostname.endswith(".localhost")) for origin in self.allowed_origins):
                 raise ValueError("Direct workspace requires only explicit HTTP loopback origins")

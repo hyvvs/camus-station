@@ -46,9 +46,9 @@ def check_http():
         assert (
             status == 200
             and json.loads(body)["path"] == "/gateway/health"
-            and not json.loads(body)["internal_secret_seen"]
+            and json.loads(body)["trusted_proxy_secret_seen"]
         ), (
-            "unstripped gateway route", host, status, body
+            "unstripped gateway route and trusted proxy credential", host, status, body
         )
     status, body = request("shell.localhost", "/")
     assert status == 200 and json.loads(body)["path"] == "/", ("shell", status, body)
@@ -78,9 +78,9 @@ def check_http():
     print("PASS HTTP: host isolation, /gateway paths, private endpoints 404, internal secret stripped, auth denied/verified, classroom JWT copied")
 
 
-def check_stream(host: str):
+def check_stream(host: str, path: str = "/stream"):
     conn = HTTPConnection("127.0.0.1", PORT, timeout=5)
-    conn.request("GET", "/stream", headers={"Host": host, **AUTH})
+    conn.request("GET", path, headers={"Host": host, **AUTH})
     response = conn.getresponse()
     assert response.status == 200, (host, response.status)
     assert response.getheader("Content-Type") == "text/event-stream"
@@ -107,13 +107,13 @@ def exact(sock: socket.socket, size: int) -> bytes:
     return bytes(data)
 
 
-def check_websocket(*, authorized: bool):
+def check_websocket(*, authorized: bool, host: str = "tutor.localhost", path: str = "/ws"):
     with socket.create_connection(("127.0.0.1", PORT), timeout=5) as conn:
         conn.settimeout(5)
         key = base64.b64encode(os.urandom(16)).decode("ascii")
         lines = [
-            "GET /ws HTTP/1.1",
-            "Host: tutor.localhost",
+            f"GET {path} HTTP/1.1",
+            f"Host: {host}",
             "Upgrade: websocket",
             "Connection: Upgrade",
             f"Sec-WebSocket-Key: {key}",

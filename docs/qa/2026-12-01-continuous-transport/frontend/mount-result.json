@@ -1,0 +1,170 @@
+{
+  "scope": "Isolated component mounting only; no styles, authenticated APIs, workflow or persistence acceptance",
+  "documentRequests": [
+    "/"
+  ],
+  "pageErrors": [],
+  "blockedRequests": [
+    {
+      "path": "/native/tutor/api/auth/status",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings/ui",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings/workspace/registrations",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings/workspace/registrations",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/sessions",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/mastery-paths/topics/index",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/reading/workspaces/index",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/capabilities/registered",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/modules",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/task-board",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings/page-customization",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/task-board/events",
+      "method": "GET"
+    },
+    {
+      "path": "/api/agent/runtime",
+      "method": "GET"
+    },
+    {
+      "path": "/api/model-config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/generation-runs",
+      "method": "GET"
+    },
+    {
+      "path": "/api/access-code/status",
+      "method": "GET"
+    },
+    {
+      "path": "/api/agents",
+      "method": "GET"
+    },
+    {
+      "path": "/api/generation-runs",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings/workspace/registrations",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/auth/status",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings/workspace/registrations",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/sessions",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/mastery-paths/topics/index",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/reading/workspaces/index",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/capabilities/registered",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/task-board",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings/page-customization",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/settings/ui",
+      "method": "GET"
+    },
+    {
+      "path": "/native/tutor/api/task-board/events",
+      "method": "GET"
+    },
+    {
+      "path": "/api/model-config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/agent/runtime",
+      "method": "GET"
+    },
+    {
+      "path": "/api/generation-runs",
+      "method": "GET"
+    },
+    {
+      "path": "/api/access-code/status",
+      "method": "GET"
+    },
+    {
+      "path": "/api/agents",
+      "method": "GET"
+    }
+  ],
+  "panels": [
+    {
+      "view": "classroom",
+      "bodyTextLength": 277,
+      "buttons": 17,
+      "textareas": 1
+    },
+    {
+      "view": "tutor",
+      "bodyTextLength": 372,
+      "buttons": 9,
+      "textareas": 1
+    }
+  ],
+  "classroomDraftRetained": true,
+  "frameRetained": true,
+  "completed": true
+}

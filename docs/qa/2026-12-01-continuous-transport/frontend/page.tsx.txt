@@ -1,0 +1,27 @@
+"use client";
+import {Activity,useState} from "react";
+import ChatPage from "@tutor/app/(workspace)/chat/page";
+import WorkspaceLayout from "@tutor/app/(workspace)/layout";
+import {AppShellProvider} from "@tutor/context/AppShellContext";
+import {I18nClientBridge} from "@tutor/i18n/I18nClientBridge";
+import {ClassicHomePage} from "@classroom/app/classic-home";
+import {AdaptiveProvider} from "@classroom/lib/adaptive/adaptive-provider";
+import {ThemeProvider} from "@classroom/lib/hooks/use-theme";
+import {I18nProvider} from "@classroom/lib/hooks/use-i18n";
+import {WorkbenchShellExtensionsProvider} from "@classroom/lib/workbench/shell-extensions";
+import MotionProvider from "@tutor/components/common/MotionProvider";
+import ToastViewport from "@tutor/components/common/ToastViewport";
+import SettingsReturnTracker from "@tutor/components/settings/SettingsReturnTracker";
+import {WorkspaceNavigation} from "@tutor/components/workspaces/WorkspaceNavigation";
+import {ModelSettingsInit} from "@classroom/components/model-settings-init";
+import {AgentRegistryInit} from "@classroom/components/agent-registry-init";
+import {StorageHealthNotice} from "@classroom/components/storage-health-notice";
+import {AccessCodeGuard} from "@classroom/components/access-code-guard";
+import {Toaster} from "@classroom/components/ui/sonner";
+export default function Probe() {
+ const [view,setView]=useState("tutor");
+ return <div data-camus-probe-frame><nav><button onClick={()=>setView("tutor")}>Chat</button><button onClick={()=>setView("classroom")}>Classroom</button></nav>
+ <Activity mode={view==="tutor"?"visible":"hidden"}><AppShellProvider><SettingsReturnTracker/><WorkspaceNavigation/><MotionProvider><I18nClientBridge><WorkspaceLayout><ChatPage/></WorkspaceLayout></I18nClientBridge></MotionProvider><ToastViewport/></AppShellProvider></Activity>
+ <Activity mode={view==="classroom"?"visible":"hidden"}><AdaptiveProvider initialMobileLayout={false}><ThemeProvider><I18nProvider><ModelSettingsInit/><AgentRegistryInit/><WorkbenchShellExtensionsProvider><AccessCodeGuard><ClassicHomePage/></AccessCodeGuard></WorkbenchShellExtensionsProvider><Toaster position="top-center"/><StorageHealthNotice/></I18nProvider></ThemeProvider></AdaptiveProvider></Activity>
+ </div>;
+}

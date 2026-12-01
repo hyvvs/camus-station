@@ -40,21 +40,34 @@ class Fixture(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         pathname = urlsplit(self.path).path
-        if pathname in ("/gateway/auth/verify", "/gateway/auth/openmaic/assertion"):
+        if pathname in ("/gateway/auth/verify", "/gateway/auth/openmaic/assertion", "/gateway/auth/native/tutor", "/gateway/auth/native/classroom"):
             if self.headers.get("X-Gateway-Internal-Secret") != "synthetic-proxy-only-internal-secret":
                 self.send_response(403)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
             authorized = self.headers.get("Cookie", "") == "proxy_probe=allowed"
+            continuous = '/native/' in pathname
+            if continuous:
+                uri = self.headers.get('X-Forwarded-Uri', '')
+                method = self.headers.get('X-Forwarded-Method', '')
+                expected = '/native/tutor/' if pathname.endswith('/tutor') else '/api/'
+                invalid = not uri.startswith(expected) or method not in {'GET', 'HEAD', 'POST'} or '..' in uri or '%' in uri
+                origin = self.headers.get('Origin')
+                invalid = invalid or (origin and origin != 'http://shell.localhost') or (method == 'POST' and origin != 'http://shell.localhost')
+                if invalid:
+                    body=json.dumps({'uri':uri,'method':method,'origin':origin,'expected':expected}).encode(); self.send_response(403); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body); return
             self.send_response(204 if authorized else 401)
+            if authorized and continuous:
+                self.send_header('Authorization', 'Bearer synthetic-native-tutor' if pathname.endswith('/tutor') else 'Bearer synthetic-owner-assertion')
+                if pathname.endswith('/tutor'): self.send_header('Cookie', 'dt_token=synthetic-native-tutor')
             if authorized and pathname.endswith("/assertion"):
                 self.send_header("Authorization", "Bearer synthetic-owner-assertion")
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
 
-        if pathname == "/stream":
+        if pathname in {"/stream", "/api/stream"}:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-cache")
@@ -67,6 +80,17 @@ class Fixture(BaseHTTPRequestHandler):
             self.wfile.write(b"0\r\n\r\n")
             self.wfile.flush()
             return
+
+        if pathname == '/api/file':
+            payload = bytes(range(256)) * 8
+            if self.headers.get('Range') == 'bytes=1-3':
+                self.send_response(206); payload = payload[1:4]
+                self.send_header('Content-Range', 'bytes 1-3/2048')
+            else:
+                self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Disposition', 'attachment; filename="probe.bin"')
+            self.send_header('Content-Length', str(len(payload))); self.end_headers(); self.wfile.write(payload); return
 
         if pathname == "/ws":
             if ROLE != "backend":
@@ -116,12 +140,20 @@ class Fixture(BaseHTTPRequestHandler):
             "upgrade": self.headers.get("Upgrade", ""),
             "authorization": self.headers.get("Authorization", ""),
             "internal_secret_seen": bool(self.headers.get("X-Gateway-Internal-Secret")),
+            "trusted_proxy_secret_seen": self.headers.get("X-Gateway-Internal-Secret") == "synthetic-proxy-only-internal-secret",
+            "cookie_seen": bool(self.headers.get("Cookie")),
+            "native_cookie_only": self.headers.get("Cookie") == "dt_token=synthetic-native-tutor",
         }).encode("utf8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(reply)))
         self.end_headers()
         self.wfile.write(reply)
+
+    def do_POST(self) -> None:
+        body = self.rfile.read(int(self.headers.get('Content-Length', '0')))
+        reply = json.dumps({'path': self.path, 'bodyLength': len(body), 'bodySha256': hashlib.sha256(body).hexdigest(), 'contentType': self.headers.get('Content-Type'), 'cookie_seen': bool(self.headers.get('Cookie')), 'native_cookie_only': self.headers.get('Cookie') == 'dt_token=synthetic-native-tutor', 'authorization': self.headers.get('Authorization'), 'internal_secret_seen': bool(self.headers.get('X-Gateway-Internal-Secret'))}).encode()
+        self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(reply))); self.end_headers(); self.wfile.write(reply)
 
 
 if __name__ == "__main__":

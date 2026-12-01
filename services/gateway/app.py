@@ -161,6 +161,9 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
     app.state.gateway_sessions = sessions
     app.state.gateway_assertions = assertions
 
+    from continuous_auth import register_continuous_auth
+    register_continuous_auth(app, config)
+
     from desktop import register_desktop
     register_desktop(app, config, require_gateway_session, require_gateway_csrf, _json_body)
     from connections import register_connections

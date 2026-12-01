@@ -189,6 +189,10 @@ def main() -> None:
             env["COMBINED_GATEWAY_IMAGE"] = "merge-kit-desktop-gateway:local"
             env["COMBINED_TUTOR_WEB_IMAGE"] = "merge-kit-desktop-tutor-web:local"
             env["COMBINED_CLASSROOM_IMAGE"] = "merge-kit-desktop-classroom:local"
+        if os.environ.get("CONTINUOUS_NATIVE_CHECKS") == "1":
+            env["CONTINUOUS_NATIVE_CHECKS"] = "1"
+            env["COMBINED_GATEWAY_IMAGE"] = "camus-continuous-gateway:probe"
+            env["COMBINED_TUTOR_API_IMAGE"] = "merge-kit-desktop-tutor-api:local"
         empty = folder / "empty.env"
         empty.write_text("", encoding="utf-8")
         run(project, env, empty, out)

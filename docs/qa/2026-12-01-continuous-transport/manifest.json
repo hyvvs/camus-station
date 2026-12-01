@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-01",
+  "kind": "Opt-in original common-origin native transports plus separate retained-component experiment; not installed persistent frontend acceptance",
+  "baseCommit": "6056e9b",
+  "nativeSourceChanges": false,
+  "dependencyChanges": false,
+  "fixture": "merge-kit-combined-e6de39a0e2",
+  "gatewayImage": "sha256:ffb8192fa81d80a64f3d02fc50dbd92e443c2a4fb36f576cb56f052dff532160",
+  "nativeProductionExit": 0,
+  "gatewayWindows": {
+    "run": 180,
+    "pass": 179,
+    "skip": 1
+  },
+  "gatewayLinux": {
+    "run": 180,
+    "pass": 178,
+    "skip": 2
+  },
+  "shellLinux": {
+    "pass": 30
+  },
+  "frontendTypeProbe": {
+    "sourceFiles": 6497,
+    "diagnostics": 0,
+    "exit": 0
+  },
+  "installedOwnerUpdate": false,
+  "sourceFilesLfSha256": {
+    "apps/shell/continuous/native-imports.cjs": "576d254e29150d542a9c278e55fa76224a2099e3596122a493e2cffb9960b0ab",
+    "apps/shell/continuous/tutor-transport.mjs": "37f6e83e663fb170beadb3692c8aebdb57b33dbd902ace435d0a91e1d4318ef7",
+    "apps/shell/continuous/tutor-workspace-scope.ts": "d90567fede488f5da6f354882eba0f606948d54b158970042bad9fa592110aac",
+    "apps/shell/scripts/check-connections.cjs": "306b7aeff075cb9e70ea30b941198ff2c05fc4fbc5cb6d51147a9217b9f64f7b",
+    "apps/shell/scripts/check-continuous-native.cjs": "403f7ad9c7aaecffc439b311b812fd3872aa93331eed90291f9f7aba2f119c8a",
+    "apps/shell/tests/continuous-transport.test.mjs": "1469f37f05353100bff80ac18c8ca95588c52d8da57bd9b1da9e34c62bd419b1",
+    "deploy/Caddyfile": "1f29d8ea34c80ad9b74aac99856f57aff2b8604a5003549887db2bc9be026bc7",
+    "deploy/compose.combined-native-smoke.yaml": "2b919515c9f3e1771da08b21762248ebd93d3821d7cff6c95c54a059e1ff54ea",
+    "deploy/compose.proxy-smoke.yaml": "587bfb52b216f6d08c6d97f371643ccac60f50a537f59c54399f6df8cb0e05cd",
+    "deploy/tests/check_combined_native_sso.py": "2c169e067424f5b88e50d0533acf337a58b7e29d574734b999ec54ec5fa983df",
+    "deploy/tests/check_continuous_proxy.py": "c4410502543a0e2fe8e4783bafd717c0da15b19a12a35adb5df3a54dba2efc9c",
+    "deploy/tests/check_continuous_transport.py": "a65e2ecc60d3cfb85f65cdb107a3a3d7f50e99737eb443f539cec5ba6bec97d7",
+    "deploy/tests/check_proxy.py": "abb45efdb047b6f65f6d6a017b63a651aa09cb1b1a8958e57cc5caf9a3382d02",
+    "deploy/tests/proxy_fixture.py": "4b14caa8bc62d742d3c3c39170f9331af62e4111aa3659de1e47be49b926f98b",
+    "services/gateway/app.py": "dec9c14eb2b2edb9fadcc80175f1b76159e270b3f12d4a33d8176fae69d5db28",
+    "services/gateway/continuous_auth.py": "e059af0abb5e52c51d2908a2517fb19cc1503c803b84176c26a0d811ea0e74df",
+    "services/gateway/identity.py": "fc6b81a3cd5bd3c52dfa2b588703fbb75527bfd0eeb6a329731d740e9ec615e6",
+    "services/gateway/tests/test_continuous_auth.py": "3764d1eefe3cd38bf7e160fd0dcc10b03e5d3116defbbaca86411f92f1ee902b"
+  },
+  "evidenceFiles": {
+    ".gitattributes": "a79691a93b46e49ce460c26ef22afcc03d6eca1e63bf2edbc20e96159510f6c9",
+    "edge-acceptance.json": "57f2d4ccc804954c36a9d6dc85443a94a23750e499d35e0c0bd8f41a1d067076",
+    "frontend/layout.tsx.txt": "50a658753692006f26c2d7d69948619ec6a94328cf1108fe9e059040827bd7da",
+    "frontend/mount-probe.cjs.txt": "9feba88598ab9316d68e7678edd1a8a3b00f98964758078bbaf052e2b7b84baa",
+    "frontend/mount-result.json": "c2801bf596d2a9c778676d3afd85ee4b1a4445d8e328f16eeb30f2a788d9e034",
+    "frontend/next.config.js.txt": "3fdc4eddfb6af1a37564356cecca3df17b2f5982086dde844d539fb059afb038",
+    "frontend/page.tsx.txt": "b440cd410b510d8d0b8628ee434e2398122339e992a97318c0550aac54ea41e8",
+    "frontend/tsconfig.json.txt": "1e4828f7e0931437b7d03442f23700f114c8d59ffed8440edb9400d0f0c703f7",
+    "frontend/type-probe.cjs.txt": "77fa4f11633de2b9980ae7acb43ad81c718267970fd04ac978c020a438a98792",
+    "frontend/type-result.json": "e9094715678133aeb4c81830795ab2f8bf4e258c91ae7c0d7d7c571f99ae4aaf",
+    "frontend-build.log": "fb1087eb63093c43f2e21ff3eab73c1cc119b3b2c36221a1cfbedf37469efa13",
+    "frontend-types.log": "1176efb2d75bd218fea587a85b76277e65b882bb38c546f7d29aba2113cd181f",
+    "gateway-linux.log": "dd4cc9c01f767062deee4ae4672d272a694a96c0a1207576de8d17f186da431e",
+    "gateway-windows.log": "b67c409d091a44a2646b474762b5f9240e47679f20217ffb141a961ec1ca0d21",
+    "native-acceptance.json": "ffed02cd09f8bd9338f1532c531a36657eacd0debeb873b7293116a004b44b9c",
+    "production.log": "c47168243d5fd4ffc2530ea2cae08cb8a33abe77c384cdbda9e9b3cede237d3b",
+    "REVIEW.md": "d2dee037996d43f22b2df73cf83f4197c33613f1ab7a87ee69958ed8266501fa",
+    "shell-linux.log": "d5729e23f9648fda72bb7335ebd88a7ffa88b7cdbbf376acf01827a43d356320"
+  }
+}
