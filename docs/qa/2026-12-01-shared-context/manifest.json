@@ -1,5 +1,5 @@
 {
-  "scope": "Pure reference/selection contracts; no live propagation or authorization claim",
+  "scope": "Bounded contracts and authenticated Tutor reference lookup; no complete selected-context propagation or full parity",
   "files": {
     "contracts-linux.log": {
       "bytes": 5325,
@@ -10,8 +10,28 @@
       "sha256": "1be65f9b0bab8316c8660c9711029f05d6786bb82e7ad0110f64127a4f63f957"
     },
     "REVIEW.md": {
-      "bytes": 1226,
-      "sha256": "747a081a3801a37136eec545e45d8cb34e4fbfeb9e470312c28be5d9b783ca23"
+      "bytes": 4130,
+      "sha256": "a6f3306deba4eabb839f084a628f55d0cead8fff667008ceee749eb0784b9e10"
+    },
+    "native-lookup.json": {
+      "bytes": 466,
+      "sha256": "8eb290d0fdbd9fba6082e2156f9557c4c8293ba15d8c3848663dddc07e9a3b53"
+    },
+    "native-lookup-production.log": {
+      "bytes": 3611,
+      "sha256": "60c7f857fb4e7fa401da3ccb6226d03dfc4d9a1c113bb5859bb6b44c42e76a75"
+    },
+    "lookup-focused.log": {
+      "bytes": 2173,
+      "sha256": "b40a0720b009f9abd20a83305df2e3b69e5d50c0dadf635936504fac549980a2"
+    },
+    "gateway-windows.log": {
+      "bytes": 511,
+      "sha256": "dc9658708fae39170f9fd871672c69da50dd98550a9dcf1ec2e3e757d66a22e4"
+    },
+    "gateway-linux.log": {
+      "bytes": 2287,
+      "sha256": "ec7e42e0287b805e629547fa025d518d14a0d7cb50fda6441ee488b4c8d49d14"
     }
   }
 }

@@ -203,6 +203,9 @@ def main() -> None:
             if env.get("CONTINUOUS_NATIVE_CHECKS") != "1" or env.get("DIRECT_WORKSPACE") != "1":
                 raise RuntimeError("Continuous UI checks require isolated native transports and the direct workspace")
             import json
+            if os.environ.get("CONTEXT_RESOLUTION_CHECKS")=="1":
+                env["CONTEXT_RESOLUTION_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-context-gateway:probe"
             env["COMBINED_SHELL_IMAGE"]="camus-continuous-frontend:probe"
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.

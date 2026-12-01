@@ -1,0 +1,35 @@
+/usr/local/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+...........................................................................ss....................................Error on transport creation for incoming connection
+handle_traceback: Handle created at (most recent call last):
+  File "/usr/local/lib/python3.11/asyncio/base_events.py", line 1928, in _run_once
+    handle._run()
+  File "/usr/local/lib/python3.11/asyncio/events.py", line 84, in _run
+    self._context.run(self._callback, *self._args)
+  File "/usr/local/lib/python3.11/asyncio/selector_events.py", line 956, in _read_ready
+    self._read_ready_cb()
+  File "/usr/local/lib/python3.11/asyncio/selector_events.py", line 984, in _read_ready__get_buffer
+    self._read_ready__on_eof()
+  File "/usr/local/lib/python3.11/asyncio/selector_events.py", line 1025, in _read_ready__on_eof
+    keep_open = self._protocol.eof_received()
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 464, in eof_received
+    self._on_handshake_complete(ConnectionResetError)
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 589, in _on_handshake_complete
+    self._wakeup_waiter(exc)
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 369, in _wakeup_waiter
+    self._waiter.set_exception(exc)
+protocol: <asyncio.streams.StreamReaderProtocol object at 0x7f9d4a4ae5d0>
+transport: <asyncio.sslproto._SSLProtocolTransport object at 0x7f9d4a4ccf50>
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/asyncio/selector_events.py", line 222, in _accept_connection2
+    await waiter
+  File "/usr/local/lib/python3.11/asyncio/sslproto.py", line 578, in _on_handshake_complete
+    raise handshake_exc
+ConnectionResetError
+.................................................................../usr/local/lib/python3.11/zipfile.py:1606: UserWarning: Duplicate name: 'project/study/SKILL.md'
+  return self._open_to_write(zinfo, force_zip64=force_zip64)
+...................
+----------------------------------------------------------------------
+Ran 199 tests in 13.600s
+
+OK (skipped=2)

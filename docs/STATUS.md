@@ -6,6 +6,10 @@
 
 
 
+## 2026-12-01 - Authenticated native context lookup - GREEN EXECUTION CHECKPOINT
+
+S3-01 active: authority-only, session/Origin/CSRF-protected native workspace/conversation lookup verifies the original actor, delegates grants to original fixed native APIs and rechecks revocation. General's empty execution alias maps explicitly to its real catalogue ID; no native ID/data migration. Real run **2e4ac07d6b exits 0** through General/scoped lookup, metadata-only conversation, original wrong-scope 404, owner spoof rejection and repeated frame/state/expiry/background/transcript/default restoration. Gateway **199 run** on Windows/Linux with existing 1/2 skips; no new native patch/dependency. [Exact image, receipts and limits](qa/2026-12-01-shared-context/REVIEW.md#authenticated-native-lookup). Selected-context persistence, Classroom/material/native role mappings and projection remain mandatory. Owner images/data/browser/ChatGPT/defaults unchanged; no full parity/installation/visual/G2/merge/release claim.
+
 ## 2026-12-01 - Shared context contracts - GREEN PREPARATION CHECKPOINT
 
 S3-01 active preparation: immutable source-qualified references preserve original IDs/General scope and ordered resource selection without conflating none with inherit. Caller owner/role/grant fields are rejected; private IDs are omitted from repr. Shared contracts **37 pass** on Windows and pinned Linux offline/nonroot/read-only. [Evidence and limits](qa/2026-12-01-shared-context/REVIEW.md). No live context propagation, authorization, store migration, owner update or whole parity claim. Native authenticated resolvers and mappings are next; S2 runtime/browser preservation, S3-S8 and every 118-row requirement remain mandatory.
