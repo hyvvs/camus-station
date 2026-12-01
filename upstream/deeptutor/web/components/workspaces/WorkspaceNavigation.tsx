@@ -50,6 +50,19 @@ export function WorkspaceNavigation() {
   const router = useRouter()
   useEffect(() => registerWorkspaceNavigator(router.push), [router])
   useEffect(() => {
+    if (document.documentElement.dataset.mergeNative !== 'tutor') return
+    const follow = (event: Event) => {
+      const href = (event as CustomEvent).detail
+      if (typeof href !== 'string' || !href.startsWith('/') || href.startsWith('//') || href.includes('\\')) return
+      event.preventDefault()
+      router.push(scopedUrl(href))
+    }
+    window.addEventListener('camus:navigate', follow)
+    document.documentElement.dataset.camusRouterReady = 'true'
+    window.dispatchEvent(new Event('camus:router-ready'))
+    return () => { window.removeEventListener('camus:navigate', follow); delete document.documentElement.dataset.camusRouterReady }
+  }, [router])
+  useEffect(() => {
     const follow = (event: MouseEvent) => {
       const anchor = (event.target as Element).closest?.('a[href]') as HTMLAnchorElement | null
       if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
