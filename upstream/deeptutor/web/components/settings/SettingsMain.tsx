@@ -52,7 +52,7 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
       const anchor = (event.target as Element).closest?.('a[href]') as HTMLAnchorElement | null
       if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return
       const target = new URL(anchor.href)
-      if (target.origin === location.origin && target.pathname.startsWith('/settings') && pathname.endsWith('/progress') === target.pathname.endsWith('/progress')) return
+      if (target.origin === location.origin && target.pathname.startsWith('/settings') && !(document.documentElement.dataset.mergeContinuous === 'true' && target.pathname === '/settings/connections') && pathname.endsWith('/progress') === target.pathname.endsWith('/progress')) return
       event.preventDefault(); event.stopPropagation()
       if (!saving && !applying) { pendingHref.current = target.href; setLeaveFailed(false); setLeaving(true) }
     }
