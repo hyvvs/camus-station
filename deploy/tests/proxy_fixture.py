@@ -11,7 +11,9 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import socket
 import struct
+import threading
 import time
 from urllib.parse import urlsplit
 
@@ -19,6 +21,14 @@ from urllib.parse import urlsplit
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 ROLE = os.environ.get("PROXY_FIXTURE_ROLE", "backend")
 PORT = int(os.environ.get("PROXY_FIXTURE_PORT", "9000"))
+DROP_COUNTS: dict[str, int] = {}
+DROP_LOCK = threading.Lock()
+
+
+def count_drop(key: str) -> int:
+    with DROP_LOCK:
+        DROP_COUNTS[key] = DROP_COUNTS.get(key, 0) + 1
+        return DROP_COUNTS[key]
 
 
 def exact(socket, size: int) -> bytes:
@@ -48,6 +58,11 @@ class Fixture(BaseHTTPRequestHandler):
                 return
             authorized = self.headers.get("Cookie", "") == "proxy_probe=allowed"
             continuous = '/native/' in pathname
+            if continuous and self.headers.get('X-Forwarded-Uri', '').endswith('/api/drop-auth-read'):
+                if count_drop(pathname.rsplit('/', 1)[-1] + ':auth') <= 2:
+                    self.close_connection = True
+                    self.connection.shutdown(socket.SHUT_RDWR)
+                    return
             if continuous:
                 uri = self.headers.get('X-Forwarded-Uri', '')
                 method = self.headers.get('X-Forwarded-Method', '')
@@ -132,6 +147,13 @@ class Fixture(BaseHTTPRequestHandler):
             self.close_connection = True
             return
 
+        if pathname in {'/api/drop-read', '/api/drop-always'}:
+            kind = 'tutor' if self.headers.get('Authorization') == 'Bearer synthetic-native-tutor' else 'classroom'
+            count = count_drop(kind + ':' + pathname.rsplit('/', 1)[-1])
+            if count <= 2 or pathname == '/api/drop-always':
+                self.close_connection = True
+                self.connection.shutdown(socket.SHUT_RDWR)
+                return
         reply = json.dumps({
             "path": self.path,
             "role": ROLE,
@@ -143,6 +165,7 @@ class Fixture(BaseHTTPRequestHandler):
             "trusted_proxy_secret_seen": self.headers.get("X-Gateway-Internal-Secret") == "synthetic-proxy-only-internal-secret",
             "cookie_seen": bool(self.headers.get("Cookie")),
             "native_cookie_only": self.headers.get("Cookie") == "dt_token=synthetic-native-tutor",
+            "drop_counts": DROP_COUNTS if pathname == '/api/drop-counts' else {},
         }).encode("utf8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -152,6 +175,12 @@ class Fixture(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         body = self.rfile.read(int(self.headers.get('Content-Length', '0')))
+        if urlsplit(self.path).path == '/api/drop-write':
+            kind = 'tutor' if self.headers.get('Authorization') == 'Bearer synthetic-native-tutor' else 'classroom'
+            count_drop(kind + ':write')
+            self.close_connection = True
+            self.connection.shutdown(socket.SHUT_RDWR)
+            return
         reply = json.dumps({'path': self.path, 'bodyLength': len(body), 'bodySha256': hashlib.sha256(body).hexdigest(), 'contentType': self.headers.get('Content-Type'), 'cookie_seen': bool(self.headers.get('Cookie')), 'native_cookie_only': self.headers.get('Cookie') == 'dt_token=synthetic-native-tutor', 'authorization': self.headers.get('Authorization'), 'internal_secret_seen': bool(self.headers.get('X-Gateway-Internal-Secret'))}).encode()
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(reply))); self.end_headers(); self.wfile.write(reply)
 

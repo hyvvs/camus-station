@@ -2,6 +2,7 @@
 from http.client import HTTPConnection
 import hashlib
 import json
+import time
 from check_proxy import PORT, AUTH, request, check_stream, check_websocket
 
 
@@ -39,6 +40,17 @@ def main():
     check_stream('shell.localhost', '/api/stream')
     check_websocket(authorized=False, host='shell.localhost', path='/native/tutor/ws')
     check_websocket(authorized=True, host='shell.localhost', path='/native/tutor/ws?dt_workspace=study')
+    for engine, prefix in [('tutor', '/native/tutor'), ('classroom', '')]:
+        for route in ['drop-read', 'drop-auth-read']:
+            status, body = request('shell.localhost', prefix+'/api/'+route, authorized=True)
+            assert status == 200, (engine, route, status)
+        conn = HTTPConnection('127.0.0.1', PORT, timeout=5)
+        conn.request('POST', prefix+'/api/drop-write', body=b'already-received-write', headers={'Host':'shell.localhost', **AUTH, 'Origin':'http://shell.localhost'})
+        response=conn.getresponse();response.read();conn.close();assert response.status==502
+        status,body=request('shell.localhost',prefix+'/api/drop-counts',authorized=True);assert status==200
+        counts=json.loads(body)['drop_counts'];assert counts[engine+':write']==1, 'An already-received write must not be replayed';assert counts[engine+':drop-read']==3;assert counts[engine+':auth']==3
+    began=time.monotonic();assert request('shell.localhost','/native/tutor/api/drop-always',authorized=True)[0]==502;assert 0.1<time.monotonic()-began<5, 'Read recovery must be bounded'
+    print('PASS edge restart recovery: fresh transport EOF/read-only auth retried; received POST exactly once; persistent failure bounded')
     print('PASS common-origin edge: native destinations/query/body/range/download/SSE/WS; forged auth replaced; browser cookies/private secret excluded; private/cross-origin/unauthenticated access denied')
 
 

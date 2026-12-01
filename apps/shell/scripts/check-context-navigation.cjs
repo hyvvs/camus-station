@@ -11,6 +11,8 @@ module.exports.exerciseContextNavigation=async({page,out,conversationPath,worksp
  const composer=()=>target.locator('#merge-native-content textarea:visible').first();
  const selected=async(id,kind='workspace')=>target.waitForFunction(async({id,kind})=>{const r=await fetch('/gateway/study-context',{cache:'no-store'});if(!r.ok)return false;const v=await r.json();return v.selection?.reference.kind===kind&&v.selection.reference.id===id;},{id,kind});
  const opened=async()=>{await target.locator('.desktop[data-appearance-ready="true"]').waitFor();await target.locator('.workspace-opening').waitFor({state:'hidden'});};
+ const chatReady=async()=>{await target.waitForURL(u=>/^\/chat(?:\/|$)/.test(u.pathname));await target.locator('html[data-merge-native="tutor"]').waitFor();await target.locator('.workspace-opening').waitFor({state:'hidden'});await composer().waitFor();};
+ const draftRetained=async()=>{await chatReady();await target.waitForFunction(()=>[...document.querySelectorAll('#merge-native-content textarea')].some(e=>e.getClientRects().length&&e.value==='Keep this scoped draft while other tabs change.'),null,{timeout:5000});assert.equal(await composer().inputValue(),'Keep this scoped draft while other tabs change.');};
  try{
   await target.goto(origin+'/',{waitUntil:'domcontentloaded'});await opened();
   assert.equal(new URL(await dock('Chat').getAttribute('href'),origin).pathname,conversationPath);
@@ -24,7 +26,7 @@ module.exports.exerciseContextNavigation=async({page,out,conversationPath,worksp
   await target.evaluate(()=>{window.__contextFrame=document.getElementById('merge-desktop-root');});tracking=true;
   await composer().fill('Keep this scoped draft while other tabs change.');
   await dock('Classroom').click();await target.waitForURL(u=>u.pathname==='/classroom');assert.equal(new URL(await dock('Chat').getAttribute('href'),origin).searchParams.get('dt_workspace'),workspace.id);
-  await dock('Chat').click();await composer().waitFor();assert.equal(await composer().inputValue(),'Keep this scoped draft while other tabs change.');
+  await dock('Chat').click();await draftRetained();
   // This fresh browser has no local native scope and must use the verified
   // saved scope. Opening Home never automatically moves an existing tab.
   const cold=await browser.newContext({storageState:{cookies:(await context.storageState()).cookies,origins:[]}});
@@ -39,7 +41,7 @@ module.exports.exerciseContextNavigation=async({page,out,conversationPath,worksp
   const before=await target.evaluate(async()=>(await(await fetch('/gateway/study-context',{cache:'no-store'})).json()));
   const general={engine:'tutor',kind:'workspace',id:''};const other=await call('/study-context/select',{revision:before.revision,reference:general,workspace:null});assert.equal(other.status,200);
   let writes=0;target.on('request',r=>{if(new URL(r.url()).pathname==='/gateway/study-context/select'&&r.method()==='POST')writes++;});
-  const conflict=target.waitForResponse(r=>new URL(r.url()).pathname==='/gateway/study-context/select'&&r.status()===409);await dock('Classroom').click();await target.waitForURL(u=>u.pathname==='/classroom');await dock('Chat').click();await composer().waitFor();await conflict;
+  const conflict=target.waitForResponse(r=>new URL(r.url()).pathname==='/gateway/study-context/select'&&r.status()===409);await dock('Classroom').click();await target.waitForURL(u=>u.pathname==='/classroom');await dock('Chat').click();await draftRetained();await conflict;
   const notice=target.locator('.workspace-recovery');await notice.getByText('Your study context could not sync. Your current view is still open.',{exact:true}).waitFor();await target.waitForTimeout(300);assert.equal(writes,1,'Conflicting selection must not replay automatically');assert.equal(await composer().inputValue(),'Keep this scoped draft while other tabs change.');
   const retry=target.waitForResponse(r=>new URL(r.url()).pathname==='/gateway/study-context/select'&&r.status()===200);await notice.getByRole('button',{name:'Try again',exact:true}).click();await retry;await notice.waitFor({state:'hidden'});await selected(workspace.id);assert.equal(writes,2);
   assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);assert.deepEqual(errors,[]);

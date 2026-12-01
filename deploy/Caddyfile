@@ -59,6 +59,8 @@
 						request_header -Authorization
 						forward_auth {$GATEWAY_UPSTREAM} {
 							uri /gateway/auth/native/tutor
+							lb_try_duration 3s
+							lb_retry_match method GET HEAD
 							header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
 							header_up -Connection
 							header_up -Upgrade
@@ -66,6 +68,8 @@
 						}
 						uri strip_prefix /native/tutor
 						reverse_proxy {$TUTOR_API_UPSTREAM} {
+							lb_try_duration 3s
+							lb_retry_match method GET HEAD
 							flush_interval -1
 						}
 					}
@@ -76,12 +80,16 @@
 						request_header -Authorization
 						forward_auth {$GATEWAY_UPSTREAM} {
 							uri /gateway/auth/native/classroom
+							lb_try_duration 3s
+							lb_retry_match method GET HEAD
 							header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
 							header_up -Connection
 							header_up -Upgrade
 							copy_headers Authorization
 						}
 						reverse_proxy {$CLASSROOM_UPSTREAM} {
+							lb_try_duration 3s
+							lb_retry_match method GET HEAD
 							header_up -Cookie
 							flush_interval -1
 						}

@@ -49,8 +49,11 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
     cli = [str(desktop)] if os.name == "nt" and desktop.is_file() else ["docker", "compose"]
 
     def compose(*args: str, timeout: int = 90, check: bool = True):
+        files = ["-f", str(COMPOSE)]
+        if env.get("NATIVE_MODULE_CHECKS") == "1":
+            files.extend(["-f", str(ROOT / "deploy/compose.native-module-smoke.yaml")])
         result = subprocess.run(
-            [*cli, "--env-file", str(env_file), "-f", str(COMPOSE), "-p", project, *args],
+            [*cli, "--env-file", str(env_file), *files, "-p", project, *args],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
         )
         if check and result.returncode:
@@ -133,6 +136,19 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         print(f"PASS Chromium acceptance exit 0; unique screenshots: {out.relative_to(ROOT)}", flush=True)
     except Exception:
         if started:
+            # Edge transport diagnostics without request headers/URLs/content.
+            import json
+            edge = compose("logs", "--no-color", "--tail", "35", "caddy", check=False, timeout=20)
+            for line in (edge.stdout + edge.stderr).splitlines():
+                try:
+                    event = json.loads(line[line.index("{"):])
+                except (ValueError, json.JSONDecodeError):
+                    continue
+                message = str(event.get("error", ""))
+                for category in ("connection reset by peer", "connection refused", "EOF", "context canceled", "i/o timeout", "no such host"):
+                    if category in message:
+                        print("EDGE transport category: " + category, flush=True)
+                        break
             # Only test project logs; filter to startup/error keywords and
             # redact synthetic credentials. Never print cookie/header data.
             logs = compose("logs", "--no-color", "--tail", "15", "gateway", "tutor", "classroom",
@@ -203,6 +219,9 @@ def main() -> None:
             if env.get("CONTINUOUS_NATIVE_CHECKS") != "1" or env.get("DIRECT_WORKSPACE") != "1":
                 raise RuntimeError("Continuous UI checks require isolated native transports and the direct workspace")
             import json
+            if os.environ.get("NATIVE_MODULE_CHECKS")=="1":
+                env["NATIVE_MODULE_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-modules-api:probe"
             if os.environ.get("CONTEXT_RESOLUTION_CHECKS")=="1":
                 env["CONTEXT_RESOLUTION_CHECKS"]="1"
                 if os.environ.get("SELECTED_CONTEXT_CHECKS")=="1":env["SELECTED_CONTEXT_CHECKS"]="1"
