@@ -66,9 +66,8 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
   const returnToApp = () => {
     if (pendingHref.current) {
       const target = new URL(pendingHref.current, location.href)
-      leaveApproved.current = true
       if (document.documentElement.dataset.mergeContinuous === 'true' && target.origin === location.origin) router.push(target.pathname + target.search + target.hash)
-      else window.location.assign(target.href)
+      else { leaveApproved.current = true; window.location.assign(target.href) }
       return
     }
 
