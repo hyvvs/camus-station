@@ -35,4 +35,20 @@ The committed runner allowlists host execution environment variables, sets TEST_
 
 ## Ready work
 
-S1-03 remains active: finish native route labels/advanced deep-link boundary coverage, retain this failure/module ledger, and turn runtime gaps into reviewed profiles. S2-02 remains active: demonstrate the frontend boundary approach before larger frontend integration. Existing separate native documents still unload across engines; valid-session reuse does not solve that. Preserve native providers, route guards, workspace scoping, editors, job lifecycles and standalone builds in the spike.
+S1-03 is complete for the declared route/readiness ledger and navigation checkpoint; optional execution/resource grants and reviewed profiles remain S3/S4/S8. S2-02 remains active: demonstrate the frontend boundary approach before larger frontend integration. Existing separate native documents still unload across engines; valid-session reuse does not solve that. Preserve native providers, route guards, workspace scoping, editors, job lifecycles and standalone builds in the spike.
+
+## Navigation follow-up (2026-12-01)
+
+The native-router increment is tracked by ADR 0015. All 63 native Tutor page families now have explicit truthful breadcrumb coverage; unknown paths remain Workspace. Production route tests cover ordinary chat/learning and advanced Knowledge/Memory/plan/notebook/reading/books/practice entry, Back/Forward, the original unsaved Settings guard, preserved chrome and independent workspace drafts. These are navigation checks, not acceptance of the underlying unavailable optional features.
+
+Creating a native workspace with explicit resource subsets returned HTTP 409 in the limited core/server profile. Source validation eagerly obtains the resource catalog, including optional Knowledge discovery. Basic workspace creation using its original inherited-resource default works and is used only for the navigation/draft test. Explicit subset assignment, original grants and full catalog readiness remain S3-01/S4-03/S8-03 obligations; no backend validation or permissions were weakened to obtain a pass.
+
+A native frontend rerun encountered three suite-collection ENOENT errors in the system temp artifact cache (1,462 tests passed, six tests never collected). A fresh full frozen-source run with dedicated ignored workspace TEMP/TMP passed all 1,468 tests / 262 files, 1,407 Node checks and typecheck. No original timeout or native test behavior changed. The reproducible helper now excludes ambient credentials, disables Vitest local-env loading and uses a unique workspace temp directory:
+
+```powershell
+python deploy/tests/check_tutor_frontend.py
+```
+
+It requires the already installed pinned native dev dependencies and writes only ignored run evidence/temp files. Native Classroom source was unchanged in this follow-up; its earlier fresh 16,419 pass / 889 skipped result remains historical rather than rerun here.
+
+During image work the Docker data drive C: filled and Desktop exited. Rotated logs and rebuildable npm cache blobs were copied to the private A: backup and verified before clearing those cached copies; no app volume, credential, existing image or learner data was removed. The frontend image recipe omits compiler cache before recursive ownership changes, avoiding a second overlay copy. The owner subsequently confirmed that the later Desktop shutdowns were manual and that more drive space has been cleared. They are interrupted acceptance runs, not evidence of an unexplained Docker/app crash. Interrupted test resources were removed only after validating their exact project labels. The existing disk was later absent from the WSL block list; attaching that same VHD with WSL bare-attach restored Docker without reset/format/data replacement. Full clean fixture 4dd4539d3f exits 0, and exact tested shell/Tutor web images are installed; [evidence](../qa/2026-12-01-native-navigation/REVIEW.md). Keep Docker storage/startup supervision and expanded-profile headroom in S8-01/S8-02; do not infer general runtime reliability from a single passing run.

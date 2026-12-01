@@ -1,0 +1,37 @@
+{
+  "status": "installed",
+  "changedServices": [
+    "shell",
+    "tutor-core-web"
+  ],
+  "beforeImages": {
+    "gateway": "sha256:8ad4699a588668273a2b26ec2767d9e2ba186f1cbefb70e91b677d15b6557aea",
+    "shell": "sha256:b274ace47eb516675496660851e1f80878fa4ac721e0c09d16fceca01603eb2b",
+    "caddy": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+    "tutor-core-api": "sha256:0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40",
+    "tutor-core-web": "sha256:62e24e6d7248434dd338e935dbd85000a3e4c360ef4d8fcce9982318faf81172",
+    "classroom": "sha256:68cb49379e327cc547ade1de4dd927dcf0e46aa12a6a9ef7ae300a081e5fedd3",
+    "sandbox-runner-core": "sha256:e4c3122b594b119962c122c9edf5fe53d7bec52fc7da9d8cf0e33fda6e869085",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+    "redis": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+  },
+  "afterImages": {
+    "tutor-core-web": "sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9",
+    "shell": "sha256:93fd1a68c1c4024cc596dd8829f9753bda8c3b997941befbaaa7ce7f35d684a6",
+    "gateway": "sha256:8ad4699a588668273a2b26ec2767d9e2ba186f1cbefb70e91b677d15b6557aea",
+    "caddy": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+    "tutor-core-api": "sha256:0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40",
+    "classroom": "sha256:68cb49379e327cc547ade1de4dd927dcf0e46aa12a6a9ef7ae300a081e5fedd3",
+    "sandbox-runner-core": "sha256:e4c3122b594b119962c122c9edf5fe53d7bec52fc7da9d8cf0e33fda6e869085",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+    "redis": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+  },
+  "preservedOtherSevenOwnerContainers": true,
+  "preservedAllVolumes": true,
+  "preservedUnrelatedContainers": true,
+  "rollbackImageTags": [
+    "camus-station-backup:20261201-nav-shell",
+    "camus-station-backup:20261201-nav-tutor-core-web"
+  ],
+  "providerCredentialsOrDefaultsReapplied": false
+}

@@ -23,17 +23,19 @@ First-party baseline: gateway 166 run/165 pass/one Windows symlink skip; shell 2
 
 Source collaboration: [draft PR #1](https://github.com/hyvvs/camus-station/pull/1), integration/seamless-foundation; baseline preserved on main. Read-only [scope/contract CI](https://github.com/hyvvs/camus-station/actions/runs/46564755689) passes at evidence checkpoint a08b9a5. This is source publication, not a merge or packaged/public release.
 
+Current installed increment **3d765b0** / native seam **aa74833**: original Tutor routing retains chrome, drafts and workspace; all 63 page-family labels covered. Clean production fixture **4dd4539d3f exits 0** through native chat and all 46 available Settings sections. Exact tested shell/Tutor web images installed; all seven other owner containers and all volumes retained. [Review](qa/2026-12-01-native-navigation/REVIEW.md). The owner confirmed manual Docker shutdowns during earlier attempts and cleared space; a missing WSL data-disk attachment was restored without reset/data replacement before the accepted run. Stage 1 task register is complete; Stage 2 continuous cross-engine frontend/context work remains active. All full parity rows remain open.
+
 ## Task register
 
 | Task | Stage | Work and completion evidence | State |
 |---|---|---|---|
 | S1-01 | 1 | Source/config/server-data backup; hashes, archive reads and SQLite integrity; restart original containers | complete |
 | S1-02 | 1 | Runtime Skills repair and production shell-origin checks; source 3ee9247, [evidence](qa/2026-12-01-foundation/REVIEW.md) | complete |
-| S1-03 | 1 | 118-row trace index, [25-module declaration/dependency/failure ledger](execution/READINESS.md) and Classroom full baseline pass; advanced route labels/deep-link coverage remain | active |
+| S1-03 | 1 | 118-row trace index, [25-module/failure ledger](execution/READINESS.md), all 63 Tutor page-family labels and production advanced navigation/context coverage; [evidence](qa/2026-12-01-native-navigation/REVIEW.md). Optional execution/grants remain S3/S4/S8 | complete |
 | S1-04 | 1 | Current-profile isolated nine-service restore, native owner and tested-image upgrade/rollback pass; [receipt](qa/2026-12-01-foundation/backup-receipt.json). Revalidate expanded profiles in S8 | complete |
 | S2-01 | 2 | Verified warm target-session reuse; cold/expired/revoked/forged denial, source 3ee9247 and [production evidence](qa/2026-12-01-foundation/REVIEW.md); full expiry recovery remains S2-03 | complete |
 | S2-02 | 2 | Frontend boundary spike/ADR: persistent frame and coherent routing while retaining all native features | active |
-| S2-03 | 2 | Preserve draft/resource/workspace/scroll state; correct navigation labels; Back/Forward/deep-link/reload/expiry tests | pending |
+| S2-03 | 2 | Same-engine chrome, Back/Forward, ordinary/workspace drafts and original Settings guard pass at 3d765b0; cross-engine context, resource/scroll and expiry/recovery coverage remain | active |
 | S3-01 | 3 | Canonical identity/workspace/conversation/material references and selected study-context contracts; grants/isolation | pending |
 | S3-02 | 3 | Lossless centralized Settings behavior/config ownership, scopes/search/drafts/save/readback/rollback | pending |
 | S3-03 | 3 | Memory/Knowledge/task/calendar/progress ownership ADRs and reversible browser-plan migration design | pending |
