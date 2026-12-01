@@ -33,3 +33,5 @@ Before source changes, complete Git history and private configuration plus eight
 EXECUTION-PLAN.md is the active task/status/evidence register; AGENTS.md requires future sessions to resume it. The 118-row derived ownership index preserves the original requirements authority. Useful enhancements must solve an observed problem and preserve original capabilities; speculative additions and rewrites of working features are excluded. Native runtime discovery currently reports 25 modules, only 2 installed/ready; the full required runtime is explicitly unfinished.
 
 Source and image hashes are in manifest.json; local-update.json contains sanitized image/preservation facts. Logs are normalized only for line endings/trailing whitespace. Existing visual/G2/license/release gates remain open. No new layout or visual screen is introduced in this functional checkpoint.
+
+Source checkpoint and sanitized evidence are published in [draft PR #1](https://github.com/hyvvs/camus-station/pull/1). [Read-only CI](https://github.com/hyvvs/camus-station/actions/runs/46564755689) passes scope coverage and 29 shared contracts at a08b9a5. No merge or packaged/public release.

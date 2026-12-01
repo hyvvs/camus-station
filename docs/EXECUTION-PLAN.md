@@ -21,6 +21,8 @@ Baseline source 1a8549e; branch integration/seamless-foundation. Private backup 
 
 First-party baseline: gateway 166 run/165 pass/one Windows symlink skip; shell 22 pass. Fresh full native Classroom suite: 16,419 pass / 889 skipped, exit 0; host Bash/concurrency failure reproduction is recorded in [the readiness ledger](execution/READINESS.md). Full optional DeepTutor backend and database/external-service acceptance remain open. No whole parity row is complete. First functional checkpoint 3ee9247 is installed; see [production evidence](qa/2026-12-01-foundation/REVIEW.md) and [actual native module snapshot](execution/runtime-readiness.json).
 
+Source collaboration: [draft PR #1](https://github.com/hyvvs/camus-station/pull/1), integration/seamless-foundation; baseline preserved on main. Read-only [scope/contract CI](https://github.com/hyvvs/camus-station/actions/runs/46564755689) passes at evidence checkpoint a08b9a5. This is source publication, not a merge or packaged/public release.
+
 ## Task register
 
 | Task | Stage | Work and completion evidence | State |
