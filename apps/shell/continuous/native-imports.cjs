@@ -11,6 +11,7 @@ module.exports.nativeImports = function nativeImports(config, {webpack}, root) {
     if(!base)return;
     const local=resource.request.startsWith('@/')?path.join(base,resource.request.slice(2)):path.resolve(resource.context,resource.request);
     if(base===tutor&&normalize(local).replace(/\.tsx?$/,'')===normalize(path.join(tutor,'lib/workspace-scope'))){resource.request=scope;return;}
+    if(base===classroom&&normalize(local).replace(/\.tsx?$/,'')===normalize(path.join(classroom,'lib/workbench/workspace-actions'))){resource.request=path.join(root,'apps/shell/continuous/classroom-actions.ts');return;}
     if(resource.request.startsWith('@/'))resource.request=local;
   }));
   return config;

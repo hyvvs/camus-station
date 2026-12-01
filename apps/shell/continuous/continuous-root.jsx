@@ -1,0 +1,83 @@
+"use client";
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,useMemo} from 'react';
+import {usePathname,useRouter,useSearchParams} from 'next/navigation';
+import {NativeChatSkills} from '../components/native-chat-skills.jsx';
+import {Desktop} from '../components/desktop.jsx';
+import {ContinuousFrameContext} from '../components/frame-boundary.jsx';
+import {routeSnapshot} from './route-snapshot.mjs';
+import {NativeProviders} from './native-providers.jsx';
+import {NativeSlots} from './native-slots.jsx';
+import {NativeStyles} from './native-styles.jsx';
+import {nativeRoute} from '../lib/native-navigation.mjs';
+import {activeWorkspaceId,scopedUrl} from './tutor-workspace-scope';
+import {invalidateLLMOptionsCache} from '@tutor/lib/llm-options';
+import {modelSettingsClient} from '@classroom/lib/model-settings/client';
+import {workspaceReady} from '../lib/gateway.mjs';
+
+export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,locale,resources,initialMobileLayout}){
+ const pathname=usePathname(),router=useRouter(),search=useSearchParams();
+ const owned=routeOwners.find(row=>new RegExp(row.pattern).test(pathname)),owner=owned?.engine||'shell';
+ const snapshot=useMemo(()=>owned&&routeSnapshot(owned.path,pathname,search.toString()),[owned,pathname,search]);
+ const snapshots=useRef({tutor:{pathname:'/chat',search:'',params:{}},classroom:{pathname:'/classroom',search:'',params:{}}});
+ useLayoutEffect(()=>{if(snapshot&&owner!=='shell')snapshots.current[owner]=snapshot;},[snapshot,owner]);
+ const tutorRoute=owner==='tutor'&&snapshot?snapshot:snapshots.current.tutor,classroomRoute=owner==='classroom'&&snapshot?snapshot:snapshots.current.classroom;
+ const [ready,setReady]=useState(false),[error,setError]=useState(''),[styled,setStyled]=useState(null);
+ const tutorWasSettings=useRef(false);
+ useLayoutEffect(()=>{if(owner==='tutor')tutorWasSettings.current=pathname.startsWith('/settings');},[owner,pathname]);
+ const retainedTutor=owner!=='tutor'&&!pathname.startsWith('/settings')&&tutorWasSettings.current?null:tutor;
+ const chatRoutes=useRef(new Map());
+ useLayoutEffect(()=>{if(owner==='tutor'&&/^\/chat(?:\/|$)/.test(pathname))chatRoutes.current.set(activeWorkspaceId(),pathname+(search.size?'?'+search.toString():''));},[owner,pathname,search]);
+ const [workspace,setWorkspace]=useState(null);
+ useEffect(()=>{if(owner==='tutor')setWorkspace(activeWorkspaceId());},[owner,pathname,search]);
+ const localHref=href=>{const url=new URL(href,'http://workspace.local');return routeOwners.find(row=>new RegExp(row.pattern).test(url.pathname))?.engine==='tutor'&&workspace!==null?scopedUrl(href,workspace):href;};
+ const resumeChat=owner==='tutor'&&/^\/chat(?:\/|$)/.test(pathname)?pathname+(search.size?'?'+search.toString():''):chatRoutes.current.get(workspace??'');
+ const hostNavigation={links:Object.fromEntries(Object.entries(navigation.links).map(([id,href])=>[id,id==='chat'&&resumeChat?resumeChat:localHref(href)])),tools:navigation.tools.map(row=>({...row,href:row.label==='Chat'&&resumeChat?resumeChat:localHref(row.href)}))};
+ const styleReady=useCallback(value=>setStyled(value),[]);
+ const chatMatch=owner==='tutor'&&pathname.match(/^\/chat(?:\/([A-Za-z0-9_-]+))?$/);
+ const [classroomSettings,setClassroomSettings]=useState(false);
+ const route=owner==='shell'?{active:pathname.startsWith('/settings')?'settings':pathname==='/skills'?'skills':'home',title:undefined}:nativeRoute(owner,pathname,owner==='classroom'&&classroomSettings);
+ useEffect(()=>{
+  const changed=()=>{invalidateLLMOptionsCache();void modelSettingsClient.load().catch(()=>{});};
+  window.addEventListener('camus:engine-settings-changed',changed);return()=>window.removeEventListener('camus:engine-settings-changed',changed);
+ },[]);
+ async function open(){setError('');try{await workspaceReady();setReady(true);}catch(e){setError(e.message);}}
+ useEffect(()=>{void open();},[]);
+ useLayoutEffect(()=>{document.documentElement.dataset.mergeNative=owner;document.documentElement.dataset.mergeContinuous="true";document.documentElement.toggleAttribute("data-camus-chatbar",!!chatMatch);},[owner]);
+ useEffect(()=>{
+  const navigate=event=>{
+   const anchor=event.target.closest?.('a[href]');
+   if(!anchor||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||anchor.target||anchor.hasAttribute('download'))return;
+   const url=new URL(anchor.href,location.href);
+   if(url.origin!==location.origin||url.pathname.startsWith('/gateway/')||url.pathname.startsWith('/api/')||url.pathname.startsWith('/native/')||url.pathname.startsWith('/native-assets/'))return;
+   if(!routeOwners.some(row=>new RegExp(row.pattern).test(url.pathname)))return;
+   if(url.pathname===location.pathname&&url.search===location.search&&url.hash)return;
+   event.preventDefault();router.push(url.pathname+url.search+url.hash);window.dispatchEvent(new Event('merge-desktop:navigated'));
+  };
+  document.addEventListener('click',navigate);return()=>document.removeEventListener('click',navigate);
+ },[router,routeOwners]);
+ useEffect(()=>{
+  // Activity suspends native effects. Reapply the canonical palette on return,
+  // including components whose theme listener was inactive during the change.
+  const paint=()=>{
+   const html=document.documentElement;
+   const mode=html.dataset.themeMode==='light'?'light':'dark';
+   const stored=localStorage.getItem('merge-kit.desktop-paint.v2');
+   let value={};try{value=JSON.parse(stored||'{}');}catch{}
+   window.dispatchEvent(new CustomEvent('merge-desktop:theme-applied',{detail:{theme:value.appearance?.theme||'system',editorTheme:html.dataset.editorTheme,mode}}));
+   if(owner==='tutor')window.dispatchEvent(new CustomEvent('deeptutor:code-block-settings',{detail:{codeBlockTheme:html.dataset.editorTheme||'auto'}}));
+  };
+  const timer=requestAnimationFrame(paint);return()=>cancelAnimationFrame(timer);
+ },[owner]);
+ return <ContinuousFrameContext.Provider value={true}>
+  <NativeStyles engine={owner} onReady={styleReady}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
+  <div id="merge-desktop-root"><Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>
+   {owner==='shell'?children:null}
+  </Desktop></div>
+  {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button onClick={open}>Try again</button>}</div>}
+  {ready&&owner!=='shell'&&styled!==owner&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
+  <div id="merge-native-content" hidden={owner==='shell'||!ready||styled!==owner}>
+   {ready&&<NativeProviders engine={owner} tutor={retainedTutor} classroom={classroom} locale={locale} resources={resources} initialMobileLayout={initialMobileLayout} tutorRoute={tutorRoute} classroomRoute={classroomRoute}/>}
+  </div>
+  <div id="camus-chat-skills-root">{chatMatch&&<NativeChatSkills key={pathname} sessionId={chatMatch[1]||null} shell="" onNavigate={href=>router.push(href)}/>}</div>
+ </ContinuousFrameContext.Provider>;
+}

@@ -35,6 +35,7 @@ export async function gatewayPost(path, body = {}, stream = false) {
   const {csrfToken}=await gatewayGet('/auth/csrf');
   const response=await fetch('/gateway'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify(body)});
   if(!response.ok)throw await failure(response,'The request could not be completed.');
+  if(typeof window!=='undefined' && ['/connections/activate','/connections/restore'].includes(path))window.dispatchEvent(new Event('camus:engine-settings-changed'));
   return stream?response:response.json();
 }
 

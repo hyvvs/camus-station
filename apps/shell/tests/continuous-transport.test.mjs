@@ -16,3 +16,17 @@ test('similar route names do not capture another API or UI namespace',()=>{
  for(const source of ['/apiary/foo','/ws-tools','/health/readiness']) assert.equal(tutorTransportUrl(source,origin),source);
  assert.equal(tutorTransportUrl('/api',origin),'/native/tutor/api');
 });
+
+
+test('continuous chrome and every Settings destination use the shared origin without SSO',async()=>{
+ const {desktopNavigation,tutorLink,classroomLink}=await import('../lib/navigation.mjs');
+ const {SETTINGS_ROUTES,settingsHref}=await import('../lib/settings.mjs');
+ const config={continuousFrontend:true,deeptutor:'http://tutor.localhost:18105',openmaic:'http://classroom.localhost:18105',skillsGatewayEndpoint:true};
+ const {links,tools}=desktopNavigation(config);
+ assert.equal(links.home,'/');assert.equal(links.chat,'/chat');assert.equal(links.classroom,'/classroom');assert.equal(links.library,'/learning');assert.equal(links.settings,'/settings/general');
+ assert.equal(classroomLink(config,'workspace'),'/workspace');assert.equal(classroomLink(config,'models'),'/classroom#models');
+ for(const row of SETTINGS_ROUTES){const href=settingsHref(row,config);assert.ok(href.startsWith('/'));assert.ok(!href.includes('/gateway/auth/sso/'));assert.equal(new URL(href,origin).origin,origin);if(row.engine==='classroom')assert.ok(href.startsWith('/classroom#settings/'));}
+ for(const item of tools)assert.ok(!item.href.includes('/gateway/auth/sso/'));
+ assert.throws(()=>tutorLink(config,'__proto__'));assert.throws(()=>classroomLink(config,'constructor'));
+ const standalone={...config,continuousFrontend:false};assert.ok(tutorLink(standalone,'chat').startsWith(config.deeptutor+'/gateway/auth/sso/start'));
+});

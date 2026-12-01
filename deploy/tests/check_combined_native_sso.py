@@ -193,6 +193,28 @@ def main() -> None:
             env["CONTINUOUS_NATIVE_CHECKS"] = "1"
             env["COMBINED_GATEWAY_IMAGE"] = "camus-continuous-gateway:probe"
             env["COMBINED_TUTOR_API_IMAGE"] = "merge-kit-desktop-tutor-api:local"
+        if os.environ.get("CONTINUOUS_OWNER_ADMIN_CHECKS") == "1":
+            if env.get("CONTINUOUS_NATIVE_CHECKS") != "1":
+                raise RuntimeError("Owner profile checks require the isolated continuous transport fixture")
+            env["CONTINUOUS_OWNER_ADMIN_CHECKS"] = "1"
+            env["CONTINUOUS_INSTALLATION_OWNER_SUBJECT"] = "combined-synthetic-owner-01"
+            env["COMBINED_CLASSROOM_IMAGE"] = "camus-continuous-classroom:probe"
+        if os.environ.get("CONTINUOUS_FRONTEND_CHECKS") == "1":
+            if env.get("CONTINUOUS_NATIVE_CHECKS") != "1" or env.get("DIRECT_WORKSPACE") != "1":
+                raise RuntimeError("Continuous UI checks require isolated native transports and the direct workspace")
+            import json
+            env["COMBINED_SHELL_IMAGE"]="camus-continuous-frontend:probe"
+            command=["docker","run","--rm","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges:true","--entrypoint","node"]
+            action_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/native-actions.json','utf8'))"
+            actions=json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",action_read],cwd=ROOT,env=env,text=True,timeout=30))
+            native_read="const f=require('fs'),m=JSON.parse(f.readFileSync('/app/.next/server/server-reference-manifest.json','utf8'));process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(m.node).map(([id,v])=>[id,{filename:v.filename,exportedName:v.exportedName}]))))"
+            native_actions=json.loads(subprocess.check_output([*command,env["COMBINED_CLASSROOM_IMAGE"],"-e",native_read],cwd=ROOT,env=env,text=True,timeout=30))
+            if actions!=native_actions:raise RuntimeError("Frontend and native Server Action builds do not match")
+            if len(actions)!=1 or next(iter(actions.values()))!={"filename":"lib/workbench/workspace-actions.ts","exportedName":"deleteWorkspaceSession"}:
+                raise RuntimeError("Native action inventory changed")
+            env["CLASSROOM_DELETE_WORKSPACE_ACTION"]=next(iter(actions))
+            env["CONTINUOUS_FRONTEND_CHECKS"]="1"
+            env["COMBINED_SHELL_IMAGE"]="camus-continuous-frontend:probe"
         empty = folder / "empty.env"
         empty.write_text("", encoding="utf-8")
         run(project, env, empty, out)

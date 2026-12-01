@@ -97,6 +97,18 @@ async function main() {
     await checkStatus(classroom + '/api/stages', 401);
     console.log('PASS shell session with real native credential; host-specific sessions absent before SSO');
 
+    if(process.env.CONTINUOUS_FRONTEND_CHECKS==='1'){
+      stage='continuous native frontend';
+      await require('../../apps/shell/scripts/check-continuous-frontend.cjs').exerciseContinuousFrontend(page,{shell,tutor,classroom},out).catch(async error=>{
+        await save('continuous-failure.png');
+        fs.writeFileSync(path.join(out,'continuous-failure-text.private.txt'),await page.locator('body').innerText());
+        console.error('Continuous check location: '+(String(error.stack).match(/check-continuous-frontend\.cjs:(\d+:\d+)/)||[])[1]);
+        console.error('Continuous state: '+JSON.stringify(await page.evaluate(()=>({engine:document.documentElement.dataset.mergeNative,home:!!document.querySelector('[data-chats-loaded]'),headers:document.querySelectorAll('.desktop-header').length,main:document.querySelector('main')?.getAttribute('class'),inert:document.body.inert}))));
+        throw error;
+      });
+      await context.close();return;
+    }
+
     async function navigate(target, destination, link) {
       const callback = page.waitForResponse(r => {
         const u = new URL(r.url());

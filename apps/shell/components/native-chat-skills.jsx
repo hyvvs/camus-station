@@ -2,13 +2,13 @@
 import {useEffect,useState} from "react";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 
-export function NativeChatSkills({sessionId,shell}){
+export function NativeChatSkills({sessionId,shell,onNavigate}){
  const [chat,setChat]=useState(null),[chats,setChats]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[loading,setLoading]=useState(true);
  useEffect(()=>{let live=true;Promise.all([gatewayGet("/skill-chats"),sessionId?gatewayGet("/skill-chats/native/"+encodeURIComponent(sessionId)):Promise.resolve({chat:null})]).then(([list,state])=>{if(live){setChats(list.chats);setChat(state.chat);setLoading(false);}}).catch(()=>{if(live){setError("Skill controls could not load. Reload this page to retry.");setLoading(false);}});return()=>{live=false;};},[sessionId]);
  async function change(action){
   setBusy(true);setError("");
   try{
-   if(!chat){const value=await gatewayPost("/skill-chats/open-native",{start:true,nativeSessionId:sessionId});location.assign(value.href);return;}
+   if(!chat){const value=await gatewayPost("/skill-chats/open-native",{start:true,nativeSessionId:sessionId});if(onNavigate)onNavigate(value.href);else location.assign(value.href);return;}
    const value=await gatewayPost("/skill-chats/"+chat.chatId+"/binding",{revision:chat.revision,action});setChat(value);
   }catch(e){setError(e.message);try{if(sessionId)setChat((await gatewayGet("/skill-chats/native/"+encodeURIComponent(sessionId))).chat);}catch{}}
   finally{setBusy(false);}

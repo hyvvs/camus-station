@@ -19,6 +19,15 @@ module.exports.exerciseContinuousNative=async(page,{shell,tutor,classroom},out)=
    return {tutor:{status:tutor.status,authenticated:tutor.body.authenticated,admin:tutor.body.is_admin},classroom:{status:classroom.status,empty:Array.isArray(classroom.body.stages)&&classroom.body.stages.length===0},workspace:{status:workspace.status,id:workspace.body.workspace?.workspace_id}};
   });
   assert.deepEqual(checks.tutor,{status:200,authenticated:true,admin:true});assert.deepEqual(checks.classroom,{status:200,empty:true});assert.equal(checks.workspace.status,200);assert.ok(checks.workspace.id);
+  let nativeAdministration=false;
+  if(process.env.CONTINUOUS_OWNER_ADMIN_CHECKS==='1'){
+   const capability=await app.evaluate(async()=>{
+    const response=await fetch('/gateway/engines/classroom/availability');
+    const guarded=await fetch('/api/sandbox/settings');
+    return {status:response.status,body:await response.json(),missingNativeHeaderStatus:guarded.status};
+   });
+   assert.equal(capability.status,200);assert.deepEqual(capability.body,{agentRuntime:false,serverPersistence:true,sandboxWorkspace:false});assert.equal(capability.missingNativeHeaderStatus,403);nativeAdministration=true;
+  }
   console.log('CONTINUOUS native authority-only context: native owner APIs and original workspace write pass without target sessions');
   const turn=async(scope)=>app.evaluate(scope=>new Promise((resolve,reject)=>{
    const socket=new WebSocket(location.origin.replace(/^http/,'ws')+'/native/tutor/ws?dt_workspace='+encodeURIComponent(scope));
@@ -39,7 +48,7 @@ module.exports.exerciseContinuousNative=async(page,{shell,tutor,classroom},out)=
   await app.reload({waitUntil:'domcontentloaded'});
   const again=await app.evaluate(async()=>({tutor:(await fetch('/native/tutor/api/auth/status')).status,classroom:(await fetch('/api/stages')).status}));assert.deepEqual(again,{tutor:200,classroom:200});assert.deepEqual(handoffs,[]);
   assert.ok(!(await context.cookies(shell)).some(c=>c.name==='dt_token'));
-  fs.writeFileSync(path.join(out,'continuous-native-acceptance.json'),JSON.stringify({singleOrigin:shell,targetSessionsRequired:false,nativeOwnerApis:true,nativeWorkspaceWrite:true,originalBrowserAuthorizationReplaced:true,nativeWsSyntheticTurns:2,nativeTranscriptReadback:true,independentWorkspaceScopes:true,wrongScopeStatus:404,reload:true,ssoHandoffs:0,nativeCredentialInBrowser:false,callerWsTokenDenied:true,limit:'Transport and native persistence acceptance; persistent shared UI, native styling/route guards, jobs and full feature parity remain unaccepted.'},null,2),{flag:'wx'});
+  fs.writeFileSync(path.join(out,'continuous-native-acceptance.json'),JSON.stringify({singleOrigin:shell,targetSessionsRequired:false,nativeOwnerApis:true,nativeWorkspaceWrite:true,originalBrowserAuthorizationReplaced:true,nativeWsSyntheticTurns:2,nativeTranscriptReadback:true,independentWorkspaceScopes:true,wrongScopeStatus:404,reload:true,ssoHandoffs:0,nativeCredentialInBrowser:false,callerWsTokenDenied:true,nativeInstallationAdministration:nativeAdministration,limit:'Transport and native persistence acceptance; persistent shared UI, native styling/route guards, jobs and full feature parity remain unaccepted.'},null,2),{flag:'wx'});
   console.log('PASS common-origin real native transport: two completed synthetic WS turns, original durable transcripts and independent workspace scopes, 404 cross-scope, reload/zero SSO, no native browser credential');
  }finally{await context.close();}
 };

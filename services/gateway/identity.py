@@ -159,6 +159,7 @@ class GatewayConfig:
     dev_http: bool = False
     local_workspace: bool = False
     continuous_frontend: bool = False
+    openmaic_delete_workspace_action: str | None = None
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "GatewayConfig":
@@ -197,6 +198,7 @@ class GatewayConfig:
             dev_http=dev_http,
             local_workspace=env.get("GATEWAY_LOCAL_WORKSPACE") == "1",
             continuous_frontend=env.get("CAMUS_CONTINUOUS_FRONTEND") == "1",
+            openmaic_delete_workspace_action=env.get("CLASSROOM_DELETE_WORKSPACE_ACTION") or None,
         )
         config.validate()
         return config
@@ -239,6 +241,8 @@ class GatewayConfig:
             raise ValueError("invalid GATEWAY_ISSUER")
         if not self.state_dir.is_absolute():
             raise ValueError("state directory must be absolute")
+        if self.openmaic_delete_workspace_action is not None and not re.fullmatch(r"[a-f0-9]{42}", self.openmaic_delete_workspace_action):
+            raise ValueError("Classroom action must match the pinned native build manifest")
         if self.continuous_frontend and (not self.deeptutor_sync_login or self.deeptutor_api_origin is None or self.signing_key_file is None):
             raise ValueError("Continuous frontend requires the native owner adapters")
         if self.local_workspace:

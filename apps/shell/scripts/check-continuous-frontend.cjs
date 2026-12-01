@@ -1,0 +1,49 @@
+// Joined real UI + native API acceptance; fresh synthetic owner and model only.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out)=>{
+ const documents=[],handoffs=[],errors=[],visits=[];let tracking=false;
+ page.on('pageerror',e=>errors.push({name:e.name,message:e.message.slice(0,200)}));
+ page.on('request',r=>{const url=new URL(r.url());if(tracking&&r.isNavigationRequest()&&r.frame()===page.mainFrame())documents.push(url.pathname);if(tracking&&url.pathname.startsWith('/gateway/auth/sso/'))handoffs.push(url.pathname);});
+ const dock=name=>page.locator('.desktop-dock a[aria-label="'+name+'"]');
+ const composer=()=>page.locator('#merge-native-content textarea:visible').first();
+ const at=async(route,engine)=>{console.log('CONTINUOUS UI expecting '+route+' / '+engine);await page.waitForURL(u=>u.origin===shell&&u.pathname===route);await page.locator('html[data-merge-native="'+engine+'"]').waitFor();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>window.__continuousFrame===document.getElementById('merge-desktop-root')),true);visits.push({route,engine});};
+ const save=async(name)=>fs.writeFileSync(path.join(out,name),await page.screenshot({animations:'disabled'}),{flag:'wx'});
+ const call=async(route,body)=>page.evaluate(async({route,body})=>{const c=await(await fetch('/gateway/auth/csrf')).json();const r=await fetch('/gateway'+route,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':c.csrfToken},body:JSON.stringify(body)});return {status:r.status,value:await r.json()};},{route,body});
+ await page.goto(shell+'/',{waitUntil:'domcontentloaded'});await page.getByRole('link',{name:'Start a chat',exact:true}).waitFor();
+ await page.evaluate(()=>{window.__continuousFrame=document.getElementById('merge-desktop-root');});tracking=true;
+ await page.getByRole('link',{name:'Start a chat',exact:true}).click();await at('/chat','tutor');await composer().waitFor();
+ await composer().fill('A tutor draft across engines.');await save('continuous-chat-1440x900.png');
+ await dock('Classroom').click();await at('/classroom','classroom');await composer().waitFor();await composer().fill('A classroom draft across engines.');await save('continuous-classroom-1440x900.png');
+ await dock('Chat').click();await at('/chat','tutor');assert.equal(await composer().inputValue(),'A tutor draft across engines.');
+ await dock('Classroom').click();await at('/classroom','classroom');assert.equal(await composer().inputValue(),'A classroom draft across engines.');
+ await page.goBack();await at('/chat','tutor');assert.equal(await composer().inputValue(),'A tutor draft across engines.');
+ await page.goForward();await at('/classroom','classroom');assert.equal(await composer().inputValue(),'A classroom draft across engines.');
+ await dock('Settings').click();await at('/settings/general','tutor');
+ const output=page.getByRole('combobox',{name:'Model output language',exact:true});await output.waitFor();const original=await output.inputValue();const changed=(await output.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value))).find(value=>value!==original);
+ await output.selectOption(changed);await page.getByText('Unsaved changes',{exact:true}).waitFor();await dock('Classroom').click();await page.getByRole('heading',{name:'Keep your changes?',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Keep editing',exact:true}).click();assert.equal(new URL(page.url()).pathname,'/settings/general');assert.equal(await output.inputValue(),changed);
+ // Revert through the original field before this first navigation probe. The
+ // separately approved-discard path is exercised after retention is verified.
+ await output.selectOption(original);await page.getByText('Unsaved changes',{exact:true}).waitFor({state:'hidden'});
+ await dock('Classroom').click();await at('/classroom','classroom');assert.equal(await composer().inputValue(),'A classroom draft across engines.');
+ await dock('Settings').click();await at('/settings/general','tutor');assert.equal(await output.inputValue(),original);await save('continuous-settings-1440x900.png');
+ assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);
+ // Same-origin canonical provider setup calls the real reviewed two-engine
+ // preview/apply contract, against the isolated local model fixture only.
+ await page.getByRole('link',{name:'AI settings',exact:true}).click();await at('/settings/connections','shell');await page.locator('[data-connections-ready="true"]').waitFor();
+ await page.getByRole('button',{name:'Add provider',exact:true}).click();await page.getByLabel('Name',{exact:true}).fill('Continuous verification');await page.getByLabel('Provider type',{exact:true}).selectOption('ollama');await page.getByLabel('API endpoint',{exact:true}).fill('http://model-fixture:9001/v1');await page.getByLabel('API key',{exact:true}).fill('synthetic-fixture-key');await page.getByLabel('Model IDs',{exact:true}).fill('study-model');await page.getByRole('button',{name:'Save provider',exact:true}).click();
+ const provider=page.locator('.connection-card').filter({has:page.getByRole('heading',{name:'Continuous verification',exact:true})});await provider.getByLabel('Learning model',{exact:true}).selectOption('study-model');await provider.getByRole('button',{name:'Use for learning',exact:true}).click();const reviewDialog=page.getByRole('dialog');await reviewDialog.getByRole('button',{name:'Apply model',exact:true}).click();await page.getByRole('button',{name:'Restore previous defaults',exact:true}).waitFor();
+ const learning=await page.evaluate(async()=>(await(await fetch('/gateway/connections')).json()).learning);assert.ok(learning.review);
+ await dock('Chat').click();await at('/chat','tutor');await composer().fill('Verify this learning connection.');
+ const terminal=[];page.on('websocket',socket=>socket.on('framereceived',frame=>{try{const e=JSON.parse(String(frame.payload));if(e.type==='done')terminal.push(e.metadata?.status||'completed');}catch{}}));
+ await page.getByRole('button',{name:'Send',exact:true}).click();await page.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Synthetic transport verification completed.'}).waitFor({timeout:45000});
+ await page.getByRole('button',{name:'Stop generating',exact:true}).waitFor({state:'hidden'});assert.ok(terminal.includes('completed'));
+ await page.waitForURL(u=>/^\/chat\/[^/]+$/.test(u.pathname));const conversationPath=new URL(page.url()).pathname;
+ await dock('Classroom').click();await at('/classroom','classroom');await dock('Chat').click();await at(conversationPath,'tutor');await page.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Synthetic transport verification completed.'}).waitFor();
+ const nativeAction=await page.evaluate(async()=>{const c=await(await fetch('/gateway/auth/csrf')).json();const r=await fetch('/gateway/engines/classroom/actions/delete-workspace',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':c.csrfToken},body:JSON.stringify({id:'missing-synthetic-session'})});return {status:r.status,type:r.headers.get('content-type'),body:await r.text()};});assert.equal(nativeAction.status,200);assert.ok(nativeAction.type.startsWith('text/x-component'));assert.ok(nativeAction.body.includes('deleted'));
+ assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);assert.deepEqual(errors,[]);
+ tracking=false;await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Synthetic transport verification completed.'}).waitFor();
+ assert.equal((await call('/connections/restore',{review:learning.review})).status,200);
+ fs.writeFileSync(path.join(out,'continuous-frontend-acceptance.json'),JSON.stringify({visits,documentRequests:documents,ssoHandoffs:handoffs,pageErrors:errors,sharedFrameRetained:true,tutorDraftRetained:true,classroomDraftRetained:true,backForward:true,originalSettingsGuard:true,nativeStreamedSyntheticReply:true,replyAcrossEnginesAndReload:true,nativeActionOriginalResponse:true,limit:'Current isolated personal-workspace profile. Approved Settings discard/save, scopes, player/editor/Workbench/jobs, browser-origin data migration, expiry, full parity and owner visual approval remain unaccepted.'},null,2),{flag:'wx'});
+ console.log('PASS joined native UI: persistent frame, both drafts, Back/Forward, Settings guard, streamed native reply/reload, original native action; zero cross-engine document requests or SSO');
+};

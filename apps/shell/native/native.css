@@ -209,3 +209,7 @@ html[data-camus-chatbar] { --native-top: 138px; }
 /* Keep native usage and preference labels readable over the shared painting. */
 #merge-native-content [data-chat-message-role="assistant"] button[aria-haspopup="dialog"],
 #merge-native-content .dt-tray-button, #merge-native-content .dt-tray-value { color:var(--text); opacity:1; }
+
+/* The shared header reserves its space on Home as well as native pages. */
+html[data-merge-continuous] #merge-desktop-root .desktop:not(.native-desktop) { padding-top:76px; }
+@media(max-width:650px){html[data-merge-continuous] #merge-desktop-root .desktop:not(.native-desktop){padding-top:64px}}

@@ -1,0 +1,26 @@
+# Private opt-in frontend; immutable build inputs, no owner data or credentials.
+ARG TUTOR_FRONTEND_BASE
+ARG CLASSROOM_BUILD_BASE
+ARG SHELL_BUILD_BASE
+FROM ${CLASSROOM_BUILD_BASE} AS classroom
+FROM ${SHELL_BUILD_BASE} AS shell
+FROM ${TUTOR_FRONTEND_BASE} AS builder
+USER root
+ENV NEXT_TELEMETRY_DISABLED=1 CAMUS_CONTINUOUS_FRONTEND=1 MERGE_DESKTOP=1 NEXT_PUBLIC_AUTH_ENABLED=true NEXT_PUBLIC_API_BASE=""
+WORKDIR /repo
+COPY upstream/deeptutor/web /repo/upstream/deeptutor/web
+RUN ln -s /app/web/node_modules /repo/upstream/deeptutor/web/node_modules
+COPY upstream/openmaic /repo/upstream/openmaic
+COPY --from=classroom /app/node_modules /repo/upstream/openmaic/node_modules
+COPY --from=classroom /app/packages /repo/upstream/openmaic/packages
+COPY apps/shell /repo/apps/shell
+COPY --from=shell /app/node_modules /repo/apps/shell/node_modules
+COPY .phase0-artifacts/native-assets /repo/.phase0-artifacts/native-assets
+RUN node apps/shell/scripts/prepare-continuous.mjs --out .phase0-artifacts/continuous-app --assets .phase0-artifacts/native-assets
+RUN --mount=type=cache,id=camus-continuous-next-cache,target=/repo/.phase0-artifacts/continuous-app/.next/cache node upstream/deeptutor/web/node_modules/next/dist/bin/next build .phase0-artifacts/continuous-app --webpack
+COPY THIRD_PARTY_LICENSES.md /repo/THIRD_PARTY_LICENSES.md
+COPY upstream/deeptutor/LICENSE /repo/upstream/deeptutor/LICENSE
+ENV NODE_ENV=production
+USER node
+EXPOSE 4100
+CMD ["node", "/repo/upstream/deeptutor/web/node_modules/next/dist/bin/next", "start", "/repo/.phase0-artifacts/continuous-app", "--hostname", "0.0.0.0", "--port", "4100"]

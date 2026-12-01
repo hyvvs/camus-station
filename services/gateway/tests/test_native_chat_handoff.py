@@ -1,4 +1,6 @@
 """Synthetic protocol/HTTP fixture; no account, provider or model calls."""
+from dataclasses import replace
+import test_identity as identity_fixture
 import json
 from pathlib import Path
 import tempfile
@@ -26,6 +28,20 @@ class NativeHandoffTests(unittest.TestCase):
         for value in ["chat/../settings","chat//evil","chat/abc?next=evil","chat/abc#x","https://evil.test","chat/abc%2fdef"]:
             self.assertIsNone(sso_destination("tutor",value))
         self.assertIsNone(sso_destination("classroom","chat/unified_123"))
+
+    def test_continuous_launch_uses_the_native_session_at_an_explicit_general_scope(self):
+        identity_fixture.IdentityTests.setUp(self)
+        config=replace(self.config,continuous_frontend=True,deeptutor_sync_login=True,deeptutor_api_origin="http://127.0.0.1:8001")
+        native=HandoffFixture()
+        with patch("chat_api.fetch_socratic",new=AsyncMock(return_value=(SOURCE,NOTICE))),patch("chat_api.SOCRATIC_BLOB",git_blob(SOURCE)),patch("chat_api.LICENSE_BLOB",git_blob(NOTICE)),patch("chat_api.DeepTutorClient",side_effect=native.client):
+            app=create_app(config)
+            with TestClient(app,base_url=ORIGIN) as client:
+                token,_=app.state.gateway_sessions.issue(ORIGIN,"fixture-token");client.cookies.set(config.session_cookie,token)
+                csrf=client.get("/gateway/auth/csrf").json()["csrfToken"]
+                result=client.post("/gateway/skill-chats/open-native",json={"start":True},headers={"Origin":ORIGIN,"X-CSRF-Token":csrf})
+                self.assertEqual(result.status_code,200,result.text)
+                self.assertEqual(result.json()["href"],"/chat/unified_test_1?dt_workspace=")
+                self.assertEqual(len(native.projections),1);self.assertEqual(native.messages,[])
 
     def test_native_handoff_preserves_mapping_and_binding_lifecycle(self):
         with tempfile.TemporaryDirectory() as tmp:

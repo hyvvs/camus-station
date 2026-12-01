@@ -1,0 +1,49 @@
+{
+  "scope": "Bounded joined-native frontend checkpoint; no installation/full parity/visual approval",
+  "files": {
+    "acceptance.json": {
+      "bytes": 1480,
+      "sha256": "d6e9824cea2214e21da622146c0f4e0c025c2593944c44535a4e3a56c5d6af64"
+    },
+    "continuous-chat-1440x900.png": {
+      "bytes": 1674426,
+      "sha256": "6ec4f51b007f55042b6add8404638dba1c3bd73467b85b0b723ef91a50f4b559"
+    },
+    "continuous-classroom-1440x900.png": {
+      "bytes": 1519330,
+      "sha256": "bc9e4998153ef1e099e1a3af75439dddfa2bfc395df15a35417a1fb23e52c79f"
+    },
+    "continuous-settings-1440x900.png": {
+      "bytes": 826970,
+      "sha256": "be826acd8b82bccb5be5a8082d54a471beb686a27c2a5543d03f675655393ed8"
+    },
+    "gateway-linux.log": {
+      "bytes": 2241,
+      "sha256": "c28fbabc0de05b11e75871dbd16ca7da6b8f668ce7a704f1e1e462b56a9aa720"
+    },
+    "gateway-windows.log": {
+      "bytes": 492,
+      "sha256": "e854097954cfe09727ff88a6a3a5daa115db9946a43822d211ba15c1598003d6"
+    },
+    "production.log": {
+      "bytes": 2160,
+      "sha256": "05b82f5c0d340d110cbfe4b06d21fb1cbe3da9ed0db0ca6a11168f16122f605b"
+    },
+    "REVIEW.md": {
+      "bytes": 5152,
+      "sha256": "1d494261324509b00ea55e50e0d2eb3e91b287370b7cf009d1a74b273ee9dd80"
+    },
+    "shell-linux.log": {
+      "bytes": 7180,
+      "sha256": "ad33c8c5c375a468ef55d5201804a3f5bbf2145ce24db6a352b1c19f4ef04f83"
+    },
+    "shell-windows.log": {
+      "bytes": 7107,
+      "sha256": "bfc0e439dac54dac4b312657c70fb0d841b424e2fbdf30b9f189f5ec4d1b4960"
+    },
+    "type-probe.json": {
+      "bytes": 61,
+      "sha256": "4300ff103cc8201b5a1588bb304649c4fa9e87d6217714457591c8a7dda606c0"
+    }
+  }
+}

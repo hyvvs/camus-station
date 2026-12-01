@@ -53,6 +53,7 @@ export const CLASSROOM_DESTINATIONS = Object.freeze( { home: '/', workspace: '/w
 export function tutorLink(config, destination = 'home') {
   const paths = TUTOR_DESTINATIONS;
   if (!Object.hasOwn(paths, destination)) throw new Error('Unknown tutor destination');
+  if (config.continuousFrontend) return destination === "settings" ? "/settings/general" : paths[destination];
   return config.skillsGatewayEndpoint ?
     linkFor(config.deeptutor, '/gateway/auth/sso/start?target=tutor&dest=' + destination) :
     linkFor(config.deeptutor, paths[destination]);
@@ -61,6 +62,7 @@ export function tutorLink(config, destination = 'home') {
 export function classroomLink(config, destination = 'home') {
   const paths = CLASSROOM_DESTINATIONS;
   if (!Object.hasOwn(paths, destination)) throw new Error('Unknown classroom destination');
+  if (config.continuousFrontend) return destination === "home" ? "/classroom" : destination === "models" ? "/classroom#models" : paths[destination];
   return config.skillsGatewayEndpoint ?
     linkFor(config.openmaic, '/gateway/auth/sso/start?target=classroom&dest=' + destination) :
     linkFor(config.openmaic, paths[destination]);
@@ -71,7 +73,7 @@ export function desktopNavigation(config, shell = "") {
   const links = {
     home: shell + "/", chat: tutorLink(config, "chat"), skills: shell + "/skills",
     classroom: classroomLink(config), library: tutorLink(config, "learning"),
-    settings: shell + "/settings", socratic: shell + "/skill-chat?start=socratic",
+    settings: shell + (config.continuousFrontend ? "/settings/general" : "/settings"), socratic: shell + "/skill-chat?start=socratic",
   };
   const destinations = { "/chat": "chat", "/learning": "learning", "/learning/reading": "reading",
     "/learning/books": "books", "/learning/practice": "practice", "/knowledge-bases": "knowledge",

@@ -163,6 +163,10 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
 
     from continuous_auth import register_continuous_auth
     register_continuous_auth(app, config)
+    from native_actions import register_native_actions
+    register_native_actions(app, config, require_gateway_csrf, _json_body)
+    from native_availability import register_native_availability
+    register_native_availability(app, config, require_gateway_session)
 
     from desktop import register_desktop
     register_desktop(app, config, require_gateway_session, require_gateway_csrf, _json_body)
