@@ -92,6 +92,8 @@ The Phase 0 goal here is to surface decisions and maintain parity while stopping
 
 ## Glass Home additions (2026-11-30)
 
+**2026-12-01 native document candidate, not activated:** [Exact dependency review](execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md) records the reviewed resolution/download, the necessary setuptools constraint change and new ReportLab font/scientific GCC/LGPL runtime decision. The owner question is pending; no blanket approval or package installation is inferred. Existing PyMuPDF personal/development/default-off/non-distribution restrictions remain.
+
 Direct dependencies pinned in apps/shell/package-lock.json: motion 14.14.0 (MIT) and lucide-react 1.84.0 (ISC, plus MIT for Feather-derived icons). Full installed notices, including Motion transitive libraries, are retained in docs/licenses/ (relative to repository root). The lock records the complete resolved graph; do not infer all transitive rights from direct manifests. No new copyleft dependency was introduced.
 
 The moonlit-city JPEG is copied unchanged from the owner-authorized Wallpapers collection. Source, original hash and the owner's explicit permission are in apps/shell/public/backgrounds/NOTICE.md. No third-party author/title or independent license was inferred. The owner approved local use; asset provenance remains part of the existing human public-release review. Four Clack screenshots are design references only.

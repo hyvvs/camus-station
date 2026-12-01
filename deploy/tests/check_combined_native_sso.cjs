@@ -97,6 +97,12 @@ async function main() {
     await checkStatus(classroom + '/api/stages', 401);
     console.log('PASS shell session with real native credential; host-specific sessions absent before SSO');
 
+    if(process.env.SKILL_LIBRARY_API_ONLY==='1'){
+      assert.equal(process.env.SKILL_LIBRARY_CHECKS,'1');stage='native skill library';
+      await require('../../apps/shell/scripts/check-skill-library.cjs').exerciseSkillLibrary({page,out});
+      await context.close();return;
+    }
+
     if(process.env.CONTINUOUS_FRONTEND_CHECKS==='1'){
       stage='continuous native frontend';
       await require('../../apps/shell/scripts/check-continuous-frontend.cjs').exerciseContinuousFrontend(page,{shell,tutor,classroom},out).catch(async error=>{

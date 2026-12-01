@@ -148,7 +148,7 @@ services:
       GATEWAY_ISSUER: http://shell.localhost:18105/gateway/auth
       ALLOW_LOCAL_NETWORKS: "true"
       GATEWAY_JWKS_URL: http://gateway:8000/gateway/auth/jwks
-      OPENMAIC_AGENT_RUNTIME_ENABLED: "false"
+      OPENMAIC_AGENT_RUNTIME_ENABLED: ${SKILL_LIBRARY_RUNTIME_ENABLED:-false}
       ACCESS_CODE: ""
     depends_on:
       postgres:

@@ -10,7 +10,10 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  const save=async(name)=>fs.writeFileSync(path.join(out,name),await page.screenshot({animations:'disabled'}),{flag:'wx'});
  const call=async(route,body)=>page.evaluate(async({route,body})=>{const c=await(await fetch('/gateway/auth/csrf')).json();const r=await fetch('/gateway'+route,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':c.csrfToken},body:JSON.stringify(body)});return {status:r.status,value:await r.json()};},{route,body});
  await page.goto(shell+'/',{waitUntil:'domcontentloaded'});await page.getByRole('link',{name:'Start a chat',exact:true}).waitFor();
- await page.evaluate(()=>{window.__continuousFrame=document.getElementById('merge-desktop-root');});tracking=true;
+ // Server-rendered links can precede client startup. Anchor the continuity
+ // assertion to the actual initialized application, not an absent frame.
+ await page.locator('#merge-desktop-root').waitFor();await page.locator('html[data-merge-continuous="true"]').waitFor();await page.locator('.workspace-opening').waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>{window.__continuousFrame=document.getElementById('merge-desktop-root');return !!window.__continuousFrame;}),true);tracking=true;
  await page.getByRole('link',{name:'Start a chat',exact:true}).click();await at('/chat','tutor');await composer().waitFor();
  await composer().fill('A tutor draft across engines.');await save('continuous-chat-1440x900.png');
  await dock('Classroom').click();await at('/classroom','classroom');await composer().waitFor();await composer().fill('A classroom draft across engines.');await save('continuous-classroom-1440x900.png');
@@ -60,6 +63,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  const boundaryFailure=error=>{const location=String(error.stack).match(/(check-(?:native-context|context-navigation|native-modules)\.cjs:\d+:\d+)/);if(location)console.error('Native boundary assertion: '+location[1]);if(['number','boolean'].includes(typeof error.actual))console.error('Native boundary actual='+error.actual+', expected='+error.expected);throw error;};
  if(process.env.CONTEXT_RESOLUTION_CHECKS==='1')await require('./check-native-context.cjs').exerciseNativeContext({page,out,call,conversationPath}).catch(boundaryFailure);
  if(process.env.NATIVE_MODULE_CHECKS==='1')await require('./check-native-modules.cjs').exerciseNativeModules({page,out,dock,at}).catch(boundaryFailure);
+ if(process.env.SKILL_LIBRARY_CHECKS==='1')await require('./check-skill-library.cjs').exerciseSkillLibrary({page,out});
  if(process.env.CONTINUOUS_SCROLL_CHECKS==='1')await require('./check-continuous-scroll.cjs').exerciseContinuousScroll({page,out,dock,composer,at,conversationPath});
  if(process.env.CONTINUOUS_EXPIRY_CHECKS==='1')await require('./check-continuous-expiry.cjs').exerciseContinuousExpiry({page,shell,out,dock,composer,at,conversationPath});
  if(process.env.CONTINUOUS_STATE_CHECKS==='1'){

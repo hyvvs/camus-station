@@ -169,6 +169,8 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
     register_native_availability(app, config, require_gateway_session)
     from context_resolution import register_context_resolution
     register_context_resolution(app, config, require_gateway_session, require_gateway_csrf, _json_body)
+    from skill_library import register_skill_library
+    register_skill_library(app, config, require_gateway_session)
 
     from desktop import register_desktop
     register_desktop(app, config, require_gateway_session, require_gateway_csrf, _json_body)

@@ -226,6 +226,13 @@ def main() -> None:
                 env["CONTEXT_RESOLUTION_CHECKS"]="1"
                 if os.environ.get("SELECTED_CONTEXT_CHECKS")=="1":env["SELECTED_CONTEXT_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-context-gateway:probe"
+            if os.environ.get("SKILL_LIBRARY_CHECKS")=="1":
+                env["SKILL_LIBRARY_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-skill-library-gateway:probe"
+                if os.environ.get("SKILL_LIBRARY_WORKBENCH_CHECKS")=="1":
+                    env["SKILL_LIBRARY_WORKBENCH_CHECKS"]="1"
+                    env["SKILL_LIBRARY_RUNTIME_ENABLED"]="true"
+                if os.environ.get("SKILL_LIBRARY_API_ONLY")=="1":env["SKILL_LIBRARY_API_ONLY"]="1"
             env["COMBINED_SHELL_IMAGE"]="camus-continuous-frontend:probe"
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.

@@ -1,5 +1,11 @@
 # Merge-kit status
 
+## 2026-12-01 - Native Skills inventory and restart reuse - GREEN EXECUTION CHECKPOINT
+
+**2edea55ea1 / 5086c0f5ee exit 0**, gateway **70c405f**: a single read service enumerates original Tutor/workspace and Classroom skills plus reviewed installs; native CRUD, precedence, scope denial and one exact reviewed Socratic prompt link pass. Native-disabled Classroom is explicitly partial; a separate original-Workbench-enabled fixture proves native upload/delete/readback. Full frame/drafts/Settings/context/background/expiry/native restart/transcript/default-restoration checks repeat. [Exact evidence and failures](qa/2026-12-01-skill-inventory/REVIEW.md). Gateway **219 run Windows/Linux**, existing 1/2 skips. Fix **f2d73b7** lets verified cached native sessions survive orphaned mint leases while retaining locked creation and all identity checks. **2c54d84** makes source rollback verifiable across the two native shallow roots; original/current bundles restore offline and four helper checks pass. [Authority/migration design](adr/0020-learning-state-authorities.md) records the Home/native task title/timestamp mismatch without changing data.
+
+S3-03 and S5-01 preparation active; the Skills UI/pickers/writes/permissions and full engine integration are unfinished. Owner app/images/browser/server data/ChatGPT/defaults remain unchanged; installed 2/25 and optional test 6/25 modules. Browser runtime still fails before initialization after reset, so export/install remains pending. [Exact document dependency candidate](execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md) is downloaded/reviewed but not installed: the new ReportLab font/scientific runtime license question awaits explicit approval under AGENTS. Independent Calendar dependency review can continue. Remaining providers/modules/materials/skills/journeys and all 118 requirements remain mandatory. No visual/G2/full parity/merge/release claim.
+
 **Active phase:** Phase 1 — owner explicitly instructed continuation after the native-usage documentation checkpoint. **Gate:** G1 explicitly approved by owner on 2026-11-30; historical baseline limitations remain recorded. Phase 1 work authorized within current briefs and accepted ADRs. G2 remains mandatory; no merge or release.
 
 
