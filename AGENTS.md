@@ -1,6 +1,6 @@
 # AGENTS.md: Rules for the DeepTutor + OpenMAIC merge program
 
-Read this first, every session. Then `docs/STATUS.md`, then `docs/MERGE-PROGRAM.md`, then your task.
+Read this first, every session. Then `docs/STATUS.md`, `docs/EXECUTION-PLAN.md`, `docs/MERGE-PROGRAM.md`, then your task.
 
 ## 0. Mission
 Build ONE product, in one place, that does everything both upstream projects do:
@@ -39,6 +39,7 @@ Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code
 
 ## 4. Workflow (the repo is the memory; chats restart with summaries)
 - Start every session with the `lyceum-session-start` skill (copied into `.agents/skills/` from the Lyceum repo, with its project names changed), end with `lyceum-handoff`. Decisions go in ADRs (`docs/adr/`), progress in `docs/STATUS.md`, requirements in `docs/MERGE-PROGRAM.md` and the parity matrix.
+- Follow `docs/EXECUTION-PLAN.md`: resume the next ready active task, preserve all 118 parity requirements, update task/evidence status at green checkpoints, and add enhancements only when they solve an observed user problem without bloat.
 - One phase task per chat where possible. Commit at every green checkpoint on a short-lived branch; open PRs; do not merge without human approval.
 - Keep this file under about 25 KB.
 

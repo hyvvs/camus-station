@@ -1,0 +1,479 @@
+{
+  "requirementsAuthority": "../PARITY-MATRIX.md",
+  "executionAuthority": "../EXECUTION-PLAN.md",
+  "note": "Derived ownership index only. All118 full parity requirements remain mandatory; complete acceptance is verified in Stage8, and canonical status stays in PARITY-MATRIX.",
+  "requirements": {
+    "A1": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A2": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A3": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A4": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A5": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A6": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A7": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A8": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A9": {
+      "primaryTask": "S6-03",
+      "finalVerification": "S8-03"
+    },
+    "A10": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A11": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A12": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A13": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A14": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A15": {
+      "primaryTask": "S5-01",
+      "finalVerification": "S8-03"
+    },
+    "A16": {
+      "primaryTask": "S6-03",
+      "finalVerification": "S8-03"
+    },
+    "A17": {
+      "primaryTask": "S3-01",
+      "finalVerification": "S8-03"
+    },
+    "A18": {
+      "primaryTask": "S3-02",
+      "finalVerification": "S8-03"
+    },
+    "A19": {
+      "primaryTask": "S4-02",
+      "finalVerification": "S8-03"
+    },
+    "A20": {
+      "primaryTask": "S3-01",
+      "finalVerification": "S8-03"
+    },
+    "A21": {
+      "primaryTask": "S5-03",
+      "finalVerification": "S8-03"
+    },
+    "A22": {
+      "primaryTask": "S5-05",
+      "finalVerification": "S8-03"
+    },
+    "A23": {
+      "primaryTask": "S7-03",
+      "finalVerification": "S8-03"
+    },
+    "A24": {
+      "primaryTask": "S8-01",
+      "finalVerification": "S8-03"
+    },
+    "A25": {
+      "primaryTask": "S6-03",
+      "finalVerification": "S8-03"
+    },
+    "A26": {
+      "primaryTask": "S7-02",
+      "finalVerification": "S8-03"
+    },
+    "A27": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A28": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A29": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A30": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A31": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A32": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "A33": {
+      "primaryTask": "S5-05",
+      "finalVerification": "S8-03"
+    },
+    "A34": {
+      "primaryTask": "S8-01",
+      "finalVerification": "S8-03"
+    },
+    "A35": {
+      "primaryTask": "S3-01",
+      "finalVerification": "S8-03"
+    },
+    "A36": {
+      "primaryTask": "S7-02",
+      "finalVerification": "S8-03"
+    },
+    "A37": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B1": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B2": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B3": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B4": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B5": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B6": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B7": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B8": {
+      "primaryTask": "S5-01",
+      "finalVerification": "S8-03"
+    },
+    "B9": {
+      "primaryTask": "S6-01",
+      "finalVerification": "S8-03"
+    },
+    "B10": {
+      "primaryTask": "S6-01",
+      "finalVerification": "S8-03"
+    },
+    "B11": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B12": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B13": {
+      "primaryTask": "S3-02",
+      "finalVerification": "S8-03"
+    },
+    "B14": {
+      "primaryTask": "S3-01",
+      "finalVerification": "S8-03"
+    },
+    "B15": {
+      "primaryTask": "S5-05",
+      "finalVerification": "S8-03"
+    },
+    "B16": {
+      "primaryTask": "S7-03",
+      "finalVerification": "S8-03"
+    },
+    "B17": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B18": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B19": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B20": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B21": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B22": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B23": {
+      "primaryTask": "S5-03",
+      "finalVerification": "S8-03"
+    },
+    "B24": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "B25": {
+      "primaryTask": "S3-01",
+      "finalVerification": "S8-03"
+    },
+    "B26": {
+      "primaryTask": "S6-03",
+      "finalVerification": "S8-03"
+    },
+    "B27": {
+      "primaryTask": "S4-03",
+      "finalVerification": "S8-03"
+    },
+    "C1": {
+      "primaryTask": "S2-03",
+      "finalVerification": "S8-03"
+    },
+    "C2": {
+      "primaryTask": "S2-01",
+      "finalVerification": "S8-03"
+    },
+    "C3": {
+      "primaryTask": "S3-02",
+      "finalVerification": "S8-03"
+    },
+    "C4": {
+      "primaryTask": "S6-01",
+      "finalVerification": "S8-03"
+    },
+    "C5": {
+      "primaryTask": "S6-02",
+      "finalVerification": "S8-03"
+    },
+    "C6": {
+      "primaryTask": "S6-03",
+      "finalVerification": "S8-03"
+    },
+    "C7": {
+      "primaryTask": "S7-03",
+      "finalVerification": "S8-03"
+    },
+    "C8": {
+      "primaryTask": "S8-01",
+      "finalVerification": "S8-03"
+    },
+    "C9": {
+      "primaryTask": "S5-02",
+      "finalVerification": "S8-03"
+    },
+    "C10": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C11": {
+      "primaryTask": "S5-03",
+      "finalVerification": "S8-03"
+    },
+    "C12": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C13": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C14": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C15": {
+      "primaryTask": "S5-01",
+      "finalVerification": "S8-03"
+    },
+    "C16": {
+      "primaryTask": "S6-01",
+      "finalVerification": "S8-03"
+    },
+    "C17": {
+      "primaryTask": "S5-03",
+      "finalVerification": "S8-03"
+    },
+    "C18": {
+      "primaryTask": "S5-05",
+      "finalVerification": "S8-03"
+    },
+    "C19": {
+      "primaryTask": "S5-02",
+      "finalVerification": "S8-03"
+    },
+    "C20": {
+      "primaryTask": "S5-02",
+      "finalVerification": "S8-03"
+    },
+    "C21": {
+      "primaryTask": "S5-02",
+      "finalVerification": "S8-03"
+    },
+    "C22": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C23": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C24": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C25": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C26": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C27": {
+      "primaryTask": "S5-03",
+      "finalVerification": "S8-03"
+    },
+    "C28": {
+      "primaryTask": "S5-03",
+      "finalVerification": "S8-03"
+    },
+    "C29": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C30": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C31": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C32": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C33": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C34": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C35": {
+      "primaryTask": "S5-03",
+      "finalVerification": "S8-03"
+    },
+    "C36": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C37": {
+      "primaryTask": "S5-04",
+      "finalVerification": "S8-03"
+    },
+    "C38": {
+      "primaryTask": "S5-05",
+      "finalVerification": "S8-03"
+    },
+    "C39": {
+      "primaryTask": "S7-01",
+      "finalVerification": "S8-03"
+    },
+    "C40": {
+      "primaryTask": "S2-03",
+      "finalVerification": "S8-03"
+    },
+    "C41": {
+      "primaryTask": "S7-01",
+      "finalVerification": "S8-03"
+    },
+    "C42": {
+      "primaryTask": "S7-04",
+      "finalVerification": "S8-03"
+    },
+    "C43": {
+      "primaryTask": "S4-02",
+      "finalVerification": "S8-03"
+    },
+    "C44": {
+      "primaryTask": "S4-02",
+      "finalVerification": "S8-03"
+    },
+    "C45": {
+      "primaryTask": "S4-02",
+      "finalVerification": "S8-03"
+    },
+    "C46": {
+      "primaryTask": "S4-02",
+      "finalVerification": "S8-03"
+    },
+    "C47": {
+      "primaryTask": "S4-02",
+      "finalVerification": "S8-03"
+    },
+    "C48": {
+      "primaryTask": "S4-02",
+      "finalVerification": "S8-03"
+    },
+    "C49": {
+      "primaryTask": "S7-03",
+      "finalVerification": "S8-03"
+    },
+    "C50": {
+      "primaryTask": "S7-03",
+      "finalVerification": "S8-03"
+    },
+    "C51": {
+      "primaryTask": "S7-03",
+      "finalVerification": "S8-03"
+    },
+    "C52": {
+      "primaryTask": "S7-02",
+      "finalVerification": "S8-03"
+    },
+    "C53": {
+      "primaryTask": "S7-02",
+      "finalVerification": "S8-03"
+    },
+    "C54": {
+      "primaryTask": "S3-02",
+      "finalVerification": "S8-03"
+    }
+  }
+}

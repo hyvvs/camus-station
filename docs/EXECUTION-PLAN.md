@@ -1,0 +1,73 @@
+# Camus Station execution plan
+
+Active owner instruction, 2026-12-01: implement every identified integration/refinement requirement, retain and preferably improve original engine capabilities, centralize the experience and add no bloat. This is the session-to-session execution record. MERGE-PROGRAM, SKILLS-HUB, accepted ADRs and PARITY-MATRIX retain requirements authority; this document owns task order/status/evidence only.
+
+## Non-negotiable delivery rules
+
+- Preserve all 118 requirements and every native advanced control, data format, permission boundary and standalone capability. A useful integration adapter can change presentation without replacing working native behavior.
+- One user-facing product, one centralized skill catalog/install/version/permission authority and one authoritative owner per shared concern. Native engines are execution backends, not separate libraries the user must manage.
+- Enhancements must solve an observed problem in an existing required journey, have a concrete benefit and pass a relevant test. Prefer small contextual actions, reuse and automation. No speculative screens, modes, dashboards, dependencies or feature rewrites. Existing upstream features are retained, not labeled bloat.
+- Preserve the current owner's connection, defaults and data. Back up before risky changes, test off the owner stack, install exact tested images with rollback, and never publish private data. No credential reimport/reconnection unless genuinely required.
+- Source changes use small green commits; upstream patches remain isolated and recorded. Existing license, data ownership/migration, patch-budget, visual/G2 and release gates still apply. The owner now authorizes implementation and source pushes to hyvvs/camus-station; this does not authorize weakening safeguards or a packaged/public release.
+- All three journeys have equal acceptance weight. No preferred/demo journey can substitute for the others.
+
+## Resume protocol
+
+Read AGENTS, current STATUS, this file and the next task's source/ADR. Check worktree and installed evidence. Resume the first ready task marked active, otherwise the first pending dependency-ready task. Do not restart completed research or reactivate existing provider connections. Update this record with actual tests, source/image/evidence and limitations at every green checkpoint. A stage passes only when every task and its MERGE-PROGRAM section 9 pass condition passes. If a concrete gate needs the owner, finish unaffected work and present the reviewable result plus the exact rule.
+
+## Current checkpoint
+
+Baseline source 1a8549e; branch integration/seamless-foundation. Private backup A:/merge-kit-backups/2026-12-01-before-seamless contains verified full-history bundle, eight clean-shutdown server-data volume archives and private deployment configuration; seven restored SQLite copies pass quick_check. Original nine containers restarted, app HTTP 200. Full isolated PostgreSQL/deployment restore rehearsal remains S8 work. Browser-local plan/media/undo data is not included in server volume archives; it remains untouched and requires explicit export before any browser-data migration. Backup bytes, credentials and learner content must never enter Git.
+
+First-party baseline: gateway 166 run/165 pass/one Windows symlink skip; shell 22 pass. Full upstream baseline failures and optional modules remain open as recorded in STATUS. No whole parity row is complete.
+
+## Task register
+
+| Task | Stage | Work and completion evidence | State |
+|---|---|---|---|
+| S1-01 | 1 | Source/config/server-data backup; hashes, archive reads and SQLite integrity; restart original containers | complete |
+| S1-02 | 1 | Runtime-configured routes: repair static Skills links; production-test all shell route origins/deep links | active |
+| S1-03 | 1 | Maintain 118-row trace index and native capability/module/dependency/failure ledger; reproduce full baseline failures | active |
+| S1-04 | 1 | Document/test rollback of exact deployed images and state, retaining every owner volume and unrelated service | pending |
+| S2-01 | 2 | Reuse valid destination sessions with native verification; cold/expired/revoked/forged-session tests | active |
+| S2-02 | 2 | Frontend boundary spike/ADR: persistent frame and coherent routing while retaining all native features | pending |
+| S2-03 | 2 | Preserve draft/resource/workspace/scroll state; correct navigation labels; Back/Forward/deep-link/reload/expiry tests | pending |
+| S3-01 | 3 | Canonical identity/workspace/conversation/material references and selected study-context contracts; grants/isolation | pending |
+| S3-02 | 3 | Lossless centralized Settings behavior/config ownership, scopes/search/drafts/save/readback/rollback | pending |
+| S3-03 | 3 | Memory/Knowledge/task/calendar/progress ownership ADRs and reversible browser-plan migration design | pending |
+| S4-01 | 4 | Complete reviewed native module/service/dependency profiles; every original runtime capability retained and executable | pending |
+| S4-02 | 4 | One provider/capability/role readiness and selection service; local/API/OpenRouter/authorized account paths | pending |
+| S4-03 | 4 | All required native tools/agents/media/parsing/indexing/learning/authoring/import/export paths; real configured acceptance | pending |
+| S5-01 | 5 | One central skill inventory/identity/version/enablement/permission service, native adapters and consistent pickers | pending |
+| S5-02 | 5 | Hub discovery/import/install/update/rollback/remove/launch/build/export/save-chat-as-skill and shared outputs | pending |
+| S5-03 | 5 | Contained runner, sandboxed HTML/Reply bridge, compatibility/tool/command/plugin/path/hook mapping and security | pending |
+| S5-04 | 5 | Complete Socratic, Book and HTML workflows; up to three ordered skills; restart/compaction/model-switch continuity | pending |
+| S5-05 | 5 | All documented native usage surfaces; 50+ corpus >=90% Full/Adapted, >=90% usages overall and 100% starters | pending |
+| S6-01 | 6 | One materials/output index; upload once, native permissions/provenance/citations, reuse and bidirectional artifacts | pending |
+| S6-02 | 6 | Teach-as-classroom from relevant tutor surfaces and return links preserving actual study context | pending |
+| S6-03 | 6 | Quiz/PBL/practice events to chosen Memory/Mastery authority; connected plan/tasks/calendar/Home/history | pending |
+| S6-04 | 6 | Book/PDF -> study chat -> lesson -> quiz -> saved progress, with real configured engines | pending |
+| S6-05 | 6 | Question -> research -> classroom -> practice, with real configured engines | pending |
+| S6-06 | 6 | Subject/course -> materials -> ongoing tutor -> study plan, with real configured engines | pending |
+| S7-01 | 7 | Shared tokens/typography/layout/controls and consistent loading/empty/error/dialog feedback across every native feature | pending |
+| S7-02 | 7 | Real global search/history/outputs/commands; shortcut editing/conflicts; common vocabulary/breadcrumbs/language | pending |
+| S7-03 | 7 | Responsive/zoom/keyboard/contrast/material/theme/accessibility/performance checks; restrained contextual motion/fallbacks | pending |
+| S7-04 | 7 | Production screen evidence/rubric and existing owner visual acceptance; preserve advanced native access | pending |
+| S8-01 | 8 | One-action startup/readiness/recovery; durable jobs, cancellation/retry/idempotency/reconnection/restart | pending |
+| S8-02 | 8 | Full backup/restore and upstream upgrade rehearsal; advisories/licenses/auth/SSRF/CSP/hostile-skill/secrets checks | pending |
+| S8-03 | 8 | Full upstream baselines green, every 118-row merged-build acceptance and all three real journeys repeated | pending |
+| S8-04 | 8 | Final Windows/Compose/operator documentation and applicable visual/G2/release review | pending |
+
+Dependencies follow section 9's eight stages. Contract and test preparation may run alongside independent work; a dependent feature is not accepted before its foundations. S8 reliability checks run during every relevant task as well as final acceptance. The 118-row trace index assigns primary work packages, not a reduction in cross-stage obligations.
+
+## Definition of done for a change
+
+Record the user problem, useful resulting behavior, native features affected, current implementation/source, tested production image where relevant, actual validation/evidence, rollback and unresolved limits. Check native unknown-field/permission preservation and all entry points. Run relevant contracts/unit/production checks plus native suites when native code changes. Do not promote requirements from a visible page, mock reply, component count or configuration form alone.
+
+## Equal end-to-end acceptance
+
+Each of S6-04/05/06 must preserve authorized resources/citations, generated outputs and learned progress through normal navigation, Back/Forward, direct entry, slow/error/disconnected cases, draft edits, reload/restart, cancellation/retry and applicable model switches. All118 requirements and original acceptance thresholds remain mandatory beyond these journeys.
+
+## Evidence and publication
+
+Sanitized reproducible evidence belongs in dated docs/qa folders; private backups/credentials/owner transcripts remain local. GitHub is the source collaboration destination, not a data backup. Preserve all licenses/notices and subtree history; push a development branch without force or merging. New public-release/distribution gates remain distinct from the owner's authorization to publish project source to the supplied repository.

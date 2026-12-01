@@ -127,7 +127,7 @@ Use [PROJECT-MAP.md](PROJECT-MAP.md) for canonical concern ownership and the cur
 
 ## 9. Seamless integration completion plan - 2026-12-01
 
-Execution proposal following the owner-requested app-wide audit. This orders the work already required by the original roadmap and all 118 parity rows. It adds completion criteria; it does not mark any implementation complete, remove scope, replace G2 or authorize unreviewed migrations/licenses/patches. The three learning journeys are equally required. The current request is for the plan, not an instruction to deploy the proposed changes.
+Owner-authorized execution plan following the 2026-12-01 instruction to implement the entire audit. [EXECUTION-PLAN.md](EXECUTION-PLAN.md) is the task/status/evidence register; requirements remain governed here and by PARITY-MATRIX. This orders the work already required by the original roadmap and all 118 parity rows. It adds completion criteria; it does not mark any implementation complete, remove scope, replace G2 or authorize unreviewed migrations/licenses/patches. The three learning journeys are equally required. The owner authorizes implementation and source collaboration at hyvvs/camus-station, with backup, no feature loss and no bloat; existing concrete safety/license/visual/release gates remain.
 
 ### Working method
 
@@ -135,7 +135,7 @@ Use the existing parity matrix as the completion ledger. For each requirement id
 
 Preserve the native engines, advanced controls, data and standalone behavior. Central shared services own shared concerns; lossless, versioned adapters integrate native capabilities. Preserve unknown native settings and original resource grants. Avoid parallel user-facing libraries or independent writable copies of the same concern. Prefer existing native stores/APIs as authoritative where suitable, with canonical IDs and references; new migrations require a concrete reversible plan under the existing gate.
 
-Deliver small tested checkpoints on the current suitable checkout/branch, isolated recorded upstream patches and reproducible production images. Keep the existing deployment usable and a rollback available. Checks run with each relevant change; the final stage adds complete journey/parity acceptance. No public push, merge or release is implied by this proposal.
+Deliver small tested checkpoints on the current suitable checkout/branch, isolated recorded upstream patches and reproducible production images. Keep the existing deployment usable and a rollback available. Checks run with each relevant change; the final stage adds complete journey/parity acceptance. The owner authorizes source pushes to the supplied GitHub repository; merges and packaged/public releases remain gated.
 
 ### Stage 1 - Stabilize the deployed foundation
 
