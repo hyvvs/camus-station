@@ -27,3 +27,11 @@ Earlier harness failures (hidden desktop/mobile menu controls, waiting for a del
 - Tutor API **0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40**
 
 Tags were frozen before probes/start. Fixture cleanup succeeds; every pre-existing container ID and volume name remains, and the dedicated port closes. Owner 8081 and preview 8080, all owner images/volumes/browser data, existing ChatGPT connection and gpt-6.2-sol defaults are unchanged. Existing private source/server-data backup and rollback remain. Old-origin browser-state preservation, asset failure recovery and remaining current-profile checks precede installation. S3-S8 and all 118 requirements/three journeys remain mandatory.
+
+## Failed asset recovery
+
+Real isolated **30507f1f2c exits 0**, frontend **acad1a1a35f1db8c25e02489efcb7b86d08881a4a4d41ff6e2904bad51c585bc**. A separate authority-browser context aborts the actual native stylesheet before opening Chat. A bounded error replaces the loading notice; after restoring the network, the original Try again action loads the sheet and original native page in the same frame, with zero document requests/page errors. A failed preload whose error event predates the pane is no longer an endless loading state. Loading/error/connection notices now sit inside the shared styling scope, including their buttons. No native source/dependency change.
+
+The same run repeats native saved drafts/guards, workspace switching, background stream completion, expired-session recovery and transcript/default restoration. Shell 37 checks and the production build pass; the other recorded full native baselines are unchanged. Test cleanup retains all preexisting containers/volumes and closes the dedicated port. The old 865caab5a2 run times out and is not accepted. [Asset receipt](assets.json), [production log](assets-production.log).
+
+The owner browser and Windows app-control kernels both fail to initialize with a missing-assets/path error. Existing native-origin browser data is untouched. Its preservation/export remains an installation prerequisite; independent scroll/resource/context and S3-S8 work continues. No hidden browser-profile or credential extraction, old-provider reimport, owner installation, merge or release was performed. The core receipt's older generic limit text does not replace the expanded per-check receipts and recorded logs.

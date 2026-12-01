@@ -13,18 +13,23 @@ export function NativeStyles({engine,onReady}) {
   }
  },[engine,attempt]);
  useEffect(()=>{
-  let alive=true;
+  let alive=true,timer;
   setFailure(false);onReady(engine==='shell'?engine:null);
   if(engine==='shell')return;
   const link=document.querySelector('[data-native-style="'+engine+'"]');
-  const loaded=()=>{if(alive)onReady(engine);};
-  const failed=()=>{if(alive)setFailure(true);};
+  const loaded=()=>{if(alive){clearTimeout(timer);setFailure(false);onReady(engine);}};
+  const failed=()=>{if(alive){clearTimeout(timer);setFailure(true);onReady('failed');}};
   if(!link){failed();return;}
   if(link.sheet)loaded();
-  else {link.addEventListener('load',loaded);link.addEventListener('error',failed);}
-  return()=>{alive=false;link.removeEventListener('load',loaded);link.removeEventListener('error',failed);};
+  else {
+   link.addEventListener('load',loaded);link.addEventListener('error',failed);
+   // Preloads may have failed before this pane's effect existed. A lost error
+   // event must become a recoverable notice instead of an endless spinner.
+   timer=setTimeout(()=>link.sheet?loaded():failed(),12000);
+  }
+  return()=>{alive=false;clearTimeout(timer);link.removeEventListener('load',loaded);link.removeEventListener('error',failed);};
  },[engine,attempt,onReady]);
- return failure?<div className="surface-error" role="alert"><p>This page’s styles could not load.</p><button onClick={()=>{
+ return failure?<div className="surface-error" role="alert"><p>This page’s styles could not load.</p><button type="button" className="secondary-action" onClick={()=>{
   const link=document.querySelector('[data-native-style="'+engine+'"]');
   if(link){const url=new URL(link.href);url.searchParams.set('retry',Date.now().toString());link.href=url.href;}
   setAttempt(n=>n+1);

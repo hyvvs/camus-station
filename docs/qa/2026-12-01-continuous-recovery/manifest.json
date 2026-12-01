@@ -170,8 +170,8 @@
       "sha256": "0da415db91b66eb4d4150774df6ed7ee67b0212b032bc393104538d6b9d0ea7a"
     },
     "REVIEW.md": {
-      "bytes": 5035,
-      "sha256": "a0433bfc73898722287d5586434a94652f7b3aaef25cc9ee9afd0883370f1f52"
+      "bytes": 6704,
+      "sha256": "9dcc681a63fc21f3d88e5b6957eb77662db9a77823fc76a09add50b58a039969"
     },
     "running-work.json": {
       "bytes": 262,
@@ -192,6 +192,18 @@
     "type-probe.json": {
       "bytes": 61,
       "sha256": "b2115208e2fbf4d298cda77d2167910e1b9b54d24b33b5d2905803a497f11c8b"
+    },
+    "assets.json": {
+      "bytes": 236,
+      "sha256": "a82421bc2f36f6f38a5f263690e04729ebfda084f718253c0531a0d1bc10d160"
+    },
+    "assets-production.log": {
+      "bytes": 3588,
+      "sha256": "7955accfd9a162d2deee27e8cfa16645eec7b44defdbe19e6a320d5597b8d552"
+    },
+    "assets-shell-tests.log": {
+      "bytes": 8373,
+      "sha256": "d7f01de36ff269b5c6a25e08636c158ff67b85b8b988f0299c86cba86c4ded4e"
     }
   }
 }

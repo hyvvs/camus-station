@@ -70,12 +70,12 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   const timer=requestAnimationFrame(paint);return()=>cancelAnimationFrame(timer);
  },[owner]);
  return <ContinuousFrameContext.Provider value={true}>
-  <SessionContinuity/><NativeStyles engine={owner} onReady={styleReady}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
-  <div id="merge-desktop-root"><Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>
-   {owner==='shell'?children:null}
-  </Desktop></div>
-  {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button onClick={open}>Try again</button>}</div>}
-  {ready&&owner!=='shell'&&styled!==owner&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
+  <NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
+  <div id="merge-desktop-root"><SessionContinuity/><NativeStyles engine={owner} onReady={styleReady}/>
+   <Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?children:null}</Desktop>
+   {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}
+   {ready&&owner!=='shell'&&styled!==owner&&styled!=='failed'&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
+  </div>
   <div id="merge-native-content" hidden={owner==='shell'||!ready||styled!==owner}>
    {ready&&<NativeProviders engine={owner} tutor={retainedTutor} classroom={classroom} locale={locale} resources={resources} initialMobileLayout={initialMobileLayout} tutorRoute={tutorRoute} classroomRoute={classroomRoute}/>}
   </div>

@@ -6,6 +6,11 @@
 
 
 
+## 2026-12-01 - Recover failed native assets - GREEN EXECUTION CHECKPOINT
+
+- Isolated **30507f1f2c exits 0**: a real failed native stylesheet becomes one bounded, styled error notice; retry restores the original native page in the same frame, with no document navigation/page errors. Original drafts/guards, scope switching, background completion, expired-session recovery and transcript/default restoration pass again. No additional native patch/dependency. [Receipt and exact image](qa/2026-12-01-continuous-recovery/REVIEW.md#failed-asset-recovery).
+- Owner app/images/browser/server data/ChatGPT/defaults remain unchanged. Both browser and app-control kernels fail to initialize, so old-origin browser-data preservation remains an installation prerequisite. Continue independent reading-position/resource-context and S3-S8 work; S2-02/S2-03 remain active. All 118 rows/three journeys remain; no visual/G2/merge/release claim. Source/evidence e9afd3c is published; GitHub contracts run 46614422155 passes.
+
 ## 2026-12-01 - In-place session recovery, running work and appearance - GREEN EXECUTION CHECKPOINT
 
 - **State:** S2-02/S2-03 remain active. Real isolated run **36c7d5d5b4 exits 0** on frontend 080d142. Same frame/zero document navigation/SSO through engine, Settings and workspace changes; original saved drafts/guards, real server-completed background turn, native transcript reload and server-expired authority-session recovery retain state. Actual theme/blur/save guard/editor/keyboard controls, 30 layouts, 16 light material combinations and forced-dark protection (mean pixel difference 0.0587) pass. All sampled contrast checks pass. [Receipts, exact images and limits](qa/2026-12-01-continuous-recovery/REVIEW.md).

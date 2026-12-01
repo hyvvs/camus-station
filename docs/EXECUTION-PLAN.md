@@ -31,6 +31,8 @@ Expanded state run **4df47c3a2d / frontend 9eb6db6 exits 0**: original Settings 
 
 Current recovery/appearance checkpoint **36c7d5d5b4 / frontend 080d142 exits 0**: actual background server turn and expired authority-session recovery retain frame/draft; expanded native state, 30 layouts, 16 light material combinations, forced-dark and all sampled contrast checks pass. [Bounded evidence](qa/2026-12-01-continuous-recovery/REVIEW.md). S2-02/S2-03 remain active for remaining context/recovery and installation/data preservation. No owner deployment/default change, full parity claim or scope removal.
 
+Asset-recovery run **30507f1f2c exits 0**: real failed stylesheet / bounded error / retry / persistent frame pass, alongside native state, expiry and running work. [Receipt](qa/2026-12-01-continuous-recovery/REVIEW.md#failed-asset-recovery). Old-origin browser-state preservation is still pending because both UI-control kernels fail to initialize; data is untouched. Reading-position/resource-context and remaining S3-S8 work continue, without installing prematurely.
+
 ## Task register
 
 | Task | Stage | Work and completion evidence | State |
