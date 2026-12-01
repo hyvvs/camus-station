@@ -1,0 +1,6 @@
+# Preserve exact bytes of hash-bound notices and production receipts on every OS.
+docs/licenses/native-knowledge/** -text
+docs/licenses/native-services/** -text
+docs/licenses/native-test-system/** -text
+docs/qa/2026-12-01-native-documents/** -text
+docs/qa/2026-12-01-native-services/** -text

@@ -49,5 +49,36 @@ class ReviewedWheelTests(unittest.TestCase):
             self.read(lock=self.lock + "\n" + self.lock)
 
 
+class VersionedEvidenceTests(unittest.TestCase):
+    root = Path(__file__).resolve().parents[2]
+
+    def test_document_notice_bytes(self):
+        import json
+        data = json.loads((self.root / "docs/execution/native-knowledge-notices.json").read_text(encoding="utf-8"))
+        self.assertEqual(hashlib.sha256((self.root / data["noticeFile"]).read_bytes()).hexdigest(), data["noticeFileSha256"])
+
+    def test_service_notice_bytes(self):
+        import json
+        data = json.loads((self.root / "docs/execution/native-services-candidate.json").read_text(encoding="utf-8"))
+        self.assertEqual(hashlib.sha256((self.root / "docs/licenses/native-services/NOTICES.txt").read_bytes()).hexdigest(), data["noticeSha256"])
+
+    def test_system_copyright_bytes(self):
+        import json
+        data = json.loads((self.root / "docs/execution/native-test-system-candidate.json").read_text(encoding="utf-8"))
+        for row in data["packages"]:
+            with self.subTest(package=row["package"]):
+                file = self.root / "docs/licenses/native-test-system" / (row["package"] + "-copyright")
+                self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(), row["copyrightSha256"])
+
+    def test_production_receipt_bytes(self):
+        import json
+        for name in ("2026-12-01-native-documents", "2026-12-01-native-services"):
+            folder = self.root / "docs/qa" / name
+            data = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+            for name, digest in data["evidenceHashes"].items():
+                with self.subTest(folder=folder.name, receipt=name):
+                    self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), digest)
+
+
 if __name__ == "__main__":
     unittest.main()

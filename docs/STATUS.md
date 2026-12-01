@@ -1,5 +1,13 @@
 # Merge-kit status
 
+## 2026-12-01 · Exact-byte source/evidence integrity · HANDOFF
+
+- Published implementation **6dd6d9ce183ad192cf6288d2c6d2bbb2c15938bf** retains the bounded **19/25** optional profile and complete original backend unit result **13,750 pass / 136 original skips / zero failures**, plus 31 passing subtests. Production **5f7b1463ea** passes. No owner image/data/connection/default change; installed owner remains **2/25**. All current stages/118 requirements remain as recorded below.
+- Found/corrected: default Git Windows line-ending conversion changed some hash-bound receipt blobs during staging and would change notice bytes on a fresh checkout. Narrow `.gitattributes` entries preserve the exact original bytes only for these new notice/evidence directories; scoped re-add restores raw original command outputs. No global Git config, upstream source or application image is changed.
+- Verified: **10 first-party input/evidence integrity tests** pass Windows and offline/read-only/non-root Linux on a sanitized indexed export. Indexed Git exports under both `core.autocrlf=true/core.eol=crlf` and `false/lf` preserve every new notice/production receipt hash. This fixes the byte-integrity issue without rewriting command output. CI now runs the same tests. Execution-plan coverage remains all 118 / 32 tasks / three equal journeys.
+- Next: verify/publish this exact-byte checkpoint, back up the clean published source, then continue S4's remaining six module families and actual configured operations in the agreed order. Browser preservation/continuous installation and S3–S8 remain mandatory. No full parity, installed continuous frontend, new visual/G2, merge or release claim.
+- Human gate: all exact dependency approvals in AGENTS 2.15–18 remain recorded; do not re-request them. No new approval is needed for this source/evidence fix.
+
 ## 2026-12-01 · Original engine document/service foundations · HANDOFF
 
 - Branch/source base: integration/seamless-foundation @ **09de076**; this bounded checkpoint adds original native runtime/deployment and evidence, with **no native source/test patch**. Private source backup approved-09de076 restores offline; all original installed images/data/credentials/ChatGPT/defaults remain unchanged. Docker was stopped and was started normally; protected existing containers are running.
