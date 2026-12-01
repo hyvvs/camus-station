@@ -1,0 +1,17 @@
+{
+  "scope": "Pure reference/selection contracts; no live propagation or authorization claim",
+  "files": {
+    "contracts-linux.log": {
+      "bytes": 5325,
+      "sha256": "209a236cd5759ef7574739fd73d4c845d253adfdc3e8574cab43e3e88bcd9a1d"
+    },
+    "contracts-windows.log": {
+      "bytes": 5325,
+      "sha256": "1be65f9b0bab8316c8660c9711029f05d6786bb82e7ad0110f64127a4f63f957"
+    },
+    "REVIEW.md": {
+      "bytes": 1226,
+      "sha256": "747a081a3801a37136eec545e45d8cb34e4fbfeb9e470312c28be5d9b783ca23"
+    }
+  }
+}

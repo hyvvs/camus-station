@@ -90,3 +90,11 @@ PYTHONPATH=packages/contracts/python python -B -m unittest discover -s packages/
 ```
 
 Unit tests use synthetic manifests and the three first-party starter JSON definitions; they verify parser and launcher intent equivalence, not actual upstreams, skill execution, full JSON Schema validation, browser/IM integrations, or corpus parity.
+
+## Shared context reference preparation
+
+`merge_contracts.study_context` defines immutable, source-qualified native references and explicit resource-selection intent. This addresses the observed reuse of `workspaceId` for unrelated Tutor and Classroom entities. Native ID strings remain byte-for-byte unchanged (including the explicit empty Tutor General workspace); keys are `(engine, kind, id)` tuples rather than guessed shared IDs or paths. No native records, browser stores, API routes or owner settings are migrated by this library.
+
+`none`, `selected` and `inherit` are distinct. An empty selection never silently becomes all resources; inherit asks the original authenticated native policy rather than granting access. Ordered mixed-engine references are retained for later authorized adapters. A valid pointer proves shape only: every resolver must obtain the gateway principal, enforce original native ownership/workspace/resource grants, use a registered handler and escape opaque IDs at the fixed native API boundary. There is deliberately no caller-selected owner, role, credential or arbitrary target URL field. No production authorization or full shared-context propagation is claimed from these contracts.
+
+S3-01 remains active for actual actor/workspace/conversation/material mappings, selected study-context ownership and native projection/readback. Memory/Knowledge ownership ADRs and reversible browser-plan migration remain S3-03 before changing stores. Source tests are preparation, not completion of a parity row.

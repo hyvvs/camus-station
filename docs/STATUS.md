@@ -6,6 +6,10 @@
 
 
 
+## 2026-12-01 - Shared context contracts - GREEN PREPARATION CHECKPOINT
+
+S3-01 active preparation: immutable source-qualified references preserve original IDs/General scope and ordered resource selection without conflating none with inherit. Caller owner/role/grant fields are rejected; private IDs are omitted from repr. Shared contracts **37 pass** on Windows and pinned Linux offline/nonroot/read-only. [Evidence and limits](qa/2026-12-01-shared-context/REVIEW.md). No live context propagation, authorization, store migration, owner update or whole parity claim. Native authenticated resolvers and mappings are next; S2 runtime/browser preservation, S3-S8 and every 118-row requirement remain mandatory.
+
 ## 2026-12-01 - Original reader position retained - GREEN EXECUTION CHECKPOINT
 
 Isolated **4cede92491 exits 0** on acad1a1: the original Chat reader stays exactly at 3928 px across Classroom/back after an actual wheel gesture through a long streamed native answer. No native scrolling change. Running work, transcript/default restoration, frame/navigation and cleanup pass again. [Receipt](qa/2026-12-01-continuous-recovery/REVIEW.md#original-native-reading-position). S2 remains active for broader Book/media/material context, which requires the full native runtime (2/25 modules currently ready), and old-origin browser-data preservation/installation. S3-01 contract preparation proceeds independently. All owner data/defaults/images remain; no parity/visual/G2/merge/release claim.
