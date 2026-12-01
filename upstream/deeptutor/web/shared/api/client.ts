@@ -8,6 +8,11 @@ export interface RequestOptions extends RequestInit {
 }
 
 let runtimeAuthEnabled = false;
+let unauthorizedRecovery: (() => Promise<boolean>) | undefined;
+export function setUnauthorizedRecovery(handler: typeof unauthorizedRecovery) {
+  unauthorizedRecovery = handler;
+}
+
 
 export function apiUrl(path: string): string {
   return scopedUrl(path);
@@ -34,6 +39,15 @@ export async function apiFetch(
     : input instanceof URL ? new URL(scopedUrl(input.toString()))
     : new Request(scopedUrl(input.url), input);
   const response = await fetch(scopedInput, { credentials: "include", ...fetchInit });
+
+  if (response.status === 401 && unauthorizedRecovery) {
+    const recovered = await unauthorizedRecovery();
+    const method = fetchInit.method || (input instanceof Request ? input.method : "GET");
+    if (recovered && /^(GET|HEAD)$/i.test(method)) {
+      return fetch(scopedInput, { credentials: "include", ...fetchInit });
+    }
+    return response;
+  }
 
   if (
     response.status === 401 &&
