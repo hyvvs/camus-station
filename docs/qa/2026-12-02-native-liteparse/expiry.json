@@ -1,0 +1,7 @@
+{
+  "serverSessionExpired": true,
+  "expiredNativeRequestDenied": true,
+  "recoveredByOrdinaryNavigation": true,
+  "draftRetained": true,
+  "limit": "Direct personal workspace authority-session expiry. Provider OAuth expiry and other identity modes remain separate acceptance."
+}

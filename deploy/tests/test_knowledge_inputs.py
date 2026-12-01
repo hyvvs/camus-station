@@ -70,9 +70,42 @@ class VersionedEvidenceTests(unittest.TestCase):
                 file = self.root / "docs/licenses/native-test-system" / (row["package"] + "-copyright")
                 self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(), row["copyrightSha256"])
 
+    def test_liteparse_original_notices(self):
+        import json
+        data = json.loads((self.root / "docs/execution/native-liteparse-candidate.json").read_text(encoding="utf-8"))
+        for name, digest in data["noticeFiles"].items():
+            with self.subTest(notice=name):
+                self.assertEqual(hashlib.sha256((self.root / "docs/licenses/native-liteparse" / name).read_bytes()).hexdigest(), digest)
+
+    def test_office_original_notice_offsets_and_shared_texts(self):
+        import json
+        data = json.loads((self.root / "docs/execution/native-office-candidate.json").read_text(encoding="utf-8"))
+        notices = data["notices"]
+        body = (self.root / notices["file"]).read_bytes()
+        self.assertEqual(hashlib.sha256(body).hexdigest(), notices["sha256"])
+        for digest, row in notices["originalCopyrights"].items():
+            with self.subTest(notice=digest):
+                self.assertEqual(hashlib.sha256(body[row["offset"]:row["offset"]+row["bytes"]]).hexdigest(), digest)
+        for row in notices["commonLicenseFiles"].values():
+            with self.subTest(common=row["file"]):
+                self.assertEqual(hashlib.sha256((self.root / "docs/licenses/native-office" / row["file"]).read_bytes()).hexdigest(), row["sha256"])
+        self.assertEqual(hashlib.sha256((self.root / "docs/licenses/native-office/tessdata-best-LICENSE").read_bytes()).hexdigest(), data["ocr"]["assets"]["LICENSE"]["sha256"])
+
+    def test_office_exact_metadata_correspondence(self):
+        import json
+        data = json.loads((self.root / "docs/execution/native-office-candidate.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(data["packages"]), 135)
+        self.assertEqual(len({p["package"] for p in data["packages"]}), 135)
+        for key, file in [("metadataSha256", "native-office-package-metadata.txt"), ("simulationSha256", "native-office-simulation.log")]:
+            self.assertEqual(hashlib.sha256((self.root / "docs/execution" / file).read_bytes()).hexdigest(), data["aptReview"][key])
+        for row in data["packages"]:
+            self.assertIn(row["copyrightSha256"], data["notices"]["originalCopyrights"])
+            self.assertTrue(row["archiveUrl"].startswith("https://deb.debian.org/"))
+        self.assertEqual(sum(p["bytes"] for p in data["packages"]), data["archiveBytes"])
+
     def test_production_receipt_bytes(self):
         import json
-        for name in ("2026-12-01-native-documents", "2026-12-01-native-services"):
+        for name in ("2026-12-01-native-documents", "2026-12-01-native-services", "2026-12-02-native-liteparse"):
             folder = self.root / "docs/qa" / name
             data = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
             for name, digest in data["evidenceHashes"].items():

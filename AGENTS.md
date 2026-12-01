@@ -42,6 +42,10 @@ Build ONE product, in one place, that does everything both upstream projects do:
 
 18. **Owner test utility approval 2026-12-01.** procps and libproc2-0, both Debian 2:4.0.4-9 (original GPL-2.0+/LGPL-2.0+/LGPL-2.1+ notices), are explicitly approved unmodified for isolated local development/personal test-image use with notices retained. Do not ask again for this scope. No owner/app runtime or release change. Exact signed-package hashes and decision: docs/execution/NATIVE-TEST-SYSTEM-DEPENDENCIES.md.
 
+19. **Owner LiteParse approval 2026-12-01.** The exact LiteParse 2.14.2 wheel/original parser-liteparse local development/personal profile in docs/execution/native-liteparse-candidate.json is explicitly approved unmodified with retained notices, including disclosed publisher/binary-source notice gaps and unmodified MPL components. Do not ask again for this scope. No owner installation/default/connection change or public distribution is granted. See docs/execution/NATIVE-LITEPARSE-DEPENDENCIES.md.
+
+20. **Owner Office/OCR approval 2026-12-02.** The exact 135 Debian packages/headless LibreOffice 4:26.8.3.1-0+deb13u1 profile and pinned English tessdata_best asset in docs/execution/native-office-candidate.json are explicitly approved unmodified for isolated local development/personal use, with original notices retained and public distribution gated. This includes runtime procps/libproc2 scope. Do not re-request this exact profile. No owner installation/data/default/account connection change is inferred. See docs/execution/NATIVE-OFFICE-DEPENDENCIES.md.
+
 ## 3. Upstream instruction files
 Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code conventions (it applies to files in that directory), but this root file wins on strategy, licensing, and workflow.
 

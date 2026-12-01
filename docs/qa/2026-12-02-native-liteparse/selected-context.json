@@ -1,0 +1,9 @@
+{
+  "realNativeSelectionAndReadback": true,
+  "automaticNativeConversationSelection": true,
+  "secondBrowserContextReadback": true,
+  "wrongScopeLeavesSelectionIntact": true,
+  "staleRevisionDenied": 409,
+  "ownerFieldsAccepted": false,
+  "limit": "Tutor workspace/conversation metadata and navigation only; composed Classroom/material context remains required."
+}

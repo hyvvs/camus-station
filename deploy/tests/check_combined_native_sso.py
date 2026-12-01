@@ -115,6 +115,11 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
             raise RuntimeError("Combined production upstream readiness timed out")
         print("PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready", flush=True)
 
+        if env.get("LITEPARSE_MODULE_CHECKS") == "1":
+            actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_native_liteparse.py", timeout=60)
+            (out / "native-liteparse-before-restart.log").write_bytes(actual.stdout.encode("utf-8"))
+            print("PASS original LiteParse actual PDF/Office/OCR/link/image adapter in the disposable running API image", flush=True)
+
         if env.get("BRANDING_UI_CHECKS")=="1":
             for asset in ("/desktop/brand/icon.svg","/desktop/brand/favicon.ico","/desktop/brand/apple-touch-icon.png"):
                 assert request_status("shell",asset)==200
@@ -234,6 +239,11 @@ def main() -> None:
                     env["KNOWLEDGE_MODULE_CHECKS"]="1"
                     env["CALENDAR_MODULE_CHECKS"]="1"
                     env["COMBINED_TUTOR_API_IMAGE"]="camus-native-services-personal-api:probe"
+            if os.environ.get("LITEPARSE_MODULE_CHECKS")=="1":
+                if env.get("SERVICE_MODULE_CHECKS") != "1":
+                    raise RuntimeError("LiteParse checks require the complete approved service fixture")
+                env["LITEPARSE_MODULE_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-office-personal-api:probe"
             if os.environ.get("CONTEXT_RESOLUTION_CHECKS")=="1":
                 env["CONTEXT_RESOLUTION_CHECKS"]="1"
                 if os.environ.get("SELECTED_CONTEXT_CHECKS")=="1":env["SELECTED_CONTEXT_CHECKS"]="1"

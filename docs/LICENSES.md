@@ -111,3 +111,7 @@ The owner explicitly approved all 32 exact wheels in [the service candidate](exe
 ## Original test utility approval - 2026-12-01
 
 The owner explicitly approved procps and libproc2-0, Debian 2:4.0.4-9, unmodified for isolated local development/personal test-image use with all original GPL/LGPL notices retained. [Exact signed-package hashes and decision](execution/NATIVE-TEST-SYSTEM-DEPENDENCIES.md). Do not ask again for this scope. This does not change application images, owner data or public-distribution gates.
+
+## Original LiteParse, Office conversion and offline OCR (2026-12-02)
+
+The owner explicitly approved the exact unmodified LiteParse 2.14.2 profile and its disclosed publisher/PDFium correspondence gaps for local development/personal use; [wheel/source/notice record](execution/NATIVE-LITEPARSE-DEPENDENCIES.md). The owner then approved all 135 exact headless LibreOffice/Debian packages and pinned Apache-2.0 English tessdata_best file for isolated local development/personal use; [complete package/asset hashes and original notices](execution/NATIVE-OFFICE-DEPENDENCIES.md). This includes the runtime procps/libproc2 scope, GPL/LGPL/MPL components and original fonts. Preserve all original notices/replaceability. Both additions are explicitly opt-in and off by default; public distribution, owner installation and actual engine acceptance remain separate. Existing owner credentials/HOME/model defaults are unchanged. Do not ask again for these exact local approvals.
