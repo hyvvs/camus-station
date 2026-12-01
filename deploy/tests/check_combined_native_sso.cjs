@@ -167,6 +167,11 @@ async function main() {
     await checkStatus(tutor + '/api/auth/status', 200);
     await checkStatus(classroom + '/api/stages', 200);
     console.log('PASS both native upstream sessions work in the same browser context');
+    if(process.env.DIRECT_WORKSPACE_UI_CHECKS==='1'){
+      stage='foundation routes and warm navigation';
+      await require('../../apps/shell/scripts/check-foundation-navigation.cjs').exerciseFoundationNavigation(page,{shell,tutor,classroom},out);
+    }
+
 
     if (process.env.HOME_UI_CHECKS === '1') {
       stage = 'glass Home interaction acceptance';

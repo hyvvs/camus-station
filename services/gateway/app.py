@@ -25,7 +25,7 @@ import httpx
 
 from identity import (
     GatewayConfig, GatewayPrincipal, GatewaySessions, OpenMaicAssertions,
-    deeptutor_native_login, deeptutor_native_status, verify_password,
+    deeptutor_native_login, deeptutor_native_status, deeptutor_session_valid, verify_password,
     SESSION_SECONDS, SSO_DESTINATIONS, sso_destination,
 )
 
@@ -347,12 +347,23 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
         )
 
     @app.get("/gateway/auth/sso/start")
-    def sso_start(request: Request, target: str, dest: str = "home"):
+    async def sso_start(request: Request, target: str, dest: str = "home"):
         here = _origin(request)
         if config.target_origins.get(target) != here or not sso_destination(target, dest):
             raise HTTPException(status_code=400, detail="Unknown SSO target")
         if target == "tutor" and not config.deeptutor_sync_login:
             raise HTTPException(status_code=503, detail="Native tutor login bridge is not configured")
+        principal = _principal(request, optional=True)
+        if principal is not None:
+            reusable = target == "classroom"
+            if target == "tutor":
+                native = sessions.native_token_for_session(principal)
+                cookie = request.cookies.get("dt_token", "")
+                reusable = bool(native and cookie and hmac.compare_digest(native.encode(), cookie.encode())
+                                and await deeptutor_session_valid(config.deeptutor_api_origin, config.local_username, native))
+            # Recheck after the native probe: expiry/revocation can occur while awaiting it.
+            if reusable and _principal(request, optional=True) is not None:
+                return RedirectResponse(sso_destination(target, dest), status_code=303)
         state = sessions.create_sso_state(target, dest)
         where = (
             config.authority_origin + "/gateway/auth/sso/authorize?target=" + quote(target)

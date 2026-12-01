@@ -606,6 +606,25 @@ async def deeptutor_native_login(api_origin: str, username: str, password: str) 
         return token
 
 
+async def deeptutor_session_valid(api_origin: str | None, username: str, token: str) -> bool:
+    """Verify an existing native credential without login, minting or refresh."""
+    if not api_origin or not re.fullmatch(r"[A-Za-z0-9._-]{8,8192}", token):
+        return False
+    try:
+        async with httpx.AsyncClient(
+            base_url=api_origin, timeout=httpx.Timeout(1.5), follow_redirects=False, trust_env=False
+        ) as client:
+            response = await client.get("/api/auth/status", headers={"Authorization": "Bearer " + token})
+        if response.status_code != 200:
+            return False
+        data = response.json()
+        return (isinstance(data, dict) and data.get("enabled") is True
+                and data.get("authenticated") is True and data.get("username") == username
+                and data.get("is_admin") is True)
+    except (httpx.HTTPError, ValueError):
+        return False
+
+
 async def deeptutor_native_status(api_origin: str | None) -> dict:
     """Public native-status probe; never claims a gateway-authenticated session."""
     if not api_origin:
