@@ -14,6 +14,7 @@ module.exports.exerciseFoundationNavigation=async(page,{shell,tutor,classroom},o
  const visits=[{origin:tutor,dest:"chat",path:"/chat"},{origin:tutor,dest:"settings-general",path:"/settings/general"},{origin:classroom,dest:"settings-general",path:"/",hash:"#settings/general"},{origin:tutor,dest:"settings-appearance",path:"/settings/appearance"},{origin:classroom,dest:"home",path:"/"}];
  try{
   for(const visit of visits){
+   console.log("FOUNDATION warm destination "+visit.dest);
    await page.goto(visit.origin+"/gateway/auth/sso/start?target="+(visit.origin===tutor?"tutor":"classroom")+"&dest="+visit.dest);
    await page.waitForURL(u=>u.origin===visit.origin&&u.pathname===visit.path&&(!visit.hash||u.hash===visit.hash));
    await page.locator('html[data-merge-desktop-ready="true"]').waitFor();
@@ -25,6 +26,7 @@ module.exports.exerciseFoundationNavigation=async(page,{shell,tutor,classroom},o
    assert.ok(before&&after);assert.equal(before.value,after.value,"Warm navigation reuses its host session");
   }
  }finally{page.off("response",watch);}
+ await require("./check-native-navigation.cjs").exerciseNativeNavigation(page,{shell,tutor,classroom},out);
  await page.goto(shell+"/");
  fs.writeFileSync(path.join(out,"foundation-navigation-acceptance.json"),JSON.stringify({routes,warmVisits:visits.map(v=>({origin:v.origin,destination:v.dest})),warmSsoExchanges:0,hostSessionsRetained:true,limit:"Cross-engine navigation still loads separate native documents; persistent-frame integration remains required."},null,2),{flag:"wx"});
  console.log("PASS production route origins including Skills; verified warm Tutor/Classroom Settings/chat navigation performs no SSO callback or exchange and retains host sessions");

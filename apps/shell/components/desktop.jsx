@@ -47,7 +47,7 @@ const ICONS = {
 import { useAppearance } from "../lib/use-appearance.jsx";
 import { AppearancePanel } from "./appearance.jsx";
 
-export function Desktop({ active, links, tools, children, native = false }) {
+export function Desktop({ active, pageTitle, links, tools, children, native = false }) {
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [dockVisible, setDockVisible] = useState(true);
@@ -57,7 +57,7 @@ export function Desktop({ active, links, tools, children, native = false }) {
   const dialog = useRef(null);
   const restoreFocus = useRef(null);
   const reduceMotion = useReducedMotion();
-  const title =
+  const title = pageTitle ||
     {
       home: "Home",
       skills: "Skills",
@@ -83,8 +83,10 @@ export function Desktop({ active, links, tools, children, native = false }) {
   }
   useEffect(() => {
     const show = () => open("appearance");
+    const navigated = () => { setOverlay(null); setQuery(""); };
     window.addEventListener("merge-desktop:open-appearance", show);
-    return () => window.removeEventListener("merge-desktop:open-appearance", show);
+    window.addEventListener("merge-desktop:navigated", navigated);
+    return () => { window.removeEventListener("merge-desktop:open-appearance", show); window.removeEventListener("merge-desktop:navigated", navigated); };
   }, []);
   useEffect(() => { setMac(/Mac|iPhone|iPad/.test(navigator.platform)); }, []);
   useEffect(() => {
@@ -109,7 +111,7 @@ export function Desktop({ active, links, tools, children, native = false }) {
       e.preventDefault();
       if (["palette", "quick-open", "shortcuts"].includes(command.id))
         open(command.id);
-      if (command.id === "settings") window.location.assign(links.settings);
+      if (command.id === "settings") { const link = document.querySelector('.desktop a[aria-label="Settings"]'); if (link) link.click(); else window.location.assign(links.settings); }
       if (command.id === "dock") setDockVisible((v) => !v);
       if (command.id === "back") history.back();
       if (command.id === "forward") history.forward();

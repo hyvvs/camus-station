@@ -44,19 +44,23 @@ export function linkFor(origin, path) {
   return new URL(path, origin + '/').href;
 }
 
-export function tutorLink(config, destination = 'home') {
-  const paths = { home: '/', chat: '/chat', settings: '/settings', learning: '/learning',
+export const TUTOR_DESTINATIONS = Object.freeze( { home: '/', chat: '/chat', settings: '/settings', learning: '/learning',
     reading: '/learning/reading', books: '/learning/books', practice: '/learning/practice',
-    knowledge: '/knowledge-bases', notebook: '/co-writer', memory: '/memory', tasks: '/kanban', providers: '/settings/connections', tools: '/settings/tools', 'workspace-settings': '/settings/workspace', 'auth-settings': '/settings/network' };
-  if (!(destination in paths)) throw new Error('Unknown tutor destination');
+    knowledge: '/knowledge-bases', notebook: '/co-writer', memory: '/memory', tasks: '/kanban', providers: '/settings/connections', tools: '/settings/tools', 'workspace-settings': '/settings/workspace', 'auth-settings': '/settings/network' });
+
+export const CLASSROOM_DESTINATIONS = Object.freeze( { home: '/', workspace: '/workspace', models: '/#models' });
+
+export function tutorLink(config, destination = 'home') {
+  const paths = TUTOR_DESTINATIONS;
+  if (!Object.hasOwn(paths, destination)) throw new Error('Unknown tutor destination');
   return config.skillsGatewayEndpoint ?
     linkFor(config.deeptutor, '/gateway/auth/sso/start?target=tutor&dest=' + destination) :
     linkFor(config.deeptutor, paths[destination]);
 }
 
 export function classroomLink(config, destination = 'home') {
-  const paths = { home: '/', workspace: '/workspace', models: '/#models' };
-  if (!(destination in paths)) throw new Error('Unknown classroom destination');
+  const paths = CLASSROOM_DESTINATIONS;
+  if (!Object.hasOwn(paths, destination)) throw new Error('Unknown classroom destination');
   return config.skillsGatewayEndpoint ?
     linkFor(config.openmaic, '/gateway/auth/sso/start?target=classroom&dest=' + destination) :
     linkFor(config.openmaic, paths[destination]);
