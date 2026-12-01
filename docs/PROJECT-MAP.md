@@ -47,3 +47,7 @@ Settings now has one 52-destination / 51-entry registry across both native engin
 ## One native chat (owner-approved direction)
 
 ADR0014 consolidates ordinary and skill conversations around DeepTutor's full native chat. Home/dock/ordinary entry points use it; explicit Socratic launch and old /skill-chat?id bookmarks hand off into the same native transcript. The gateway keeps reviewed binding pins and active/paused state; native extensible preferences carry the protected runtime projection. Native tools, uploads, modes, interactive replies, branches, export and transcript ownership remain. The contained runner and complete Book/HTML adapters are separate required work. See docs/qa/2026-11-30-native-chat/REVIEW.md for bounded acceptance and open gates.
+
+## Centralized skills clarification (2026-12-01)
+
+Owner requires one Skills library and one installation/version/permission authority, projected into both native runtimes. Native libraries are integration inputs, not three separate user-facing collections; preserve all upstream functions and workspace/account grants while consolidating identity, availability and invocation. All three proposed end-to-end learning journeys are equally required. The current two-card Skills page, separate native catalog/picker availability and missing runner/compatibility remain incomplete integration; see the latest STATUS audit.
