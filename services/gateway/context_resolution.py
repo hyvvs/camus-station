@@ -8,7 +8,8 @@ from dataclasses import dataclass, field
 from urllib.parse import quote
 import httpx
 from fastapi import Depends, HTTPException, Request
-from merge_contracts.study_context import ContextError, NativeReference
+from merge_contracts.study_context import NativeReference
+from study_context import StudyContext, parse_pointer
 from deeptutor_client import DeepTutorClient, TutorUnavailable
 
 
@@ -90,28 +91,49 @@ class TutorContextResolver:
         }
 
 
-def register_context_resolution(app, config, write_dependency, json_body):
+def register_context_resolution(app, config, session_dependency, write_dependency, json_body):
     resolver = TutorContextResolver(app, config)
     app.state.native_context_resolver = resolver
+    service = StudyContext(app, resolver)
+    app.state.study_context = service
 
-    @app.post("/gateway/study-context/resolve")
-    async def resolve(request: Request, principal=Depends(write_dependency)):
+    def enabled(principal):
         if not config.continuous_frontend:
             raise HTTPException(404, "Not found")
         if principal.origin != config.authority_origin:
             raise HTTPException(403, "Application origin required")
-        value = await json_body(request)
-        if set(value) != {"reference", "workspace"}:
-            raise HTTPException(400, "Use only a native reference and its explicit workspace")
-        try:
-            reference = NativeReference.from_payload(value["reference"])
-            workspace = NativeReference.from_payload(value["workspace"]) if value["workspace"] is not None else None
-        except ContextError:
-            raise HTTPException(400, "Invalid native reference") from None
-        _, result = await resolver.resolve(principal, reference, workspace)
-        # Revocation/expiry while the original engine resolves must fail closed.
+
+    def still_current(request, principal):
         from app import require_gateway_session
         current = require_gateway_session(request)
         if current.session_hash != principal.session_hash:
             raise HTTPException(401, "Application session expired")
+
+    @app.get("/gateway/study-context")
+    async def current(request: Request, principal=Depends(session_dependency)):
+        enabled(principal)
+        result = await service.read(principal)
+        still_current(request, principal)
+        return result
+
+    @app.post("/gateway/study-context/select")
+    async def select(request: Request, principal=Depends(write_dependency)):
+        enabled(principal)
+        value = await json_body(request)
+        if set(value) != {"revision", "reference", "workspace"}:
+            raise HTTPException(400, "Use only the study context revision and native pointer")
+        service.begin(principal, value["revision"])
+        reference, workspace = parse_pointer({key: value[key] for key in ("reference", "workspace")})
+        actor, resolved = await resolver.resolve(principal, reference, workspace)
+        still_current(request, principal)
+        return service.save(principal, value["revision"], actor, resolved)
+
+
+    @app.post("/gateway/study-context/resolve")
+    async def resolve(request: Request, principal=Depends(write_dependency)):
+        enabled(principal)
+        reference, workspace = parse_pointer(await json_body(request))
+        _, result = await resolver.resolve(principal, reference, workspace)
+        # Revocation/expiry while the original engine resolves must fail closed.
+        still_current(request, principal)
         return result

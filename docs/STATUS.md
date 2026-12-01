@@ -6,6 +6,10 @@
 
 
 
+## 2026-12-01 - Durable current-reference metadata - GREEN EXECUTION CHECKPOINT
+
+S3-01 active, [ADR 0018](adr/0018-owner-bound-current-context-metadata.md): real isolated **f47cb7961f exits 0** through native-verified selection/readback, second browser, wrong-scope preservation and stale-revision denial; native frame/state/expiry/background/transcript/default restoration repeats. Gateway **207 run** on Windows/Linux with existing 1/2 skips; 19 focused checks include encrypted storage, restart/recreation, owner isolation, actor/entity drift and schema preservation. [Exact image and limits](qa/2026-12-01-shared-context/REVIEW.md#durable-owner-bound-current-reference-metadata). Native formats/content/settings remain native; no owner data/default/image changes. Frontend projection, composed context and Classroom/material handlers remain; S2 browser preservation/install and all 118 rows/three journeys remain. No visual/G2/merge/release claim.
+
 ## 2026-12-01 - Authenticated native context lookup - GREEN EXECUTION CHECKPOINT
 
 S3-01 active: authority-only, session/Origin/CSRF-protected native workspace/conversation lookup verifies the original actor, delegates grants to original fixed native APIs and rechecks revocation. General's empty execution alias maps explicitly to its real catalogue ID; no native ID/data migration. Real run **2e4ac07d6b exits 0** through General/scoped lookup, metadata-only conversation, original wrong-scope 404, owner spoof rejection and repeated frame/state/expiry/background/transcript/default restoration. Gateway **199 run** on Windows/Linux with existing 1/2 skips; no new native patch/dependency. [Exact image, receipts and limits](qa/2026-12-01-shared-context/REVIEW.md#authenticated-native-lookup). Selected-context persistence, Classroom/material/native role mappings and projection remain mandatory. Owner images/data/browser/ChatGPT/defaults unchanged; no full parity/installation/visual/G2/merge/release claim.

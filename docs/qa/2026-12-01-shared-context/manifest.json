@@ -1,5 +1,5 @@
 {
-  "scope": "Bounded contracts and authenticated Tutor reference lookup; no complete selected-context propagation or full parity",
+  "scope": "Bounded native lookup and durable current-pointer API; no automatic frontend projection or complete study-context claim",
   "files": {
     "contracts-linux.log": {
       "bytes": 5325,
@@ -10,8 +10,8 @@
       "sha256": "1be65f9b0bab8316c8660c9711029f05d6786bb82e7ad0110f64127a4f63f957"
     },
     "REVIEW.md": {
-      "bytes": 4130,
-      "sha256": "a6f3306deba4eabb839f084a628f55d0cead8fff667008ceee749eb0784b9e10"
+      "bytes": 6472,
+      "sha256": "7532439808d9f459a517f765d305a57053a63a2d9886fe883d42c0195ac60680"
     },
     "native-lookup.json": {
       "bytes": 466,
@@ -32,6 +32,26 @@
     "gateway-linux.log": {
       "bytes": 2287,
       "sha256": "ec7e42e0287b805e629547fa025d518d14a0d7cb50fda6441ee488b4c8d49d14"
+    },
+    "selected-pointer.json": {
+      "bytes": 315,
+      "sha256": "c8274b69b9bf142966d3b193436046472ecd085533c34787c83cc0ef6296125e"
+    },
+    "selected-pointer-production.log": {
+      "bytes": 3761,
+      "sha256": "a9ce42b0d2a220a922dedb88d2cf5eb3bf6db27131ace15eaee69c99feaabf4f"
+    },
+    "selected-pointer-focused.log": {
+      "bytes": 3747,
+      "sha256": "9fd8421b465e55b87ffb17803ff993bef08e6079e997ac6bebc8de1779247000"
+    },
+    "selected-pointer-windows.log": {
+      "bytes": 519,
+      "sha256": "9f14a8cd1a7327aeffa1a380e9a7b865b2f24192d006d7716f4e431e578f15ce"
+    },
+    "selected-pointer-linux.log": {
+      "bytes": 2295,
+      "sha256": "0b3d0fe57a7226f7a6c7c33ecf5c805eef983a7a05a1f3e5b062d230b24df02d"
     }
   }
 }

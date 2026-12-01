@@ -205,6 +205,7 @@ def main() -> None:
             import json
             if os.environ.get("CONTEXT_RESOLUTION_CHECKS")=="1":
                 env["CONTEXT_RESOLUTION_CHECKS"]="1"
+                if os.environ.get("SELECTED_CONTEXT_CHECKS")=="1":env["SELECTED_CONTEXT_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-context-gateway:probe"
             env["COMBINED_SHELL_IMAGE"]="camus-continuous-frontend:probe"
             # Freeze every mutable fixture tag before metadata probes and up.
