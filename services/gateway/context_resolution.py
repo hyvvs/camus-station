@@ -137,3 +137,6 @@ def register_context_resolution(app, config, session_dependency, write_dependenc
         # Revocation/expiry while the original engine resolves must fail closed.
         still_current(request, principal)
         return result
+
+    from material_resolution import register_material_resolution
+    register_material_resolution(app,config,write_dependency,enabled,still_current)

@@ -1,5 +1,11 @@
 # Merge-kit status
 
+## 2026-12-02 · Scoped native material references and file delivery installed
+
+- Installed **Shellb3e1e528 / Gateway0e18f238**, retaining native25/private worker and original account/model/settings/all-workspace conversations/volumes. Both-engine scoped metadata resolver, original file namespaces and opaque file-document delivery verified in production21e122674e and actual-data upgrade/restart/rollback. Contracts44/Gateway248 with one original skip/Shell72 pass. [Exact verification and limits](execution/NATIVE-MATERIAL-CONTEXT.md).
+- S3-01 remains active: metadata lookup is not shared materials UI/reuse or complete composed context. Canonical Settings/provider writes, centralized Skills, all three journeys and all118 requirements remain. Next: extend original Reader/Book/Knowledge context/material handlers, then connect selection/index and runtime usage without copying native authorities.
+
+
 ## 2026-12-02 · Native task inheritance retained and visible
 
 - Installed **Shellffdf4fb4 / Gateway8aed10be**, retaining full API25/private worker. Background tasks show original **Follows chat** behavior and retained per-task override count; no model/default/native task change. Byte-matched native no-network contract, productionfa7bc1cf48, actual-data latest-image upgrade/restart/rollback, Gateway235/one original skip/zero failures and Shell71 pass. [Exact verification](execution/UNIFIED-CAPABILITY-READINESS.md).

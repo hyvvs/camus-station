@@ -74,3 +74,68 @@ class ResourceSelection:
         if not isinstance(value["references"], list):
             raise ContextError("Resource references must be a list")
         return cls(value["mode"], tuple(NativeReference.from_payload(r) for r in value["references"]))
+
+
+@dataclass(frozen=True)
+class NativePointer:
+    """An original reference and its explicit native containing workspace.
+
+    This is still untrusted metadata. Resolvers must prove the native actor,
+    workspace and resource grants, and deduplicate resolved native aliases.
+    None is account scope; Tutor General's empty ID remains explicit scope.
+    """
+    reference: NativeReference
+    workspace: NativeReference | None
+
+    def __post_init__(self):
+        if not isinstance(self.reference, NativeReference):
+            raise ContextError("Use an original native reference")
+        if self.workspace is not None:
+            if not isinstance(self.workspace, NativeReference) or self.workspace.kind != "workspace" or self.workspace.engine != self.reference.engine:
+                raise ContextError("A containing workspace belongs to the source engine")
+            if self.reference.kind == "workspace":
+                raise ContextError("A workspace reference has no containing workspace")
+
+    @property
+    def key(self):
+        return self.reference.key, self.workspace.key if self.workspace is not None else None
+
+    def to_payload(self):
+        return {"reference": self.reference.to_payload(), "workspace": self.workspace.to_payload() if self.workspace is not None else None}
+
+    @classmethod
+    def from_payload(cls, value):
+        _fields(value, ("reference", "workspace"))
+        return cls(NativeReference.from_payload(value["reference"]), NativeReference.from_payload(value["workspace"]) if value["workspace"] is not None else None)
+
+
+@dataclass(frozen=True)
+class ScopedResourceSelection:
+    """Carry ordered original materials across engines without losing scope.
+
+    It extends the existing bare-reference contract; no native store or older
+    payload is converted. Inherit delegates to original native policy. Neither
+    a containing workspace nor a selected reference grants access by itself.
+    """
+    mode: str
+    references: tuple[NativePointer, ...] = ()
+
+    def __post_init__(self):
+        if self.mode not in ("none", "selected", "inherit"):
+            raise ContextError("Specify none, selected or inherit explicitly")
+        if not isinstance(self.references, tuple) or not all(isinstance(r, NativePointer) for r in self.references):
+            raise ContextError("Use immutable scoped native pointers")
+        if (self.mode == "selected") != bool(self.references):
+            raise ContextError("Only selected mode carries a nonempty resource list")
+        if len(set(r.key for r in self.references)) != len(self.references):
+            raise ContextError("A selected scoped native resource must not be repeated")
+
+    def to_payload(self):
+        return {"mode": self.mode, "references": [r.to_payload() for r in self.references]}
+
+    @classmethod
+    def from_payload(cls, value):
+        _fields(value, ("mode", "references"))
+        if not isinstance(value["references"], list):
+            raise ContextError("Resource references must be a list")
+        return cls(value["mode"], tuple(NativePointer.from_payload(r) for r in value["references"]))

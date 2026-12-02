@@ -6,6 +6,7 @@ function syntheticPdf(){
  let pdf='%PDF-1.4\n',offsets=[0];for(let i=0;i<objects.length;i++){offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\n'+objects[i]+'\nendobj\n';}
  const start=Buffer.byteLength(pdf);pdf+='xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';return Buffer.from(pdf);
 }
+module.exports.syntheticPdf=syntheticPdf;
 module.exports.exerciseNativeDocuments=async({page,out,dock,at})=>{
  const api=(route,method='GET',body,scope='')=>page.evaluate(async({route,method,body,scope})=>{
   const url=new URL('/native/tutor/api'+route,location.origin);url.searchParams.set('dt_workspace',scope);

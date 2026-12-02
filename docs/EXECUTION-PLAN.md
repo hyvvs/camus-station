@@ -1,5 +1,7 @@
 # Camus Station execution plan
 
+Latest context/file checkpoint: [scoped native materials](execution/NATIVE-MATERIAL-CONTEXT.md) installed, Shellb3e1e528/Gateway0e18f238/native25 retained. Production21e122674e, actual-data upgrade/restart/rollback, Contracts44/Gateway248 with one original skip/Shell72 pass. S3-01 remains active; complete composed context/index/reuse and Reader/Book/Knowledge handlers remain. No whole-row acceptance. Earlier installed-image entries below are historical.
+
 Latest task/readiness refinement: Shellffdf4fb4/Gateway8aed10be installed with native25 preserved. Original Task inheritance/per-kind pins are byte-verified and visible; productionfa7bc1cf48/actual-data restart-rollback, Gateway235/one original skip/zero failures and Shell71 pass. One short real full-runtime Chat reply exactly matches saved readback. Additive scoped-context contracts are separate WIP; no shared materials/full journey acceptance is inferred.
 
 
@@ -12,7 +14,7 @@ Latest 2026-12-02 checkpoint: [all 25 original module packages installed locally
 Active owner instruction, 2026-12-01: implement every identified integration/refinement requirement, retain and preferably improve original engine capabilities, centralize the experience and add no bloat. This is the session-to-session execution record. MERGE-PROGRAM, SKILLS-HUB, accepted ADRs and PARITY-MATRIX retain requirements authority; this document owns task order/status/evidence only.
 
 
-Active owner instruction, 2026-12-01: implement every identified integration/refinement requirement, retain and preferably improve original engine capabilities, centralize the experience and add no bloat. This is the session-to-session execution record. MERGE-PROGRAM, SKILLS-HUB, accepted ADRs and PARITY-MATRIX retain requirements authority; this document owns task order/status/evidence only.
+
 
 ## Non-negotiable delivery rules
 
@@ -76,7 +78,7 @@ Reading-position run **4cede92491 exits 0**: original Chat scroll remains exactl
 | S2-01 | 2 | Verified warm target-session reuse; cold/expired/revoked/forged denial, source 3ee9247 and [production evidence](qa/2026-12-01-foundation/REVIEW.md); full expiry recovery remains S2-03 | complete |
 | S2-02 | 2 | Opt-in persistent original native frontend/73 routes, original transports/gates/styles, 8,754-file type probe and real state/stream/recovery/appearance checks [pass](qa/2026-12-01-continuous-recovery/REVIEW.md). Actual owner browser export/unchanged origin copy and installation pass; latest UI/full25 runtime26c7c8d2e1 and actual-data upgrade/restart/rollback pass. Remaining complete feature-state/visual acceptance stays open | active |
 | S2-03 | 2 | Cross-engine frame, Back/Forward, native drafts/workspace switch/save guards, actual background reply, authority expiry, asset retry and native Chat scroll pass (4cede92491); completed-chat stale snapshot and bounded edge restart reads fixed, native/gateway persistence passes (70425aac7b). Book/media/selected-material contexts require the full native runtime; old-origin browser-data preservation and broader recovery remain | active |
-| S3-01 | 3 | Shared contracts 37/Gateway 219; native Tutor lookup/General alias and durable owner-bound pointer pass. Frontend native scope/conversation resume, explicit new Chat/General, independent tabs and real CAS recovery repeat in 2edea55ea1; Shell 52 unchanged. Composed context, Classroom/material/full actor mapping and broader grants remain | active |
+| S3-01 | 3 | Shared contracts44/Gateway248 (one original skip); [both-engine scoped material metadata and native file routes](execution/NATIVE-MATERIAL-CONTEXT.md), Tutor lookup/General alias and durable owner-bound pointer pass. Frontend native scope/conversation resume, explicit new Chat/General, independent tabs and real CAS recovery repeat in 2edea55ea1; Shell 52 unchanged. Durable composed context, remaining material kinds/actual Classroom session-grant/full actor mapping and broader grants remain | active |
 | S3-02 | 3 | [Field map](execution/SETTINGS-FIELD-MAP.md) and shared original capability readback installed/verified. Complete lossless canonical fields/scopes/search/drafts/save/conflict/readback/rollback still required | active |
 | S3-03 | 3 | [Authority and reversible Home-plan design](adr/0020-learning-state-authorities.md); native title/timestamp mismatch explicitly preserved. Browser export, reviewed field mapping, migration approval/rehearsal and live bridges remain | active |
 | S4-01 | 4 | Optional [25/25 original module packages](qa/2026-12-02-native-final-engines/REVIEW.md), API e0f613df / production d224ab3b73 pass. Complete original units 13,759 pass / 127 original skips / zero failures. Actual original parsers/OCR/table/pages/video/restart, trusted Manim quality/cancel and packaged CLI pass. Owner now25/25 packages; latest UI/full-runtime26c7c8d2e1 and actual-data install/restart/rollback pass. Contained render/probe/material pipeline verified; configured capabilities and all native modes remain | active |

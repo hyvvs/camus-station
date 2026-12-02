@@ -1,7 +1,7 @@
 """Owner-bound current-reference metadata; original learning records stay native."""
 from fastapi import HTTPException
 from credential_vault import RevisionConflict
-from merge_contracts.study_context import ContextError, NativeReference
+from merge_contracts.study_context import ContextError, NativePointer
 
 
 KIND = "study-context"
@@ -12,11 +12,10 @@ def parse_pointer(value):
     if not isinstance(value, dict) or set(value) != {"reference", "workspace"}:
         raise HTTPException(400, "Use only a native reference and its explicit workspace")
     try:
-        reference = NativeReference.from_payload(value["reference"])
-        workspace = NativeReference.from_payload(value["workspace"]) if value["workspace"] is not None else None
+        pointer = NativePointer.from_payload(value)
     except ContextError:
         raise HTTPException(400, "Invalid native reference") from None
-    return reference, workspace
+    return pointer.reference, pointer.workspace
 
 
 class StudyContext:

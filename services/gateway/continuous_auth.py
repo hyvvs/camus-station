@@ -39,7 +39,7 @@ def native_request_path(uri: str, target: str) -> bool:
     if path is None:
         return False
     if target == 'tutor':
-        return path.startswith('/native/tutor/api/') or path == '/native/tutor/ws' or path.startswith('/native/tutor/ws/') or path == '/native/tutor/health/ready'
+        return path.startswith('/native/tutor/api/') or path == '/native/tutor/ws' or path.startswith('/native/tutor/ws/') or path == '/native/tutor/health/ready' or any(path == prefix or path.startswith(prefix + '/') for prefix in ('/native/tutor/files/library', '/native/tutor/files/outputs', '/native/tutor/files/attachments', '/native/tutor/files/workspace-items'))
     return target == 'classroom' and path.startswith('/api/')
 
 

@@ -1,5 +1,9 @@
 # Native readiness and baseline ledger
 
+## Latest installed context/file increment — 2026-12-02
+
+Shellb3e1e528/Gateway0e18f238 plus APIb17fc685/private worker1fd68c6b: [scoped material/context and native file routes](NATIVE-MATERIAL-CONTEXT.md), production21e122674e and actual-data backup upgrade/restart/rollback pass. Contracts44/Gateway248 with one original skip/Shell72. All25 original module packages, account/model/settings/conversation IDs/volumes retained. Configuration/package readiness and metadata lookup do not imply configured runtime/all journey acceptance. Earlier image/count entries below are historical; all118 requirements remain.
+
 ## Current personal install and shared capability Settings — 2026-12-02
 
 Owner is now **25/25 original module packages ready**, exact APIb17fc685/private worker1fd68c6b, with Shell4d3b3409/Gateway87eddbe9. [Backup/install/startup verification](NATIVE-RUNTIME-INSTALL.md), [shared8-service/21-role native capability readback and production/actual-data rollback](UNIFIED-CAPABILITY-READINESS.md). Gateway234/one original skip/zero failures, Shell70; original full backend13,759/127 original skips unchanged-source historical baseline. Existing account/model/settings/conversation IDs/volumes retained. Package/configuration readiness is not configured engine execution/all journey acceptance. Earlier2/25 installation/fragmented-document entries below are historical and superseded; every118-row requirement remains.

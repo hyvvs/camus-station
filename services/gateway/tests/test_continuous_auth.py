@@ -69,6 +69,18 @@ class ContinuousAuthTests(unittest.TestCase):
             self.assertEqual(self.authorize(uri='/native/tutor/ws?'+query).status_code,403)
             self.assertEqual(self.authorize(uri='/native/tutor/%77s?'+query).status_code,403)
 
+    def test_original_file_library_uses_same_private_edge_and_scope(self):
+        for prefix in ('library','outputs','attachments','workspace-items'):
+            self.assertEqual(self.authorize(uri='/native/tutor/files/'+prefix+'/missing?dt_workspace=study').status_code,204)
+        uri='/native/tutor/files/library/file-id/download?dt_workspace=study'
+        self.assertEqual(self.authorize(uri=uri).status_code,204)
+        self.assertEqual(self.authorize(uri='/native/tutor/files/library/',method='POST',Origin=self.config.authority_origin).status_code,204)
+        self.assertEqual(self.authorize(uri='/native/tutor/files/library/',method='POST').status_code,403)
+        self.assertEqual(self.authorize(uri=uri,**{'Sec-Fetch-Site':'cross-site'}).status_code,403)
+        for path in ['/native/tutor/files/other','/native/tutor/files/library-extra/id','/native/tutor/files/library/%252e%252e/internal','/native/tutor/files/library/../private']:
+            self.assertEqual(self.authorize(uri=path).status_code,403)
+        self.assertEqual(self.authorize('classroom',uri=uri).status_code,403)
+
     def test_missing_expired_revoked_or_different_host_session_is_denied(self):
         sessions = self.app.state.gateway_sessions
         foreign, _ = sessions.issue(self.config.target_origins['tutor'], self.native)

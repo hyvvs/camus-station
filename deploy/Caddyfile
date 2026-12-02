@@ -29,8 +29,9 @@
 	@tutor_backend path /ws /ws/* /health/ready
 	@continuous_tutor {
 		expression `"{$CAMUS_CONTINUOUS_FRONTEND}" == "1"`
-		path /native/tutor/api/* /native/tutor/ws /native/tutor/ws/* /native/tutor/health/ready
+		path /native/tutor/api/* /native/tutor/ws /native/tutor/ws/* /native/tutor/health/ready /native/tutor/files/library /native/tutor/files/library/* /native/tutor/files/outputs /native/tutor/files/outputs/* /native/tutor/files/attachments /native/tutor/files/attachments/* /native/tutor/files/workspace-items /native/tutor/files/workspace-items/*
 	}
+	@continuous_tutor_files path /native/tutor/files/library/* /native/tutor/files/outputs/* /native/tutor/files/attachments/* /native/tutor/files/workspace-items/*
 	@continuous_classroom {
 		expression `"{$CAMUS_CONTINUOUS_FRONTEND}" == "1"`
 		path /api/*
@@ -87,6 +88,8 @@
 							header_up -Upgrade
 							copy_headers Authorization Cookie
 						}
+						# File documents stay opaque on the shared origin; preserve native CSP too.
+						header @continuous_tutor_files +Content-Security-Policy "sandbox allow-scripts allow-popups allow-downloads"
 						uri strip_prefix /native/tutor
 						reverse_proxy {$TUTOR_API_UPSTREAM} {
 							lb_try_duration 3s

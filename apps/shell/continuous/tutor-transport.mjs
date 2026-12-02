@@ -6,7 +6,7 @@ export function tutorTransportUrl(value, origin) {
   const url = new URL(value, origin);
   if (url.origin !== origin) return value;
   const path = url.pathname;
-  if (!(path === '/api' || path.startsWith('/api/') || path === '/ws' || path.startsWith('/ws/') || path === '/health/ready')) return value;
+  if (!(path === '/api' || path.startsWith('/api/') || path === '/ws' || path.startsWith('/ws/') || path === '/health/ready' || ['/files/library', '/files/outputs', '/files/attachments', '/files/workspace-items'].some(prefix => path === prefix || path.startsWith(prefix + '/')))) return value;
   const namespaced = '/native/tutor' + path + url.search + url.hash;
   return value.startsWith('/') ? namespaced : origin + namespaced;
 }

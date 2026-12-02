@@ -297,6 +297,10 @@ def main() -> None:
                 env["CAPABILITY_READINESS_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-unified-readiness-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-unified-readiness-frontend:probe"
+            if os.environ.get("MATERIAL_RESOLUTION_CHECKS")=="1":
+                env["MATERIAL_RESOLUTION_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-material-context-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-material-context-frontend:probe"
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
             for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:

@@ -4,7 +4,7 @@ import {tutorTransportUrl} from '../continuous/tutor-transport.mjs';
 const origin='http://shell.localhost:18105';
 
 test('native HTTP, WS, events and file URLs retain scope, signed query and fragment',()=>{
- for(const source of ['/api/sessions?dt_workspace=course','/ws?dt_workspace=course','/api/task-board/events?after_seq=12','/api/file-preview/pdf?source=a%2Fb.pdf#page=2','/health/ready'])
+ for(const source of ['/api/sessions?dt_workspace=course','/ws?dt_workspace=course','/api/task-board/events?after_seq=12','/api/file-preview/pdf?source=a%2Fb.pdf#page=2','/health/ready','/files/library/','/files/library/id/download?dt_workspace=course','/files/attachments/session/id/name.pdf?dt_workspace=course','/files/outputs/video/page.html','/files/workspace-items/workspace/item/render-storage'])
   assert.equal(tutorTransportUrl(source,origin),'/native/tutor'+source);
  assert.equal(tutorTransportUrl(origin+'/api/settings?dt_workspace=',origin),origin+'/native/tutor/api/settings?dt_workspace=');
 });
@@ -13,7 +13,7 @@ test('UI routes, external/signed media and relative resources are preserved byte
   assert.equal(tutorTransportUrl(source,origin),source);
 });
 test('similar route names do not capture another API or UI namespace',()=>{
- for(const source of ['/apiary/foo','/ws-tools','/health/readiness']) assert.equal(tutorTransportUrl(source,origin),source);
+ for(const source of ['/apiary/foo','/ws-tools','/health/readiness','/files/library-extra/id','/files/other']) assert.equal(tutorTransportUrl(source,origin),source);
  assert.equal(tutorTransportUrl('/api',origin),'/native/tutor/api');
 });
 
@@ -29,4 +29,12 @@ test('continuous chrome and every Settings destination use the shared origin wit
  for(const item of tools)assert.ok(!item.href.includes('/gateway/auth/sso/'));
  assert.throws(()=>tutorLink(config,'__proto__'));assert.throws(()=>classroomLink(config,'constructor'));
  const standalone={...config,continuousFrontend:false};assert.ok(tutorLink(standalone,'chat').startsWith(config.deeptutor+'/gateway/auth/sso/start'));
+});
+
+test('every original server file namespace keeps its native transport',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const manifest=JSON.parse(await readFile(new URL('../../../upstream/deeptutor/deeptutor/modules/manifests/server.json',import.meta.url),'utf8'));
+ const prefixes=manifest.routes.map(row=>row.options?.prefix).filter(prefix=>prefix?.startsWith('/files/'));
+ assert.ok(prefixes.length>0);
+ for(const prefix of prefixes){const path=prefix+'/synthetic?dt_workspace=study';assert.equal(tutorTransportUrl(path,origin),'/native/tutor'+path);}
 });
