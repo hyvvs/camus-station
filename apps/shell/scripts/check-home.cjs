@@ -395,11 +395,17 @@ async function sampleTextBackground(page, out, prefix = "home") {
           r.right <= innerWidth,
       );
       if (!rects.length) continue;
+      const selection = getSelection();
+      const selected = !!selection && !selection.isCollapsed && selection.containsNode(node, false);
+      if (selection && !selection.isCollapsed && selection.containsNode(node, true) && !selected)
+        throw new Error("Contrast measurement needs a whole text-node selection or split ranges");
+      const foreground = selected ? getComputedStyle(e, "::selection").color : c.color;
       rows.push({
+        selected,
         text: node.textContent.trim().slice(0, 80),
         color: (() => {
           const canvas = document.createElement("canvas"); canvas.width = canvas.height = 1;
-          const ctx = canvas.getContext("2d"); ctx.fillStyle = c.color; ctx.fillRect(0, 0, 1, 1);
+          const ctx = canvas.getContext("2d"); ctx.fillStyle = foreground; ctx.fillRect(0, 0, 1, 1);
           const [r,g,b,a] = ctx.getImageData(0,0,1,1).data;
           let opacity = 1; for (let parent = e; parent; parent = parent.parentElement) opacity *= Number(getComputedStyle(parent).opacity);
           return `rgba(${r}, ${g}, ${b}, ${a / 255 * opacity})`;
@@ -422,7 +428,7 @@ async function sampleTextBackground(page, out, prefix = "home") {
   );
   const mask = await page.addStyleTag({
     content:
-      "*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg{visibility:hidden!important}",
+      "*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}*::selection{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg{visibility:hidden!important}",
   });
   try {
     await page.screenshot({

@@ -223,3 +223,78 @@ html[data-merge-continuous] #merge-desktop-root .desktop:not(.native-desktop) { 
 }
 .workspace-recovery { display:flex; align-items:center; gap:12px; }
 @media(max-width:650px){.workspace-recovery,.workspace-opening,.surface-error{top:72px;right:12px}}
+
+/* Continuous native chat: dialogs belong to their workspace, not the viewport. */
+html[data-merge-continuous] #merge-native-content .dt-viewer-panel,
+html[data-merge-continuous] #merge-native-content .chat-preview-shell > [role="dialog"][aria-label][style*="will-change"] {
+ position:absolute; top:calc(var(--camus-inline-chat-head,0px) + 8px); right:8px; bottom:8px; height:auto;
+ max-height:calc(100% - var(--camus-inline-chat-head,0px) - 16px); max-width:calc(100% - 16px);
+ border:1px solid var(--rim); border-radius:16px; overflow:hidden;
+ color:var(--text); background:var(--card);
+ backdrop-filter:blur(var(--glass-blur));
+ box-shadow:0 12px 36px #0003,inset 0 1px 0 rgb(255 255 255 / var(--highlight-alpha));
+}
+html[data-merge-continuous] #merge-native-content .dt-viewer-panel [class*="backdrop-blur"] { backdrop-filter:none; }
+html[data-merge-continuous] #merge-native-content .dt-viewer-panel > [class~="bg-[var(--card)]"],
+html[data-merge-continuous] #merge-native-content .chat-preview-shell > [role="dialog"][aria-label][style*="will-change"] > [class~="bg-[var(--card)]"] { background:transparent; }
+@media(min-width:1200px){
+ html[data-merge-continuous] #merge-native-content .dt-viewer-panel { max-width:calc(100% - 440px); }
+ html[data-merge-continuous] #merge-native-content .chat-preview-shell[data-preview-open="false"][data-viewer-open="true"] { padding-right:calc(min(var(--viewer-width,520px),calc(100% - 440px)) + 16px); }
+}
+@media(max-width:1199px){
+ html[data-merge-continuous] #merge-native-content .chat-preview-shell[data-preview-open="false"][data-viewer-open="true"] { padding-right:0; }
+}
+/* An inverse label cannot inherit transparent page-background paint as ink. */
+html[data-merge-native="tutor"] [class~="text-[var(--background)]"] { color:rgb(var(--surface-rgb)); }
+html[data-merge-native="tutor"] [role="tooltip"],
+html[data-merge-native="tutor"] [role="toolbar"][class~="bg-[var(--foreground)]"],
+html[data-merge-native="tutor"] [role="toolbar"] [class~="bg-[var(--foreground)]"] {
+ color:var(--text); background:var(--popover); border:1px solid var(--rim);
+ box-shadow:0 8px 26px #0003,inset 0 1px 0 rgb(255 255 255 / var(--highlight-alpha));
+ backdrop-filter:blur(var(--dialog-blur));
+}
+.camus-chat-skills-compact { display:inline-flex; align-items:center; gap:3px; position:relative; font:12px/1.4 Inter,"Segoe UI",sans-serif; color:var(--text); }
+.camus-skill-menu { position:relative; }
+.camus-skill-menu>summary { display:flex; align-items:center; gap:6px; cursor:pointer; padding:6px 9px; border:1px solid var(--rim); border-radius:9px; background:var(--card); list-style:none; }
+.camus-skill-menu>summary::-webkit-details-marker { display:none; }
+.camus-skill-menu>summary small { color:var(--muted-foreground); }
+.camus-skill-icon { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:0; border-radius:8px; background:transparent; color:var(--text); cursor:pointer; }
+.camus-skill-icon:hover { background:var(--accent); }
+.camus-chat-skills-compact :is(button,a,summary):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+.camus-skill-popover { position:absolute; z-index:65; right:0; top:calc(100% + 8px); width:min(270px,calc(100vw - 40px)); max-height:60dvh; overflow:auto; padding:10px; border:1px solid var(--rim); border-radius:13px; background:var(--popover); color:var(--text); box-shadow:0 12px 32px #0004; }
+.camus-skill-popover :is(button,a,summary) { display:flex; align-items:center; width:100%; padding:8px; border:0; border-radius:7px; background:transparent; color:inherit; text-align:left; text-decoration:none; cursor:pointer; }
+.camus-skill-popover :is(button,a,summary):hover { background:var(--accent); }
+.camus-skill-popover strong { display:block; padding:4px 8px 8px; font-size:12px; }
+.camus-skill-saved a { display:grid; gap:2px; }
+.camus-skill-saved small { color:var(--muted-foreground); }
+.camus-skill-inline-error { position:absolute; z-index:65; right:0; top:100%; width:260px; padding:10px; border:1px solid var(--rim); border-radius:10px; background:var(--popover); color:var(--text); }
+@media(max-width:650px){ .camus-skill-menu>summary{padding:5px 7px}.camus-chat-skills-compact{font-size:11px}.camus-skill-menu>summary small{max-width:42px;overflow:hidden;text-overflow:ellipsis} }
+
+/* Pre-send file previews use the same contained sheet and native action set. */
+@media(min-width:1200px){
+ html[data-merge-continuous] #merge-native-content .chat-preview-shell[data-preview-open="true"] { padding-right:calc(min(560px,calc(100% - 440px)) + 16px); }
+ html[data-merge-continuous] #merge-native-content .chat-preview-shell > [role="dialog"][aria-label][style*="will-change"] { max-width:calc(100% - 440px); }
+}
+@media(max-width:1199px){ html[data-merge-continuous] #merge-native-content .chat-preview-shell[data-preview-open="true"]{padding-right:0} }
+
+/* Selected chat passages use the same validated accent pair as primary controls.
+   Keep PDF/Reading overlay selections and generated teaching content native. */
+html[data-merge-native="tutor"] [data-chat-message-role]::selection,
+html[data-merge-native="tutor"] [data-chat-message-role] ::selection {
+ background:var(--desktop-accent); color:var(--accent-text);
+}
+
+html[data-merge-native="tutor"] [role="toolbar"] [class~="bg-[var(--foreground)]"] > button {
+ font-size:12px; line-height:1.2; padding-inline:8px;
+}
+
+.camus-skill-inline-error button { display:inline-flex; align-items:center; min-height:30px; margin-top:6px; padding:5px 8px; border:1px solid var(--rim); border-radius:8px; background:var(--accent); color:inherit; cursor:pointer; }
+@media(max-width:650px){
+ #merge-native-content .dt-chat-head [data-page-actions] { max-width:100%; flex-wrap:wrap; row-gap:6px; }
+ .camus-skill-menu>summary>span { max-width:48px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+ .camus-skill-menu>summary small { max-width:32px; }
+ .camus-skill-popover,.camus-skill-inline-error {
+  position:fixed; left:12px; right:12px; width:auto; top:calc(var(--native-top) + var(--camus-inline-chat-head,52px) + 8px);
+  max-height:min(60dvh,calc(100dvh - var(--native-top) - var(--camus-inline-chat-head,52px) - var(--native-bottom) - 16px)); overflow:auto;
+ }
+}

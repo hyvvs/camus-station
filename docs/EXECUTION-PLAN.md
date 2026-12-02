@@ -144,6 +144,8 @@ Completed means the task's recorded bounded acceptance passed, not all features 
 
 ## Current next ticket: UI-COH-01
 
+Verified increment2026-12-02: Shell9d0252d5 is installed; the original bounded drawer/selection/General-branding defects plus native header Skills, phone menus/errors, notes/resize/side-chat/files and three-palette contrast pass in production b63ab9e11a with preservation/rollback. See [coverage and remaining states](execution/UI-COH-01.md#production-refinement-verified--2026-12-02). The ticket remains active for the remaining native states/product-wide audit and owner visual review; no whole stage or parity row is promoted.
+
 Tasks S2-02/S2-03/S7-01/S7-03. Owner critiques UX01–UX07/UX10–UX13/UX15. Reproduce the reported drawer/toolbar/redundancy/branding defects; inventory every related native control and state; correct header/pane containment and inverse foreground semantics; consolidate skill controls through the native header/skill entry points without feature loss; replace system-owned upstream branding. Test drawer resize/close/Escape, previews/files/notes/side chats, selection actions, same-engine and cross-engine navigation, theme/viewport changes and accessibility. Present actual production review evidence; continue unaffected functional work if visual review is pending.
 
 After this ticket, follow steps2–8 while closing each dependency-ready task. Contract preparation may proceed independently; acceptance cannot skip unfinished prerequisites. Do not restart completed research or reconnect the owner's account without an observed need.

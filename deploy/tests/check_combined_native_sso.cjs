@@ -108,6 +108,7 @@ async function main() {
       await require('../../apps/shell/scripts/check-continuous-frontend.cjs').exerciseContinuousFrontend(page,{shell,tutor,classroom},out).catch(async error=>{
         await save('continuous-failure.png');
         fs.writeFileSync(path.join(out,'continuous-failure-text.private.txt'),await page.locator('body').innerText());
+        const uiLine=String(error.stack).match(/check-ui-coherence\.cjs:(\d+:\d+)/);if(uiLine){console.error('UI coherence location: '+uiLine[1]);fs.writeFileSync(path.join(out,'coherence-failure.private.txt'),String(error.stack));}
         console.error('Continuous check location: '+(String(error.stack).match(/check-continuous-frontend\.cjs:(\d+:\d+)/)||[])[1]);
         console.error('Continuous state: '+JSON.stringify(await page.evaluate(()=>({engine:document.documentElement.dataset.mergeNative,home:!!document.querySelector('[data-chats-loaded]'),headers:document.querySelectorAll('.desktop-header').length,main:document.querySelector('main')?.getAttribute('class'),inert:document.body.inert}))));
         throw error;

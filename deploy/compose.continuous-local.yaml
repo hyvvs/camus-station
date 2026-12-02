@@ -3,7 +3,7 @@
 # No optional native engine profile or packaged distribution is enabled here.
 services:
   shell:
-    image: sha256:b3e1e528aed5cdeb872a9488fc2ff19e8801a7a1b0b5daae9b8bef2b69fad8d8
+    image: sha256:9d0252d551c9b6d256f6fe7bde9b73670f41fa6615ce00e9c3d987dea4acce8a
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"

@@ -127,6 +127,26 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
             seed = "from deeptutor.book.models import Book;from deeptutor.book.storage import get_book_storage;s=get_book_storage();s.save_book(Book(id='bk_00000000000000000000000000000001',title='Synthetic metadata book'))"
             compose("exec", "-T", "tutor", "python", "-c", seed)
 
+        if env.get("UI_COHERENCE_CHECKS") == "acceptance":
+            # Exact owner-reviewed immutable starter bytes, cached by the host;
+            # the disposable runtime has no egress. Original checks stay intact.
+            import base64, hashlib, io, zipfile
+            cache = ARTIFACTS / "ui-reviewed-socratic"
+            if not (cache / "SKILL.md").is_file():
+                raise RuntimeError("Run deploy/tests/cache_reviewed_ui_skill.py to cache the already-reviewed immutable starter")
+            source, notice = (cache / "SKILL.md").read_bytes(), (cache / "LICENSE.md").read_bytes()
+            blob = lambda value: hashlib.sha1(b"blob " + str(len(value)).encode() + b"\0" + value).hexdigest()
+            assert blob(source) == "93bb7befeb73c41b4354175f9ef765547d4f3506"
+            assert blob(notice) == "cb7afe58fa6a98b61f7a572e3318b98c28f91955"
+            archive = io.BytesIO()
+            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr("socratic-tutor/SKILL.md", source)
+                z.writestr("LICENSE.md", notice)
+            payload = archive.getvalue()
+            seed = "import base64;from identity import GatewayConfig;from skill_registry import SkillRegistry,ReviewedImport;c=GatewayConfig.from_env();p=base64.b64decode(" + repr(base64.b64encode(payload).decode()) + ");r=ReviewedImport(archive_sha256='" + hashlib.sha256(payload).hexdigest() + "',selected_skill_file='socratic-tutor/SKILL.md',skill_id='socratic-tutor',display_name='Socratic tutor',license_ids=('MIT',),reviewed_license_files=('LICENSE.md',),reviewed_by='owner-vertical-slice',decision_ref='OWNER-2026-11-29-SOCRATIC',approved=True);SkillRegistry(c.state_dir/'skills').install(c.local_subject,p,r)"
+            compose("exec", "-T", "gateway", "python", "-c", seed)
+            print("PASS exact reviewed starter installed only in the isolated registry; original checks retained", flush=True)
+
         if env.get("LITEPARSE_MODULE_CHECKS") == "1":
             actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_native_liteparse.py", timeout=60)
             (out / "native-liteparse-before-restart.log").write_bytes(actual.stdout.encode("utf-8"))
@@ -309,6 +329,7 @@ def main() -> None:
                 if os.environ.get("MATERIAL_SELECTION_CHECKS")=="1":env["MATERIAL_SELECTION_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-material-context-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-material-context-frontend:probe"
+                if os.environ.get("UI_COHERENCE_CHECKS")=="acceptance":env["COMBINED_SHELL_IMAGE"]="camus-ui-coherence-frontend:probe"
                 if os.environ.get("MATERIAL_CATALOG_CHECKS")=="1":
                     # Metadata/storage acceptance on exact full25 API; no render/model operation.
                     sys.path.insert(0,str(ROOT/"deploy"))
@@ -330,6 +351,8 @@ def main() -> None:
                 raise RuntimeError("Native action inventory changed")
             env["CLASSROOM_DELETE_WORKSPACE_ACTION"]=next(iter(actions))
             env["CONTINUOUS_FRONTEND_CHECKS"]="1"
+            if os.environ.get("UI_COHERENCE_MOBILE_CHECKS")=="1":env["UI_COHERENCE_MOBILE_CHECKS"]="1"
+            if os.environ.get("UI_COHERENCE_RETRY_CHECKS")=="1":env["UI_COHERENCE_RETRY_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_STATE_CHECKS")=="1":env["CONTINUOUS_STATE_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_APPEARANCE_CHECKS")=="1":env["CONTINUOUS_APPEARANCE_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_WORK_CHECKS")=="1":env["CONTINUOUS_WORK_CHECKS"]="1"

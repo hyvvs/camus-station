@@ -1,5 +1,13 @@
 # Merge-kit status
 
+## 2026-12-02 · Existing Camus Chat refinements installed · HANDOFF
+
+Branch: integration/seamless-foundation; last published source before this checkpoint769bfa1. State: in progress; this checkpoint records the installed9d0252d5 refinement.
+
+- **Shell9d0252d5 installed**, unchanged Gateway74b5f9f3/full native25/other9 containers, original account/model/settings/conversation IDs/volumes. Native activity/file sheets are contained, wide Chat reserves space, Skills live in the original header, inverse selection/tooltip ink and phone menus/errors fit, and metadata retries in place. No native patch or data migration. [Exact coverage/limits](execution/UI-COH-01.md#production-refinement-verified--2026-12-02).
+- Production **b63ab9e11a** passes six window sizes plus active320/390px, original notes/resize/side-chat/files/download/skill bindings, three palettes/234 sampled text runs(minimum5.14), original transport/Settings/readiness/context/material/CAS regressions, zero cross-engine document/SSO/page errors and resource-preserving cleanup. Shell75 and meter regression pass. Original-data eight-volume upgrade/restart/image rollback and Shell-only preservation pass; new private snapshot/rollback retained. No real model turn or owner desktop operation.
+- S2/S3/S4/S7 remain active; all118 requirements/32 tasks/all three journeys stay in scope. This fixes the directly reproduced bounded states, not all controls/branding, complete centralized Skills/material delivery/provider writes or whole-app acceptance. Private production review17/20(no zeros), owner visual review pending before another new screen; continue remaining state audit and independent functional work under EXECUTION-PLAN.
+
 ## 2026-12-02 · UI-COH-01 failing production baseline reproduced
 
 - [Audit baseline](execution/UI-COH-01.md):25 failing observations/8 categories across6 window sizes on exact installed UI/Gateway and full25 API. Header/workspace/skill overlap, one wide-composer overlap, obstructed close,4 fully transparent selection actions, visible upstream branding and stale same-engine chat spacing reproduced and captures inspected. This is a failing baseline, not UI acceptance; no UI fix installed.

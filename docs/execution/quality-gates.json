@@ -36,7 +36,8 @@
         "Native resize/close/Escape/previews/notes/side chats retained"
       ],
       "evidence": [
-        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
       ]
     },
     {
@@ -58,7 +59,8 @@
         "Contrast/focus in dark/light/forced-dark and fallback modes"
       ],
       "evidence": [
-        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
       ]
     },
     {
@@ -86,7 +88,8 @@
         "No duplicate competing settings or skill inventories"
       ],
       "evidence": [
-        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
       ]
     },
     {
@@ -108,7 +111,8 @@
         "Required attribution/provider names/technical IDs/learner content preserved"
       ],
       "evidence": [
-        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
       ]
     },
     {
@@ -130,7 +134,8 @@
         "Each action produces its intended native result/state; no dead or inert controls"
       ],
       "evidence": [
-        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
       ]
     },
     {
@@ -152,7 +157,8 @@
         "Drafts/scope/scroll/history/running work survive navigation and recovery"
       ],
       "evidence": [
-        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
       ]
     },
     {
@@ -169,12 +175,14 @@
         "C50",
         "C51"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "Themes/backgrounds/chrome blur/transparency/editor controls apply and persist",
         "Custom themes/preview/save/discard/import/export and accessible fallbacks work"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+      ]
     },
     {
       "id": "UX08",
@@ -240,13 +248,15 @@
         "C47",
         "C48"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "Errors identify the actual selected provider/capability and recovery",
         "Historical failed turns are distinguished from current status",
         "No success from partial/incomplete/error response or stale configuration"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+      ]
     },
     {
       "id": "UX11",
@@ -288,7 +298,8 @@
         "Keyboard/focus/Escape/touch and measured AA contrast pass"
       ],
       "evidence": [
-        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
       ]
     },
     {
@@ -303,12 +314,14 @@
         "C42",
         "C51"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "Same semantic material/spacing/type/control conventions across engines",
         "Restrained loading/panel/navigation/scroll motion with accessible fallbacks"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+      ]
     },
     {
       "id": "UX14",
@@ -356,7 +369,8 @@
         "Exact-image install/backup/rollback/CI; all118 requirements remain open until proven"
       ],
       "evidence": [
-        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
       ]
     }
   ]

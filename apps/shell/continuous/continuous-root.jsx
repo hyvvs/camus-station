@@ -1,7 +1,8 @@
 "use client";
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,useMemo} from 'react';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
-import {NativeChatSkills} from '../components/native-chat-skills.jsx';
+import {ChatExtensionsContext} from './chat-extensions.jsx';
+import {ChatLayout} from './chat-layout.jsx';
 import {Desktop} from '../components/desktop.jsx';
 import {ContinuousFrameContext} from '../components/frame-boundary.jsx';
 import {routeSnapshot} from './route-snapshot.mjs';
@@ -38,6 +39,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  const hostNavigation={links:Object.fromEntries(Object.entries(navigation.links).map(([id,href])=>[id,id==='chat'&&resumeChat?resumeChat:localHref(href)])),tools:navigation.tools.map(row=>({...row,href:row.label==='Chat'&&resumeChat?resumeChat:localHref(row.href)}))};
  const styleReady=useCallback(value=>setStyled(value),[]);
  const chatMatch=owner==='tutor'&&pathname.match(/^\/chat(?:\/([A-Za-z0-9_-]+))?$/);
+ const chatExtension=useMemo(()=>chatMatch?{key:pathname+'?'+search.toString(),sessionId:chatMatch[1]||null,shell:'',onNavigate:href=>router.push(href)}:null,[owner,pathname,search,router]);
  const [classroomSettings,setClassroomSettings]=useState(false);
  const route=owner==='shell'?{active:pathname.startsWith('/settings')?'settings':pathname==='/skills'?'skills':'home',title:undefined}:nativeRoute(owner,pathname,owner==='classroom'&&classroomSettings);
  useEffect(()=>{
@@ -65,7 +67,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   window.addEventListener('focus',refresh);window.addEventListener('online',refresh);
   return()=>{window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);};
  },[contextClient]);
- useLayoutEffect(()=>{document.documentElement.dataset.mergeNative=owner;document.documentElement.dataset.mergeContinuous="true";document.documentElement.toggleAttribute("data-camus-chatbar",!!chatMatch);},[owner]);
+ useLayoutEffect(()=>{document.documentElement.dataset.mergeNative=owner;document.documentElement.dataset.mergeContinuous="true";document.documentElement.removeAttribute("data-camus-chatbar");},[owner]);
  useEffect(()=>{
   const navigate=event=>{
    const anchor=event.target.closest?.('a[href]');
@@ -99,8 +101,9 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
    {ready&&owner!=='shell'&&styled!==owner&&styled!=='failed'&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
   </div>
   <div id="merge-native-content" hidden={owner==='shell'||!ready||styled!==owner}>
-   {ready&&<NativeProviders engine={owner} tutor={retainedTutor} classroom={classroom} locale={locale} resources={resources} initialMobileLayout={initialMobileLayout} tutorRoute={tutorRoute} classroomRoute={classroomRoute}/>}
+   <ChatLayout key={chatExtension?.key||'inactive'} enabled={!!chatMatch&&ready&&styled===owner}/>
+   {ready&&<ChatExtensionsContext.Provider value={chatExtension}><NativeProviders engine={owner} tutor={retainedTutor} classroom={classroom} locale={locale} resources={resources} initialMobileLayout={initialMobileLayout} tutorRoute={tutorRoute} classroomRoute={classroomRoute}/></ChatExtensionsContext.Provider>}
   </div>
-  <div id="camus-chat-skills-root">{ready&&styled===owner&&chatMatch&&<NativeChatSkills key={pathname} sessionId={chatMatch[1]||null} shell="" onNavigate={href=>router.push(href)}/>}</div>
+
  </ContinuousFrameContext.Provider>;
 }
