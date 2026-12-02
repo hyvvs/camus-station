@@ -31,3 +31,29 @@ test('failed renewal returns native 401, retains frame, then permits an explicit
 test('an unset host hook preserves the original native redirect',async()=>{
  const {api,window}=client(async()=>new Response('{}',{status:401}));api.setRuntimeAuthEnabled(true);api.setUnauthorizedRecovery(undefined);void api.apiFetch('/api/read');await new Promise(setImmediate);assert.equal(window.location.href,'/login');
 });
+
+test('transient restart failure shares one bounded renewal sequence and keeps the frame',async()=>{
+ let opens=0,release;const held=new Promise(resolve=>release=resolve),states=[],delays=[];
+ const restore=workspaceRecovery(async()=>{opens++;if(opens===1)throw Object.assign(new Error('restarting'),{status:503});return true;},s=>states.push(s),async ms=>{delays.push(ms);await held;});
+ const first=restore(),second=restore();assert.equal(first,second);release();
+ assert.equal(await first,true);assert.equal(await second,true);assert.equal(opens,2);
+ assert.deepEqual(states,['restoring','restored']);assert.deepEqual(delays,[200]);
+});
+test('authorization denial is never retried as a transient outage',async()=>{
+ for(const status of [401,403,429]){
+  let opens=0;const restore=workspaceRecovery(async()=>{opens++;throw Object.assign(new Error('denied'),{status});},()=>{},async()=>{throw new Error('must not wait');});
+  assert.equal(await restore(),false);assert.equal(opens,1);
+ }
+});
+test('persistent transient outage is bounded and allows a later explicit retry',async()=>{
+ let opens=0;const states=[],delays=[];const restore=workspaceRecovery(async()=>{opens++;if(opens<=4)throw Object.assign(new Error('restarting'),{status:502});return true;},s=>states.push(s),async ms=>delays.push(ms));
+ assert.equal(await restore(),false);assert.equal(opens,4);assert.deepEqual(delays,[200,500,1000]);
+ assert.equal(await restore(),true);assert.equal(opens,5);assert.deepEqual(states,['restoring','unavailable','restoring','restored']);
+});
+test('retrying only internal renewal never replays the original native write',async()=>{
+ let opens=0,writes=0;const denied=new Response('{}',{status:401});
+ const restore=workspaceRecovery(async()=>{if(++opens===1)throw Object.assign(new Error('restarting'),{status:504});return true;},()=>{},async()=>{});
+ const {api}=client(async()=>{writes++;return denied;});api.setUnauthorizedRecovery(restore);
+ assert.equal(await api.apiFetch('/api/write',{method:'POST',body:'private draft'}),denied);
+ assert.equal(opens,2);assert.equal(writes,1);
+});

@@ -1,0 +1,212 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.65kB done
+#1 WARN: InvalidDefaultArgInFrom: Default value for ARG ${CLASSROOM_BUILD_BASE} results in empty or invalid base image name (line 5)
+#1 WARN: InvalidDefaultArgInFrom: Default value for ARG ${SHELL_BUILD_BASE} results in empty or invalid base image name (line 6)
+#1 WARN: InvalidDefaultArgInFrom: Default value for ARG ${TUTOR_FRONTEND_BASE} results in empty or invalid base image name (line 7)
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/camus-continuous-input-shell:93fd1a68c1c4@sha256:93fd1a68c1c4024cc596dd8829f9753bda8c3b997941befbaaa7ce7f35d684a6
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/camus-continuous-classroom-build:probe@sha256:620943a061c5b14ab3cd7f932afb2e5169fe15bda7f12149a33366d04c627800
+#3 DONE 0.1s
+
+#4 [internal] load metadata for docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#4 DONE 0.1s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 2B done
+#5 DONE 0.1s
+
+#6 [internal] load build context
+#6 ...
+
+#7 [builder  1/14] FROM docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#7 resolve docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9 0.1s done
+#7 DONE 0.1s
+
+#8 [shell 1/1] FROM docker.io/library/camus-continuous-input-shell:93fd1a68c1c4@sha256:93fd1a68c1c4024cc596dd8829f9753bda8c3b997941befbaaa7ce7f35d684a6
+#8 resolve docker.io/library/camus-continuous-input-shell:93fd1a68c1c4@sha256:93fd1a68c1c4024cc596dd8829f9753bda8c3b997941befbaaa7ce7f35d684a6 0.1s done
+#8 DONE 0.1s
+
+#9 [classroom 1/1] FROM docker.io/library/camus-continuous-classroom-build:probe@sha256:620943a061c5b14ab3cd7f932afb2e5169fe15bda7f12149a33366d04c627800
+#9 resolve docker.io/library/camus-continuous-classroom-build:probe@sha256:620943a061c5b14ab3cd7f932afb2e5169fe15bda7f12149a33366d04c627800 0.1s done
+#9 DONE 0.1s
+
+#6 [internal] load build context
+#6 transferring context: 120.16MB 5.0s
+#6 transferring context: 254.30MB 10.0s
+#6 transferring context: 281.31MB 12.7s done
+#6 DONE 12.8s
+
+#8 [shell 1/1] FROM docker.io/library/camus-continuous-input-shell:93fd1a68c1c4@sha256:93fd1a68c1c4024cc596dd8829f9753bda8c3b997941befbaaa7ce7f35d684a6
+#8 CACHED
+
+#10 [builder  6/14] COPY --from=classroom /app/node_modules /repo/upstream/openmaic/node_modules
+#10 CACHED
+
+#11 [builder  4/14] RUN ln -s /app/web/node_modules /repo/upstream/deeptutor/web/node_modules
+#11 CACHED
+
+#12 [builder  3/14] COPY upstream/deeptutor/web /repo/upstream/deeptutor/web
+#12 CACHED
+
+#13 [builder  2/14] WORKDIR /repo
+#13 CACHED
+
+#14 [builder  5/14] COPY upstream/openmaic /repo/upstream/openmaic
+#14 CACHED
+
+#15 [builder  7/14] COPY --from=classroom /app/packages /repo/upstream/openmaic/packages
+#15 CACHED
+
+#16 [builder  8/14] COPY apps/shell /repo/apps/shell
+#16 DONE 0.1s
+
+#17 [builder  9/14] COPY --from=shell /app/node_modules /repo/apps/shell/node_modules
+#17 DONE 5.0s
+
+#18 [builder 10/14] COPY .phase0-artifacts/native-assets /repo/.phase0-artifacts/native-assets
+#18 DONE 0.4s
+
+#19 [builder 11/14] RUN node apps/shell/scripts/prepare-continuous.mjs --out .phase0-artifacts/continuous-app --assets .phase0-artifacts/native-assets
+#19 0.361 Built Camus Station vector and application icons
+#19 0.529 Built shared desktop assets from canonical shell components and tokens
+#19 4.268 {"output":"/repo/.phase0-artifacts/continuous-app","routes":73,"assetCollisions":[]}
+#19 DONE 4.3s
+
+#20 [builder 12/14] RUN --mount=type=cache,id=camus-continuous-next-cache,target=/repo/.phase0-artifacts/continuous-app/.next/cache node upstream/deeptutor/web/node_modules/next/dist/bin/next build .phase0-artifacts/continuous-app --webpack
+#20 0.571 ▲ Next.js 16.4.5 (webpack)
+#20 0.588 ✓ Running next.config.js took 17ms
+#20 0.635 - Experiments (use with caution):
+#20 0.635   · cpus: 2
+#20 0.635   ✓ externalDir
+#20 0.635   · optimizePackageImports
+#20 0.636 
+#20 0.659   Creating an optimized production build ...
+#20 24.86 ✓ Compiled successfully in 23.9s
+#20 24.86   Skipping validation of types
+#20 24.87 
+#20 24.87   We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+#20 24.87   The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+#20 24.87 
+#20 24.87   	- incremental was set to true
+#20 24.87   	- include was updated to add '.next/dev/types/**/*.ts'
+#20 24.87 
+#20 24.87   Finished TypeScript config validation in 9ms ...
+#20 24.87   Collecting page data using 2 workers ...
+#20 33.96   Generating static pages using 2 workers (0/2) ...
+#20 34.52 ✓ Generating static pages using 2 workers (2/2) in 557ms
+#20 35.62   Finalizing page optimization ...
+#20 35.62   Collecting build traces ...
+#20 38.26 
+#20 38.26 Route (app)
+#20 38.26 ┌ ƒ /
+#20 38.26 ├ ƒ /_not-found
+#20 38.26 ├ ƒ /admin/users
+#20 38.26 ├ ƒ /agents
+#20 38.26 ├ ƒ /avatar-preview
+#20 38.26 ├ ƒ /calendar
+#20 38.26 ├ ƒ /chat
+#20 38.26 ├ ƒ /chat/[sessionId]
+#20 38.26 ├ ƒ /classroom
+#20 38.26 ├ ƒ /classroom/[id]
+#20 38.26 ├ ƒ /co-writer
+#20 38.26 ├ ƒ /co-writer/[docId]
+#20 38.26 ├ ƒ /eval/whiteboard
+#20 38.26 ├ ƒ /generation-preview
+#20 38.26 ├ ƒ /handoff
+#20 38.26 ├ ƒ /healthz
+#20 38.26 ├ ƒ /kanban
+#20 38.26 ├ ƒ /knowledge-bases
+#20 38.26 ├ ƒ /knowledge-bases/[kbName]
+#20 38.26 ├ ƒ /learning
+#20 38.26 ├ ƒ /learning/books
+#20 38.26 ├ ƒ /learning/books/[bookId]
+#20 38.26 ├ ƒ /learning/books/[bookId]/pages/[pageId]
+#20 38.26 ├ ƒ /learning/mastery
+#20 38.26 ├ ƒ /learning/mastery/[pathId]
+#20 38.26 ├ ƒ /learning/mastery/[pathId]/sessions
+#20 38.26 ├ ƒ /learning/mastery/[pathId]/sessions/[sessionId]
+#20 38.26 ├ ƒ /learning/new
+#20 38.26 ├ ƒ /learning/practice
+#20 38.26 ├ ƒ /learning/reading
+#20 38.26 ├ ƒ /learning/reading/[workspaceId]
+#20 38.26 ├ ƒ /learning/reading/[workspaceId]/sessions
+#20 38.26 ├ ƒ /learning/reading/[workspaceId]/sessions/[sessionId]
+#20 38.26 ├ ƒ /learning/reading/folders/[folderId]
+#20 38.26 ├ ƒ /learning/reading/materials
+#20 38.26 ├ ƒ /learning/watching
+#20 38.26 ├ ƒ /learning/watching/[sessionId]
+#20 38.26 ├ ƒ /login
+#20 38.26 ├ ƒ /memory
+#20 38.26 ├ ƒ /memory/graph
+#20 38.26 ├ ƒ /memory/l1
+#20 38.26 ├ ƒ /memory/l2
+#20 38.26 ├ ƒ /memory/l2/[surface]
+#20 38.26 ├ ƒ /memory/l3
+#20 38.26 ├ ƒ /memory/l3/[slot]
+#20 38.26 ├ ƒ /memory/resolve
+#20 38.26 ├ ƒ /notebooks
+#20 38.26 ├ ƒ /notebooks/[notebookId]
+#20 38.26 ├ ƒ /partners
+#20 38.26 ├ ƒ /partners/[partnerId]
+#20 38.26 ├ ƒ /partners/groups/[groupId]
+#20 38.26 ├ ƒ /partners/groups/new
+#20 38.26 ├ ƒ /partners/new
+#20 38.26 ├ ƒ /pbl-v3
+#20 38.26 ├ ƒ /personalization
+#20 38.26 ├ ƒ /profile
+#20 38.26 ├ ƒ /project-workspace/[workspaceId]
+#20 38.26 ├ ƒ /register
+#20 38.26 ├ ƒ /sandbox-lab
+#20 38.26 ├ ƒ /session-handoff
+#20 38.26 ├ ƒ /settings
+#20 38.26 ├ ƒ /settings/[section]
+#20 38.26 ├ ƒ /settings/connections
+#20 38.26 ├ ƒ /settings/progress
+#20 38.26 ├ ƒ /sign-in
+#20 38.26 ├ ƒ /skill-chat
+#20 38.26 ├ ƒ /skills
+#20 38.26 ├ ƒ /space
+#20 38.26 ├ ƒ /space/chat-history
+#20 38.26 ├ ƒ /space/cli-apps
+#20 38.26 ├ ƒ /space/journal
+#20 38.26 ├ ƒ /space/mcp
+#20 38.26 ├ ƒ /space/personas
+#20 38.26 ├ ƒ /space/questions
+#20 38.26 ├ ƒ /space/skills
+#20 38.26 ├ ƒ /whisper
+#20 38.26 ├ ƒ /workbench/new
+#20 38.26 └ ƒ /workspace
+#20 38.26 
+#20 38.26 
+#20 38.26 ƒ  (Dynamic)  server-rendered on demand
+#20 38.26 
+#20 DONE 38.6s
+
+#21 [builder 13/14] COPY THIRD_PARTY_LICENSES.md /repo/THIRD_PARTY_LICENSES.md
+#21 DONE 0.1s
+
+#22 [builder 14/14] COPY upstream/deeptutor/LICENSE /repo/upstream/deeptutor/LICENSE
+#22 DONE 0.1s
+
+#23 exporting to image
+#23 exporting layers
+#23 exporting layers 10.2s done
+#23 exporting manifest sha256:4d03ba74dda42a0b9a1fda169c251e701eb16d857383782c69e367efd2dec5df 0.0s done
+#23 exporting config sha256:7c48f3a9ebb10e1ce83ceb4846cbca391668a144d4890553161cc45e95221956 0.0s done
+#23 exporting attestation manifest sha256:11e20f162f2bb803c94b06c12cf79a0109a009d9d41a3bdb4d2dba1ebe16882e 0.0s done
+#23 exporting manifest list sha256:34561775cf54b9117b539542b3c9785ad38547e0025269e51e9f06c4ef716808
+#23 exporting manifest list sha256:34561775cf54b9117b539542b3c9785ad38547e0025269e51e9f06c4ef716808 0.0s done
+#23 naming to docker.io/library/camus-continuous-frontend:probe done
+#23 unpacking to docker.io/library/camus-continuous-frontend:probe
+#23 unpacking to docker.io/library/camus-continuous-frontend:probe 6.0s done
+#23 DONE 16.3s
+
+ [33m3 warnings found (use docker --debug to expand):
+[0m - InvalidDefaultArgInFrom: Default value for ARG ${CLASSROOM_BUILD_BASE} results in empty or invalid base image name (line 5)
+ - InvalidDefaultArgInFrom: Default value for ARG ${SHELL_BUILD_BASE} results in empty or invalid base image name (line 6)
+ - InvalidDefaultArgInFrom: Default value for ARG ${TUTOR_FRONTEND_BASE} results in empty or invalid base image name (line 7)

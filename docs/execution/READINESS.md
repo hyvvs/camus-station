@@ -1,5 +1,9 @@
 # Native readiness and baseline ledger
 
+## Contained animation and recovery - 2026-12-02
+
+[Production 54edf684fc](../qa/2026-12-02-contained-animation/REVIEW.md) verifies the original animation pipeline in a secret-free bounded worker before/after restart, preserving material/source/retry/artifact behavior. Corrected optional API b17fc685 remains 25/25; frontend 34561775 recovers from real/injected transient renewal failures. Original backend 13,759 pass/127 skips/zero failures, standalone CLI twice, 15 boundary and 56 shell checks pass. Owner remains 2/25. Complete configured modes/providers, browser preservation/install, all workflows and every 118-row acceptance remain mandatory. Older entries below are historical.
+
 ## Latest bounded runtime increment - 2026-12-02
 
 Optional API **e0f613df / 25/25 original module packages** and production **d224ab3b73** pass. Full original default backend units **13,759 pass / 127 original skips / zero failures**, plus 31 subtests; 13 original video-isolation tests pass. Actual native parsers/Office/OCR/table/page/restart and video/player, original CLI twice and trusted advanced Manim quality/CJK/TeX/anchors/cancel/geometry operations pass. [Exact source/images/receipts/failures and limits](../qa/2026-12-02-native-final-engines/REVIEW.md). Installed owner remains **2/25** and unchanged. Generated render/probe containment and all configured services, native formats/modes, full workflows and 118-row acceptance remain; no whole row or stage promoted. Older entries below are historical.

@@ -4,6 +4,9 @@ module.exports.exerciseNativeModules=async({page,out,dock,at})=>{
  const api=async(route,method='GET',body,scope='')=>{const result=await page.evaluate(async({route,method,body,scope})=>{
   const url='/native/tutor/api'+route+'?dt_workspace='+encodeURIComponent(scope);const r=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const type=r.headers.get('content-type')||'';return {status:r.status,value:type.includes('application/json')?await r.json():await r.text()};
  },{route,method,body,scope});if(result.status>=500||result.status===401)fs.writeFileSync(path.join(out,'native-module-response.private.json'),JSON.stringify(result));return result;};
+ const recoveryStatuses={};let recoveryPhase='before-restart';
+ const observeRecovery=response=>{const pathname=new URL(response.url()).pathname;const category=pathname==='/gateway/workspace/open'?'workspace-open':pathname==='/gateway/auth/csrf'?'csrf':pathname==='/native/tutor/api/auth/status'?'native-proof':pathname.startsWith('/native/tutor/api/settings')?'native-settings':null;if(category){const key=recoveryPhase+':'+category+':'+response.status();recoveryStatuses[key]=(recoveryStatuses[key]||0)+1;fs.writeFileSync(path.join(out,'native-restart-recovery-statuses.json'),JSON.stringify(recoveryStatuses,null,2));}};
+ page.on('response',observeRecovery);
  const expected=['core','memory','notebook','server','solve','visualize'];if(process.env.CALENDAR_MODULE_CHECKS==='1')expected.push('calendar');if(process.env.KNOWLEDGE_MODULE_CHECKS==='1')expected.push('parsing','knowledge','questions','mastery','books','reading');if(process.env.SERVICE_MODULE_CHECKS==='1')expected.push('audio-overview','co-writer','partners','providers','research','video-lesson');if(process.env.LITEPARSE_MODULE_CHECKS==='1')expected.push('parser-liteparse');if(process.env.NATIVE_WEB_MODULE_CHECKS==='1')expected.push('web');if(process.env.NATIVE_FINAL_ENGINES_CHECKS==='1')expected.push('parser-docling','parser-markitdown','parser-pymupdf4llm','renderer-manim');expected.sort();
  const states=await api('/modules');assert.equal(states.status,200);assert.equal(states.value.modules.length,25);assert.deepEqual(states.value.modules.filter(v=>v.installed).map(v=>v.id).sort(),expected);assert.ok(states.value.modules.filter(v=>v.installed).every(v=>v.ready&&!v.source));
  if(process.env.SERVICE_MODULE_CHECKS==='1'){const schema=await api('/partners/channels/schema');assert.equal(schema.status,200);assert.deepEqual(schema.value.channels.telegram.secret_fields,['token']);assert.ok(schema.value.channels.slack.json_schema.properties);}
@@ -23,6 +26,7 @@ module.exports.exerciseNativeModules=async({page,out,dock,at})=>{
  // Original native files and gateway encrypted metadata must remain readable.
  const project=path.basename(out);assert.match(project,/^merge-kit-combined-[a-f0-9]{10}$/);
  const docker=(...args)=>{const r=spawnSync('docker',args,{encoding:'utf8',timeout:45000,windowsHide:true});assert.equal(r.status,0,'Disposable native restart command failed');return r.stdout.trim();};
+ recoveryPhase='restarting';
  for(const service of ['tutor','gateway']){
   const container=docker('ps','-q','--filter','label=com.docker.compose.project='+project,'--filter','label=com.docker.compose.service='+service);assert.match(container,/^[a-f0-9]{12,64}$/);const labels=JSON.parse(docker('inspect','--format','{{json .Config.Labels}}',container));assert.equal(labels['com.docker.compose.project'],project);assert.equal(labels['com.docker.compose.service'],service);docker('restart','--time','5',container);
  }
@@ -34,6 +38,7 @@ module.exports.exerciseNativeModules=async({page,out,dock,at})=>{
  // Raw test fetches do not install the native read-recovery callback. Exercise
  // an ordinary native navigation so session renewal is tested through the
  // same original API client the user operates, rather than provisioning here.
+ recoveryPhase='settings-after-restart';
  const settingsRead=page.waitForResponse(r=>new URL(r.url()).pathname.startsWith('/native/tutor/api/settings')&&r.request().method()==='GET'&&r.status()===200);
  await dock('Settings').click();await at('/settings/general','tutor');await page.getByRole('combobox',{name:'Model output language',exact:true}).waitFor();await settingsRead;await dock('Chat').click();await page.waitForURL(u=>/^\/chat(?:\/|$)/.test(u.pathname));
  const persisted=await api('/notebooks/'+encodeURIComponent(id));assert.equal(persisted.status,200,'Original notebook must survive restart');assert.equal(persisted.value.records[0].output,'A native saved answer');assert.ok((await api('/memory/doc/L2/chat')).value.content.includes('Synthetic native memory persistence check.'));
@@ -55,6 +60,13 @@ module.exports.exerciseNativeModules=async({page,out,dock,at})=>{
    const receipt=JSON.parse(actual.stdout);fs.writeFileSync(path.join(out,'native-final-'+mode+'-after-restart.json'),JSON.stringify({...receipt,afterNativeAndGatewayRestart:true,commonTransportCatalogInstalledAndReady:true},null,2),{flag:'wx'});
   }
  }
+ if(process.env.NATIVE_MANIM_WORKER_CHECKS==='1'){
+  const container=docker('ps','-q','--filter','label=com.docker.compose.project='+project,'--filter','label=com.docker.compose.service=tutor');
+  const actual=spawnSync('docker',['exec',container,'python','-B','/tests/check_manim_worker.py','--inside','http://manim-worker:8086','--adapter'],{encoding:'utf8',timeout:180000,windowsHide:true});
+  assert.equal(actual.status,0,'Original contained Manim pipeline failed after restart: '+actual.stderr.slice(-1200));
+  const receipt=JSON.parse(actual.stdout);fs.writeFileSync(path.join(out,'native-contained-manim-after-restart.json'),JSON.stringify({...receipt,afterNativeAndGatewayRestart:true},null,2),{flag:'wx'});
+ }
  const restartStatuses=await page.evaluate(()=>window.__nativeRestartStatuses);fs.writeFileSync(path.join(out,'native-module-acceptance.json'),JSON.stringify({originalCatalogSize:25,installedAndReady:expected.length,originalMemoryReadWriteRestore:true,originalNotebookCreateRecordRenameExportDelete:true,nativeRecordMetadataPreserved:true,wrongScopeNotebookDenied:true,originalVisualizerCatalog:true,crossEnginePersistence:true,nativeAndGatewayRestartReadback:true,restartReadinessStatusCounts:restartStatuses,solverCatalogReady:true,limit:'Eventual native feature readback after restart; transient edge/read recovery, full solve/visualization generation, resource subsets, remaining optional modules, running-job/crash recovery and complete parity remain.'},null,2),{flag:'wx'});
+ page.off('response',observeRecovery);
  console.log('PASS native module runtime: '+expected.length+'/25 original modules ready, Memory read/write/restore, Notebook record/rename/export/delete and wrong-scope denial, visualizer catalog and cross-engine persistence');
 };

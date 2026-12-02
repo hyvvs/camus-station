@@ -1,5 +1,19 @@
 # Merge-kit status
 
+## 2026-12-02 · Contained animation and transient restart recovery verified · HANDOFF
+
+- **Production 54edf684fc passes**, frontend **34561775**, optional corrected API **b17fc685 / 25/25**, worker **1fd68c6b**. Original pipeline, hidden learning/prior-output/internal-link materials, original image-source bytes and safe execution/cancel pass. Two real renewal 503s and injected expiry/503 recover with draft/frame retained. [Exact evidence and limits](qa/2026-12-02-contained-animation/REVIEW.md).
+- Original full backend **13,759 pass / 127 original skips / zero failures**, 31 subtests; standalone CLI twice passes. Fifteen first-party boundary checks pass Linux; Windows eight pass/seven Linux-only skips; 56 shell tests pass. No new pinned native patch/dependency/version; one disclosed MIT Manim/Pillow correction. All original source paths retained. Installed owner stays **2/25**, with data, credentials, connection and gpt-6.2-sol defaults unchanged.
+- Next: publish/backup this green increment; preserve old-origin browser data and install tested persistent UI; then canonical Settings/providers/context/central Skills/materials/all equal journeys/polish/operations. S1 complete; S2/S3/S4 active; S5-01 inventory preparation; S6–S8 pending. All 118 requirements/32 tasks remain. No whole row/stage or owner installation acceptance inferred.
+
+
+## 2026-12-02 · Contained native animation / recovery WIP · HANDOFF
+
+- Local worker and corrective Manim/Pillow layer pass actual native render/probe/material/quality/cancel/isolation checks. Original full backend **13,759 pass / 127 original skips / zero failures**, plus 31 subtests; standalone CLI twice passes. Combined **e1a8c5f57e passes**, including contained pipeline before/after restart; cleanup preserves every pre-existing container/volume. No pinned native source, owner image/data/connection/default change; owner remains **2/25**.
+- Diagnostic production repeat captured a transient workspace-renewal 503. First-party bounded retry has eight focused passing tests; NEW frontend **34561775 builds successfully**; its 503-injected browser verification remains pending. Earlier accepted production uses the previous frontend. Source changes remain uncommitted WIP, not a new fully accepted/published checkpoint.
+- Desktop inspection was stopped by physical Escape; UI automation stopped immediately. No browser export/install/migration took place. [Exact resume instructions, image IDs, receipts, pending build and known material-fidelity gaps](execution/RESUME-CONTAINED-ANIMATION.md). All existing approvals/118 requirements/32 tasks/equal journeys persist; no stage or whole row promoted.
+
+
 ## 2026-12-02 · Resumed: all 25 module packages verified · HANDOFF
 
 - Owner resumed after restart. Branch integration/seamless-foundation, source base 95df516; exact local dependency approval in AGENTS 2.21 persists. Optional API **e0f613df / 25/25** and production **d224ab3b73 exit 0**. Original parsers/OCR/tables/pages and Video Lesson work before/after restart; original CLI twice and advanced trusted Manim qualities/CJK/TeX/anchors/geometry/process-tree cancellation pass. [Exact evidence/limits](qa/2026-12-02-native-final-engines/REVIEW.md).

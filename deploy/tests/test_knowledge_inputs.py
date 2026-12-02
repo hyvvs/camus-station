@@ -216,7 +216,7 @@ class VersionedEvidenceTests(unittest.TestCase):
 
     def test_production_receipt_bytes(self):
         import json
-        for name in ("2026-12-01-native-documents", "2026-12-01-native-services", "2026-12-02-native-liteparse", "2026-12-02-native-web", "2026-12-02-native-final-engines"):
+        for name in ("2026-12-01-native-documents", "2026-12-01-native-services", "2026-12-02-native-liteparse", "2026-12-02-native-web", "2026-12-02-native-final-engines", "2026-12-02-contained-animation"):
             folder = self.root / "docs/qa" / name
             data = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
             for name, digest in data["evidenceHashes"].items():

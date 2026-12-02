@@ -26,3 +26,5 @@ docs/licenses/native-final-engines/files/** -diff
 docs/qa/2026-12-02-native-manim-probe/** -text -whitespace
 
 docs/qa/2026-12-02-native-final-engines/** -text -whitespace
+
+docs/qa/2026-12-02-contained-animation/** -text -whitespace

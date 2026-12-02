@@ -1,0 +1,1 @@
+{"nativeNetworksAndAliasPreserved": true, "noPublishedPortsOrPersistentAppHostMounts": true, "nonRootReadOnlyNoCapabilities": true, "ownerEnvironmentLoaded": false, "workerCpus": 2, "workerMemoryBytes": 2147483648, "workerOnlyDedicatedInternalNetwork": true, "workerPids": 256}
