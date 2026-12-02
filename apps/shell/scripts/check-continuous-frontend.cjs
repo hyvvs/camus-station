@@ -55,6 +55,31 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  await page.getByRole('button',{name:'Add provider',exact:true}).click();await page.getByLabel('Name',{exact:true}).fill('Continuous verification');await page.getByLabel('Provider type',{exact:true}).selectOption('ollama');await page.getByLabel('API endpoint',{exact:true}).fill('http://model-fixture:9001/v1');await page.getByLabel('API key',{exact:true}).fill('synthetic-fixture-key');await page.getByLabel('Model IDs',{exact:true}).fill('study-model');await page.getByRole('button',{name:'Save provider',exact:true}).click();
  const provider=page.locator('.connection-card').filter({has:page.getByRole('heading',{name:'Continuous verification',exact:true})});await provider.getByLabel('Learning model',{exact:true}).selectOption('study-model');await provider.getByRole('button',{name:'Use for learning',exact:true}).click();const reviewDialog=page.getByRole('dialog');await reviewDialog.getByRole('button',{name:'Apply model',exact:true}).click();await page.getByRole('button',{name:'Restore previous defaults',exact:true}).waitFor();
  const learning=await page.evaluate(async()=>(await(await fetch('/gateway/connections')).json()).learning);assert.ok(learning.review);
+
+ if(process.env.CAPABILITY_READINESS_CHECKS==='1'){
+  const panel=page.locator('.capability-readiness');
+  await panel.getByRole('table',{name:'Learning capability settings'}).waitFor();
+  await page.waitForFunction(()=>{const row=[...document.querySelectorAll('.capability-row')].find(e=>e.querySelector('[role="rowheader"]')?.textContent==='Chat and study');return row?.querySelectorAll('[data-capability-status="configured"]').length===2;});
+  const readback=await page.evaluate(async()=>(await(await fetch('/gateway/connections/readiness')).json()));
+  assert.equal(readback.modelRequestsMade,false);assert.ok(readback.engines.every(e=>e.status==='available'));
+  assert.equal(readback.engines.find(e=>e.engine==='tutor').rows.length,8);
+  await panel.getByText('Individual lesson and tool roles',{exact:true}).click();
+  assert.equal(await panel.locator('.capability-role-row').count(),readback.engines.find(e=>e.engine==='classroom').rows.length);
+  for(const [width,height] of [[1440,900],[768,1024],[390,844]]){
+   await page.setViewportSize({width,height});await panel.evaluate(e=>{e.scrollIntoView({block:'start'});window.scrollBy(0,-96);});await page.waitForTimeout(100);
+   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'Capability panel must fit each viewport');
+   await save('capability-readiness-'+width+'x'+height+'.png');
+  }
+  await page.setViewportSize({width:1440,height:900});
+  const failedRead='**/gateway/connections/readiness';await page.route(failedRead,route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Synthetic transient readiness outage'})}));
+  await panel.getByRole('button',{name:'Refresh',exact:true}).click();await panel.getByRole('alert').waitFor();
+  assert.equal(await panel.getByRole('table').count(),0,'Failed refresh must not retain stale configured status');
+  await page.unroute(failedRead);await panel.getByRole('button',{name:'Refresh',exact:true}).click();await panel.getByRole('table').waitFor();
+  const links=await panel.locator('a').evaluateAll(nodes=>nodes.map(e=>e.getAttribute('href')));assert.ok(links.length>8);assert.ok(links.every(href=>href.startsWith('/')&&!href.includes('/gateway/auth/sso/')));
+  await panel.locator('a[href="/settings/voice"]').first().click();await at('/settings/voice','tutor');
+  await page.goBack();await at('/settings/connections','shell');await page.locator('.capability-readiness[data-readiness-ready="true"]').waitFor();
+  console.log('PASS unified original capability readback:8 Tutor services, every Classroom role, configured learning-default propagation, three viewports and native-control/history return');
+ }
  await dock('Chat').click();await at('/chat','tutor');await composer().fill('Verify this learning connection.');
  const terminal=[],frameTypes=[],loads=[];page.on('response',async r=>{if(r.request().method()==='GET'&&/^\/native\/tutor\/api\/sessions\/[^/]+$/.test(new URL(r.url()).pathname)){try{const v=await r.json();loads.push({at:Date.now(),http:r.status(),status:v.status,active:v.active_turns?.length});}catch{}}});page.on('websocket',socket=>socket.on('framereceived',frame=>{try{const e=JSON.parse(String(frame.payload));frameTypes.push({at:Date.now(),type:e.type,seq:e.seq,status:e.metadata?.status});if(e.type==='done')terminal.push(e.metadata?.status||'completed');}catch{}}));
  await page.getByRole('button',{name:'Send',exact:true}).click();await page.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Synthetic transport verification completed.'}).waitFor({timeout:45000});

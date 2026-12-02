@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Plus, Plug, X, ExternalLink } from "lucide-react";
 import { gatewayGet, gatewayPost, chatgptCallbackFailure } from "../lib/gateway.mjs";
 
+import { CapabilityReadiness } from "./capability-readiness.jsx";
+
 const empty = {name:"",kind:"openai-compatible",endpoint:"",models:"",apiKey:"",capabilities:["chat"]};
 const labels={chat:"Chat",reasoning:"Reasoning",vision:"Image understanding",embedding:"Embeddings",search:"Search",speech:"Speech",transcription:"Transcription",image:"Image generation",video:"Video generation"};
-export function Connections({tutorSettings,classroomSettings}) {
+export function Connections({tutorSettings,classroomSettings,settingsLinks}) {
  const [data,setData]=useState(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
  const [attempt,setAttempt]=useState(null),[draft,setDraft]=useState(null),[editing,setEditing]=useState(null);
  const [catalogs,setCatalogs]=useState({}),[selection,setSelection]=useState({}),[preview,setPreview]=useState(null);
@@ -71,6 +73,7 @@ export function Connections({tutorSettings,classroomSettings}) {
       <div className="appearance-actions"><button className="primary-action" type="submit">Save provider</button><button className="secondary-action" type="button" onClick={()=>setDraft(null)}>Cancel</button></div>
      </fieldset></form>}
    </section>
+   <CapabilityReadiness settingsLinks={settingsLinks}/>
    <section className="connection-section connection-native-options"><h2>Advanced model controls</h2><p className="muted">Individual models, task roles and existing provider options remain available.</p><div className="appearance-actions"><a className="secondary-action" href={tutorSettings}>Provider profiles</a><a className="secondary-action" href={classroomSettings}>Classroom model roles</a></div></section>
   </>}
   {preview && <dialog className="desktop-dialog glass connection-review" ref={dialog} onCancel={e=>{e.preventDefault();if(!busy)closePreview();}}><div className="dialog-heading"><h2>Use this learning model</h2><button className="icon-button" aria-label="Close model review" disabled={busy} onClick={closePreview}><X size={18}/></button></div><p>{preview.summary}</p>{error && <p className="connection-message chat-error" role="alert">{error}</p>}<ul>{preview.changes.map(change=><li key={change}>{change}</li>)}</ul><p className="muted">Existing providers and individual task choices are kept. You can restore the previous defaults.</p><div className="appearance-actions"><button className="primary-action" disabled={busy} onClick={apply}>{busy?"Applying...":"Apply model"}</button><button className="secondary-action" disabled={busy} onClick={closePreview}>Cancel</button></div></dialog>}

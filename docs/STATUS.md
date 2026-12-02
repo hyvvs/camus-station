@@ -1,5 +1,12 @@
 # Merge-kit status
 
+## 2026-12-02 · Unified capability Settings installed
+
+- Installed **Shell4d3b3409 / Gateway87eddbe9**, retaining APIb17fc685/all25 modules/private worker1fd68c6b. One Settings view reads8 original Tutor services and21 Classroom roles; permissions, inherited/disabled/locked/config-only choices and original browser speech remain. No model request/credential renewal/default write in a readiness read. [Exact verification and limits](execution/UNIFIED-CAPABILITY-READINESS.md).
+- Full production892f332762 and final minimal-profile compatibility26ce003f71 pass. Latest exact images pass restored actual-data upgrade/restart/image-only rollback. Gateway234/one original skip/zero failures, Shell70 pass. Original owner settings/current ChatGPT/model/all-workspace conversation IDs, volumes and untargeted containers retained. No desktop control, native data migration or QA-artifact publication.
+- S3-02/S4-02 now active for canonical field/write/runtime reconciliation beyond this read view; [field map](execution/SETTINGS-FIELD-MAP.md) records limits. Continue composed study context/materials, centralized Skills/all three journeys/polish/operations in the existing order. All118 requirements/32 tasks remain; no whole stage or parity row promoted.
+
+
 ## 2026-12-02 · Full personal native runtime installed and rollback verified
 
 - Installed **API b17fc685 / 25/25 original module packages ready**, private contained worker1fd68c6b. Actual API restart, original account/model/settings/conversation IDs, eight volumes and eight untargeted service containers preserved. Ten actual service Compose hashes match the explicit retained startup profile. [Plain-text verification and limits](execution/NATIVE-RUNTIME-INSTALL.md).

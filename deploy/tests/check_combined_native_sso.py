@@ -293,6 +293,10 @@ def main() -> None:
                 env["CHATGPT_RECOVERY_UI_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-chat-recovery-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-chat-recovery-frontend:probe"
+            if os.environ.get("CAPABILITY_READINESS_CHECKS")=="1":
+                env["CAPABILITY_READINESS_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-unified-readiness-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-unified-readiness-frontend:probe"
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
             for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:

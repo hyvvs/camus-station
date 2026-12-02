@@ -1,5 +1,10 @@
 # Native readiness and baseline ledger
 
+## Current personal install and shared capability Settings — 2026-12-02
+
+Owner is now **25/25 original module packages ready**, exact APIb17fc685/private worker1fd68c6b, with Shell4d3b3409/Gateway87eddbe9. [Backup/install/startup verification](NATIVE-RUNTIME-INSTALL.md), [shared8-service/21-role native capability readback and production/actual-data rollback](UNIFIED-CAPABILITY-READINESS.md). Gateway234/one original skip/zero failures, Shell70; original full backend13,759/127 original skips unchanged-source historical baseline. Existing account/model/settings/conversation IDs/volumes retained. Package/configuration readiness is not configured engine execution/all journey acceptance. Earlier2/25 installation/fragmented-document entries below are historical and superseded; every118-row requirement remains.
+
+
 ## Contained animation and recovery - 2026-12-02
 
 [Production 54edf684fc](../qa/2026-12-02-contained-animation/REVIEW.md) verifies the original animation pipeline in a secret-free bounded worker before/after restart, preserving material/source/retry/artifact behavior. Corrected optional API b17fc685 remains 25/25; frontend 34561775 recovers from real/injected transient renewal failures. Original backend 13,759 pass/127 skips/zero failures, standalone CLI twice, 15 boundary and 56 shell checks pass. Owner remains 2/25. Complete configured modes/providers, browser preservation/install, all workflows and every 118-row acceptance remain mandatory. Older entries below are historical.

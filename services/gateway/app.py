@@ -180,6 +180,8 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
     register_provider_bridge(app, config)
     from native_settings import register_native_settings
     register_native_settings(app, config, require_gateway_session, require_gateway_csrf)
+    from capability_readiness import register_capability_readiness
+    register_capability_readiness(app, config, require_gateway_session)
     from chatgpt_login import register_chatgpt_login
     register_chatgpt_login(app, config)
     from workspace import register_workspace
