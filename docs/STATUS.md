@@ -1,5 +1,15 @@
 # Merge-kit status
 
+## 2026-12-02 · Remaining original engine closure review · HANDOFF
+
+- Source base e455cde, integration/seamless-foundation. Existing published checkpoint passes GitHub CI 46773824391 and published-native-web-21 private source restore. This increment is dependency/notice/provenance review and checks only; **no new runtime enabled**. Accepted optional profile stays **21/25**; owner **2/25**, images/data/credentials/ChatGPT/defaults unchanged.
+- Verified: offline compatible resolution; exact 87 runtime/four build wheels, two additional source builds, 298 signed Debian archives, 41 original npm lock archives and 14 model assets reviewed/hash-checked. 682 raw notice/declaration sources / 517 unique original files retained. Seventeen first-party byte/provenance checks pass Windows, indexed CRLF/LF and offline/read-only/non-root Linux; plan checker retains all 118 / 32 tasks / three equal journeys. [Evidence, failures and limitations](qa/2026-12-02-native-engine-review/REVIEW.md).
+- Owner decision recorded: the owner explicitly answered **"Approve this exact local engine profile"** for [the complete exact local personal/development profile](execution/NATIVE-FINAL-ENGINES-DEPENDENCIES.md), including two existing compatibility pins and new AGPL/LGPL/GPL/custom/unknown license questions plus explicit publisher/binary-source gaps. All earlier exact approvals persist; do not ask again for those. No blanket future permission, public distribution, owner install or account/telemetry grant is inferred.
+- Required technical work: compile/install/audit exact closure after approval, actual original parser/render/Video Lesson operations and full suites; contain generated Manim Python in a secret-free runner before owner activation. No native patch or guard weakening was made here.
+- State: S1 complete; S2/S3/S4 active; S5-01 read preparation active; S6–S8 pending. Remaining order: finish original engines; preserve browser data/install tested continuous frontend; canonical Settings/context/providers/Skills/materials; all equal journeys/polish/recovery/full acceptance. Independent continuous-install preparation continues while the new profile stays disabled.
+- Human gate: exact remaining-engine scope is resolved in AGENTS 2.21; do not ask again. Actual build/operations still required, with distribution gated. Both browser-control kernels still fail before initialization (kernel-assets/path os error 3); no hidden profile extraction or premature install.
+
+
 ## 2026-12-02 · Original packaged Web/CLI mode · HANDOFF
 
 - Branch/source base: integration/seamless-foundation @ **d1b2e7d**. That published checkpoint passes GitHub CI **46769112962** and its private source backup published-d1b2e7d restores offline. This increment changes first-party packaging/harness/docs only; no new native patch. Owner remains **2/25**, with images/data/credentials/ChatGPT/defaults unchanged.

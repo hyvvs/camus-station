@@ -118,6 +118,56 @@ class VersionedEvidenceTests(unittest.TestCase):
             with self.subTest(font=name):
                 self.assertEqual(hashlib.sha256((folder / (name+"-OFL.txt")).read_bytes()).hexdigest(), row["sha256"])
 
+    def test_remaining_engine_review_preserves_original_notice_bytes(self):
+        import json
+        folder = self.root / "docs/licenses/native-final-engines"
+        data = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        files = set()
+        for row in data["noticeSources"]:
+            with self.subTest(artifact=row["artifact"], member=row["member"]):
+                file = (folder / row["file"]).resolve()
+                self.assertTrue(file.is_relative_to(folder.resolve()))
+                body = file.read_bytes()
+                self.assertEqual(len(body), row["bytes"])
+                self.assertEqual(hashlib.sha256(body).hexdigest(), row["sha256"])
+                files.add(row["file"])
+        self.assertEqual(len(files), data["uniqueFiles"])
+
+    def test_remaining_engine_candidate_corresponds_to_signed_metadata_and_native_lock(self):
+        import json
+        data = json.loads((self.root / "docs/execution/native-final-engines-candidate.json").read_text(encoding="utf-8"))
+        qa = self.root / "docs/qa/2026-12-02-native-engine-review"
+        paragraphs = "\n\n".join((qa / name).read_text(encoding="utf-8") for name in ("system-package-metadata.txt", "ninja-package-metadata.txt"))
+        packages = {}
+        for paragraph in paragraphs.split("\n\n"):
+            fields = dict(line.split(": ", 1) for line in paragraph.splitlines() if ": " in line and not line.startswith(" "))
+            if "Package" in fields and "SHA256" in fields:
+                packages[(fields["Package"], fields["Version"], fields["Architecture"])] = fields
+        for row in data["systemPackages"]:
+            with self.subTest(package=row["package"]):
+                fields = packages[(row["package"], row["version"], row["architecture"])]
+                self.assertEqual(fields["SHA256"], row["sha256"])
+                self.assertEqual(int(fields["Size"]), row["bytes"])
+                self.assertEqual(fields["Filename"], row["filename"])
+        self.assertEqual(len(data["systemPackages"]), data["systemCounts"]["uniqueArchiveUnion"])
+        self.assertEqual(sum(row["bytes"] for row in data["systemPackages"]), data["systemCounts"]["archiveBytes"])
+        native_lock = self.root / "upstream/deeptutor/deeptutor/agents/video_lesson/remotion/package-lock.json"
+        self.assertEqual(hashlib.sha256(native_lock.read_bytes()).hexdigest(), data["nodeLockSha256"])
+        lock = json.loads(native_lock.read_text(encoding="utf-8"))["packages"]
+        self.assertEqual({row["path"] for row in data["nodePackages"]}, set(lock) - {""})
+        for row in data["nodePackages"]:
+            self.assertEqual(row["integrity"], lock[row["path"]]["integrity"])
+
+    def test_remaining_engine_review_receipts_are_byte_exact(self):
+        import json
+        folder = self.root / "docs/qa/2026-12-02-native-engine-review"
+        data = json.loads((folder / "receipt-manifest.json").read_text(encoding="utf-8"))
+        for row in data["files"]:
+            with self.subTest(receipt=row["file"]):
+                body = (folder / row["file"]).read_bytes()
+                self.assertEqual(len(body), row["bytes"])
+                self.assertEqual(hashlib.sha256(body).hexdigest(), row["sha256"])
+
     def test_production_receipt_bytes(self):
         import json
         for name in ("2026-12-01-native-documents", "2026-12-01-native-services", "2026-12-02-native-liteparse", "2026-12-02-native-web"):

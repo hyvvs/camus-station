@@ -1,0 +1,197 @@
+[
+  {
+    "path": "av.libs/",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": "av.libs/libvorbisenc-0d9d5bdf.so.2.0.12",
+    "sha256": "efdd18fb99dbc73d3d774ed90fd9f6bf4569f407b686cd4a5a7d3fa9126c7e4f",
+    "bytes": 713145
+  },
+  {
+    "path": "av.libs/libx264-89769afa.so.164",
+    "sha256": "b517e1529ef3e0699be6379f244f4abb8aae9d33cda1ed4cf9270038c0ecf8b3",
+    "bytes": 2267921
+  },
+  {
+    "path": "av.libs/libpostproc-b5bac354.so.58.1.100",
+    "sha256": "6be9f1f78382e1a6ca83985cc7ee3a547fe4175273cb04c03489041f40ad6f88",
+    "bytes": 75001
+  },
+  {
+    "path": "av.libs/libavutil-5e4e4e23.so.59.8.100",
+    "sha256": "8b67e755936edce68bd2998a53c40c1dd1559cab359b435832f482a22d233d7e",
+    "bytes": 1016209
+  },
+  {
+    "path": "av.libs/libavcodec-08752d0c.so.61.3.100",
+    "sha256": "2e539bed432f48ec22e3a658508fb7e8a2af3609e6b8846b4d2de98196261e00",
+    "bytes": 14469289
+  },
+  {
+    "path": "av.libs/libxml2-cb941fce.so.2.9.13",
+    "sha256": "5397eafc280d4871851525eae9960a5e6cbb26770911f096475c9cc871c01e39",
+    "bytes": 1609769
+  },
+  {
+    "path": "av.libs/libavdevice-d554ec77.so.61.1.100",
+    "sha256": "db8c0b9f6db6abd3340744533641712b250d7713606f8f6f3c6c0ec7a322a9e7",
+    "bytes": 90793
+  },
+  {
+    "path": "av.libs/libgnutls-b9b94016.so.30.36.0",
+    "sha256": "6b9ba2f279fbd3889f6f33abb1ac1fd6b30d5f19a81530fd3f5be31426fe685f",
+    "bytes": 2218121
+  },
+  {
+    "path": "av.libs/libavfilter-ce2c125a.so.10.1.100",
+    "sha256": "9f7142c05def648b9624165352bf6745cc5658dab26184de1dd3321717fc113a",
+    "bytes": 4534601
+  },
+  {
+    "path": "av.libs/libxcb-shm-7a199f70.so.0.0.0",
+    "sha256": "366388c58562e82f3440f469c7b2afb37281dac08f26721fa702f49915e3ae2e",
+    "bytes": 21401
+  },
+  {
+    "path": "av.libs/libwebp-e16038c7.so.7.1.9",
+    "sha256": "630ddf17bfb047446aa3bde8ddda0269e9b7e10ed4395ebca92601271aca45cc",
+    "bytes": 637017
+  },
+  {
+    "path": "av.libs/libgmp-a4b719d5.so.10.5.0",
+    "sha256": "2c9e45b1f7603775756feb648d8452bf08fe1e949199e2d44c53974fb741d00b",
+    "bytes": 507625
+  },
+  {
+    "path": "av.libs/libswresample-96b98840.so.5.1.100",
+    "sha256": "27b12841f11fdd7e1f1bc646f2d090f0047d5b68493ba09bf34f1cb8ad3a81f3",
+    "bytes": 128265
+  },
+  {
+    "path": "av.libs/libhogweed-9544c08c.so.6.8",
+    "sha256": "1b8864fc46f5af46d0575c9af3bd237e00cb0ee3a6bfd2ac8ddbc03df76210ef",
+    "bytes": 316505
+  },
+  {
+    "path": "av.libs/libxcb-xfixes-9be3ba6f.so.0.0.0",
+    "sha256": "39feab071b77c51c3eed1adc70625a8cd40ca3a0c3705d5379efa8145ffa592c",
+    "bytes": 45361
+  },
+  {
+    "path": "av.libs/libnettle-ecd2e589.so.8.8",
+    "sha256": "e1b054f48a7bf570ed0aacb36f1bffce8578be0c74c49de01ea9ee2a4c5e23f0",
+    "bytes": 351169
+  },
+  {
+    "path": "av.libs/libswscale-bacec9ff.so.8.1.100",
+    "sha256": "61a6095252362ab6a3809b01d7d767266d5579963865fde1c8d63d5d31ad5ca2",
+    "bytes": 583081
+  },
+  {
+    "path": "av.libs/libvorbis-f4a9a6fd.so.0.4.9",
+    "sha256": "1a53109c850a4875f7e39e1cc977e4f8512d02780c8c8db2ea08bb1f94aadfcd",
+    "bytes": 244425
+  },
+  {
+    "path": "av.libs/libwebpmux-03713f16.so.3.1.0",
+    "sha256": "d99e5618226ebba12561ed5e244632f50014826c8bd247e096bcb74b30f3f468",
+    "bytes": 58705
+  },
+  {
+    "path": "av.libs/libvpx-832f6f52.so.9.0.0",
+    "sha256": "2f3957416da144c6fca717125a9b1521a37142fab92fa16dc6643c850fb9cc38",
+    "bytes": 2209833
+  },
+  {
+    "path": "av.libs/libspeex-2370356a.so.1.5.2",
+    "sha256": "1d82708d8085c533237f4d181f03fe58e5b4bf4382e7c376623041f155a60e0e",
+    "bytes": 108521
+  },
+  {
+    "path": "av.libs/libdav1d-1b53ef2f.so.7.0.0",
+    "sha256": "e123f4ff6c096ff130ce23c655e33f46519626ec835099db1296d6880e59a367",
+    "bytes": 1922417
+  },
+  {
+    "path": "av.libs/libtwolame-72d74ef7.so.0.0.0",
+    "sha256": "d8f728d98dc8457d20047b28dae507fcd6f6b063690693b5a65d340297a26b56",
+    "bytes": 143513
+  },
+  {
+    "path": "av.libs/libopus-59fcdf85.so.0.9.0",
+    "sha256": "37141eb2540a385ac146d842c66063e9a2e467e569631378b3d3138e073a435c",
+    "bytes": 375521
+  },
+  {
+    "path": "av.libs/libxcb-shape-25c2b258.so.0.0.0",
+    "sha256": "530f85abfaedcd5736729fb5e7b59840465eaeb91fd32e64e63879c352100203",
+    "bytes": 21801
+  },
+  {
+    "path": "av.libs/libmp3lame-3ecc6556.so.0.0.0",
+    "sha256": "8709329fe7d9de1ad08dbf2318cca16b43c9abf3c7246c3ee801d8c2f8bdddb3",
+    "bytes": 417001
+  },
+  {
+    "path": "av.libs/libunistring-214e3d6e.so.5.1.0",
+    "sha256": "82a9c952cb85d7efab7ad3c76c757060de96410768b6cd4ecea4e42dde1a4eae",
+    "bytes": 1815865
+  },
+  {
+    "path": "av.libs/libopencore-amrnb-393dbae2.so.0.0.3",
+    "sha256": "98c671a0a84457a51bd1127c838c0ea3f478c47c143a317008a827eae43f3ca2",
+    "bytes": 172889
+  },
+  {
+    "path": "av.libs/libXau-00ec42fe.so.6.0.0",
+    "sha256": "263cac12d8d8b5ead7dc2391c355fe9fc939940e1ea22ed98ee56a8cb61ce684",
+    "bytes": 17049
+  },
+  {
+    "path": "av.libs/libxcb-65da195c.so.1.1.0",
+    "sha256": "cdc3d3b87f0eb76993bc47557fd332ffd275d908f79d5e57c138298975427bbe",
+    "bytes": 210465
+  },
+  {
+    "path": "av.libs/libopencore-amrwb-9db94aa9.so.0.0.3",
+    "sha256": "0506ffcbaf86f1de5aeed39fd37eef174b7eb615c1b324c5436499541bf9dcb1",
+    "bytes": 82609
+  },
+  {
+    "path": "av.libs/libdrm-827b956f.so.2.4.0",
+    "sha256": "3632948713256aacc1f35c965155a7df2bc8393ff6c308a31a21b3676245e732",
+    "bytes": 79233
+  },
+  {
+    "path": "av.libs/libogg-bbd52b06.so.0.8.5",
+    "sha256": "c4736f2ced8133391151040aa04251648ff065ec481ce94dd5cf4492caf3334d",
+    "bytes": 43049
+  },
+  {
+    "path": "av.libs/libaom-e9efed4a.so.3.2.0",
+    "sha256": "116ef06755f03375a2c5a884f968ecb8dcf44b3141d0983a2ec22d4bc0f06951",
+    "bytes": 7285769
+  },
+  {
+    "path": "av.libs/liblzma-af70179d.so.5.4.4",
+    "sha256": "6af625c1a4972a0a4cd0f8620a51ef1454a8198eecf577e9b0bbf69178b4010c",
+    "bytes": 196537
+  },
+  {
+    "path": "av.libs/libavformat-5a33f064.so.61.1.100",
+    "sha256": "c22374b1132d52c942ac14036ffd5cda921f78a937c08afae97eb885791561b9",
+    "bytes": 2757353
+  },
+  {
+    "path": "av.libs/libsharpyuv-6e5d6e5b.so.0.1.0",
+    "sha256": "b790cce2288b19f56188d494bb8684d5029a29310ca25d2a9799ec8358735d97",
+    "bytes": 41969
+  },
+  {
+    "path": "av.libs/libx265-d8690e8d.so.199",
+    "sha256": "50e786017692df4f7185d65d8297bf49339cbe27c6197ad70066250205acee0a",
+    "bytes": 19369233
+  }
+]

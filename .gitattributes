@@ -15,3 +15,10 @@ docs/qa/2026-12-02-native-liteparse/** -text -whitespace
 docs/licenses/native-web/** -text -whitespace
 
 docs/qa/2026-12-02-native-web/** -text -whitespace
+
+# Preserve original bytes in the remaining-engine license review.
+docs/licenses/native-final-engines/** -text -whitespace
+docs/qa/2026-12-02-native-engine-review/** -text -whitespace
+
+# Original publisher separators can resemble conflict markers; retain raw notices.
+docs/licenses/native-final-engines/files/** -diff

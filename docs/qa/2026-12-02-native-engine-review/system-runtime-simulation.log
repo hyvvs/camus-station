@@ -1,0 +1,469 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  fonts-lmodern fonts-urw-base35 libaom3 libapache-pom-java libasound2-data
+  libasound2t64 libass9 libasyncns0 libavc1394-0 libavcodec61 libavdevice61
+  libavfilter10 libavformat61 libavutil59 libbluray2 libbs2b0 libcaca0
+  libcairo-gobject2 libcdio-cdda2t64 libcdio-paranoia2t64 libcdio19t64
+  libchromaprint1 libcjson1 libcodec2-1.2 libcommons-logging-java
+  libcommons-parent-java libcups2t64 libdatrie1 libdav1d7 libdc1394-25
+  libdecor-0-0 libdvdnav4 libdvdread8t64 libfftw3-double3 libflac14 libflite1
+  libfontbox-java libfontenc1 libfribidi0 libgdk-pixbuf-2.0-0
+  libgdk-pixbuf2.0-common libgme0 libgs-common libgs10 libgs10-common libgsm1
+  libhwy1t64 libice6 libidn12 libiec61883-0 libijs-0.35 libjack-jackd2-0
+  libjbig2dec0 libjxl0.11 libkpathsea6 liblilv-0-0 libmbedcrypto16 libmp3lame0
+  libmpfi0 libmpfr6 libmpg123-0t64 libmysofa1 libnorm1t64 libnuma1 libogg0
+  libopenal-data libopenal1 libopenmpt0t64 libopus0 libpango-1.0-0
+  libpangoft2-1.0-0 libpaper-utils libpaper2 libpdfbox-java libpgm-5.3-0t64
+  libplacebo349 libpocketsphinx3 libpostproc58 libpotrace0 libptexenc1
+  libpulse0 libpython3-stdlib libpython3.13-minimal libpython3.13-stdlib
+  librabbitmq4 librav1e0.7 libraw1394-11 librist4 librsvg2-2 librubberband2
+  libsamplerate0 libsdl2-2.0-0 libserd-0-0 libshine3 libslang2 libsm6
+  libsnappy1v5 libsndfile1 libsodium23 libsord-0-0 libsoxr0 libspeex1
+  libsphinxbase3t64 libsratom-0-0 libsrt1.5-gnutls libssh-4 libsvtav1enc2
+  libswresample5 libswscale8 libsynctex2 libteckit0 libtexlua53-5 libthai-data
+  libthai0 libtheoradec1 libtheoraenc1 libtwolame0 libudfread0 libunibreak6
+  libusb-1.0-0 libva-drm2 libva-x11-2 libva2 libvdpau1 libvidstab1.1
+  libvorbis0a libvorbisenc2 libvorbisfile3 libvpl2 libvpx9 libwayland-client0
+  libwayland-cursor0 libwayland-egl1 libwebpmux3 libwoff1 libx264-164
+  libx265-215 libxaw7 libxcb-shape0 libxcursor1 libxfixes3 libxi6
+  libxkbcommon0 libxmu6 libxpm4 libxrandr2 libxss1 libxt6t64 libxv1
+  libxvidcore4 libzimg2 libzix-0-0 libzmq5 libzvbi-common libzvbi0t64
+  libzzip-0-13t64 media-types ocl-icd-libopencl1 poppler-data
+  preview-latex-style python3 python3-minimal python3.13 python3.13-minimal
+  shared-mime-info t1utils tex-common texlive-base texlive-binaries
+  texlive-latex-base texlive-latex-recommended texlive-pictures x11-common
+  xdg-utils xfonts-encodings xfonts-utils xkb-data
+Suggested packages:
+  ffmpeg-doc fonts-noto-cjk-extra fonts-freefont-otf | fonts-freefont-ttf
+  fonts-texgyre alsa-utils libasound2-plugins libcuda1 libnvcuvid1
+  libnvidia-encode1 libbluray-bdj libavalon-framework-java
+  libexcalibur-logkit-java liblog4j1.2-java cups-common libdvdcss2
+  libfftw3-bin libfftw3-dev jackd2 libmpfi-doc libportaudio2 libsndio7.0
+  opus-tools pulseaudio libraw1394-doc librsvg2-bin serdi sordi speex
+  opencl-icd poppler-utils ghostscript fonts-japanese-mincho
+  | fonts-ipafont-mincho fonts-japanese-gothic | fonts-ipafont-gothic
+  fonts-arphic-ukai fonts-arphic-uming fonts-nanum python3-doc python3-tk
+  python3-venv python3.13-venv python3.13-doc binutils binfmt-support
+  debhelper gv | postscript-viewer perl-tk xpdf | pdf-viewer xzdec
+  texlive-binaries-sse2 hintview texlive-fonts-recommended-doc
+  texlive-latex-base-doc wp2latex python3-pygments icc-profiles
+  libfile-which-perl texlive-latex-extra-doc texlive-science
+  texlive-latex-recommended-doc texlive-luatex texlive-pstricks dot2tex prerex
+  texlive-pictures-doc vprerex
+Recommended packages:
+  mupdf-tools alsa-ucm-conf alsa-topology-conf libaacs0
+  default-libdecor-0-plugin-1 | libdecor-0-plugin-1 libgdk-pixbuf2.0-bin
+  fonts-droid-fallback pocketsphinx-en-us librsvg2-common va-driver-all
+  | va-driver vdpau-driver-all | vdpau-driver lmodern tex-gyre tipa
+  default-jre libspreadsheet-parseexcel-perl texlive-plain-generic ruby tk
+  libfile-mimeinfo-perl libnet-dbus-perl libx11-protocol-perl x11-utils
+  x11-xserver-utils
+The following NEW packages will be installed:
+  dvisvgm ffmpeg fonts-lmodern fonts-noto-cjk fonts-urw-base35 libaom3
+  libapache-pom-java libasound2-data libasound2t64 libass9 libasyncns0
+  libavc1394-0 libavcodec61 libavdevice61 libavfilter10 libavformat61
+  libavutil59 libbluray2 libbs2b0 libcaca0 libcairo-gobject2 libcdio-cdda2t64
+  libcdio-paranoia2t64 libcdio19t64 libchromaprint1 libcjson1 libcodec2-1.2
+  libcommons-logging-java libcommons-parent-java libcups2t64 libdatrie1
+  libdav1d7 libdc1394-25 libdecor-0-0 libdvdnav4 libdvdread8t64
+  libfftw3-double3 libflac14 libflite1 libfontbox-java libfontenc1 libfribidi0
+  libgdk-pixbuf-2.0-0 libgdk-pixbuf2.0-common libgme0 libgs-common libgs10
+  libgs10-common libgsm1 libhwy1t64 libice6 libidn12 libiec61883-0 libijs-0.35
+  libjack-jackd2-0 libjbig2dec0 libjxl0.11 libkpathsea6 liblilv-0-0
+  libmbedcrypto16 libmp3lame0 libmpfi0 libmpfr6 libmpg123-0t64 libmysofa1
+  libnorm1t64 libnuma1 libogg0 libopenal-data libopenal1 libopenmpt0t64
+  libopus0 libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0 libpaper-utils
+  libpaper2 libpdfbox-java libpgm-5.3-0t64 libplacebo349 libpocketsphinx3
+  libpostproc58 libpotrace0 libptexenc1 libpulse0 libpython3-stdlib
+  libpython3.13-minimal libpython3.13-stdlib librabbitmq4 librav1e0.7
+  libraw1394-11 librist4 librsvg2-2 librubberband2 libsamplerate0
+  libsdl2-2.0-0 libserd-0-0 libshine3 libslang2 libsm6 libsnappy1v5
+  libsndfile1 libsodium23 libsord-0-0 libsoxr0 libspeex1 libsphinxbase3t64
+  libsratom-0-0 libsrt1.5-gnutls libssh-4 libsvtav1enc2 libswresample5
+  libswscale8 libsynctex2 libteckit0 libtexlua53-5 libthai-data libthai0
+  libtheoradec1 libtheoraenc1 libtwolame0 libudfread0 libunibreak6
+  libusb-1.0-0 libva-drm2 libva-x11-2 libva2 libvdpau1 libvidstab1.1
+  libvorbis0a libvorbisenc2 libvorbisfile3 libvpl2 libvpx9 libwayland-client0
+  libwayland-cursor0 libwayland-egl1 libwebpmux3 libwoff1 libx264-164
+  libx265-215 libxaw7 libxcb-shape0 libxcursor1 libxfixes3 libxi6
+  libxkbcommon0 libxmu6 libxpm4 libxrandr2 libxss1 libxt6t64 libxv1
+  libxvidcore4 libzimg2 libzix-0-0 libzmq5 libzvbi-common libzvbi0t64
+  libzzip-0-13t64 media-types ocl-icd-libopencl1 poppler-data
+  preview-latex-style python3 python3-minimal python3.13 python3.13-minimal
+  shared-mime-info t1utils tex-common texlive-base texlive-binaries
+  texlive-fonts-recommended texlive-latex-base texlive-latex-extra
+  texlive-latex-recommended texlive-pictures x11-common xdg-utils
+  xfonts-encodings xfonts-utils xkb-data
+0 upgraded, 183 newly installed, 0 to remove and 3 not upgraded.
+Inst poppler-data (0.4.12-1 Debian:13.8/stable [all])
+Inst libpython3.13-minimal (3.13.5-2+deb13u5 Debian:13.8/stable [amd64])
+Inst python3.13-minimal (3.13.5-2+deb13u5 Debian:13.8/stable [amd64])
+Conf libpython3.13-minimal (3.13.5-2+deb13u5 Debian:13.8/stable [amd64])
+Conf python3.13-minimal (3.13.5-2+deb13u5 Debian:13.8/stable [amd64])
+Inst python3-minimal (3.13.5-1 Debian:13.8/stable [amd64])
+Inst media-types (13.0.0 Debian:13.8/stable [all])
+Inst libpython3.13-stdlib (3.13.5-2+deb13u5 Debian:13.8/stable [amd64])
+Inst python3.13 (3.13.5-2+deb13u5 Debian:13.8/stable [amd64])
+Inst libpython3-stdlib (3.13.5-1 Debian:13.8/stable [amd64])
+Conf python3-minimal (3.13.5-1 Debian:13.8/stable [amd64])
+Inst python3 (3.13.5-1 Debian:13.8/stable [amd64])
+Inst libfontenc1 (1:1.1.8-1+b2 Debian:13.8/stable [amd64])
+Inst x11-common (1:7.7+24+deb13u1 Debian:13.8/stable [all])
+Inst xfonts-encodings (1:1.0.4-2.2 Debian:13.8/stable [all])
+Inst xfonts-utils (1:7.7+7 Debian:13.8/stable [amd64])
+Inst fonts-urw-base35 (20200910-8 Debian:13.8/stable [all])
+Inst libgs-common (10.05.1~dfsg-1+deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [all])
+Inst libgs10-common (10.05.1~dfsg-1+deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [all])
+Inst libcups2t64 (2.4.10-3+deb13u2 Debian:13.8/stable [amd64])
+Inst libidn12 (1.43-1 Debian:13.8/stable [amd64])
+Inst libijs-0.35 (0.35-15.2 Debian:13.8/stable [amd64])
+Inst libjbig2dec0 (0.20-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libpaper2 (2.2.5-0.3+b2 Debian:13.8/stable [amd64])
+Inst libice6 (2:1.1.1-1 Debian:13.8/stable [amd64])
+Inst libsm6 (2:1.2.6-1 Debian:13.8/stable [amd64])
+Inst libxt6t64 (1:1.2.1-1.2+b2 Debian:13.8/stable [amd64])
+Inst libgs10 (10.05.1~dfsg-1+deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libkpathsea6 (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Inst libpotrace0 (1.16-2+b2 Debian:13.8/stable [amd64])
+Inst libwoff1 (1.0.2-2+b2 Debian:13.8/stable [amd64])
+Inst dvisvgm (3.4.4+ds-1 Debian:13.8/stable [amd64])
+Inst libaom3 (3.12.1-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libva2 (2.22.0-3 Debian:13.8/stable [amd64])
+Inst libva-drm2 (2.22.0-3 Debian:13.8/stable [amd64])
+Inst libxfixes3 (1:6.0.0-2+b4 Debian:13.8/stable [amd64])
+Inst libva-x11-2 (2.22.0-3 Debian:13.8/stable [amd64])
+Inst libvdpau1 (1.5-3+b1 Debian:13.8/stable [amd64])
+Inst libvpl2 (1:2.14.0-1+b1 Debian:13.8/stable [amd64])
+Inst ocl-icd-libopencl1 (2.3.3-1 Debian:13.8/stable [amd64])
+Inst libavutil59 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libcodec2-1.2 (1.2.0-3 Debian:13.8/stable [amd64])
+Inst libdav1d7 (1.5.1-1 Debian:13.8/stable [amd64])
+Inst libgsm1 (1.0.22-1+b2 Debian:13.8/stable [amd64])
+Inst libhwy1t64 (1.2.0-2+b2 Debian:13.8/stable [amd64])
+Inst libjxl0.11 (0.11.2-0.1~deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libmp3lame0 (3.100-6+b3 Debian:13.8/stable [amd64])
+Inst libopus0 (1.5.2-2 Debian:13.8/stable [amd64])
+Inst librav1e0.7 (0.7.1-9+b2 Debian:13.8/stable [amd64])
+Inst libcairo-gobject2 (1.18.4-1+b1 Debian:13.8/stable [amd64])
+Inst libgdk-pixbuf2.0-common (2.42.12+dfsg-4+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [all])
+Inst shared-mime-info (2.4-5+b2 Debian:13.8/stable [amd64])
+Inst libgdk-pixbuf-2.0-0 (2.42.12+dfsg-4+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libfribidi0 (1.0.16-1 Debian:13.8/stable [amd64])
+Inst libthai-data (0.1.29-2 Debian:13.8/stable [all])
+Inst libdatrie1 (0.2.13-3+b1 Debian:13.8/stable [amd64])
+Inst libthai0 (0.1.29-2+b1 Debian:13.8/stable [amd64])
+Inst libpango-1.0-0 (1.56.3-1 Debian:13.8/stable [amd64])
+Inst libpangoft2-1.0-0 (1.56.3-1 Debian:13.8/stable [amd64])
+Inst libpangocairo-1.0-0 (1.56.3-1 Debian:13.8/stable [amd64])
+Inst librsvg2-2 (2.60.0+dfsg-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libshine3 (3.1.1-2+b2 Debian:13.8/stable [amd64])
+Inst libsnappy1v5 (1.2.2-1 Debian:13.8/stable [amd64])
+Inst libspeex1 (1.2.1-3 Debian:13.8/stable [amd64])
+Inst libsvtav1enc2 (2.3.0+dfsg-1 Debian:13.8/stable [amd64])
+Inst libsoxr0 (0.1.3-4+b2 Debian:13.8/stable [amd64])
+Inst libswresample5 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libtheoradec1 (1.2.0~alpha1+dfsg-6 Debian:13.8/stable [amd64])
+Inst libogg0 (1.3.5-3+b2 Debian:13.8/stable [amd64])
+Inst libtheoraenc1 (1.2.0~alpha1+dfsg-6 Debian:13.8/stable [amd64])
+Inst libtwolame0 (0.4.0-2+b2 Debian:13.8/stable [amd64])
+Inst libvorbis0a (1.3.7-3 Debian:13.8/stable [amd64])
+Inst libvorbisenc2 (1.3.7-3 Debian:13.8/stable [amd64])
+Inst libvpx9 (1.15.0-2.1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libwebpmux3 (1.5.0-0.1 Debian:13.8/stable [amd64])
+Inst libx264-164 (2:0.164.3108+git31e19f9-2+b1 Debian:13.8/stable [amd64])
+Inst libnuma1 (2.0.19-1 Debian:13.8/stable [amd64])
+Inst libx265-215 (4.1-2 Debian:13.8/stable [amd64])
+Inst libxvidcore4 (2:1.3.7-1+b2 Debian:13.8/stable [amd64])
+Inst libzvbi-common (0.2.44-1 Debian:13.8/stable [all])
+Inst libzvbi0t64 (0.2.44-1 Debian:13.8/stable [amd64])
+Inst libavcodec61 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libasound2-data (1.2.14-1+deb13u1 Debian:13.8/stable [all])
+Inst libasound2t64 (1.2.14-1+deb13u1 Debian:13.8/stable [amd64])
+Inst libraw1394-11 (2.1.2-2+b2 Debian:13.8/stable [amd64])
+Inst libavc1394-0 (0.5.4-5+b2 Debian:13.8/stable [amd64])
+Inst libunibreak6 (6.1-3 Debian:13.8/stable [amd64])
+Inst libass9 (1:0.17.3-1+deb13u1 Debian:13.8/stable [amd64])
+Inst libudfread0 (1.1.2-1+b2 Debian:13.8/stable [amd64])
+Inst libbluray2 (1:1.3.4-1+b2 Debian:13.8/stable [amd64])
+Inst libchromaprint1 (1.5.1-7 Debian:13.8/stable [amd64])
+Inst libdvdread8t64 (6.1.3-2 Debian:13.8/stable [amd64])
+Inst libdvdnav4 (6.1.1-3+b1 Debian:13.8/stable [amd64])
+Inst libgme0 (0.6.3-7+b2 Debian:13.8/stable [amd64])
+Inst libmpg123-0t64 (1.32.10-1+deb13u1 Debian:13.8/stable [amd64])
+Inst libvorbisfile3 (1.3.7-3 Debian:13.8/stable [amd64])
+Inst libopenmpt0t64 (0.7.13-1+b1 Debian:13.8/stable [amd64])
+Inst librabbitmq4 (0.15.0-1+deb13u2 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libcjson1 (1.7.18-3.1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libmbedcrypto16 (3.6.6-0.1~deb13u1 Debian:13.8/stable [amd64])
+Inst librist4 (0.2.11+dfsg-1 Debian:13.8/stable [amd64])
+Inst libsrt1.5-gnutls (1.5.4-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libssh-4 (0.11.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libnorm1t64 (1.5.9+dfsg-3.1+b2 Debian:13.8/stable [amd64])
+Inst libpgm-5.3-0t64 (5.3.128~dfsg-2.1+b1 Debian:13.8/stable [amd64])
+Inst libsodium23 (1.0.18-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libzmq5 (4.3.5-1+b3 Debian:13.8/stable [amd64])
+Inst libavformat61 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libbs2b0 (3.1.0+dfsg-8+b1 Debian:13.8/stable [amd64])
+Inst libflite1 (2.2-7 Debian:13.8/stable [amd64])
+Inst libserd-0-0 (0.32.4-1 Debian:13.8/stable [amd64])
+Inst libzix-0-0 (0.6.2-1 Debian:13.8/stable [amd64])
+Inst libsord-0-0 (0.16.18-1 Debian:13.8/stable [amd64])
+Inst libsratom-0-0 (0.6.18-1 Debian:13.8/stable [amd64])
+Inst liblilv-0-0 (0.24.26-1 Debian:13.8/stable [amd64])
+Inst libmysofa1 (1.3.3+dfsg-1 Debian:13.8/stable [amd64])
+Inst libplacebo349 (7.349.0-3 Debian:13.8/stable [amd64])
+Inst libasyncns0 (0.8-6+b5 Debian:13.8/stable [amd64])
+Inst libflac14 (1.5.0+ds-2 Debian:13.8/stable [amd64])
+Inst libsndfile1 (1.2.2-2+deb13u1 Debian:13.8/stable [amd64])
+Inst libpulse0 (17.0+dfsg1-2+b1 Debian:13.8/stable [amd64])
+Inst libsphinxbase3t64 (0.8+5prealpha+1-21+b1 Debian:13.8/stable [amd64])
+Inst libpocketsphinx3 (0.8+5prealpha+1-15+b4 Debian:13.8/stable [amd64])
+Inst libpostproc58 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libfftw3-double3 (3.3.10-2+b1 Debian:13.8/stable [amd64])
+Inst libsamplerate0 (0.2.2-4+b2 Debian:13.8/stable [amd64])
+Inst librubberband2 (3.3.0+dfsg-2+b3 Debian:13.8/stable [amd64])
+Inst libswscale8 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libvidstab1.1 (1.1.0-2+b2 Debian:13.8/stable [amd64])
+Inst libzimg2 (3.0.5+ds1-1+b2 Debian:13.8/stable [amd64])
+Inst libavfilter10 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libslang2 (2.3.3-5+b2 Debian:13.8/stable [amd64])
+Inst libcaca0 (0.99.beta20-5+deb13u1 Debian:13.8/stable [amd64])
+Inst libcdio19t64 (2.2.0-4.1~deb13u1 Debian:13.8/stable [amd64])
+Inst libcdio-cdda2t64 (10.2+2.0.2-1+b1 Debian:13.8/stable [amd64])
+Inst libcdio-paranoia2t64 (10.2+2.0.2-1+b1 Debian:13.8/stable [amd64])
+Inst libusb-1.0-0 (2:1.0.28-1 Debian:13.8/stable [amd64])
+Inst libdc1394-25 (2.2.6-5 Debian:13.8/stable [amd64])
+Inst libiec61883-0 (1.2.0-7 Debian:13.8/stable [amd64])
+Inst libjack-jackd2-0 (1.9.22~dfsg-4 Debian:13.8/stable [amd64])
+Inst libopenal-data (1:1.24.2-1 Debian:13.8/stable [all])
+Inst libopenal1 (1:1.24.2-1 Debian:13.8/stable [amd64])
+Inst libwayland-client0 (1.23.1-3 Debian:13.8/stable [amd64])
+Inst libdecor-0-0 (0.2.2-2 Debian:13.8/stable [amd64])
+Inst libwayland-cursor0 (1.23.1-3 Debian:13.8/stable [amd64])
+Inst libwayland-egl1 (1.23.1-3 Debian:13.8/stable [amd64])
+Inst libxcursor1 (1:1.2.3-1 Debian:13.8/stable [amd64])
+Inst libxi6 (2:1.8.2-1 Debian:13.8/stable [amd64])
+Inst xkb-data (2.42-1 Debian:13.8/stable [all])
+Inst libxkbcommon0 (1.7.0-2 Debian:13.8/stable [amd64])
+Inst libxrandr2 (2:1.5.4-1+b3 Debian:13.8/stable [amd64])
+Inst libxss1 (1:1.2.3-1+b3 Debian:13.8/stable [amd64])
+Inst libsdl2-2.0-0 (2.32.4+dfsg-1 Debian:13.8/stable [amd64])
+Inst libxcb-shape0 (1.17.0-2+b1 Debian:13.8/stable [amd64])
+Inst libxv1 (2:1.0.11-1.1+b3 Debian:13.8/stable [amd64])
+Inst libavdevice61 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst ffmpeg (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst fonts-lmodern (2.005-1 Debian:13.8/stable [all])
+Inst fonts-noto-cjk (1:20240730+repack1-1 Debian:13.8/stable [all])
+Inst libapache-pom-java (33-2 Debian:13.8/stable [all])
+Inst libcommons-parent-java (56-1 Debian:13.8/stable [all])
+Inst libcommons-logging-java (1.3.0-2 Debian:13.8/stable [all])
+Inst libfontbox-java (1:1.8.16-5 Debian:13.8/stable [all])
+Inst libmpfr6 (4.2.2-1 Debian:13.8/stable [amd64])
+Inst libmpfi0 (1.5.4+ds-4 Debian:13.8/stable [amd64])
+Inst libpaper-utils (2.2.5-0.3+b2 Debian:13.8/stable [amd64])
+Inst libpdfbox-java (1:1.8.16-5 Debian:13.8/stable [all])
+Inst libptexenc1 (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Inst libsynctex2 (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Inst libteckit0 (2.5.12+ds1-1+b1 Debian:13.8/stable [amd64])
+Inst libtexlua53-5 (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Inst libxmu6 (2:1.1.3-3+b4 Debian:13.8/stable [amd64])
+Inst libxpm4 (1:3.5.17-1+deb13u1 Debian:13.8/stable [amd64])
+Inst libxaw7 (2:1.0.16-1 Debian:13.8/stable [amd64])
+Inst libzzip-0-13t64 (0.13.78+dfsg.1-0.1 Debian:13.8/stable [amd64])
+Inst tex-common (6.19 Debian:13.8/stable [all])
+Inst preview-latex-style (13.2-1.1 Debian:13.8/stable [all])
+Inst t1utils (1.41-4 Debian:13.8/stable [amd64])
+Inst texlive-binaries (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Inst xdg-utils (1.2.1-2 Debian:13.8/stable [all])
+Inst texlive-base (2024.20250309-1 Debian:13.8/stable [all])
+Inst texlive-fonts-recommended (2024.20250309-1 Debian:13.8/stable [all])
+Inst texlive-latex-base (2024.20250309-1 Debian:13.8/stable [all])
+Inst texlive-latex-recommended (2024.20250309-1 Debian:13.8/stable [all])
+Inst texlive-pictures (2024.20250309-1 Debian:13.8/stable [all])
+Inst texlive-latex-extra (2024.20250309-2 Debian:13.8/stable [all])
+Conf poppler-data (0.4.12-1 Debian:13.8/stable [all])
+Conf media-types (13.0.0 Debian:13.8/stable [all])
+Conf libpython3.13-stdlib (3.13.5-2+deb13u5 Debian:13.8/stable [amd64])
+Conf python3.13 (3.13.5-2+deb13u5 Debian:13.8/stable [amd64])
+Conf libpython3-stdlib (3.13.5-1 Debian:13.8/stable [amd64])
+Conf python3 (3.13.5-1 Debian:13.8/stable [amd64])
+Conf libfontenc1 (1:1.1.8-1+b2 Debian:13.8/stable [amd64])
+Conf x11-common (1:7.7+24+deb13u1 Debian:13.8/stable [all])
+Conf xfonts-encodings (1:1.0.4-2.2 Debian:13.8/stable [all])
+Conf xfonts-utils (1:7.7+7 Debian:13.8/stable [amd64])
+Conf fonts-urw-base35 (20200910-8 Debian:13.8/stable [all])
+Conf libgs-common (10.05.1~dfsg-1+deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [all])
+Conf libgs10-common (10.05.1~dfsg-1+deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [all])
+Conf libcups2t64 (2.4.10-3+deb13u2 Debian:13.8/stable [amd64])
+Conf libidn12 (1.43-1 Debian:13.8/stable [amd64])
+Conf libijs-0.35 (0.35-15.2 Debian:13.8/stable [amd64])
+Conf libjbig2dec0 (0.20-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libpaper2 (2.2.5-0.3+b2 Debian:13.8/stable [amd64])
+Conf libice6 (2:1.1.1-1 Debian:13.8/stable [amd64])
+Conf libsm6 (2:1.2.6-1 Debian:13.8/stable [amd64])
+Conf libxt6t64 (1:1.2.1-1.2+b2 Debian:13.8/stable [amd64])
+Conf libgs10 (10.05.1~dfsg-1+deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libkpathsea6 (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Conf libpotrace0 (1.16-2+b2 Debian:13.8/stable [amd64])
+Conf libwoff1 (1.0.2-2+b2 Debian:13.8/stable [amd64])
+Conf dvisvgm (3.4.4+ds-1 Debian:13.8/stable [amd64])
+Conf libaom3 (3.12.1-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libva2 (2.22.0-3 Debian:13.8/stable [amd64])
+Conf libva-drm2 (2.22.0-3 Debian:13.8/stable [amd64])
+Conf libxfixes3 (1:6.0.0-2+b4 Debian:13.8/stable [amd64])
+Conf libva-x11-2 (2.22.0-3 Debian:13.8/stable [amd64])
+Conf libvdpau1 (1.5-3+b1 Debian:13.8/stable [amd64])
+Conf libvpl2 (1:2.14.0-1+b1 Debian:13.8/stable [amd64])
+Conf ocl-icd-libopencl1 (2.3.3-1 Debian:13.8/stable [amd64])
+Conf libavutil59 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libcodec2-1.2 (1.2.0-3 Debian:13.8/stable [amd64])
+Conf libdav1d7 (1.5.1-1 Debian:13.8/stable [amd64])
+Conf libgsm1 (1.0.22-1+b2 Debian:13.8/stable [amd64])
+Conf libhwy1t64 (1.2.0-2+b2 Debian:13.8/stable [amd64])
+Conf libjxl0.11 (0.11.2-0.1~deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libmp3lame0 (3.100-6+b3 Debian:13.8/stable [amd64])
+Conf libopus0 (1.5.2-2 Debian:13.8/stable [amd64])
+Conf librav1e0.7 (0.7.1-9+b2 Debian:13.8/stable [amd64])
+Conf libcairo-gobject2 (1.18.4-1+b1 Debian:13.8/stable [amd64])
+Conf libgdk-pixbuf2.0-common (2.42.12+dfsg-4+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [all])
+Conf shared-mime-info (2.4-5+b2 Debian:13.8/stable [amd64])
+Conf libgdk-pixbuf-2.0-0 (2.42.12+dfsg-4+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libfribidi0 (1.0.16-1 Debian:13.8/stable [amd64])
+Conf libthai-data (0.1.29-2 Debian:13.8/stable [all])
+Conf libdatrie1 (0.2.13-3+b1 Debian:13.8/stable [amd64])
+Conf libthai0 (0.1.29-2+b1 Debian:13.8/stable [amd64])
+Conf libpango-1.0-0 (1.56.3-1 Debian:13.8/stable [amd64])
+Conf libpangoft2-1.0-0 (1.56.3-1 Debian:13.8/stable [amd64])
+Conf libpangocairo-1.0-0 (1.56.3-1 Debian:13.8/stable [amd64])
+Conf librsvg2-2 (2.60.0+dfsg-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libshine3 (3.1.1-2+b2 Debian:13.8/stable [amd64])
+Conf libsnappy1v5 (1.2.2-1 Debian:13.8/stable [amd64])
+Conf libspeex1 (1.2.1-3 Debian:13.8/stable [amd64])
+Conf libsvtav1enc2 (2.3.0+dfsg-1 Debian:13.8/stable [amd64])
+Conf libsoxr0 (0.1.3-4+b2 Debian:13.8/stable [amd64])
+Conf libswresample5 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libtheoradec1 (1.2.0~alpha1+dfsg-6 Debian:13.8/stable [amd64])
+Conf libogg0 (1.3.5-3+b2 Debian:13.8/stable [amd64])
+Conf libtheoraenc1 (1.2.0~alpha1+dfsg-6 Debian:13.8/stable [amd64])
+Conf libtwolame0 (0.4.0-2+b2 Debian:13.8/stable [amd64])
+Conf libvorbis0a (1.3.7-3 Debian:13.8/stable [amd64])
+Conf libvorbisenc2 (1.3.7-3 Debian:13.8/stable [amd64])
+Conf libvpx9 (1.15.0-2.1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libwebpmux3 (1.5.0-0.1 Debian:13.8/stable [amd64])
+Conf libx264-164 (2:0.164.3108+git31e19f9-2+b1 Debian:13.8/stable [amd64])
+Conf libnuma1 (2.0.19-1 Debian:13.8/stable [amd64])
+Conf libx265-215 (4.1-2 Debian:13.8/stable [amd64])
+Conf libxvidcore4 (2:1.3.7-1+b2 Debian:13.8/stable [amd64])
+Conf libzvbi-common (0.2.44-1 Debian:13.8/stable [all])
+Conf libzvbi0t64 (0.2.44-1 Debian:13.8/stable [amd64])
+Conf libavcodec61 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libasound2-data (1.2.14-1+deb13u1 Debian:13.8/stable [all])
+Conf libasound2t64 (1.2.14-1+deb13u1 Debian:13.8/stable [amd64])
+Conf libraw1394-11 (2.1.2-2+b2 Debian:13.8/stable [amd64])
+Conf libavc1394-0 (0.5.4-5+b2 Debian:13.8/stable [amd64])
+Conf libunibreak6 (6.1-3 Debian:13.8/stable [amd64])
+Conf libass9 (1:0.17.3-1+deb13u1 Debian:13.8/stable [amd64])
+Conf libudfread0 (1.1.2-1+b2 Debian:13.8/stable [amd64])
+Conf libbluray2 (1:1.3.4-1+b2 Debian:13.8/stable [amd64])
+Conf libchromaprint1 (1.5.1-7 Debian:13.8/stable [amd64])
+Conf libdvdread8t64 (6.1.3-2 Debian:13.8/stable [amd64])
+Conf libdvdnav4 (6.1.1-3+b1 Debian:13.8/stable [amd64])
+Conf libgme0 (0.6.3-7+b2 Debian:13.8/stable [amd64])
+Conf libmpg123-0t64 (1.32.10-1+deb13u1 Debian:13.8/stable [amd64])
+Conf libvorbisfile3 (1.3.7-3 Debian:13.8/stable [amd64])
+Conf libopenmpt0t64 (0.7.13-1+b1 Debian:13.8/stable [amd64])
+Conf librabbitmq4 (0.15.0-1+deb13u2 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libcjson1 (1.7.18-3.1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libmbedcrypto16 (3.6.6-0.1~deb13u1 Debian:13.8/stable [amd64])
+Conf librist4 (0.2.11+dfsg-1 Debian:13.8/stable [amd64])
+Conf libsrt1.5-gnutls (1.5.4-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libssh-4 (0.11.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libnorm1t64 (1.5.9+dfsg-3.1+b2 Debian:13.8/stable [amd64])
+Conf libpgm-5.3-0t64 (5.3.128~dfsg-2.1+b1 Debian:13.8/stable [amd64])
+Conf libsodium23 (1.0.18-1+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libzmq5 (4.3.5-1+b3 Debian:13.8/stable [amd64])
+Conf libavformat61 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libbs2b0 (3.1.0+dfsg-8+b1 Debian:13.8/stable [amd64])
+Conf libflite1 (2.2-7 Debian:13.8/stable [amd64])
+Conf libserd-0-0 (0.32.4-1 Debian:13.8/stable [amd64])
+Conf libzix-0-0 (0.6.2-1 Debian:13.8/stable [amd64])
+Conf libsord-0-0 (0.16.18-1 Debian:13.8/stable [amd64])
+Conf libsratom-0-0 (0.6.18-1 Debian:13.8/stable [amd64])
+Conf liblilv-0-0 (0.24.26-1 Debian:13.8/stable [amd64])
+Conf libmysofa1 (1.3.3+dfsg-1 Debian:13.8/stable [amd64])
+Conf libplacebo349 (7.349.0-3 Debian:13.8/stable [amd64])
+Conf libasyncns0 (0.8-6+b5 Debian:13.8/stable [amd64])
+Conf libflac14 (1.5.0+ds-2 Debian:13.8/stable [amd64])
+Conf libsndfile1 (1.2.2-2+deb13u1 Debian:13.8/stable [amd64])
+Conf libpulse0 (17.0+dfsg1-2+b1 Debian:13.8/stable [amd64])
+Conf libsphinxbase3t64 (0.8+5prealpha+1-21+b1 Debian:13.8/stable [amd64])
+Conf libpocketsphinx3 (0.8+5prealpha+1-15+b4 Debian:13.8/stable [amd64])
+Conf libpostproc58 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libfftw3-double3 (3.3.10-2+b1 Debian:13.8/stable [amd64])
+Conf libsamplerate0 (0.2.2-4+b2 Debian:13.8/stable [amd64])
+Conf librubberband2 (3.3.0+dfsg-2+b3 Debian:13.8/stable [amd64])
+Conf libswscale8 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libvidstab1.1 (1.1.0-2+b2 Debian:13.8/stable [amd64])
+Conf libzimg2 (3.0.5+ds1-1+b2 Debian:13.8/stable [amd64])
+Conf libavfilter10 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libslang2 (2.3.3-5+b2 Debian:13.8/stable [amd64])
+Conf libcaca0 (0.99.beta20-5+deb13u1 Debian:13.8/stable [amd64])
+Conf libcdio19t64 (2.2.0-4.1~deb13u1 Debian:13.8/stable [amd64])
+Conf libcdio-cdda2t64 (10.2+2.0.2-1+b1 Debian:13.8/stable [amd64])
+Conf libcdio-paranoia2t64 (10.2+2.0.2-1+b1 Debian:13.8/stable [amd64])
+Conf libusb-1.0-0 (2:1.0.28-1 Debian:13.8/stable [amd64])
+Conf libdc1394-25 (2.2.6-5 Debian:13.8/stable [amd64])
+Conf libiec61883-0 (1.2.0-7 Debian:13.8/stable [amd64])
+Conf libjack-jackd2-0 (1.9.22~dfsg-4 Debian:13.8/stable [amd64])
+Conf libopenal-data (1:1.24.2-1 Debian:13.8/stable [all])
+Conf libopenal1 (1:1.24.2-1 Debian:13.8/stable [amd64])
+Conf libwayland-client0 (1.23.1-3 Debian:13.8/stable [amd64])
+Conf libdecor-0-0 (0.2.2-2 Debian:13.8/stable [amd64])
+Conf libwayland-cursor0 (1.23.1-3 Debian:13.8/stable [amd64])
+Conf libwayland-egl1 (1.23.1-3 Debian:13.8/stable [amd64])
+Conf libxcursor1 (1:1.2.3-1 Debian:13.8/stable [amd64])
+Conf libxi6 (2:1.8.2-1 Debian:13.8/stable [amd64])
+Conf xkb-data (2.42-1 Debian:13.8/stable [all])
+Conf libxkbcommon0 (1.7.0-2 Debian:13.8/stable [amd64])
+Conf libxrandr2 (2:1.5.4-1+b3 Debian:13.8/stable [amd64])
+Conf libxss1 (1:1.2.3-1+b3 Debian:13.8/stable [amd64])
+Conf libsdl2-2.0-0 (2.32.4+dfsg-1 Debian:13.8/stable [amd64])
+Conf libxcb-shape0 (1.17.0-2+b1 Debian:13.8/stable [amd64])
+Conf libxv1 (2:1.0.11-1.1+b3 Debian:13.8/stable [amd64])
+Conf libavdevice61 (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf ffmpeg (7:7.1.5-0+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf fonts-lmodern (2.005-1 Debian:13.8/stable [all])
+Conf fonts-noto-cjk (1:20240730+repack1-1 Debian:13.8/stable [all])
+Conf libapache-pom-java (33-2 Debian:13.8/stable [all])
+Conf libcommons-parent-java (56-1 Debian:13.8/stable [all])
+Conf libcommons-logging-java (1.3.0-2 Debian:13.8/stable [all])
+Conf libfontbox-java (1:1.8.16-5 Debian:13.8/stable [all])
+Conf libmpfr6 (4.2.2-1 Debian:13.8/stable [amd64])
+Conf libmpfi0 (1.5.4+ds-4 Debian:13.8/stable [amd64])
+Conf libpaper-utils (2.2.5-0.3+b2 Debian:13.8/stable [amd64])
+Conf libpdfbox-java (1:1.8.16-5 Debian:13.8/stable [all])
+Conf libptexenc1 (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Conf libsynctex2 (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Conf libteckit0 (2.5.12+ds1-1+b1 Debian:13.8/stable [amd64])
+Conf libtexlua53-5 (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Conf libxmu6 (2:1.1.3-3+b4 Debian:13.8/stable [amd64])
+Conf libxpm4 (1:3.5.17-1+deb13u1 Debian:13.8/stable [amd64])
+Conf libxaw7 (2:1.0.16-1 Debian:13.8/stable [amd64])
+Conf libzzip-0-13t64 (0.13.78+dfsg.1-0.1 Debian:13.8/stable [amd64])
+Conf tex-common (6.19 Debian:13.8/stable [all])
+Conf preview-latex-style (13.2-1.1 Debian:13.8/stable [all])
+Conf t1utils (1.41-4 Debian:13.8/stable [amd64])
+Conf texlive-binaries (2024.20240313.70630+ds-6 Debian:13.8/stable [amd64])
+Conf xdg-utils (1.2.1-2 Debian:13.8/stable [all])
+Conf texlive-base (2024.20250309-1 Debian:13.8/stable [all])
+Conf texlive-fonts-recommended (2024.20250309-1 Debian:13.8/stable [all])
+Conf texlive-latex-base (2024.20250309-1 Debian:13.8/stable [all])
+Conf texlive-latex-recommended (2024.20250309-1 Debian:13.8/stable [all])
+Conf texlive-pictures (2024.20250309-1 Debian:13.8/stable [all])
+Conf texlive-latex-extra (2024.20250309-2 Debian:13.8/stable [all])

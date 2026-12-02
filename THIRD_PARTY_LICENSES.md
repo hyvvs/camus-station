@@ -128,3 +128,7 @@ The owner explicitly approved the exact unmodified LiteParse 2.14.2 profile and 
 ## Original packaged Web mode (2026-12-02)
 
 The optional local Web profile reuses the already accepted immutable original Node 22.23.4/native npm dependency tree and its unchanged lock. No new dependency/version is introduced. All 1,115 original npm notices and pinned primary Geist/Lora SIL OFL 1.1 texts are retained under [docs/licenses/native-web](docs/licenses/native-web/notice-manifest.json). Every emitted font must byte-match the accepted native input. [Actual packaging/runtime evidence](docs/qa/2026-12-02-native-web/REVIEW.md). Existing parent-image personal/default-off/non-distribution restrictions and human public-release review remain.
+
+## Remaining original engines: exact local profile approval (2026-12-02)
+
+[Exact remaining-engine dependency/model/video/system review](docs/execution/NATIVE-FINAL-ENGINES-DEPENDENCIES.md) records the four remaining module families, two Python compatibility pins, full retained original notices and explicit PyMuPDF/Pycairo/GPL media/Remotion/custom/publisher-source questions. The owner explicitly approved this complete exact local development/personal profile in AGENTS 2.21, acknowledging its disclosed gaps. It is not yet built/enabled; all earlier exact approvals remain valid. No owner deployment/account/telemetry/public-distribution approval is inferred.

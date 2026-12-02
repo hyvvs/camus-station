@@ -46,6 +46,9 @@ Build ONE product, in one place, that does everything both upstream projects do:
 
 20. **Owner Office/OCR approval 2026-12-02.** The exact 135 Debian packages/headless LibreOffice 4:26.8.3.1-0+deb13u1 profile and pinned English tessdata_best asset in docs/execution/native-office-candidate.json are explicitly approved unmodified for isolated local development/personal use, with original notices retained and public distribution gated. This includes runtime procps/libproc2 scope. Do not re-request this exact profile. No owner installation/data/default/account connection change is inferred. See docs/execution/NATIVE-OFFICE-DEPENDENCIES.md.
 
+
+21. **Owner remaining-engine profile approval 2026-12-02.** The owner explicitly answered "Approve this exact local engine profile" for the complete docs/execution/native-final-engines-candidate.json: 87 runtime wheels, Pycairo/ManimPango source builds, four build-tool wheels, 298 exact Debian archives, original 41-package Video Lesson runtime and 14 parser assets, plus PyMuPDF 1.26.7 to 1.28.2 and Typer 0.29.3 to 0.27.3. Approved only for isolated local development/personal build/tests, retaining notices and acknowledging the disclosed PyMuPDF/Pycairo/GPL media/Remotion/custom/publisher/binary-source gaps. Do not request this exact scope again. Public distribution stays gated; no owner installation/data/accounts/defaults/telemetry permission is inferred. See docs/execution/NATIVE-FINAL-ENGINES-DEPENDENCIES.md.
+
 ## 3. Upstream instruction files
 Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code conventions (it applies to files in that directory), but this root file wins on strategy, licensing, and workflow.
 

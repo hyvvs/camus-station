@@ -1,0 +1,26 @@
+# Remaining native engine profile: dependency review
+
+2026-12-02. Source base e455cde, branch integration/seamless-foundation. **Owner-approved review: new profile not yet enabled.** Accepted optional runtime remains 21/25 (5d43b1c), installed owner 2/25 and unchanged. No native source patch, installation, credential/default change, account/telemetry activation or public binary release.
+
+[Concrete scope, license questions and recorded owner decision](../../execution/NATIVE-FINAL-ENGINES-DEPENDENCIES.md). [Complete exact candidate](../../execution/native-final-engines-candidate.json). [Original notice/member hashes](../../licenses/native-final-engines/manifest.json).
+
+Verified in this increment:
+
+- Offline Linux pip dry-run resolves all recorded wheel requirements against the immutable 21-module parent and constrained existing freeze. Exactly PyMuPDF 1.26.7 to 1.28.2 and Typer 0.29.3 to 0.27.3 are existing-version change candidates. Real original Manim and two source-build prerequisites remain explicit additional install inputs. No fake package or restricted source setup/build executed.
+- 87 runtime wheels, four build-tool wheels and original sources have their declared download hashes checked. All 298 Debian archives match signed apt metadata sizes/SHA-256; 183-package runtime and 135-package build profiles overlap by 20. Simulations show zero existing upgrades/removals. Exact Ninja build prerequisite is reviewed separately against the same parent; final offline install/audit still pending.
+- All 41 original Video Lesson npm archives match both recorded SHA-256 and original lockfile SHA-512. No npm scripts/install/activation ran. The original lock is preserved. Original Remotion custom terms and all existing Node notice bytes retained; esbuild platform archives share the exact main package's MIT notice.
+- All 14 default parser/OCR assets match immutable publisher Git/LFS or packaged-registry/ModelScope API hashes and sizes. Actual parsing with those assets has not run. Models remain download-only, outside source Git.
+- 682 original notice/declaration source records map to 517 byte-exact deduplicated files. Includes Debian copyright symlinks resolved to the unchanged base image, original shared full texts and exact-tag supplements. License/metadata/README declarations remain distinct; binary-source and publisher gaps remain explicit.
+- Static inspection of 253 original Debian package-script records found no curl/wget/git-clone/pip-install/npm-install command matches. That scan is limited evidence; it does not prove arbitrary hook behavior. Actual provisioning must run network-offline, deny service starts and retain the original audit checks.
+- **17 first-party input/notice/provenance checks pass on Windows**, including exact notices/receipts, signed package metadata and correspondence to the original native npm lock. Execution-plan checker passes **all 118 requirements / 32 tasks / three equal journeys**. All 17 also pass both indexed CRLF/LF exports and offline/read-only/non-root Linux. Raw outputs are hash-bound in receipt-manifest.json.
+
+Failure/review history:
+
+- Strict original freeze exposed MarkItDown 0.1.7's YouTube downgrade conflict and Docling's Typer cap. The selected 0.1.9 preserves the working transcript dependency; Typer's compatible candidate is explicitly disclosed. Transformers 5.25.0 added an unnecessary kernels runtime; compatible 5.24.0 avoids it without changing native requirements or the existing Hub.
+- One metadata-only resolver ran out of its 512 MiB temporary filesystem while re-downloading available wheels. Repeat used the verified local wheel cache with network disabled and passed. Host disk/Docker data were not pruned or reset.
+- Non-root apt download could not write a single Ninja archive into an existing directory. Host download of the same official URL matched its signed apt hash/size; no package script or installation ran.
+- Some primary notice URLs returned 404; exact release trees and artifacts are retained rather than inventing notices. Cobble's missing full publisher text and PyAV's GPL-bearing bundled libraries are explicit owner decision points. The Layout proprietary classifier is resolved against its exact public AGPL source and publisher release statement, not assumed away.
+
+This review does not certify 25/25, full native formats/modes, configured providers, generated-code isolation, installation, complete integration, whole parity rows, visual/G2 or release acceptance. Previous complete upstream and production checks are unchanged historical evidence from the accepted 21/25 build. Every remaining engine operation and stage stays mandatory.
+
+The owner subsequently approved this complete exact local-use profile, including both compatibility pins and disclosed gaps. AGENTS 2.21 and the candidate ownerApproval record retain the response. No activation/operation acceptance follows from permission alone. Fresh browser-preservation checks: both node_repl computer-use and browser-control kernels still fail before initialization with "failed to write kernel assets ... path specified (os error 3)". No browser data access/export or owner installation occurred.
