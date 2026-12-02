@@ -1,6 +1,6 @@
 # Remaining original parser/render runtime review
 
-2026-12-02, S4-01. **Owner-approved local-use profile; not yet built or enabled.** The accepted optional runtime stays **21/25**, image **5d43b1c**. Installed owner stays **2/25**. Existing Office/OCR, LiteParse, service and other exact approvals remain valid and are not requested again.
+2026-12-02, S4-01. **Owner-approved local-use profile; built and bounded operations verified in an optional image. No owner activation.** The accepted optional runtime stays **21/25**, image **5d43b1c**. Installed owner stays **2/25**. Existing Office/OCR, LiteParse, service and other exact approvals remain valid and are not requested again.
 
 ## Exact bounded proposal
 
@@ -52,3 +52,7 @@ Recommendation: approve this exact recorded profile and its two compatibility pi
 ## Owner decision recorded - 2026-12-02
 
 The owner explicitly answered **"Approve this exact local engine profile"** to the complete proposal above, including both compatibility pins and all disclosed custom/copyleft/publisher/binary-source gaps. AGENTS 2.21 records this decision. Do not request this exact scope again. Preserve notices and the local personal/development/default-off/non-distribution boundary; actual build/operation acceptance follows separately. No owner installation/data/default/account/telemetry change is inferred.
+
+## Bounded runtime acceptance - 2026-12-02
+
+All 25 original module packages build offline in optional API e0f613df. Production d224ab3b73 passes actual original parsing/OCR/table/page/video/restart and the existing full continuous-state/storage checks; original CLI twice and trusted advanced Manim output/cancellation pass. Full original default backend units: 13,759 pass / 127 original skips / zero failures, plus 31 subtests; 13 original Video Lesson isolation tests pass. A separate one-line native dry-run TeX directory fix is recorded; no original test/timeouts changed. [Exact evidence, history and remaining obligations](../qa/2026-12-02-native-final-engines/REVIEW.md). Owner stays 2/25; untrusted render/probe containment and full configured/journey/native-mode acceptance remain.

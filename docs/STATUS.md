@@ -1,5 +1,14 @@
 # Merge-kit status
 
+## 2026-12-02 · Resumed: all 25 module packages verified · HANDOFF
+
+- Owner resumed after restart. Branch integration/seamless-foundation, source base 95df516; exact local dependency approval in AGENTS 2.21 persists. Optional API **e0f613df / 25/25** and production **d224ab3b73 exit 0**. Original parsers/OCR/tables/pages and Video Lesson work before/after restart; original CLI twice and advanced trusted Manim qualities/CJK/TeX/anchors/geometry/process-tree cancellation pass. [Exact evidence/limits](qa/2026-12-02-native-final-engines/REVIEW.md).
+- Full original default backend suite **13,759 pass / 127 original skips / zero failures or collection errors**, plus 31 subtests, 353.40 seconds. Thirteen original video-isolation tests pass. Nine former Manim skips now execute; the separate one-line native probe fix passes. Twenty first-party byte/provenance/guard checks pass Windows, indexed CRLF/LF and offline/read-only/non-root Linux.
+- Full prior continuity/Settings/state/context/background/expiry/storage/Calendar/schema checks repeat with zero cross-engine document requests/SSO/page errors. Fixture resources cleaned; every pre-existing container/volume retained. All original pinned native files remain. Installed owner remains **2/25**, images/data/credentials/ChatGPT/gpt-6.2-sol defaults unchanged.
+- State remains S1 complete; S2/S3/S4 active; S5-01 read preparation; S6–S8 pending, all 118 / 32 tasks / three equal journeys mandatory. This completes the bounded remaining-module packaging/operation checkpoint; it does not complete item 1, any whole parity row or the installed seamless product.
+- Next: contained secret-free generated Manim render/probe execution and remaining configured engine/provider acceptance; preserve browser state and install tested continuous UI; continue canonical Settings/context/Skills/materials/all journeys/polish/recovery in the agreed order. Browser controls initialize after reboot; no export/install yet. No new dependency decision for the approved profile is pending; other concrete gates remain.
+
+
 ## 2026-12-02 · STOPPED at owner request for computer restart
 
 **Work stopped cleanly. Resume only when the owner asks.** [Exact resume instructions, images, commands and pending checks](execution/RESUME-AFTER-RESTART.md).

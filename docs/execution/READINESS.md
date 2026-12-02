@@ -1,5 +1,9 @@
 # Native readiness and baseline ledger
 
+## Latest bounded runtime increment - 2026-12-02
+
+Optional API **e0f613df / 25/25 original module packages** and production **d224ab3b73** pass. Full original default backend units **13,759 pass / 127 original skips / zero failures**, plus 31 subtests; 13 original video-isolation tests pass. Actual native parsers/Office/OCR/table/page/restart and video/player, original CLI twice and trusted advanced Manim quality/CJK/TeX/anchors/cancel/geometry operations pass. [Exact source/images/receipts/failures and limits](../qa/2026-12-02-native-final-engines/REVIEW.md). Installed owner remains **2/25** and unchanged. Generated render/probe containment and all configured services, native formats/modes, full workflows and 118-row acceptance remain; no whole row or stage promoted. Older entries below are historical.
+
 ## Latest bounded runtime increment - 2026-12-01
 
 The installed owner snapshot remains core/server **2/25**, unchanged. The isolated explicitly approved personal document/service profile now reports **19/25** installed/ready; actual full continuity and native storage/channel schema production run **5f7b1463ea exits 0**. [Exact image, original operations, approvals and limits](../qa/2026-12-01-native-services/REVIEW.md). Complete original default backend unit paths pass: 13,750 pass / 136 original skip / zero fail or collection errors, plus 31 passing subtests. Exact owner-approved dev ps/libproc2 and corrected Git/LF/executable tmpfs/init inputs preserve original source/tests. Configured services/hardware/real-model and full parity/owner installation remain open. Remaining parser/render/packaged-web families and all configured services/roles/tools are still S4/S8 work. The older evidence below is historical and does not override this distinction.

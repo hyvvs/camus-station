@@ -1,5 +1,7 @@
 # Resume after owner-requested computer restart
 
+**Resumed on 2026-12-02.** The checks below have since completed successfully; [current evidence and remaining work](../qa/2026-12-02-native-final-engines/REVIEW.md), STATUS and EXECUTION-PLAN supersede this historical stop snapshot.
+
 Stopped cleanly on 2026-12-02 at the owner's explicit request. Do not start work until the owner resumes. Actual Git checkout: **A:/merge-kit**, branch **integration/seamless-foundation**; supplied C: workspace is not the Git checkout. Read AGENTS, STATUS and EXECUTION-PLAN first. All 118 requirements / 32 tasks / three equal journeys remain mandatory.
 
 ## Exact decisions and source
