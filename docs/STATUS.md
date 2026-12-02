@@ -1,5 +1,10 @@
 # Merge-kit status
 
+## 2026-12-02 · Consolidated complete execution plan; UI-COH-01 started
+
+- [EXECUTION-PLAN](EXECUTION-PLAN.md) is now one current work-order document, with all32 tasks/eight completion steps and explicit per-increment functionality/Camus/branding/control/accessibility/recovery/rollback acceptance. Historical conflicting “latest” blocks are retained in Git/STATUS/evidence, not in the current plan. [Quality ledger](execution/quality-gates.json) records15 owner critique categories and8 mandatory change gates; the checker retains all118 requirements/3 equal journeys and rejects unmapped/removed critique gates. S7-01/03 are active throughout integration.
+- First ticket UI-COH-01 inventories and reproduces the owner's actual Chat viewer overlap, invisible inverse-selection actions, redundant skill controls and visible upstream branding. No product UI fix or whole-screen acceptance is claimed yet. Installed Gateway74b5f9f3/Shellb3e1e528/API25 remain unchanged. Last application checkpoint5831e0b has both CI checks and an independently restored offline source backup. Preserve all original capabilities and the owner's account/model/data; continue the plan without direct desktop control.
+
 ## 2026-12-02 · Durable material intent installed; owner UI-coherence steering
 
 - Gateway74b5f9f3 installed, unchanged Shellb3e1e528/full native25. Ordered material intent shares the existing encrypted context record/revision; original grants/source-change/denial/reopen/unknown-field/size guards pass. Gateway262/one original skip, production00dfbfc8c5, exact restored-data upgrade/restart/rollback with identical selection fingerprint and Gateway-only data/account/model preservation pass. [Exact verification and limits](execution/NATIVE-MATERIAL-CONTEXT.md).

@@ -53,6 +53,8 @@ Build ONE product, in one place, that does everything both upstream projects do:
 Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code conventions (it applies to files in that directory), but this root file wins on strategy, licensing, and workflow.
 
 ## 4. Workflow (the repo is the memory; chats restart with summaries)
+
+- **Owner clarification 2026-12-02:** every increment must be functionally connected and visibly/behaviorally Camus, including advanced native panels, dialogs, popovers, errors and conditional states. Audit control redundancy/correctness, responsive geometry, contrast and shared state during integration. Replace system-owned upstream branding with Camus Station while preserving legal attribution, technical IDs and learner content. Follow the consolidated `docs/EXECUTION-PLAN.md` and `docs/execution/quality-gates.json`; UI coherence is not deferred to final polish.
 - Start every session with the `lyceum-session-start` skill (copied into `.agents/skills/` from the Lyceum repo, with its project names changed), end with `lyceum-handoff`. Decisions go in ADRs (`docs/adr/`), progress in `docs/STATUS.md`, requirements in `docs/MERGE-PROGRAM.md` and the parity matrix.
 - Run `python deploy/check_execution_plan.py` before a handoff to check requirement/task coverage.
 - Follow `docs/EXECUTION-PLAN.md`: resume the next ready active task, preserve all 118 parity requirements, update task/evidence status at green checkpoints, and add enhancements only when they solve an observed user problem without bloat.
