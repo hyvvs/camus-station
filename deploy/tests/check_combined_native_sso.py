@@ -52,6 +52,8 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         files = ["-f", str(COMPOSE)]
         if env.get("NATIVE_MODULE_CHECKS") == "1":
             files.extend(["-f", str(ROOT / "deploy/compose.native-module-smoke.yaml")])
+        if env.get("NATIVE_MANIM_WORKER_CHECKS") == "1":
+            files.extend(["-f", str(ROOT / "deploy/compose.manim-smoke.yaml")])
         result = subprocess.run(
             [*cli, "--env-file", str(env_file), *files, "-p", project, *args],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
@@ -125,6 +127,11 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
                 actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_native_final_engines.py", mode, timeout=180)
                 (out / ("native-final-"+mode+"-before-restart.log")).write_bytes(actual.stdout.encode("utf-8"))
             print("PASS original Docling/MarkItDown/PyMuPDF4LLM and Video Lesson in isolated running API", flush=True)
+
+        if env.get("NATIVE_MANIM_WORKER_CHECKS") == "1":
+            actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_manim_worker.py", "--inside", "http://manim-worker:8086", "--adapter", timeout=180)
+            (out / "native-contained-manim-before-restart.log").write_bytes(actual.stdout.encode("utf-8"))
+            print("PASS original geometry/repair/render/review through the secret-free contained worker in the running API", flush=True)
 
         if env.get("BRANDING_UI_CHECKS")=="1":
             for asset in ("/desktop/brand/icon.svg","/desktop/brand/favicon.ico","/desktop/brand/apple-touch-icon.png"):
@@ -260,6 +267,12 @@ def main() -> None:
                     raise RuntimeError("Final engines require the complete approved native Web/parser/service fixture")
                 env["NATIVE_FINAL_ENGINES_CHECKS"]="1"
                 env["COMBINED_TUTOR_API_IMAGE"]="camus-native-final-engines-personal-api:probe"
+            if os.environ.get("NATIVE_MANIM_WORKER_CHECKS")=="1":
+                if env.get("NATIVE_FINAL_ENGINES_CHECKS") != "1":
+                    raise RuntimeError("Contained Manim checks require the complete approved engine fixture")
+                env["NATIVE_MANIM_WORKER_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-manim-compatible-api:probe"
+                env["CAMUS_MANIM_WORKER_IMAGE"]=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}","camus-manim-worker:probe"],cwd=ROOT,env=env,text=True,timeout=20).strip()
             if os.environ.get("CONTEXT_RESOLUTION_CHECKS")=="1":
                 env["CONTEXT_RESOLUTION_CHECKS"]="1"
                 if os.environ.get("SELECTED_CONTEXT_CHECKS")=="1":env["SELECTED_CONTEXT_CHECKS"]="1"

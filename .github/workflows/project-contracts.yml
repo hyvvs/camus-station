@@ -19,6 +19,11 @@ jobs:
         run: python3 -B -m unittest discover -s deploy/tests -p test_backup_source.py -v
       - name: Reviewed native wheel input integrity
         run: python3 -B -m unittest discover -s deploy/tests -p test_knowledge_inputs.py -v
+      - name: Contained renderer boundary contracts (no optional engines)
+        run: |
+          python3 -m venv /tmp/camus-render-contracts
+          /tmp/camus-render-contracts/bin/python -m pip install --disable-pip-version-check -r services/gateway/requirements.lock
+          /tmp/camus-render-contracts/bin/python -B -m unittest discover -s deploy/tests -p test_manim_contract.py -v
       - name: Validate shared invocation contracts
         env:
           PYTHONPATH: packages/contracts/python
