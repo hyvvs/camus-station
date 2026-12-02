@@ -1,5 +1,11 @@
 # Merge-kit status
 
+## 2026-12-02 · Actual browser preservation and unchanged native origin copy · HANDOFF
+
+- Actual Brave exports from all three origins are privately saved/hash-verified. Reviewed local-only copy to shared Shell origin and independent downloaded readback match all raw preferences and native schemas/indexes/keys/records. Original origins stay intact; no Home-card/native-format conversion. [Evidence and limits](qa/2026-12-02-browser-preservation/REVIEW.md).
+- Shell tests **66 pass**, synthetic browser export/copy/idempotence/conflict/CSP checks and actual installed-image edge/HTTP/SSE/WS/auth guards pass. Real Next cache/referrer override caused the first temporary exposure to roll back; response-header fix and actual-image regression now pass. No new dependency/native patch.
+- Temporary operator files use existing Shell/Caddy images; native/Gateway containers, volumes, ChatGPT connection and gpt-6.2-sol defaults are retained. Continuous frontend installation and fresh server backup are next, then canonical Settings/providers/context/central Skills/materials/all equal journeys/polish/operations. Owner runtime remains **2/25**; no whole stage/row promoted, all 118 requirements/32 tasks remain.
+
 ## 2026-12-02 Â· Contained animation and transient restart recovery verified Â· HANDOFF
 
 - **Production 54edf684fc passes**, frontend **34561775**, optional corrected API **b17fc685 / 25/25**, worker **1fd68c6b**. Original pipeline, hidden learning/prior-output/internal-link materials, original image-source bytes and safe execution/cancel pass. Two real renewal 503s and injected expiry/503 recover with draft/frame retained. [Exact evidence and limits](qa/2026-12-02-contained-animation/REVIEW.md).

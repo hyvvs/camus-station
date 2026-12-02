@@ -1,3 +1,28 @@
+## Current browser preservation continuation · 2026-12-02
+
+Published base edfb664; new browser preservation checkpoint follows it. See
+../qa/2026-12-02-browser-preservation/REVIEW.md. Actual three-origin Brave exports,
+unchanged native copy into Shell and independent readback pass. No original data
+was deleted/converted; owner engines remain 2/25. Temporary maintenance exposure
+uses unchanged Shell/Caddy images and preserves native/Gateway IDs and defaults.
+
+Private operator metadata: .phase0-artifacts/browser-maintenance-current.private.json.
+Its folder contains exact browser exports, original Docker inspection/private config,
+rollback.yaml and readback receipts. Never commit or print private contents. Working
+one-off preparation: .phase0-artifacts/prepare-browser-maintenance.py. Earlier failed
+exposure auto-rolled back; current exposure passed byte/header/auth checks. No optional
+engine activation or account/default change occurred. Do not rerun preparations over
+this data or ask the owner to approve previously approved exact dependency scopes.
+
+Next: commit/backup this green increment; fresh clean-shutdown server-volume backup,
+install exact tested continuous frontend34561775/Gateway70c405f8/Classroom97809766
+with native action metadata match and existing owner binding, private rollback.
+Keep installed Tutor API/runtime unchanged for this UI cutover. Verify installed
+navigation/state/defaults before optional activation/canonical Settings work. Original
+Home-plan-to-native-card migration remains separately gated under ADR0020.
+
+Historical checkpoint detail below is retained; newer evidence takes precedence.
+
 # Current continuation - 2026-12-02
 
 The owner explicitly resumed all authorized work. The previous-turn desktop

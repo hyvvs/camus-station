@@ -1,5 +1,7 @@
 # Parity matrix: "does everything they do"
 
+2026-12-02 bounded browser preservation: [actual private Brave exports/unchanged native origin copy](qa/2026-12-02-browser-preservation/REVIEW.md) pass independent readback. Original origins retained, no native-format/Home-card conversion; Shell 66 tests and real-image edge guards pass. Temporary operator exposure only; continuous UI installation and all 118 whole-row acceptances remain. No whole row promoted.
+
 2026-12-02 bounded animation/recovery evidence: [production 54edf684fc](qa/2026-12-02-contained-animation/REVIEW.md) passes with the original contained render/probe/repair pipeline, material/source preservation, cancellation and transient session recovery. Original full backend 13,759 pass/127 skips/zero failures; 15 boundary and 56 shell tests pass. Owner remains 2/25; browser preservation/install, full configured capabilities, all journeys and 118 whole-row acceptances remain. No whole row promoted.
 
 2026-12-02 resumed bounded engine evidence: [all 25 native module packages](qa/2026-12-02-native-final-engines/REVIEW.md), optional API e0f613df and production d224ab3b73 pass. Original full backend units 13,759 pass / 127 skips / zero failures, 13 original video-isolation tests and real parser/OCR/table/page/restart/video/CLI/trusted-render operations pass. Owner remains 2/25. Generated-code containment, configured capabilities/all modes, every full journey and all 118 whole-row acceptances remain mandatory. No whole row promoted.

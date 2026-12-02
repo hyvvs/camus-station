@@ -1,0 +1,13 @@
+{
+  "sourceBase": "edfb6641f3e7368d83e8357e2e7785940ac322c8",
+  "scope": "First-party browser preservation only; no owner data in evidence",
+  "files": {
+    "edge-disabled.log": "3079eb06624989cebfc783f295c111855f86f5a73cd5c176d23ba630c376fade",
+    "edge-enabled.log": "b09878eba140471830b80b194a978eb8c72a678442084ea9148cd377d4280334",
+    "owner-preservation-receipt.json": "68243d6dbaff169a788e42e346fc49a9632be9e673d4417b0253cd05d2ba572a",
+    "proxy-guards.log": "9d66d46271e8f29f0c7cd20bccbfefaf9e31d5e3c9703551aa82ce954ebab755",
+    "real-shell-edge.log": "e391c61dc16746c2fe9785f0cae18d3dbbf4a136e79e7902d0da78251b9b5a1f",
+    "REVIEW.md": "d5b749ea22345978451d1e97be18ac4adb8b21f17c68e22e2f031dcc1e59df0b",
+    "synthetic-browser-receipt.json": "a29919dc589687cbf87bb3599f9098aa591483e126c4297e9b3d13d7a3933aaf"
+  }
+}

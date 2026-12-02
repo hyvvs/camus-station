@@ -35,6 +35,12 @@
 		expression `"{$CAMUS_CONTINUOUS_FRONTEND}" == "1"`
 		path /api/*
 	}
+	@browser_backup {
+		host shell.localhost tutor.localhost classroom.localhost
+		path /desktop/maintenance/browser-backup.html /desktop/maintenance/browser-backup.mjs /desktop/maintenance/backup-core.mjs /desktop/maintenance/browser-backup.css
+		method GET HEAD
+		expression `"{$CAMUS_BROWSER_BACKUP}" == "1"`
+	}
 	@classroom_bridge_unready expression `"{$CLASSROOM_OWNER_BRIDGE_ENABLED}" != "1"`
 
 	route {
@@ -43,6 +49,21 @@
 		respond @private_native "Not found" 404
 		respond @internal_assertion "Not found" 404
 		respond @internal_verify "Not found" 404
+
+		# Explicit local maintenance: client-only files, no native API or data.
+		# Keeping this before native app startup avoids triggering legacy imports.
+		handle @browser_backup {
+			request_header -Cookie
+			request_header -Authorization
+			reverse_proxy {$SHELL_UPSTREAM} {
+				# Override upstream static-file defaults on the actual response.
+				header_down Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+				header_down Cache-Control no-store
+				header_down X-Content-Type-Options nosniff
+				header_down Referrer-Policy no-referrer
+				header_down -Set-Cookie
+			}
+		}
 
 		# Official OAuth returns through the existing loopback-published port.
 		handle @chatgpt_callback {
