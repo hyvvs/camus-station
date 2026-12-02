@@ -140,3 +140,5 @@ def register_context_resolution(app, config, session_dependency, write_dependenc
 
     from material_resolution import register_material_resolution
     register_material_resolution(app,config,write_dependency,enabled,still_current)
+    from material_selection import register_material_selection
+    register_material_selection(app,session_dependency,write_dependency,enabled,still_current)

@@ -1,5 +1,10 @@
 # Merge-kit status
 
+## 2026-12-02 · Durable material intent installed; owner UI-coherence steering
+
+- Gateway74b5f9f3 installed, unchanged Shellb3e1e528/full native25. Ordered material intent shares the existing encrypted context record/revision; original grants/source-change/denial/reopen/unknown-field/size guards pass. Gateway262/one original skip, production00dfbfc8c5, exact restored-data upgrade/restart/rollback with identical selection fingerprint and Gateway-only data/account/model preservation pass. [Exact verification and limits](execution/NATIVE-MATERIAL-CONTEXT.md).
+- Owner supplied concrete Chat screenshots: activity/viewer overlaps shared chrome and skill controls; native inverse selection toolbar loses text; control redundancy and inconsistent materials are integration defects. These must be checked during every feature integration. Refine existing Chat/overlays now, preserve every original viewer/task/note/file/side-chat capability, then continue composed context/Settings/providers/centralized Skills/all equal journeys. S2/S3/S4 remain active; no whole parity row accepted.
+
 ## 2026-12-02 · Reading/Book/Knowledge catalog metadata installed
 
 - Gateway9215e0ff installed, Shellb3e1e528/full native25 retained. Original three grant-filtered catalogs resolve scoped references without opening/resuming a Book; actual parsed PDF, native BookStorage and Knowledge metadata, wrong-scope/deletion and unchanged Book readback pass in productionaf3d34816f. Gateway253/one original skip, prior Shell72/Contracts44, actual-data latest-image upgrade/restart/rollback and Gateway-only preservation pass. [Exact verification](execution/NATIVE-MATERIAL-CONTEXT.md).

@@ -1,5 +1,7 @@
 # Parity matrix: "does everything they do"
 
+2026-12-02 bounded durable reference intent: [same-record material selection](execution/NATIVE-MATERIAL-CONTEXT.md), production00dfbfc8c5 and exact restored-data restart/image rollback preserve ordered metadata and native data/account/model. Gateway74b5f9f3 installed;262 tests/one original skip. No picker/index/native input delivery/full journey or whole row accepted. UI coherence/correctness is required throughout integration, including the owner-reported drawer/selection-toolbar defects; all118 requirements remain.
+
 2026-12-02 bounded original catalog evidence: [Reader/Book/Knowledge scoped metadata](execution/NATIVE-MATERIAL-CONTEXT.md), productionaf3d34816f and restored-data upgrade/restart/rollback pass; Gateway9215e0ff installed with all native data/account/model/25 packages retained. Gateway253/one original skip. No Book generation/resume on lookup, source payload conversion, common reuse/index or full journey inferred; all118 requirements remain, no whole row promoted.
 
 2026-12-02 bounded native material/file evidence: [scoped metadata and original byte delivery](execution/NATIVE-MATERIAL-CONTEXT.md) installed with native25 retained; production21e122674e and actual-data upgrade/restart/rollback pass. Contracts44/Gateway248 with one original skip/Shell72. Original grants, IDs, account/model/data/CSP retained. Metadata is not shared reuse/index/complete journeys; all118 full-row acceptances remain, no whole row promoted.

@@ -25,6 +25,7 @@ module.exports.exerciseMaterialResolution=async({page,out,call,conversationPath}
  assert.equal(mixed.value.references[0].version.value,hash);assert.equal(mixed.value.references[2].version.value,hash);assert.equal(mixed.value.references[1].version.kind,'native-metadata');
  assert.equal(mixed.value.references[0].resolvedWorkspace.id,scoped.id);assert.ok(mixed.value.references[2].resolvedWorkspace.id);
  assert.equal(JSON.stringify(mixed.value).includes('synthetic-scope.pdf'),false);assert.equal(JSON.stringify(mixed.value).includes('library_path'),false);
+ const selected=process.env.MATERIAL_SELECTION_CHECKS==='1'?await require('./check-material-selection.cjs').exerciseSelection({page,api,call,context,refs:[uploads[1],classroomPointer,uploads[0]],out}):null;
  const wrong=await resolve([{...uploads[0],workspace:scoped}]);assert.equal(wrong.status,404);
  const unscoped=await resolve([{...uploads[0],workspace:null}]);assert.equal(unscoped.status,400);
  const empty=await resolve([],'none');assert.equal(empty.status,200);assert.equal(empty.value.policy,'none');assert.deepEqual(empty.value.references,[]);
@@ -35,6 +36,7 @@ module.exports.exerciseMaterialResolution=async({page,out,call,conversationPath}
  const changed=await resolve([],'inherit',stage);assert.equal(changed.status,200);assert.ok(changed.value.context.version.value>revision);
  assert.equal((await api('/api/stages/'+stage.reference.id,'DELETE')).status,200);assert.equal((await resolve([],'inherit',stage)).status,404);
  for(const source of uploads){assert.equal((await api('/native/tutor/files/library/'+encodeURIComponent(source.reference.id)+'?dt_workspace='+encodeURIComponent(source.workspace.id),'DELETE')).status,200);assert.equal((await resolve([source])).status,404);}
+ if(selected)await selected.afterDelete();
  fs.writeFileSync(path.join(out,'material-context-acceptance.json'),JSON.stringify({originalTutorGeneralAndExplicitWorkspaceUploads:true,originalSha256Matched:true,originalNativeDownloadBytesMatched:true,originalClassroomUploadAndMetadata:true,orderedMixedSourceResolution:true,wrongScopeDenied:wrong.status,missingScopeDenied:unscoped.status,explicitNoneAndNativeInheritancePreserved:true,originalClassroomCourseRevisionAndDeletedContext:true,softDeletedFilesDenied:true,payloadCopiedByGateway:false,modelTurnsForTheseOperations:0,limit:'Registered metadata only; shared index/UI/citation reuse, source-byte transfer, Reader/Book/Knowledge kinds, Classroom session-scoped actual grants and full composed learning journeys remain.'},null,2),{flag:'wx'});
  if(process.env.MATERIAL_CATALOG_CHECKS==='1')await require('./check-material-catalogs.cjs').exerciseCatalogs({api,resolve,workspace,general,out,base64});
  console.log('PASS actual original cross-engine material metadata: both native uploads, explicit source stores, ordered hashes/versions, wrong/missing/deleted scope denial, course revision and none/inherit intent');

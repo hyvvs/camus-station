@@ -1,5 +1,7 @@
 # Native readiness and baseline ledger
 
+Latest installed selection increment: Gateway74b5f9f3/Shellb3e1e528/API25/private worker. [Same-record durable material intent](NATIVE-MATERIAL-CONTEXT.md), Gateway262/one original skip, production00dfbfc8c5 and actual-data restart/older-image rollback preserve captured references and all native account/model/settings/conversation IDs/volumes. No native input delivery/full journey or whole-phase acceptance. UI coherence defects shown by the owner remain open integration work. Earlier image/count entries below are historical.
+
 Latest installed catalog increment: Gateway9215e0ff/Shellb3e1e528 plus unchanged API25/private worker. [Reader/Book/Knowledge metadata](NATIVE-MATERIAL-CONTEXT.md), productionaf3d34816f and actual-data upgrade/restart/rollback pass; Gateway253/one original skip, prior Shell72/Contracts44. No additional real model turn or whole feature/journey acceptance; source payloads/grants remain native. Earlier image/count entries below are historical.
 
 ## Latest installed context/file increment — 2026-12-02

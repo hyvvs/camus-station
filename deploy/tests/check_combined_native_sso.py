@@ -305,6 +305,7 @@ def main() -> None:
                 env["COMBINED_SHELL_IMAGE"]="camus-unified-readiness-frontend:probe"
             if os.environ.get("MATERIAL_RESOLUTION_CHECKS")=="1":
                 env["MATERIAL_RESOLUTION_CHECKS"]="1"
+                if os.environ.get("MATERIAL_SELECTION_CHECKS")=="1":env["MATERIAL_SELECTION_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-material-context-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-material-context-frontend:probe"
                 if os.environ.get("MATERIAL_CATALOG_CHECKS")=="1":

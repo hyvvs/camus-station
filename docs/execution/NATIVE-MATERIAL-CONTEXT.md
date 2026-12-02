@@ -1,6 +1,18 @@
 # Scoped native materials and file delivery
 
-## Latest installed catalog increment — 2026-12-02
+## Latest installed selection increment — 2026-12-02
+
+Gateway **74b5f9f308ce0ce75b7b7e96be41447514285224cf7669cb9f1f27633333e574**, unchanged Shellb3e1e528/API25/private worker. Explicit ordered material intent now persists in the **existing encrypted study-context record with its one CAS revision**. No second materials/context authority, source payload copy, native format migration, automatic attachment or automatic repair. Old contexts remain readable and unknown fields survive navigation.
+
+GET `/gateway/study-context/materials` re-proves native access and reports verified/changed/unavailable separately from intent. Unavailable/deleted sources remain selected until explicitly changed; a source-version change leaves the captured snapshot intact for review. A selection captured in another study view cannot apply automatically to the current view. POST `/gateway/study-context/materials/select` requires same-origin/CSRF, current context/revision, fresh owner/resource proof and unchanged authority session before saving. None/selected/inherit remain distinct. Stale writers fail409; unknown material structure fails without overwrite; the existing2MiB vault limit and navigation headroom are retained with413. Current durable destinations are the existing Tutor workspace/conversation context; Classroom context persistence/native input delivery remain work.
+
+Gateway262 tests / one original skip / zero failures, including9 focused persistence/reopen/order/shared-revision/scope/source-change/denial/revocation/unknown-field/size checks. Production **00dfbfc8c5** on the exact image/full25 API passes original mixed-source save/readback, stale conflict, deleted-source retention, explicit none/inherit, original Reader/Book/Knowledge catalog/file/state/stream/Settings/context/history regressions and zero cross-engine document requests/SSO/page errors. Earlier selection runs c0b329af6f/4e7008f0cd pass before final bounds/unknown-shape guards. Initial registration used an incorrect dependency variable; focused tests caught it before build/deployment and it was corrected.
+
+Actual eight-volume restored data passes exact-image upgrade, restart and image-only rollback; captured synthetic Book-selection metadata has the identical fingerprint across restart and older-image rollback. Native owner/account/model/settings/conversation IDs, original topology and all existing resources retained; no egress/model turn. Gateway-only owner installation retains all9 other container IDs,25 modules/all native state/account/default/settings/all-workspace conversations/volumes. Online encrypted-vault snapshot and image-only rollback retained privately; installed readback succeeds without writing a selection for the owner.
+
+This is durable reference intent, **not** a picker/shared index, native input/derivative/citation delivery, full Classroom context or a completed learning journey. Runtime consumers must re-prove/capture matching context and source versions before using inputs; changed/unavailable state cannot be silently consumed. No visible screen is added. All118 requirements/32 tasks/all three journeys remain.
+
+## Earlier installed catalog increment — 2026-12-02
 
 Gateway **9215e0ffe85a1e9134ce05551cf478083d5845bd456718552165f4faf55b2a08**, retaining Shellb3e1e528, original API25/private worker and every other service. Original grant-filtered catalogs now resolve **reading-material**, **book** and **knowledge-base** scoped references too. Reader/Book report their native revision; Knowledge reports a metadata fingerprint. Registered metadata does not prove complete source content, parsing/indexing/retrieval readiness or strong content-version equivalence.
 
