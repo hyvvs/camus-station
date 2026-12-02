@@ -29,13 +29,15 @@
         "C40",
         "C42"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "No header/dock/skill-control overlap",
         "Correct wide-pane reservation and narrow overlay",
         "Native resize/close/Escape/previews/notes/side chats retained"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+      ]
     },
     {
       "id": "UX02",
@@ -50,12 +52,14 @@
         "C49",
         "C51"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "Real selected-text action labels/icons visible and functional",
         "Contrast/focus in dark/light/forced-dark and fallback modes"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+      ]
     },
     {
       "id": "UX03",
@@ -75,13 +79,15 @@
         "C40",
         "C54"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "One authority and understandable entry point per shared concern",
         "Equivalent controls consolidated; distinct advanced functions preserved",
         "No duplicate competing settings or skill inventories"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+      ]
     },
     {
       "id": "UX04",
@@ -96,12 +102,14 @@
         "C40",
         "C41"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "No visible upstream product branding in owned copy/logos/titles/tooltips/errors/locales",
         "Required attribution/provider names/technical IDs/learner content preserved"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+      ]
     },
     {
       "id": "UX05",
@@ -116,12 +124,14 @@
         "C41",
         "C54"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "Route/control inventory includes advanced and conditional controls",
         "Each action produces its intended native result/state; no dead or inert controls"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+      ]
     },
     {
       "id": "UX06",
@@ -136,12 +146,14 @@
         "C2",
         "C40"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "No routine sign-in handoff/document replacement",
         "Drafts/scope/scroll/history/running work survive navigation and recovery"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+      ]
     },
     {
       "id": "UX07",
@@ -270,12 +282,14 @@
         "C42",
         "C51"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "Wide/narrow/short/zoom/orientation states have no collisions or clipping",
         "Keyboard/focus/Escape/touch and measured AA contrast pass"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+      ]
     },
     {
       "id": "UX13",
@@ -335,13 +349,15 @@
         "C8",
         "C42"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "Functionality plus Camus appearance/interaction required in each increment",
         "Measured state/control coverage and real versus synthetic results recorded",
         "Exact-image install/backup/rollback/CI; all118 requirements remain open until proven"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02"
+      ]
     }
   ]
 }

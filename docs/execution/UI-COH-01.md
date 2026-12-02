@@ -31,3 +31,24 @@ Branding checks cover system text/labels/tooltips/titles/icons/errors/locales an
 Apply the same state/control inventory to Settings and Appearance; Skills/agents; Reading/Books/Knowledge/materials; Classroom creation/playback/editing/agents/PBL; tools/terminals/files/exports; plan/calendar/memory/mastery; search/history/commands and recovery. Each of the118 feature rows keeps its own native/merged acceptance. This ticket closes only its directly exercised states, never the whole UI from a sample.
 
 Production captures/rubric and applicable visual review are required before advancing new screens. Private captures/logs remain local. Record exact source/image, observed failures, passing tests, preserved capabilities, remaining cases and tested rollback before installing a change.
+
+## Executed baseline — 2026-12-02
+
+Production fixture **1bcb70050d**, exact installed Shellb3e1e528/Gateway74b5f9f3 and full APIb17fc685/25 modules, reproduces25 failing observations in8 categories across6 sizes:
+
+| Observation | Count |
+|---|---:|
+| Viewer crosses shared header | 6 |
+| Viewer exceeds native workspace bounds | 6 |
+| Viewer crosses first-party skill controls | 5 |
+| Wide composer extends under viewer | 1 |
+| Back-to-conversation control obstructed | 1 |
+| Selection actions have fully transparent foreground | 4 |
+| Visible upstream product branding in General settings | 1 |
+| Chat spacing state remains on same-engine Settings | 1 |
+
+Read aloud, Add to chat, Ask Dito and Ask someone else each compute rgba(0,0,0,0); the actual captured selection toolbar is blank. The drawer screenshot reproduces the owner's overlap. Back-to-conversation is obstructed; keyboard Escape is the baseline escape path, not proof that the obstructed button works. General still contains “configure DeepTutor.” These are observed defects, not completed fixes. Initial core-runtime probe abcf585f1a stopped at the obstructed close interaction; the full25 repeat records the obstruction and continues via the original Escape behavior.
+
+Original native stream/reopen/drafts/Settings/readiness/history/context/CAS and material/file/Reading/Book/Knowledge regressions pass alongside this **failing UI baseline**. Zero cross-engine document requests/SSO/page errors; fixture resources removed and every pre-existing container/volume retained. No real model turn or owner UI/data/configuration change. Captures/JSON/logs remain local. The baseline mode deliberately records failures; acceptance mode asserts zero findings and cannot accept this build.
+
+Pending: implement shared containment/header controls/inverse semantics/branding, expand remaining interaction/theme/focus/zoom/state coverage, then exact-image production acceptance/captures/rubric, preservation rehearsal and applicable owner review. No UI fix is installed by this baseline checkpoint.

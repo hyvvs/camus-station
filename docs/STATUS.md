@@ -1,5 +1,10 @@
 # Merge-kit status
 
+## 2026-12-02 · UI-COH-01 failing production baseline reproduced
+
+- [Audit baseline](execution/UI-COH-01.md):25 failing observations/8 categories across6 window sizes on exact installed UI/Gateway and full25 API. Header/workspace/skill overlap, one wide-composer overlap, obstructed close,4 fully transparent selection actions, visible upstream branding and stale same-engine chat spacing reproduced and captures inspected. This is a failing baseline, not UI acceptance; no UI fix installed.
+- Existing native transport/state/Settings/context/material regressions remain green; no real model call/owner data/desktop operation. Source plan77b24b9 has both CI checks and verified independent offline recovery. Continue the consolidated plan with first-party containment/header/inverse/branding fixes, then zero-defect acceptance and all remaining control/state coverage.
+
 ## 2026-12-02 · Consolidated complete execution plan; UI-COH-01 started
 
 - [EXECUTION-PLAN](EXECUTION-PLAN.md) is now one current work-order document, with all32 tasks/eight completion steps and explicit per-increment functionality/Camus/branding/control/accessibility/recovery/rollback acceptance. Historical conflicting “latest” blocks are retained in Git/STATUS/evidence, not in the current plan. [Quality ledger](execution/quality-gates.json) records15 owner critique categories and8 mandatory change gates; the checker retains all118 requirements/3 equal journeys and rejects unmapped/removed critique gates. S7-01/03 are active throughout integration.
