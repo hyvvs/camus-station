@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlencode
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, JSONResponse
 from credential_vault import CredentialVault, RevisionConflict
@@ -161,9 +161,10 @@ def register_connections(app, config, session_dependency, write_dependency):
                 vault.put('_login','ticket',hashlib.sha256(ticket.encode()).hexdigest(),{'owner':job['owner'],'account':job['account_id'],'selector':job['selector'],'expires':time.time()+90},0)
                 return RedirectResponse(config.authority_origin+'/gateway/chatgpt/finish#ticket='+ticket,status_code=303)
             result='connected'
-        except ConnectionError:
+        except ConnectionError as error:
             result='failed'
-        destination='/sign-in?chatgpt=failed' if job and job.get('mode')=='login' else '/settings/connections?chatgpt='+result
+            reason=error.code
+        destination='/sign-in?chatgpt=failed' if job and job.get('mode')=='login' else '/settings/connections?'+urlencode({'chatgpt':result,**({'reason':reason} if result=='failed' else {})})
         return RedirectResponse(config.authority_origin+destination,status_code=303)
 
     @app.get('/gateway/chatgpt/models/{account}')

@@ -1,5 +1,7 @@
 # Parity matrix: "does everything they do"
 
+2026-12-02 bounded real provider recovery: [installed native ChatGPT Chat and Socratic](execution/CHATGPT-RECOVERY.md) pass actual read_skill, completed final reply and exact transcript reopening. First-party HTTP-status/OAuth-feedback/prompt-cache translation fixes preserve native functionality and strict identity checks. No full Classroom, all-skills, equal-journey or whole-row acceptance inferred; all 118 requirements remain.
+
 2026-12-02 bounded browser preservation: [actual private Brave exports/unchanged native origin copy](qa/2026-12-02-browser-preservation/REVIEW.md) pass independent readback. Original origins retained, no native-format/Home-card conversion; Shell 66 tests and real-image edge guards pass. Temporary operator exposure only; continuous UI installation and all 118 whole-row acceptances remain. No whole row promoted.
 
 2026-12-02 bounded animation/recovery evidence: [production 54edf684fc](qa/2026-12-02-contained-animation/REVIEW.md) passes with the original contained render/probe/repair pipeline, material/source preservation, cancellation and transient session recovery. Original full backend 13,759 pass/127 skips/zero failures; 15 boundary and 56 shell tests pass. Owner remains 2/25; browser preservation/install, full configured capabilities, all journeys and 118 whole-row acceptances remain. No whole row promoted.

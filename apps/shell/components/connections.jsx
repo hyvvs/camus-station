@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Check, Plus, Plug, X, ExternalLink } from "lucide-react";
-import { gatewayGet, gatewayPost } from "../lib/gateway.mjs";
+import { gatewayGet, gatewayPost, chatgptCallbackFailure } from "../lib/gateway.mjs";
 
 const empty = {name:"",kind:"openai-compatible",endpoint:"",models:"",apiKey:"",capabilities:["chat"]};
 const labels={chat:"Chat",reasoning:"Reasoning",vision:"Image understanding",embedding:"Embeddings",search:"Search",speech:"Speech",transcription:"Transcription",image:"Image generation",video:"Video generation"};
@@ -10,8 +10,9 @@ export function Connections({tutorSettings,classroomSettings}) {
  const [attempt,setAttempt]=useState(null),[draft,setDraft]=useState(null),[editing,setEditing]=useState(null);
  const [catalogs,setCatalogs]=useState({}),[selection,setSelection]=useState({}),[preview,setPreview]=useState(null);
  const popup=useRef(null),dialog=useRef(null),restoreFocus=useRef(null);
- async function refresh(){setData(await gatewayGet("/connections"));}
- useEffect(()=>{refresh().catch(e=>setError(e.message));},[]);
+ async function refresh(){setData(await gatewayGet("/connections"));window.dispatchEvent(new Event("camus:connections-changed"));}
+ useEffect(()=>{let stopped=false;const load=()=>{if(document.visibilityState!=="hidden")gatewayGet("/connections").then(value=>{if(!stopped){setData(value);window.dispatchEvent(new Event("camus:connections-changed"));}}).catch(e=>{if(!stopped)setError(e.message);});};load();window.addEventListener("focus",load);document.addEventListener("visibilitychange",load);return()=>{stopped=true;window.removeEventListener("focus",load);document.removeEventListener("visibilitychange",load);};},[]);
+ useEffect(()=>{const failure=chatgptCallbackFailure(new URLSearchParams(location.search));if(failure)setError(failure);},[]);
  async function run(fn){setBusy(true);setError("");setNotice("");try{await fn();}catch(e){setError(e.message);}finally{setBusy(false);}}
  useEffect(()=>{if(!attempt)return;let stopped=false;
   const timer=setInterval(async()=>{try{const status=await gatewayGet("/chatgpt/status/"+attempt);if(stopped)return;
@@ -50,7 +51,7 @@ export function Connections({tutorSettings,classroomSettings}) {
     <p className="connection-disclosure muted">You approve this app in OpenAI's sign-in page. Your ChatGPT conversations stay private. Plan limits apply; images, speech and other capabilities can use separate providers.</p>
     {attempt && <div className="connection-message" role="status">Finish sign-in in the opened tab.<button className="text-button" onClick={cancel} disabled={busy}>Cancel</button></div>}
     <div className="connection-cards">{data.chatgptAccounts.map(account=><article className="connection-card" key={account.id}>
-     <div className="connection-card-heading"><Plug size={18}/><h3>{account.label}</h3><span className="connection-status">{account.connected?(account.planUsage?(account.active?"Connected / selected":"Connected"):"Plan access needed"):"Disconnected"}</span></div>
+     <div className="connection-card-heading"><Plug size={18}/><h3>{account.label}</h3><span className="connection-status">{account.connected?(account.planUsage?(account.active?"Connected / selected":"Connected"):"Plan access needed"):"Reconnect required"}</span></div>
      {account.connected && account.planUsage && <>
       {!catalogs[account.id]?<button className="secondary-action" disabled={busy} onClick={()=>models(account)}>Choose a model</button>:<div className="connection-model-choice"><label className="form-field">Learning model<select aria-label="Learning model" value={selection[account.id]||""} onChange={e=>setSelection(s=>({...s,[account.id]:e.target.value}))}>{catalogs[account.id].map(model=><option key={model.id} value={model.id}>{model.name}</option>)}</select></label><button className="primary-action" disabled={busy||!selection[account.id]} onClick={()=>review(account)}>Use for learning</button></div>}
      </>}

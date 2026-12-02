@@ -116,6 +116,10 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         else:
             raise RuntimeError("Combined production upstream readiness timed out")
         print("PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready", flush=True)
+        if env.get("CHATGPT_RECOVERY_UI_CHECKS") == "1":
+            seed = "from identity import GatewayConfig;from credential_vault import CredentialVault;c=GatewayConfig.from_env();v=CredentialVault(c.state_dir,c.session_secret);o=c.local_subject;v.put(o,'chatgpt','synthetic-reconnect-account',{'label':'Synthetic ChatGPT','access_token':None,'scopes':['chatgpt.tokens.use.direct']},0);v.put(o,'preferences','learning',{'kind':'chatgpt','connection':'synthetic-reconnect-account','model':'synthetic-model'},0)"
+            compose("exec", "-T", "gateway", "python", "-c", seed)
+
 
         if env.get("LITEPARSE_MODULE_CHECKS") == "1":
             actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_native_liteparse.py", timeout=60)
@@ -285,6 +289,10 @@ def main() -> None:
                     env["SKILL_LIBRARY_RUNTIME_ENABLED"]="true"
                 if os.environ.get("SKILL_LIBRARY_API_ONLY")=="1":env["SKILL_LIBRARY_API_ONLY"]="1"
             env["COMBINED_SHELL_IMAGE"]="camus-continuous-frontend:probe"
+            if os.environ.get("CHATGPT_RECOVERY_UI_CHECKS")=="1":
+                env["CHATGPT_RECOVERY_UI_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-chat-recovery-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-chat-recovery-frontend:probe"
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
             for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:

@@ -13,7 +13,25 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  // Server-rendered links can precede client startup. Anchor the continuity
  // assertion to the actual initialized application, not an absent frame.
  await page.locator('#merge-desktop-root').waitFor();await page.locator('html[data-merge-continuous="true"]').waitFor();await page.locator('.workspace-opening').waitFor({state:'hidden'});
+ if(process.env.CHATGPT_RECOVERY_UI_CHECKS==='1'){
+  await page.goto(shell+'/settings/connections?chatgpt=failed&reason=invalid_grant',{waitUntil:'domcontentloaded'});
+  await page.getByRole('alert').filter({hasText:'OpenAI rejected the sign-in code. ChatGPT has not been reconnected.'}).waitFor();
+  await page.getByRole('link',{name:'AI settings',exact:true}).waitFor();
+  await page.goto(shell+'/',{waitUntil:'domcontentloaded'});await page.locator('.workspace-opening').waitFor({state:'hidden'});
+  console.log('PASS failed OAuth return displays the specific safe cause inside Settings; it cannot silently imply success');
+ }
  assert.equal(await page.evaluate(()=>{window.__continuousFrame=document.getElementById('merge-desktop-root');return !!window.__continuousFrame;}),true);tracking=true;
+ if(process.env.CHATGPT_RECOVERY_UI_CHECKS==='1'){
+  const settings=page.getByRole('link',{name:'AI settings',exact:true});await settings.waitFor();
+  assert.equal(await page.getByRole('link',{name:'Reconnect ChatGPT',exact:true}).count(),0);
+  await settings.click();await at('/settings/connections','shell');
+  await page.getByText('Reconnect required',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Reconnect',exact:true}).count(),1);
+  assert.equal(await page.getByText('Your saved model and conversations are kept.',{exact:false}).count(),0);
+  await save('chatgpt-reconnect-1440x900.png');
+  await dock('Home').click();await at('/','shell');
+  console.log('PASS actual disconnected ChatGPT metadata: existing quiet account status and Reconnect control; normal AI settings header; no added recovery banner or model call');
+ }
  await page.getByRole('link',{name:'Start a chat',exact:true}).click();await at('/chat','tutor');await composer().waitFor();
  await composer().fill('A tutor draft across engines.');await save('continuous-chat-1440x900.png');
  await dock('Classroom').click();await at('/classroom','classroom');await composer().waitFor();await composer().fill('A classroom draft across engines.');await save('continuous-classroom-1440x900.png');
@@ -33,7 +51,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);
  // Same-origin canonical provider setup calls the real reviewed two-engine
  // preview/apply contract, against the isolated local model fixture only.
- await page.getByRole('link',{name:'AI settings',exact:true}).click();await at('/settings/connections','shell');await page.locator('[data-connections-ready="true"]').waitFor();
+ await page.locator('.account-button[href$="/settings/connections"]').click();await at('/settings/connections','shell');await page.locator('[data-connections-ready="true"]').waitFor();
  await page.getByRole('button',{name:'Add provider',exact:true}).click();await page.getByLabel('Name',{exact:true}).fill('Continuous verification');await page.getByLabel('Provider type',{exact:true}).selectOption('ollama');await page.getByLabel('API endpoint',{exact:true}).fill('http://model-fixture:9001/v1');await page.getByLabel('API key',{exact:true}).fill('synthetic-fixture-key');await page.getByLabel('Model IDs',{exact:true}).fill('study-model');await page.getByRole('button',{name:'Save provider',exact:true}).click();
  const provider=page.locator('.connection-card').filter({has:page.getByRole('heading',{name:'Continuous verification',exact:true})});await provider.getByLabel('Learning model',{exact:true}).selectOption('study-model');await provider.getByRole('button',{name:'Use for learning',exact:true}).click();const reviewDialog=page.getByRole('dialog');await reviewDialog.getByRole('button',{name:'Apply model',exact:true}).click();await page.getByRole('button',{name:'Restore previous defaults',exact:true}).waitFor();
  const learning=await page.evaluate(async()=>(await(await fetch('/gateway/connections')).json()).learning);assert.ok(learning.review);

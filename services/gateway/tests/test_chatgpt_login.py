@@ -45,6 +45,16 @@ class LoginTests(unittest.TestCase):
         self.assertEqual(result.json()["phase"],"connected");self.assertTrue(self.shell.cookies.get(COOKIE))
         self.assertEqual(self.post("/auth/logout",{}).status_code,200)
         self.assertTrue(all(not a.get("access_token") and not a.get("refresh_token") for a in self.app.state.connection_vault.list(self.config.local_subject,"chatgpt")))
+    def test_failed_callback_returns_safe_reason_without_silent_success(self):
+        start=self.post("/chatgpt/start",{}).json()
+        self.service.transport=httpx.MockTransport(lambda r:httpx.Response(400,json={"error":"invalid_grant","error_description":"synthetic-private-diagnostic"}))
+        target=self.callback(start)
+        self.assertEqual(parse_qs(urlsplit(target).query),{"chatgpt":["failed"],"reason":["invalid_grant"]})
+        self.assertNotIn("synthetic-private",target)
+        status=self.shell.get("/gateway/chatgpt/status/"+start["attempt"]).json()
+        self.assertEqual(status["phase"],"failed")
+        self.assertEqual(self.service.accounts(self.config.local_subject),[])
+
     def test_unknown_browser_cannot_inherit_local_owner(self):
         self.assertFalse(self.shell.get("/gateway/chatgpt/sign-in/available").json()["available"])
         self.assertEqual(self.post("/chatgpt/sign-in/start",{}).status_code,409)

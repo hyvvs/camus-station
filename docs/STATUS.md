@@ -1,6 +1,21 @@
 # Merge-kit status
 
-## 2026-12-02 � Actual browser preservation and unchanged native origin copy � HANDOFF
+## 2026-12-02 · Real native ChatGPT Chat and Socratic recovery verified · HANDOFF
+
+- **Working real account acceptance:** gpt-6.2-sol plain reply completed; kept-active Socratic turn executed native read_skill, loaded guidance, completed without errors, and its final answer exactly matches the reopened transcript. [Actual evidence, failure history and scope](execution/CHATGPT-RECOVERY.md). No full journey/Classroom/all-skills acceptance inferred.
+- Fixed native HTTP 401/400 errors being collapsed into false gateway/Ollama transport advice, failed OAuth return silently hiding its reason, and unsupported nested prompt-cache markers breaking skill requests. Native engines/formats/capabilities preserved; only first-party adapters/UI changed.
+- Installed **Shell57c8fbba / Gateway6a5748cb**. Added recovery callout/header removed at owner request. Existing account-card Reconnect and original AI settings header retained. Fresh consistent encrypted-vault snapshot/exact-image rollback and prior restored eight-volume backup retained privately. Native runtime, other containers/volumes, original settings, current authorization/default and conversation IDs preserved across final update.
+- Gateway **226 tests / one original skip / zero failures**, Shell **67 pass**, real original SDK/classifier boundary and production **40a83f9b97** pass. Extra live tests stopped after actual read_skill/final-answer readback. Current connected-app requests consume plan allowance; provider/billing path was not changed.
+- The observed HTTP Date discrepancy did not trigger a fallback on the successful sign-in; speculative clock adjustment was removed. Original strict JWT checks remain. Historical identity rejection sub-cause is unknown; do not claim a clock root cause or restore older OAuth tokens.
+- Continue S2/S3/S4 from the agreed plan; all 118 requirements/32 tasks/equal journeys remain. Owner instruction persists: **screenshots/read-only inspection and backend tests; no direct desktop/browser mouse or keyboard control**. Existing context-navigation regression and earlier animation-resume WIP are retained separately.
+
+## 2026-12-02 · Continuous UI installed; desktop review stopped by physical Escape · HANDOFF
+
+- Exact Shell34561775/Gateway70c405f8/Classroom97809766 installed with existing Caddy; native API **2/25**, all native volumes/untargeted containers, original conversation IDs, both native model settings, ChatGPT learning reference and gpt-6.2-sol retained. Temporary maintenance exposure disabled. [Installed checkpoint and unresolved live observation](execution/CHATGPT-RECOVERY.md).
+- Fresh eight-volume clean-shutdown backup, full restored nine-service baseline/upgrade/rollback and seven restored SQLite checks pass. Actual Brave Chat/Classroom retains unsent draft. Isolated expanded settled Settings/Back/Forward/dock draft/context/CAS/Skills run **46ae66413c passes**, zero document requests/SSO/page errors. Earlier immediate draft assertion failed before native async restore; retained as failure history. No runtime fix inferred.
+- Physical Escape stopped Computer Use during live repeat. No further UI input. Back-from-Settings live older-conversation observation still needs recheck; do not mark it fixed. Published preservation source **d8d7c8c**, CI46809222941 green and offline source backup verified; install overlay/regression/docs are WIP. S2/S3/S4 active; all 118 requirements/32 tasks/equal journeys remain.
+
+## 2026-12-02 · Actual browser preservation and unchanged native origin copy · HANDOFF
 
 - Actual Brave exports from all three origins are privately saved/hash-verified. Reviewed local-only copy to shared Shell origin and independent downloaded readback match all raw preferences and native schemas/indexes/keys/records. Original origins stay intact; no Home-card/native-format conversion. [Evidence and limits](qa/2026-12-02-browser-preservation/REVIEW.md).
 - Shell tests **66 pass**, synthetic browser export/copy/idempotence/conflict/CSP checks and actual installed-image edge/HTTP/SSE/WS/auth guards pass. Real Next cache/referrer override caused the first temporary exposure to roll back; response-header fix and actual-image regression now pass. No new dependency/native patch.

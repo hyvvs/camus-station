@@ -17,6 +17,10 @@ Read AGENTS, current STATUS, this file and the next task's source/ADR. Check wor
 
 ## Current checkpoint
 
+**2026-12-02 native ChatGPT regression resolved:** [real native Chat and Socratic read_skill/final-answer readback](execution/CHATGPT-RECOVERY.md) pass on Shell57c8fbba/Gateway6a5748cb. First-party fixes retain HTTP status, disclose failed OAuth return and remove only unsupported protocol cache markers. Original strict JWT verification retained; extra header/callout removed at owner request. Gateway226/one skip, Shell67 and production40a83f9b97 pass. Current authorization/default/native settings/data preserved. Resume S2/S3/S4; no full journey/stage/row promotion.
+
+**2026-12-02 continuous UI installed:** [fresh restored upgrade/rollback and owner cutover](execution/CHATGPT-RECOVERY.md) preserve native API2/25, volumes/IDs/effective settings/ChatGPT/defaults. Live Chat/Classroom draft retention observed; settled isolated Settings/Back/Forward/dock/context run46ae66413c passes. Physical Escape paused live repeat of an older-conversation return observation; no fix/full S2 acceptance claimed. Install overlay/regression/docs remain WIP after published d8d7c8c.
+
 **2026-12-02 actual browser preservation:** [private Brave export and reviewed unchanged native origin copy](qa/2026-12-02-browser-preservation/REVIEW.md) pass independent readback. Original origins retained; no Home-card/native-format migration. Shell 66 tests and actual-image edge guards pass. Fresh server backup and exact continuous UI installation remain next; installed optional runtime stays 2/25, all 118 requirements remain.
 
 **2026-12-02 contained native pipeline/recovery:** [production 54edf684fc](qa/2026-12-02-contained-animation/REVIEW.md) passes on corrected optional API b17fc685/25 modules, worker 1fd68c6b and frontend 34561775. Original full backend 13,759 pass/127 skips, standalone CLI twice, material/source preservation and cancellation pass. Real/injected transient renewals recover. Owner remains 2/25; browser preservation/installation and all configured capabilities/118 whole rows remain.
