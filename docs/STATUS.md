@@ -1,5 +1,12 @@
 # Merge-kit status
 
+## 2026-12-02 · Native task inheritance retained and visible
+
+- Installed **Shellffdf4fb4 / Gateway8aed10be**, retaining full API25/private worker. Background tasks show original **Follows chat** behavior and retained per-task override count; no model/default/native task change. Byte-matched native no-network contract, productionfa7bc1cf48, actual-data latest-image upgrade/restart/rollback, Gateway235/one original skip/zero failures and Shell71 pass. [Exact verification](execution/UNIFIED-CAPABILITY-READINESS.md).
+- One short real gpt-6.2-sol Chat turn through the installed full25 runtime completed, with exact reopened transcript match and unchanged account/model. No more live repeat inferred or full journey acceptance. All-workspace conversations/settings/volumes/untargeted containers retained; prior private rollback snapshots preserved.
+- Next source preparation: scoped native-pointer/material-selection contracts (44 checks pass) retain account/General/explicit workspace distinctions, source-qualified IDs and order. These additive contracts are WIP and are not an installed shared materials resolver. Continue original grants/metadata resolution, composed study context and the remaining canonical Settings/providers/central Skills/all journeys/polish/operations. All118 requirements/32 tasks remain.
+
+
 ## 2026-12-02 · Unified capability Settings installed
 
 - Installed **Shell4d3b3409 / Gateway87eddbe9**, retaining APIb17fc685/all25 modules/private worker1fd68c6b. One Settings view reads8 original Tutor services and21 Classroom roles; permissions, inherited/disabled/locked/config-only choices and original browser speech remain. No model request/credential renewal/default write in a readiness read. [Exact verification and limits](execution/UNIFIED-CAPABILITY-READINESS.md).

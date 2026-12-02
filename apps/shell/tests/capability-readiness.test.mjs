@@ -18,3 +18,8 @@ test('status links use existing coherent settings registry',()=>{
  const ids=new Set(SETTINGS_ROUTES.map(r=>r.id));
  for(const id of ['tutor-llm','tutor-task-models','tutor-embedding','tutor-search','tutor-voice','tutor-multimodal','classroom-course-models','classroom-tts','classroom-asr','classroom-image','classroom-video','classroom-web-fetch','classroom-web-search','classroom-pdf'])assert.ok(ids.has(id),id);
 });
+
+test('native background-task inheritance stays explicit without losing per-task choices',()=>{
+ const row=readinessCell({status:'available',rows:[{id:'task',status:'follows_chat',taskOverrides:2}]},'task');
+ assert.equal(row.status,'follows_chat');assert.equal(row.taskOverrides,2);
+});

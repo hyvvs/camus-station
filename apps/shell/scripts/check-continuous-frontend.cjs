@@ -63,6 +63,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
   const readback=await page.evaluate(async()=>(await(await fetch('/gateway/connections/readiness')).json()));
   assert.equal(readback.modelRequestsMade,false);assert.ok(readback.engines.every(e=>e.status==='available'));
   assert.equal(readback.engines.find(e=>e.engine==='tutor').rows.length,8);
+  assert.equal(readback.engines.find(e=>e.engine==='tutor').rows.find(r=>r.id==='task').status,'follows_chat');await panel.locator('[data-capability-status="follows_chat"]').waitFor();
   await panel.getByText('Individual lesson and tool roles',{exact:true}).click();
   assert.equal(await panel.locator('.capability-role-row').count(),readback.engines.find(e=>e.engine==='classroom').rows.length);
   for(const [width,height] of [[1440,900],[768,1024],[390,844]]){

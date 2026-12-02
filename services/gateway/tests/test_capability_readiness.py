@@ -68,6 +68,7 @@ class ReadinessTests(unittest.TestCase):
         vault.put(owner,'chatgpt','task-account',{'access_token':None,'expires_at':0,'scopes':['chatgpt.tokens.use.direct']},0)
         generated=connection_state(vault,owner,record)['generated']
         self.tutor['services']['task']['selection']['profile_id']=generated
+        self.snapshot['rows'][1].update(state='enabled_verified',configured=True,enabled=True,verified=True)
         self.classroom['slots'][2]['effective']['providerId']=generated
         report=self.read()
         self.assertEqual(report[0]['rows'][0]['status'],'configured')
@@ -85,7 +86,13 @@ class ReadinessTests(unittest.TestCase):
         self.tutor['services']['task']['selection']=None
         report=self.read()
         self.assertEqual(report[0]['status'],'available')
-        self.assertEqual(report[0]['rows'][1]['status'],'not_selected')
+        self.assertEqual(report[0]['rows'][1]['status'],'follows_chat')
+
+    def test_inherit_mode_does_not_activate_old_profile_or_drop_task_pins(self):
+        self.tutor['services']['task'].update(mode='inherit',active_profile_id='old',active_model_id='old-model',overrides={'reading_quiz':{'mode':'reference','selection':{'profile_id':'old','model_id':'old-model'}}})
+        self.snapshot['rows'][1].update(state='enabled_verified',configured=True,enabled=True,verified=True)
+        before=copy.deepcopy(self.tutor);row=self.read()[0]['rows'][1]
+        self.assertEqual(row['status'],'follows_chat');self.assertEqual(row['source'],'conversation_default');self.assertEqual(row['taskOverrides'],1);self.assertEqual(self.tutor,before)
 
     def test_only_authenticated_authority_reads_its_own_connections(self):
         self.shell.cookies.clear();self.assertEqual(self.shell.get('/gateway/connections/readiness').status_code,401)

@@ -17,7 +17,7 @@ export function CapabilityReadiness({settingsLinks}){
   if(!value)return <span className="muted" aria-label={`${label}: no separate setting`}>—</span>;
   const text=readinessLabels[value.status] || "Unavailable",href=settingsLinks[value.setting];
   const detail=value.configOnly?"Deployment setting":value.locked?"Fixed by your administrator":value.inheritedFrom?`Follows ${roleName(value.inheritedFrom)}`:value.source==="learning_default"?"Uses your learning model":value.source==="saved_connection"?"Uses a saved connection":"";
-  return <span className="capability-status" data-capability-status={value.status}>{href?<a href={href} aria-label={`${label}: ${text}. Open settings`}>{text}</a>:text}{detail && <small className="muted">{detail}</small>}</span>;
+  return <span className="capability-status" data-capability-status={value.status}>{href?<a href={href} aria-label={`${label}: ${text}. Open settings`}>{text}</a>:text}{detail && <small className="muted">{detail}</small>}{value.taskOverrides>0 && <small className="muted">{value.taskOverrides} task {value.taskOverrides===1?"override":"overrides"}</small>}</span>;
  }
  const classroom=report?.engines?.find(e=>e.engine==="classroom");
  return <section className="connection-section capability-readiness" aria-labelledby="capability-readiness-heading" data-readiness-ready={report?"true":"false"}>

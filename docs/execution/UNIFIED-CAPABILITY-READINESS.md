@@ -1,5 +1,16 @@
 # Shared capability Settings checkpoint — 2026-12-02
 
+## Latest task-inheritance refinement
+
+Installed Shellffdf4fb4ef82d857acda266c18d7cf8b50c4aced69de3887282f940d1fe25512 / Gateway8aed10bea987826b5fb8b8dfc642059caa93d9f76c6a6e38f51337906b204bf3. Original Task model inheritance is now visible as **Follows chat**, including a count of retained per-task overrides. No model selection or original task behavior changes. An explicit inherited mode does not accidentally activate retained older profile fields.
+
+The byte-matched original pinned task implementation passes the isolated no-network inheritance/per-task-reference/catalog-preservation check (`deploy/tests/check_native_task_inheritance.py`). Gateway235/one original skip/zero failures, Shell71 pass. Productionfa7bc1cf48 verifies the inheritance status with original native preview/apply, all role readback, three layout bounds, transient refresh recovery, native-control/history return and original streaming; zero document requests/SSO/page errors. Exact latest UI images also pass actual-data full25 upgrade/restart/image-only rollback. Installed settings/current account/model/all-workspace conversations/volumes/untargeted containers retained. A new private rollback/vault snapshot folder preserves previous snapshots.
+
+A single short real gpt-6.2-sol turn through the installed full25 runtime also completed with no native error; the exact reply matched the reopened saved assistant message. This was after the preceding Settings installation and before this read-only task-label refinement. Further model tests stopped at that bounded acceptance; full journeys and Classroom inference remain outside it. Readiness display itself sends no model requests.
+
+Earlier exact checkpoint details below are retained.
+
+
 Connections & models now reads both original engine authorities in one capability view. It shows the original eight Tutor model/service categories and every Classroom capability-role slot. Existing native controls own edits; all unknown fields, provider choices, role overrides, original inherited/null/locked states and config-only roles remain native.
 
 ## Behavior

@@ -69,10 +69,18 @@ def tutor_rows(snapshot, catalog, connections):
         active = selection.get('profile_id') if service=='task' and bucket.get('mode')=='reference' else bucket.get('active_profile_id')
         connection = connections.get(active) if isinstance(active,str) else None; shared = bool(connection)
         status = TUTOR_STATES[raw['state']]
-        if shared and connection['status'] != 'available':status = connection['status']
+        # Original task_llm_scope/task_model_agent leave the conversation or
+        # active model in control when no separate task model is selected.
+        inherits = service=='task' and (bucket.get('mode')=='inherit' or raw['state']=='not_selected')
+        if inherits:
+            status='follows_chat';shared=False
+        elif shared and connection['status'] != 'available':status = connection['status']
         found[service] = {'id': service, 'label': label, 'setting': setting, 'status': status,
                           'configured': raw['configured'], 'enabled': raw['enabled'], 'required': raw['required'],
-                          'source': connection['source'] if shared else 'native', 'verification': 'configuration'}
+                          'source': 'conversation_default' if inherits else connection['source'] if shared else 'native', 'verification': 'configuration'}
+        if service=='task':
+            overrides=bucket.get('overrides')
+            found[service]['taskOverrides']=len(overrides) if isinstance(overrides,dict) else 0
     if set(found) != set(TUTOR):raise ValueError('Incomplete native readiness response')
     return [found[key] for key in TUTOR]
 

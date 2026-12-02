@@ -1,5 +1,8 @@
 # Camus Station execution plan
 
+Latest task/readiness refinement: Shellffdf4fb4/Gateway8aed10be installed with native25 preserved. Original Task inheritance/per-kind pins are byte-verified and visible; productionfa7bc1cf48/actual-data restart-rollback, Gateway235/one original skip/zero failures and Shell71 pass. One short real full-runtime Chat reply exactly matches saved readback. Additive scoped-context contracts are separate WIP; no shared materials/full journey acceptance is inferred.
+
+
 Latest Settings checkpoint: [shared original8-service/21-role readback installed](execution/UNIFIED-CAPABILITY-READINESS.md), Shell4d3b3409/Gateway87eddbe9, full native25 profile retained. Full production892f332762/final core compatibility26ce003f71, actual-data latest-image upgrade/restart/rollback, Gateway234/one original skip/zero failures and Shell70 pass. No whole-stage/row acceptance. Canonical field/write/runtime mapping and composed context remain active.
 
 
