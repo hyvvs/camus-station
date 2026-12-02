@@ -22,3 +22,5 @@ docs/qa/2026-12-02-native-engine-review/** -text -whitespace
 
 # Original publisher separators can resemble conflict markers; retain raw notices.
 docs/licenses/native-final-engines/files/** -diff
+
+docs/qa/2026-12-02-native-manim-probe/** -text -whitespace

@@ -1,5 +1,12 @@
 # Merge-kit status
 
+## 2026-12-02 · Newly exposed native Manim probe failure · HANDOFF
+
+- Exact approved 25-module candidate 3b409c04 builds offline with pip/dpkg audits, original parser/Office/OCR/table/page operations, trusted low-quality MP4/PNG/TeX and original Video Lesson frames/HTML passing. Owner remains 2/25 and unchanged; accepted production checkpoint remains 21/25 until expanded checks finish.
+- Full original default suite now activates nine former Manim skips: **13,758 pass / one fail / 127 skips / zero collection errors**, plus 31 passing subtests. All **13 original video-isolation tests pass** separately. The real failed geometry probe is diagnosed and fixed with one source line creating its configured temporary TeX directory; the unchanged four original probe tests pass. [Exact evidence/limits](qa/2026-12-02-native-manim-probe/REVIEW.md), [isolated patch](../patches/deeptutor/0005-manim-dry-run-tex-directory.md).
+- Required next: rebuild the exact 25-module profile with this recorded patch, repeat full suites, advanced trusted rendering and original CLI/production/restart checks. Contained secret-free render/probe worker remains required before owner activation. No original test or timeout is changed; no whole-row acceptance or scope removal. Existing complete local dependency approval in AGENTS 2.21 remains valid.
+
+
 ## 2026-12-02 · Remaining original engine closure review · HANDOFF
 
 - Source base e455cde, integration/seamless-foundation. Existing published checkpoint passes GitHub CI 46773824391 and published-native-web-21 private source restore. This increment is dependency/notice/provenance review and checks only; **no new runtime enabled**. Accepted optional profile stays **21/25**; owner **2/25**, images/data/credentials/ChatGPT/defaults unchanged.

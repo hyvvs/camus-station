@@ -35,6 +35,7 @@ def _probe(code_path: str, scene_name: str) -> dict:
     config.disable_caching = True
     config.verbosity = "ERROR"
     config.progress_bar = "none"
+    config.get_dir("tex_dir").mkdir(parents=True, exist_ok=True)
 
     text_types = (Text, MarkupText, Paragraph, SingleStringMathTex, DecimalNumber)
     half_w, half_h = config.frame_width / 2, config.frame_height / 2
