@@ -121,6 +121,12 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
             compose("exec", "-T", "gateway", "python", "-c", seed)
 
 
+        if env.get("MATERIAL_CATALOG_CHECKS") == "1":
+            # Original storage in this disposable fixture only. Do not call
+            # create_book: it runs ideation/model work rather than metadata.
+            seed = "from deeptutor.book.models import Book;from deeptutor.book.storage import get_book_storage;s=get_book_storage();s.save_book(Book(id='bk_00000000000000000000000000000001',title='Synthetic metadata book'))"
+            compose("exec", "-T", "tutor", "python", "-c", seed)
+
         if env.get("LITEPARSE_MODULE_CHECKS") == "1":
             actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_native_liteparse.py", timeout=60)
             (out / "native-liteparse-before-restart.log").write_bytes(actual.stdout.encode("utf-8"))
@@ -301,6 +307,13 @@ def main() -> None:
                 env["MATERIAL_RESOLUTION_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-material-context-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-material-context-frontend:probe"
+                if os.environ.get("MATERIAL_CATALOG_CHECKS")=="1":
+                    # Metadata/storage acceptance on exact full25 API; no render/model operation.
+                    sys.path.insert(0,str(ROOT/"deploy"))
+                    from native_rollout import API_IMAGE
+                    env["MATERIAL_CATALOG_CHECKS"]="1"
+                    env["COMBINED_TUTOR_API_IMAGE"]=API_IMAGE
+
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
             for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:

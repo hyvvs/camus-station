@@ -26,7 +26,7 @@ def segment(identifier):
     return quote(identifier,safe='')
 
 
-async def metadata(client,path,params=None):
+async def metadata(client,path,params=None,shape=dict):
     try:
         async with client.stream('GET',path,params=params) as response:
             if response.status_code in (401,403,404):
@@ -37,9 +37,9 @@ async def metadata(client,path,params=None):
                 raw.extend(chunk)
                 if len(raw)>4*1024*1024:raise HTTPException(502,'The native metadata response is too large')
             value=json.loads(raw)
-            if not isinstance(value,dict):raise ValueError()
+            if not isinstance(value,shape):raise ValueError()
             return value
-    except (httpx.HTTPError,ValueError):
+    except (httpx.HTTPError,ValueError,RecursionError):
         raise HTTPException(503,'The original engine is unavailable. Try again') from None
 
 
@@ -104,6 +104,9 @@ class MaterialResolution:
             if not isinstance(version,str) or not re.fullmatch('[a-f0-9]{64}',version) or type(size) is not int or size<0 or not isinstance(mime,str) or len(mime)>256:
                 raise HTTPException(502,'The native file metadata was incomplete')
             return {**pointer.to_payload(),'resolvedReference':ref.to_payload(),'resolvedWorkspace':workspace,'version':{'kind':'sha256','value':version},'metadata':{'bytes':size,'mediaType':mime},'availability':'registered'}
+        if ref.engine=='tutor' and ref.kind in ('reading-material','book','knowledge-base'):
+            from tutor_material_catalog import resolve_catalog_material
+            return await resolve_catalog_material(self,principal,pointer,cache)
         if (ref.engine,ref.kind)==('classroom','material'):
             async with self.classroom_client(principal) as client:
                 if pointer.workspace is not None:

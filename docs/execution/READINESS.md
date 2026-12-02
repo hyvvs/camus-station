@@ -1,5 +1,7 @@
 # Native readiness and baseline ledger
 
+Latest installed catalog increment: Gateway9215e0ff/Shellb3e1e528 plus unchanged API25/private worker. [Reader/Book/Knowledge metadata](NATIVE-MATERIAL-CONTEXT.md), productionaf3d34816f and actual-data upgrade/restart/rollback pass; Gateway253/one original skip, prior Shell72/Contracts44. No additional real model turn or whole feature/journey acceptance; source payloads/grants remain native. Earlier image/count entries below are historical.
+
 ## Latest installed context/file increment — 2026-12-02
 
 Shellb3e1e528/Gateway0e18f238 plus APIb17fc685/private worker1fd68c6b: [scoped material/context and native file routes](NATIVE-MATERIAL-CONTEXT.md), production21e122674e and actual-data backup upgrade/restart/rollback pass. Contracts44/Gateway248 with one original skip/Shell72. All25 original module packages, account/model/settings/conversation IDs/volumes retained. Configuration/package readiness and metadata lookup do not imply configured runtime/all journey acceptance. Earlier image/count entries below are historical; all118 requirements remain.

@@ -1,5 +1,10 @@
 # Merge-kit status
 
+## 2026-12-02 · Reading/Book/Knowledge catalog metadata installed
+
+- Gateway9215e0ff installed, Shellb3e1e528/full native25 retained. Original three grant-filtered catalogs resolve scoped references without opening/resuming a Book; actual parsed PDF, native BookStorage and Knowledge metadata, wrong-scope/deletion and unchanged Book readback pass in productionaf3d34816f. Gateway253/one original skip, prior Shell72/Contracts44, actual-data latest-image upgrade/restart/rollback and Gateway-only preservation pass. [Exact verification](execution/NATIVE-MATERIAL-CONTEXT.md).
+- S3-01 remains active for durable composed context and runtime projection; shared selection/index/reuse, centralized Skills, all configured capability execution, three equal journeys and all118 whole-row acceptances remain. Earlier installed-image/task/readiness entries are historical.
+
 ## 2026-12-02 · Scoped native material references and file delivery installed
 
 - Installed **Shellb3e1e528 / Gateway0e18f238**, retaining native25/private worker and original account/model/settings/all-workspace conversations/volumes. Both-engine scoped metadata resolver, original file namespaces and opaque file-document delivery verified in production21e122674e and actual-data upgrade/restart/rollback. Contracts44/Gateway248 with one original skip/Shell72 pass. [Exact verification and limits](execution/NATIVE-MATERIAL-CONTEXT.md).

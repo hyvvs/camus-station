@@ -1,6 +1,18 @@
 # Scoped native materials and file delivery
 
-## Installed checkpoint — 2026-12-02
+## Latest installed catalog increment — 2026-12-02
+
+Gateway **9215e0ffe85a1e9134ce05551cf478083d5845bd456718552165f4faf55b2a08**, retaining Shellb3e1e528, original API25/private worker and every other service. Original grant-filtered catalogs now resolve **reading-material**, **book** and **knowledge-base** scoped references too. Reader/Book report their native revision; Knowledge reports a metadata fingerprint. Registered metadata does not prove complete source content, parsing/indexing/retrieval readiness or strong content-version equivalence.
+
+Use original read-only catalogs, with request-local caching per kind/source workspace and exact opaque-ID matching. No title/name/role guessing, broader default, copied payload or persistence. In particular `/api/books` avoids the detail endpoint's maybe_resume_on_open behavior; lookup does not open or resume a Book. Native catalog read side effects remain original. All responses are bounded and omit filenames, paths, prompts, content and native diagnostics; permission loss/absence stays unavailable. Existing native interfaces keep all generation/indexing modes and controls.
+
+Gateway253 run / one original skip / zero failures, including5 new catalog checks; unchanged Shell72 and Contracts44. Production **af3d34816f** on exact full25 API passes original real PDF ingest/parse, original BookStorage fixture (no ideation/model request), original Knowledge creation/list, ordered three-kind metadata, original workspace isolation/deletion and unchanged Book catalog before/after lookup. Existing mixed-engine/file/native stream/drafts/Settings/history/context/CAS tests pass, zero cross-engine document requests/SSO/page errors. The test harness first failed a local deploy-module import before creating a fixture; corrected its import path.
+
+Exact current Gateway/Shell plus API25/private worker pass actual eight-volume backup restore, upgrade, restart and image-only rollback; original owner/settings/account/default/conversation identifiers and existing resources retained. A uniquely named synthetic Book in the clone resolves after upgrade/restart; Video Lesson output retains both native and shared sandbox policies. An initial clone probe incorrectly retained its fixture-ID placeholder and correctly received404; fixed the probe, without changing application code/protections. Live **Gateway-only** installation retains all9 other container identifiers, all native state/account/model/settings/all-workspace conversations/volumes and25 packages; new online encrypted-vault snapshot/image-only rollback retained privately.
+
+This completes additional native metadata handlers, not durable composed selection, shared materials UI/index/citation/reuse/derivative processing or full Book/Knowledge/reading workflows. Actual Classroom session grants, canonical Settings/provider writes, centralized Skills, all three journeys and all118 requirements/32 tasks remain.
+
+## Earlier installed file/context checkpoint — 2026-12-02
 
 Shell **b3e1e528aed5cdeb872a9488fc2ff19e8801a7a1b0b5daae9b8bef2b69fad8d8** / Gateway **0e18f2386eed7cc5315ae363b705a3ff35206042750d7e8165cd7e4adac3fdb0**, retaining original API25/private worker, native web and Classroom images. Source-only integration increment; no dependency, native patch, account/model change or native data-format migration.
 
