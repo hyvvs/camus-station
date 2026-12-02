@@ -1,5 +1,13 @@
 # Merge-kit status
 
+## 2026-12-02 · Full personal native runtime installed and rollback verified
+
+- Installed **API b17fc685 / 25/25 original module packages ready**, private contained worker1fd68c6b. Actual API restart, original account/model/settings/conversation IDs, eight volumes and eight untargeted service containers preserved. Ten actual service Compose hashes match the explicit retained startup profile. [Plain-text verification and limits](execution/NATIVE-RUNTIME-INSTALL.md).
+- Latest UI/full-runtime production **26c7c8d2e1** passes original processing/contained animation/navigation/Settings/drafts/context/expiry/running-work checks. Fresh eight-volume backup and isolated original-data full-runtime upgrade/restart/image-only rollback pass; clone has no egress and is removed. Ten focused rollout/startup checks pass. No model calls, native format migration, Home-plan takeover or public packaged release.
+- Continue **S3-01/02 and S4-02**: canonical Settings/effective provider/capability readiness, composed study context and materials; central Skills/all journeys/polish/operations remain. S2/S3/S4 stay active; all118 requirements/32 tasks/equal journeys retained. Historical 2/25 installation entries below are superseded, not erased. Owner instruction: no direct desktop/browser input.
+
+
+
 ## 2026-12-02 · Real native ChatGPT Chat and Socratic recovery verified · HANDOFF
 
 - **Working real account acceptance:** gpt-6.2-sol plain reply completed; kept-active Socratic turn executed native read_skill, loaded guidance, completed without errors, and its final answer exactly matches the reopened transcript. [Actual evidence, failure history and scope](execution/CHATGPT-RECOVERY.md). No full journey/Classroom/all-skills acceptance inferred.

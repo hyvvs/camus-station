@@ -20,6 +20,25 @@ module.exports.exerciseContextNavigation=async({page,out,conversationPath,worksp
   await dock('Chat').click();await target.waitForURL(u=>u.pathname===conversationPath);await composer().waitFor();
   await dock('Home').click();await target.waitForURL(u=>u.pathname==='/');
   await target.getByRole('link',{name:'Start a chat',exact:true}).click();await target.waitForURL(u=>u.pathname==='/chat'&&u.searchParams.get('dt_workspace')==='');await composer().waitFor();await selected('');
+  // A fresh draft must remain fresh after native Settings and history return,
+  // even when an older conversation was selected earlier in the same runtime.
+  await composer().fill('Keep this new unsent draft through Settings.');
+  await dock('Classroom').click();await target.waitForURL(u=>u.pathname==='/classroom');
+  await dock('Chat').click();await target.waitForURL(u=>u.pathname==='/chat');
+  assert.equal(await composer().inputValue(),'Keep this new unsent draft through Settings.');
+  await dock('Settings').click();await target.waitForURL(u=>u.pathname==='/settings/general');
+  await target.getByRole('combobox',{name:'Model output language',exact:true}).waitFor();
+  await target.goBack();await target.waitForURL(u=>u.pathname==='/chat');
+  await target.waitForFunction(()=>[...document.querySelectorAll('#merge-native-content textarea')].some(e=>e.getClientRects().length&&e.value==='Keep this new unsent draft through Settings.'),null,{timeout:5000});
+  assert.equal(new URL(target.url()).pathname,'/chat');
+  await target.goForward();await target.waitForURL(u=>u.pathname==='/settings/general');
+  await dock('Chat').click();await target.waitForURL(u=>u.pathname==='/chat');
+  await target.waitForFunction(()=>[...document.querySelectorAll('#merge-native-content textarea')].some(e=>e.getClientRects().length&&e.value==='Keep this new unsent draft through Settings.'),null,{timeout:5000});
+  assert.equal(await composer().inputValue(),'Keep this new unsent draft through Settings.');
+  await selected('');
+  assert.equal(new URL(target.url()).pathname,'/chat');
+  assert.equal(await target.locator('[data-chat-message-role]:visible').count(),0);
+  console.log('PASS new native draft: prior conversation, Classroom round trip, Settings, Back/Forward and dock return');
   // A deliberate scoped direct entry starts a new document. Subsequent links
   // must retain its scope and frame; it must not load a General conversation.
   tracking=false;await target.goto(origin+'/chat?dt_workspace='+encodeURIComponent(workspace.id),{waitUntil:'domcontentloaded'});await composer().waitFor();await selected(workspace.id);
