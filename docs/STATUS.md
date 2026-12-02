@@ -1,5 +1,15 @@
 # Merge-kit status
 
+## 2026-12-02 · STOPPED at owner request for computer restart
+
+**Work stopped cleanly. Resume only when the owner asks.** [Exact resume instructions, images, commands and pending checks](execution/RESUME-AFTER-RESTART.md).
+
+- Stopped only the active disposable default-unit test container and its launcher; container removed. All 12 original owner/dev containers and all volumes retained. No owner installation/data/connection/default change; owner stays 2/25.
+- Complete exact remaining-engine local approval is recorded in AGENTS 2.21; do not ask again. Approved source 49a0657 is published, CI 46783729731 green and offline-restored backup verified. Separate one-line native probe fix is committed as 5f96df9; original focused tests four pass.
+- Final experimental 25-module API **e0f613df** and original-source test image **e23eaa9c** build offline with audits. Earlier 25-module actual parser/OCR/table/page/trusted-render/video operations pass; full before-suite exposed one newly activated probe failure. The full after-suite was **interrupted**, not passed/failed acceptance. Advanced all-quality/cancel/geometry rendering, final CLI and expanded production are still pending. Accepted production remains 21/25.
+- Local restart checkpoint retains first-party recipes/tests/fixture changes as work in progress. S1 complete; S2/S3/S4 active; S5-01 read preparation; S6–S8 pending. All 118 / 32 tasks / equal journeys remain. Browser-tool initialization still fails; export/install and secret-free generated render/probe containment remain mandatory.
+
+
 ## 2026-12-02 · Newly exposed native Manim probe failure · HANDOFF
 
 - Exact approved 25-module candidate 3b409c04 builds offline with pip/dpkg audits, original parser/Office/OCR/table/page operations, trusted low-quality MP4/PNG/TeX and original Video Lesson frames/HTML passing. Owner remains 2/25 and unchanged; accepted production checkpoint remains 21/25 until expanded checks finish.

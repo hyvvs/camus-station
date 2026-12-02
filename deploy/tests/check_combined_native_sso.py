@@ -120,6 +120,12 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
             (out / "native-liteparse-before-restart.log").write_bytes(actual.stdout.encode("utf-8"))
             print("PASS original LiteParse actual PDF/Office/OCR/link/image adapter in the disposable running API image", flush=True)
 
+        if env.get("NATIVE_FINAL_ENGINES_CHECKS") == "1":
+            for mode in ("parsers", "video"):
+                actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_native_final_engines.py", mode, timeout=180)
+                (out / ("native-final-"+mode+"-before-restart.log")).write_bytes(actual.stdout.encode("utf-8"))
+            print("PASS original Docling/MarkItDown/PyMuPDF4LLM and Video Lesson in isolated running API", flush=True)
+
         if env.get("BRANDING_UI_CHECKS")=="1":
             for asset in ("/desktop/brand/icon.svg","/desktop/brand/favicon.ico","/desktop/brand/apple-touch-icon.png"):
                 assert request_status("shell",asset)==200
@@ -249,6 +255,11 @@ def main() -> None:
                     raise RuntimeError("Native Web checks require the complete approved parser/service fixture")
                 env["NATIVE_WEB_MODULE_CHECKS"]="1"
                 env["COMBINED_TUTOR_API_IMAGE"]="camus-native-web-personal-api:probe"
+            if os.environ.get("NATIVE_FINAL_ENGINES_CHECKS")=="1":
+                if env.get("NATIVE_WEB_MODULE_CHECKS") != "1":
+                    raise RuntimeError("Final engines require the complete approved native Web/parser/service fixture")
+                env["NATIVE_FINAL_ENGINES_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-final-engines-personal-api:probe"
             if os.environ.get("CONTEXT_RESOLUTION_CHECKS")=="1":
                 env["CONTEXT_RESOLUTION_CHECKS"]="1"
                 if os.environ.get("SELECTED_CONTEXT_CHECKS")=="1":env["SELECTED_CONTEXT_CHECKS"]="1"

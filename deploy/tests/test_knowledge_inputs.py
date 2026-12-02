@@ -49,6 +49,52 @@ class ReviewedWheelTests(unittest.TestCase):
             self.read(lock=self.lock + "\n" + self.lock)
 
 
+class RemainingEngineInputGuardTests(unittest.TestCase):
+    def setUp(self):
+        import json
+        from unittest.mock import patch
+        location = Path(__file__).parents[1] / "install_native_final_engines.py"
+        spec = importlib.util.spec_from_file_location("remaining_engine_inputs", location)
+        self.engine = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.engine)
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.addCleanup(patch.stopall)
+        patch.object(self.engine, "SOURCE", self.root).start()
+        self.record = {"ownerApproval":{"response":self.engine.APPROVAL}}
+        self.inputs = {"localPersonalUseOnly":True, "modules":self.engine.MODULES, "files":{}, "artifacts":{}}
+        self.write = lambda name, data: (self.root/name).write_text(json.dumps(data), encoding="utf-8")
+        self.write("dependency-inputs.json", self.record)
+        self.write("source-inputs.json", self.inputs)
+
+    def test_exact_recorded_scope_is_required_before_any_build(self):
+        self.engine.verify_inputs()
+        self.write("dependency-inputs.json", {"ownerApproval":{"response":"earlier unrelated approval"}})
+        with self.assertRaisesRegex(RuntimeError, "approval required"):
+            self.engine.verify_inputs()
+
+    def test_changed_reviewed_artifact_is_rejected(self):
+        (self.root/"artifact.whl").write_bytes(b"reviewed")
+        self.inputs["artifacts"]["artifact.whl"] = hashlib.sha256(b"reviewed").hexdigest()
+        self.write("source-inputs.json", self.inputs)
+        self.engine.verify_inputs()
+        (self.root/"artifact.whl").write_bytes(b"changed")
+        with self.assertRaisesRegex(RuntimeError, "input changed"):
+            self.engine.verify_inputs()
+
+    def test_outside_context_and_unapproved_module_sets_are_rejected(self):
+        self.inputs["artifacts"]["../outside.whl"] = "0" * 64
+        self.write("source-inputs.json", self.inputs)
+        with self.assertRaisesRegex(RuntimeError, "input changed"):
+            self.engine.verify_inputs()
+        self.inputs["artifacts"] = {}
+        self.inputs["modules"] = ["arbitrary-module"]
+        self.write("source-inputs.json", self.inputs)
+        with self.assertRaisesRegex(RuntimeError, "approval required"):
+            self.engine.verify_inputs()
+
+
 class VersionedEvidenceTests(unittest.TestCase):
     root = Path(__file__).resolve().parents[2]
 

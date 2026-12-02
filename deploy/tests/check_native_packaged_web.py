@@ -2,6 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import build_opener, ProxyHandler
+import argparse
 import hashlib
 import json
 import os
@@ -26,11 +27,14 @@ def wait_for(predicate, seconds=100):
     raise AssertionError("Original native CLI readiness/stop timed out")
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--expected-modules",type=int,choices=[21,25],default=21)
+    expected=parser.parse_args().expected_modules
     from deeptutor.modules.catalog import source_checkout, module_statuses
     from deeptutor.runtime.launcher import _packaged_web_dir
     assert os.environ.get("NEXT_TELEMETRY_DISABLED") == "1", "Packaged profile must disable telemetry by default"
     assert not source_checkout()
-    states=module_statuses();assert sum(r["installed"] for r in states)==21
+    states=module_statuses();assert sum(r["installed"] for r in states)==expected
     package=_packaged_web_dir();assert package is not None
     assert (package/"server.js").is_file() and (package/".next/static").is_dir()
     before=hashlib.sha256((package/"server.js").read_bytes()).hexdigest()
@@ -79,6 +83,6 @@ def main():
                 wait_for(lambda:closed(8001) and closed(3782),seconds=30)
         assert stamps[0]==stamps[1],"Original unchanged installed cache must be reused"
     assert hashlib.sha256((package/"server.js").read_bytes()).hexdigest()==before
-    print(json.dumps({"originalInstalledModule":True,"catalogueModules":21,"realCliDetachedStartStopTwice":True,"actualFrontendAndNativeApiHttp":True,"originalFrontendApiProxyAndStaticAssets":True,"telemetryDisabledByDefault":True,"originalReadOnlyPackageWritableRuntimeCache":True,"originalPlaceholdersResolved":True,"originalCacheReused":True,"originalPackageUnchanged":True,"portsClosedAfterStop":True,"network":"none; container loopback only","ownerAccess":False,"limit":"Original Linux packaged CLI/Web mode inside Windows Docker; native Windows/macOS packaging, dev mode, all advanced settings and complete feature/journey parity remain."}))
+    print(json.dumps({"originalInstalledModule":True,"catalogueModules":expected,"realCliDetachedStartStopTwice":True,"actualFrontendAndNativeApiHttp":True,"originalFrontendApiProxyAndStaticAssets":True,"telemetryDisabledByDefault":True,"originalReadOnlyPackageWritableRuntimeCache":True,"originalPlaceholdersResolved":True,"originalCacheReused":True,"originalPackageUnchanged":True,"portsClosedAfterStop":True,"network":"none; container loopback only","ownerAccess":False,"limit":"Original Linux packaged CLI/Web mode inside Windows Docker; native Windows/macOS packaging, dev mode, all advanced settings and complete feature/journey parity remain."}))
 
 if __name__=="__main__":main()
