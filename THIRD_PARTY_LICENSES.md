@@ -132,3 +132,11 @@ The optional local Web profile reuses the already accepted immutable original No
 ## Remaining original engines: exact local profile approval (2026-12-02)
 
 [Exact remaining-engine dependency/model/video/system review](docs/execution/NATIVE-FINAL-ENGINES-DEPENDENCIES.md) records the four remaining module families, two Python compatibility pins, full retained original notices and explicit PyMuPDF/Pycairo/GPL media/Remotion/custom/publisher-source questions. The owner explicitly approved this complete exact local development/personal profile in AGENTS 2.21, acknowledging its disclosed gaps. It is not yet built/enabled; all earlier exact approvals remain valid. No owner deployment/account/telemetry/public-distribution approval is inferred.
+
+The optional local animation worker/compatible CLI layer explicitly backports
+[Manim's MIT Cairo/Pillow-13 fix](patches/manim/0001-pillow13-cairo-image.md).
+No dependency/version is added or changed. The single modified camera file is
+hash-guarded; original notices and the publisher wheel RECORD are retained,
+with the modification disclosed separately. Existing restricted dependencies
+remain approved only for the exact local personal/development scopes; no
+public image/package distribution is authorized.
