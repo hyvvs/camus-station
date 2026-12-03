@@ -1,3 +1,15 @@
+## 2026-12-03 · UI-COH-01 · HANDOFF — saved Reading UI
+
+Branch/source: integration/seamless-foundation; this checkpoint follows1c583ec. **Work-order step1 remains active.** Installed Shellaad3191c, unchanged Gatewayfd075e2b/native APIb17fc685. This is a bounded Reading increment, not all UI/branding or a stage promotion.
+
+Floating Companion/Contents now cover the document using Camus raised material; light-theme selected Contents ink and localized panel names are corrected. Productionfe25b1b1d9 passes27 saved-PDF/collection/conversation states/seven sizes, native draft close/keyboard reopen/resize, contents/empty annotations, menu/Escape, focus and both light palettes;27 contrast captures/265 text runs/minimum4.73/zero failures and no recorded geometry/brand/control-name/page errors. Native asynchronous draft persistence is preserved. Shell85/build-headroom2 and scope checker118/32/3/15/8 pass. [Exact evidence and limits](execution/UI-COH-01.md#saved-reading-ui-refinement-verified--2026-12-03).
+
+Recovery/install: exact candidate passes eight-volume no-egress upgrade/restart/older-image rollback; clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and image-only rollback precede Shell-only installation. Existing account/gpt-6.2-sol/native settings/all-workspace conversation IDs/volumes/25 ready packages/other9 owner containers remain unchanged. No owner desktop control, real model turn, new dependency, upstream source edit or data-format change. Source push/CI/independent restore are recorded in the private checkpoint after commit; PR stays draft/unmerged.
+
+A local Docker storage exhaustion interrupted the first candidate; only exact unused owned images/cache were reclaimed, all24 existing container IDs/volumes preserved, and app health/settings/IDs reverified. About12.3GiB headroom recovered; context preparation now checks the known local Windows Docker drive for at least10GiB before writing. Limits of this preflight are documented.
+
+Next: backend-owned default identity and emitted export branding, then remaining dynamic UI/interaction/error/recovery ledger; no move to step2 while this audit remains open. All118 requirements/32 tasks/all three journeys remain. Existing owner visual gate before a new screen stays; this changes existing native screens, private agent rubric18/20/no zeros. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
 ## 2026-12-03 · UI-COH-01 · HANDOFF — saved Classroom UI
 
 Branch / source: integration/seamless-foundation; this checkpoint follows bc65d61. **In progress, work-order1 remains active.** Installed Shell358fcb01 / unchanged Gatewayfd075e2b and native APIb17fc685. No whole UI, branding, stage or parity completion is implied.

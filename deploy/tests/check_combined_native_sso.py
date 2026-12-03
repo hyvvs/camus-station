@@ -342,7 +342,7 @@ def main() -> None:
                 env["COMBINED_GATEWAY_IMAGE"]="camus-settings-sync-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-settings-sync-frontend:probe"
 
-            if os.environ.get("UI_BRANDING_AUDIT") in {"baseline","acceptance","probe","classroom"}:
+            if os.environ.get("UI_BRANDING_AUDIT") in {"baseline","acceptance","probe","classroom","reading"}:
                 env["UI_BRANDING_AUDIT"]=os.environ["UI_BRANDING_AUDIT"]
                 if os.environ.get("UI_CLASSROOM_CHECKS")=="1":
                     assert env["UI_BRANDING_AUDIT"]=="acceptance", "Full saved-Classroom expansion requires default-route acceptance"
@@ -359,7 +359,7 @@ def main() -> None:
             if env.get("UI_BRANDING_AUDIT"):
                 routes_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/routes.json','utf8'))"
                 env["UI_AUDIT_ROUTES"]=json.dumps(json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",routes_read],cwd=ROOT,env=env,text=True,timeout=30))["owners"])
-                if env["UI_BRANDING_AUDIT"] in {"acceptance","probe","classroom"}:
+                if env["UI_BRANDING_AUDIT"] in {"acceptance","probe","classroom","reading"}:
                     asset_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/brand-assets.json','utf8'))"
                     env["UI_AUDIT_ASSETS"]=subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",asset_read],cwd=ROOT,env=env,text=True,timeout=30)
 

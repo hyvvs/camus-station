@@ -417,3 +417,14 @@ html[data-merge-native="classroom"] [data-camus-quiz-score] svg[viewBox="0 0 80 
 html[data-merge-native="classroom"] [data-camus-quiz-score] svg[viewBox="0 0 80 80"] > circle:last-child { stroke:currentColor; }
 html[data-merge-native="classroom"] .mobile-roundtable-input .mobile-voice-control:not([data-recording="true"]) { color:color-mix(in srgb,var(--foreground) 70%,var(--desktop-accent)); }
 html[data-merge-native="classroom"] [data-mobile="true"][data-landscape="true"] .mobile-classroom-nav button[aria-selected="true"] { color:var(--foreground); }
+/* A floating Reading panel must cover the document it sits over.
+   Restore the shared raised material rather than making the PDF itself opaque. */
+@media(max-width:1279px) {
+ html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-companion { background:var(--surface-raised); border-inline-start:1px solid var(--rim); }
+}
+@media(max-width:1023px) {
+ html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator { background:var(--surface-raised); border-inline-end:1px solid var(--rim); }
+}
+
+/* Selected Reading index text keeps the Camus hue with sufficient ink on its tinted row. */
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator { --primary:color-mix(in srgb,var(--desktop-accent) 75%,var(--text)); }

@@ -121,10 +121,10 @@ The generated production route ownership contains21 parameterized route families
 | /settings/[section] | Known mapped sections in the95-route inventory and recorded native writes/readback/conflicts | Every advanced field/service-dependent lifecycle and configuration target |
 | /classroom/[id] | Installed bounded26-state slide/choice-quiz/interactive acceptance below | Editor, AI grading, generated/report/export/runtime variants and cold-browser recovery |
 | /project-workspace/[workspaceId] | Open; source/asset branding audited | Configured native project/PBL state and every interaction/recovery |
-| /learning/reading/[workspaceId] | Open; default Reading/material entry audited | Saved workspace, source selection, annotation, references, errors and recovery |
-| /learning/reading/[workspaceId]/sessions | Open | Saved session list, create/reopen/delete and scoped navigation |
-| /learning/reading/[workspaceId]/sessions/[sessionId] | Open | Saved reading session, native tools, progress and recovery |
-| /learning/reading/folders/[folderId] | Open | Saved folders, operations and navigation/state preservation |
+| /learning/reading/[workspaceId] | Bounded saved PDF/collection entry and responsive UI below | Source selection, annotation creation, references, errors and recovery |
+| /learning/reading/[workspaceId]/sessions | Original ReadingWorkspace entry below (this route is not a distinct list screen) | Complete native session operations, scoped navigation and recovery |
+| /learning/reading/[workspaceId]/sessions/[sessionId] | Bounded saved conversation, Companion draft/panels/focus below | Native tool execution, progress and complete recovery |
+| /learning/reading/folders/[folderId] | Saved collection-folder entry at desktop/phone below | Folder operations and complete navigation/state preservation |
 | /learning/books/[bookId] | Open | Saved compilation/source/page/search/quiz/review/export states |
 | /learning/books/[bookId]/pages/[pageId] | Open | Saved page viewer, references, actions and recovery |
 | /learning/watching/[sessionId] | Open | Saved media, timeline/transcript/notes, actions and recovery |
@@ -143,7 +143,7 @@ Additional conditional states remain across static routes: imports/uploads/previ
 
 ### Next saved-data fixture prerequisites
 
-Reading's five parameterized routes can be exercised without a model turn: the original materials POST already parses the tiny owned PDF in the catalog test; create the native Reading collection with title/material_ids, then its native conversation with title/active_material_id. Use the returned collection/session identifiers, explicit content-workspace scope and original DELETE operations for fixture cleanup. Exercise the original ReadingWorkspace/ReadingFolder components and document/notes/companion controls; this does not verify AI study or generation.
+Reading's four parameterized route families can be exercised without a model turn: the original materials POST already parses the tiny owned PDF in the catalog test; create the native Reading collection with title/material_ids, then its native conversation with title/active_material_id. Use the returned collection/session identifiers, explicit content-workspace scope and original DELETE operations for fixture cleanup. Exercise the original ReadingWorkspace/ReadingFolder components and document/notes/companion controls; this does not verify AI study or generation.
 
 Book/Knowledge saved-state UI must likewise use original native storage/API formats. The catalog fixture currently saves only an original empty draft Book and creates an empty original Knowledge base; it does not supply compiled pages, indexing or retrieval. Add representative saved block/page formats and genuine supported source/job/error states before claiming their UI coverage. Do not equate any seeded saved document with model generation, compilation, retrieval or a complete learning journey.
 
@@ -184,3 +184,39 @@ Private review/captures: docs/qa/2026-12-03-classroom-ui/REVIEW.md; agent rubric
 ### Reproduce
 
 Use the existing pinned no-network continuous build and immutable native assets/action manifest. The combined profile sets UI_BRANDING_AUDIT=acceptance, UI_AUDIT_CONTRAST=1, UI_CLASSROOM_CHECKS=1 and the established DIRECT_WORKSPACE/CONTINUOUS/READINESS/MATERIAL/CONTEXT/UI_COHERENCE flags. Run deploy/tests/check_combined_native_sso.py. Standalone saved-course mode is UI_BRANDING_AUDIT=classroom with both MATERIAL_RESOLUTION_CHECKS and MATERIAL_CATALOG_CHECKS plus the four continuous/direct flags; this cannot replace the95-route profile. Run node deploy/tests/check_sandbox_service_workers.cjs and the original first-party/Chromium checks. Keep raw artifacts and backup receipts local.
+
+
+## Saved Reading UI refinement verified · 2026-12-03
+
+**Installed:** Shellaad3191c / unchanged Gatewayfd075e2b and native APIb17fc685. Work-order1/UI-COH-01 stays active. This extends the explicit dynamic ledger; no whole requirement, engine, UI or branding acceptance is implied.
+
+### Observed defects and correction
+
+The original saved PDF/collection/session baseline a3d15fc252 renders the real native PDF.js canvas and passes13 entry/resize geometry states, but floating Companion text fails contrast in six states (12 text observations). The shared transparent native page background leaked through both floating Reading panels. The first corrected run then exposed selected Contents text failing in both light palettes (minimum3.71). These failed baselines remain local.
+
+- Floating native Companion/Contents now use the existing Camus raised material and rim only below their original dock thresholds. Docked layout, native handlers, PDF/learner content, local scrolling and sandbox behavior remain. No backdrop-filter containing block is introduced.
+- Selected index ink retains the Camus accent hue with stronger semantic ink over the native selected-row tint. The PDF itself is not recolored. Existing localized strings provide complementary-panel names through exact source-hash-guarded build expressions; no upstream file is edited.
+- The original composer already persists drafts. A premature test read misreported loss before its asynchronous restore completed. Value-based waiting proves close/reopen and menu/resize continuity, with no draft rewrite, extra storage, refilling or keepalive implementation.
+
+### Actual acceptance and limits
+
+Production **fe25b1b1d9**, exact Shellaad3191c4ce8f02b2c183c0c96b565f8e13cc134ebc92bc152b50ec8a8c729ba:
+
+- **27 saved-data UI states, seven sizes**, four parameterized route families. Actual original PDF upload/parse, collection creation/active material, conversation creation/readback and cleanup use native APIs. Original PDF canvas, Companion draft close/keyboard reopen/resize, document-only phone, Contents/empty annotations, workspace menu/Escape, Companion focus and Daylight/Paper pass. The sessions index uses the native ReadingWorkspace component; a separate list interface is not claimed.
+- **27 contrast captures/265 measured text runs/minimum4.73/zero failures**; zero recorded frame/overflow/accessible-button/system-brand findings or page exceptions. Private agent review18/20, no zeros. This is sampled screenshot contrast, not WCAG certification or owner visual acceptance.
+- **85 Shell tests and2 real-filesystem build-headroom tests pass**; the118-requirement/32-task/3-journey/15-critique/8-gate checker passes. The prior95-route/220-state and saved-Classroom regressions remain separately recorded; they were not rerun or relabeled as this27-state increment. Production changes from installed358fcb01 are scoped Reading CSS and the two panel-label expressions; API, dependencies, native source, settings and data formats remain unchanged.
+- Exact candidate passes the eight-volume no-egress upgrade/restart/older-image rollback; clone resources are removed. A fresh private encrypted-vault/native-metadata/conversation-ID backup and image-only rollback precede Shell-only installation. Saved account/gpt-6.2-sol selection/native settings/all-workspace conversation IDs/volumes/25 ready packages/other9 owner runtime container IDs remain unchanged. No real provider turn or owner desktop operation.
+
+Private review: docs/qa/2026-12-03-reading-ui/REVIEW.md. Raw screenshots, logs and JSON remain local. Source push, CI and independently restored source backup are verified after creating the source checkpoint and recorded in private receipts; the PR stays draft/unmerged.
+
+Still open: annotation creation/edit/delete, source swaps/search/bookmarks, AI study/quiz/speech/tools, rich documents and error states, full keyboard/zoom/forced-dark/performance, cold-browser recovery and the other dynamic families. Backend-owned default identity remains open; export titles and system metadata also require final emitted-artifact verification. Never globally replace user text, partner names, generated learner content, technical IDs or legal attribution.
+
+### Local build storage recovery
+
+The first candidate build exhausted the local Docker host drive and the engine failed with an I/O error. After restarting Docker, exact owned uninstalled UI images and24 individually selected unused/unshared Camus build-cache records were removed; all24 pre-existing container IDs and volumes were preserved. Measured drive headroom recovered to about12.3GiB. The installed app/account/default/native settings/conversation identifiers and25-package readiness were rechecked without a provider turn.
+
+Context preparation now refuses local Windows Docker Desktop's known default WSL-disk drive below10GiB free, before writing the context. Remote/non-Windows contexts are unaffected; custom disk locations and storage consumed after preflight are not covered. This is a minimum-headroom check, not a reservation or guarantee that any build fits. Positive/negative checks use the real temporary filesystem and run in CI. No disk relocation, VHD surgery, factory reset, global prune, volume deletion or personal-file cleanup was performed.
+
+### Reproduce
+
+Build the existing immutable continuous assets/action manifest with deploy/prepare_continuous_context.py and the pinned no-network bases. Set UI_BRANDING_AUDIT=reading, both MATERIAL_RESOLUTION_CHECKS and MATERIAL_CATALOG_CHECKS, and the four established DIRECT_WORKSPACE/CONTINUOUS flags; run deploy/tests/check_combined_native_sso.py. The driver freezes exact image/route/asset inputs. Run the Shell tests, deploy/tests/test_continuous_build_space.py and deploy/check_execution_plan.py. Reading mode is explicitly bounded and cannot replace the default-route or full-learning-journey profile.

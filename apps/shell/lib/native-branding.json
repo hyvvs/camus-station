@@ -1693,6 +1693,30 @@
           "after": "data-mobile-toolbar={mobile || undefined}\n      data-camus-playback-controls=\"\""
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/ReadingCompanion.tsx",
+      "sha256": "076fe24e664b70f940bc54f5d87bd3033727fee742020b721b535dd8f1535eda",
+      "import": "",
+      "reason": "Name the original Reading complementary panel using its existing localized title; preserve native sheet, transcript, composer and control handlers.",
+      "changes": [
+        {
+          "before": "<aside className=\"dt-reading-companion",
+          "after": "<aside aria-label={t(\"Reading companion title\")} className=\"dt-reading-companion"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/SourceNavigator.tsx",
+      "sha256": "231f562f5583c2f1052f761c67a6050495fc483b0b7ccb8b9459d72205c6ae51",
+      "import": "",
+      "reason": "Name the original Reading contents region with the existing localized title; preserve all tabs, source actions, notes and resize behavior.",
+      "changes": [
+        {
+          "before": "<aside\n      className=",
+          "after": "<aside\n      aria-label={t(\"Contents\")}\n      className="
+        }
+      ]
     }
   ],
   "systemTemplates": [

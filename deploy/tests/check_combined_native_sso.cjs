@@ -29,9 +29,9 @@ async function main() {
       viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
       // Playwright's built-in blocker dereferences serviceWorker in opaque frames.
       // The guarded equivalent below preserves blocking without a sandbox error.
-      serviceWorkers: (process.env.UI_BRANDING_AUDIT === 'classroom' || process.env.UI_CLASSROOM_CHECKS === '1') ? 'allow' : 'block',
+      serviceWorkers: (['classroom','reading'].includes(process.env.UI_BRANDING_AUDIT) || process.env.UI_CLASSROOM_CHECKS === '1') ? 'allow' : 'block',
     });
-    if (process.env.UI_BRANDING_AUDIT === 'classroom' || process.env.UI_CLASSROOM_CHECKS === '1')
+    if (['classroom','reading'].includes(process.env.UI_BRANDING_AUDIT) || process.env.UI_CLASSROOM_CHECKS === '1')
       await context.addInitScript(require('./sandbox-worker-block.cjs'));
     // No unrelated network traffic from the test browser. Local requests use
     // the actual Caddy and upstream services, with no response substitution.

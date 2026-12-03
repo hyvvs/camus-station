@@ -1,6 +1,7 @@
 // Isolated production route/state inventory. Never drives the owner's browser.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseUiInventory=async({page,out,dock,at,conversationPath})=>{
+ if(process.env.UI_BRANDING_AUDIT==='reading')return require('./check-reading-ui.cjs').exerciseReadingUi({page,out,conversationPath});
  if(process.env.UI_BRANDING_AUDIT==='classroom')return require('./check-classroom-ui.cjs').exerciseClassroomUi({page,out,dock,at,conversationPath});
  const baseline=process.env.UI_BRANDING_AUDIT==='baseline',rows=[],findings=[];
  const routes=JSON.parse(process.env.UI_AUDIT_ROUTES),settings=require('../lib/settings-routes.json');

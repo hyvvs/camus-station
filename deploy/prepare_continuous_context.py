@@ -1,10 +1,26 @@
 """Copy reviewed source and immutable presentation assets into a unique build context."""
 from pathlib import Path
-import argparse, hashlib, json, secrets, shutil, subprocess
+import argparse, hashlib, json, os, secrets, shutil, subprocess
 ROOT=Path(__file__).resolve().parents[1]
+
+def require_build_headroom(path, minimum=10 * 1024**3):
+    free=shutil.disk_usage(path).free
+    if free < minimum:
+        raise RuntimeError(f"Local Docker storage drive has {free / 1024**3:.2f} GiB free; {minimum / 1024**3:.2f} GiB required before another build. Preserve installed/rollback images and volumes when reclaiming build space.")
+
+def guard_local_desktop_storage():
+    if os.name!="nt": return
+    disk=Path(os.environ.get("LOCALAPPDATA",""))/"Docker/wsl/disk/docker_data.vhdx"
+    if not disk.is_file(): return
+    host=os.environ.get("DOCKER_HOST","").strip()
+    if not host:
+        host=subprocess.check_output(["docker","context","inspect","--format","{{.Endpoints.docker.Host}}"],text=True,timeout=10).strip()
+    if host.lower().startswith("npipe:"):
+        require_build_headroom(disk.resolve())
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--assets',required=True);args=parser.parse_args()
+    guard_local_desktop_storage()
     assets=(ROOT/args.assets).resolve();artifact=(ROOT/'.phase0-artifacts').resolve()
     if not assets.is_relative_to(artifact) or not (assets/'manifest.json').is_file():raise RuntimeError('Invalid immutable asset input')
     out=artifact/('continuous-context-'+secrets.token_hex(5));out.mkdir()
