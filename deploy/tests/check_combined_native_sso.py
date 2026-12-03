@@ -351,6 +351,11 @@ def main() -> None:
                 env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
                 env["COMBINED_SHELL_IMAGE"]="sha256:8d12f00d5e4fa6c20af9c0078ccd037c0b0a7aefc878b6519eb71f10088c6da6" if env["UI_BRANDING_AUDIT"]=="baseline" else "camus-ui-full-frontend:probe"
 
+            if os.environ.get("NATIVE_IDENTITY_CHECKS")=="1":
+                if env.get("MATERIAL_CATALOG_CHECKS")!="1":
+                    raise RuntimeError("Stock identity acceptance requires the approved full25 native fixture")
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-identity:probe"
+
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
             for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:

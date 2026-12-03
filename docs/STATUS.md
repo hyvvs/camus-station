@@ -1,3 +1,13 @@
+## 2026-12-03 · UI-COH-01 · HANDOFF — stock backend identity
+
+Branch/source: integration/seamless-foundation; this checkpoint followsa00772f. **Step1/UI-COH-01 remains active.** Installed native APIfe2b2e2f (identity layer over approved full25b17fc685); unchanged Shellaad3191c/Gatewayfd075e2b/Classroom/private worker. No claim that all branding/UI/integration is complete.
+
+Canonical Camus stock identity now covers58 files/79 exact expressions, guarded by whole-source hashes/counts. Host upstream sources, custom personas, native prompt machinery, learner content, IDs/protocols, settings and legal attribution are preserved. Five adapter tests,35 original prompt/language/subagent tests, three rollout guards and actual isolated native English/Chinese prompt/partner/sidebar/Skills/source/custom-consult assembly pass; original runtime configuration/package layers stay identical. Productionc2a779d897 passes native synthetic streaming/reopen/drafts/history, Settings continuity, scoped context/CAS/material/readiness checks and27 Reading states/265 contrast runs/minimum4.73/zero failures. [Exact evidence/limits](execution/UI-COH-01.md#stock-backend-identity-refinement-verified--2026-12-03).
+
+Recovery/install: exact candidate passes eight-volume no-egress upgrade/restart/older-image rollback; clone removed. Fresh private vault/metadata/conversation-ID snapshot and API-image rollback precede API-only install. Existing account/gpt-6.2-sol/native settings/conversations/volumes/25 ready packages/other9 owner service IDs remain unchanged. No owner desktop control, real provider turn, new dependency or data migration. Source push/CI/independent offline restore follow commit and are retained privately; PR remains draft/unmerged.
+
+Next: emitted export/report system branding and remaining backend human-facing labels, then the open dynamic UI/interaction/error/recovery ledger. All118 requirements/32 tasks/all three journeys remain; no move to step2 while this audit stays open. No new screen; prior owner visual gate remains. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
 ## 2026-12-03 · UI-COH-01 · HANDOFF — saved Reading UI
 
 Branch/source: integration/seamless-foundation; this checkpoint follows1c583ec. **Work-order step1 remains active.** Installed Shellaad3191c, unchanged Gatewayfd075e2b/native APIb17fc685. This is a bounded Reading increment, not all UI/branding or a stage promotion.

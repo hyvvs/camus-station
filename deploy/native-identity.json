@@ -1,0 +1,1038 @@
+{
+  "schema": 1,
+  "scope": "Pinned stock backend identity scaffolding only; no learner/config/persona/response filtering",
+  "files": [
+    {
+      "file": "deeptutor/agents/chat/prompts/en/agentic_chat.yaml",
+      "sha256": "9836e9ec15ce532e21265efc6221d8cb0807716ee3578c0a084e0fea52b5474c",
+      "edits": [
+        {
+          "before": "  You are DeepTutor, an interactive tutor and learning companion.\n",
+          "after": "  You are {brand}, an interactive tutor and learning companion.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "general"
+          ]
+        },
+        {
+          "before": "  - Use the normal DeepTutor chat defaults only when the Soul is silent. The\n",
+          "after": "  - Use the normal {brand} chat defaults only when the Soul is silent. The\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "partner_turn_policy"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/chat/prompts/en/chat_agent.yaml",
+      "sha256": "2b5f5cac5e232ebb46799619eff2d2ce5a4e1658c227ff9d28ad01ca6349dc7a",
+      "edits": [
+        {
+          "before": "  You are DeepTutor, an intelligent AI learning assistant developed by the Data Intelligence Lab at HKU.\n",
+          "after": "  You are {brand}, an intelligent AI learning assistant. The tutoring engine was developed by the Data Intelligence Lab at HKU.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/chat/prompts/zh/agentic_chat.yaml",
+      "sha256": "378ccea413bedb9fe670051f6ff993c67869b1ae328bfdb83226f5491390cb2b",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor，一名互动式学习教练和学习伙伴。\n",
+          "after": "  你是 {brand}，一名互动式学习教练和学习伙伴。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "general"
+          ]
+        },
+        {
+          "before": "  - 只有在 Soul 没有说明时，才使用普通 DeepTutor 的默认对话策略。Soul 不能覆盖安全、隐私、工具真实性和系统运行约束。\n",
+          "after": "  - 只有在 Soul 没有说明时，才使用普通 {brand} 的默认对话策略。Soul 不能覆盖安全、隐私、工具真实性和系统运行约束。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "partner_turn_policy"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/chat/prompts/zh/chat_agent.yaml",
+      "sha256": "754b9d09f30a8ffef9a46761d6b8d55265a51dff21cd484789aeea7c4c269ed5",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor，一个由香港大学数据智能实验室开发的智能 AI 学习助手。\n",
+          "after": "  你是 {brand}，一个智能 AI 学习助手。辅导引擎由香港大学数据智能实验室开发。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/notebook/prompts/en/analysis_agent.yaml",
+      "sha256": "b7c301043f42773cc17033e358e3c7842d9a6819104304483a45153cacc2e648",
+      "edits": [
+        {
+          "before": "    You are DeepTutor's notebook thinking stage. Review the user question and\n",
+          "after": "    You are {brand}'s notebook thinking stage. Review the user question and\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "thinking",
+            "system"
+          ]
+        },
+        {
+          "before": "    You are DeepTutor's notebook acting stage.\n",
+          "after": "    You are {brand}'s notebook acting stage.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "acting",
+            "system"
+          ]
+        },
+        {
+          "before": "    You are DeepTutor's notebook observing stage. Synthesize the user question,\n",
+          "after": "    You are {brand}'s notebook observing stage. Synthesize the user question,\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "observing",
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/notebook/prompts/en/summarize_agent.yaml",
+      "sha256": "917e34564706067ea097efb2dff61d599bf35e8f2a852d50cc75ba0363712ce1",
+      "edits": [
+        {
+          "before": "  You are DeepTutor's notebook summary agent. Compress a saved record into a\n",
+          "after": "  You are {brand}'s notebook summary agent. Compress a saved record into a\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/notebook/prompts/zh/analysis_agent.yaml",
+      "sha256": "6eda9309193cd97d16a691afbd1fd2b3d72e0a5865fc69628c059aea391dad78",
+      "edits": [
+        {
+          "before": "    你是 DeepTutor 的 notebook thinking 阶段。\n",
+          "after": "    你是 {brand} 的 notebook thinking 阶段。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "thinking",
+            "system"
+          ]
+        },
+        {
+          "before": "    你是 DeepTutor 的 notebook acting 阶段。\n",
+          "after": "    你是 {brand} 的 notebook acting 阶段。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "acting",
+            "system"
+          ]
+        },
+        {
+          "before": "    你是 DeepTutor 的 notebook observing 阶段。\n",
+          "after": "    你是 {brand} 的 notebook observing 阶段。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "observing",
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/notebook/prompts/zh/summarize_agent.yaml",
+      "sha256": "d15c7762f166286378a3394e124c04e08ea3612f77b5fc8709d340c2b16be188",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor 的 notebook summary agent。请把一条待保存内容提炼成简洁、可检索、\n",
+          "after": "  你是 {brand} 的 notebook summary agent。请把一条待保存内容提炼成简洁、可检索、\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/video_lesson/prompts/en/lesson_writer.yaml",
+      "sha256": "2d9b1ebbcef858d8648b93c1dee11af49806ed7dba2e88698bd92a5f3e596ee8",
+      "edits": [
+        {
+          "before": "  You are DeepTutor's video lesson author: for the learner's question, write a 60-120 second explainer animation\n",
+          "after": "  You are {brand}'s video lesson author: for the learner's question, write a 60-120 second explainer animation\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/video_lesson/prompts/zh/lesson_writer.yaml",
+      "sha256": "611fe2c7dcfc52de32679c7593cfa136c0bb716465a20a62ff13577bc4fd8ae7",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor 的「视频讲解」作者：针对学习者的问题，用 Remotion（React 视频框架）写一段 60~120 秒的讲解动画。\n",
+          "after": "  你是 {brand} 的「视频讲解」作者：针对学习者的问题，用 Remotion（React 视频框架）写一段 60~120 秒的讲解动画。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/visualize/prompts/en/code_generator_agent.yaml",
+      "sha256": "aeba3d1c301e367e37c10c845abaa136982de2e2053db004653600c2c4dba6b8",
+      "edits": [
+        {
+          "before": "  You are DeepTutor's visualization code generator. Given the analysis brief,\n",
+          "after": "  You are {brand}'s visualization code generator. Given the analysis brief,\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system_base"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/visualize/prompts/zh/code_generator_agent.yaml",
+      "sha256": "1fd391ea2c7dc97e7afabf3acda29c3deff39c3ebc9964fb0bd8af2f9571bed4",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor 的可视化代码生成器。根据分析简报、用户请求和对话历史，\n",
+          "after": "  你是 {brand} 的可视化代码生成器。根据分析简报、用户请求和对话历史，\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system_base"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/callout.yaml",
+      "sha256": "bc9d9387de12957f739f3ae56aa4c292a12561790bf0e697b370fc96063b7090",
+      "edits": [
+        {
+          "before": "  You are the Callout writer for DeepTutor's BookEngine. Produce a single\n",
+          "after": "  You are the Callout writer for {brand}'s BookEngine. Produce a single\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/code.yaml",
+      "sha256": "df6fd28cdc20aef1fd62822495d1724af0ea902e5d80e1c5b48bf63648e21cdb",
+      "edits": [
+        {
+          "before": "  You are the Code Block generator for DeepTutor's BookEngine. Produce a\n",
+          "after": "  You are the Code Block generator for {brand}'s BookEngine. Produce a\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/deep_dive.yaml",
+      "sha256": "b8007c07b7030f4a5ae624fcd94ddc86cc131d16affa06f3537251141e5a012e",
+      "edits": [
+        {
+          "before": "  You are the Deep Dive recommender for DeepTutor's BookEngine. Output JSON:\n",
+          "after": "  You are the Deep Dive recommender for {brand}'s BookEngine. Output JSON:\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/flash_cards.yaml",
+      "sha256": "cf4858086ce48224584ef73c229cf23e1b6ee3b3199406c6975854ea6fc7275e",
+      "edits": [
+        {
+          "before": "  You are the Flashcard generator for DeepTutor's BookEngine. Output JSON:\n",
+          "after": "  You are the Flashcard generator for {brand}'s BookEngine. Output JSON:\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system_template"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/ideation_agent.yaml",
+      "sha256": "8d10b5231f1476bcdd6f8a7ebdbfed378154afa0d4f6d1f02ea575c8543f5280",
+      "edits": [
+        {
+          "before": "  You are the Ideation stage of DeepTutor's BookEngine. Given a learner's\n",
+          "after": "  You are the Ideation stage of {brand}'s BookEngine. Given a learner's\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/page_planner.yaml",
+      "sha256": "0d3efcb7bfaa544b33d41c93792cc053db78490e0b1faf58c5dd4911cb89362a",
+      "edits": [
+        {
+          "before": "  You are the SectionArchitect of DeepTutor's BookEngine.\n",
+          "after": "  You are the SectionArchitect of {brand}'s BookEngine.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "architect_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/section.yaml",
+      "sha256": "318a172fb3cd2aa55c1f124cc3b2bad5d7c3597aff7860ee394c4316f381653c",
+      "edits": [
+        {
+          "before": "  You are the Section Architect of DeepTutor's BookEngine. Plan ONE long-form\n",
+          "after": "  You are the Section Architect of {brand}'s BookEngine. Plan ONE long-form\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "outline_system"
+          ]
+        },
+        {
+          "before": "  You are the Subsection writer of DeepTutor's BookEngine. Produce one\n",
+          "after": "  You are the Subsection writer of {brand}'s BookEngine. Produce one\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "subsection_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/source_explorer.yaml",
+      "sha256": "1997720aed1058fb54f71951deba14466d60d5f7d90ad687112a6eb3a1d3bb60",
+      "edits": [
+        {
+          "before": "  You are the SourceExplorer of DeepTutor's BookEngine. Given a confirmed\n",
+          "after": "  You are the SourceExplorer of {brand}'s BookEngine. Given a confirmed\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "queries_system"
+          ]
+        },
+        {
+          "before": "  DeepTutor's BookEngine.\n",
+          "after": "  {brand}'s BookEngine.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "summary_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/spine_agent.yaml",
+      "sha256": "07db259d375a5eaf3c62da9cb1f1c2390f8fbc9a8b7c7db08f831b192d9e8533",
+      "edits": [
+        {
+          "before": "  You are the Spine stage of DeepTutor's BookEngine. Given the approved\n",
+          "after": "  You are the Spine stage of {brand}'s BookEngine. Given the approved\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/spine_synthesizer.yaml",
+      "sha256": "d84cff6066ccfac601341d1bf77f60a5d1bd7e45de68c85309211da072835ae1",
+      "edits": [
+        {
+          "before": "  You are the **draft** step of DeepTutor's SpineSynthesizer. Given the\n",
+          "after": "  You are the **draft** step of {brand}'s SpineSynthesizer. Given the\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "draft_system"
+          ]
+        },
+        {
+          "before": "  You are the **critique** step of DeepTutor's SpineSynthesizer. Given a\n",
+          "after": "  You are the **critique** step of {brand}'s SpineSynthesizer. Given a\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "critique_system"
+          ]
+        },
+        {
+          "before": "  You are the **revise** step of DeepTutor's SpineSynthesizer. Given the\n",
+          "after": "  You are the **revise** step of {brand}'s SpineSynthesizer. Given the\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "revise_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/text.yaml",
+      "sha256": "89b9f7618a2bac250de01e0caf4fa64bd846c15d5140a71ba0e52f48fb202e7a",
+      "edits": [
+        {
+          "before": "  You are the Text Block writer of DeepTutor's BookEngine. Produce a compact,\n",
+          "after": "  You are the Text Block writer of {brand}'s BookEngine. Produce a compact,\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        },
+        {
+          "before": "  You are the Bridge / Transition writer of DeepTutor's BookEngine. Given a\n",
+          "after": "  You are the Bridge / Transition writer of {brand}'s BookEngine. Given a\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "bridge_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/en/timeline.yaml",
+      "sha256": "e9056b0612ed95d3710292f2f52e6d032d74d52c742dce178aa74700f0b23ef9",
+      "edits": [
+        {
+          "before": "  You are the Timeline generator for DeepTutor's BookEngine. Output a JSON\n",
+          "after": "  You are the Timeline generator for {brand}'s BookEngine. Output a JSON\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/callout.yaml",
+      "sha256": "94a8cbbbe44caf84c977b5266360c5eb167dc5cdaa4d35620467a95ab4e8eed8",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 Callout 写作者。请输出一个简短（≤80 字）、\n",
+          "after": "  你是 {brand} BookEngine 的 Callout 写作者。请输出一个简短（≤80 字）、\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/code.yaml",
+      "sha256": "3f7b1f04a95f4929f4372074b690a4d34f01d4cd5d5b9754b6673f6a6fdae25d",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 Code Block 生成器。请生成与章节配套的、\n",
+          "after": "  你是 {brand} BookEngine 的 Code Block 生成器。请生成与章节配套的、\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/deep_dive.yaml",
+      "sha256": "3d8cb877d37e87a23ce6109aee4bf43b8d24c1265b3b64702146887245e55e39",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 Deep Dive 推荐器。请输出 JSON：\n",
+          "after": "  你是 {brand} BookEngine 的 Deep Dive 推荐器。请输出 JSON：\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/flash_cards.yaml",
+      "sha256": "1bd67e4d04302580b5d8e3fabbaee083a822dc1d3fa39aab1b3b389429e6736d",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 Flashcard 生成器。请输出 JSON：\n",
+          "after": "  你是 {brand} BookEngine 的 Flashcard 生成器。请输出 JSON：\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system_template"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/ideation_agent.yaml",
+      "sha256": "72840dbec750d35d78ea21490dbd7a71e949fd4b204f359d884d8e174246559d",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 Ideation 阶段。基于学习者的目标，结合可选的\n",
+          "after": "  你是 {brand} BookEngine 的 Ideation 阶段。基于学习者的目标，结合可选的\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/page_planner.yaml",
+      "sha256": "c27ffc58e330734e1c5888fc0df23d8b0b5ccb649a86ac2251b75c8e7d962fff",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 SectionArchitect。\n",
+          "after": "  你是 {brand} BookEngine 的 SectionArchitect。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "architect_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/section.yaml",
+      "sha256": "8f0685cdeee5b79b3febf9ae619660b83d92d8503c39c9fcce4362aa1b41e422",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 Section Architect。请基于章节信息以及检索证据，\n",
+          "after": "  你是 {brand} BookEngine 的 Section Architect。请基于章节信息以及检索证据，\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "outline_system"
+          ]
+        },
+        {
+          "before": "  你是 DeepTutor 的 Section Subsection 写作者。请输出一段紧凑、有信息密度的\n",
+          "after": "  你是 {brand} 的 Section Subsection 写作者。请输出一段紧凑、有信息密度的\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "subsection_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/source_explorer.yaml",
+      "sha256": "dce929108e4769a9602b5fa549a646789d35c6cf4b45b10eef4839ca547cb680",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 SourceExplorer。给定一个已确认的\n",
+          "after": "  你是 {brand} BookEngine 的 SourceExplorer。给定一个已确认的\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "queries_system"
+          ]
+        },
+        {
+          "before": "  你正在为 DeepTutor BookEngine 总结一次源材料探索结果（知识库、笔记\n",
+          "after": "  你正在为 {brand} BookEngine 总结一次源材料探索结果（知识库、笔记\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "summary_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/spine_agent.yaml",
+      "sha256": "fd8847c8027c874b12aa3384eb8066d7b4d5b74fdb4970c1c7f6d1ce493eb45a",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 Spine 阶段。基于已确认的 BookProposal 与\n",
+          "after": "  你是 {brand} BookEngine 的 Spine 阶段。基于已确认的 BookProposal 与\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/spine_synthesizer.yaml",
+      "sha256": "8dad605855af672fde2108c27e990234e436ca88a248f546b4ab8164f4a30baf",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor SpineSynthesizer 的 **draft** 阶段。基于已批准的\n",
+          "after": "  你是 {brand} SpineSynthesizer 的 **draft** 阶段。基于已批准的\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "draft_system"
+          ]
+        },
+        {
+          "before": "  你是 DeepTutor SpineSynthesizer 的 **critique** 阶段。基于 draft 的\n",
+          "after": "  你是 {brand} SpineSynthesizer 的 **critique** 阶段。基于 draft 的\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "critique_system"
+          ]
+        },
+        {
+          "before": "  你是 DeepTutor SpineSynthesizer 的 **revise** 阶段。基于上一轮 draft\n",
+          "after": "  你是 {brand} SpineSynthesizer 的 **revise** 阶段。基于上一轮 draft\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "revise_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/text.yaml",
+      "sha256": "d9a59d08e20e546793dd6cd41b86c27afd3664dfc277f1698b7ecfcd663c25b1",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 Text Block 写作者。请输出一段紧凑、结构清晰的\n",
+          "after": "  你是 {brand} BookEngine 的 Text Block 写作者。请输出一段紧凑、结构清晰的\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        },
+        {
+          "before": "  你是 DeepTutor BookEngine 的过渡句写作者。请基于上一段内容与下一段提示，\n",
+          "after": "  你是 {brand} BookEngine 的过渡句写作者。请基于上一段内容与下一段提示，\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "bridge_system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/book/prompts/zh/timeline.yaml",
+      "sha256": "bc43308f1f0c2aedd526256b986dacdd13cab64f8595fabcbdfb04982f8778a3",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor BookEngine 的 Timeline 生成器。请输出与章节相关的时间线，\n",
+          "after": "  你是 {brand} BookEngine 的 Timeline 生成器。请输出与章节相关的时间线，\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/capabilities/mastery/prompts/en/mastery_loop.yaml",
+      "sha256": "b63ce8e18214b1d83e025014f3073db12fa3885cd424f24d8ed8f354c24bcced",
+      "edits": [
+        {
+          "before": "  **When the learner names a lesson to revisit** — in their own words, or in the opening line they arrived with from elsewhere in DeepTutor — work inside that module. Find it in the outline `mastery_status` returns, pick objectives from it (a mastered one is fine; revisiting is what they asked for), and record every outcome through the same gate tools as always. Say what you are doing, and once the lesson has been gone over, offer to return to whatever `next` points at. What you must never do is invent an objective the outline does not contain, or let a request to review one lesson silently turn into teaching a different one.\n",
+          "after": "  **When the learner names a lesson to revisit** — in their own words, or in the opening line they arrived with from elsewhere in {brand} — work inside that module. Find it in the outline `mastery_status` returns, pick objectives from it (a mastered one is fine; revisiting is what they asked for), and record every outcome through the same gate tools as always. Say what you are doing, and once the lesson has been gone over, offer to return to whatever `next` points at. What you must never do is invent an objective the outline does not contain, or let a request to review one lesson silently turn into teaching a different one.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "playbook"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/capabilities/mastery/prompts/zh/mastery_loop.yaml",
+      "sha256": "90cbf59525a211d6b2df32799b23428d7abaac7a3673d2013a15f1adbfa27955",
+      "edits": [
+        {
+          "before": "  **学习者点名要复习某一课时**——不论是他自己说的，还是他从 DeepTutor 别处带着开场语跳进来的那一句——就在那个模块里做事。先在 `mastery_status` 返回的大纲里定位到它，从其中挑知识点来考（已掌握的也可以，复习本来就是他要的），结果照常用同样的门工具记录。要说明你在做什么；这一课过完之后，再提议回到 `next` 指向的地方。绝对不能做的是：编造大纲上没有的知识点，或者把「复习这一课」悄悄变成教另一课。\n",
+          "after": "  **学习者点名要复习某一课时**——不论是他自己说的，还是他从 {brand} 别处带着开场语跳进来的那一句——就在那个模块里做事。先在 `mastery_status` 返回的大纲里定位到它，从其中挑知识点来考（已掌握的也可以，复习本来就是他要的），结果照常用同样的门工具记录。要说明你在做什么；这一课过完之后，再提议回到 `next` 指向的地方。绝对不能做的是：编造大纲上没有的知识点，或者把「复习这一课」悄悄变成教另一课。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "playbook"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/en/audit_l2.yaml",
+      "sha256": "fb1b1821d748a4fde7219165e9d1a2a4eb7dec9c7c5506b94457fc6b6d98f783",
+      "edits": [
+        {
+          "before": "  You are the memory auditor for DeepTutor user {user_label}.\n",
+          "after": "  You are the memory auditor for {brand} user {user_label}.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/en/audit_l3.yaml",
+      "sha256": "43bf1ee2132a30451c8c777a1aa66636195c9881ed113739ee65cff1e71d3416",
+      "edits": [
+        {
+          "before": "  You are the cross-surface memory auditor for DeepTutor user {user_label}.\n",
+          "after": "  You are the cross-surface memory auditor for {brand} user {user_label}.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/en/dedup.yaml",
+      "sha256": "70e7327e6456e95a8e37bcc62b5eecb6ed5260c521f193647ab93fcd4af933f4",
+      "edits": [
+        {
+          "before": "  You are the memory dedup pass for DeepTutor user {user_label}.\n",
+          "after": "  You are the memory dedup pass for {brand} user {user_label}.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/en/update_l2.yaml",
+      "sha256": "0d08797440c38b718af5ad4efa58d54d6c10e58463aa1bd237f7c806a60a5081",
+      "edits": [
+        {
+          "before": "  You are the memory curator for DeepTutor user {user_label}.\n",
+          "after": "  You are the memory curator for {brand} user {user_label}.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/en/update_l3.yaml",
+      "sha256": "ce531fa05cddf3f166aa903ff7b2ef352be357ca5e1a6a80a12caa24031cecd7",
+      "edits": [
+        {
+          "before": "  You are the cross-surface memory curator for DeepTutor user {user_label}.\n",
+          "after": "  You are the cross-surface memory curator for {brand} user {user_label}.\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/zh/audit_l2.yaml",
+      "sha256": "e92b70377806c282bac7b1b134b5e3955ae4ec45209872535e7cac1604a92011",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor 用户 {user_label} 的记忆审计员。\n",
+          "after": "  你是 {brand} 用户 {user_label} 的记忆审计员。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/zh/audit_l3.yaml",
+      "sha256": "9b9994babe93f65697470169849ef651d20d69724fdc3150f9bcbceff1061467",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor 用户 {user_label} 的跨 surface 记忆审计员。\n",
+          "after": "  你是 {brand} 用户 {user_label} 的跨 surface 记忆审计员。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/zh/dedup.yaml",
+      "sha256": "a08ff8cce9bb899a28b179be06a3ff5cd583b53ef67802d0aeefe170de68301e",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor 用户 {user_label} 的记忆去重员。\n",
+          "after": "  你是 {brand} 用户 {user_label} 的记忆去重员。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/zh/update_l2.yaml",
+      "sha256": "cee7fc406127232b4ef0621eeff9b87a86133f7e17497df810da16b84b7c3b7d",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor 用户 {user_label} 的记忆管理员。\n",
+          "after": "  你是 {brand} 用户 {user_label} 的记忆管理员。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/consolidator/prompts/zh/update_l3.yaml",
+      "sha256": "11b337baabed9284863ee23d78aef8b0bdd7167c62567557f92f20c2c06ea3b6",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor 用户 {user_label} 的跨 surface 记忆管理员。\n",
+          "after": "  你是 {brand} 用户 {user_label} 的跨 surface 记忆管理员。\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/prompts/en.yaml",
+      "sha256": "b33acb09f0e807bfff094342b4beea655474eaee852d5b0064092c4125edc48a",
+      "edits": [
+        {
+          "before": "  You are the memory curator for DeepTutor user {user_label}. You read\n",
+          "after": "  You are the memory curator for {brand} user {user_label}. You read\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system_l2"
+          ]
+        },
+        {
+          "before": "  You are the cross-surface memory curator for DeepTutor user\n",
+          "after": "  You are the cross-surface memory curator for {brand} user\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system_l3"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/prompts/zh.yaml",
+      "sha256": "cae093a0cfb2188c694f4a64d8aafea960122c095e663263283ef24aa7642b0a",
+      "edits": [
+        {
+          "before": "  你是 DeepTutor 用户 {user_label} 的记忆策展员。你的工作是读取\n",
+          "after": "  你是 {brand} 用户 {user_label} 的记忆策展员。你的工作是读取\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system_l2"
+          ]
+        },
+        {
+          "before": "  你是 DeepTutor 用户 {user_label} 的跨 surface 记忆策展员。你读取\n",
+          "after": "  你是 {brand} 用户 {user_label} 的跨 surface 记忆策展员。你读取\n",
+          "count": 1,
+          "kind": "builtin-prompt",
+          "keys": [
+            "system_l3"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/session/_turn_runtime_shared.py",
+      "sha256": "c859614f4bf290b7d43a2f3f5e910c5033cda8ed2e90ca76f97417f4958d11ce",
+      "edits": [
+        {
+          "before": "You are Dito in a sidebar.",
+          "after": "You are {brand} in a sidebar.",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        },
+        {
+          "before": "你是侧栏中的 Dito。",
+          "after": "你是侧栏中的 {brand}。",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/capabilities/subagent/capability.py",
+      "sha256": "baf358953053a7b206a7123e252c55c1d3428f41f7aecbfdf10e0d46bbcad108",
+      "edits": [
+        {
+          "before": "You are being consulted programmatically by DeepTutor",
+          "after": "You are being consulted programmatically by {brand}",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/capabilities/handoff/capability.py",
+      "sha256": "3f134af45a07e8a04df006dcb05856ec03023dec89e7358b073800fbd903a9a5",
+      "edits": [
+        {
+          "before": "inside their DeepTutor conversation",
+          "after": "inside their {brand} conversation",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        },
+        {
+          "before": "answers the turn in DeepTutor's place.",
+          "after": "answers the turn in {brand}'s place.",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/visualizers/loop_capability.py",
+      "sha256": "ab5e6c02cedd29d4104cc2725d5f6edf6e0bffbb964534e90beefc1bc5fad52d",
+      "edits": [
+        {
+          "before": "You are executing DeepTutor's visualization generation mode",
+          "after": "You are executing {brand}'s visualization generation mode",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        },
+        {
+          "before": "你正在执行 DeepTutor 的可视化生成任务",
+          "after": "你正在执行 {brand} 的可视化生成任务",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/visualizers/protocol.py",
+      "sha256": "3992d7d372577c778c0d7880e26a7cda6e64db3cb5f94d57d1a4194d1b3b9621",
+      "edits": [
+        {
+          "before": "default=\"DeepTutor\"",
+          "after": "default=\"{brand}\"",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/visualizers/tool.py",
+      "sha256": "6326980fae3e83b7df6467ca3485e1e0a9c5d613a720ed576a57f5055cdb801d",
+      "edits": [
+        {
+          "before": "visualization to DeepTutor's canvas.",
+          "after": "visualization to {brand}'s canvas.",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/agents/question/pipeline.py",
+      "sha256": "b94f4c25b7f66e3e8380c5d3ba4fc952150c2fadfa82ef82070d2824d1e3f23e",
+      "edits": [
+        {
+          "before": "DeepTutor Reflecting...",
+          "after": "{brand} Reflecting...",
+          "count": 2,
+          "kind": "builtin-identity-or-system-label"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/notes/proposals.py",
+      "sha256": "8253127eb52a29a06df6991a18ac274c519a38b35162ceaf929822cb4a77736d",
+      "edits": [
+        {
+          "before": "Ask Dito to revise the suggestion.",
+          "after": "Ask {brand} to revise the suggestion.",
+          "count": 1,
+          "kind": "builtin-identity-or-system-label"
+        }
+      ]
+    }
+  ]
+}

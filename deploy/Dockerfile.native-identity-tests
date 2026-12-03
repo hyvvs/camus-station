@@ -1,0 +1,10 @@
+# Test-only layer: reuse the existing exact approved original source-suite image.
+ARG NATIVE_TEST_BASE=camus-native-final-engines-tests:probe@sha256:e23eaa9cb603ffccfd142d7a36e9c0b01127e2e8af433825d21110cd8b984969
+FROM ${NATIVE_TEST_BASE}
+USER root
+COPY adapt_native_identity.py native-identity.json brand.json /tmp/camus-identity/
+RUN --network=none python /tmp/camus-identity/adapt_native_identity.py --source /native-tests --out /tmp/camus-identity-overlay --manifest /tmp/camus-identity/native-identity.json --brand /tmp/camus-identity/brand.json \
+    && cp -a /tmp/camus-identity-overlay/deeptutor/. /native-tests/deeptutor/ \
+    && rm -rf /tmp/camus-identity /tmp/camus-identity-overlay
+WORKDIR /native-tests
+USER deeptutor
