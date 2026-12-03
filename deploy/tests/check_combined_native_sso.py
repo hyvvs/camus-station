@@ -116,6 +116,22 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         else:
             raise RuntimeError("Combined production upstream readiness timed out")
         print("PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready", flush=True)
+        if env.get("NATIVE_SYSTEM_COPY_CHECKS") == "1":
+            # Actual served native metadata and a rejected local callback only;
+            # no login, account credential, model or external request.
+            probe = """import http.client,json
+c=http.client.HTTPConnection('tutor',8001,timeout=5)
+def get(path):
+ c.request('GET',path);r=c.getresponse();data=r.read().decode();return r.status,dict(r.getheaders()),data
+status,headers,body=get('/');assert status==200;assert json.loads(body)['message']=='Welcome to Camus Station tutoring API'
+status,headers,body=get('/openapi.json');assert status==200;info=json.loads(body)['info'];assert info['title']=='Camus Station tutoring API' and info['version']=='1.0.0'
+status,headers,body=get('/api/auth/openai-codex/callback?code=synthetic-code-not-real&state=synthetic-state-not-real');assert status==409;assert headers.get('cache-control')=='no-store';assert 'Camus Station AI connection' in body and 'Return to Camus Station' in body;assert 'DeepTutor' not in body and 'synthetic-code-not-real' not in body and 'synthetic-state-not-real' not in body
+print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':info['version'],'callbackStatus':status,'callbackNoStoreAndNoSecretEcho':True,'realModelOrLoginRequest':False}))
+"""
+            actual = compose("exec", "-T", "gateway", "python", "-c", probe)
+            (out / "native-system-copy-http.private.json").write_text(actual.stdout, encoding="utf-8")
+            print("PASS actual native API metadata and rejected callback: Camus copy, original version/status/no-store and no secret echo", flush=True)
+
         if env.get("CHATGPT_RECOVERY_UI_CHECKS") == "1":
             seed = "from identity import GatewayConfig;from credential_vault import CredentialVault;c=GatewayConfig.from_env();v=CredentialVault(c.state_dir,c.session_secret);o=c.local_subject;v.put(o,'chatgpt','synthetic-reconnect-account',{'label':'Synthetic ChatGPT','access_token':None,'scopes':['chatgpt.tokens.use.direct']},0);v.put(o,'preferences','learning',{'kind':'chatgpt','connection':'synthetic-reconnect-account','model':'synthetic-model'},0)"
             compose("exec", "-T", "gateway", "python", "-c", seed)
@@ -355,6 +371,7 @@ def main() -> None:
                 if env.get("MATERIAL_CATALOG_CHECKS")!="1":
                     raise RuntimeError("Stock identity acceptance requires the approved full25 native fixture")
                 env["COMBINED_TUTOR_API_IMAGE"]="camus-native-identity:probe"
+                if os.environ.get("NATIVE_SYSTEM_COPY_CHECKS")=="1":env["NATIVE_SYSTEM_COPY_CHECKS"]="1"
 
             if os.environ.get("CLASSROOM_EXPORT_CHECKS")=="1":
                 if not (env.get("UI_BRANDING_AUDIT")=="classroom" or (env.get("UI_BRANDING_AUDIT")=="acceptance" and env.get("UI_CLASSROOM_CHECKS")=="1")):

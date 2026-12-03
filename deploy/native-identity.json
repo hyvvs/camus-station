@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "Pinned stock backend identity scaffolding only; no learner/config/persona/response filtering",
+  "scope": "Pinned stock backend identity and system presentation only; no learner/config/persona/response filtering",
   "files": [
     {
       "file": "deeptutor/agents/chat/prompts/en/agentic_chat.yaml",
@@ -1031,6 +1031,102 @@
           "after": "Ask {brand} to revise the suggestion.",
           "count": 1,
           "kind": "builtin-identity-or-system-label"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/api/main.py",
+      "sha256": "0e3d97fc249ca4dc5d2220147eccb9ab00922862f44734a298ff360b1bc3dc63",
+      "edits": [
+        {
+          "before": "title=\"DeepTutor API\"",
+          "after": "title=\"{brand} tutoring API\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Welcome to DeepTutor API\"",
+          "after": "\"Welcome to {brand} tutoring API\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/api/routers/auth.py",
+      "sha256": "4ea7662026dfcb985da06c808a9e92660a1aceba2a74509d76521f6cde6561f3",
+      "edits": [
+        {
+          "before": "Sign-in is only available from a private DeepTutor origin",
+          "after": "Sign-in is only available from a private {brand} origin",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "<title>DeepTutor Codex</title>",
+          "after": "<title>{brand} AI connection</title>",
+          "count": 2,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "Authentication could not be received. Return to DeepTutor and try again.",
+          "after": "Authentication could not be received. Return to {brand} and try again.",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "Authentication received. You can return to DeepTutor.",
+          "after": "Authentication received. You can return to {brand}.",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/api/routers/settings.py",
+      "sha256": "f9acede49df94c43abc0940af7399b1ab902f824e98e1349d50cced16cfb2dea",
+      "edits": [
+        {
+          "before": "DeepTutor needs MinerU >= ",
+          "after": "Document parsing needs MinerU >= ",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "for this account in the server's DeepTutor home, ",
+          "after": "for this account in the server's DEEPTUTOR_HOME directory, ",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "Configuration saved. DeepTutor will restart shortly.",
+          "after": "Configuration saved. The tutoring service will restart shortly.",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/api/routers/system.py",
+      "sha256": "69ec6ad577bb4fea44bbf186489c388c157aa2aa5e028fefed65c9ca052b135c",
+      "edits": [
+        {
+          "before": "Web updates require DeepTutor to be running under `deeptutor start`.",
+          "after": "Web updates require the tutoring service to run under `deeptutor start`.",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "No newer DeepTutor release is available",
+          "after": "No newer tutoring engine release is available",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "Finish the active conversation before updating DeepTutor.",
+          "after": "Finish the active conversation before updating the tutoring engine.",
+          "count": 1,
+          "kind": "system-presentation"
         }
       ]
     }

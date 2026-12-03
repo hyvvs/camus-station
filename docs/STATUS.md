@@ -1,3 +1,13 @@
+## 2026-12-03 · UI-COH-01 · HANDOFF — backend system messages
+
+Branch/source: integration/seamless-foundation; this checkpoint follows83e5799. **Step1/UI-COH-01 stays active.** Installed APIb7b187f7; unchanged Shell0c5bbd57/Gatewayfd075e2b/Classroom/worker. No whole UI/branding/integration claim.
+
+Stock identity/system copy now covers62 files/91 exact expressions/93 occurrences, adding API metadata, connection results, parser/restart/update notices while retaining original version/CLI/IDs/provider names/data/attribution. Seven first-party checks verify bounded writes, source preservation and string-only Python AST changes;178 original callback/scope/Settings/system/prompt cases pass with one branding expectation adapted only in the test-image copy. Actual candidate stock hashes/assembly and identical original image configuration/package layers pass. Production1b06f30706 serves actual Camus metadata/native version and safely rejects an invalid callback; original continuity/context/material/readiness/seven-export checks and154 measured runs/minimum8.71/zero failures pass. Three rollout guards and scope118/32/3/15/8 pass. [Exact scope and limits](execution/UI-COH-01.md#native-backend-system-copy-verified--2026-12-03).
+
+Recovery/install: eight-volume no-egress upgrade/restart/older-image rollback passes; clone removed. New encrypted vault/native metadata/session-ID snapshot and API-image rollback precede API-only installation. Saved account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 ready packages/other9 owner service IDs remain. No owner desktop control, real login/model request, new dependency or migration. Source push/CI/independent backup are verified after commit; PR stays draft/unmerged. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Next: finish remaining backend plugin/workspace/parser/permission/runtime labels and emitted media/video/other variants, then the open dynamic UI/state ledger. All118 requirements/32 tasks/all three journeys remain; no move to step2 while this audit stays open. Complete callback visual/theme acceptance is not inferred from HTTP-copy checks; existing visual gate before a new screen remains.
+
 ## 2026-12-03 · UI-COH-01 · HANDOFF — native export variants and rendered text
 
 Branch/source: integration/seamless-foundation; this checkpoint follows3f7965f. **Step1/UI-COH-01 stays active.** Installed Shell0c5bbd57; unchanged APIfe2b2e2f/Gatewayfd075e2b/Classroom/worker. No whole UI/branding/export/feature-parity claim.

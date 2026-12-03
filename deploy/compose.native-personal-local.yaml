@@ -3,7 +3,7 @@
 # This is not a distributable image profile; all public release gates remain.
 services:
   tutor-core-api:
-    image: sha256:fe2b2e2ff34115cb97115f1bb14c8d525b89134cbf8988978fa1960a08006e08
+    image: sha256:b7b187f7c29275d353f59e8415087d1444a3f938405ba0c30443fa60d14a2883
     build: !reset null
     init: true
     environment:

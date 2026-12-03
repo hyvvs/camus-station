@@ -26,7 +26,7 @@ for name, text in expected.items():
             if isinstance(value, list): return [shape(v) for v in value]
             return type(value).__name__
         assert shape(original) == shape(transformed), name
-print("PASS58 exact native stock files; YAML keys/types/protocol and canonical-brand hashes retained", flush=True)
+print("PASS" + str(len(expected)) + " exact native stock files; YAML keys/types/protocol and canonical-brand hashes retained", flush=True)
 
 from deeptutor.services.prompt.manager import PromptManager
 from deeptutor.agents.loop.prompt_blocks import LoopPromptAssembler

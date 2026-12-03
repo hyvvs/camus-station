@@ -22,7 +22,7 @@ class NativeIdentity(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "overlay"
             receipt = adapter.overlay(SOURCE, out, MANIFEST, BRAND)
-            self.assertEqual(receipt["stockFiles"], 58)
+            self.assertEqual(receipt["stockFiles"], 62)
             self.assertEqual(len(list(out.rglob("*.yaml"))), 50)
             for row in MANIFEST["files"]:
                 text = before[row["file"]].decode().replace("\r\n", "\n")
@@ -32,7 +32,34 @@ class NativeIdentity(unittest.TestCase):
             self.assertEqual({p: (SOURCE / p).read_bytes() for p in before}, before)
             # No credentials/data/config/user prompts or notices in the overlay.
             self.assertTrue(all(p.startswith("deeptutor/") for p in receipt["overlayHashes"]))
-            self.assertEqual(len(list(out.rglob("*.py"))), 8)
+            self.assertEqual(len(list(out.rglob("*.py"))), 12)
+
+    def test_python_structure_changes_only_literal_copy_not_native_operations(self):
+        class EraseCopy(ast.NodeTransformer):
+            def visit_Constant(self, node):
+                if isinstance(node.value, str):
+                    return ast.copy_location(ast.Constant(value='<literal copy>'), node)
+                return node
+        overlay = adapter.prepare(SOURCE, MANIFEST, BRAND)
+        for name, text in overlay.items():
+            if name.endswith('.py'):
+                before = ast.parse((SOURCE / name).read_text(encoding='utf-8'))
+                after = ast.parse(text)
+                self.assertEqual(ast.dump(EraseCopy().visit(before)), ast.dump(EraseCopy().visit(after)), name)
+
+    def test_callback_test_copy_changes_only_the_canonical_product_expectation(self):
+        spec = importlib.util.spec_from_file_location('callback_test_copy', ROOT / 'deploy/adapt_native_callback_test.py')
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        source = SOURCE / 'tests/api/test_codex_oauth_callback.py'
+        before = source.read_bytes()
+        original = before.decode().replace('\r\n', '\n')
+        adapted = helper.adapt(original, BRAND['name'])
+        expected = 'Authentication received. You can return to ' + BRAND['name'] + '.'
+        self.assertEqual(adapted.replace(expected, helper.BEFORE), original)
+        self.assertEqual(source.read_bytes(), before)
+        with self.assertRaisesRegex(ValueError, 'Review changed'):
+            helper.adapt(original + '\n# source drift\n', BRAND['name'])
 
     def test_unreviewed_input_refused_before_any_output_is_created(self):
         manifest = copy.deepcopy(MANIFEST)

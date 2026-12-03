@@ -2,6 +2,8 @@
 
 The installed Camus Station runtime now exposes all 25 original native module packages. This completes the local packaging/installation checkpoint, not configured provider acceptance, every native operation, all journeys or a whole parity row.
 
+Current image pins and later UI/stock-identity layers are recorded in [STATUS](../STATUS.md) and the installed Compose profiles. The dated values below identify the original2026-12-02 installation; its full25 runtime/package base remains preserved. They are not competing current UI/API pins.
+
 ## Verified installation
 
 - Exact Tutor API: b17fc6852e7e3dfba46f59076616865dbd4ca51e9a3e771f05f47ffbb433e234.

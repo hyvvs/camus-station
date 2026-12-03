@@ -2,9 +2,12 @@
 ARG NATIVE_TEST_BASE=camus-native-final-engines-tests:probe@sha256:e23eaa9cb603ffccfd142d7a36e9c0b01127e2e8af433825d21110cd8b984969
 FROM ${NATIVE_TEST_BASE}
 USER root
-COPY adapt_native_identity.py native-identity.json brand.json /tmp/camus-identity/
+COPY adapt_native_identity.py adapt_native_callback_test.py native-identity.json brand.json /tmp/camus-identity/
 RUN --network=none python /tmp/camus-identity/adapt_native_identity.py --source /native-tests --out /tmp/camus-identity-overlay --manifest /tmp/camus-identity/native-identity.json --brand /tmp/camus-identity/brand.json \
     && cp -a /tmp/camus-identity-overlay/deeptutor/. /native-tests/deeptutor/ \
+    && python /tmp/camus-identity/adapt_native_callback_test.py --source /native-tests/tests/api/test_codex_oauth_callback.py --out /tmp/camus-callback-test.py --brand /tmp/camus-identity/brand.json \
+    && cp /tmp/camus-callback-test.py /native-tests/tests/api/test_codex_oauth_callback.py \
+    && rm -f /tmp/camus-callback-test.py \
     && rm -rf /tmp/camus-identity /tmp/camus-identity-overlay
 WORKDIR /native-tests
 USER deeptutor
