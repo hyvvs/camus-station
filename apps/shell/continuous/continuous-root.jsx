@@ -7,6 +7,8 @@ import {Desktop} from '../components/desktop.jsx';
 import {ContinuousFrameContext} from '../components/frame-boundary.jsx';
 import {routeSnapshot} from './route-snapshot.mjs';
 import {NativeProviders} from './native-providers.jsx';
+import {NativeFieldLabels} from './native-field-labels.jsx';
+import {NativeModalInteractions} from './native-modal-interactions.jsx';
 import {NativeSlots} from './native-slots.jsx';
 import {NativeStyles} from './native-styles.jsx';
 import {SessionContinuity} from './session-continuity.jsx';
@@ -68,6 +70,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   return()=>{window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);};
  },[contextClient]);
  useLayoutEffect(()=>{document.documentElement.dataset.mergeNative=owner;document.documentElement.dataset.mergeContinuous="true";document.documentElement.removeAttribute("data-camus-chatbar");},[owner]);
+ useLayoutEffect(()=>{document.documentElement.dataset.camusRoute=pathname;},[pathname]);
  useEffect(()=>{
   const navigate=event=>{
    const anchor=event.target.closest?.('a[href]');
@@ -76,7 +79,10 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
    if(url.origin!==location.origin||url.pathname.startsWith('/gateway/')||url.pathname.startsWith('/api/')||url.pathname.startsWith('/native/')||url.pathname.startsWith('/native-assets/'))return;
    if(!routeOwners.some(row=>new RegExp(row.pattern).test(url.pathname)))return;
    if(url.pathname===location.pathname&&url.search===location.search&&url.hash)return;
-   event.preventDefault();router.push(localHref(url.pathname+url.search+url.hash));window.dispatchEvent(new Event('merge-desktop:navigated'));
+   event.preventDefault();
+   if(document.documentElement.dataset.mergeNative==='classroom'&&document.querySelector('[data-settings-engine="classroom"][data-settings-busy="true"]'))return;
+   window.dispatchEvent(new CustomEvent('camus:route-intent',{detail:{href:url.pathname+url.search+url.hash}}));
+   router.push(localHref(url.pathname+url.search+url.hash));window.dispatchEvent(new Event('merge-desktop:navigated'));
   };
   document.addEventListener('click',navigate);return()=>document.removeEventListener('click',navigate);
  },[router,routeOwners,localHref]);
@@ -94,7 +100,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   const timer=requestAnimationFrame(paint);return()=>cancelAnimationFrame(timer);
  },[owner]);
  return <ContinuousFrameContext.Provider value={true}>
-  <NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
+  <NativeFieldLabels engine={owner}/><NativeModalInteractions engine={owner}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
   <div id="merge-desktop-root"><SessionContinuity contextError={contextError} onRetryContext={()=>contextClient.retry()}/><NativeStyles engine={owner} onReady={styleReady}/>
    <Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?children:null}</Desktop>
    {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}

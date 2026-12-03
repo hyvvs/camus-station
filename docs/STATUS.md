@@ -1,5 +1,16 @@
 # Merge-kit status
 
+## 2026-12-03 · Expanded native UI/branding audit installed · HANDOFF
+
+Branch: integration/seamless-foundation; source checkpoint containing this record follows0a2c843. State: this bounded increment is verified/installed; **work-order step1/UI-COH-01 remains active**, not step2.
+
+- **Installed Shell ea81ecbf**, unchanged Gateway fd075e2b and both original engines/full25 API/private worker. Camus system copy/logos, shared materials/ink, accessible native fields/controls, retained Settings navigation, modal layers and responsive native folder state are corrected. [Exact coverage, preservation and limits](execution/UI-COH-01.md#expanded-default-ui-and-system-branding-audit--2026-12-03).
+- Final production **53aec94639** passes95 default routes/220 states with zero recorded inventory findings, native original Chat/Settings/readiness/context/material/CAS regressions, six Chat windows and three palettes, and zero cross-engine document requests/SSO handoffs/page exceptions. **4,172 text runs/117 sampled captures, zero contrast failures** (normal-text minimum4.51, large-text minimum4.02). The native folder's held real POST survives both resize directions without duplicate submission; create/readback/delete completes. No real model turn or owner desktop/browser control.
+- Shell84 tests and real Chromium label/contrast-meter regressions pass. Canonical branding review covers92 frontend files,49 direct labels,79 translation templates,16 legacy asset aliases and six exact built-in metadata templates. Native source/locks/IDs/options/user content/legal attribution are preserved. No new dependency; CI uses the existing locked Apache-2.0 TypeScript5.9.3 compiler.
+- Eight-volume no-egress upgrade/restart/older-image rollback passes; all clone resources removed. A fresh private encrypted-vault/native-metadata/session-ID snapshot and image rollback precede Shell-only installation. The existing account/gpt-6.2-sol selection/all-workspace conversations/native settings/volumes and other9 runtime container IDs remain unchanged. Source publication, CI and independent offline source recovery are verified after creating this checkpoint and recorded in private receipts; raw QA stays local.
+- **Next:** continue the explicit conditional/generated/runtime/provider/error/export/keyboard/forced-dark/zoom/performance state inventory in UI-COH-01; retain the owner visual gate before a new screen. Do not equate the completed default-route audit with all UI or full feature parity. Central Settings/providers, materials, centralized Skills, all three journeys and operations remain in EXECUTION-PLAN. All118 requirements/32 tasks remain in scope; no whole task/stage/parity row is closed. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+
 ## 2026-12-03 · Scoped Settings default safety installed · HANDOFF
 
 Branch: integration/seamless-foundation; source checkpoint containing this record follows7ffd0d3. State: bounded increment verified/installed; S3-02/S4-02 and the wider plan remain in progress.

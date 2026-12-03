@@ -171,7 +171,7 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         result = subprocess.run(
             ["node", str(ROOT / "deploy/tests/check_combined_native_sso.cjs")],
             cwd=ROOT, env={**env, "COMBINED_ARTIFACTS": str(out)},
-            text=True, capture_output=True, timeout=600,
+            text=True, capture_output=True, timeout=1800 if env.get("UI_BRANDING_AUDIT")=="acceptance" else 600,
         )
         print(sanitize(result.stdout + result.stderr), flush=True)
         if result.returncode:
@@ -325,7 +325,7 @@ def main() -> None:
                 env["COMBINED_SHELL_IMAGE"]="camus-unified-readiness-frontend:probe"
             if os.environ.get("MATERIAL_RESOLUTION_CHECKS")=="1":
                 env["MATERIAL_RESOLUTION_CHECKS"]="1"
-                if os.environ.get("UI_COHERENCE_CHECKS") in {"baseline","acceptance"}:env["UI_COHERENCE_CHECKS"]=os.environ["UI_COHERENCE_CHECKS"]
+                if os.environ.get("UI_COHERENCE_CHECKS") in {"baseline","acceptance","probe"}:env["UI_COHERENCE_CHECKS"]=os.environ["UI_COHERENCE_CHECKS"]
                 if os.environ.get("MATERIAL_SELECTION_CHECKS")=="1":env["MATERIAL_SELECTION_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-material-context-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-material-context-frontend:probe"
@@ -342,11 +342,24 @@ def main() -> None:
                 env["COMBINED_GATEWAY_IMAGE"]="camus-settings-sync-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-settings-sync-frontend:probe"
 
+            if os.environ.get("UI_BRANDING_AUDIT") in {"baseline","acceptance","probe"}:
+                env["UI_BRANDING_AUDIT"]=os.environ["UI_BRANDING_AUDIT"]
+                if os.environ.get("UI_AUDIT_CONTRAST")=="1":env["UI_AUDIT_CONTRAST"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
+                env["COMBINED_SHELL_IMAGE"]="sha256:8d12f00d5e4fa6c20af9c0078ccd037c0b0a7aefc878b6519eb71f10088c6da6" if env["UI_BRANDING_AUDIT"]=="baseline" else "camus-ui-full-frontend:probe"
+
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
             for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:
                 env[image_key]=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}",env[image_key]],cwd=ROOT,env=env,text=True,timeout=20).strip()
             command=["docker","run","--rm","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges:true","--entrypoint","node"]
+            if env.get("UI_BRANDING_AUDIT"):
+                routes_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/routes.json','utf8'))"
+                env["UI_AUDIT_ROUTES"]=json.dumps(json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",routes_read],cwd=ROOT,env=env,text=True,timeout=30))["owners"])
+                if env["UI_BRANDING_AUDIT"] in {"acceptance","probe"}:
+                    asset_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/brand-assets.json','utf8'))"
+                    env["UI_AUDIT_ASSETS"]=subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",asset_read],cwd=ROOT,env=env,text=True,timeout=30)
+
             action_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/native-actions.json','utf8'))"
             actions=json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",action_read],cwd=ROOT,env=env,text=True,timeout=30))
             native_read="const f=require('fs'),m=JSON.parse(f.readFileSync('/app/.next/server/server-reference-manifest.json','utf8'));process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(m.node).map(([id,v])=>[id,{filename:v.filename,exportedName:v.exportedName}]))))"

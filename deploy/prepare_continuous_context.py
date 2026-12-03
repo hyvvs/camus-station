@@ -10,7 +10,7 @@ def main():
     out=artifact/('continuous-context-'+secrets.token_hex(5));out.mkdir()
     tracked=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0')
     selected={p for p in tracked if p.startswith(('apps/shell/','upstream/deeptutor/web/','upstream/openmaic/'))}
-    for directory in ['apps/shell/continuous','apps/shell/scripts','apps/shell/components','apps/shell/tests']:
+    for directory in ['apps/shell/continuous','apps/shell/scripts','apps/shell/components','apps/shell/tests','apps/shell/lib']:
         selected.update(p.relative_to(ROOT).as_posix() for p in (ROOT/directory).iterdir() if p.is_file())
     selected.update(['THIRD_PARTY_LICENSES.md','upstream/deeptutor/LICENSE'])
     hashes={}

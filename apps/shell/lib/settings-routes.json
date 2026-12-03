@@ -69,7 +69,7 @@
     "engine": "tutor",
     "section": "task-models",
     "path": "/settings/task-models",
-    "keywords": "task-models Task models The model behind the calls DeepTutor makes on its own. 后台任务模型 DeepTutor 自己发起的调用使用的模型。"
+    "keywords": "task-models Task models The model behind the calls Camus Station makes on its own. 后台任务模型 Camus Station 自己发起的调用使用的模型。"
   },
   {
     "id": "classroom-course-models",
@@ -340,7 +340,7 @@
     "engine": "tutor",
     "section": "agent-claude-code",
     "path": "/settings/agent-claude-code",
-    "keywords": "partners agents subagent agent-claude-code Claude Code Model, reasoning effort, and run params for the local Claude Code. DeepTutor 调用本机 Claude Code 时的模型、推理强度与运行参数。"
+    "keywords": "partners agents subagent agent-claude-code Claude Code Model, reasoning effort, and run params for the local Claude Code. Camus Station 调用本机 Claude Code 时的模型、推理强度与运行参数。"
   },
   {
     "id": "tutor-agent-codex",
@@ -349,7 +349,7 @@
     "engine": "tutor",
     "section": "agent-codex",
     "path": "/settings/agent-codex",
-    "keywords": "partners agents subagent agent-codex Codex Model, reasoning effort, and run params for the local Codex. DeepTutor 调用本机 Codex 时的模型、推理强度与运行参数。"
+    "keywords": "partners agents subagent agent-codex Codex Model, reasoning effort, and run params for the local Codex. Camus Station 调用本机 Codex 时的模型、推理强度与运行参数。"
   },
   {
     "id": "tutor-agent-grok",
@@ -358,7 +358,7 @@
     "engine": "tutor",
     "section": "agent-grok",
     "path": "/settings/agent-grok",
-    "keywords": "partners agents subagent agent-grok Grok CLI Model, reasoning effort, and permission mode for the local Grok CLI. DeepTutor 调用本机 Grok CLI 时的模型、推理强度与权限模式。"
+    "keywords": "partners agents subagent agent-grok Grok CLI Model, reasoning effort, and permission mode for the local Grok CLI. Camus Station 调用本机 Grok CLI 时的模型、推理强度与权限模式。"
   },
   {
     "id": "tutor-agent-antigravity",
@@ -367,7 +367,7 @@
     "engine": "tutor",
     "section": "agent-antigravity",
     "path": "/settings/agent-antigravity",
-    "keywords": "partners agents subagent agent-antigravity Antigravity CLI Model and run params for the local Antigravity CLI. DeepTutor 调用本机 Antigravity CLI 时的模型与运行参数。"
+    "keywords": "partners agents subagent agent-antigravity Antigravity CLI Model and run params for the local Antigravity CLI. Camus Station 调用本机 Antigravity CLI 时的模型与运行参数。"
   },
   {
     "id": "tutor-agent-kimi",
@@ -376,7 +376,7 @@
     "engine": "tutor",
     "section": "agent-kimi",
     "path": "/settings/agent-kimi",
-    "keywords": "partners agents subagent agent-kimi Kimi CLI Model and run params for the local Kimi CLI. DeepTutor 调用本机 Kimi CLI 时的模型与运行参数。"
+    "keywords": "partners agents subagent agent-kimi Kimi CLI Model and run params for the local Kimi CLI. Camus Station 调用本机 Kimi CLI 时的模型与运行参数。"
   },
   {
     "id": "tutor-agent-opencode",
@@ -385,7 +385,7 @@
     "engine": "tutor",
     "section": "agent-opencode",
     "path": "/settings/agent-opencode",
-    "keywords": "partners agents subagent agent-opencode opencode Model, reasoning effort, and run params for the local opencode. DeepTutor 调用本机 opencode 时的模型、推理强度与运行参数。"
+    "keywords": "partners agents subagent agent-opencode opencode Model, reasoning effort, and run params for the local opencode. Camus Station 调用本机 opencode 时的模型、推理强度与运行参数。"
   },
   {
     "id": "tutor-agent-mimo",
@@ -394,7 +394,7 @@
     "engine": "tutor",
     "section": "agent-mimo",
     "path": "/settings/agent-mimo",
-    "keywords": "partners agents subagent agent-mimo MiMo Code Model, reasoning effort, and run params for the local MiMo Code. DeepTutor 调用本机 MiMo Code 时的模型、推理强度与运行参数。"
+    "keywords": "partners agents subagent agent-mimo MiMo Code Model, reasoning effort, and run params for the local MiMo Code. Camus Station 调用本机 MiMo Code 时的模型、推理强度与运行参数。"
   },
   {
     "id": "tutor-agent-hermes",
@@ -403,7 +403,7 @@
     "engine": "tutor",
     "section": "agent-hermes",
     "path": "/settings/agent-hermes",
-    "keywords": "partners agents subagent agent-hermes Hermes Agent Model, reasoning effort, and run params for the local Hermes Agent. DeepTutor 调用本机 Hermes Agent 时的模型、推理强度与运行参数。"
+    "keywords": "partners agents subagent agent-hermes Hermes Agent Model, reasoning effort, and run params for the local Hermes Agent. Camus Station 调用本机 Hermes Agent 时的模型、推理强度与运行参数。"
   },
   {
     "id": "tutor-agent-hermes-remote",
@@ -421,7 +421,7 @@
     "engine": "tutor",
     "section": "agent-openclaw",
     "path": "/settings/agent-openclaw",
-    "keywords": "partners agents subagent agent-openclaw OpenClaw Gateway or local-mode run params for the local OpenClaw agent. DeepTutor 通过 Gateway 或本地模式调用 OpenClaw 的运行参数。"
+    "keywords": "partners agents subagent agent-openclaw OpenClaw Gateway or local-mode run params for the local OpenClaw agent. Camus Station 通过 Gateway 或本地模式调用 OpenClaw 的运行参数。"
   },
   {
     "id": "tutor-agent-deepseek-harness",
@@ -430,7 +430,7 @@
     "engine": "tutor",
     "section": "agent-deepseek-harness",
     "path": "/settings/agent-deepseek-harness",
-    "keywords": "partners agents subagent agent-deepseek-harness DeepSeek Harness Python SDK or headless CLI settings for DeepSeek Harness. DeepTutor 通过 Python SDK 或 headless CLI 调用 DeepSeek Harness。"
+    "keywords": "partners agents subagent agent-deepseek-harness DeepSeek Harness Python SDK or headless CLI settings for DeepSeek Harness. Camus Station 通过 Python SDK 或 headless CLI 调用 DeepSeek Harness。"
   },
   {
     "id": "tutor-usage",

@@ -1,8 +1,9 @@
-// System-owned translation templates only. Never apply to interpolated/user data.
-const names=/\b(?:DeepTutor|OpenMAIC|DEEPTUTOR)\b/g;
+// System-owned templates only. Never apply to interpolated or learner data.
+const brand=require('../lib/brand.json');
+const names=/\b(?:Deep[ \t]*Tutor|OpenMAIC|DEEPTUTOR)\b/g;
 function brandText(value){
- // Documentation/download URLs retain their original technical destinations.
- return value.split(/(https?:\/\/[^\s<>"`]+|`[^`]*`)/g).map((part,i)=>i%2?part:part.replace(names,'Camus Station').replace(/\bDito\b/g,'Camus')).join('');
+ // Preserve URLs, repository identifiers, inline code and literal package paths.
+ return value.split(/(https?:\/\/[^\s<>"`]+|`[^`]*`|(?:[A-Za-z0-9_.-]+\/)+(?:DeepTutor|OpenMAIC)[A-Za-z0-9_.\/-]*)/g).map((part,i)=>i%2?part:part.replace(names,brand.name).replace(/\bDito\b/g,'Camus')).join('');
 }
 function brandMessages(value){
  if(typeof value==='string')return brandText(value);

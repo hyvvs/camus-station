@@ -12,7 +12,7 @@ html:root[data-merge-native][data-merge-native] {
   --card: rgb(var(--surface-rgb) / var(--surface-alpha));
   --popover: rgb(var(--surface-rgb) / .95);
   --secondary: rgb(var(--text-rgb) / .045); --secondary-foreground: var(--text);
-  --muted: rgb(var(--text-rgb) / .06); --muted-foreground: var(--desktop-muted);
+  --muted: rgb(var(--text-rgb) / .06); --muted-foreground: color-mix(in srgb,var(--desktop-muted) 65%,var(--text));
   --accent: rgb(var(--text-rgb) / .09); --accent-foreground: var(--text);
   --border: var(--rim); --input: rgb(var(--text-rgb) / .09); --ring: var(--desktop-accent);
   --surface-raised: rgb(var(--surface-rgb) / .96); --overlay: #080f1970;
@@ -53,7 +53,6 @@ html[data-merge-native="classroom"] .home-brand { display: none; }
 html[data-merge-native="classroom"] .home-page > .pointer-events-none { display: none; }
 html[data-merge-native] :is([role="dialog"], [role="menu"], [role="listbox"]) { --background: rgb(var(--surface-rgb) / .97); }
 html[data-merge-native][data-transparency="reduced"] { --surface-alpha: .98 !important; --glass-blur: 0px !important; --chrome-blur: 0px !important; --dialog-blur: 0px !important; }
-body:has([role="dialog"][data-state="open"]:not([data-camus-settings="true"])) #merge-desktop-root :is(.desktop-header,.desktop-dock) { visibility: hidden; }
 body:has(#merge-desktop-root dialog[open]) #merge-native-content { backdrop-filter: none; }
 @media (max-width: 1000px) { html[data-merge-native] { --native-left: 104px; --native-right: 20px; } }
 @media (max-width: 650px) {
@@ -65,7 +64,7 @@ body:has(#merge-desktop-root dialog[open]) #merge-native-content { backdrop-filt
 @media (prefers-reduced-transparency: reduce) { html[data-merge-native] { --surface-alpha: .98 !important; --glass-blur: 0px !important; --chrome-blur: 0px !important; --dialog-blur: 0px !important; } }
 
 #merge-native-content [data-merge-shell] > main {
-  background: linear-gradient(135deg, rgb(var(--surface-rgb) / calc(var(--surface-alpha) * .62)), rgb(var(--surface-rgb) / calc(var(--surface-alpha) * .43)));
+  background: linear-gradient(135deg, rgb(var(--surface-rgb) / var(--surface-alpha)), rgb(var(--surface-rgb) / calc(var(--surface-alpha) * .88)));
 }
 #merge-native-content [data-merge-shell] main h1 { font-family: var(--font-sans); color: var(--foreground); font-weight: 600; }
 html[data-merge-native="classroom"] .home-slogan { color: var(--foreground); font-size: 24px; font-weight: 600; letter-spacing: -.035em; margin-bottom: 24px; }
@@ -138,7 +137,7 @@ html[data-merge-native="classroom"][data-theme-mode="light"] :is(.home-page, [da
 html[data-merge-native="classroom"][data-theme-mode="light"] .home-page :is([class*="text-cyan-600"], [class*="text-cyan-700"]) { color: #005166; }
 
 html[data-merge-native="classroom"] .home-footer [data-native-credit] { display: block; font-size: 10px; margin-top: 5px; }
-html[data-merge-native="classroom"] .home-footer [data-native-credit]::before { content: "Classroom engine · "; }
+html[data-merge-native="classroom"] .home-footer [data-native-credit]::before { content: ""; }
 
 /* Empty opt-in slots leave stock native navigation untouched if chrome fails. */
 [data-merge-slot="settings-navigation"] { display:none; }
@@ -298,3 +297,49 @@ html[data-merge-native="tutor"] [role="toolbar"] [class~="bg-[var(--foreground)]
   max-height:min(60dvh,calc(100dvh - var(--native-top) - var(--camus-inline-chat-head,52px) - var(--native-bottom) - 16px)); overflow:auto;
  }
 }
+
+/* Preserve the original teaching canvas dimensions inside its own scroll area. */
+html[data-camus-route="/eval/whiteboard"] #merge-native-content { overflow-x:auto; max-width:calc(100vw - var(--native-left) - var(--native-right)); }
+
+html[data-camus-modal="true"] #merge-desktop-root :is(.desktop-header,.desktop-dock) { visibility:hidden; }
+
+/* Monochrome stock identity assets follow the same ink as Camus chrome. */
+html[data-merge-native] { --camus-native-logo-filter:brightness(0) invert(1); }
+html[data-merge-native][data-theme-mode="light"] { --camus-native-logo-filter:none; }
+html[data-merge-native] #merge-native-content :is(img[src*="/brand/"][src*="-logo.png"],img[src*="/brand/"][src*="-word.png"],img[src*="/brand/"][src*="-full.png"],img[src="/logo-horizontal.png"],img[src*="url=%2Fbrand%2F"]) { filter:var(--camus-native-logo-filter); }
+
+/* Reading and administrative text shares the same controllable glass material.
+   Strong semantic ink avoids native opacity tints washing out over wallpaper. */
+#merge-native-content [data-merge-shell] > main { backdrop-filter:blur(var(--glass-blur)); }
+#merge-native-content [data-merge-shell] > main [class*="text-muted-foreground/"] { color:var(--muted-foreground); }
+html[data-camus-route="/learning/books"] #merge-native-content :is([class*="text-violet-"],[class*="text-emerald-"]) { color:color-mix(in srgb,var(--foreground) 80%,var(--primary)); }
+#merge-native-content .dt-cal-mini-day[data-outside] { opacity:1; color:var(--muted-foreground); }
+#merge-native-content .dt-cal-mini-day[aria-current="date"] { color:var(--primary-foreground); }
+html[data-merge-native="classroom"] [data-camus-settings="true"] [class~="text-primary"] { color:color-mix(in srgb,var(--foreground) 80%,var(--primary)); }
+html[data-merge-native="classroom"] [data-camus-settings="true"] :is([class*="text-red-"],[class~="text-destructive"]) { color:color-mix(in srgb,var(--foreground) 75%,#e3434d); }
+
+/* Standalone native administration/preview pages share the host material too. */
+html[data-camus-route="/admin/users"] #merge-native-content .h-screen,
+html[data-camus-route="/avatar-preview"] #merge-native-content > div > .h-full {
+ background:var(--card); border:1px solid var(--rim); border-radius:20px; backdrop-filter:blur(var(--glass-blur));
+}
+html[data-camus-route="/avatar-preview"] #merge-native-content [class*="text-[var(--primary)]"],
+html[data-camus-route="/admin/users"] #merge-native-content [class*="text-amber-"] { color:color-mix(in srgb,var(--foreground) 80%,var(--primary)); }
+html[data-camus-route="/learning"] #merge-native-content span.opacity-70,
+html[data-camus-route^="/learning/books"] #merge-native-content button:not(:disabled) .opacity-60 { opacity:1; }
+#merge-native-content [data-settings-shell] [class*="text-red-"] { color:color-mix(in srgb,var(--foreground) 75%,#e3434d); }
+
+/* Modal layers cover shared chrome. Inactive retained portals must never hide
+   chrome globally merely because their native open state is preserved. */
+html[data-merge-native] [data-slot="dialog-overlay"] { z-index:80; }
+html[data-merge-native] [data-slot="dialog-content"]:not([data-camus-settings="true"]) { z-index:90; }
+
+/* Native capability tabs wrap by their available panel width. */
+html[data-merge-native="classroom"] [data-camus-settings="true"] div:has(> [data-camus-modality-tab]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:4px; }
+html[data-merge-native="classroom"] [data-camus-modality-tab] { min-height:36px; min-width:0; gap:6px; padding-inline:8px; }
+html[data-merge-native="classroom"] [data-camus-modality-tab] > svg { flex-shrink:0; }
+@media(max-width:650px) {
+ html[data-merge-native="classroom"] [data-camus-settings="true"] div:has(> [data-camus-modality-tab]) { grid-template-columns:repeat(auto-fit,minmax(40px,1fr)); }
+ html[data-merge-native="classroom"] [data-camus-modality-tab] { min-height:44px; }
+}
+html[data-merge-native] [data-slot="dialog-content"] input:focus:not([aria-invalid="true"]):not([data-invalid]) { border-color:var(--desktop-accent); --tw-ring-color:color-mix(in srgb,var(--desktop-accent) 40%,transparent); }

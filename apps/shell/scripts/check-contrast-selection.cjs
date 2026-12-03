@@ -10,6 +10,16 @@ const root=path.resolve(__dirname,'../../..'),{chromium}=createRequire(path.join
   await require('./check-home.cjs').sampleTextBackground(page,out,'selection');
   const rows=JSON.parse(fs.readFileSync(path.join(out,'selection-contrast-runs.json'),'utf8'));
   assert.equal(rows[0].selected,true);assert.equal(rows[0].color,'rgba(255, 255, 255, 1)');assert.equal(rows[1].selected,false);assert.equal(rows[1].color,'rgba(52, 52, 52, 1)');
+  await page.setContent('<style>body{background:#eee;color:#222;font:16px Arial}.clipped{height:0;overflow:hidden}.tile{color:#25415a;background:currentColor;padding:20px}.tile span{color:white}</style><div class="clipped">Hidden heading</div><div class="tile"><span>Visible currentColor tile</span></div>');
+  await require('./check-home.cjs').sampleTextBackground(page,out,'painted');
+  const painted=JSON.parse(fs.readFileSync(path.join(out,'painted-contrast-runs.json'),'utf8'));assert.deepEqual(painted.map(r=>r.text),['Visible currentColor tile']);
+  const masked=await createRequire(path.join(root,'apps/shell/package.json'))('sharp')(path.join(out,'painted-contrast-background.png')).raw().toBuffer({resolveWithObject:true});const at=(30*masked.info.width+30)*masked.info.channels;assert.deepEqual([...masked.data.subarray(at,at+3)],[37,65,90]);
+  await page.setContent('<style>body{background:white;color:white;font:16px Arial}[role=dialog]{position:fixed;inset:30px;background:#223344;color:white;padding:20px}</style><p>Occluded background</p><div role="dialog" aria-modal="true">Visible modal</div>');
+  await require('./check-home.cjs').sampleTextBackground(page,out,'modal');const modal=JSON.parse(fs.readFileSync(path.join(out,'modal-contrast-runs.json'),'utf8'));assert.deepEqual(modal.map(r=>r.text),['Visible modal']);
+  await page.setContent('<style>body{background:#fff;color:#222;font:16px Arial}</style><details><summary>Visible summary</summary><p>Closed detail content</p></details>');
+  await require('./check-home.cjs').sampleTextBackground(page,out,'details');const details=JSON.parse(fs.readFileSync(path.join(out,'details-contrast-runs.json'),'utf8'));assert.deepEqual(details.map(r=>r.text),['Visible summary']);
+  await page.setContent('<style>body{background:white;color:white;font:16px Arial}[role=dialog]{position:fixed;inset:30px;background:#223344;color:white;padding:20px}</style><p>Covered native background</p><div role="dialog" data-state="open">Visible native modal</div>');
+  await require('./check-home.cjs').sampleTextBackground(page,out,'native-modal');const nativeModal=JSON.parse(fs.readFileSync(path.join(out,'native-modal-contrast-runs.json'),'utf8'));assert.deepEqual(nativeModal.map(r=>r.text),['Visible native modal']);
   console.log('PASS real Chromium contrast meter: selected/unselected foregrounds distinguished and selected glyphs masked; '+path.relative(root,out));
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -3,7 +3,7 @@
   "plan": "docs/EXECUTION-PLAN.md",
   "requirements": 118,
   "tasks": 32,
-  "nextTicket": "SETTINGS-SYNC-01",
+  "nextTicket": "UI-COH-01",
   "mandatoryChangeGates": [
     "native_functionality",
     "state_and_permissions",

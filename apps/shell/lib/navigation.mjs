@@ -7,7 +7,7 @@ export const navigation = Object.freeze([
     id: 'tutor',
     heading: 'Tutor workspace',
     app: 'deeptutor',
-    description: 'DeepTutor v1.7.4 • separate upstream session',
+    description: 'Chat, reading and study tools',
     entries: [
       { label: 'Chat', path: '/chat', summary: 'Start or resume tutor conversations' },
       { label: 'Learning', path: '/learning', summary: 'Learning hub and courses' },
@@ -18,14 +18,14 @@ export const navigation = Object.freeze([
       { label: 'Learning notebook', path: '/co-writer', summary: 'Notes and writing' },
       { label: 'Memory', path: '/memory', summary: 'Memory and learning history' },
       { label: 'Task board', path: '/kanban', summary: 'Study tasks' },
-      { label: 'Settings', path: '/settings', summary: 'Configure DeepTutor in its own app' },
+      { label: 'Settings', path: '/settings', summary: 'Configure your Camus workspace' },
     ],
   },
   {
     id: 'classroom',
     heading: 'Classroom workspace',
     app: 'openmaic',
-    description: 'OpenMAIC v1.5.0 • separate upstream session',
+    description: 'Interactive lessons and projects',
     entries: [
       { label: 'Classroom home', path: '/', summary: 'Open the real lesson and course entry' },
       {

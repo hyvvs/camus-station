@@ -1,2 +1,9 @@
-const {brandMessages}=require('./brand-messages.cjs');
-module.exports=function(source){this.cacheable?.();return JSON.stringify(brandMessages(JSON.parse(source)));};
+const {brandMessages,brandText}=require('./brand-messages.cjs');
+const manifest=require('../lib/native-branding.json');
+module.exports=function(source){this.cacheable?.();const value=JSON.parse(source);
+ if(this.resourcePath.replaceAll('\\','/').endsWith('/deeptutor/web/locales/en/app.json')){
+  for(const row of manifest.systemTemplates)if(!Object.hasOwn(value,row.template))value[row.template]=brandText(row.template);
+  for(const row of manifest.entries)if(row.action==='translation'&&!Object.hasOwn(value,row.template))value[row.template]=brandText(row.template);
+ }
+ return JSON.stringify(brandMessages(value));
+};

@@ -28,10 +28,19 @@ jobs:
         env:
           PYTHONPATH: packages/contracts/python
         run: python3 -B -m unittest discover -s packages/contracts/tests -v
+      - name: Prepare exact native UI audit compiler
+        run: |
+          mkdir -p /tmp/camus-ui-audit-compiler
+          chmod 777 /tmp/camus-ui-audit-compiler
+          docker run --rm --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges:true \
+            -e npm_config_cache=/deps/npm-cache -v "${{ github.workspace }}:/repo:ro" -v /tmp/camus-ui-audit-compiler:/deps \
+            node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 \
+            sh -c 'node /repo/apps/shell/scripts/prepare-audit-compiler.cjs /deps && npm ci --prefix /deps --ignore-scripts --no-audit --no-fund'
       - name: Validate navigation and shell contracts
         run: >-
           docker run --rm --network none --read-only --user 1000:1000
           --cap-drop ALL --security-opt no-new-privileges:true
-          -v "${{ github.workspace }}:/repo:ro" -w /repo/apps/shell
+          -v "${{ github.workspace }}:/repo:ro" -v /tmp/camus-ui-audit-compiler:/deps:ro
+          -e NODE_PATH=/deps/node_modules -w /repo/apps/shell
           node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
           node --test

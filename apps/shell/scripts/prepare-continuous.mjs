@@ -142,6 +142,13 @@ for(const engine of ['tutor','classroom']){
 }
 // Generated host assets are canonical chrome/branding only; never native code.
 await cp(path.join(root,'apps/shell/public'),targetPublic,{recursive:true,force:true});
+// Legacy native image URLs remain valid but serve the canonical Camus identity.
+const presentation=JSON.parse(await readFile(path.join(root,'apps/shell/lib/native-branding.json'),'utf8'));
+for(const row of presentation.assets) for(const prefix of ['', 'native-assets/tutor/','native-assets/classroom/']){
+ const dest=path.join(targetPublic,prefix,row.path);await mkdir(path.dirname(dest),{recursive:true});
+ await cp(path.join(targetPublic,'desktop/brand',row.canonical),dest);
+}
+await write('brand-assets.json',JSON.stringify(presentation.assets,null,2));
 if(collisions.length)throw new Error('Different native public assets collide: '+collisions.join(', '));
 await write('asset-collisions.json',JSON.stringify(collisions,null,2));
 await write('inputs.json',JSON.stringify({kind:'Opt-in continuous frontend build, not installed acceptance',nativeAssets:manifest,routeCount:owners.length,collisions},null,2));

@@ -364,15 +364,16 @@ module.exports = { exerciseHome, sampleTextBackground };
 // Auxiliary measurement only: the unmodified production capture is saved first.
 async function sampleTextBackground(page, out, prefix = "home") {
   const runs = await page.evaluate(() => {
-    const scope = document.querySelector("dialog[open]") || document.body;
+    const scope = document.querySelector("dialog[open]") || [...document.querySelectorAll('[role="dialog"]:not([aria-modal="false"]):not([data-camus-settings])')].filter(e=>(e.getAttribute('aria-modal')==='true'||e.dataset.state==='open')&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})).at(-1) || document.body;
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
     const rows = [];
     while (walker.nextNode()) {
       const node = walker.currentNode,
         e = node.parentElement;
       if (
-        !node.textContent.trim() || /^[\/|·›]+$/.test(node.textContent.trim()) ||
+        !node.textContent.trim() || /^[\/|·›]+$/.test(node.textContent.trim()) || (!/[\p{L}\p{N}]/u.test(node.textContent)&&/\p{Extended_Pictographic}/u.test(node.textContent)) ||
         !e ||
+        !e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) ||
         e.closest('svg,style,script,.sr-only,.dock-tooltip,[disabled],[aria-disabled="true"]')
       )
         continue;
@@ -394,7 +395,12 @@ async function sampleTextBackground(page, out, prefix = "home") {
           r.left >= 0 &&
           r.right <= innerWidth,
       );
-      if (!rects.length) continue;
+      const painted=rects.filter(r=>{
+        const x=r.x+r.width*.5,y=r.y+r.height*.5;
+        for(let parent=e;parent;parent=parent.parentElement){const style=getComputedStyle(parent),b=parent.getBoundingClientRect();if(/hidden|clip|auto|scroll/.test(style.overflowX)&&(x<b.left||x>b.right))return false;if(/hidden|clip|auto|scroll/.test(style.overflowY)&&(y<b.top||y>b.bottom))return false;}
+        const hit=document.elementFromPoint(x,y);return !!hit&&(hit===e||e.contains(hit)||(hit!==document.body&&hit!==document.documentElement&&hit.contains(e)));
+      });
+      if (!painted.length) continue;
       const selection = getSelection();
       const selected = !!selection && !selection.isCollapsed && selection.containsNode(node, false);
       if (selection && !selection.isCollapsed && selection.containsNode(node, true) && !selected)
@@ -412,7 +418,7 @@ async function sampleTextBackground(page, out, prefix = "home") {
         })(),
         fontSize: parseFloat(c.fontSize),
         fontWeight: c.fontWeight,
-        rects: rects.map((r) => ({
+        rects: painted.map((r) => ({
           x: r.x,
           y: r.y,
           width: r.width,
@@ -428,7 +434,7 @@ async function sampleTextBackground(page, out, prefix = "home") {
   );
   const mask = await page.addStyleTag({
     content:
-      "*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}*::selection{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg{visibility:hidden!important}",
+      "*,*::before,*::after{-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}*::selection{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg{visibility:hidden!important}",
   });
   try {
     await page.screenshot({
