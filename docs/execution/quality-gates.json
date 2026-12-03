@@ -3,7 +3,7 @@
   "plan": "docs/EXECUTION-PLAN.md",
   "requirements": 118,
   "tasks": 32,
-  "nextTicket": "UI-COH-01",
+  "nextTicket": "SETTINGS-SYNC-01",
   "mandatoryChangeGates": [
     "native_functionality",
     "state_and_permissions",
@@ -89,7 +89,8 @@
       ],
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
-        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md"
       ]
     },
     {
@@ -135,7 +136,8 @@
       ],
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
-        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md"
       ]
     },
     {
@@ -224,13 +226,15 @@
         "B1",
         "B27"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "All37 Tutor and27 Classroom requirements retain actual usable paths",
         "Native advanced options/formats/grants/standalone modes preserved",
         "Every enhancement has observed user benefit"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/SETTINGS-SYNC-01.md"
+      ]
     },
     {
       "id": "UX10",
@@ -255,7 +259,8 @@
         "No success from partial/incomplete/error response or stale configuration"
       ],
       "evidence": [
-        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md"
       ]
     },
     {
@@ -274,12 +279,14 @@
         "C47",
         "C48"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "8 Tutor categories/21 Classroom slots and native overrides preserved",
         "Real supported configured operations, limit/expiry/switch/local/API paths tested"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/SETTINGS-SYNC-01.md"
+      ]
     },
     {
       "id": "UX12",
@@ -299,7 +306,8 @@
       ],
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
-        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md"
       ]
     },
     {
@@ -370,7 +378,8 @@
       ],
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
-        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md"
       ]
     }
   ]

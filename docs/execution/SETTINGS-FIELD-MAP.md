@@ -25,3 +25,8 @@ Use one visible Settings category/search registry with all original destinations
 Configuration rows are owner-bound, exclude credentials/endpoints/diagnostic bodies and retain each engine's own authorization checks. Classroom children remain independently usable when a parent is off; unassigned browser ASR remains browser speech, while explicit disabled ASR stays off. A reconnect requirement is projected only onto managed model choices that actually use that saved account; independent native choices are retained.
 
 Current exact-image personal runtime25/25 is installed and backed up (NATIVE-RUNTIME-INSTALL.md). It does not imply all external services or original engine modes have been configured or verified. All118 requirements/32 tasks/all three equal journeys remain mandatory.
+
+
+## Scoped default safety increment — 2026-12-03
+
+[SETTINGS-SYNC-01](SETTINGS-SYNC-01.md) records explicit Chat/Classroom targets, fresh native routing/default verification, generated-profile option preservation and review-history conflict/restore handling. These learning-default writes preserve all other services and role overrides. They do not close the full canonical service/role/lifecycle map above; the unrevisioned Tutor final-check/POST window and redacted secret-only edits remain explicit limitations.

@@ -85,7 +85,7 @@ def register_connections(app, config, session_dependency, write_dependency):
         return {'providers':[public_provider(p) for p in vault.list(principal.owner_id,'provider')],
                 'chatgptAccounts':service.accounts(principal.owner_id),'capabilities':list(CAPABILITIES),
                 'learning':vault.get(principal.owner_id,'preferences','learning'),
-                'changes':[{'id':r['id'],'model':r['model'],'phase':r['phase'],'targets':r['applied']} for r in vault.list(principal.owner_id,'review') if r.get('phase') in {'applied','partial','applying'}]}
+                'changes':[{'id':r['id'],'model':r['model'],'phase':r['phase'],'targets':r['applied'],'canRestore':not app.state.native_settings.superseded(principal.owner_id,r['id'],r)} for r in vault.list(principal.owner_id,'review') if r.get('phase') in {'applied','partial','applying'}]}
 
     @app.post('/gateway/connections/providers')
     async def save_provider(request:Request,principal=Depends(write_dependency)):

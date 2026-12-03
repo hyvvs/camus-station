@@ -2633,3 +2633,8 @@ fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 .capability-role-list { margin-top:12px; }
 .capability-role-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; padding:10px 0; font-size:12px; border-top:1px solid var(--rim); }
 @media(max-width:500px){.capability-row{gap:8px;font-size:12px;}.capability-head{font-size:10px;}.capability-status small{font-size:10px;}}
+
+.connection-model-targets { display:flex; flex-wrap:wrap; gap:8px 14px; margin:0; padding:0; border:0; min-width:145px; }
+.connection-model-targets legend { margin-bottom:6px; color:var(--desktop-muted); font-size:12px; }
+.connection-model-targets label { display:inline-flex; align-items:center; gap:7px; min-height:32px; font-size:13px; }
+.connection-model-targets input { accent-color:var(--desktop-accent); width:16px; height:16px; }

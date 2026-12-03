@@ -22,7 +22,7 @@ module.exports.exerciseConnections=async function(page,{shell,tutor,classroom},o
  await provider.getByRole("button",{name:"Use for learning",exact:true}).click();
  const dialog=page.getByRole("dialog");
  await dialog.getByRole("heading",{name:"Use this learning model",exact:true}).waitFor();
- assert.ok((await dialog.innerText()).includes("Tutor default: study-model"));
+ assert.ok((await dialog.innerText()).includes("Chat default: study-model"));
  assert.ok((await dialog.innerText()).includes("Classroom default: study-model"));
  fs.writeFileSync(path.join(out,"connections-review-1440.png"),await page.screenshot({animations:"disabled"}),{flag:"wx"});
  const activate=page.waitForResponse(r=>r.url().endsWith("/gateway/connections/activate"));

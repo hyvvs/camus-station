@@ -1,5 +1,15 @@
 # Merge-kit status
 
+## 2026-12-03 · Scoped Settings default safety installed · HANDOFF
+
+Branch: integration/seamless-foundation; source checkpoint containing this record follows7ffd0d3. State: bounded increment verified/installed; S3-02/S4-02 and the wider plan remain in progress.
+
+- **Installed Shell8d12f00d/Gatewayfd075e2b**: explicit Chat/Classroom targets, fresh native routing/default verification, generated-profile option retention and safe restore history. [Exact coverage/limits/reproduction](execution/SETTINGS-SYNC-01.md). Existing account/gpt-6.2-sol/native settings/all-workspace conversations/volumes and the other8 runtime containers are preserved; no native patch, dependency change, format migration, real model turn or owner desktop control.
+- Five original regression cases fail before correction; sixteen focused settings cases now pass. Full Gateway270 tests(one original skip), Shell75 pass. Final production **e562c2da9e** passes actual both-engine writes/readback/options/conflicts/restore, five widths, three palettes/183 measured runs(minimum4.77), native continuity/readiness/context/material/CAS regressions and zero cross-engine document/SSO/page errors; all disposable resources removed.
+- Eight-volume original-data no-egress upgrade/restart/older-image rollback passes; fresh private encrypted-vault/native-metadata/session-ID snapshot and exact image rollback recorded before live Shell/Gateway-only install. Source push/CI/independent offline recovery must be verified for this checkpoint; private receipts retain their exact commit after creation. Screenshots/logs/raw QA remain local.
+- **Next:** complete canonical service/role fields and provider reference/lifecycle reconciliation without pruning native options; execute supported configured capabilities; continue shared native material delivery/central Skills/all three equal journeys in EXECUTION-PLAN. Original Tutor last-check/POST race and redacted secret-only native edits remain explicit limitations. No whole parity row/task/stage is closed. Prior owner visual review remains pending before another new screen; independent functional work continues.
+
+
 ## 2026-12-02 · Existing Camus Chat refinements installed · HANDOFF
 
 Branch: integration/seamless-foundation; last published source before this checkpoint769bfa1. State: in progress; this checkpoint records the installed9d0252d5 refinement.

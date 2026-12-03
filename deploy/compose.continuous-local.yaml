@@ -3,12 +3,12 @@
 # No optional native engine profile or packaged distribution is enabled here.
 services:
   shell:
-    image: sha256:9d0252d551c9b6d256f6fe7bde9b73670f41fa6615ce00e9c3d987dea4acce8a
+    image: sha256:8d12f00d5e4fa6c20af9c0078ccd037c0b0a7aefc878b6519eb71f10088c6da6
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"
   gateway:
-    image: sha256:74b5f9f308ce0ce75b7b7e96be41447514285224cf7669cb9f1f27633333e574
+    image: sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"

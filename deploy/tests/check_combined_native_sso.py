@@ -337,6 +337,11 @@ def main() -> None:
                     env["MATERIAL_CATALOG_CHECKS"]="1"
                     env["COMBINED_TUTOR_API_IMAGE"]=API_IMAGE
 
+            if os.environ.get("SETTINGS_SYNC_CHECKS")=="1":
+                env["SETTINGS_SYNC_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-settings-sync-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-settings-sync-frontend:probe"
+
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
             for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:

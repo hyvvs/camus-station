@@ -14,7 +14,7 @@ Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`
 | Config | `data/user/settings/*.json` (Settings UI/CLI) | `openmaic.yml` + `.env.local` |
 | Run | `deeptutor start`, Docker image `ghcr.io/hkuds/deeptutor`, ports 3782 (web) / 8001 (API) | `pnpm dev`, `docker compose up`, port 3000; `pnpm db:up` for Postgres |
 | Auth | Optional multi-user, admin, grants, learner/guardian | Owner modes: single user, shared (ACCESS_CODE), anonymous, custom (documented signed-JWT gateway recipe) |
-| Release pace | Weekly (v1.6.15 at last check) | Frequent (v1.4.2 stable, v1.5.0-rc.1 at last check) |
+| Pinned release (local verified source; see INVENTORY/ADR0005) | v1.7.4 (341af371bf8143b2da3569084edf8e6cb46d7404) | v1.5.0 (98a57ebedc3e311e669de17366adb1c20129b7cc) |
 | Own agent rules | `AGENTS.md`, `SKILL.md` | `AGENTS.md`, `skills/openmaic/` |
 
 Overlaps needing one source of truth: provider/model config, identity, knowledge base, memory/learner data, quizzes/question banks, i18n, theme, skill library and workspace enablement.
