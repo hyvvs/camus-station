@@ -80,3 +80,10 @@ test('native presentation adapters produce identical output from LF and CRLF che
  const loader=require('../continuous/brand-source-loader.cjs'),manifest=require('../lib/native-branding.json'),{fileURLToPath}=await import('node:url');
  for(const row of manifest.expressionEdits){const url=new URL('../../../'+row.file,import.meta.url),original=(await readFile(url,'utf8')).replace(/\r\n/g,'\n'),ctx={resourcePath:fileURLToPath(url)};assert.equal(loader.call(ctx,original),loader.call(ctx,original.replace(/\n/g,'\r\n')),row.file);}
 });
+import {brandSvg,BRAND} from '../lib/brand.mjs';
+test('wordmarks use deterministic glyph outlines instead of absent build-host fonts',async()=>{
+ const data=JSON.parse(await readFile(new URL('../lib/brand-wordmark.json',import.meta.url),'utf8'));
+ assert.equal(data.text,BRAND.shortName);assert.equal(data.unitsPerEm,1000);assert.equal(data.paths.length,[...data.text].length);
+ assert.ok(data.paths.filter(p=>p.d).length>=12);assert.ok(data.advance*.025+43<246);
+ for(const light of [false,true]){const svg=brandSvg({wordmark:true,light});assert.ok(!svg.includes('<text'));assert.ok(svg.includes(data.paths[0].d));assert.ok(svg.includes('scale(.025 -.025)'));}
+});

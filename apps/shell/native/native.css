@@ -343,3 +343,77 @@ html[data-merge-native="classroom"] [data-camus-modality-tab] > svg { flex-shrin
  html[data-merge-native="classroom"] [data-camus-modality-tab] { min-height:44px; }
 }
 html[data-merge-native] [data-slot="dialog-content"] input:focus:not([aria-invalid="true"]):not([data-invalid]) { border-color:var(--desktop-accent); --tw-ring-color:color-mix(in srgb,var(--desktop-accent) 40%,transparent); }
+
+/* A saved mobile classroom is a workspace, not a second full-screen app.
+   Explicit native browser fullscreen continues to own the viewport. */
+html[data-merge-native="classroom"] #merge-native-content:has([data-classroom-stage][data-mobile="true"]):not(:has(:fullscreen)):not(:has([data-camus-presenting="true"])) {
+ height:max(0px,calc(var(--camus-viewport-height,100dvh) - var(--native-top) - var(--native-bottom))); min-height:0; container-type:size;
+}
+html[data-merge-native="classroom"] #merge-native-content [data-classroom-stage][data-mobile="true"]:not(:fullscreen):not(:has(:fullscreen)):not(:has([data-camus-presenting="true"])) {
+ position:relative; inset:auto; width:100%; height:100% !important; min-height:0; overflow:hidden; border-radius:14px;
+}
+html[data-merge-native="classroom"] #merge-native-content .classroom-playback[data-mobile="true"]:not(:fullscreen):not([data-camus-presenting="true"]) {
+ height:100% !important; --classroom-visible-height:100cqh !important;
+}
+html[data-merge-native="classroom"] #merge-native-content [data-classroom-stage][data-mobile="true"]:has([data-rotate-classroom="true"]):not(:has(:fullscreen)):not(:has([data-camus-presenting="true"])) {
+ width:100cqh; height:100cqw !important; transform:translateX(100cqw) rotate(90deg);
+}
+
+html[data-merge-native="classroom"] #merge-native-content .classroom-playback[data-rotate-classroom="true"]:not(:fullscreen):not([data-camus-presenting="true"]) { --classroom-visible-height:100cqw !important; }
+html[data-merge-native="classroom"] #merge-native-content [data-classroom-stage]:has([data-camus-presenting="true"]) { position:fixed; inset:0; width:100vw; height:100dvh !important; z-index:90; border-radius:0; }
+html[data-merge-native="classroom"] :fullscreen [data-camus-settings="true"] { inset:12px !important; }
+/* Saved lesson surroundings use the same Camus surface/ink/accent tokens.
+   Deliberately exclude slide canvases, quiz content and opaque learner HTML. */
+html[data-merge-native="classroom"] [data-classroom-stage] { border:1px solid var(--rim); border-radius:20px; overflow:hidden; background:var(--card); }
+html[data-merge-native="classroom"] .classroom-playback { background:transparent; color:var(--foreground); }
+html[data-merge-native="classroom"] [data-camus-page-rail] { background:rgb(var(--surface-rgb) / .42); border-color:var(--rim); backdrop-filter:none; }
+html[data-merge-native="classroom"] [data-testid="scene-item"][aria-current="page"] { background:rgb(var(--accent-rgb) / .13); box-shadow:inset 0 0 0 1px var(--desktop-accent); --tw-ring-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] :is([data-camus-page-rail],.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) { color:var(--foreground); border-color:var(--rim); }
+html[data-merge-native="classroom"] :is([data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) { background:rgb(var(--surface-rgb) / .48); backdrop-filter:blur(var(--chrome-blur)); }
+html[data-merge-native="classroom"] :is([data-camus-page-rail],.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) :is([class~="text-gray-800"],[class~="text-gray-900"],[class~="dark:text-gray-100"],[class~="dark:text-gray-200"]) { color:var(--foreground); }
+html[data-merge-native="classroom"] :is([data-camus-page-rail],.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) :is([class~="text-gray-300"],[class~="text-gray-400"],[class~="text-gray-500"],[class~="text-gray-600"],[class~="text-gray-700"],[class~="dark:text-gray-400"],[class~="dark:text-gray-500"]) { color:var(--muted-foreground); }
+html[data-merge-native="classroom"] :is([data-camus-page-rail],.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) :is([class*="text-purple-"],[class*="text-violet-"]) { color:color-mix(in srgb,var(--foreground) 70%,var(--desktop-accent)); }
+html[data-merge-native="classroom"] :is(.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable) :is([class~="bg-white"],[class~="bg-white/60"],[class~="dark:bg-gray-800"],[class~="dark:bg-gray-800/60"]) { background:rgb(var(--surface-rgb) / .5); border-color:var(--rim); }
+html[data-merge-native="classroom"] [data-testid="roundtable-region"] button[aria-pressed="true"] { background:var(--desktop-accent); color:var(--accent-text); border-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] [data-classroom-stage] :is(button,[role="button"]):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:3px; }
+html[data-merge-native="classroom"] [data-testid="classroom-canvas-region"] { background:rgb(var(--surface-rgb) / .3); }
+
+/* Do not establish a filtered containing block around the native fixed HTML host. */
+html[data-merge-native="classroom"] [data-camus-canvas-chrome],
+html[data-merge-native="classroom"] [data-camus-canvas-chrome] > div:first-child { background:transparent; }
+html[data-merge-native="classroom"] [data-camus-canvas-chrome] [data-camus-play-hint] { color:var(--desktop-accent); fill:var(--desktop-accent); }
+html[data-merge-native="classroom"] [data-testid="roundtable-non-presentation-card"] { background:rgb(var(--surface-rgb) / .42); border-color:var(--rim); }
+html[data-merge-native="classroom"] [data-testid="scene-item"][aria-current="page"] > div:first-child [class*="bg-purple-"] { background:var(--desktop-accent); color:var(--accent-text); }
+/* Native quiz controls/status belong to Camus; question text and answers are intact. */
+html[data-merge-native="classroom"] [data-camus-quiz-ui] { background:var(--popover); color:var(--foreground); }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] :is([class~="text-gray-800"],[class~="text-gray-900"],[class~="dark:text-gray-100"],[class~="dark:text-gray-200"]) { color:var(--foreground); }
+html[data-merge-native="classroom"] :is([data-camus-quiz-ui],[data-camus-playback-controls]) :is([class*="text-gray-300"],[class*="text-gray-400"],[class*="text-gray-500"],[class*="text-gray-600"],[class*="text-gray-700"]) { color:var(--muted-foreground); }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] :is([class*="text-emerald-"],[class*="text-blue-"],[class*="text-red-"],[class*="text-amber-"],[class*="text-violet-"],[class*="text-purple-"]) { color:color-mix(in srgb,var(--foreground) 80%,var(--desktop-accent)); }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] button[class*="bg-gradient-to-r"],
+html[data-merge-native="classroom"] [data-camus-quiz-ui] [class~="bg-violet-500"] { background:var(--desktop-accent); color:var(--accent-text); }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] [class~="bg-emerald-500"] { background:#047857; color:white; }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] [class~="bg-red-400"] { background:#b42336; color:white; }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] [class~="opacity-60"] { opacity:1; }
+html[data-merge-native="classroom"] [data-camus-quiz-score] { background:var(--card); border:1px solid var(--rim); color:var(--foreground); box-shadow:none; }
+html[data-merge-native="classroom"] [data-camus-quiz-score="emerald"] { border-inline-start:3px solid #148965; }
+html[data-merge-native="classroom"] [data-camus-quiz-score="amber"] { border-inline-start:3px solid #a56a11; }
+html[data-merge-native="classroom"] [data-camus-quiz-score="red"] { border-inline-start:3px solid #b42336; }
+html[data-merge-native="classroom"] [data-camus-quiz-score] :is([class*="text-white"],[class*="text-gray-"]) { color:var(--foreground); }
+/* Mobile lesson chrome uses the same appearance controls as the desktop frame. */
+html[data-merge-native="classroom"] :is(.mobile-roundtable-role,.mobile-roundtable-input) { background:var(--card); border-color:var(--rim); }
+html[data-merge-native="classroom"] :is(.mobile-roundtable-role-label,.mobile-roundtable-status,.mobile-roundtable-full-speech) { color:var(--muted-foreground); }
+html[data-merge-native="classroom"] .mobile-roundtable-role[data-active="true"] { background:rgb(var(--accent-rgb) / .12); border-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] :is(.mobile-roundtable-speaker,.mobile-roundtable-role[data-role="teacher"] .mobile-roundtable-role-label,.mobile-roundtable-role[data-active="true"] .mobile-roundtable-role-label,.mobile-roundtable-input button:not(.mobile-voice-control),[data-mobile-notes] button[data-active="true"],[data-mobile-toolbar] [data-toolbar-control="play"]) { color:color-mix(in srgb,var(--foreground) 70%,var(--desktop-accent)); }
+html[data-merge-native="classroom"] .mobile-roundtable-avatar { background:rgb(var(--accent-rgb) / .1); }
+html[data-merge-native="classroom"] .mobile-roundtable-avatar::after { border-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] :is(.mobile-roundtable-wave b,.mobile-classroom-nav-live b),
+html[data-merge-native="classroom"] .mobile-classroom-nav button[aria-selected="true"]::after { background:var(--desktop-accent); }
+html[data-merge-native="classroom"] :is(.mobile-roundtable-speech,[data-mobile-notes]) { background:var(--card); color:var(--foreground); }
+html[data-merge-native="classroom"] .mobile-classroom-nav button { color:var(--muted-foreground); }
+html[data-merge-native="classroom"] .mobile-classroom-nav button[aria-selected="true"] { color:var(--foreground); }
+html[data-merge-native="classroom"] .mobile-canvas-play { background:var(--popover); color:var(--foreground); }
+html[data-merge-native="classroom"] :is(.mobile-canvas-footer,.mobile-canvas-header) button[aria-pressed="true"] { color:white; background:rgb(var(--accent-rgb) / .45); }
+html[data-merge-native="classroom"] [data-camus-quiz-score] svg[viewBox="0 0 80 80"] > circle:first-child { stroke:var(--rim); }
+html[data-merge-native="classroom"] [data-camus-quiz-score] svg[viewBox="0 0 80 80"] > circle:last-child { stroke:currentColor; }
+html[data-merge-native="classroom"] .mobile-roundtable-input .mobile-voice-control:not([data-recording="true"]) { color:color-mix(in srgb,var(--foreground) 70%,var(--desktop-accent)); }
+html[data-merge-native="classroom"] [data-mobile="true"][data-landscape="true"] .mobile-classroom-nav button[aria-selected="true"] { color:var(--foreground); }

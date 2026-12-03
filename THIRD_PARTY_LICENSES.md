@@ -140,3 +140,5 @@ hash-guarded; original notices and the publisher wheel RECORD are retained,
 with the modification disclosed separately. Existing restricted dependencies
 remain approved only for the exact local personal/development scopes; no
 public image/package distribution is authorized.
+
+Camus Station wordmark outlines are generated from the existing pinned native @fontsource/noto-sans 5.3.0 Noto Sans 600 Latin face using existing fontkit 2.0.4. The resulting graphic does not depend on host-installed fonts. Original font copyright and SIL OFL 1.1 are retained in [NotoSans-OFL.txt](apps/shell/public/brand/NotoSans-OFL.txt); fontkit retains its original MIT notice. Reproduction: node apps/shell/scripts/generate-brand-wordmark.cjs. No additional runtime package or font binary is introduced.

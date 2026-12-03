@@ -325,7 +325,7 @@ def main() -> None:
                 env["COMBINED_SHELL_IMAGE"]="camus-unified-readiness-frontend:probe"
             if os.environ.get("MATERIAL_RESOLUTION_CHECKS")=="1":
                 env["MATERIAL_RESOLUTION_CHECKS"]="1"
-                if os.environ.get("UI_COHERENCE_CHECKS") in {"baseline","acceptance","probe"}:env["UI_COHERENCE_CHECKS"]=os.environ["UI_COHERENCE_CHECKS"]
+                if os.environ.get("UI_COHERENCE_CHECKS") in {"baseline","acceptance","probe","classroom"}:env["UI_COHERENCE_CHECKS"]=os.environ["UI_COHERENCE_CHECKS"]
                 if os.environ.get("MATERIAL_SELECTION_CHECKS")=="1":env["MATERIAL_SELECTION_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-material-context-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-material-context-frontend:probe"
@@ -342,8 +342,11 @@ def main() -> None:
                 env["COMBINED_GATEWAY_IMAGE"]="camus-settings-sync-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-settings-sync-frontend:probe"
 
-            if os.environ.get("UI_BRANDING_AUDIT") in {"baseline","acceptance","probe"}:
+            if os.environ.get("UI_BRANDING_AUDIT") in {"baseline","acceptance","probe","classroom"}:
                 env["UI_BRANDING_AUDIT"]=os.environ["UI_BRANDING_AUDIT"]
+                if os.environ.get("UI_CLASSROOM_CHECKS")=="1":
+                    assert env["UI_BRANDING_AUDIT"]=="acceptance", "Full saved-Classroom expansion requires default-route acceptance"
+                    env["UI_CLASSROOM_CHECKS"]="1"
                 if os.environ.get("UI_AUDIT_CONTRAST")=="1":env["UI_AUDIT_CONTRAST"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
                 env["COMBINED_SHELL_IMAGE"]="sha256:8d12f00d5e4fa6c20af9c0078ccd037c0b0a7aefc878b6519eb71f10088c6da6" if env["UI_BRANDING_AUDIT"]=="baseline" else "camus-ui-full-frontend:probe"
@@ -356,7 +359,7 @@ def main() -> None:
             if env.get("UI_BRANDING_AUDIT"):
                 routes_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/routes.json','utf8'))"
                 env["UI_AUDIT_ROUTES"]=json.dumps(json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",routes_read],cwd=ROOT,env=env,text=True,timeout=30))["owners"])
-                if env["UI_BRANDING_AUDIT"] in {"acceptance","probe"}:
+                if env["UI_BRANDING_AUDIT"] in {"acceptance","probe","classroom"}:
                     asset_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/brand-assets.json','utf8'))"
                     env["UI_AUDIT_ASSETS"]=subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",asset_read],cwd=ROOT,env=env,text=True,timeout=30)
 

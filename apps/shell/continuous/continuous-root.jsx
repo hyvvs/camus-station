@@ -8,6 +8,7 @@ import {ContinuousFrameContext} from '../components/frame-boundary.jsx';
 import {routeSnapshot} from './route-snapshot.mjs';
 import {NativeProviders} from './native-providers.jsx';
 import {NativeFieldLabels} from './native-field-labels.jsx';
+import {NativeViewport} from './native-viewport.jsx';
 import {NativeModalInteractions} from './native-modal-interactions.jsx';
 import {NativeSlots} from './native-slots.jsx';
 import {NativeStyles} from './native-styles.jsx';
@@ -100,7 +101,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   const timer=requestAnimationFrame(paint);return()=>cancelAnimationFrame(timer);
  },[owner]);
  return <ContinuousFrameContext.Provider value={true}>
-  <NativeFieldLabels engine={owner}/><NativeModalInteractions engine={owner}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
+  <NativeViewport engine={owner}/><NativeFieldLabels engine={owner}/><NativeModalInteractions engine={owner}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
   <div id="merge-desktop-root"><SessionContinuity contextError={contextError} onRetryContext={()=>contextClient.retry()}/><NativeStyles engine={owner} onReady={styleReady}/>
    <Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?children:null}</Desktop>
    {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}

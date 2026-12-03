@@ -1585,6 +1585,114 @@
           "after": "      if (!camusState) { setName(''); setError(null); }"
         }
       ]
+    },
+    {
+      "file": "upstream/openmaic/components/edit/PlaybackChromeRoot.tsx",
+      "sha256": "88db1e3b089bdf32cd9f9b12375829a3c03e8fb9e2fa0a15c9d2f3708e85f805",
+      "import": "",
+      "reason": "Expose the original explicit presentation state to the host layout without changing native fullscreen, playback or control behavior",
+      "changes": [
+        {
+          "before": "data-playback-stage=\"\"",
+          "after": "data-playback-stage=\"\" data-camus-presenting={isPresenting || undefined}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/roundtable/index.tsx",
+      "sha256": "e7da06b3bd1c2b6ce806fc0454faf35c989b00bb64632ae5125b8677e2160831",
+      "import": "",
+      "reason": "Label original classroom voice/text toggles with existing translations and pressed state; preserve original handlers and enable the existing clickable learner avatar with keyboard controls.",
+      "changes": [
+        {
+          "before": "                    <button\n                      onClick={(e) => {\n                        e.stopPropagation();\n                        if (asrEnabled) handleToggleVoice();\n                      }}",
+          "after": "                    <button\n                      aria-label={asrEnabled ? t('roundtable.voiceInput') : t('roundtable.voiceInputDisabled')}\n                      aria-pressed={isVoiceOpen}\n                      onClick={(e) => {\n                        e.stopPropagation();\n                        if (asrEnabled) handleToggleVoice();\n                      }}"
+        },
+        {
+          "before": "                    <button\n                      onClick={(e) => {\n                        e.stopPropagation();\n                        handleToggleInput();\n                      }}",
+          "after": "                    <button\n                      aria-label={t('roundtable.textInput')}\n                      aria-pressed={isInputOpen}\n                      onClick={(e) => {\n                        e.stopPropagation();\n                        handleToggleInput();\n                      }}"
+        },
+        {
+          "before": "              {/* User avatar (big, clickable to open input) */}\n              <div\n                className=\"relative group cursor-pointer shrink-0\"",
+          "after": "              {/* User avatar (big, clickable to open input) */}\n              <div\n                role=\"button\"\n                tabIndex={0}\n                aria-label={t('roundtable.you')}\n                aria-expanded={isInputOpen}\n                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); handleToggleInput(); } }}\n                className=\"relative group cursor-pointer shrink-0\""
+        },
+        {
+          "before": "ref={nonPresentationInputRef}",
+          "after": "ref={nonPresentationInputRef}\n                          aria-label={t('roundtable.inputPlaceholder')}"
+        },
+        {
+          "before": "                      <button\n                        onClick={handleSendMessage}\n                        disabled={isSendCooldown}",
+          "after": "                      <button\n                        aria-label={t('mobileClassroom.send')}\n                        onClick={handleSendMessage}\n                        disabled={isSendCooldown}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/stage/page-rail.tsx",
+      "sha256": "5437903244af7abdbeae29b11685bf8f4da967cf0f9a4274a94e9cd28c267b0a",
+      "import": "",
+      "reason": "Scope Camus surface styling to the original native page-list chrome; retain resizing, scene thumbnails and all original actions.",
+      "changes": [
+        {
+          "before": "<aside\n      ref={railRef}",
+          "after": "<aside\n      data-camus-page-rail=\"\"\n      ref={railRef}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/stage/scene-sidebar.tsx",
+      "sha256": "ba36071e5d91a7639de8c5e42ec09758ef1aa4d21774a310b054e629f9a56a22",
+      "import": "",
+      "reason": "Expose current scene and keyboard-equivalent original scene selection without changing persistence, gating or thumbnail renderers.",
+      "changes": [
+        {
+          "before": "data-testid=\"scene-item\"",
+          "after": "data-testid=\"scene-item\"\n              role=\"button\"\n              tabIndex={0}\n              aria-label={scene.title}\n              aria-current={isActive ? 'page' : undefined}\n              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/canvas/canvas-area.tsx",
+      "sha256": "e0fe60045d831ed466b1ded033cefa63a91712c45c007af5782dc1a61592287e",
+      "import": "",
+      "reason": "Scope Camus canvas surroundings separately from original slide, quiz and generated HTML renderers.",
+      "changes": [
+        {
+          "before": "data-mobile-canvas={mobile || undefined}",
+          "after": "data-mobile-canvas={mobile || undefined}\n      data-camus-canvas-chrome=\"\""
+        },
+        {
+          "before": "<Play className=\"w-7 h-7 text-purple-600",
+          "after": "<Play data-camus-play-hint=\"\" className=\"w-7 h-7 text-purple-600"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/scene-renderers/quiz-view.tsx",
+      "sha256": "d1b5ad4db9643ad777fbf571e526ad69d2fb59d7e1c53314c2cd40dee70df8f9",
+      "import": "",
+      "reason": "Style native quiz system controls and score status with readable shared Camus tokens; leave all question content, grading, runtime persistence and retry logic unchanged.",
+      "changes": [
+        {
+          "before": "<div className=\"w-full h-full bg-gradient-to-b from-gray-50",
+          "after": "<div data-camus-quiz-ui=\"\" className=\"w-full h-full bg-gradient-to-b from-gray-50"
+        },
+        {
+          "before": "className={cn('rounded-2xl p-6 bg-gradient-to-r text-white shadow-lg', c.bg, c.shadow)}",
+          "after": "data-camus-quiz-score={color}\n      className={cn('rounded-2xl p-6 bg-gradient-to-r text-white shadow-lg', c.bg, c.shadow)}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/canvas/canvas-toolbar.tsx",
+      "sha256": "a2c14583ab405514255edd9af8874028de54d70e54d4dd5dd680a8dd72325a35",
+      "import": "",
+      "reason": "Expose original playback control chrome for Camus colors, including the actual native fullscreen controls; preserve every control and handler.",
+      "changes": [
+        {
+          "before": "data-mobile-toolbar={mobile || undefined}",
+          "after": "data-mobile-toolbar={mobile || undefined}\n      data-camus-playback-controls=\"\""
+        }
+      ]
     }
   ],
   "systemTemplates": [

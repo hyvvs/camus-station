@@ -1,6 +1,7 @@
 // Isolated production route/state inventory. Never drives the owner's browser.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseUiInventory=async({page,out,dock,at,conversationPath})=>{
+ if(process.env.UI_BRANDING_AUDIT==='classroom')return require('./check-classroom-ui.cjs').exerciseClassroomUi({page,out,dock,at,conversationPath});
  const baseline=process.env.UI_BRANDING_AUDIT==='baseline',rows=[],findings=[];
  const routes=JSON.parse(process.env.UI_AUDIT_ROUTES),settings=require('../lib/settings-routes.json');
  const targets=baseline?[{engine:'tutor',path:'/settings/general'},{engine:'tutor',path:'/settings/agent-hermes'},{engine:'tutor',path:conversationPath},{engine:'classroom',path:'/classroom'},{engine:'tutor',path:'/co-writer'}]:[
@@ -100,4 +101,5 @@ module.exports.exerciseUiInventory=async({page,out,dock,at,conversationPath})=>{
  fs.writeFileSync(path.join(out,process.env.UI_BRANDING_AUDIT==='probe'?'ui-inventory-probe.json':'ui-inventory-acceptance.json'),JSON.stringify({mode:process.env.UI_BRANDING_AUDIT,baseline,routes:unique.length,states:rows.length,findings,scope:'Rendered entry/narrow states, original dialogs/mode menu and focused Daylight/Paper routes; each control is inventoried, not implicitly claimed exercised. Source literal/resource/assets coverage is separately checked.'},null,2));
  if(!baseline)assert.deepEqual(findings,[],'Every recorded system-branding/layout finding must be resolved');
  console.log('PASS production UI inventory '+process.env.UI_BRANDING_AUDIT+': '+unique.length+' routes, '+rows.length+' states, '+findings.length+' findings');
+ if(process.env.UI_CLASSROOM_CHECKS==='1')await require('./check-classroom-ui.cjs').exerciseClassroomUi({page,out,conversationPath});
 };

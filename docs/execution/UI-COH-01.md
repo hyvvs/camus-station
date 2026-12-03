@@ -1,6 +1,6 @@
 # UI-COH-01 — coherent native Chat and shared controls
 
-State: active, with the bounded existing Chat refinements below installed and verified. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
+State: active, with the bounded Chat/default-UI/saved-Classroom refinements below installed and verified. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
 
 ## Observed owner defects
 
@@ -110,3 +110,77 @@ Still open: activated Workbench/editor/agent-runtime and PBL states; generated c
 ### Reproduce this expansion
 
 Build using the existing immutable continuous assets/action manifest and deploy/prepare_continuous_context.py. Use the established no-network Docker build and existing pinned local bases. Run the prior full UI-COH profile with UI_BRANDING_AUDIT=acceptance and UI_AUDIT_CONTRAST=1. The driver freezes exact image/route/asset inputs; probe mode is explicitly labelled and cannot stand in for the95-route run. Run node apps/shell/scripts/check-native-field-labels.cjs, node apps/shell/scripts/check-contrast-selection.cjs, node --test apps/shell/tests/*.test.mjs and python deploy/check_execution_plan.py. Keep all raw evidence local.
+
+## Dynamic state coverage ledger · 2026-12-03
+
+The generated production route ownership contains21 parameterized route families. The95 default destinations do not replace these checks. A row is complete only for its named saved-data, interaction, error and recovery states; route entry, package import or source branding coverage does not close it.
+
+| Route family | Current UI acceptance scope | Still required |
+|---|---|---|
+| /chat/[sessionId] | Recorded original transport/reopen/drafts, viewer/notes/files/side-chat/selection/binding states | Remaining audio/video/diagram/tool/subagent/long-running/provider-specific variants |
+| /settings/[section] | Known mapped sections in the95-route inventory and recorded native writes/readback/conflicts | Every advanced field/service-dependent lifecycle and configuration target |
+| /classroom/[id] | Installed bounded26-state slide/choice-quiz/interactive acceptance below | Editor, AI grading, generated/report/export/runtime variants and cold-browser recovery |
+| /project-workspace/[workspaceId] | Open; source/asset branding audited | Configured native project/PBL state and every interaction/recovery |
+| /learning/reading/[workspaceId] | Open; default Reading/material entry audited | Saved workspace, source selection, annotation, references, errors and recovery |
+| /learning/reading/[workspaceId]/sessions | Open | Saved session list, create/reopen/delete and scoped navigation |
+| /learning/reading/[workspaceId]/sessions/[sessionId] | Open | Saved reading session, native tools, progress and recovery |
+| /learning/reading/folders/[folderId] | Open | Saved folders, operations and navigation/state preservation |
+| /learning/books/[bookId] | Open | Saved compilation/source/page/search/quiz/review/export states |
+| /learning/books/[bookId]/pages/[pageId] | Open | Saved page viewer, references, actions and recovery |
+| /learning/watching/[sessionId] | Open | Saved media, timeline/transcript/notes, actions and recovery |
+| /learning/mastery/[pathId] | Open | Saved path, nodes/assessment/progress, actions and recovery |
+| /learning/mastery/[pathId]/sessions | Open | Saved session list and scoped operations |
+| /learning/mastery/[pathId]/sessions/[sessionId] | Open | Saved practice/assessment, outcomes and recovery |
+| /knowledge-bases/[kbName] | Open; default library and materials entry audited | Saved index/documents/retrieval/jobs/errors and native advanced controls |
+| /notebooks/[notebookId] | Open | Saved notes/citations, editing/export/reopen and recovery |
+| /co-writer/[docId] | Open; initial starter branding reviewed separately | Saved document editing/collaboration/artifacts/export and recovery |
+| /partners/[partnerId] | Open; default directory/configuration entry audited | Saved partner, conversation/tool handoff and recovery |
+| /partners/groups/[groupId] | Open | Saved group, member/scope controls, invocation and recovery |
+| /memory/l2/[surface] | Open; default Memory entry audited | Each native surface, editing/scope/conflict/reopen |
+| /memory/l3/[slot] | Open; default Memory entry audited | Each native slot, editing/scope/conflict/reopen |
+
+Additional conditional states remain across static routes: imports/uploads/previews, resource permissions, generated artifacts, pending/cancelled/failed jobs, first-run/offline/expired authorization, disabled prerequisites, maintenance/admin operations and all native dialogs/popovers. Check palettes, bounds, keyboard/focus, reduction preferences, draft/history/Back/Forward/restart and semantic labels while exercising each state. Keep learner-authored/generated content and legal/technical identifiers intact. This is coverage detail under work-order1, not a new plan or a claim that the rest of the execution plan is complete.
+
+### Next saved-data fixture prerequisites
+
+Reading's five parameterized routes can be exercised without a model turn: the original materials POST already parses the tiny owned PDF in the catalog test; create the native Reading collection with title/material_ids, then its native conversation with title/active_material_id. Use the returned collection/session identifiers, explicit content-workspace scope and original DELETE operations for fixture cleanup. Exercise the original ReadingWorkspace/ReadingFolder components and document/notes/companion controls; this does not verify AI study or generation.
+
+Book/Knowledge saved-state UI must likewise use original native storage/API formats. The catalog fixture currently saves only an original empty draft Book and creates an empty original Knowledge base; it does not supply compiled pages, indexing or retrieval. Add representative saved block/page formats and genuine supported source/job/error states before claiming their UI coverage. Do not equate any seeded saved document with model generation, compilation, retrieval or a complete learning journey.
+
+These are preparation notes for the open rows above. No new runtime feature or migration is enabled, and all three learning journeys retain equal acceptance scope.
+
+### System identity behind generated output remains open
+
+Frontend literal/locale/asset acceptance does not verify every backend-owned identity template. Source review additionally finds the original sidebar system prompt identifying the assistant as Dito in deeptutor/services/session/_turn_runtime_shared.py, alongside the general/partner identity-template machinery. Review original configuration/extension points and adapted prompt assembly before closing system-branding acceptance. Preserve partner/custom personas, technical IDs, user instructions, transcripts and generated learner content; do not rewrite responses globally to disguise an upstream identity. Source inspection is a finding to verify, not proof that a live turn has been exercised.
+
+## Saved Classroom UI refinement verified · 2026-12-03
+
+**Installed:** Shell358fcb01 / unchanged Gatewayfd075e2b, original full25 APIb17fc685, native Classroom97809766. Work-order1/UI-COH-01 stays active. The21-family ledger above and system-identity finding remain open; this is not all UI/branding or whole feature parity.
+
+### Changes and preservation
+
+- Original mobile lessons now fit inside the shared workspace. The host supplies actual visible workspace height; the native canvas/toolbar/dock/scene state and original explicit fullscreen/rotation/keyboard mechanisms are retained. The nine tested windows include640×360 landscape and390×400 short viewport; this does not imply real OS-keyboard or full rotation acceptance.
+- Original opaque interactive HTML stays in its measured canvas. The host does not create a filtered containing block around the native fixed iframe. No allow-same-origin, CSP or sandbox weakening.
+- Native voice/text controls receive existing localized accessible names/pressed state; scene selection and the existing clickable learner avatar gain keyboard-equivalent original handlers. The original APIs, grading, quiz runtime persistence, options, personas and scene renderers remain.
+- Native surroundings, mobile controls and quiz system/status UI use Camus appearance tokens. Primary/report/secondary text now measures correctly; semantic grading states remain, inactive answers are readable, and the light-theme progress ring is visible. The idle microphone follows the composer accent; active recording keeps native warning semantics. No slide/HTML/user content is recolored.
+- Stock wordmarks use deterministic glyph outlines from the already-present pinned Noto Sans/fontkit assets instead of absent build-host fonts. Canonical branding, copyright/OFL and original dependency notices remain; no additional package or font binary is introduced.
+
+### Executed acceptance
+
+| Evidence | Scope and result |
+|---|---|
+| Production23d0871dc7, Shella682d27b |95 unique default destinations/220 states; source/system branding/assets and original Chat/Skills/Settings/readiness/context/material/CAS regressions pass; zero cross-engine document requests/SSO/page exceptions.142 contrast captures/4,684 text runs/zero failures; ordinary minimum4.51, large4.02. Includes25 saved-course states.|
+| Final production6681727148, Shell358fcb01 |26 saved-course states/nine windows. Original slide/choice-quiz/interactive selection, choice submission/report, report SPA reopen, draft resizing, keyboard scene/avatar controls, presentation/return, Daylight/Paper and matching phone composer accents pass.26 captures/515 text runs/minimum5.16/zero failures.|
+| Build-input comparison |Between those images, production-source change is only two scoped mobile CSS rules (idle voice color and selected landscape navigation color). Other changed inputs are test drivers. Production JS, native/API source, dependencies/settings/data formats are unchanged; affected states are directly retested on358fcb01.|
+| First-party/independent checks |85 Shell tests pass. Real Chromium native field-label and contrast-meter regressions pass. Independent sandbox-worker test reproduces1 Playwright injection exception before,0 after, while registration remains blocked and opaque-frame access still throws SecurityError.|
+| Recovery/live maintenance |Exact358fcb01 full-profile eight-volume upgrade/restart/old-image rollback passes without egress. Fresh private vault/metadata/session-ID snapshot and exact image-only rollback precede Shell-only installation; saved account/gpt-6.2-sol/default/native settings/conversation IDs/volumes/other9 owner container IDs and25 package readiness are preserved.|
+
+The service-worker failure was Playwright's own init script dereferencing navigator.serviceWorker in an opaque sandbox. The guarded test-only equivalent catches forbidden access while still refusing registration; the app's sandbox stays intact. The original fullscreen request also required activating the isolated test tab; no owner window is controlled.
+
+Private review/captures: docs/qa/2026-12-03-classroom-ui/REVIEW.md; agent rubric18/20/no zeros, owner visual approval not implied. No screenshot/raw JSON/log is published. No new screen, real provider turn, engine feature removal or migration is introduced.
+
+**Not verified here:** generated lesson/AI grading/editor/agent-runtime/PBL/export execution; cold-browser quiz recovery; all dynamic resource routes, provider-specific/live-job/error/maintenance/language/forced-dark/zoom/full keyboard/recording/rotation/performance variants. Backend-owned identity templates remain a source finding. Do not mark whole requirements/stages done from this increment.
+
+### Reproduce
+
+Use the existing pinned no-network continuous build and immutable native assets/action manifest. The combined profile sets UI_BRANDING_AUDIT=acceptance, UI_AUDIT_CONTRAST=1, UI_CLASSROOM_CHECKS=1 and the established DIRECT_WORKSPACE/CONTINUOUS/READINESS/MATERIAL/CONTEXT/UI_COHERENCE flags. Run deploy/tests/check_combined_native_sso.py. Standalone saved-course mode is UI_BRANDING_AUDIT=classroom with both MATERIAL_RESOLUTION_CHECKS and MATERIAL_CATALOG_CHECKS plus the four continuous/direct flags; this cannot replace the95-route profile. Run node deploy/tests/check_sandbox_service_workers.cjs and the original first-party/Chromium checks. Keep raw artifacts and backup receipts local.

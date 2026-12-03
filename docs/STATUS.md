@@ -1,3 +1,13 @@
+## 2026-12-03 · UI-COH-01 · HANDOFF — saved Classroom UI
+
+Branch / source: integration/seamless-foundation; this checkpoint follows bc65d61. **In progress, work-order1 remains active.** Installed Shell358fcb01 / unchanged Gatewayfd075e2b and native APIb17fc685. No whole UI, branding, stage or parity completion is implied.
+
+Corrected saved-lesson phone containment, interactive-frame displacement, native control names/keyboard operation, portable Camus wordmarks, quiz contrast/status, phone accents and the light-theme score ring. The final targeted production6681727148 passes26 states/nine window sizes, original slide/choice-quiz/opaque HTML, draft resizing, keyboard scene/avatar controls, presentation/return, report SPA reopen and both light palettes;26 measured captures/515 text runs/minimum5.16/zero failures. The full preceding regression23d0871dc7 passes95 default routes/220 states and original Chat/Skills/state/Settings/readiness/context/material/CAS checks,142 measured captures/4,684 runs/zero failures. The final production-source difference is two scoped mobile CSS rules; all production JS/native/API source is unchanged and the affected states are directly retested. Shell85 and independent Chromium label/contrast/sandbox-blocker checks pass. [Exact coverage and remaining UI](execution/UI-COH-01.md#saved-classroom-ui-refinement-verified--2026-12-03).
+
+Recovery: the exact installed candidate passes the eight-volume no-egress upgrade/restart/older-image rollback. Fresh encrypted-vault/native-metadata/conversation-ID backup and image-only rollback precede the Shell-only install. Account/default model/settings/conversation IDs/volumes/25 ready packages/other9 owner runtime containers remain unchanged. No owner desktop mouse/keyboard/navigation, real model turn, dependency change or data-format migration. Source push/CI/independent restore are recorded in the private checkpoint after commit; PR remains unmerged.
+
+Next: continue the explicit21-family dynamic UI ledger and backend-owned identity-template review; then the remaining execution plan. Reading fixture prerequisites are recorded. Central configuration, material input delivery, centralized Skills, all three full journeys and operations remain open. Human gate: existing owner visual review before another new screen; this increment refines existing native screens, agent review18/20/no zeros. Private production captures remain local.
+
 # Merge-kit status
 
 ## 2026-12-03 · Expanded native UI/branding audit installed · HANDOFF
