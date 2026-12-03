@@ -64,3 +64,27 @@ effective = _effective_config(base)
 assert brand["name"] in effective.system_prompt and not base.system_prompt
 assert {k: v for k, v in asdict(effective).items() if k != "system_prompt"} == {k: v for k, v in asdict(base).items() if k != "system_prompt"}
 print("PASS original Skills/source prompt blocks and custom subagent instructions/model/permission fields preserved", flush=True)
+
+
+from io import StringIO
+from rich.console import Console
+from deeptutor.runtime.banner import render_banner, LABELS
+from deeptutor.__version__ import __version__
+for language in LABELS:
+    output = StringIO()
+    Console(file=output, width=120, force_terminal=False, color_system=None).print(render_banner(language))
+    rendered = output.getvalue()
+    assert brand['name'] in rendered and 'tutoring engine v' + __version__ in rendered
+    assert '/____/' in rendered and 'DeepTutor' not in rendered
+print('PASS actual seven-language terminal rendering: canonical abstract mark/name, original engine version and attribution retained', flush=True)
+
+from deeptutor.services.llm.openai_http_client import OPENROUTER_ATTRIBUTION_HEADERS
+from deeptutor.services.mcp.oauth import CLIENT_NAME, CLIENT_URI
+from deeptutor.services.calendar.ics import PRODID, UID_HOST, DEFAULT_CALENDAR_NAME, render_calendar
+assert OPENROUTER_ATTRIBUTION_HEADERS == {'HTTP-Referer':brand['homepage'], 'X-OpenRouter-Title':brand['name']}
+assert CLIENT_NAME == brand['name'] and CLIENT_URI == brand['homepage']
+assert DEFAULT_CALENDAR_NAME == brand['name'] and UID_HOST == 'deeptutor'
+assert PRODID == '-//HKUDS//DeepTutor//EN'
+ical = render_calendar([], [])
+assert 'X-WR-CALNAME:' + brand['name'] in ical and 'PRODID:' + PRODID in ical
+print('PASS actual app attribution/consent defaults and calendar friendly name; native provenance/UID namespace retained; no network or credential request', flush=True)

@@ -4,6 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 module.exports.exerciseToolPermissions = async ({page, out, conversationPath}) => {
  const states = [], findings = [], sessions = [];
+ if(process.env.NATIVE_RUNTIME_COPY_CHECKS==='1') {
+  const calendar=await page.evaluate(async()=>{const r=await fetch('/native/tutor/api/calendar/export.ics');return {status:r.status,type:r.headers.get('content-type'),disposition:r.headers.get('content-disposition'),body:await r.text()};});
+  assert.equal(calendar.status,200);assert.ok(calendar.type.startsWith('text/calendar'));assert.match(calendar.disposition,/filename="camus-station\.ics"/);assert.match(calendar.body,/X-WR-CALNAME:Camus Station/);assert.match(calendar.body,/PRODID:-\/\/HKUDS\/\/DeepTutor\/\/EN/);
+  fs.writeFileSync(path.join(out,'native-calendar-export.private.json'),JSON.stringify(calendar,null,2));
+ }
+
  let reopened,releaseDeferredRich; const reopenedErrors=[];
  const native = page.locator('#merge-native-content');
  const navigate = async href => {

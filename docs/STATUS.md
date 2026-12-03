@@ -1,3 +1,15 @@
+## 2026-12-04 · UI-COH-01 · HANDOFF — native runtime/parser/connection copy
+
+Branch/source: integration/seamless-foundation; this checkpoint follows53a0d25. **Step1/UI-COH-01 stays active.** Installed APIe73624c4, unchanged Shell6b1e7e4b/Gatewayfd075e2b/Classroom/worker. No whole UI/branding/integration claim.
+
+118 reviewed stock files/224 expressions/234 occurrences now include launcher/runtime/parser/worker/connection labels, seven CLI languages/abstract mark, consent/app attribution/calendar names and served operation descriptions. Technical IDs, engine commands/version/release endpoints/provenance, native schemas/grants/settings and learner content remain.15 identity checks/91 Shell/2,694 original native tests(79 skipped, two warnings), actual118-file runtime preservation and three rollout guards pass. Production5df5b649b3 adds actual calendar download/732 operation descriptions and retains22 approval states/566 text runs/minimum5.16/zero failures plus original continuity/context/material/readiness checks. [Exact coverage, failures and limits](execution/UI-COH-01.md#native-runtime-parser-and-connection-copy-verified--2026-12-04).
+
+Exact eight-volume no-egress upgrade/restart/older-image rollback passes, clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and API-image rollback precede API-only install; saved account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 ready packages/other9 owner services remain. No owner desktop operation, real provider/login turn, dependency or migration. Source-only recovery/publication/CI receipts follow the source checkpoint; PR stays draft/unmerged and raw QA stays local. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Owner-authorized Docker cleanup removed27 obsolete project build/test images and21.3GB unused cache, preserving all containers/volumes and required images. Owner-requested administrator retry completed offline compaction; about33.8GB returned to C:, with43.6GB free immediately afterward. All24 containers/118 volumes/73 retained images/13 running services and native/Classroom health were verified. This is separate maintenance.
+
+Next: remaining Classroom/server stock identities and emitted media/video variants; historical system-message presentation; open dynamic UI/error/cancel/retry ledger. All118 requirements/32 tasks/all three journeys remain; no move to step2 while this audit stays open. Existing owner visual gate before a new screen remains.
+
 ## 2026-12-03 · UI-COH-01 · HANDOFF — native approval continuity and presentation
 
 Branch/source: integration/seamless-foundation; this checkpoint follows9615779. **Step1/UI-COH-01 stays active.** Installed Shell6b1e7e4b/API2997bf36; unchanged Gatewayfd075e2b/Classroom/worker. No whole UI/branding/integration claim.

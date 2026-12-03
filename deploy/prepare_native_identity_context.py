@@ -15,7 +15,7 @@ def main():
     prepare(ROOT / "upstream/deeptutor", manifest, brand)
     out = ROOT / ".phase0-artifacts" / ("native-identity-context-" + secrets.token_hex(5))
     out.mkdir()
-    for name in ["adapt_native_identity.py", "native-identity.json", "adapt_native_callback_test.py"]:
+    for name in ["adapt_native_identity.py", "native-identity.json", "adapt_native_test_copy.py", "native-test-copy.json"]:
         shutil.copyfile(ROOT / "deploy" / name, out / name)
     shutil.copyfile(ROOT / "apps/shell/lib/brand.json", out / "brand.json")
     shutil.copyfile(ROOT / "deploy/Dockerfile.native-identity", out / "Dockerfile")

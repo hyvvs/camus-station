@@ -22,17 +22,17 @@ class NativeIdentity(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "overlay"
             receipt = adapter.overlay(SOURCE, out, MANIFEST, BRAND)
-            self.assertEqual(receipt["stockFiles"], 68)
+            self.assertEqual(receipt["stockFiles"], 118)
             self.assertEqual(len(list(out.rglob("*.yaml"))), 50)
             for row in MANIFEST["files"]:
                 text = before[row["file"]].decode().replace("\r\n", "\n")
                 for edit in row["edits"]:
-                    text = text.replace(edit["before"], edit["after"].replace("{brand}", BRAND["name"]))
+                    text = text.replace(edit["before"], edit["after"].replace("{brand_homepage}", BRAND["homepage"]).replace("{brand_terminal_mark}", BRAND["terminalMark"]).replace("{brand}", BRAND["name"]))
                 self.assertEqual((out / row["file"]).read_text(encoding="utf-8"), text)
             self.assertEqual({p: (SOURCE / p).read_bytes() for p in before}, before)
             # No credentials/data/config/user prompts or notices in the overlay.
             self.assertTrue(all(p.startswith("deeptutor/") for p in receipt["overlayHashes"]))
-            self.assertEqual(len(list(out.rglob("*.py"))), 18)
+            self.assertEqual(len(list(out.rglob("*.py"))), 68)
 
     def test_python_structure_changes_only_literal_copy_not_native_operations(self):
         class EraseCopy(ast.NodeTransformer):
@@ -48,18 +48,19 @@ class NativeIdentity(unittest.TestCase):
                 self.assertEqual(ast.dump(EraseCopy().visit(before)), ast.dump(EraseCopy().visit(after)), name)
 
     def test_callback_test_copy_changes_only_the_canonical_product_expectation(self):
-        spec = importlib.util.spec_from_file_location('callback_test_copy', ROOT / 'deploy/adapt_native_callback_test.py')
+        spec = importlib.util.spec_from_file_location('callback_test_copy', ROOT / 'deploy/adapt_native_test_copy.py')
         helper = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(helper)
         source = SOURCE / 'tests/api/test_codex_oauth_callback.py'
         before = source.read_bytes()
         original = before.decode().replace('\r\n', '\n')
-        adapted = helper.adapt(original, BRAND['name'])
+        test_manifest = json.loads((ROOT / 'deploy/native-test-copy.json').read_text(encoding='utf-8'))
+        adapted = helper.prepare(SOURCE, test_manifest, BRAND)['tests/api/test_codex_oauth_callback.py']
         expected = 'Authentication received. You can return to ' + BRAND['name'] + '.'
-        self.assertEqual(adapted.replace(expected, helper.BEFORE), original)
+        self.assertEqual(adapted.replace(expected, 'Authentication received. You can return to DeepTutor.'), original)
         self.assertEqual(source.read_bytes(), before)
         with self.assertRaisesRegex(ValueError, 'Review changed'):
-            helper.adapt(original + '\n# source drift\n', BRAND['name'])
+            helper.prepare(SOURCE, {**test_manifest, 'files':[{**test_manifest['files'][0], 'sha256':'0'*64}]}, BRAND)
 
     def test_permission_card_brands_only_stock_prefix_and_preserves_learner_paths(self):
         name = 'deeptutor/tools/workspace.py'
@@ -74,13 +75,77 @@ class NativeIdentity(unittest.TestCase):
                 for path in [request['source_path'], request['destination_path']]: self.assertIn(path, scope['prompt'])
 
     def test_plugin_copy_expectation_retains_original_compatibility_fixture(self):
-        spec = importlib.util.spec_from_file_location('copy_test', ROOT / 'deploy/adapt_native_callback_test.py')
+        spec = importlib.util.spec_from_file_location('copy_test', ROOT / 'deploy/adapt_native_test_copy.py')
         helper = importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
         source = SOURCE / 'tests/plugins/test_registry.py';before = source.read_bytes()
-        original = before.decode().replace('\r\n','\n');adapted = helper.adapt_registry(original)
+        original = before.decode().replace('\r\n','\n');test_manifest = json.loads((ROOT / 'deploy/native-test-copy.json').read_text(encoding='utf-8'));adapted = helper.prepare(SOURCE, test_manifest, BRAND)['tests/plugins/test_registry.py']
         self.assertEqual(adapted.replace('assert "requires tutoring engine"', 'assert "requires DeepTutor"'), original)
         self.assertEqual(source.read_bytes(), before)
-        with self.assertRaisesRegex(ValueError, 'Review changed'): helper.adapt_registry(original + '\n# source drift\n')
+        with self.assertRaisesRegex(ValueError, 'Review changed'): helper.prepare(SOURCE, {'schema':1,'files':[{**next(r for r in test_manifest['files'] if r['file']=='tests/plugins/test_registry.py'),'sha256':'0'*64}]}, BRAND)
+
+    def test_python_mapping_keys_keep_native_schemas_and_header_identity(self):
+        def keys(text):
+            return [[ast.literal_eval(k) for k in n.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)] for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Dict)]
+        for name, text in adapter.prepare(SOURCE, MANIFEST, BRAND).items():
+            if name.endswith('.py'): self.assertEqual(keys(text), keys((SOURCE / name).read_text(encoding='utf-8')), name)
+
+    def test_terminal_labels_keep_every_locale_key_and_interpolation_field(self):
+        from string import Formatter
+        name = 'deeptutor/runtime/banner.py'
+        def labels(text):
+            node = next(n for n in ast.parse(text).body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.target.id == 'LABELS')
+            return ast.literal_eval(node.value)
+        before = labels((SOURCE / name).read_text(encoding='utf-8'));after = labels(adapter.prepare(SOURCE, MANIFEST, BRAND)[name])
+        self.assertEqual(before.keys(), after.keys())
+        for lang, values in before.items():
+            self.assertEqual(values.keys(), after[lang].keys())
+            for key, value in values.items():
+                fields = lambda value: [field for _,field,_,_ in Formatter().parse(value) if field is not None]
+                self.assertEqual(fields(value), fields(after[lang][key]), (lang,key))
+        self.assertEqual(len(before), 7)
+
+    def test_app_attribution_defaults_keep_header_names_and_calendar_provenance(self):
+        prepared = adapter.prepare(SOURCE, MANIFEST, BRAND)
+        def value(text, key):
+            for node in ast.parse(text).body:
+                names = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+                if any(isinstance(n, ast.Name) and n.id == key for n in names): return ast.literal_eval(node.value)
+            self.fail(key)
+        headers = value(prepared['deeptutor/services/llm/openai_http_client.py'], 'OPENROUTER_ATTRIBUTION_HEADERS')
+        self.assertEqual(headers, {'HTTP-Referer':BRAND['homepage'], 'X-OpenRouter-Title':BRAND['name']})
+        mcp = prepared['deeptutor/services/mcp/oauth.py'];self.assertEqual(value(mcp, 'CLIENT_NAME'), BRAND['name']);self.assertEqual(value(mcp,'CLIENT_URI'),BRAND['homepage'])
+        calendar = 'deeptutor/services/calendar/ics.py';original = (SOURCE / calendar).read_text(encoding='utf-8')
+        for key in ['PRODID','UID_HOST']: self.assertEqual(value(prepared[calendar],key),value(original,key))
+        self.assertEqual(value(prepared[calendar],'DEFAULT_CALENDAR_NAME'),BRAND['name'])
+
+    def test_brand_slots_refuse_unsafe_or_missing_metadata_before_writing(self):
+        for key, value in [('homepage','https://'),('homepage','https://host/\\injection'),('homepage','https://host/\tvalue'),('homepage','https://name@host'),('homepage',''),('terminalMark','<script>'),('terminalMark','')]:
+            brand = {**BRAND,key:value}
+            with tempfile.TemporaryDirectory() as folder:
+                out = Path(folder) / 'overlay'
+                with self.assertRaises(ValueError): adapter.overlay(SOURCE,out,MANIFEST,brand)
+                self.assertFalse(out.exists())
+
+    def test_protocol_clients_parser_symbols_and_persisted_deck_namespace_are_not_overlaid(self):
+        names = {r['file'] for r in MANIFEST['files']}
+        for name in ['deeptutor/notes/anki_export.py','deeptutor/services/llm/provider_core/openai_codex_provider.py','deeptutor/services/github_copilot_auth.py','deeptutor/services/rag/pipelines/lightrag/parser.py']:
+            self.assertNotIn(name,names)
+
+    def test_reviewed_test_copies_preserve_source_and_reject_non_test_inputs(self):
+        spec = importlib.util.spec_from_file_location('test_copy', ROOT / 'deploy/adapt_native_test_copy.py')
+        helper = importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
+        manifest = json.loads((ROOT / 'deploy/native-test-copy.json').read_text(encoding='utf-8'))
+        before = {r['file']:(SOURCE/r['file']).read_bytes() for r in manifest['files']}
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(helper.overlay(SOURCE,Path(folder)/'copy',manifest,BRAND),7)
+        self.assertEqual({name:(SOURCE/name).read_bytes() for name in before},before)
+        self.assertEqual(sum(e['count'] for r in manifest['files'] for e in r['edits']),9)
+        for file in ['../private.json','deeptutor/api/main.py']:
+            changed = copy.deepcopy(manifest);changed['files'][0]['file']=file
+            with tempfile.TemporaryDirectory() as folder:
+                out = Path(folder)/'copy'
+                with self.assertRaisesRegex(ValueError,'inside original tests'): helper.overlay(SOURCE,out,changed,BRAND)
+                self.assertFalse(out.exists())
 
     def test_unreviewed_input_refused_before_any_output_is_created(self):
         manifest = copy.deepcopy(MANIFEST)

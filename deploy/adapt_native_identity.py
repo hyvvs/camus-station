@@ -8,6 +8,7 @@ import ast
 import hashlib
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 def digest(text):
@@ -19,6 +20,12 @@ def prepare(source, manifest, brand):
     name = brand["name"]
     if not name or any(c in name for c in "\r\n\"'{}"):
         raise ValueError("Brand is not a single safe identity label")
+    homepage = brand.get("homepage", "")
+    if homepage and (not homepage.startswith("https://") or not urlsplit(homepage).hostname or any(ord(c) < 33 or ord(c) > 126 or c in "\"'{}\\" for c in homepage) or "@" in homepage):
+        raise ValueError("Brand homepage is not a safe HTTPS attribution URL")
+    terminal_mark = brand.get("terminalMark", "")
+    if any(c not in " _/\n" for c in terminal_mark) or len(terminal_mark) > 160:
+        raise ValueError("Brand terminal mark is not bounded plain ASCII art")
     if manifest.get("schema") != 1:
         raise ValueError("Unknown stock identity manifest")
     prepared = {}
@@ -35,9 +42,13 @@ def prepare(source, manifest, brand):
         for edit in row["edits"]:
             if text.count(edit["before"]) != edit["count"] or edit["count"] < 1:
                 raise ValueError("Stock identity expression changed: " + row["file"])
-            # Replace only the manifest's canonical-name slot. Native format
+            if "{brand_homepage}" in edit["after"] and not homepage:
+                raise ValueError("Brand homepage is required for stock app attribution")
+            if "{brand_terminal_mark}" in edit["after"] and not terminal_mark:
+                raise ValueError("Brand terminal mark is required for stock CLI presentation")
+            # Replace only the manifest's canonical-name slots. Native format
             # fields (user_label, tool variables, etc.) retain their bytes.
-            text = text.replace(edit["before"], edit["after"].replace("{brand}", name))
+            text = text.replace(edit["before"], edit["after"].replace("{brand_homepage}", homepage).replace("{brand_terminal_mark}", terminal_mark).replace("{brand}", name))
         if relative.suffix == ".py":
             ast.parse(text, filename=row["file"])
         prepared[relative.as_posix()] = text

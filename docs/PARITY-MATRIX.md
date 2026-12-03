@@ -184,3 +184,5 @@ The local foundation in [shell](../apps/shell/README.md), [contracts](../package
 - C38: first-pass 50-skill / 119-group usage inventory remains unexecuted; synthetic component tests are not corpus usage passes.
 
 Current owner-request audit: [Original roadmap review](ROADMAP-REVIEW-2026-11-30.md). All 118 requirements remain; only the personal local sign-in UX is superseded by ADR 0012.
+
+Bounded UI-COH-01 evidence2026-12-04:118 stock backend files/224 expressions are presented through Camus defaults while native identifiers, grants, schemas and user content remain. Actual118-file runtime,2,694 original native tests(79 skipped), served descriptions/calendar download and the existing22-state approval/continuity/material/readiness profile pass. [Coverage and remaining work](execution/UI-COH-01.md#native-runtime-parser-and-connection-copy-verified--2026-12-04). This adds evidence to the shared-branding/continuity concerns; no whole parity row or phase is promoted, and skipped/configured external capabilities remain open.

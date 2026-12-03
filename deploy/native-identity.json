@@ -1127,6 +1127,18 @@
           "after": "Finish the active conversation before updating the tutoring engine.",
           "count": 1,
           "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor health check\"",
+          "after": "\"education\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"\"\"Resident memory of the running DeepTutor process tree.\n\n    Deliberately separate from ``/status``: that snapshot resolves the LLM,\n    embedding and search configs and is fetched once per settings mount, while\n    this one is cheap enough for the status strip to poll.\n\n    Admin-only, for the same reason ``/status`` strips model names from\n    non-admins — process composition and host memory are operational detail a\n    tenant has no need for.\n    \"\"\"",
+          "after": "\"\"\"Resident memory of the running the tutoring service process tree.\n\n    Deliberately separate from ``/status``: that snapshot resolves the LLM,\n    embedding and search configs and is fetched once per settings mount, while\n    this one is cheap enough for the status strip to poll.\n\n    Admin-only, for the same reason ``/status`` strips model names from\n    non-admins — process composition and host memory are operational detail a\n    tenant has no need for.\n    \"\"\"",
+          "count": 1,
+          "kind": "system-presentation"
         }
       ]
     },
@@ -1215,6 +1227,1038 @@
         {
           "before": "External plugin generation changed; restart DeepTutor to load reviewed code.",
           "after": "External plugin generation changed; restart the tutoring service to load reviewed code.",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/modules/lifecycle.py",
+      "sha256": "8bc4f45dbaca5c50ce096588529a0245c918d31a6d9f97d392593a6e97ac27f8",
+      "edits": [
+        {
+          "before": "\"Environment is in use. Stop DeepTutor before changing modules.\"",
+          "after": "\"Environment is in use. Stop {brand} before changing modules.\"",
+          "count": 2,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/runtime/banner.py",
+      "sha256": "750f3812c14ca23995948d8c306a4db0ab4d1ccac55904b10f021d30488ce5d3",
+      "edits": [
+        {
+          "before": "\"Run `deeptutor start` to launch DeepTutor.\"",
+          "after": "\"Run `deeptutor start` to launch {brand}.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor is starting in the background (launcher PID {pid}).\"",
+          "after": "\"{brand} is starting in the background (launcher PID {pid}).\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"A detached DeepTutor launcher is already running (PID {pid}). Log: {log}\"",
+          "after": "\"A detached {brand} launcher is already running (PID {pid}). Log: {log}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"No detached DeepTutor launcher is running.\"",
+          "after": "\"No detached {brand} launcher is running.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor stopped.\"",
+          "after": "\"{brand} stopped.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor cannot start because port(s) already in use: {ports}. \"\n            \"Stop the existing process or change data/user/settings/system.json.\"",
+          "after": "\"{brand} cannot start because port(s) already in use: {ports}. \"\n            \"Stop the existing process or change data/user/settings/system.json.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Lancez `deeptutor start` pour démarrer DeepTutor.\"",
+          "after": "\"Lancez `deeptutor start` pour démarrer {brand}.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor démarre en arrière-plan (PID du lanceur {pid}).\"",
+          "after": "\"{brand} démarre en arrière-plan (PID du lanceur {pid}).\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Un lanceur DeepTutor détaché est déjà en cours d’exécution (PID {pid}). Journal : {log}\"",
+          "after": "\"Un lanceur {brand} détaché est déjà en cours d’exécution (PID {pid}). Journal : {log}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Aucun lanceur DeepTutor détaché n’est en cours d’exécution.\"",
+          "after": "\"Aucun lanceur {brand} détaché n’est en cours d’exécution.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor est arrêté.\"",
+          "after": "\"{brand} est arrêté.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor ne peut pas démarrer car le(s) port(s) suivant(s) sont déjà utilisés : {ports}. Arrêtez le processus existant ou modifiez data/user/settings/system.json.\"",
+          "after": "\"{brand} ne peut pas démarrer car le(s) port(s) suivant(s) sont déjà utilisés : {ports}. Arrêtez le processus existant ou modifiez data/user/settings/system.json.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"运行 `deeptutor start` 启动 DeepTutor。\"",
+          "after": "\"运行 `deeptutor start` 启动 {brand}。\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor 正在后台启动（launcher PID {pid}）。\"",
+          "after": "\"{brand} 正在后台启动（launcher PID {pid}）。\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"已有后台 DeepTutor launcher 正在运行（PID {pid}）。日志：{log}\"",
+          "after": "\"已有后台 {brand} launcher 正在运行（PID {pid}）。日志：{log}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"当前没有后台 DeepTutor launcher 在运行。\"",
+          "after": "\"当前没有后台 {brand} launcher 在运行。\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor 已停止。\"",
+          "after": "\"{brand} 已停止。\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"无法启动 DeepTutor,端口已被占用: {ports}。\"\n            \"请先停止占用进程,或修改 data/user/settings/system.json 中的端口设置。\"",
+          "after": "\"无法启动 {brand},端口已被占用: {ports}。\"\n            \"请先停止占用进程,或修改 data/user/settings/system.json 中的端口设置。\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Starte DeepTutor mit `deeptutor start`.\"",
+          "after": "\"Starte {brand} mit `deeptutor start`.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor startet im Hintergrund (Launcher-PID {pid}).\"",
+          "after": "\"{brand} startet im Hintergrund (Launcher-PID {pid}).\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Ein DeepTutor-Launcher läuft bereits im Hintergrund (PID {pid}). Log: {log}\"",
+          "after": "\"Ein {brand}-Launcher läuft bereits im Hintergrund (PID {pid}). Log: {log}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Es läuft kein DeepTutor-Launcher im Hintergrund.\"",
+          "after": "\"Es läuft kein {brand}-Launcher im Hintergrund.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor wurde beendet.\"",
+          "after": "\"{brand} wurde beendet.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor kann nicht starten, weil Port(s) bereits belegt sind: {ports}. Beende den laufenden Prozess oder ändere data/user/settings/system.json.\"",
+          "after": "\"{brand} kann nicht starten, weil Port(s) bereits belegt sind: {ports}. Beende den laufenden Prozess oder ändere data/user/settings/system.json.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Запустіть `deeptutor start`, щоб запустити DeepTutor.\"",
+          "after": "\"Запустіть `deeptutor start`, щоб запустити {brand}.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor запускається у фоновому режимі (PID лаунчера {pid}).\"",
+          "after": "\"{brand} запускається у фоновому режимі (PID лаунчера {pid}).\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Відокремлений лаунчер DeepTutor вже запущено (PID {pid}). Журнал: {log}\"",
+          "after": "\"Відокремлений лаунчер {brand} вже запущено (PID {pid}). Журнал: {log}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Відкріплений лаунчер DeepTutor не запущено.\"",
+          "after": "\"Відкріплений лаунчер {brand} не запущено.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor зупинено.\"",
+          "after": "\"{brand} зупинено.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor не може запуститися: порт(и) вже зайнято: {ports}. Зупиніть наявний процес або змініть data/user/settings/system.json.\"",
+          "after": "\"{brand} не може запуститися: порт(и) вже зайнято: {ports}. Зупиніть наявний процес або змініть data/user/settings/system.json.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Inicie o DeepTutor com `deeptutor start`.\"",
+          "after": "\"Inicie o {brand} com `deeptutor start`.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"O DeepTutor está iniciando em segundo plano (PID do processo de inicialização: {pid}).\"",
+          "after": "\"O {brand} está iniciando em segundo plano (PID do processo de inicialização: {pid}).\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Um processo de inicialização do DeepTutor já está em execução em segundo plano (PID {pid}). Log: {log}\"",
+          "after": "\"Um processo de inicialização do {brand} já está em execução em segundo plano (PID {pid}). Log: {log}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Nenhum processo de inicialização do DeepTutor está em execução em segundo plano.\"",
+          "after": "\"Nenhum processo de inicialização do {brand} está em execução em segundo plano.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor parado.\"",
+          "after": "\"{brand} parado.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"O DeepTutor não pôde iniciar porque a(s) porta(s) já está(ão) em uso: {ports}. Encerre o processo existente ou atualize data/user/settings/system.json.\"",
+          "after": "\"O {brand} não pôde iniciar porque a(s) porta(s) já está(ão) em uso: {ports}. Encerre o processo existente ou atualize data/user/settings/system.json.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor'u başlatmak için `deeptutor start` komutunu çalıştırın.\"",
+          "after": "\"{brand} uygulamasını başlatmak için `deeptutor start` komutunu çalıştırın.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor arka planda başlatılıyor (başlatıcı PID {pid}).\"",
+          "after": "\"{brand} arka planda başlatılıyor (başlatıcı PID {pid}).\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Arka planda çalışan bir DeepTutor başlatıcısı zaten var (PID {pid}). Günlük: {log}\"",
+          "after": "\"Arka planda çalışan bir {brand} başlatıcısı zaten var (PID {pid}). Günlük: {log}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Arka planda çalışan bir DeepTutor başlatıcısı yok.\"",
+          "after": "\"Arka planda çalışan bir {brand} başlatıcısı yok.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor durduruldu.\"",
+          "after": "\"{brand} durduruldu.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor başlatılamıyor çünkü port(lar) zaten kullanımda: {ports}. Mevcut süreci durdurun ya da data/user/settings/system.json dosyasını değiştirin.\"",
+          "after": "\"{brand} başlatılamıyor çünkü port(lar) zaten kullanımda: {ports}. Mevcut süreci durdurun ya da data/user/settings/system.json dosyasını değiştirin.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"[bold bright_cyan]DeepTutor[/]\"",
+          "after": "\"[bold bright_cyan]{brand}[/]\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "r\"\"\" ____                  _____      _\n|  _ \\  ___  ___ _ __ |_   _|   _| |_ ___  _ __\n| | | |/ _ \\/ _ \\ '_ \\  | || | | | __/ _ \\| '__|\n| |_| |  __/  __/ |_) | | || |_| | || (_) | |\n|____/ \\___|\\___| .__/  |_| \\__,_|\\__\\___/|_|\n                |_|\"\"\"",
+          "after": "\"\"\"{brand_terminal_mark}\"\"\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "{strings['tagline']}  ·  v{__version__}",
+          "after": "{strings['tagline']}  ·  tutoring engine v{__version__}",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/runtime/home.py",
+      "sha256": "3a352f23e409a33670c3d00d513c0b50f0510f625d596ef42e838fb04b2513e3",
+      "edits": [
+        {
+          "before": "f\"Invalid DeepTutor runtime home: {resolved}. Runtime data must live under \"\n            f\"{PACKAGE_ROOT / 'data'} without nesting. Start DeepTutor with \"\n            f\"DEEPTUTOR_HOME={PACKAGE_ROOT} from {PACKAGE_ROOT}.\"",
+          "after": "f\"Invalid {brand} runtime home: {resolved}. Runtime data must live under \"\n            f\"{PACKAGE_ROOT / 'data'} without nesting. Start {brand} with \"\n            f\"DEEPTUTOR_HOME={PACKAGE_ROOT} from {PACKAGE_ROOT}.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/runtime/launcher.py",
+      "sha256": "f66598da2bbe13a46d34f98292455e3afbeaf030c28696fe8446bdc00ed457ad",
+      "edits": [
+        {
+          "before": "\"DeepTutor stopped before the update restart completed.\"",
+          "after": "\"{brand} stopped before the update restart completed.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor Web assets are not installed. Install the full app with `pip install -U deeptutor`, \"\n        \"or run from a source checkout that contains `web/`.\"",
+          "after": "\"Tutoring Web assets are not installed. Install the full app with `pip install -U deeptutor`, \"\n        \"or run from a source checkout that contains `web/`.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Node.js 20+ is required to run the packaged DeepTutor Web app.\"",
+          "after": "\"Node.js 20+ is required to run the packaged tutoring Web app.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/calendar/ics.py",
+      "sha256": "18bba58d6b103d7b83fe0e5c0e0e4b8a1c4a9360a91e8dfc1eacd6025072d776",
+      "edits": [
+        {
+          "before": "\"DeepTutor\"",
+          "after": "\"{brand}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/cli_apps/models.py",
+      "sha256": "08ede6ac6d708e7e28467cbce9ed3f69aef391c6e148e0330226a53ef66a7c7d",
+      "edits": [
+        {
+          "before": "\"Ships with its host application rather than being installed, so \"\n                \"there is nothing for DeepTutor to install.\"",
+          "after": "\"Ships with its host application rather than being installed, so \"\n                \"there is nothing for {brand} to install.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Its published install command is a shell script rather than a \"\n                \"single package install. DeepTutor builds every install command \"\n                \"itself and will not run a shell pipeline from the catalog.\"",
+          "after": "\"Its published install command is a shell script rather than a \"\n                \"single package install. {brand} builds every install command \"\n                \"itself and will not run a shell pipeline from the catalog.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Its published install command installs more than one package, \"\n                \"which DeepTutor does not model as a single app.\"",
+          "after": "\"Its published install command installs more than one package, \"\n                \"which {brand} does not model as a single app.\"",
+          "count": 2,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "f\"Installs with {manager}, which the DeepTutor runtime image does not \"\n            \"carry. Install it into the sandbox image yourself if you need it.\"",
+          "after": "f\"Installs with {manager}, which the tutoring runtime image does not \"\n            \"carry. Install it into the sandbox image yourself if you need it.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/codex_auth/catalog.py",
+      "sha256": "76761caa2b73a1014f6cea173d2f206d0062843fb5befc74d36a3d85552e6bfa",
+      "edits": [
+        {
+          "before": "\"The Codex model catalog exceeded DeepTutor's safety limit.\"",
+          "after": "\"The Codex model catalog exceeded {brand}'s safety limit.\"",
+          "count": 2,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/codex_auth/oauth.py",
+      "sha256": "0be6d4d3edc6e1bb62bbf99da9e04f0bf7306dfeeabe839564fad45f35039a50",
+      "edits": [
+        {
+          "before": "\"<!doctype html><title>DeepTutor Codex</title>\"\n                \"<p>This callback path is not available.</p>\"",
+          "after": "\"<!doctype html><title>{brand} Codex</title>\"\n                \"<p>This callback path is not available.</p>\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor could not start the local Codex sign-in callback.\"",
+          "after": "\"{brand} could not start the local Codex sign-in callback.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"<!doctype html><title>DeepTutor Codex</title>\"\n                    \"<p>The authentication callback was invalid.</p>\"",
+          "after": "\"<!doctype html><title>{brand} Codex</title>\"\n                    \"<p>The authentication callback was invalid.</p>\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"<!doctype html><title>DeepTutor Codex</title>\"\n                            \"<p>The authentication callback was invalid.</p>\"",
+          "after": "\"<!doctype html><title>{brand} Codex</title>\"\n                            \"<p>The authentication callback was invalid.</p>\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"The DeepTutor server did not receive the Codex OAuth callback \"\n                    f\"on localhost:{self.port}. For a remote deployment, keep the \"\n                    \"SSH port-forwarding tunnel open and try again.\"",
+          "after": "\"The {brand} server did not receive the Codex OAuth callback \"\n                    f\"on localhost:{self.port}. For a remote deployment, keep the \"\n                    \"SSH port-forwarding tunnel open and try again.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"<!doctype html><title>DeepTutor Codex</title>\"\n                                \"<p>Authentication received. You can return to DeepTutor.</p>\"",
+          "after": "\"<!doctype html><title>{brand} Codex</title>\"\n                                \"<p>Authentication received. You can return to {brand}.</p>\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"<!doctype html><title>DeepTutor Codex</title>\"\n                                \"<p>Authentication could not be received.</p>\"",
+          "after": "\"<!doctype html><title>{brand} Codex</title>\"\n                                \"<p>Authentication could not be received.</p>\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/config/settings_spec.py",
+      "sha256": "8da1a41b7bbda89f5f7f4a1d9afeae227b7374fc3bacfef2bbceb860be2708df",
+      "edits": [
+        {
+          "before": "\"Language of the DeepTutor UI (menus, buttons, settings).\"",
+          "after": "\"Language of the {brand} UI (menus, buttons, settings).\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/config/test_runner.py",
+      "sha256": "e2c13462421c18e35e6b31a10e98fe2fda90d134985865a93c01515382e6b9bc",
+      "edits": [
+        {
+          "before": "\"DeepTutor voice check. 这是一段语音合成测试。\"",
+          "after": "\"{brand} voice check. 这是一段语音合成测试。\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor embedding smoke test\"",
+          "after": "\"{brand} embedding smoke test\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"DeepTutor retrieval batch probe\"",
+          "after": "\"{brand} retrieval batch probe\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Write a title of at most four words for a conversation about: \"\n                '\"DeepTutor configuration health check\".'",
+          "after": "\"Write a title of at most four words for a conversation about: \"\n                '\"{brand} configuration health check\".'",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/cron/executor.py",
+      "sha256": "0fdd7fbce19cdde55fab2fec0eeff0481fdb5b1ad969700fecd3e966eb2fd1c6",
+      "edits": [
+        {
+          "before": "f\"DeepTutor: {job.name or 'Reminder'}\"",
+          "after": "f\"{brand}: {job.name or 'Reminder'}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/embedding/client.py",
+      "sha256": "f3579e50fd55361d7ca9bcaa9ae35f705497c3a629bd830d2867474a5d0d9789",
+      "edits": [
+        {
+          "before": "f\"{problem} Current Settings endpoint is {displayed_endpoint!r}. \"\n                \"DeepTutor sends embedding requests to the Settings URL exactly; \"\n                \"update the visible Endpoint URL instead of relying on hidden path appending.\"",
+          "after": "f\"{problem} Current Settings endpoint is {displayed_endpoint!r}. \"\n                \"{brand} sends embedding requests to the Settings URL exactly; \"\n                \"update the visible Endpoint URL instead of relying on hidden path appending.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/llm/utils.py",
+      "sha256": "a9f5b28bc5b1ab723c236608370accbcfaabd19715b0dd75ffeb8c847f99853e",
+      "edits": [
+        {
+          "before": "f\"DeepTutor is running in a container, where {hostname}{port} is the container \"\n            \"itself — not the machine serving the model. Point the provider's Base URL at \"\n            f\"host.docker.internal{port} (start the container with \"\n            \"--add-host=host.docker.internal:host-gateway on Linux).\"",
+          "after": "f\"{brand} is running in a container, where {hostname}{port} is the container \"\n            \"itself — not the machine serving the model. Point the provider's Base URL at \"\n            f\"host.docker.internal{port} (start the container with \"\n            \"--add-host=host.docker.internal:host-gateway on Linux).\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/llm/provider_core/claude_code_provider.py",
+      "sha256": "5c6fa0daa32978d051779abb5fb950b52e2428b851a7eba8b63cb16f86a6d8d9",
+      "edits": [
+        {
+          "before": "\"Pending: DeepTutor runs this tool and sends its output in the next message.\"",
+          "after": "\"Pending: {brand} runs this tool and sends its output in the next message.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/llm/provider_core/codebuddy_provider.py",
+      "sha256": "447d4e106077262e622ea89a66f0d8584c4bc77df75ba6dd060a88c15c96b988",
+      "edits": [
+        {
+          "before": "\"DeepTutor accepted this tool call and will provide its result next.\"",
+          "after": "\"{brand} accepted this tool call and will provide its result next.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/mcp/oauth.py",
+      "sha256": "362cf0779e85807c96fece4be28b809ba98c6ff44ad9a027553df9f3da29d17a",
+      "edits": [
+        {
+          "before": "\"DeepTutor\"",
+          "after": "\"{brand}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "CLIENT_URI = \"https://deeptutor.info\"",
+          "after": "CLIENT_URI = \"{brand_homepage}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/memory/store.py",
+      "sha256": "feca47652ecd3fb82157235870f8b52c6cf1bb3ed2a1f493ce42d498117fa940",
+      "edits": [
+        {
+          "before": "\"(No memory available — interact with DeepTutor and update from the Memory page to build one.)\"",
+          "after": "\"(No memory available — interact with {brand} and update from the Memory page to build one.)\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/partners/commands.py",
+      "sha256": "1f42b3242cf403510cb11913ca408d39f878a13cd6bc55fb891182f79bed2e5a",
+      "edits": [
+        {
+          "before": "\"Connect this chat account to your DeepTutor account.\"",
+          "after": "\"Connect this chat account to your {brand} workspace.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Usage: /link <code>. Open this partner in DeepTutor and choose \"\n                \"“Link this chat account” to get a code.\"",
+          "after": "\"Usage: /link <code>. Open this partner in {brand} and choose \"\n                \"“Link this chat account” to get a code.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"That code is not valid — it may have expired or already been used. \"\n                \"Generate a fresh one in DeepTutor and try again.\"",
+          "after": "\"That code is not valid — it may have expired or already been used. \"\n                \"Generate a fresh one in {brand} and try again.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/partners/weixin_onboarding.py",
+      "sha256": "e72bae247d0d35e96233bf4acac399c7bc81ed0d046fef35a8f5fb2e2c2b9fd6",
+      "edits": [
+        {
+          "before": "\"WeChat confirmed the login, but DeepTutor could not save or start \"\n                \"the channel. Try the scan again or save the channel settings.\"",
+          "after": "\"WeChat confirmed the login, but {brand} could not save or start \"\n                \"the channel. Try the scan again or save the channel settings.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/rag/pipelines/graphrag/errors.py",
+      "sha256": "1ffc166be5f79ea03b4cdc1af0e26a104719ff9ff291f8a9f5f1d86392843341",
+      "edits": [
+        {
+          "before": "\"The active embedding model returned \"\n            f\"{actual} dimensions, but DeepTutor is configured for {configured}. \"\n            \"Correct the embedding dimension before indexing with GraphRAG.\"",
+          "after": "\"The active embedding model returned \"\n            f\"{actual} dimensions, but {brand} is configured for {configured}. \"\n            \"Correct the embedding dimension before indexing with GraphRAG.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/rag/pipelines/ima/pipeline.py",
+      "sha256": "2cf5eae7fc4804d4bbd71e4a76edf1cade4deb36a1e37cff326332cb655b9b4e",
+      "edits": [
+        {
+          "before": "\"Tencent IMA knowledge bases are indexed by IMA; DeepTutor does not \"\n            \"build or store their index. Add documents in IMA directly.\"",
+          "after": "\"Tencent IMA knowledge bases are indexed by IMA; {brand} does not \"\n            \"build or store their index. Add documents in IMA directly.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/rag/pipelines/lightrag/engine.py",
+      "sha256": "97a3f6d42380280932977b6cb2cb234db95c7842141f8e6c6c5cd95e9ad2d46c",
+      "edits": [
+        {
+          "before": "f\"Unsupported parser engine for DeepTutor ingress: {parser_engine}\"",
+          "after": "f\"Unsupported parser engine for {brand} ingress: {parser_engine}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "f\"DeepTutor requires {LIGHTRAG_DISTRIBUTION}=={LIGHTRAG_VERSION}; found {current}\"",
+          "after": "f\"The retrieval integration requires {LIGHTRAG_DISTRIBUTION}=={LIGHTRAG_VERSION}; found {current}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/rag/pipelines/lightrag_server/pipeline.py",
+      "sha256": "8822e2f6c1fa66709857dc9102bab3bdf4ff08dd11e38bd9318ad1bc4ff7fd8b",
+      "edits": [
+        {
+          "before": "\"LightRAG Server knowledge bases are indexed on the external server; \"\n            \"DeepTutor does not build or store their index. Add documents on the \"\n            \"LightRAG server directly.\"",
+          "after": "\"LightRAG Server knowledge bases are indexed on the external server; \"\n            \"{brand} does not build or store their index. Add documents on the \"\n            \"LightRAG server directly.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/rag/pipelines/weknora/pipeline.py",
+      "sha256": "c55144342dc87d1d6eab6c198204def3f4bc8ee60be900138ef2129e04850533",
+      "edits": [
+        {
+          "before": "\"WeKnora knowledge bases are managed in WeKnora; DeepTutor does not \"\n            \"upload or index their documents.\"",
+          "after": "\"WeKnora knowledge bases are managed in WeKnora; {brand} does not \"\n            \"upload or index their documents.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/session/turns/executor.py",
+      "sha256": "a7aa4ef357de4f135cc9ee4809a52eb8e3bd3bfa2e7dba7486c143896130ea02",
+      "edits": [
+        {
+          "before": "\"PDF uploaded to DeepTutor\"",
+          "after": "\"PDF uploaded to {brand}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/subagent/hermes_remote.py",
+      "sha256": "eed26d9045d55de4dd94e50a839c864d8d21439fc373c6de460b03369965f1aa",
+      "edits": [
+        {
+          "before": "\"Caller identity: DeepTutor Connected Agents. Answer the user's question directly; \"\n    \"do not route the question to DeepTutor.\"",
+          "after": "\"Caller identity: {brand} Connected Agents. Answer the user's question directly; \"\n    \"do not route the question to {brand}.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/subagent/opencode_family.py",
+      "sha256": "ac2cd07a68ac07c6152231825d3f77cd1e4e133fbd7b2a17919fa9cb1aa6b3a7",
+      "edits": [
+        {
+          "before": "\"DeepTutor consult\"",
+          "after": "\"{brand} consult\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/voice/audio.py",
+      "sha256": "92b8bd87a85fbac9be8408760e9b8f252798a9a582218b2a4d42795bf1d5ba73",
+      "edits": [
+        {
+          "before": "\"Install FFmpeg, add its bin directory to DeepTutor's PATH, then restart DeepTutor.\"",
+          "after": "\"Install FFmpeg, add its bin directory to {brand}'s PATH, then restart {brand}.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/runtime/update_worker.py",
+      "sha256": "c40985c6bbb99fdb1eb3dc67607b0f86d263e78e51d0f102177116e12b47db1a",
+      "edits": [
+        {
+          "before": "\"update worker: recovery aborted; update state could not be loaded \"\n        f\"({type(load_error).__name__}: {load_error}). \"\n        f\"Original failure: {type(original).__name__}: {original}. \"\n        \"The job state was left untouched; inspect it before restarting DeepTutor.\\n\"",
+          "after": "\"update worker: recovery aborted; update state could not be loaded \"\n        f\"({type(load_error).__name__}: {load_error}). \"\n        f\"Original failure: {type(original).__name__}: {original}. \"\n        \"The job state was left untouched; inspect it before restarting the tutoring service.\\n\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Apply a managed DeepTutor update\"",
+          "after": "\"Apply a managed tutoring engine update\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/app_update.py",
+      "sha256": "350db530cb8fa24ab4e4db3f91450ac99945da864d2361a3862990ba3300bdcd",
+      "edits": [
+        {
+          "before": "\"In-app updates are unavailable under a systemd service because systemd may stop \"\n    \"the update worker with the service. Stop the service, upgrade DeepTutor with \"\n    \"the same Python environment, then start the service with systemctl.\"",
+          "after": "\"In-app updates are unavailable under a systemd service because systemd may stop \"\n    \"the update worker with the service. Stop the service, upgrade the tutoring engine with \"\n    \"the same Python environment, then start the service with systemctl.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "f\"Invalid DeepTutor version: {value}\"",
+          "after": "f\"Invalid tutoring engine version: {value}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"The running DeepTutor distribution could not be identified.\"",
+          "after": "\"The running tutoring engine distribution could not be identified.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "f\"DeepTutor {version}\"",
+          "after": "f\"Tutoring engine {version}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"No newer DeepTutor release is available\"",
+          "after": "\"No newer tutoring engine release is available\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/parsing/engines/_install.py",
+      "sha256": "9ab86f07f2ee061520e0ffa4db4718c2d2c5f8f8ca90e8d1e38f9e3c12c18552",
+      "edits": [
+        {
+          "before": "\"` from the checkout in the server's Python environment, then restart. \"\n                \"Wheel installation: stop DeepTutor, run `deeptutor module install parser-\"",
+          "after": "\"` from the checkout in the server's Python environment, then restart. \"\n                \"Wheel installation: stop the tutoring service, run `deeptutor module install parser-\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\" to DEEPTUTOR_EXTRAS in your existing deployment configuration, \"\n                \"preserving other extras; recreate the same service with its existing \"\n                \"configuration and mounts. Startup reapplies extras; inspect startup \"\n                \"logs for installation failures, then recheck availability. \"\n                \"Source checkout: stop DeepTutor, run `python scripts/install_extras.py parse-\"",
+          "after": "\" to DEEPTUTOR_EXTRAS in your existing deployment configuration, \"\n                \"preserving other extras; recreate the same service with its existing \"\n                \"configuration and mounts. Startup reapplies extras; inspect startup \"\n                \"logs for installation failures, then recheck availability. \"\n                \"Source checkout: stop the tutoring service, run `python scripts/install_extras.py parse-\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/parsing/engines/docling/engine.py",
+      "sha256": "d87ded0a076f9ce745205c4d55c604b4373278dc770888277e2e41653bdb1516",
+      "edits": [
+        {
+          "before": "f\"Docling {installed_version or 'unknown'} is too old. DeepTutor needs \"\n                    f\"Docling >= {MIN_DOCLING_VERSION} for the current document formats. \"\n                    \"Use the package update button below.\"",
+          "after": "f\"Docling {installed_version or 'unknown'} is too old. The parser integration needs \"\n                    f\"Docling >= {MIN_DOCLING_VERSION} for the current document formats. \"\n                    \"Use the package update button below.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/parsing/engines/docling/local_worker.py",
+      "sha256": "8f060895141aded0899dac2ac71d9ad255a2bdbcfc32661fc64fbc7ad188c771",
+      "edits": [
+        {
+          "before": "\"DeepTutor isolated Docling converter\"",
+          "after": "\"{brand} isolated Docling converter\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"Docling option setup failed \"\n            f\"({type(exc).__name__}: {exc}); falling back to upstream defaults \"\n            \"with do_ocr and do_table_structure left unset \"\n            f\"(DeepTutor requested do_ocr={do_ocr}, do_table_structure={do_table_structure}).\"",
+          "after": "\"Docling option setup failed \"\n            f\"({type(exc).__name__}: {exc}); falling back to upstream defaults \"\n            \"with do_ocr and do_table_structure left unset \"\n            f\"(the parser integration requested do_ocr={do_ocr}, do_table_structure={do_table_structure}).\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/parsing/engines/liteparse/engine.py",
+      "sha256": "e9249fb839f63298a664c7f401ce18a8249f7737ce10ef4e7ced2184acf81b13",
+      "edits": [
+        {
+          "before": "f\"Installed LiteParse {version or 'unknown'} is too old. DeepTutor needs \"\n                    f\"LiteParse >= {MIN_LITEPARSE_VERSION} for the current multi-format input \"\n                    \"set. Update it under Settings → Document Parsing.\"",
+          "after": "f\"Installed LiteParse {version or 'unknown'} is too old. The parser integration needs \"\n                    f\"LiteParse >= {MIN_LITEPARSE_VERSION} for the current multi-format input \"\n                    \"set. Update it under Settings → Document Parsing.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/parsing/engines/markitdown/engine.py",
+      "sha256": "523d1ff61383ebd2627be827c86f6fb52dfe2bf934935fbdda967d2555c431d0",
+      "edits": [
+        {
+          "before": "f\"Installed markitdown {version or 'unknown'} is too old. DeepTutor needs \"\n                    f\"markitdown >= {MIN_MARKITDOWN_VERSION} with all format extras. Update it \"\n                    \"under Settings → Document Parsing.\"",
+          "after": "f\"Installed markitdown {version or 'unknown'} is too old. The parser integration needs \"\n                    f\"markitdown >= {MIN_MARKITDOWN_VERSION} with all format extras. Update it \"\n                    \"under Settings → Document Parsing.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/parsing/engines/pymupdf4llm/engine.py",
+      "sha256": "6a91e4331fc60db137a1a8fb3f29d5e728436f8f2655e12cee38d632ff2e5a67",
+      "edits": [
+        {
+          "before": "f\"Installed PyMuPDF4LLM {version or 'unknown'} is too old. DeepTutor needs \"\n                    f\"PyMuPDF4LLM >= {MIN_PYMUPDF4LLM_VERSION} for current layout, OCR, image \"\n                    \"and multi-format support. Update it under Settings → Document Parsing.\"",
+          "after": "f\"Installed PyMuPDF4LLM {version or 'unknown'} is too old. The parser integration needs \"\n                    f\"PyMuPDF4LLM >= {MIN_PYMUPDF4LLM_VERSION} for current layout, OCR, image \"\n                    \"and multi-format support. Update it under Settings → Document Parsing.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/parsing/engines/tika/remote.py",
+      "sha256": "53f91e9c4485c3a8c823d929a693afc911ad221b5ab1c50eb8f8d1531aae408f",
+      "edits": [
+        {
+          "before": "f\"{version}. DeepTutor recommends Apache Tika >= {MIN_TIKA_VERSION}; \"\n            \"update the remote server to enable the current parser and format set.\"",
+          "after": "f\"{version}. The parser integration recommends Apache Tika >= {MIN_TIKA_VERSION}; \"\n            \"update the remote server to enable the current parser and format set.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/rag/pipelines/lightrag/worker.py",
+      "sha256": "0d111d3985d8abfc22b4b6d809144130f58c39b1675851ccc131e9de2b5f929b",
+      "edits": [
+        {
+          "before": "\"LightRAG worker loop stopped; restart DeepTutor.\"",
+          "after": "\"LightRAG worker loop stopped; restart the tutoring service.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/rag/pipelines/llamaindex/pipeline.py",
+      "sha256": "1e18374a3fee5d503f0c52554b2e25e7b7b16bf51cd75d7cd390829426e5f7f6",
+      "edits": [
+        {
+          "before": "\"A previous indexing worker for this knowledge base is still running. \"\n        \"Wait for it to finish or restart DeepTutor before retrying.\"",
+          "after": "\"A previous indexing worker for this knowledge base is still running. \"\n        \"Wait for it to finish or restart the tutoring service before retrying.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "f\"Indexing made no progress for {stalled_for:.0f}s while \"\n                    \"embedding documents. Check the embedding endpoint; wait \"\n                    \"for the worker to finish or restart DeepTutor before retrying.\"",
+          "after": "f\"Indexing made no progress for {stalled_for:.0f}s while \"\n                    \"embedding documents. Check the embedding endpoint; wait \"\n                    \"for the worker to finish or restart the tutoring service before retrying.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/session/turns/lifecycle.py",
+      "sha256": "7931f6c03941a7028d8fcb612d02642df632860d4d7796a70d72c4784cceebee",
+      "edits": [
+        {
+          "before": "\"DeepTutor is preparing an update; try again after it reconnects\"",
+          "after": "\"The tutoring service is preparing an update; try again after it reconnects\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/session/turns/request_preparer.py",
+      "sha256": "3168ed466f369f7f54f3c15d342811550ef0d60d214824ce7623160563dce350",
+      "edits": [
+        {
+          "before": "\"DeepTutor is preparing an update; try again after it reconnects\"",
+          "after": "\"The tutoring service is preparing an update; try again after it reconnects\"",
+          "count": 2,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/subagent/grok.py",
+      "sha256": "e547f502f715d38da5342f09cb92e24f04db21f5e845fa1148351bf25f62981c",
+      "edits": [
+        {
+          "before": "\"Install xAI's Grok CLI on the DeepTutor server, sign in with `grok login`, \"\n    \"and ensure `grok` is on PATH. Requires native `--output-format streaming-json`.\"",
+          "after": "\"Install xAI's Grok CLI on the {brand} tutoring server, sign in with `grok login`, \"\n    \"and ensure `grok` is on PATH. Requires native `--output-format streaming-json`.\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/rag/pipelines/graphrag/engine.py",
+      "sha256": "b93c261feac847103882028f78faf563fcd4d5e04cc1c8681cae70f4536111c9",
+      "edits": [
+        {
+          "before": "\"DeepTutor GraphRAG embedding compatibility test\"",
+          "after": "\"{brand} GraphRAG embedding compatibility test\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/settings/provider_probe.py",
+      "sha256": "b399ca7bfb739946bf4eda0cb1e5ab1498a6505f9f462c747d0855313542200b",
+      "edits": [
+        {
+          "before": "\"DeepTutor configuration health check\"",
+          "after": "\"education\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/api/routers/calendar.py",
+      "sha256": "ca9eed4bc424df09c73c0f712f147f20776b67a7adbfd15f300398344592f2f9",
+      "edits": [
+        {
+          "before": "name = \"DeepTutor\"",
+          "after": "name = \"{brand}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "filename = \"deeptutor.ics\"",
+          "after": "filename = \"camus-station.ics\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/llm/openai_http_client.py",
+      "sha256": "6f3a940ff2e8262a166a507247b99c79a7896f1393c4cdf7a07859c606ddc3cf",
+      "edits": [
+        {
+          "before": "\"HTTP-Referer\": \"https://github.com/HKUDS/DeepTutor\"",
+          "after": "\"HTTP-Referer\": \"{brand_homepage}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "\"X-OpenRouter-Title\": \"DeepTutor\"",
+          "after": "\"X-OpenRouter-Title\": \"{brand}\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/api/routers/marginnote4.py",
+      "sha256": "0bfd755f683d67da9599096b6340068c01bc41a1ab60c252f8045a940e0e4b13",
+      "edits": [
+        {
+          "before": "\"\"\"Pair a new MN4 device. Requires a DeepTutor session.\n\n    Returns a one-time token the Add-on stores and presents on every sync.\n    \"\"\"",
+          "after": "\"\"\"Pair a new MN4 device. Requires a {brand} session.\n\n    Returns a one-time token the Add-on stores and presents on every sync.\n    \"\"\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/api/routers/reading.py",
+      "sha256": "ffc345b9b8d94cec8b7ef71cc2c3c0fe40515495b123b828ab94a5d421a47fe6",
+      "edits": [
+        {
+          "before": "\"\"\"Download the material with its annotations applied.\n\n    ``pdf`` writes real PDF annotations into a copy of the original, so the\n    export keeps working outside DeepTutor; ``markdown`` returns the marks as\n    text, which is what every non-PDF format gets.\n    \"\"\"",
+          "after": "\"\"\"Download the material with its annotations applied.\n\n    ``pdf`` writes real PDF annotations into a copy of the original, so the\n    export keeps working outside {brand}; ``markdown`` returns the marks as\n    text, which is what every non-PDF format gets.\n    \"\"\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/api/routers/skills.py",
+      "sha256": "0b94119e610662c396c42729ce24dec1d48ec50d015031d962bad7a727beab62",
+      "edits": [
+        {
+          "before": "\"\"\"Proxy a skill hub's public catalog for the in-app browser.\n\n    The web \"Import from EduHub\" panel renders these rows in DeepTutor's own\n    UI — no embedded iframe, no login — so users can browse, search, and\n    one-click download skills. Returns ``web_url`` (the hub's site origin) so\n    the panel can offer a \"view on EduHub\" link out.\n    \"\"\"",
+          "after": "\"\"\"Proxy a skill hub's public catalog for the in-app browser.\n\n    The web \"Import from EduHub\" panel renders these rows in {brand}'s own\n    UI — no embedded iframe, no login — so users can browse, search, and\n    one-click download skills. Returns ``web_url`` (the hub's site origin) so\n    the panel can offer a \"view on EduHub\" link out.\n    \"\"\"",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/api/routers/subagents.py",
+      "sha256": "296d77b2765d763e6009973e5ab01a80dcf010a09be76644204b17b46a7eb280",
+      "edits": [
+        {
+          "before": "\"\"\"Send a message straight to a connected subagent and stream its run.\n\n    This is the sidebar's \"talk to the agent directly\" path: it resumes the same\n    live session DeepTutor consults (shared via the cross-turn registry, keyed by\n    chat session + connection), so the agent keeps full context. Streams the\n    native run as newline-delimited JSON, in the same channel shape the chat WS\n    uses, so the sidebar transcript renders it identically.\n    \"\"\"",
+          "after": "\"\"\"Send a message straight to a connected subagent and stream its run.\n\n    This is the sidebar's \"talk to the agent directly\" path: it resumes the same\n    live session {brand} consults (shared via the cross-turn registry, keyed by\n    chat session + connection), so the agent keeps full context. Streams the\n    native run as newline-delimited JSON, in the same channel shape the chat WS\n    uses, so the sidebar transcript renders it identically.\n    \"\"\"",
           "count": 1,
           "kind": "system-presentation"
         }

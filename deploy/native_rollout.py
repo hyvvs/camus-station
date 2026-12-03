@@ -5,7 +5,7 @@ settings, identity and unrelated services must survive the compiled plan intact.
 """
 from copy import deepcopy
 
-API_IMAGE = "sha256:2997bf364a4cf0a503f31822b051f478b3878119b817ca84dad84c2aaf797fad"
+API_IMAGE = "sha256:e73624c4cd3b796d04954b0d5d2100ca08477899d14f040febfd32ab5ef1f4b4"
 WORKER_IMAGE = "sha256:1fd68c6b684ad2bb5ef365395b63d49cb1eeba5b496a0a2d5f42d8a22c7079c8"
 
 class RolloutRejected(ValueError):
