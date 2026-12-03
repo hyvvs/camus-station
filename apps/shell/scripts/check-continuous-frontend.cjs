@@ -32,6 +32,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
   await dock('Home').click();await at('/','shell');
   console.log('PASS actual disconnected ChatGPT metadata: existing quiet account status and Reconnect control; normal AI settings header; no added recovery banner or model call');
  }
+ if(process.env.UI_TOOL_PERMISSION_ONLY==='1'){await require('./configure-synthetic-provider.cjs').configureSyntheticProvider({page,at});await require('./check-tool-permissions.cjs').exerciseToolPermissions({page,out,conversationPath:'/chat'});assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);assert.deepEqual(errors,[]);console.log('PASS bounded native tool-permission profile; full continuity/material suites have separate evidence');return;}
  await page.getByRole('link',{name:'Start a chat',exact:true}).click();await at('/chat','tutor');await composer().waitFor();
  await composer().fill('A tutor draft across engines.');await save('continuous-chat-1440x900.png');
  await dock('Classroom').click();await at('/classroom','classroom');await composer().waitFor();await composer().fill('A classroom draft across engines.');await save('continuous-classroom-1440x900.png');
@@ -51,10 +52,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);
  // Same-origin canonical provider setup calls the real reviewed two-engine
  // preview/apply contract, against the isolated local model fixture only.
- await page.locator('.account-button[href$="/settings/connections"]').click();await at('/settings/connections','shell');await page.locator('[data-connections-ready="true"]').waitFor();
- await page.getByRole('button',{name:'Add provider',exact:true}).click();await page.getByLabel('Name',{exact:true}).fill('Continuous verification');await page.getByLabel('Provider type',{exact:true}).selectOption('ollama');await page.getByLabel('API endpoint',{exact:true}).fill('http://model-fixture:9001/v1');await page.getByLabel('API key',{exact:true}).fill('synthetic-fixture-key');await page.getByLabel('Model IDs',{exact:true}).fill('study-model');await page.getByRole('button',{name:'Save provider',exact:true}).click();
- const provider=page.locator('.connection-card').filter({has:page.getByRole('heading',{name:'Continuous verification',exact:true})});await provider.getByLabel('Learning model',{exact:true}).selectOption('study-model');await provider.getByRole('button',{name:'Use for learning',exact:true}).click();const reviewDialog=page.getByRole('dialog');await reviewDialog.getByRole('button',{name:'Apply model',exact:true}).click();await page.getByRole('button',{name:'Restore previous defaults',exact:true}).waitFor();
- const learning=await page.evaluate(async()=>(await(await fetch('/gateway/connections')).json()).learning);assert.ok(learning.review);
+ const learning=await require('./configure-synthetic-provider.cjs').configureSyntheticProvider({page,at});
 
  if(process.env.CAPABILITY_READINESS_CHECKS==='1'){
   const panel=page.locator('.capability-readiness');
@@ -108,6 +106,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  if(process.env.SETTINGS_SYNC_CHECKS==='1')await require('./check-settings-sync.cjs').exerciseSettingsSync({page,out,call,dock,at,conversationPath}).catch(error=>{console.error('Settings assertion location: '+(String(error.stack).match(/check-settings-sync\.cjs:(\d+:\d+)/)||[])[1]);if(['number','boolean','string'].includes(typeof error.actual))console.error('Settings assertion actual='+String(error.actual).slice(0,100)+', expected='+String(error.expected).slice(0,100));throw error;});
  if(process.env.UI_BRANDING_AUDIT)await require('./check-ui-inventory.cjs').exerciseUiInventory({page,out,dock,at,conversationPath}).catch(error=>{console.error('UI inventory location: '+(String(error.stack).match(/check-ui-inventory\.cjs:(\d+:\d+)/)||[])[1]);throw error;});
  if(process.env.UI_COHERENCE_CHECKS)await require('./check-ui-coherence.cjs').exerciseUiCoherence({page,out,dock,at,conversationPath});
+ if(process.env.UI_TOOL_PERMISSION_CHECKS)await require('./check-tool-permissions.cjs').exerciseToolPermissions({page,out,conversationPath});
  if(process.env.MATERIAL_RESOLUTION_CHECKS==='1')await require('./check-material-resolution.cjs').exerciseMaterialResolution({page,out,call,conversationPath}).catch(boundaryFailure);
  if(process.env.CONTEXT_RESOLUTION_CHECKS==='1')await require('./check-native-context.cjs').exerciseNativeContext({page,out,call,conversationPath}).catch(boundaryFailure);
  const documentsCheck=process.env.KNOWLEDGE_MODULE_CHECKS==='1'?await require('./check-native-documents.cjs').exerciseNativeDocuments({page,out,dock,at}):null;

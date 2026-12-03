@@ -7,7 +7,9 @@ RUN --network=none python /tmp/camus-identity/adapt_native_identity.py --source 
     && cp -a /tmp/camus-identity-overlay/deeptutor/. /native-tests/deeptutor/ \
     && python /tmp/camus-identity/adapt_native_callback_test.py --source /native-tests/tests/api/test_codex_oauth_callback.py --out /tmp/camus-callback-test.py --brand /tmp/camus-identity/brand.json \
     && cp /tmp/camus-callback-test.py /native-tests/tests/api/test_codex_oauth_callback.py \
-    && rm -f /tmp/camus-callback-test.py \
+    && python /tmp/camus-identity/adapt_native_callback_test.py --source /native-tests/tests/plugins/test_registry.py --out /tmp/camus-plugin-test.py --brand /tmp/camus-identity/brand.json \
+    && cp /tmp/camus-plugin-test.py /native-tests/tests/plugins/test_registry.py \
+    && rm -f /tmp/camus-plugin-test.py /tmp/camus-callback-test.py \
     && rm -rf /tmp/camus-identity /tmp/camus-identity-overlay
 WORKDIR /native-tests
 USER deeptutor

@@ -137,6 +137,11 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
             compose("exec", "-T", "gateway", "python", "-c", seed)
 
 
+        if env.get("UI_TOOL_PERMISSION_CHECKS"):
+            seed = "from pathlib import Path;import json;from deeptutor.services.workspace import get_content_workspace_service;s=get_content_workspace_service();b=s.general_binding();p=b.root/'outputs/camus-permission-source.txt';p.parent.mkdir(parents=True,exist_ok=True);p.write_text('CAMUS_PERMISSION_SOURCE_CONTENT',encoding='utf-8');d=b.root/'lesson/camus-permission-overwrite.txt';d.parent.mkdir(parents=True,exist_ok=True);d.write_text('PREVIOUS_PERMISSION_CONTENT',encoding='utf-8');print(json.dumps({'workspaceId':b.workspace_id,'root':str(b.root)}))"
+            actual = compose("exec", "-T", "tutor", "python", "-c", seed)
+            (out / "native-tool-permission-seed.private.json").write_text(actual.stdout, encoding="utf-8")
+
         if env.get("MATERIAL_CATALOG_CHECKS") == "1":
             # Original storage in this disposable fixture only. Do not call
             # create_book: it runs ideation/model work rather than metadata.
@@ -192,6 +197,11 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
         print(sanitize(result.stdout + result.stderr), flush=True)
         if result.returncode:
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
+        if env.get("UI_TOOL_PERMISSION_CHECKS"):
+            probe = "import json;from deeptutor.services.workspace import get_content_workspace_service;s=get_content_workspace_service();b=s.general_binding();r={n:(b.root/('lesson/camus-permission-'+n+'.txt')).read_text(encoding='utf-8') if (b.root/('lesson/camus-permission-'+n+'.txt')).exists() else None for n in ['deny','allow','overwrite','skip']};assert r=={'deny':None,'allow':'CAMUS_PERMISSION_SOURCE_CONTENT','overwrite':'CAMUS_PERMISSION_SOURCE_CONTENT','skip':None},r;print(json.dumps({'actualFileEffects':r}))"
+            actual = compose("exec", "-T", "tutor", "python", "-c", probe)
+            (out / "native-tool-permission-effects.private.json").write_text(actual.stdout, encoding="utf-8")
+            print("PASS actual native permission effects: Deny/Skip never write; Allow copies once; explicit Overwrite replaces only its destination", flush=True)
         for sample in sorted(out.glob("*-contrast-runs.json")):
             prefix=sample.name.removesuffix("-contrast-runs.json")
             measured=subprocess.run([sys.executable,"-B",str(ROOT/"apps/shell/scripts/measure-contrast.py"),str(out),prefix],cwd=ROOT,capture_output=True,text=True,timeout=30)
@@ -367,6 +377,14 @@ def main() -> None:
                 env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
                 env["COMBINED_SHELL_IMAGE"]="sha256:8d12f00d5e4fa6c20af9c0078ccd037c0b0a7aefc878b6519eb71f10088c6da6" if env["UI_BRANDING_AUDIT"]=="baseline" else "camus-ui-full-frontend:probe"
 
+            if os.environ.get("UI_TOOL_PERMISSION_CHECKS") in {"baseline", "acceptance"}:
+                assert env.get("MATERIAL_CATALOG_CHECKS")=="1", "Permission UI checks require the isolated full native fixture"
+                env["UI_TOOL_PERMISSION_CHECKS"]=os.environ["UI_TOOL_PERMISSION_CHECKS"]
+                env["COMBINED_CLASSROOM_IMAGE"]="sha256:97809766f628e05dcca7bae3a4da4559b85fa269f508888d2ed46c9d75b60118"
+                if os.environ.get("UI_TOOL_PERMISSION_ONLY")=="1":env["UI_TOOL_PERMISSION_ONLY"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
+                env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
+
             if os.environ.get("NATIVE_IDENTITY_CHECKS")=="1":
                 if env.get("MATERIAL_CATALOG_CHECKS")!="1":
                     raise RuntimeError("Stock identity acceptance requires the approved full25 native fixture")
@@ -394,6 +412,11 @@ def main() -> None:
                     asset_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/brand-assets.json','utf8'))"
                     env["UI_AUDIT_ASSETS"]=subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",asset_read],cwd=ROOT,env=env,text=True,timeout=30)
 
+            if env.get("UI_TOOL_PERMISSION_CHECKS"):
+                rich_read="const f=require('fs'),m=JSON.parse(f.readFileSync('/repo/.phase0-artifacts/continuous-app/.next/react-loadable-manifest.json','utf8'));process.stdout.write(JSON.stringify(Object.entries(m).filter(([k])=>k.includes('InlineMarkdown.tsx -> ./RichInlineMarkdown')).flatMap(([,v])=>v.files.filter(f=>f.endsWith('.js')))))"
+                files=json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",rich_read],cwd=ROOT,env=env,text=True,timeout=30))
+                assert files and all(f.startswith('static/chunks/') and f.endswith('.js') for f in files)
+                env["UI_TOOL_RICH_CHUNKS"]=json.dumps(files)
             action_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/native-actions.json','utf8'))"
             actions=json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",action_read],cwd=ROOT,env=env,text=True,timeout=30))
             native_read="const f=require('fs'),m=JSON.parse(f.readFileSync('/app/.next/server/server-reference-manifest.json','utf8'));process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(m.node).map(([id,v])=>[id,{filename:v.filename,exportedName:v.exportedName}]))))"

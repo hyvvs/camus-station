@@ -435,3 +435,15 @@ html[data-merge-native="classroom"] [role="menu"] :is([class~="text-gray-400"],[
 /* Keep the original toaster's positions/offsets/actions, inside the shared work area. */
 html[data-merge-native="classroom"] [data-camus-toast-host] { position:fixed; inset:var(--native-top) var(--native-right) var(--native-bottom) var(--native-left); contain:layout; pointer-events:none; z-index:999999999; }
 html[data-merge-native="classroom"] [data-camus-toast-host] [data-sonner-toaster] { pointer-events:auto; }
+
+/* Native approval is paused work: readable, still, and trace remains expandable. */
+html[data-merge-native="tutor"] .camus-activity-status { color:var(--foreground); }
+html[data-merge-native="tutor"] .camus-activity-status > span { color:var(--muted-foreground); }
+html[data-merge-native="tutor"] .camus-activity-status > span:first-of-type { color:var(--foreground); }
+/* Phase motion belongs to the native orb; the status words stay legible. */
+html[data-merge-native="tutor"] .camus-activity-status .dt-breathing-text { animation:none; opacity:1; }
+
+/* A scroll-edge fade must never obscure a live approval's controls or focus. */
+html[data-merge-native="tutor"] [data-chat-scroll-root]:has(.camus-awaiting-input) {
+  mask-image:none !important; -webkit-mask-image:none !important; scroll-padding-block:12px;
+}

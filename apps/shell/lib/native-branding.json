@@ -1764,6 +1764,77 @@
           "after": "    valign: 'top',\n    transparency: 0,\n  });"
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/chat/trace/TracePresentation.tsx",
+      "sha256": "f298dac59c874ffbc0e8542983aef89f2e0635d738b7fef5204eb33f0264f79d",
+      "import": "import { hasPendingAskUser } from \"@/lib/ask-user-state\";\nimport { Pause } from \"lucide-react\";",
+      "reason": "Use native unresolved question state to show a static waiting phase; retain original trace, timers, answerer identity and resume behavior",
+      "changes": [
+        {
+          "before": "  const label =\n    getExploreContextStatusLabel(events, t, Boolean(isStreaming)) ??",
+          "after": "  const waitingForInput = hasPendingAskUser(events) && !events.some(event => event.type === \"done\" || event.type === \"error\");\n  const label = waitingForInput ? t(\"Waiting…\") :\n    getExploreContextStatusLabel(events, t, Boolean(isStreaming)) ??"
+        },
+        {
+          "before": "    const doing =\n      mode === \"responded\"",
+          "after": "    const doing = waitingForInput ? t(\"Waiting…\") :\n      mode === \"responded\""
+        },
+        {
+          "before": "        mark={<AnswererMark answerer={answerer} working={mode !== \"responded\"} />}",
+          "after": "        mark={<AnswererMark answerer={answerer} working={mode !== \"responded\" && !waitingForInput} />}"
+        },
+        {
+          "before": "        duration={durationLabel}\n        settled={mode === \"responded\"}",
+          "after": "        duration={waitingForInput ? null : durationLabel}\n        settled={mode === \"responded\" || waitingForInput}"
+        },
+        {
+          "before": "        summary={summary}\n        className={className}",
+          "after": "        summary={summary}\n        className={`${className ?? \"\"} camus-activity-status${waitingForInput ? \" camus-awaiting-input\" : \"\"}`}"
+        },
+        {
+          "before": "      orbSpeed={MODE_SPEED[mode] ?? 1}\n      label={label}",
+          "after": "      orbSpeed={MODE_SPEED[mode] ?? 1}\n      mark={waitingForInput && showMark ? <Pause size={16} aria-hidden=\"true\" /> : undefined}\n      label={label}"
+        },
+        {
+          "before": "      duration={durationLabel}\n      settled={mode === \"responded\"}",
+          "after": "      duration={waitingForInput ? null : durationLabel}\n      settled={mode === \"responded\" || waitingForInput}"
+        },
+        {
+          "before": "      showOrb={showMark}\n      className={className}",
+          "after": "      showOrb={showMark}\n      className={`${className ?? \"\"} camus-activity-status${waitingForInput ? \" camus-awaiting-input\" : \"\"}`}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/chat/ChatStateAdapter.tsx",
+      "sha256": "48d5bfc8cfc52f64d9b9edb7bfc9740981ebf772e06b0cdbab233d976ef046ca",
+      "reason": "A background snapshot omits the pending tool card until completion. Retain the already replayed card only for the same still-paused server turn; terminal and changed-turn snapshots keep original hydration.",
+      "changes": [
+        {
+          "before": "        if (!local || local.isStreaming || local.status === \"running\") return;",
+          "after": "        if (!local || local.isStreaming || local.status === \"running\") return;\n        if (String(session.status || \"\") === \"waiting_input\" &&\n            (activeTurn?.turn_id || activeTurn?.id) === local.activeTurnId &&\n            hasPendingAskUserInMessages(local.messages ?? [])) return;"
+        },
+        {
+          "before": "        if (!local || local.isStreaming || local.status === \"running\") {\n          return state;\n        }",
+          "after": "        if (!local || local.isStreaming || local.status === \"running\" ||\n            (action.activeTurnId && action.activeTurnId === local.activeTurnId &&\n             hasPendingAskUserInMessages(local.messages ?? []))) {\n          return state;\n        }"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/common/InlineMarkdown.tsx",
+      "sha256": "6334a77efbec818b6b194b02f794926a75dc8068125133ade6b1ffa055d7f24d",
+      "import": "import { createContext, useContext } from \"react\";\nconst CamusInlineFallback = createContext(\"\");",
+      "reason": "Keep original inline text visible during the native rich-renderer cold load; retain its lazy client-only math/markup renderer, decoded text and DOM/class contract",
+      "changes": [
+        {
+          "before": "const RichInlineMarkdown = dynamic(() => import(\"./RichInlineMarkdown\"), {\n  ssr: false,\n});",
+          "after": "const RichInlineMarkdown = dynamic(() => import(\"./RichInlineMarkdown\"), {\n  ssr: false,\n  loading: function CamusInlineLoading() { return <>{useContext(CamusInlineFallback)}</>; },\n});"
+        },
+        {
+          "before": "const rendered = <RichInlineMarkdown content={text} />;",
+          "after": "const rendered = <CamusInlineFallback.Provider value={text}><RichInlineMarkdown content={text} /></CamusInlineFallback.Provider>;"
+        }
+      ]
     }
   ],
   "systemTemplates": [

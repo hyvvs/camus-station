@@ -22,7 +22,7 @@ class NativeIdentity(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "overlay"
             receipt = adapter.overlay(SOURCE, out, MANIFEST, BRAND)
-            self.assertEqual(receipt["stockFiles"], 62)
+            self.assertEqual(receipt["stockFiles"], 68)
             self.assertEqual(len(list(out.rglob("*.yaml"))), 50)
             for row in MANIFEST["files"]:
                 text = before[row["file"]].decode().replace("\r\n", "\n")
@@ -32,7 +32,7 @@ class NativeIdentity(unittest.TestCase):
             self.assertEqual({p: (SOURCE / p).read_bytes() for p in before}, before)
             # No credentials/data/config/user prompts or notices in the overlay.
             self.assertTrue(all(p.startswith("deeptutor/") for p in receipt["overlayHashes"]))
-            self.assertEqual(len(list(out.rglob("*.py"))), 12)
+            self.assertEqual(len(list(out.rglob("*.py"))), 18)
 
     def test_python_structure_changes_only_literal_copy_not_native_operations(self):
         class EraseCopy(ast.NodeTransformer):
@@ -60,6 +60,27 @@ class NativeIdentity(unittest.TestCase):
         self.assertEqual(source.read_bytes(), before)
         with self.assertRaisesRegex(ValueError, 'Review changed'):
             helper.adapt(original + '\n# source drift\n', BRAND['name'])
+
+    def test_permission_card_brands_only_stock_prefix_and_preserves_learner_paths(self):
+        name = 'deeptutor/tools/workspace.py'
+        prepared = adapter.prepare(SOURCE, MANIFEST, BRAND)[name]
+        for text, prefix in [((SOURCE / name).read_text(encoding='utf-8'), 'DeepTutor'), (prepared, BRAND['name'])]:
+            node = next(n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'prompt' for t in n.targets))
+            for chinese in [False, True]:
+                request = {'source_path':'outputs/DeepTutor notes.txt', 'destination_path':'lessons/Dito and OpenMAIC.txt', 'overwrite':True}
+                scope = {'request':request, 'chinese':chinese, 'action':'overwrite'}
+                exec(compile(ast.Module(body=[node], type_ignores=[]), 'permission_copy', 'exec'), scope)
+                self.assertTrue(scope['prompt'].startswith(prefix))
+                for path in [request['source_path'], request['destination_path']]: self.assertIn(path, scope['prompt'])
+
+    def test_plugin_copy_expectation_retains_original_compatibility_fixture(self):
+        spec = importlib.util.spec_from_file_location('copy_test', ROOT / 'deploy/adapt_native_callback_test.py')
+        helper = importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
+        source = SOURCE / 'tests/plugins/test_registry.py';before = source.read_bytes()
+        original = before.decode().replace('\r\n','\n');adapted = helper.adapt_registry(original)
+        self.assertEqual(adapted.replace('assert "requires tutoring engine"', 'assert "requires DeepTutor"'), original)
+        self.assertEqual(source.read_bytes(), before)
+        with self.assertRaisesRegex(ValueError, 'Review changed'): helper.adapt_registry(original + '\n# source drift\n')
 
     def test_unreviewed_input_refused_before_any_output_is_created(self):
         manifest = copy.deepcopy(MANIFEST)

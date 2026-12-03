@@ -1129,6 +1129,96 @@
           "kind": "system-presentation"
         }
       ]
+    },
+    {
+      "file": "deeptutor/tools/workspace.py",
+      "sha256": "aff45d0de14ed8ae815b46c7fb199d4dc115775a069bb1834a8e1e5e43d945bb",
+      "edits": [
+        {
+          "before": "DeepTutor 请求将 ",
+          "after": "{brand} 请求将 ",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "DeepTutor requests one ",
+          "after": "{brand} requests one ",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/services/workspace/service.py",
+      "sha256": "e63bba349cfa1dd970957f2ff3810d78471fd9006f0d5aca900f324d56fa32d0",
+      "edits": [
+        {
+          "before": "DeepTutor's internal workspace files",
+          "after": "{brand}'s internal workspace files",
+          "count": 5,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/capabilities/setup/access.py",
+      "sha256": "6137ac798de834bdd47cdb312d63b00c55b327dbd380c50454b6c46360a26e29",
+      "edits": [
+        {
+          "before": "The owner can make this change in DeepTutor directly.",
+          "after": "The owner can make this change in {brand} Settings directly.",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/capabilities/setup/tools.py",
+      "sha256": "aa48ee45d8810a8346b9df712c9b1b4f03446cd53a21587ae8913c011a195a9d",
+      "edits": [
+        {
+          "before": "Read DeepTutor's own configuration:",
+          "after": "Read the {brand} tutoring configuration:",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "Change one DeepTutor setting.",
+          "after": "Change one {brand} tutoring setting.",
+          "count": 1,
+          "kind": "system-presentation"
+        },
+        {
+          "before": "entered directly into DeepTutor.",
+          "after": "entered directly into {brand} Settings.",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/plugins/registry.py",
+      "sha256": "601125a4569f8bea3c123ed541bb5a45069001d5098448c6caa944836e5576f5",
+      "edits": [
+        {
+          "before": "requires DeepTutor ",
+          "after": "requires tutoring engine ",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
+    },
+    {
+      "file": "deeptutor/plugins/runtime.py",
+      "sha256": "84ee55b8a3c1377de911924574c9d92484380ac91fa333398b6eb92c00efb9cb",
+      "edits": [
+        {
+          "before": "External plugin generation changed; restart DeepTutor to load reviewed code.",
+          "after": "External plugin generation changed; restart the tutoring service to load reviewed code.",
+          "count": 1,
+          "kind": "system-presentation"
+        }
+      ]
     }
   ]
 }

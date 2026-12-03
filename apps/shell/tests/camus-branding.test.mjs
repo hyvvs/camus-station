@@ -72,7 +72,10 @@ test('localized spaced product name rebrands without changing CLI commands',asyn
 test('all reviewed native UI expressions still match their original source and parse after adaptation',async()=>{
  const loader=require('../continuous/brand-source-loader.cjs'),manifest=require('../lib/native-branding.json'),ts=createRequire(new URL('../../../upstream/deeptutor/web/package.json',import.meta.url))('typescript');
  const {fileURLToPath}=await import('node:url');
- for(const row of manifest.expressionEdits){const url=new URL('../../../'+row.file,import.meta.url),original=await readFile(url,'utf8'),result=loader.call({resourcePath:fileURLToPath(url)},original);const parsed=ts.createSourceFile(row.file,result,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(parsed.parseDiagnostics.length,0,row.file);assert.notEqual(result,original);}
+ for(const row of manifest.expressionEdits){const url=new URL('../../../'+row.file,import.meta.url),original=await readFile(url,'utf8'),result=loader.call({resourcePath:fileURLToPath(url)},original);const parsed=ts.createSourceFile(row.file,result,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(parsed.parseDiagnostics.length,0,row.file);assert.notEqual(result,original);
+  const names=tree=>tree.statements.filter(ts.isImportDeclaration).flatMap(n=>[n.importClause?.name?.text,...(n.importClause?.namedBindings?.elements?.map(e=>e.name.text)||[]),ts.isNamespaceImport(n.importClause?.namedBindings||{})?n.importClause.namedBindings.name.text:null].filter(Boolean));
+  const duplicates=values=>values.filter((v,i)=>values.indexOf(v)!==i).sort();
+  assert.deepEqual(duplicates(names(parsed)),duplicates(names(ts.createSourceFile(row.file,original,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX))),row.file+' import bindings');}
 });
 
 

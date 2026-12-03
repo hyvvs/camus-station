@@ -1,3 +1,15 @@
+## 2026-12-03 · UI-COH-01 · HANDOFF — native approval continuity and presentation
+
+Branch/source: integration/seamless-foundation; this checkpoint follows9615779. **Step1/UI-COH-01 stays active.** Installed Shell6b1e7e4b/API2997bf36; unchanged Gatewayfd075e2b/Classroom/worker. No whole UI/branding/integration claim.
+
+Production97c87dc9dd verifies actual workspace-export approval, keyboard/navigation/paused reload/two-tab winner/completed replay and delayed-formatting behavior. Deny/Skip do not write; Allow copies once; explicit Overwrite changes only its target.22 captures/566 text runs/minimum5.16/zero failures; private existing-screen review18/20. A narrow native-refresh adapter prevents live-card erasure, readable Waiting/Done states and controls retain native functionality, and inline request text remains visible during formatting load. Tool/config/plugin stock copy is Camus;68 files/100 expressions/106 occurrences preserve original IDs/paths/grants/version/secret policy/custom content. Nine identity checks,91 Shell,324 original backend cases (two test-image wording assertions), three rollout guards and118/32/3/15/8 pass. [Exact coverage, failed attempts and limits](execution/UI-COH-01.md#native-workspace-approval-and-tool-copy-verified--2026-12-03).
+
+Recovery/install: exact eight-volume no-egress upgrade/restart/older-image rollback passes, clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and two-image rollback precede install; saved account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 packages and other8 owner services remain. No owner desktop operation, real provider turn, new dependency or migration. Source push/CI/independent backup are verified after commit; PR stays draft/unmerged and raw QA stays local. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Owner-requested Docker cleanup recovered12.45 GiB through exact-cache cleanup/trim/offline compaction, preserving all images/containers/volumes and restoring the13 running services; it is separate maintenance. C: had22.3 GiB free afterward, before later builds.
+
+Next: remaining runtime/parser/connection/agent/media labels and emitted variants, historical system-message presentation and open dynamic-state/tool-error/cancel/retry ledger. All118 requirements/32 tasks/all three journeys remain; no move to step2 while this audit stays open. Existing owner visual gate before another new screen remains.
+
 ## 2026-12-03 · UI-COH-01 · HANDOFF — backend system messages
 
 Branch/source: integration/seamless-foundation; this checkpoint follows83e5799. **Step1/UI-COH-01 stays active.** Installed APIb7b187f7; unchanged Shell0c5bbd57/Gatewayfd075e2b/Classroom/worker. No whole UI/branding/integration claim.
