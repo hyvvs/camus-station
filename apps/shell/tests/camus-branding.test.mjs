@@ -87,3 +87,21 @@ test('wordmarks use deterministic glyph outlines instead of absent build-host fo
  assert.ok(data.paths.filter(p=>p.d).length>=12);assert.ok(data.advance*.025+43<246);
  for(const light of [false,true]){const svg=brandSvg({wordmark:true,light});assert.ok(!svg.includes('<text'));assert.ok(svg.includes(data.paths[0].d));assert.ok(svg.includes('scale(.025 -.025)'));}
 });
+
+
+test('original standalone emitter changes system generator/verdict ink, retaining CSP, native IDs and learner data',async()=>{
+ const {transform}=require('../continuous/brand-source.cjs'),manifest=require('../lib/native-branding.json'),ts=createRequire(new URL('../../../upstream/deeptutor/web/package.json',import.meta.url))('typescript'),{fileURLToPath}=await import('node:url');
+ const scripts=new Map();for(const name of ['contract','assemble']){const url=new URL('../../../upstream/openmaic/lib/export/standalone-html/'+name+'.ts',import.meta.url);scripts.set(name,{file:fileURLToPath(url),source:await readFile(url,'utf8')});}
+ const load=(name,adapted)=>{const row=scripts.get(name);assert.ok(row);const source=adapted?require('../continuous/brand-source-loader.cjs').call({resourcePath:row.file},row.source):row.source;const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;const module={exports:{}};new Function('module','exports','require',compiled)(module,module.exports,request=>{assert.equal(request,'./contract');return load('contract',adapted);});return module.exports;};
+ const original=load('assemble',false),adapted=load('assemble',true),title='DeepTutor, Dito & OpenMAIC notes',input={manifest:{stage:{name:title},scenes:[]},config:{strings:{scriptRequired:"A learner's Dito notes"}},lang:'en',playerScript:'/* native bundle input */',playerStyle:'body{color:black}'};
+ const before=original.assembleStandaloneHtml(input),after=adapted.assembleStandaloneHtml(input);
+ const skin=(await readFile(new URL('../lib/export-player.css',import.meta.url),'utf8')).replace(/\r\n/g,'\n');assert.ok(after.includes('<style>'+skin+'</style>'));assert.equal(after.replace('\n<style>'+skin+'</style>',''),before.replace('content="OpenMAIC"','content="Camus Station"'));assert.equal(adapted.STANDALONE_HTML_CSP,original.STANDALONE_HTML_CSP);assert.equal(adapted.STANDALONE_HTML_LINKED_FILES_CSP,original.STANDALONE_HTML_LINKED_FILES_CSP);
+ assert.ok(after.includes('id="openmaic-classroom"'));assert.ok(after.includes('DeepTutor, Dito &amp; OpenMAIC notes'));
+ const payload=JSON.parse(after.split('id="openmaic-classroom">')[1].split('</script>')[0]);assert.equal(payload.stage.name,title);const custom='.text-emerald-600 {color:#123456}';const customized=adapted.assembleStandaloneHtml({...input,extraStyles:[custom]});assert.ok(customized.indexOf('<style>'+custom+'</style>')>customized.indexOf('<style>'+skin+'</style>'));assert.ok(skin.includes(':where('));
+});
+
+test('export README presentation adapts the product heading and preserves the third-party link and technical fonts',async()=>{
+ const {literals,transform}=require('../continuous/brand-source.cjs'),manifest=require('../lib/native-branding.json'),url=new URL('../../../upstream/openmaic/lib/video-export/emit-hyperframes/index.ts',import.meta.url),{fileURLToPath}=await import('node:url'),file=fileURLToPath(url),source=await readFile(url,'utf8');
+ const entry=manifest.entries.find(r=>r.file.endsWith('/emit-hyperframes/index.ts')&&r.line===1163),row=literals(source,file).rows.find(r=>r.hash===entry.hash);
+ assert.equal(entry.replacement,row.value.replace('OpenMAIC video export','Camus Station video export'));assert.ok(entry.replacement.includes('https://github.com/heygen-com/hyperframes'));assert.ok(transform(source,file,manifest).includes('OpenMAIC Inter'));
+});

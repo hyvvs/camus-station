@@ -1,6 +1,6 @@
-# UI-COH-01 — coherent native Chat and shared controls
+# UI-COH-01 — product-wide UI, controls and branding audit
 
-State: active, with the bounded Chat/default-UI/saved-Classroom refinements below installed and verified. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
+State: active, with the bounded Chat/default-UI/saved-Classroom/Reading/stock-identity/export refinements below installed and verified. Current: Shell789072c9, APIfe2b2e2f, Gatewayfd075e2b; older image-specific sections are historical checkpoint evidence. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
 
 ## Observed owner defects
 
@@ -119,7 +119,7 @@ The generated production route ownership contains21 parameterized route families
 |---|---|---|
 | /chat/[sessionId] | Recorded original transport/reopen/drafts, viewer/notes/files/side-chat/selection/binding states | Remaining audio/video/diagram/tool/subagent/long-running/provider-specific variants |
 | /settings/[section] | Known mapped sections in the95-route inventory and recorded native writes/readback/conflicts | Every advanced field/service-dependent lifecycle and configuration target |
-| /classroom/[id] | Installed bounded26-state slide/choice-quiz/interactive acceptance below | Editor, AI grading, generated/report/export/runtime variants and cold-browser recovery |
+| /classroom/[id] | Installed33 native states plus4 actual offline HTML states below; original slide/choice/interactive/report and bounded HTML download | Editor, AI grading, generated/PBL/other export/runtime variants and cold-browser recovery |
 | /project-workspace/[workspaceId] | Open; source/asset branding audited | Configured native project/PBL state and every interaction/recovery |
 | /learning/reading/[workspaceId] | Bounded saved PDF/collection entry and responsive UI below | Source selection, annotation creation, references, errors and recovery |
 | /learning/reading/[workspaceId]/sessions | Original ReadingWorkspace entry below (this route is not a distinct list screen) | Complete native session operations, scoped navigation and recovery |
@@ -149,9 +149,9 @@ Book/Knowledge saved-state UI must likewise use original native storage/API form
 
 These are preparation notes for the open rows above. No new runtime feature or migration is enabled, and all three learning journeys retain equal acceptance scope.
 
-### System identity behind generated output remains open
+### Initial backend stock-identity finding
 
-Frontend literal/locale/asset acceptance does not verify every backend-owned identity template. Source review additionally finds the original sidebar system prompt identifying the assistant as Dito in deeptutor/services/session/_turn_runtime_shared.py, alongside the general/partner identity-template machinery. Review original configuration/extension points and adapted prompt assembly before closing system-branding acceptance. Preserve partner/custom personas, technical IDs, user instructions, transcripts and generated learner content; do not rewrite responses globally to disguise an upstream identity. Source inspection is a finding to verify, not proof that a live turn has been exercised.
+The named stock-identity finding below is now addressed by the verified58-file build adapter in the stock backend identity section; remaining backend labels/emitted variants stay open. Frontend literal/locale/asset acceptance does not verify every backend-owned identity template. Source review additionally finds the original sidebar system prompt identifying the assistant as Dito in deeptutor/services/session/_turn_runtime_shared.py, alongside the general/partner identity-template machinery. Review original configuration/extension points and adapted prompt assembly before closing system-branding acceptance. Preserve partner/custom personas, technical IDs, user instructions, transcripts and generated learner content; do not rewrite responses globally to disguise an upstream identity. Source inspection is a finding to verify, not proof that a live turn has been exercised.
 
 ## Saved Classroom UI refinement verified · 2026-12-03
 
@@ -247,3 +247,37 @@ Source publication, CI and an independently restored source backup are checked a
 ### Reproduce
 
 Run deploy/prepare_native_identity_context.py, tag the exact base with the documented local alias and build deploy/Dockerfile.native-identity with no network. Run deploy/tests/test_native_identity.py; use the allowlisted stock-only input mount with deploy/tests/check_native_identity_runtime.py in the candidate image. Build the test-only Dockerfile.native-identity-tests with the pinned existing test base and run the three original test files named above. Add NATIVE_IDENTITY_CHECKS=1 to the full25 Reading acceptance profile (both MATERIAL flags are required); the driver freezes the candidate image before starting the isolated stack. All provider transport remains synthetic. Keep receipts and captures local.
+
+
+## Native course export refinement verified · 2026-12-03
+
+**Installed:** Shell789072c9 over unchanged native APIfe2b2e2f/Gatewayfd075e2b/Classroom97809766. Work-order1/UI-COH-01 remains active. This adds actual standalone HTML export/playback to the named saved-course coverage; it does not accept all export formats, generated lessons, editors, narration or full feature parity.
+
+### Defects and bounded correction
+
+- The original general download trigger was named Export PPTX despite offering five native formats. It now uses the existing localized Download label. Available native PPTX/resource-pack/course-ZIP/HTML/script menu options are asserted present; original callbacks, disabled states and conditional feature flags are untouched.
+- Actual downloaded HTML carried an OpenMAIC generator label. The reviewed stock generator now uses Camus Station. Native root/config/manifest IDs, schema/version, course title, all authored content and CSP remain. A video README heading template is also adapted, preserving the Hyperframes attribution link and technical font identities; an actual video export is still pending.
+- Native menu descriptions failed sampled contrast (minimum3.66). They now share Camus secondary ink in dark/Daylight/Paper. The offline quiz verdict initially failed3.65, and checking a wrong answer exposed a separate4.34 option marker. A small stylesheet scopes stronger verdict/secondary ink to original system quiz elements only; caller-supplied extraStyles retain precedence. No personal wallpaper/settings/credentials are embedded, and teaching canvases/interactive HTML are not recolored.
+- Actual export success notifications appeared behind the shared header blur. A narrowly guarded wrapper contains the original Toaster inside the Camus work area; native position/offset props, actions, close controls and timed removal remain. Final production captures measure the success toast below the header. An independent real-component Chromium check passes desktop/phone bounds, original action callbacks, close and automatic removal.
+- A failing-before browser probe found that the first ink rule overrode caller-supplied styles despite their later order. Zero-specificity scoping now preserves native caller customization; the real exported player verifies custom verdict/secondary colors before removing the probe styles.
+- The stylesheet has one first-party source and is registered as a compiler dependency. The final CSS-only change is observed in the real newly downloaded artifact; stale compiler output is not counted as acceptance. Native source and packages remain unchanged.
+
+### Actual acceptance
+
+Production **13302e87e9**, exact Shell789072c9cb97382d789fc20f89cd5b0d46a6e3a1de455b5df0a634fac555486e:
+
+- **33 saved-Classroom/menu states** across the original nine windows, with original quiz submission/report/reopen, responsive drafts, keyboard controls, presentation/return and light themes retained. Dark/Daylight/Paper download/submenu controls are exercised and measured inside the viewport after finite native opening animations settle. The original phone surface has no desktop export trigger; phone export-menu access is not claimed or silently added.
+- Original native course APIs create/read/PUT/readback/delete an owned slide/choice-quiz/interactive course. The real original HTML control downloads the complete approximately1.18MB file. Actual generator/title/CSP/root/config/manifest and literal learner notes containing DeepTutor/OpenMAIC/Dito are verified. No response substitution or globally rewritten learner text.
+- The actual file opens in a fresh isolated context with network denied. **4 offline states** pass: slide; incorrect grading; retry/correct grading; original opaque interactive scene at390px. Zero page exceptions/network requests and no allow-same-origin. The original native player bytes and sandbox remain. This checks local choice grading, not AI grading or cold progress persistence.
+- **37 contrast captures/874 text runs/minimum4.76/zero failures**, and zero recorded native frame/overflow/control-name findings. **87 Shell tests and the independent original-Toaster Chromium check pass**, including direct execution of the original standalone assembler: removing only the declared stylesheet/generator change yields identical bytes, including CSP/IDs/learner payload. The118/32/3/15/8 scope checker passes. Prior95-route/220-state and Reading regressions remain separately recorded; they are not relabeled as this37-capture profile.
+- Exact candidate passes the eight-volume no-egress upgrade/restart/older-image rollback; clone resources removed. A fresh private encrypted-vault/native-metadata/session-ID snapshot and image-only rollback precede Shell-only installation. Saved account/gpt-6.2-sol selection/native settings/all-workspace conversations/volumes/25 ready packages/other9 owner runtime container IDs remain unchanged. No owner desktop use, real model turn, dependency or data-format change.
+
+A premature late API fixture edit while the page retained its loaded course was not native export data loss; learner text now originates in the initial saved fixture. The original test also assumed a radio's accessible name omitted its option marker. A separate about:blank preview produced Chrome's has_site_ assertion when opening an opaque iframe; opening the actual saved file works, with original CSP/sandbox intact. Failed attempts stay private; only the final complete profile is acceptance.
+
+Private review: docs/qa/2026-12-03-export-ui/REVIEW.md; agent rubric18/20/no zeros, not owner visual approval or WCAG certification. Source push/CI/independent restore follow commit and remain recorded privately. No raw HTML/JSON/captures/logs, optional image or packaged release is published; PR remains draft/unmerged.
+
+**Still open:** actual PPTX/resource-pack/script/video export/render and README verification, narration/large-ZIP/PBL/cold recovery variants, remaining backend human-facing labels and the rest of the21-family state ledger, configured operations, centralized Settings/Skills/material delivery, all three journeys and final operations. Do not advance to step2 or label all UI fixed.
+
+### Reproduce
+
+Build the existing immutable continuous frontend with the pinned no-network bases. Set UI_BRANDING_AUDIT=classroom and CLASSROOM_EXPORT_CHECKS=1, both MATERIAL flags and the four continuous/direct flags; run deploy/tests/check_combined_native_sso.py. For the actual saved artifact only, node apps/shell/scripts/check-offline-classroom.cjs accepts the owned native-course-export.private.html under .phase0-artifacts, uses a fresh headless context and denies network. Run the Shell tests, node apps/shell/scripts/check-native-toasts.cjs and deploy/check_execution_plan.py; retain all raw artifacts locally.

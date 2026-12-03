@@ -356,6 +356,11 @@ def main() -> None:
                     raise RuntimeError("Stock identity acceptance requires the approved full25 native fixture")
                 env["COMBINED_TUTOR_API_IMAGE"]="camus-native-identity:probe"
 
+            if os.environ.get("CLASSROOM_EXPORT_CHECKS")=="1":
+                if not (env.get("UI_BRANDING_AUDIT")=="classroom" or (env.get("UI_BRANDING_AUDIT")=="acceptance" and env.get("UI_CLASSROOM_CHECKS")=="1")):
+                    raise RuntimeError("Course export acceptance requires the saved-Classroom UI fixture")
+                env["CLASSROOM_EXPORT_CHECKS"]="1"
+
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
             for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:

@@ -1,3 +1,13 @@
+## 2026-12-03 · UI-COH-01 · HANDOFF — native HTML export and controls
+
+Branch/source: integration/seamless-foundation; this checkpoint follows334fd1d. **Step1/UI-COH-01 stays active.** Installed Shell789072c9, unchanged native APIfe2b2e2f/Gatewayfd075e2b/Classroom/worker. This is bounded export/UI acceptance, not all branding/UI/integration or a phase promotion.
+
+The general download trigger is correctly named, actual HTML generator is Camus, and native menu/offline quiz system ink is readable. Production13302e87e9 passes33 native course/menu states plus4 states of the real downloaded1.18MB offline HTML: slide, wrong-answer grading/retry/correct grading and opaque interactive phone rendering; zero network/page errors. Dark/Daylight/Paper menus preserve five observed native formats; original phone trigger absence is explicit.37 measured captures/874 text runs/minimum4.76/zero failures; Shell87 and scope118/32/3/15/8 pass. Native source, callbacks, CSP/sandbox/IDs/caller style precedence and learner content remain. The original success notification is contained below the Camus header; its action, close and timed removal pass an independent desktop/phone Chromium check. [Evidence, failed baselines and limits](execution/UI-COH-01.md#native-course-export-refinement-verified--2026-12-03).
+
+Recovery/install: exact candidate passes eight-volume no-egress upgrade/restart/older-image rollback; clone removed. Fresh private vault/metadata/session-ID snapshot and image-only rollback precede Shell-only install. Existing account/gpt-6.2-sol/native settings/conversations/volumes/25 ready packages/other9 owner services stay unchanged. No owner desktop control, real provider turn, new dependency or migration. Source push/CI/independent restore follow commit and are retained privately; PR stays draft/unmerged. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Next: actual remaining export variants and human-facing backend labels, then the open dynamic UI/interaction/error/recovery ledger. All118 requirements/32 tasks/all three journeys remain. The video README is only template-guarded; no video export/render claim. Existing owner visual gate before a new screen stays; private existing-screen review18/20/no zeros. No move to step2 while this audit remains open.
+
 ## 2026-12-03 · UI-COH-01 · HANDOFF — stock backend identity
 
 Branch/source: integration/seamless-foundation; this checkpoint followsa00772f. **Step1/UI-COH-01 remains active.** Installed native APIfe2b2e2f (identity layer over approved full25b17fc685); unchanged Shellaad3191c/Gatewayfd075e2b/Classroom/private worker. No claim that all branding/UI/integration is complete.

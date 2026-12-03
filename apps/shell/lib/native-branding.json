@@ -1226,8 +1226,9 @@
       "line": 247,
       "kind": "StringLiteral",
       "hash": "670dff12603b0fd4bc62100f8211662bd5e9d4920312ad7de5c72bcf4bdeb666",
-      "action": "preserve",
-      "reason": "Original export generator identity; content not modified by the host UI"
+      "action": "replace",
+      "reason": "System-owned export generator label; native manifest/root/CSP and learner content retained",
+      "replacement": "<meta name=\"generator\" content=\"Camus Station\">"
     },
     {
       "file": "upstream/openmaic/lib/i18n/workbench.ts",
@@ -1254,7 +1255,7 @@
       "hash": "10ccf93cca7468560d549a894e8475c3475e1e19092d01c98b50e0c3b159eb09",
       "action": "replace",
       "reason": "System-owned presentation literal",
-      "replacement": " requires an Camus Station course release"
+      "replacement": " requires a Camus Station course release"
     },
     {
       "file": "upstream/openmaic/lib/pbl/v3/domain/project/project-schema.ts",
@@ -1311,8 +1312,9 @@
       "line": 1163,
       "kind": "TemplateMiddle",
       "hash": "b5035bcdb1f21a60c9d05d244a45b89335701ad7b15c45f60d20719942717bba",
-      "action": "preserve",
-      "reason": "Technical URL, protocol/header or font identity, not product branding"
+      "action": "replace",
+      "reason": "System-owned exported README heading; linked third-party attribution retained",
+      "replacement": " — Camus Station video export\n\nSelf-contained [Hyperframes](https://github.com/heygen-com/hyperframes) composition\nfor the classroom **"
     },
     {
       "file": "upstream/openmaic/lib/video-export/emit-hyperframes/index.ts",
@@ -1715,6 +1717,41 @@
         {
           "before": "<aside\n      className=",
           "after": "<aside\n      aria-label={t(\"Contents\")}\n      className="
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/stage/header-controls.tsx",
+      "sha256": "7f357c63541f809dff9a1fd2851ec21bd10e083ab8f132d46b80b273a0315b4c",
+      "changes": [
+        {
+          "before": "const exportLabel = canExport ? t('export.pptx') : t('share.notReady');",
+          "after": "const exportLabel = canExport ? t('settings.skills.download') : t('share.notReady');"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/lib/export/standalone-html/assemble.ts",
+      "sha256": "2c9f0997e0c901f156b612133b99765c736ad788bb1894e99b2aac53f73bd507",
+      "changes": [
+        {
+          "before": "const styles = [input.playerStyle, ...(input.extraStyles ?? [])]",
+          "after": "const styles = [input.playerStyle, __CAMUS_EXPORT_STYLESHEET__, ...(input.extraStyles ?? [])]",
+          "stylesheet": "apps/shell/lib/export-player.css"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/ui/sonner.tsx",
+      "sha256": "c56911260ac4b0e04d50a0b870479b63b099e7cd4741227ee0ffde0cfebfeb4e",
+      "changes": [
+        {
+          "before": "  return (\n    <Sonner",
+          "after": "  return (\n    <div data-camus-toast-host>\n    <Sonner"
+        },
+        {
+          "before": "      {...props}\n    />\n  );",
+          "after": "      {...props}\n    />\n    </div>\n  );"
         }
       ]
     }

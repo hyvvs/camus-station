@@ -428,3 +428,10 @@ html[data-merge-native="classroom"] [data-mobile="true"][data-landscape="true"] 
 
 /* Selected Reading index text keeps the Camus hue with sufficient ink on its tinted row. */
 html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator { --primary:color-mix(in srgb,var(--desktop-accent) 75%,var(--text)); }
+
+/* Native export menus share the same readable secondary ink as other Camus menus. */
+html[data-merge-native="classroom"] [role="menu"] :is([class~="text-gray-400"],[class~="dark:text-gray-500"]) { color:var(--muted-foreground); }
+
+/* Keep the original toaster's positions/offsets/actions, inside the shared work area. */
+html[data-merge-native="classroom"] [data-camus-toast-host] { position:fixed; inset:var(--native-top) var(--native-right) var(--native-bottom) var(--native-left); contain:layout; pointer-events:none; z-index:999999999; }
+html[data-merge-native="classroom"] [data-camus-toast-host] [data-sonner-toaster] { pointer-events:auto; }
