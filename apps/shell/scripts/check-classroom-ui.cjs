@@ -26,6 +26,7 @@ module.exports.exerciseClassroomUi=async({page,out,conversationPath})=>{
   fs.writeFileSync(path.join(out,'classroom-ui-progress.json'),JSON.stringify({id,rows,findings},null,2));console.log('CLASSROOM UI '+state+' '+row.viewport.width+': '+findings.length+' cumulative findings');
  };
  try{
+  if(process.env.CLASSROOM_EXPORT_FORMATS_ONLY==='1'){await require('./check-classroom-export-formats.cjs').exerciseOtherExportFormats({page,out,id,capture});assert.deepEqual(errors,[]);assert.deepEqual(findings,[]);fs.writeFileSync(path.join(out,'classroom-ui-acceptance.json'),JSON.stringify({states:rows.length,findings,scope:'Seven actual native export downloads/menu states only. Saved-course playback and standalone HTML have separate acceptance evidence.'},null,2));return;}
   await page.setViewportSize({width:1440,height:900});await navigate('/classroom/'+id);await page.waitForTimeout(1200);await capture('initial-native-course');
   for(const size of [{width:1440,height:900},{width:2560,height:1440},{width:1024,height:768},{width:768,height:1024},{width:390,height:844},{width:320,height:640},{width:1440,height:500},{width:390,height:400},{width:640,height:360}]){await page.setViewportSize(size);await page.waitForTimeout(250);await capture('saved-course-entry');}
   await page.setViewportSize({width:1440,height:900});await page.waitForTimeout(300);

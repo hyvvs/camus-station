@@ -1,3 +1,13 @@
+## 2026-12-03 · UI-COH-01 · HANDOFF — native export variants and rendered text
+
+Branch/source: integration/seamless-foundation; this checkpoint follows3f7965f. **Step1/UI-COH-01 stays active.** Installed Shell0c5bbd57; unchanged APIfe2b2e2f/Gatewayfd075e2b/Classroom/worker. No whole UI/branding/export/feature-parity claim.
+
+Productionfdd148b322 passes seven original downloads/menu states: both PPTX and resource-pack modes, native portable ZIP, Markdown and DOCX narration;7 captures/154 measured runs/minimum8.71/zero failures and original native continuity/context/material/readiness checks pass. Actual approved isolated Office rendering verifies3 documents/5 pages and revealed stock translucent descriptions losing words. The source-guarded opacity correction passes full-sentence checks on a newly downloaded deck; layout, content, QR/links and original options remain. Shell87 and scope118/32/3/15/8 pass. [Exact coverage, failed attempts and limits](execution/UI-COH-01.md#additional-native-export-variants-and-office-rendering-verified--2026-12-03).
+
+Recovery/install: eight-volume no-egress upgrade/restart/older-image rollback passes; clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and image rollback precede Shell-only install. Existing account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 ready packages/other9 owner containers stay unchanged. No owner desktop operation, real provider turn, new dependency or migration. Source push/CI/independent backup are verified after commit; PR stays draft/unmerged. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Next: remaining backend human-facing labels, emitted media/video/other export variants and the dynamic UI/state ledger. All118 requirements/32 tasks/all three journeys remain; no move to step2 while this audit stays open. Existing owner visual gate before a new screen remains; raw QA stays private.
+
 ## 2026-12-03 · UI-COH-01 · HANDOFF — native HTML export and controls
 
 Branch/source: integration/seamless-foundation; this checkpoint follows334fd1d. **Step1/UI-COH-01 stays active.** Installed Shell789072c9, unchanged native APIfe2b2e2f/Gatewayfd075e2b/Classroom/worker. This is bounded export/UI acceptance, not all branding/UI/integration or a phase promotion.

@@ -360,6 +360,10 @@ def main() -> None:
                 if not (env.get("UI_BRANDING_AUDIT")=="classroom" or (env.get("UI_BRANDING_AUDIT")=="acceptance" and env.get("UI_CLASSROOM_CHECKS")=="1")):
                     raise RuntimeError("Course export acceptance requires the saved-Classroom UI fixture")
                 env["CLASSROOM_EXPORT_CHECKS"]="1"
+                if os.environ.get("CLASSROOM_EXPORT_FORMATS")=="1":env["CLASSROOM_EXPORT_FORMATS"]="1"
+                if os.environ.get("CLASSROOM_EXPORT_FORMATS_ONLY")=="1":
+                    assert env.get("CLASSROOM_EXPORT_FORMATS")=="1", "Bounded format checks require explicit format acceptance"
+                    env["CLASSROOM_EXPORT_FORMATS_ONLY"]="1"
 
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.

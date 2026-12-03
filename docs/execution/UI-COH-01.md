@@ -1,6 +1,6 @@
 # UI-COH-01 — product-wide UI, controls and branding audit
 
-State: active, with the bounded Chat/default-UI/saved-Classroom/Reading/stock-identity/export refinements below installed and verified. Current: Shell789072c9, APIfe2b2e2f, Gatewayfd075e2b; older image-specific sections are historical checkpoint evidence. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
+State: active, with the bounded Chat/default-UI/saved-Classroom/Reading/stock-identity/export refinements below installed and verified. Current: Shell0c5bbd57, APIfe2b2e2f, Gatewayfd075e2b; older image-specific sections are historical checkpoint evidence. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
 
 ## Observed owner defects
 
@@ -119,7 +119,7 @@ The generated production route ownership contains21 parameterized route families
 |---|---|---|
 | /chat/[sessionId] | Recorded original transport/reopen/drafts, viewer/notes/files/side-chat/selection/binding states | Remaining audio/video/diagram/tool/subagent/long-running/provider-specific variants |
 | /settings/[section] | Known mapped sections in the95-route inventory and recorded native writes/readback/conflicts | Every advanced field/service-dependent lifecycle and configuration target |
-| /classroom/[id] | Installed33 native states plus4 actual offline HTML states below; original slide/choice/interactive/report and bounded HTML download | Editor, AI grading, generated/PBL/other export/runtime variants and cold-browser recovery |
+| /classroom/[id] | Installed33 native states plus4 offline HTML states; seven further actual export variants/Office rendering below; original slide/choice/interactive/report | Editor, AI grading, generated/PBL/other export/runtime variants and cold-browser recovery |
 | /project-workspace/[workspaceId] | Open; source/asset branding audited | Configured native project/PBL state and every interaction/recovery |
 | /learning/reading/[workspaceId] | Bounded saved PDF/collection entry and responsive UI below | Source selection, annotation creation, references, errors and recovery |
 | /learning/reading/[workspaceId]/sessions | Original ReadingWorkspace entry below (this route is not a distinct list screen) | Complete native session operations, scoped navigation and recovery |
@@ -276,8 +276,28 @@ A premature late API fixture edit while the page retained its loaded course was 
 
 Private review: docs/qa/2026-12-03-export-ui/REVIEW.md; agent rubric18/20/no zeros, not owner visual approval or WCAG certification. Source push/CI/independent restore follow commit and remain recorded privately. No raw HTML/JSON/captures/logs, optional image or packaged release is published; PR remains draft/unmerged.
 
-**Still open:** actual PPTX/resource-pack/script/video export/render and README verification, narration/large-ZIP/PBL/cold recovery variants, remaining backend human-facing labels and the rest of the21-family state ledger, configured operations, centralized Settings/Skills/material delivery, all three journeys and final operations. Do not advance to step2 or label all UI fixed.
+**Still open at this HTML checkpoint (later document variants are verified below):** video export/render and README verification, narration/large-ZIP/PBL/cold recovery variants, remaining backend human-facing labels and the rest of the21-family state ledger, configured operations, centralized Settings/Skills/material delivery, all three journeys and final operations. Do not advance to step2 or label all UI fixed.
 
 ### Reproduce
 
 Build the existing immutable continuous frontend with the pinned no-network bases. Set UI_BRANDING_AUDIT=classroom and CLASSROOM_EXPORT_CHECKS=1, both MATERIAL flags and the four continuous/direct flags; run deploy/tests/check_combined_native_sso.py. For the actual saved artifact only, node apps/shell/scripts/check-offline-classroom.cjs accepts the owned native-course-export.private.html under .phase0-artifacts, uses a fresh headless context and denies network. Run the Shell tests, node apps/shell/scripts/check-native-toasts.cjs and deploy/check_execution_plan.py; retain all raw artifacts locally.
+
+## Additional native export variants and Office rendering verified · 2026-12-03
+
+**Installed:** Shell0c5bbd57 over unchanged APIfe2b2e2f/Gatewayfd075e2b/Classroom97809766. Work-order1/UI-COH-01 remains active. This extends the earlier standalone-HTML checkpoint; no whole export/parity/UI task is closed.
+
+Production **fdd148b322** exercises seven actual original downloads from a fresh saved slide/choice/interactive/narration fixture: PPTX with placeholders and slides only; resource packs with both choices; native classroom ZIP; Markdown script; genuine OOXML DOCX script. The real files preserve three-versus-one slide counts, interactive HTML, narration notes/scripts, course title and original portable version1 scene order/content. The portable schema intentionally omits internal scene IDs; no format or ID migration was introduced. Literal learner text containing upstream names stays intact.
+
+The seven native menu states pass keyboard selection, complete export/menu teardown and visible-submenu assertions;7 measured captures/154 text runs/minimum8.71/zero failures. The original synthetic transport, persistent frame/drafts/history, Settings, context/material/CAS/readiness regressions also pass, with zero cross-engine document requests/SSO handoffs/page exceptions. The driver labels this explicit format-only expansion; it does not relabel the earlier33 native/four offline states as rerun.
+
+**Actual rendering found a defect:** LibreOffice26.8.3.1 dropped the last words of semi-transparent stock quiz/interactive descriptions. The original downloaded deck fails the strengthened full-sentence render check. Separate diagnostic fixture copies isolated text alpha; autofit/geometry changes did not resolve it, while opaque text did. The final adapter changes only that stock description opacity, guarded by its whole-source hash and exact expression. No teaching content, font/layout dimensions, QR/link target, narration algorithm, export choice or native repository source changes. The newly downloaded native deck passes both full-sentence checks. The already-approved exact isolated Office/PyMuPDF profile renders two PPTX files plus DOCX:3 documents/5 pages, reviewed PNGs and narration text. Root is read-only, input is limited to three hash-verified owned fixtures, no network/owner data/credentials, all test resources removed. Microsoft Office, rich slides/media, PBL and other languages are not inferred from this Linux rendering.
+
+**87 Shell tests** and118/32/3/15/8 scope checks pass. This uses existing dependencies only. A late out-of-band fixture edit originally exercised a retained editor cache; the final fixture is saved before its first native load. Earlier ZIP expectations incorrectly assumed scene IDs, and sequential menu automation selected stale/unscoped menu state; those attempts are not acceptance. Final checks wait for the real busy/menu lifecycle and exercise the native keyboard path. Complete sequential pointer coverage remains open.
+
+The exact candidate passes the eight-volume no-egress upgrade/restart/older-image rollback; clone removed. A fresh private encrypted-vault/native-metadata/session-ID snapshot and image-only rollback precede Shell-only installation. Saved account/gpt-6.2-sol selection/native settings/all-workspace conversations/volumes/25 ready packages/other9 owner runtime container IDs remain unchanged. No real model turn, owner desktop control, dependency or data-format change. Prior HTML checkpoint/rollback receipts are retained separately; source push/CI/independent recovery are recorded after commit, PR stays draft/unmerged and raw QA stays local.
+
+**Still open:** narrated HTML/media/video export/render/README, portable import, rich content/large ZIP/PBL/cold recovery, full pointer/keyboard/language/forced-dark/zoom/performance variants, remaining backend human-facing labels and the rest of the21-family state ledger. Shared configuration/material delivery/central Skills/all three full journeys/operations remain in EXECUTION-PLAN. Stay in step1.
+
+### Reproduce this expansion
+
+Use the existing saved-Classroom profile with CLASSROOM_EXPORT_CHECKS=1 and CLASSROOM_EXPORT_FORMATS=1. Add CLASSROOM_EXPORT_FORMATS_ONLY=1 for the explicitly bounded seven-format/menu profile; omit ONLY to retain the earlier playback/HTML checks. Both MATERIAL flags, NATIVE_IDENTITY_CHECKS and the four continuous/direct flags retain the full25 isolated native fixture. Run deploy/tests/check_combined_native_sso.py, then deploy/tests/check_classroom_export_office.py --artifacts <that-owned-private-run>. The latter accepts only hash-verified owned exports beneath .phase0-artifacts and the pinned approved native image. Run the Shell tests and deploy/check_execution_plan.py; preserve exact images and private receipts.

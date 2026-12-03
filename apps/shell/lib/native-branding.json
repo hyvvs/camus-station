@@ -1754,6 +1754,16 @@
           "after": "      {...props}\n    />\n    </div>\n  );"
         }
       ]
+    },
+    {
+      "file": "upstream/openmaic/lib/export/pptx-scene-placeholders.ts",
+      "sha256": "7516a8b5c8808f8bd92185de0b7ab990c691eefafc006d9ac5c23ee49c92105c",
+      "changes": [
+        {
+          "before": "    valign: 'top',\n    transparency: 20,\n  });",
+          "after": "    valign: 'top',\n    transparency: 0,\n  });"
+        }
+      ]
     }
   ],
   "systemTemplates": [
