@@ -1869,6 +1869,82 @@
           "brandField": "homepage"
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/BooksRoute.tsx",
+      "sha256": "2d2cc30d884715eaa0b8ca406255c2a443a3782c1b62385d4d0c85d8e9ab9050",
+      "import": "import { PageBarSlot } from '@/components/layout/PageChrome';\nimport { ListTree } from 'lucide-react';",
+      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options.",
+      "changes": [
+        {
+          "before": "  const [chatOpen, setChatOpen] = useState(Boolean(requestedChatId))",
+          "after": "  const [chatOpen, setChatOpen] = useState(Boolean(requestedChatId))\n  const camusBookChatTrigger = useRef<HTMLButtonElement>(null)"
+        },
+        {
+          "before": "          {detail?.spine && canEditBook && <button className=\"ml-auto mr-4 text-sm\" onClick={() => setStructureOpen(true)}>{t('Edit book structure')}</button>}",
+          "after": "          <PageBarSlot name=\"actions\">\n            <div data-camus-book-header-actions=\"\" className=\"flex shrink-0 items-center gap-1\">\n              {detail?.spine && canEditBook && <button type=\"button\" className=\"dt-quiet-button inline-flex h-8 items-center gap-1.5 px-2 text-xs\" aria-label={t('Edit book structure')} title={t('Edit book structure')} onClick={() => setStructureOpen(true)}><ListTree className=\"h-4 w-4\" /><span>{t('Edit book structure')}</span></button>}\n              {displayView === 'reader' && !chatOpen && <button type=\"button\" data-camus-book-chat-trigger=\"\" ref={camusBookChatTrigger} aria-label={t('Chat')} title={t('Chat')} onClick={() => setChatOpen(true)} className=\"dt-quiet-button inline-flex h-8 items-center gap-1.5 px-2 text-xs\"><MessageSquare className=\"h-4 w-4\" /><span>{t('Chat')}</span></button>}\n            </div>\n          </PageBarSlot>"
+        },
+        {
+          "before": "        {displayView === 'reader' && !chatOpen && (\n          <button\n            onClick={() => setChatOpen(true)}\n            className=\"absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-medium text-[var(--primary-foreground)] shadow-lg hover:opacity-90\"\n          >\n            <MessageSquare className=\"h-4 w-4\" />\n            {t('Chat')}\n          </button>\n        )}",
+          "after": ""
+        },
+        {
+          "before": "            onClose={() => setChatOpen(false)}",
+          "after": "            onClose={() => { setChatOpen(false); requestAnimationFrame(() => camusBookChatTrigger.current?.focus()); }}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/PageReader.tsx",
+      "sha256": "441574699ee700005446f8a07d577dde7789561c92eb253d559900fdf5699637",
+      "import": "",
+      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options. Respect already-handled panel keys before native chapter navigation.",
+      "changes": [
+        {
+          "before": "<div className=\"relative flex h-full flex-col\">",
+          "after": "<div data-camus-book-reader=\"\" className=\"relative flex h-full flex-col\">"
+        },
+        {
+          "before": "    const handler = (event: KeyboardEvent) => {\n      if (event.metaKey || event.ctrlKey || event.altKey) return;",
+          "after": "    const handler = (event: KeyboardEvent) => {\n      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/BookChatPanel.tsx",
+      "sha256": "bf694ff30ca11bfdd7fbe06f89e84fe3c30ede62d06f4a448a84584310c6846e",
+      "import": "",
+      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options.",
+      "changes": [
+        {
+          "before": "    <aside\n      className=",
+          "after": "    <aside\n      data-camus-book-chat=\"\"\n      aria-label={t(\"Page Chat\")}\n      className="
+        },
+        {
+          "before": "          onClick={onClose}\n          className=",
+          "after": "          onClick={onClose}\n          aria-label={t(\"Close\")}\n          className="
+        },
+        {
+          "before": "            type=\"submit\"\n            disabled=",
+          "after": "            type=\"submit\"\n            aria-label={t(\"Send\")}\n            disabled="
+        },
+        {
+          "before": "  if (!open) return null;",
+          "after": "  useEffect(() => {\n    if (!open) return;\n    const dismiss = (event: globalThis.KeyboardEvent) => {\n      if (event.key === \"Escape\" && !event.defaultPrevented && !event.isComposing) {\n        event.preventDefault();\n        onClose();\n      }\n    };\n    window.addEventListener(\"keydown\", dismiss);\n    return () => window.removeEventListener(\"keydown\", dismiss);\n  }, [open, onClose]);\n\n  if (!open) return null;"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/PageOutlineNav.tsx",
+      "sha256": "095e69e9a6817ca6778c62c09c4dcf07f8354de08f080eb76d55b1889a11e49b",
+      "import": "",
+      "reason": "Reserve the original collapsed outline gutter and style its expanded native navigation as a readable Camus overlay; retain every original block and jump handler.",
+      "changes": [
+        {
+          "before": "    <div\n      className=\"pointer-events-none absolute right-0 top-1/2 z-20 -translate-y-1/2\"",
+          "after": "    <div\n      data-camus-book-outline=\"\"\n      data-collapsed={collapsed}\n      className=\"pointer-events-none absolute right-0 top-1/2 z-20 -translate-y-1/2\""
+        }
+      ]
     }
   ],
   "systemTemplates": [

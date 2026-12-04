@@ -1,3 +1,13 @@
+## 2026-12-04 · UI-COH-01 · HANDOFF — saved Book reader and native panel
+
+Branch/source: integration/seamless-foundation; this checkpoint follows2989c49. **Step1/UI-COH-01 stays active.** Installed Shellcaf25ad7, unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI/branding/capability or step2 claim.
+
+Observed Book title/control/footer/Chat overlap and keyboard resize/chapter conflict are corrected through guarded native adapters and scoped column/short-window styling. Original Book Chat/structure actions use native header slots; Close/Send names, Escape/focus and contained narrow panes retain native operations.101 Shell tests pass. Production8e352beb89 verifies23 captures/497 text runs/minimum4.51/zero failures: native saved text chapters, bookmark/visit progress, keyboard reading/outline, Home/Back/reopen, seven sizes, light palettes, native Chat UI/resize/close and actual Markdown download. [Scope, diagnostic failures and remaining states](execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04).
+
+Exact eight-volume no-egress upgrade/restart/older-image rollback passes; clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and image rollback precede Shell-only install. Saved account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 packages/other9 owner services stay unchanged. No owner desktop control, real login/model request, dependency or migration. Source-only independent recovery/publication/CI receipts follow commit; PR1 remains draft/unmerged, raw QA stays local and unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Next: remaining saved Knowledge/Watching/Mastery/editor/partner/memory families; complete Book generation/Chat/quizzes/drafts and provider/tool-job recovery; system/skill/media/historical variants. All118 requirements/32 tasks/all three journeys remain; no step2 promotion or new-screen acceptance. Original external-service/license/visual gates persist.
+
 ## 2026-12-04 · UI-COH-01 · HANDOFF — native Chat interruption and recovery
 
 Branch/source: integration/seamless-foundation; this checkpoint follows06570fc. **Step1/UI-COH-01 stays active.** Installed Shellbf2a7c94, unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI/branding/capability or step2 claim.

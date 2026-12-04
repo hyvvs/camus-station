@@ -1,6 +1,6 @@
 # UI-COH-01 — product-wide UI, controls and branding audit
 
-State: active, with the bounded Chat/default-UI/saved-Classroom/Reading/stock-identity/export refinements below installed and verified. Current: Shellbf2a7c94, Classroom2f6a2a4c, APIe73624c4, Gatewayfd075e2b; older image-specific sections are historical checkpoint evidence. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
+State: active, with the bounded Chat/default-UI/saved-Classroom/Reading/stock-identity/export refinements below installed and verified. Current: Shellcaf25ad7, Classroom2f6a2a4c, APIe73624c4, Gatewayfd075e2b; older image-specific sections are historical checkpoint evidence. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
 
 ## Observed owner defects
 
@@ -125,8 +125,8 @@ The generated production route ownership contains21 parameterized route families
 | /learning/reading/[workspaceId]/sessions | Original ReadingWorkspace entry below (this route is not a distinct list screen) | Complete native session operations, scoped navigation and recovery |
 | /learning/reading/[workspaceId]/sessions/[sessionId] | Bounded saved conversation, Companion draft/panels/focus below | Native tool execution, progress and complete recovery |
 | /learning/reading/folders/[folderId] | Saved collection-folder entry at desktop/phone below | Folder operations and complete navigation/state preservation |
-| /learning/books/[bookId] | Open | Saved compilation/source/page/search/quiz/review/export states |
-| /learning/books/[bookId]/pages/[pageId] | Open | Saved page viewer, references, actions and recovery |
+| /learning/books/[bookId] | Bounded saved native text-book/sidebar/export states below | Saved compilation/source/page/search/quiz/review/export states |
+| /learning/books/[bookId]/pages/[pageId] | Bounded saved text chapters, bookmark/visit progress, keyboard navigation/outline/native Chat pane below | Saved page viewer, references, actions and recovery |
 | /learning/watching/[sessionId] | Open | Saved media, timeline/transcript/notes, actions and recovery |
 | /learning/mastery/[pathId] | Open | Saved path, nodes/assessment/progress, actions and recovery |
 | /learning/mastery/[pathId]/sessions | Open | Saved session list and scoped operations |
@@ -463,3 +463,33 @@ Failed diagnostic runs remain private. e230e69c8d used an older Gateway and is n
 Run deploy/tests/check_combined_native_sso.py with the complete native/direct-workspace/frontend/context/material/readiness flags, NATIVE_IDENTITY_CHECKS=1, NATIVE_SYSTEM_COPY_CHECKS=1, CLASSROOM_IDENTITY_CHECKS=1 and CHAT_RECOVERY_CHECKS=1. The driver requires the full isolated fixture, freezes image IDs and uses the reviewed current Gateway. Separately run UI_TOOL_PERMISSION_CHECKS=acceptance with NATIVE_RUNTIME_COPY_CHECKS=1. Preserve exact-image recovery/install/source/CI receipts privately.
 
 Remaining: socket/provider failures and uncertain submissions, other tool/subagent/engine jobs, historical system-copy presentation, saved Books/Knowledge/Watching/Mastery/editor/partner/memory families, full media/export/import and all configured journeys. All118 requirements/32 tasks remain. Continue work-order1; no whole parity row or phase is promoted, and the existing owner gate before a new screen remains.
+
+
+## Saved Book reader and native panel coherence verified — 2026-12-04
+
+Installed **Shellcaf25ad7b4675cb8be4475d30fc8603c10ce3f9a314e46c39a349db53f4caa47**; Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker stay unchanged. Work-order1/UI-COH-01 stays active. This accepts the named saved-text Book states, not generation, all Book functionality, all UI or step2.
+
+### Observed defects and correction
+
+Exact installed-Bf baseline54a24ef8f3 reproduces the floating Book Chat button covering native chapter navigation. Earlier saved-data captures01cb78a2ca additionally show narrow title/control overlap, clipped controls and crowded footer/progress. Intermediate8643ae4bc9 exposes Book Chat keyboard resizing also navigating from chapter2 to chapter1. These are actual control/layout conflicts, separate from harness issues below.
+
+Four exact-source build adapters and scoped Camus CSS keep the original native components. Reader headers/footers adapt to the available reader column, including beside native Chat; short-window styling keeps the reading area usable. The collapsed outline has its own text gutter; the expanded outline uses opaque shared palette material. Original footer controls, progress and keyboard chapter reading remain. PageReader now respects already-handled keys before its native navigation, so Book Chat's existing resize keys keep their own meaning.
+
+The original Chat launcher and structure action use the native PageBarSlot extension and shared header. Handler, visibility/grant conditions and original BookChatPanel stay native; the launcher no longer floats over page controls. On narrow windows native Chat is a contained raised pane. Close/Send get native localized accessible names, Escape closes and focus returns through the originating component's button ref. Native stored width, resizing, input, context, conversation/attachment/tool machinery, advanced editor/regeneration options, data/exports and actual source trees stay intact. There is no generic replacement chat, new dependency or native data conversion.
+
+### Executed evidence
+
+- **101 Shell tests** and the immutable no-network frontend build pass. New tests execute the actual adapted native keyboard callback: a handled resize key cannot also navigate; ordinary chapter arrows and original editable/modifier exclusions remain. All reviewed source hashes/imports/expressions parse and both native trees remain unchanged. Earlier complete native engine baselines remain recorded; they are not rerun or newly accepted for this narrow first-party increment.
+- Production **8e352beb89** passes **23 captures/497 measured text runs/minimum4.51/zero failures**. A disposable native Book/Proposal/Spine/Page/Block fixture uses the original storage and ready text chapters, without compilation or model generation. Actual chapter/paragraph keyboard navigation, bookmarked/visited native readback, shared Home/Back/reopening, seven viewport sizes including320x640 and640x360, both light palettes at desktop/phone, native Markdown download and cleanup pass. All captured header/footer/Chat/outline geometry findings are zero.
+- Original native Book Chat opens from its one header control, including keyboard activation on phone. Desktop native keyboard resizing keeps chapter2 selected; input works, Close/Escape and focus return pass, and the pane remains inside the workspace at1440x900,390x844 and640x360. Native outline open/block jump/close and expanded phone header are exercised. Book Chat AI turns, unsent-draft persistence and complete attachment/tool behavior are not inferred from these UI checks.
+- The full existing native synthetic-stream/draft/history/Settings/material/context/CAS/readiness profile passes with no main-frame cross-engine documents, SSO handoffs or page exceptions. All Book UI actions use disposable stored content; common transport checks use a local synthetic provider. No real provider/OAuth request or owner desktop operation occurs.
+
+Exact eight-volume no-egress upgrade/restart/older-image rollback passes and the clone is removed. A new encrypted vault/native metadata/session-ID snapshot and image rollback precede Shell-only installation. Saved ChatGPT/gpt-6.2-sol, native settings/all-workspace conversations/volumes/25 ready packages and all other9 owner service container IDs stay unchanged. Source-only independent recovery/publication/CI receipts follow the commit; PR1 remains draft/unmerged and raw QA stays local. This refines original native screens; it creates no new screen or capability.
+
+Failed attempts remain private.377e001600 initially selected a hidden duplicate title;01cb78a2ca assumed Appearance's engine marker, so the harness now waits for the actual shared Appearance panel. The seed now includes a native proposal/spine consistent with its ready status; no product behavior was changed to compensate for an incomplete fixture.8643ae4bc9 is the real resize/navigation conflict.805afecc67 inspected focus before the next frame; the final ref-based focus target and actual focus wait pass. c140da0c58/c4e1f7c7be/9a6311bec7 sampled outline geometry while its native close transition was still in progress; the final check waits for the actual collapsed width. Diagnostic9a6311bec7 collected all23 palette/export states and passed separate contrast analysis but failed geometry, so it is not acceptance. 8e352beb89 supersedes those attempts.
+
+### Reproduce and remaining scope
+
+Build a fresh continuous context from the existing pinned local bases. Run deploy/tests/check_combined_native_sso.py with the complete direct-workspace/native/frontend/context/material/readiness flags, NATIVE_IDENTITY_CHECKS=1, NATIVE_SYSTEM_COPY_CHECKS=1, CLASSROOM_IDENTITY_CHECKS=1 and SAVED_BOOK_UI_CHECKS=1. SAVED_BOOK_UI_ONLY=1 is a bounded diagnostic and cannot substitute for the complete profile above. Preserve exact-image recovery/install/source/CI receipts privately.
+
+Remaining Book compilation/source anchors/chat turns/drafts/quizzes/review/other block types, rich editing and full error/recovery remain open, alongside Knowledge/Watching/Mastery/editor/partner/memory families, media/import, provider/tool jobs, full keyboard/language/forced-dark/zoom/performance and all configured journeys. All118 requirements/32 tasks remain. No whole parity row or phase is promoted; continue work-order1 and retain the existing owner gate before a new screen.
