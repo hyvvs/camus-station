@@ -143,6 +143,12 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
             compose("exec", "-T", "gateway", "python", "-c", seed)
 
 
+        if env.get("CLASSROOM_IDENTITY_CHECKS")=="1":
+            probe = "const f=require('fs'),p=require('path'),m=JSON.parse(f.readFileSync('/usr/share/camus/classroom-identity.json','utf8'));let text='';function visit(dir){for(const x of f.readdirSync(dir,{withFileTypes:true})){const n=p.join(dir,x.name);if(x.isDirectory())visit(n);else if(x.name.endsWith('.js'))text+=f.readFileSync(n,'utf8')+'\\n';}}visit('/app/.next/server');const expected=['Camus Station connector','A project scene within a Camus Station course; other scenes and the learner screen are unobserved.','DATABASE_URL is not set. Camus Station stores courses in PostgreSQL and cannot start without a database.'];for(const value of expected)if(!text.includes(value))throw Error('Missing compiled stock identity');for(const value of ['OpenMAIC connector','A project scene within an OpenMAIC course','DATABASE_URL is not set. OpenMAIC stores courses'])if(text.includes(value))throw Error('Stale compiled stock identity');if(m.stockFiles!==12||m.name!=='Camus Station')throw Error('Unexpected identity receipt');console.log(JSON.stringify({stockFiles:m.stockFiles,originalNativeRuntime:true,compiledSystemCopyVerified:true,modelOrLoginRequest:false}));"
+            actual = compose("exec", "-T", "classroom", "node", "-e", probe)
+            (out / "classroom-system-copy-runtime.private.json").write_text(actual.stdout, encoding="utf-8")
+            print("PASS actual compiled Classroom system messages and exact identity receipt; no model request", flush=True)
+
         if env.get("UI_TOOL_PERMISSION_CHECKS"):
             seed = "from pathlib import Path;import json;from deeptutor.services.workspace import get_content_workspace_service;s=get_content_workspace_service();b=s.general_binding();p=b.root/'outputs/camus-permission-source.txt';p.parent.mkdir(parents=True,exist_ok=True);p.write_text('CAMUS_PERMISSION_SOURCE_CONTENT',encoding='utf-8');d=b.root/'lesson/camus-permission-overwrite.txt';d.parent.mkdir(parents=True,exist_ok=True);d.write_text('PREVIOUS_PERMISSION_CONTENT',encoding='utf-8');print(json.dumps({'workspaceId':b.workspace_id,'root':str(b.root)}))"
             actual = compose("exec", "-T", "tutor", "python", "-c", seed)
@@ -406,6 +412,12 @@ def main() -> None:
                 if os.environ.get("CLASSROOM_EXPORT_FORMATS_ONLY")=="1":
                     assert env.get("CLASSROOM_EXPORT_FORMATS")=="1", "Bounded format checks require explicit format acceptance"
                     env["CLASSROOM_EXPORT_FORMATS_ONLY"]="1"
+
+            if os.environ.get("CLASSROOM_IDENTITY_CHECKS")=="1":
+                assert env.get("MATERIAL_CATALOG_CHECKS")=="1", "Classroom identity checks require the isolated full native fixture"
+                env["CLASSROOM_IDENTITY_CHECKS"]="1"
+                env["COMBINED_CLASSROOM_IMAGE"]="camus-classroom-identity:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
 
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.

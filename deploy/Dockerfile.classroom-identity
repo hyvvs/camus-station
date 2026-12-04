@@ -1,0 +1,18 @@
+# No dependency install/network. Reuse original native build and runtime.
+ARG CLASSROOM_BUILD_BASE=camus-continuous-input-classroom:620943a061c5@sha256:620943a061c5b14ab3cd7f932afb2e5169fe15bda7f12149a33366d04c627800
+ARG CLASSROOM_RUNTIME_BASE=camus-continuous-classroom:probe@sha256:97809766f628e05dcca7bae3a4da4559b85fa269f508888d2ed46c9d75b60118
+FROM ${CLASSROOM_BUILD_BASE} AS builder
+USER root
+WORKDIR /app
+COPY identity-receipt.json /tmp/camus-classroom-identity.json
+RUN --network=none node -e 'const fs=require("fs"),c=require("crypto"),m=require("/tmp/camus-classroom-identity.json");for(const [p,h] of Object.entries(m.sourceHashes)){if(!p.startsWith("lib/")||p.includes(".."))throw Error("Unsafe source");const actual=c.createHash("sha256").update(fs.readFileSync(p,"utf8").replace(/\r\n/g,"\n")).digest("hex");if(actual!==h)throw Error("Changed native source: "+p);}'
+COPY overlay/ /app/
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN --network=none pnpm run build
+FROM ${CLASSROOM_RUNTIME_BASE}
+USER root
+COPY --from=builder --chown=1001:1001 /app/.next/standalone /app/
+COPY --from=builder /app/.next/static /app/.next/static
+COPY public/ /app/public/
+COPY identity-receipt.json /usr/share/camus/classroom-identity.json
+USER nextjs

@@ -3,7 +3,7 @@
 # No optional native engine profile or packaged distribution is enabled here.
 services:
   shell:
-    image: sha256:6b1e7e4b816f02b914e72cfb7f63d6be2809e34a697a139bb327e18faf66dadf
+    image: sha256:0594f1cda52b160e8f028db3bb4ed68e1002f0051c531d46c01df6d7bf95dd80
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"
@@ -14,7 +14,7 @@ services:
       CAMUS_CONTINUOUS_FRONTEND: "1"
       CLASSROOM_DELETE_WORKSPACE_ACTION: "40bf100f2e3e30202ac431e82379f6b1ca7371717c"
   classroom:
-    image: sha256:97809766f628e05dcca7bae3a4da4559b85fa269f508888d2ed46c9d75b60118
+    image: sha256:2f6a2a4ca9592512ffe5b5bdcf7d9accbbb71f603d23098cc52b0bae51f79543
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"

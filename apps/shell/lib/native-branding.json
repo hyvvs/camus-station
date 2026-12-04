@@ -1210,8 +1210,9 @@
       "line": 135,
       "kind": "StringLiteral",
       "hash": "8f33b90ef54916e4b78d05ca97fa3b667713fa398ffb4ae7c79f1968cd696d8d",
-      "action": "preserve",
-      "reason": "Original engine operational identity/prompt/diagnostic; not a client product label"
+      "action": "replace",
+      "reason": "System-owned app identity in native diagnostic/context metadata; operations, IDs and grants retained",
+      "replacement": "Camus Station connector"
     },
     {
       "file": "upstream/openmaic/lib/chat/pi/element-reference.ts",
@@ -1271,8 +1272,9 @@
       "line": 14,
       "kind": "StringLiteral",
       "hash": "0ee630509e4b7466c36912d7d0d1620e5a0e3bbcb8fc8a19cecdde93ad0fa2c7",
-      "action": "preserve",
-      "reason": "Original engine operational identity/prompt/diagnostic; not a client product label"
+      "action": "replace",
+      "reason": "System-owned app identity in native diagnostic/context metadata; operations, IDs and grants retained",
+      "replacement": "DATABASE_URL is not set. Camus Station stores courses in PostgreSQL and cannot start without a database. "
     },
     {
       "file": "upstream/openmaic/lib/server/github-stars.ts",
@@ -1287,8 +1289,9 @@
       "line": 106,
       "kind": "StringLiteral",
       "hash": "485deba02ae69f3ac35d2e89126c93575fc415343636b25a6ce504677c24a073",
-      "action": "preserve",
-      "reason": "Original engine operational identity/prompt/diagnostic; not a client product label"
+      "action": "replace",
+      "reason": "System-owned app identity in native diagnostic/context metadata; operations, IDs and grants retained",
+      "replacement": "A project scene within a Camus Station course; other scenes and the learner screen are unobserved."
     },
     {
       "file": "upstream/openmaic/lib/utils/chat-storage.ts",
@@ -1835,6 +1838,17 @@
           "after": "const rendered = <CamusInlineFallback.Provider value={text}><RichInlineMarkdown content={text} /></CamusInlineFallback.Provider>;"
         }
       ]
+    },
+    {
+      "file": "upstream/openmaic/lib/config/app-attribution.ts",
+      "sha256": "4e303064e9dbaed47687d11c29e22cac59dfd3bfcd1e54f61d7f0a03b7e97981",
+      "changes": [
+        {
+          "before": "export const APP_ATTRIBUTION_URL = 'https://open.maic.chat';",
+          "after": "export const APP_ATTRIBUTION_URL = __CAMUS_APP_HOMEPAGE__;",
+          "brandField": "homepage"
+        }
+      ]
     }
   ],
   "systemTemplates": [
@@ -1867,6 +1881,56 @@
       "file": "upstream/deeptutor/deeptutor/services/subagent/grok.py",
       "line": 38,
       "template": "Install xAI's Grok CLI on the DeepTutor server, sign in with `grok login`, and ensure `grok` is on PATH. Requires native `--output-format streaming-json`."
+    }
+  ],
+  "classroomServerModules": [
+    {
+      "file": "upstream/openmaic/lib/brand/brand-config.ts",
+      "sha256": "337790018515bdcbcaa731b3d5e66f7dddcbcd4d856543f7421e96fe3a244665"
+    },
+    {
+      "file": "upstream/openmaic/lib/chat/pi/director-compaction.ts",
+      "sha256": "fd68d4b505edbebc636c3627bb4033802e9f81caeb27c5cd2f1001b89959b2e8"
+    },
+    {
+      "file": "upstream/openmaic/lib/config/app-attribution.ts",
+      "sha256": "4e303064e9dbaed47687d11c29e22cac59dfd3bfcd1e54f61d7f0a03b7e97981"
+    },
+    {
+      "file": "upstream/openmaic/lib/export/pptx-scene-placeholders.ts",
+      "sha256": "7516a8b5c8808f8bd92185de0b7ab990c691eefafc006d9ac5c23ee49c92105c"
+    },
+    {
+      "file": "upstream/openmaic/lib/export/standalone-html/assemble.ts",
+      "sha256": "2c9f0997e0c901f156b612133b99765c736ad788bb1894e99b2aac53f73bd507"
+    },
+    {
+      "file": "upstream/openmaic/lib/i18n/workbench.ts",
+      "sha256": "0279efea03c7cdc85a1ca0855ee979bba7194c01b84904c80450dd9c584b3ae7"
+    },
+    {
+      "file": "upstream/openmaic/lib/pbl/v3/domain/project/project-schema.ts",
+      "sha256": "699d2ca66de0e910b168eaf8075ee8d1c7578ebf1d7d3bf3bc47f113cbd8c7cf"
+    },
+    {
+      "file": "upstream/openmaic/lib/server/database-requirement.ts",
+      "sha256": "d1176cd1f417c7ca5391304cdf121d3448dbf256f5e20254f1c1002d4fa441d0"
+    },
+    {
+      "file": "upstream/openmaic/lib/server/pbl-v3/product-context.ts",
+      "sha256": "0a6c4195be3992c86728fafa0329e5079f32a96cdf913ad525518e681731bbbe"
+    },
+    {
+      "file": "upstream/openmaic/lib/utils/chat-storage.ts",
+      "sha256": "a84c6c12d87ce9f3eec514a9027ecb0f82339d42240c855b1e3b525728dd0585"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/index.ts",
+      "sha256": "8f473496eb6ab68d21ac7756c70d945219b8b6d6c4b3e8b73a3097faeb4c2ad3"
+    },
+    {
+      "file": "upstream/openmaic/lib/workbench/shell-links.ts",
+      "sha256": "9ca91dcf4f1fdf805b2c93278d2a9e3065eee9583513cb1567e280578aed2c40"
     }
   ]
 }

@@ -43,6 +43,7 @@ jobs:
       - name: Validate navigation and shell contracts
         run: >-
           docker run --rm --network none --read-only --user 1000:1000
+          --tmpfs /tmp:rw,noexec,nosuid,nodev,size=134217728,mode=1777
           --cap-drop ALL --security-opt no-new-privileges:true
           -v "${{ github.workspace }}:/repo:ro" -v /tmp/camus-ui-audit-compiler:/deps:ro
           -e NODE_PATH=/deps/node_modules -w /repo/apps/shell

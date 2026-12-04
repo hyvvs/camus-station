@@ -1,0 +1,38 @@
+// Fresh build context only: exact native stock modules, no app/user data.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {hash,canonical}=require('../continuous/brand-source.cjs');
+const loader=require('../continuous/brand-source-loader.cjs');
+const root=path.resolve(__dirname,'../../..');
+function prepare(destination,manifest=require('../lib/native-branding.json')) {
+ const out=path.resolve(destination),artifacts=path.join(root,'.phase0-artifacts');
+ const temporary=path.dirname(out)===path.resolve(os.tmpdir())&&path.basename(out).startsWith('camus-classroom-identity-');
+ if((path.dirname(out)!==artifacts&&!temporary)||fs.existsSync(out))throw new Error('Use a fresh isolated artifact context');
+ const prepared=new Map(),sourceHashes={},overlayHashes={};
+ for(const row of manifest.classroomServerModules) {
+  const source=path.resolve(root,row.file),prefix=path.join(root,'upstream/openmaic/lib')+path.sep;
+  if(!source.startsWith(prefix)||!row.file.startsWith('upstream/openmaic/lib/')||!source.endsWith('.ts'))throw new Error('Stock server module escapes the native library');
+  const relative=path.relative(path.join(root,'upstream/openmaic'),source).replaceAll('\\','/');
+  if(prepared.has(relative))throw new Error('Duplicate stock server module');
+  const text=canonical(fs.readFileSync(source,'utf8'));
+  if(hash(text)!==row.sha256)throw new Error('Review changed stock server source: '+row.file);
+  const result=loader.call({resourcePath:source},text);
+  if(result===text)throw new Error('Stale stock server overlay: '+row.file);
+  prepared.set(relative,result);sourceHashes[relative]=row.sha256;overlayHashes[relative]=hash(result);
+ }
+ if(!prepared.size)throw new Error('No reviewed server modules');
+ const assets=[];
+ for(const row of manifest.assets) {
+  const source=path.resolve(root,'apps/shell/public/desktop/brand',row.canonical),dest=path.resolve(out,'public',row.path);
+  if(!source.startsWith(path.join(root,'apps/shell/public/desktop/brand')+path.sep)||!dest.startsWith(path.join(out,'public')+path.sep))throw new Error('Brand asset escapes the context');
+  assets.push({source,dest});fs.accessSync(source,fs.constants.R_OK);
+ }
+ // Validate all inputs before creating any output or copying stock files.
+ fs.mkdirSync(out,{recursive:true});
+ for(const [name,text] of prepared){const p=path.join(out,'overlay',name);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,text);}
+ for(const {source,dest} of assets){fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(source,dest);}
+ const receipt={schema:1,name:require('../lib/brand.json').name,stockFiles:prepared.size,sourceHashes,overlayHashes,assetAliases:manifest.assets};
+ fs.writeFileSync(path.join(out,'identity-receipt.json'),JSON.stringify(receipt,null,2)+'\n');
+ return receipt;
+}
+module.exports={prepare};
+if(require.main===module){const arg=process.argv.indexOf('--out');if(arg<0||!process.argv[arg+1])throw new Error('--out is required');console.log(JSON.stringify(prepare(process.argv[arg+1])));}

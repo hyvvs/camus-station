@@ -1,3 +1,13 @@
+## 2026-12-04 · UI-COH-01 · HANDOFF — Classroom server presentation
+
+Branch/source: integration/seamless-foundation; this checkpoint follows236633a. **Step1/UI-COH-01 stays active.** Installed Shell0594f1cd/Classroom2f6a2a4c; unchanged APIe73624c4/Gatewayfd075e2b/worker. No whole UI/branding/integration claim.
+
+12 exact stock modules carry reviewed Camus presentation into the actual Classroom runtime, preserving native operations/IDs/schemas/grants/options/user content. Canonical app attribution retains native target policy/caller headers. Original runtime configuration/action IDs and copied dependency/package bytes/modes/symlinks match.94 Shell(including isolated read-only source/no generated assets), final focused18 branding checks and307 original native cases(3 skipped) pass; four exact branding expectations change only in isolated test/snapshot copies. Production07ddc56787 retains22 approval states/566 contrast runs; fac213603c passes44 Classroom/export captures/1,077 runs/minimum4.76/zero failures plus original continuity/material/readiness checks and actual native downloads. [Exact coverage, failed attempts and limits](execution/UI-COH-01.md#classroom-server-presentation-and-source-consistency-verified--2026-12-04).
+
+Exact eight-volume no-egress upgrade/restart/older-image rollback includes the new Classroom/Shell, clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and image rollback precede install; saved account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 ready packages/other8 owner services remain. No owner desktop operation, real provider/login turn, dependency or migration. Source-only backup/publication/CI receipts follow the source checkpoint; PR stays draft/unmerged and raw QA stays local. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Next: pane-level redundancy/navigation, remaining system/skill/media/historical labels and emitted variants; open dynamic UI/error/cancel/retry ledger. All118 requirements/32 tasks/all three journeys remain; no step2 promotion. Existing owner visual gate before a new screen remains. C: has about23.5GB free at the final checkpoint; the10GiB guard remains, and locked dependency copies now precede mutable source to reduce cache growth.
+
 ## 2026-12-04 · UI-COH-01 · HANDOFF — native runtime/parser/connection copy
 
 Branch/source: integration/seamless-foundation; this checkpoint follows53a0d25. **Step1/UI-COH-01 stays active.** Installed APIe73624c4, unchanged Shell6b1e7e4b/Gatewayfd075e2b/Classroom/worker. No whole UI/branding/integration claim.
