@@ -365,6 +365,7 @@ def main() -> None:
                 env["MATERIAL_RESOLUTION_CHECKS"]="1"
                 if os.environ.get("UI_COHERENCE_CHECKS") in {"baseline","acceptance","probe","classroom"}:env["UI_COHERENCE_CHECKS"]=os.environ["UI_COHERENCE_CHECKS"]
                 if os.environ.get("MATERIAL_SELECTION_CHECKS")=="1":env["MATERIAL_SELECTION_CHECKS"]="1"
+                if os.environ.get("CHAT_RECOVERY_CHECKS")=="1":env["CHAT_RECOVERY_CHECKS"]="1"
                 env["COMBINED_GATEWAY_IMAGE"]="camus-material-context-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-material-context-frontend:probe"
                 if os.environ.get("UI_COHERENCE_CHECKS")=="acceptance":env["COMBINED_SHELL_IMAGE"]="camus-ui-coherence-frontend:probe"
@@ -419,6 +420,10 @@ def main() -> None:
                 if os.environ.get("CLASSROOM_PANE_COHERENCE_CHECKS")=="1":env["CLASSROOM_PANE_COHERENCE_CHECKS"]="1"
                 env["COMBINED_CLASSROOM_IMAGE"]="camus-classroom-identity:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
+
+            if os.environ.get("CHAT_RECOVERY_CHECKS")=="1":
+                assert env.get("MATERIAL_CATALOG_CHECKS")=="1" and env.get("CLASSROOM_IDENTITY_CHECKS")=="1", "Chat recovery requires the exact full native identity fixture"
+                env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
 
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.

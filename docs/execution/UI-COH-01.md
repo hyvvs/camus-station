@@ -1,6 +1,6 @@
 # UI-COH-01 — product-wide UI, controls and branding audit
 
-State: active, with the bounded Chat/default-UI/saved-Classroom/Reading/stock-identity/export refinements below installed and verified. Current: Shell14a97c69, Classroom2f6a2a4c, APIe73624c4, Gatewayfd075e2b; older image-specific sections are historical checkpoint evidence. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
+State: active, with the bounded Chat/default-UI/saved-Classroom/Reading/stock-identity/export refinements below installed and verified. Current: Shellbf2a7c94, Classroom2f6a2a4c, APIe73624c4, Gatewayfd075e2b; older image-specific sections are historical checkpoint evidence. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
 
 ## Observed owner defects
 
@@ -117,7 +117,7 @@ The generated production route ownership contains21 parameterized route families
 
 | Route family | Current UI acceptance scope | Still required |
 |---|---|---|
-| /chat/[sessionId] | Recorded original transport/reopen/drafts, viewer/notes/files/side-chat/selection/binding states | Remaining audio/video/diagram/tool/subagent/long-running/provider-specific variants |
+| /chat/[sessionId] | Recorded transport/reopen/drafts, viewer/notes/files/side-chat/selection/binding plus native Stop/continue and cold session Cancel/Retry states | Remaining audio/video/diagram/tool/subagent/long-running/provider-specific variants |
 | /settings/[section] | Known mapped sections in the95-route inventory and recorded native writes/readback/conflicts | Every advanced field/service-dependent lifecycle and configuration target |
 | /classroom/[id] | Installed33 native states plus4 offline HTML states; seven further actual export variants/Office rendering below; original slide/choice/interactive/report | Editor, AI grading, generated/PBL/other export/runtime variants and cold-browser recovery |
 | /project-workspace/[workspaceId] | Open; source/asset branding audited | Configured native project/PBL state and every interaction/recovery |
@@ -436,3 +436,30 @@ Failed attempts are retained privately. The first candidate test assumed an expa
 Build a fresh continuous context from the pinned local inputs. Run deploy/tests/check_combined_native_sso.py with the existing complete continuity/context/material/readiness flags plus CLASSROOM_IDENTITY_CHECKS=1, CLASSROOM_PANE_COHERENCE_CHECKS=1, UI_BRANDING_AUDIT=classroom, CLASSROOM_EXPORT_CHECKS=1 and CLASSROOM_EXPORT_FORMATS=1. Separately run the complete approval profile with UI_TOOL_PERMISSION_CHECKS=acceptance and NATIVE_RUNTIME_COPY_CHECKS=1. Keep exact-image clone/install/source/CI receipts private.
 
 Continue pane/control redundancy and navigation, remaining system/skill/media/historical variants and the dynamic UI/error/cancel/retry ledger. Native video UI/render, configured advanced providers, all-tool/job recovery, complete languages/forced-dark/zoom/performance and the complete three journeys remain open. No whole parity row is promoted, no step2 promotion, and the existing owner gate before a new screen remains.
+
+
+## Native Chat interruption, loading recovery and truthful status verified — 2026-12-04
+
+Installed **Shellbf2a7c9470bbac5aa44854bcede5100ad7d65de92da113ac66fc1211dc3d6927**. Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker remain unchanged. This is bounded work-order1/UI-COH-01 evidence, not all jobs/providers, all UI or step2 acceptance.
+
+### Observed defect and preservation boundary
+
+Actual native cancellation released the turn and displayed the original Stopped marker, but its activity summary still said Done. A first-party predicate now reads only the native done/error event's cancelled status when no longer streaming; the guarded joined-UI adapter uses the existing localized Stopped label in both ordinary and named-answerer summaries. No transcript/event/status is rewritten. Native cancellation, timing, trace disclosure, answerer identity, content and controls remain. Success, ordinary failure, active streams and learner content keep their existing presentation. Four predicate cases plus the original source checks pass; no host upstream source or dependency changes.
+
+### Executed evidence
+
+- **98 Shell tests**, no-network immutable frontend build and scope118/32/3/15/8 pass. The original engine baselines from preceding checkpoints remain recorded; they are not rerun or newly accepted for this narrow first-party increment.
+- Production **5322b270a3**, with exact current engine/gateway images, passes actual native pointer Stop at1440x900 and keyboard Stop at390x844, released native ownership, persisted partial replies, correct Stopped summaries, a successful subsequent turn and Classroom/Chat reopening. Cancellation never reaches the fixture's not-stopped completion marker; each submitted user turn is present once.
+- Fresh isolated browser contexts copy only the disposable fixture's cookies, excluding browser caches. A held real session GET shows the native loading state; Cancel returns to Chat and a released late response cannot restore the cancelled route. A503 session GET on phone keeps the original session URL, shows the original failure/Retry controls, and keyboard Retry restores the real saved transcript in the same frame. No real provider/OAuth request or owner desktop operation is used.
+- **10 production recovery captures/203 measured text runs/minimum6.79/zero failures** pass, alongside the complete original synthetic-stream/draft/history/Settings/material/context/CAS/readiness profile. Phone Stopped and failed-load controls are visually rechecked. This does not accept all palettes/languages/socket failures or other jobs.
+- Production **666ae42be2** confirms unchanged actual Allow/Deny/Skip/Overwrite effects, paused/reloaded/two-tab/completed/delayed-formatting approval states, native copy/calendar download and complete existing continuity/material/readiness checks: **22 captures/566 runs/minimum5.16/zero failures**. No cross-engine main-frame documents, SSO handoffs or page exceptions occur.
+
+The exact eight-volume no-egress upgrade/restart/older-image rollback passes and the clone is removed. A new encrypted vault/native metadata/session-ID snapshot and image rollback precede Shell-only installation. Saved ChatGPT/gpt-6.2-sol, native settings/all-workspace conversations/volumes/25 ready packages and all other9 owner service container IDs stay unchanged. No migration or dependency. Source-only independent recovery/publication/CI receipts follow the commit; PR1 stays draft/unmerged and raw QA stays local.
+
+Failed diagnostic runs remain private. e230e69c8d used an older Gateway and is not exact installed-build acceptance. It and7edd9a9ca0 exposed a harness lookup of the untranslated loading key rather than the native English value with an ellipsis. That lookup now uses the original locale. ba40a7ede1 passes the new recovery states but the old final assertion assumes only one synthetic reply; legitimate subsequent replies made its locator ambiguous. The final assertion now chooses the last matching saved reply, and5322b270a3 passes the complete run. The Done/Stopped conflict is an actual presentation defect, distinct from those harness issues.
+
+### Reproduce and remaining scope
+
+Run deploy/tests/check_combined_native_sso.py with the complete native/direct-workspace/frontend/context/material/readiness flags, NATIVE_IDENTITY_CHECKS=1, NATIVE_SYSTEM_COPY_CHECKS=1, CLASSROOM_IDENTITY_CHECKS=1 and CHAT_RECOVERY_CHECKS=1. The driver requires the full isolated fixture, freezes image IDs and uses the reviewed current Gateway. Separately run UI_TOOL_PERMISSION_CHECKS=acceptance with NATIVE_RUNTIME_COPY_CHECKS=1. Preserve exact-image recovery/install/source/CI receipts privately.
+
+Remaining: socket/provider failures and uncertain submissions, other tool/subagent/engine jobs, historical system-copy presentation, saved Books/Knowledge/Watching/Mastery/editor/partner/memory families, full media/export/import and all configured journeys. All118 requirements/32 tasks remain. Continue work-order1; no whole parity row or phase is promoted, and the existing owner gate before a new screen remains.

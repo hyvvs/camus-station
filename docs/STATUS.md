@@ -1,3 +1,13 @@
+## 2026-12-04 · UI-COH-01 · HANDOFF — native Chat interruption and recovery
+
+Branch/source: integration/seamless-foundation; this checkpoint follows06570fc. **Step1/UI-COH-01 stays active.** Installed Shellbf2a7c94, unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI/branding/capability or step2 claim.
+
+An observed cancelled-turn Done summary now reads Stopped using only native terminal state; original cancellation, trace, timing, answerer identity and content remain.98 Shell tests pass. Production5322b270a3 verifies native pointer/keyboard Stop, continued/reopened turns and cold GET loading Cancel/503/keyboard Retry:10 captures/203 text runs/minimum6.79/zero failures. Production666ae42be2 retains22 actual approval states/566 runs/minimum5.16/zero failures and the complete original continuity/material/readiness profile. [Exact coverage, diagnostic failures and limits](execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04).
+
+Exact eight-volume no-egress upgrade/restart/older-image rollback passes; clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and image rollback precede Shell-only install. Saved account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 packages/other9 owner services stay unchanged. No owner desktop control, real login/model request, dependency or migration. Source-only independent recovery/publication/CI receipts follow commit; PR1 stays draft/unmerged, raw QA stays local and unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Next: remaining saved Books/Knowledge/Watching/Mastery/editor/partner/memory UI families, socket/provider/tool-job failure/retry/recovery, system/skill/media/historical variants. All118 requirements/32 tasks/all three journeys remain; no step2 promotion or new-screen acceptance. Original external-service/license/visual gates persist.
+
 ## 2026-12-04 · UI-COH-01 · HANDOFF — Classroom pane and shared tooltip
 
 Branch/source: integration/seamless-foundation; this checkpoint followsc9b50f9. **Step1/UI-COH-01 stays active.** Installed Shell14a97c69, unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI/branding/capability or step2 claim.

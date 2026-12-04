@@ -1791,16 +1791,16 @@
     {
       "file": "upstream/deeptutor/web/features/chat/trace/TracePresentation.tsx",
       "sha256": "f298dac59c874ffbc0e8542983aef89f2e0635d738b7fef5204eb33f0264f79d",
-      "import": "import { hasPendingAskUser } from \"@/lib/ask-user-state\";\nimport { Pause } from \"lucide-react\";",
-      "reason": "Use native unresolved question state to show a static waiting phase; retain original trace, timers, answerer identity and resume behavior",
+      "import": "import { hasPendingAskUser } from \"@/lib/ask-user-state\";\nimport { Pause } from \"lucide-react\";\nimport { isStoppedTurn } from \"@camus/lib/native-turn-state.mjs\";",
+      "reason": "Present native waiting and cancelled terminal states accurately; preserve original trace, timers, answerer identity, disclosure and resume/cancel behavior.",
       "changes": [
         {
           "before": "  const label =\n    getExploreContextStatusLabel(events, t, Boolean(isStreaming)) ??",
-          "after": "  const waitingForInput = hasPendingAskUser(events) && !events.some(event => event.type === \"done\" || event.type === \"error\");\n  const label = waitingForInput ? t(\"Waiting…\") :\n    getExploreContextStatusLabel(events, t, Boolean(isStreaming)) ??"
+          "after": "  const waitingForInput = hasPendingAskUser(events) && !events.some(event => event.type === \"done\" || event.type === \"error\");\n  const stopped = isStoppedTurn(events, Boolean(isStreaming));\n  const label = stopped ? t(\"Stopped\") : waitingForInput ? t(\"Waiting…\") :\n    getExploreContextStatusLabel(events, t, Boolean(isStreaming)) ??"
         },
         {
           "before": "    const doing =\n      mode === \"responded\"",
-          "after": "    const doing = waitingForInput ? t(\"Waiting…\") :\n      mode === \"responded\""
+          "after": "    const doing = stopped ? t(\"Stopped\") : waitingForInput ? t(\"Waiting…\") :\n      mode === \"responded\""
         },
         {
           "before": "        mark={<AnswererMark answerer={answerer} working={mode !== \"responded\"} />}",

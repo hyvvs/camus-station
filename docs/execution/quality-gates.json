@@ -90,7 +90,8 @@
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
         "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
-        "docs/execution/SETTINGS-SYNC-01.md"
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#classroom-pane-and-shared-tooltip-coherence-verified--2026-12-04"
       ]
     },
     {
@@ -137,7 +138,9 @@
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
         "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
-        "docs/execution/SETTINGS-SYNC-01.md"
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#classroom-pane-and-shared-tooltip-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04"
       ]
     },
     {
@@ -160,7 +163,8 @@
       ],
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
-        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04"
       ]
     },
     {
@@ -260,7 +264,8 @@
       ],
       "evidence": [
         "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
-        "docs/execution/SETTINGS-SYNC-01.md"
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04"
       ]
     },
     {
@@ -307,7 +312,9 @@
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
         "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
-        "docs/execution/SETTINGS-SYNC-01.md"
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#classroom-pane-and-shared-tooltip-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04"
       ]
     },
     {
@@ -379,7 +386,8 @@
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
         "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
-        "docs/execution/SETTINGS-SYNC-01.md"
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04"
       ]
     }
   ]

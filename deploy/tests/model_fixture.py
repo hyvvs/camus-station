@@ -37,6 +37,18 @@ class Handler(BaseHTTPRequestHandler):
         if tool:
             chunks=[{**base,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[tool]},"finish_reason":None}]},{**base,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}]
             self.send("".join("data: "+json.dumps(c)+"\n\n" for c in chunks)+"data: [DONE]\n\n",kind="text/event-stream")
+        elif raw.get("stream") and "CAMUS_CHAT_CANCEL_CHECK" in last_user:
+            # This disposable turn stays live long enough to exercise native Stop.
+            self.send_response(200);self.send_header("Content-Type","text/event-stream");self.end_headers()
+            try:
+                for index in range(60):
+                    if index:time.sleep(.25)
+                    chunk={**base,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"Cancellation check is running. " if index==0 else "."},"finish_reason":None}]}
+                    self.wfile.write(("data: "+json.dumps(chunk)+"\n\n").encode());self.wfile.flush()
+                final={**base,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"Cancellation check was not stopped."},"finish_reason":"stop"}]}
+                self.wfile.write(("data: "+json.dumps(final)+"\n\ndata: [DONE]\n\n").encode());self.wfile.flush()
+            except (BrokenPipeError,ConnectionResetError):
+                pass
         elif raw.get("stream") and "CONTINUOUS_BACKGROUND_ACCEPTANCE" in last_user:
             # Flush a real partial stream, then complete while its native UI is hidden.
             self.send_response(200);self.send_header("Content-Type","text/event-stream");self.end_headers()
