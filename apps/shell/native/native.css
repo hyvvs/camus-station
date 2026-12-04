@@ -522,3 +522,22 @@ html[data-merge-native="tutor"] [data-camus-media-reading] button[aria-pressed="
 html[data-merge-native="tutor"] [data-camus-media-reading] [role="alert"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); }
 html[data-merge-native="tutor"] [data-camus-media-reading] [data-active-cue="true"] { color:var(--foreground); box-shadow:inset 2px 0 0 var(--desktop-accent); }
 html[data-merge-native="tutor"] [data-camus-media-reading] p[class~="text-[var(--primary)]"] { color:var(--foreground); }
+
+/* Saved Mastery maps keep metadata readable over the shared backdrop. */
+html[data-merge-native="tutor"] [data-camus-mastery-topic] { --muted-foreground:color-mix(in srgb,var(--foreground) 92%,rgb(var(--surface-rgb)) 8%); }
+html[data-merge-native="tutor"] [data-camus-mastery-topic] .dt-panel-row span[class~="text-[var(--primary)]"] { color:var(--foreground); }
+html[data-merge-native="tutor"] [data-camus-mastery-editor-overlay] { position:absolute; inset:0; align-items:center; padding:12px; }
+html[data-merge-native="tutor"] [data-camus-mastery-editor] { min-height:0; max-height:100%; border-radius:16px; background:var(--surface-raised); }
+html[data-merge-native="tutor"] [data-camus-mastery-editor] > :is(header,footer) { flex-shrink:0; }
+html[data-merge-native="tutor"] [data-camus-mastery-topic] .dt-outline-module-head > span:last-child { padding-inline:4px; border-radius:4px; color:var(--foreground); background:var(--card); }
+html[data-merge-native="tutor"] [data-camus-mastery-topic] .dt-panel-body button.dt-panel-row:last-child { color:var(--foreground); background:var(--card); }
+
+html[data-merge-native="tutor"] [data-camus-mastery-editor] [class~="text-[var(--primary)]"] { color:color-mix(in srgb,var(--foreground) 30%,var(--desktop-accent)); }
+
+/* Keep the original glass surfaces separate, including while folding. */
+#merge-native-content div:has(> .dt-composer-surface) > .dt-composer-tray {
+  --dt-tray-tuck:0px; --dt-tray-travel:28px; top:0; margin-top:8px;
+  padding:5px 8px 6px; border-radius:16px;
+  max-height:calc(12px + clamp(0,var(--dt-tray-reveal,1),1) * 28px);
+}
+#merge-native-content .dt-composer-tray .dt-tray-button { opacity:clamp(0,calc(var(--dt-tray-reveal,1) * 2 - 1),1); }

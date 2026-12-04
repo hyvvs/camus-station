@@ -2053,6 +2053,38 @@
           "after": "                  data-testid=\"media-note-input\"\n                  aria-label={editingNoteId ? t(\"Edit note\") : t(\"New note\")}"
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/mastery/[pathId]/page.tsx",
+      "sha256": "4875a47512d9b50986c88729fd97708c346817a7236a9c8c8719859586f5da39",
+      "import": "",
+      "reason": "Name the native compact module-editor control and scope readable map metadata; keep the original path, review, edit and study operations.",
+      "changes": [
+        {
+          "before": "<main className=\"mastery-shell flex h-full flex-col overflow-y-auto [scrollbar-gutter:stable]\">",
+          "after": "<main data-camus-mastery-topic=\"\" className=\"mastery-shell flex h-full flex-col overflow-y-auto [scrollbar-gutter:stable]\">"
+        },
+        {
+          "before": "              onClick={(event) => openEditor(event.currentTarget)}\n              className=\"dt-quiet-button\"",
+          "after": "              onClick={(event) => openEditor(event.currentTarget)}\n              aria-label={t(\"Edit modules\")}\n              title={t(\"Edit modules\")}\n              className=\"dt-quiet-button\""
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/space/learning/EditTopicRouteDialog.tsx",
+      "sha256": "79c968c4f967a8107850ce3d42e6bc5aaa36604efb56b819f84644f3ded93594",
+      "import": "",
+      "reason": "Contain the original Mastery route editor inside its Camus workspace with reachable header/footer and unchanged fields, saving, busy checks and focus ownership.",
+      "changes": [
+        {
+          "before": "<div className=\"fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] p-0 backdrop-blur-[2px] sm:items-center sm:p-6\">",
+          "after": "<div data-camus-mastery-editor-overlay=\"\" className=\"fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] p-0 backdrop-blur-[2px] sm:items-center sm:p-6\">"
+        },
+        {
+          "before": "        ref={dialogRef}\n        role=\"dialog\"",
+          "after": "        ref={dialogRef}\n        data-camus-mastery-editor=\"\"\n        role=\"dialog\""
+        }
+      ]
     }
   ],
   "systemTemplates": [

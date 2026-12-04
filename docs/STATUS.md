@@ -1,3 +1,23 @@
+## 2026-12-04 · UI-COH-01 · HANDOFF — adaptive original wallpapers installed
+
+Branch/source: integration/seamless-foundation; checkpoint follows8897baa. Installed Shell69e860b3/Gatewayf28114be; unchanged native API/Classroom/private worker. **Step1/UI-COH-01 remains active; full integration is unfinished.**
+
+Original image bytes/resolution are preserved. Resource-aware allowances replace10MiB/40MP limits; complete PNG image data with editor tails now opens. The actual upload test also found and fixed concurrent CSRF reads invalidating settings saves, retaining origin/session/cookie protection.106 Shell and276 Gateway tests(one original skip) pass. Productionf528592c82 verifies six original files, exact private hashes/dimensions, application/replacement/navigation/reload and the in-flight CSRF regression. Core0406e31cc7 passes29 captures/948 text runs/minimum4.52; composere0188cc17d passes38/640/minimum5.42; zero failures. [Scope and diagnostics](execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04).
+
+Exact eight-volume no-egress upgrade/restart/rollback and fresh backed-up Shell/Gateway-only install pass. Saved account/gpt-6.2-sol, native settings/conversation IDs, appearance/themes/backgrounds, volumes,25 ready packages and the other8 owner services are preserved. No owner desktop control, real login/model request, new product dependency or migration. Source backup/publication/CI receipts follow commit; raw QA stays private, PR1 draft/unmerged and unrelated work unstaged.
+
+Next: [Windows/macOS installer and initial GitHub release](execution/INITIAL-RELEASE-ORDER.md), then resume UI coherence. All118 requirements/32 tasks/all three journeys remain. Platform/signing/distribution checks are not yet completed; no installer/release success is claimed.
+
+## 2026-12-04 · UI-COH-01 · HANDOFF — separated composer, local backgrounds and learning maps
+
+Branch/source: integration/seamless-foundation; this checkpoint follows8897baa. **Step1/UI-COH-01 remains active.** Installed Shell8357b0e4; native API/Classroom/Gateway/private worker unchanged. No whole integration, all-UI, actual assessment or step2 acceptance.
+
+Owner-selected option1 separates the existing Chat input/toolbar surfaces and preserves native controls/folding. Valid generic-MIME images now preview; local image errors stay beside the picker and unsuccessful saving is actionable. Productionda4fb617de: 38 measured captures/640 text runs/minimum5.42/zero failures, real upload/replacement/private decoding/navigation/reload/503 retry, three palettes/four windows, menus and keyboard/pointer fold checks. [Scope and evidence](execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04).
+
+Saved native learning maps/editor retain original handlers and gains contained mobile controls, raised dialog and readable metadata/light accent. Production7c1e42ef13: 29 measured captures/948 text runs/minimum4.52/zero failures, three native route families, rename/learner override/draft/reopen and seven sizes. Module-editor saving/teaching/assessment remains open. [Bounded scope](execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04).105 Shell tests, real Chromium meter regressions and three rollout guards pass. Exact eight-volume no-egress recovery and Shell-only installation preserve saved account/gpt-6.2-sol/native settings/conversations/volumes/25 packages and the other9 owner services. Raw QA stays private; source backup/publication/CI receipts follow the green commit. PR1 stays draft/unmerged, unrelated work unstaged.
+
+Next: Notebook/CoWriter/Partners/Memory saved-state families and remaining configured Knowledge/Book/media/provider/tool states, then the existing shared Settings/context/Skills/journey work order. All118 requirements/32 tasks/all three journeys remain; existing visual/external-service/license gates persist.
+
 ## 2026-12-04 · UI-COH-01 · HANDOFF — native video study, transcript and notes
 
 Branch/source: integration/seamless-foundation; this checkpoint follows329926b. **Step1/UI-COH-01 stays active.** Installed Shelld16a2abd; unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI, video ingestion/transcription or step2 acceptance.

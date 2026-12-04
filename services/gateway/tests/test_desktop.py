@@ -127,3 +127,47 @@ class AppearanceTests(unittest.TestCase):
             data=base64.b64decode(encoded)
             self.assertEqual(image_shape(data),(mime,2,3))
             with self.assertRaises(ValueError): image_shape(data[:-4])
+
+    def test_background_allowance_adapts_to_memory_and_storage(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        store=AppearanceStore(self.config.state_dir)
+        ample=SimpleNamespace(total=10*1024**3,free=4*1024**3)
+        with patch("desktop.shutil.disk_usage",return_value=ample),patch("desktop.available_background_memory",return_value=1024**3):
+            limits=store.background_limits();self.assertEqual(limits["maxBytes"],128*1024**2);self.assertEqual(limits["maxPixels"],256000000);self.assertEqual(limits["maxSide"],32768)
+        with patch("desktop.shutil.disk_usage",return_value=ample),patch("desktop.available_background_memory",return_value=64*1024**2):self.assertEqual(store.background_limits()["maxBytes"],16*1024**2)
+        with patch("desktop.shutil.disk_usage",return_value=SimpleNamespace(total=10*1024**3,free=16*1024**2)):self.assertEqual(store.background_limits()["maxBytes"],0)
+
+    def test_large_original_raster_is_saved_without_resampling(self):
+        import struct,zlib
+        def chunk(kind,data):return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+        width,height=10000,5001
+        image=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,1,0,0,0,0))+chunk(b"IDAT",zlib.compress(bytes((width+7)//8+1)*height))+chunk(b"IEND",b"")
+        self.assertEqual(image_shape(image),("image/png",width,height))
+        store=AppearanceStore(self.config.state_dir);asset=store.add_background("synthetic-large-owner","wall.png",image)
+        path,mime=store.background("synthetic-large-owner",asset["id"]);self.assertEqual(path.read_bytes(),image);self.assertEqual((asset["width"],asset["height"]),(width,height));self.assertEqual(mime,"image/png")
+
+    def test_upload_enforces_current_allowance_without_writing_assets(self):
+        from unittest.mock import patch
+        self.login();before=len(self.shell.get("/gateway/desktop").json()["backgrounds"])
+        for allowance,status in [(0,507),(16,413)]:
+            with patch.object(AppearanceStore,"background_limits",return_value={"maxBytes":allowance,"maxPixels":256000000,"maxSide":32768}):
+                response=self.shell.post("/gateway/desktop/backgrounds",content=bytes(64),headers={"Origin":AUTHORITY,"X-CSRF-Token":self.csrf()});self.assertEqual(response.status_code,status)
+        self.assertEqual(len(self.shell.get("/gateway/desktop").json()["backgrounds"]),before)
+
+    def test_png_editor_tail_is_preserved_and_only_served_as_private_raster(self):
+        import struct,zlib
+        self.login()
+        image=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        original=image+b'<html><script>window.untrustedTail=true</script></html>'
+        response=self.shell.post("/gateway/desktop/backgrounds",content=original,headers={"Origin":AUTHORITY,"X-CSRF-Token":self.csrf()})
+        self.assertEqual(response.status_code,200,response.text)
+        asset=response.json();saved=self.shell.get("/gateway/desktop/backgrounds/"+asset["id"])
+        self.assertEqual(saved.content,original);self.assertEqual(saved.headers["content-type"],"image/png")
+        self.assertEqual(saved.headers["x-content-type-options"],"nosniff")
+        self.assertIn("default-src 'none'",saved.headers["content-security-policy"])
+        self.assertEqual(self.tutor.get("/gateway/desktop/backgrounds/"+asset["id"]).status_code,401)
+        with self.assertRaises(ValueError):image_shape(image[:-12])
+        with self.assertRaises(ValueError):image_shape(image[:-12]+struct.pack(">I",1)+b"IENDx"+struct.pack(">I",zlib.crc32(b"IENDx")))
+        damaged=bytearray(image);damaged[-1]^=1
+        with self.assertRaises(ValueError):image_shape(bytes(damaged))

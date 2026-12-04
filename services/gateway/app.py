@@ -213,7 +213,12 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
     def csrf_endpoint(request: Request, response: Response):
         _origin(request)
         principal = _principal(request, optional=True)
-        token = sessions.rotate_csrf(principal) if principal else secrets.token_urlsafe(32)
+        # A read from another panel/window must not invalidate an in-flight
+        # write. Reuse only a well-formed cookie bound to this live session;
+        # missing/tampered cookies still rotate and old-session tokens fail.
+        cookie = request.cookies.get(config.csrf_cookie)
+        valid = principal and cookie and _CSRF_PATTERN.fullmatch(cookie) and sessions.csrf_valid(cookie, principal)
+        token = cookie if valid else sessions.rotate_csrf(principal) if principal else secrets.token_urlsafe(32)
         response.set_cookie(
             config.csrf_cookie, token, path="/", max_age=SESSION_SECONDS,
             secure=config.secure_cookies, httponly=True, samesite="lax",

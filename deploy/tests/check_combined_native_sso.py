@@ -160,6 +160,11 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
             seed = "from deeptutor.book.models import Book;from deeptutor.book.storage import get_book_storage;s=get_book_storage();s.save_book(Book(id='bk_00000000000000000000000000000001',title='Synthetic metadata book'))"
             compose("exec", "-T", "tutor", "python", "-c", seed)
 
+        if env.get("SAVED_MASTERY_UI_CHECKS")=="1":
+            seed=(ROOT/"deploy/tests/seed_saved_mastery_ui.py").read_text(encoding="utf-8-sig")
+            actual=compose("exec","-T","-e","CAMUS_SAVED_MASTERY_FIXTURE=isolated-native-ui","tutor","python","-c",seed)
+            (out/"saved-mastery-fixture.private.json").write_text(actual.stdout,encoding="utf-8")
+
         if env.get("SAVED_VIDEO_UI_CHECKS")=="1":
             seed=(ROOT/"deploy/tests/seed_saved_video_ui.py").read_text(encoding="utf-8-sig")
             actual=compose("exec","-T","-e","CAMUS_SAVED_VIDEO_FIXTURE=isolated-native-ui","tutor","python","-c",seed)
@@ -431,6 +436,8 @@ def main() -> None:
                 env["COMBINED_CLASSROOM_IMAGE"]="camus-classroom-identity:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
 
+            if os.environ.get("SAVED_MASTERY_UI_CHECKS")=="1":
+                env["SAVED_MASTERY_UI_CHECKS"]="1"
             if os.environ.get("SAVED_VIDEO_UI_CHECKS")=="1":
                 env["SAVED_VIDEO_UI_CHECKS"]="1"
             if os.environ.get("KNOWLEDGE_UI_CHECKS")=="1":
@@ -438,9 +445,15 @@ def main() -> None:
             if os.environ.get("SAVED_BOOK_UI_CHECKS")=="1":
                 env["SAVED_BOOK_UI_CHECKS"]="1"
                 if os.environ.get("SAVED_BOOK_UI_ONLY")=="1":env["SAVED_BOOK_UI_ONLY"]="1"
-            if os.environ.get("CHAT_RECOVERY_CHECKS")=="1" or env.get("SAVED_BOOK_UI_CHECKS")=="1" or env.get("KNOWLEDGE_UI_CHECKS")=="1" or env.get("SAVED_VIDEO_UI_CHECKS")=="1":
+            if os.environ.get("CHAT_RECOVERY_CHECKS")=="1" or env.get("SAVED_BOOK_UI_CHECKS")=="1" or env.get("KNOWLEDGE_UI_CHECKS")=="1" or env.get("SAVED_VIDEO_UI_CHECKS")=="1" or env.get("SAVED_MASTERY_UI_CHECKS")=="1":
                 assert env.get("MATERIAL_CATALOG_CHECKS")=="1" and env.get("CLASSROOM_IDENTITY_CHECKS")=="1", "Expanded native UI checks require the exact full native identity fixture"
                 env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
+
+            if os.environ.get("BACKGROUND_LIMIT_CHECKS")=="1":
+                assert env.get("MATERIAL_CATALOG_CHECKS")=="1" and env.get("CLASSROOM_IDENTITY_CHECKS")=="1", "Adaptive backgrounds require the exact full native identity fixture"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-background-limits-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
+                env["BACKGROUND_LIMIT_CHECKS"]="1"
 
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
@@ -472,6 +485,16 @@ def main() -> None:
             if os.environ.get("UI_COHERENCE_RETRY_CHECKS")=="1":env["UI_COHERENCE_RETRY_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_STATE_CHECKS")=="1":env["CONTINUOUS_STATE_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_APPEARANCE_CHECKS")=="1":env["CONTINUOUS_APPEARANCE_CHECKS"]="1"
+            if os.environ.get("COMPOSER_BACKGROUND_UI_ONLY")=="1":env["COMPOSER_BACKGROUND_UI_ONLY"]="1"
+            if os.environ.get("ADAPTIVE_BACKGROUND_UI_ONLY")=="1":
+                assert env.get("BACKGROUND_LIMIT_CHECKS")=="1", "Adaptive wallpaper UI requires the original-image gateway"
+                env["ADAPTIVE_BACKGROUND_UI_ONLY"]="1"
+                supplied=os.environ.get("CAMUS_WALLPAPER_CASES_FILE")
+                if supplied:
+                    cases_path=Path(supplied).resolve()
+                    assert cases_path.is_relative_to(ARTIFACTS.resolve()) and cases_path.is_file(), "Use a private local wallpaper case list"
+                    env["CAMUS_WALLPAPER_FILES"]=json.dumps(json.loads(cases_path.read_text(encoding="utf-8")))
+
             if os.environ.get("CONTINUOUS_WORK_CHECKS")=="1":env["CONTINUOUS_WORK_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_LIGHT_CHECKS")=="1":env["CONTINUOUS_LIGHT_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_EXPIRY_CHECKS")=="1":env["CONTINUOUS_EXPIRY_CHECKS"]="1"

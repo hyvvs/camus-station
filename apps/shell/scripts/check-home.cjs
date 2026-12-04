@@ -371,7 +371,7 @@ async function sampleTextBackground(page, out, prefix = "home") {
       const node = walker.currentNode,
         e = node.parentElement;
       if (
-        !node.textContent.trim() || /^[\/|·›]+$/.test(node.textContent.trim()) || (!/[\p{L}\p{N}]/u.test(node.textContent)&&/\p{Extended_Pictographic}/u.test(node.textContent)) ||
+        !node.textContent.trim() || /^[\/|Ã‚Â·Ã¢â‚¬Âº]+$/.test(node.textContent.trim()) || (!/[\p{L}\p{N}]/u.test(node.textContent)&&/\p{Extended_Pictographic}/u.test(node.textContent)) ||
         !e ||
         !e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) ||
         e.closest('svg,style,script,.sr-only,.dock-tooltip,[disabled],[aria-disabled="true"]')
@@ -386,18 +386,19 @@ async function sampleTextBackground(page, out, prefix = "home") {
         continue;
       const range = document.createRange();
       range.selectNodeContents(node);
-      const rects = [...range.getClientRects()].filter(
-        (r) =>
-          r.width > 1 &&
-          r.height > 1 &&
-          r.top >= 0 &&
-          r.bottom <= innerHeight &&
-          r.left >= 0 &&
-          r.right <= innerWidth,
-      );
+      // Range rectangles include ellipsized/clipped glyphs that are not painted.
+      // Intersect with every overflow viewport before sampling background pixels.
+      const rects = [...range.getClientRects()].map(r=>{
+        let left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);
+        for(let parent=e;parent;parent=parent.parentElement){
+          const style=getComputedStyle(parent);if(style.display==="inline"||style.display==="contents")continue;const b=parent.getBoundingClientRect(),x=b.left+parent.clientLeft,y=b.top+parent.clientTop;
+          if(/hidden|clip|auto|scroll/.test(style.overflowX)){left=Math.max(left,x);right=Math.min(right,x+parent.clientWidth);}
+          if(/hidden|clip|auto|scroll/.test(style.overflowY)){top=Math.max(top,y);bottom=Math.min(bottom,y+parent.clientHeight);}
+        }
+        return {x:left,y:top,width:right-left,height:bottom-top};
+      }).filter(r=>r.width>1&&r.height>1);
       const painted=rects.filter(r=>{
         const x=r.x+r.width*.5,y=r.y+r.height*.5;
-        for(let parent=e;parent;parent=parent.parentElement){const style=getComputedStyle(parent),b=parent.getBoundingClientRect();if(/hidden|clip|auto|scroll/.test(style.overflowX)&&(x<b.left||x>b.right))return false;if(/hidden|clip|auto|scroll/.test(style.overflowY)&&(y<b.top||y>b.bottom))return false;}
         const hit=document.elementFromPoint(x,y);return !!hit&&(hit===e||e.contains(hit)||(hit!==document.body&&hit!==document.documentElement&&hit.contains(e)));
       });
       if (!painted.length) continue;
