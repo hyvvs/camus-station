@@ -1,6 +1,6 @@
 # UI-COH-01 — product-wide UI, controls and branding audit
 
-State: active, with the bounded Chat/default-UI/saved-Classroom/Reading/stock-identity/export refinements below installed and verified. Current: Shellcaf25ad7, Classroom2f6a2a4c, APIe73624c4, Gatewayfd075e2b; older image-specific sections are historical checkpoint evidence. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
+State: active, with the bounded Chat/default-UI/saved-Classroom/Reading/stock-identity/export refinements below installed and verified. Current: Shellbadc5ac6, Classroom2f6a2a4c, APIe73624c4, Gatewayfd075e2b; older image-specific sections are historical checkpoint evidence. Full related-state/product-wide audit and owner visual review remain. Follow the consolidated [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json). Tasks S2-02/03 and S7-01/03; all118 requirements remain.
 
 ## Observed owner defects
 
@@ -131,7 +131,7 @@ The generated production route ownership contains21 parameterized route families
 | /learning/mastery/[pathId] | Open | Saved path, nodes/assessment/progress, actions and recovery |
 | /learning/mastery/[pathId]/sessions | Open | Saved session list and scoped operations |
 | /learning/mastery/[pathId]/sessions/[sessionId] | Open | Saved practice/assessment, outcomes and recovery |
-| /knowledge-bases/[kbName] | Open; default library and materials entry audited | Saved index/documents/retrieval/jobs/errors and native advanced controls |
+| /knowledge-bases/[kbName] | Bounded original empty Knowledge, organizational folder, seven section/pane/keyboard/reopen states below | Saved index/documents/retrieval/rich previews/jobs/errors/grants and native advanced controls |
 | /notebooks/[notebookId] | Open | Saved notes/citations, editing/export/reopen and recovery |
 | /co-writer/[docId] | Open; initial starter branding reviewed separately | Saved document editing/collaboration/artifacts/export and recovery |
 | /partners/[partnerId] | Open; default directory/configuration entry audited | Saved partner, conversation/tool handoff and recovery |
@@ -493,3 +493,30 @@ Failed attempts remain private.377e001600 initially selected a hidden duplicate 
 Build a fresh continuous context from the existing pinned local bases. Run deploy/tests/check_combined_native_sso.py with the complete direct-workspace/native/frontend/context/material/readiness flags, NATIVE_IDENTITY_CHECKS=1, NATIVE_SYSTEM_COPY_CHECKS=1, CLASSROOM_IDENTITY_CHECKS=1 and SAVED_BOOK_UI_CHECKS=1. SAVED_BOOK_UI_ONLY=1 is a bounded diagnostic and cannot substitute for the complete profile above. Preserve exact-image recovery/install/source/CI receipts privately.
 
 Remaining Book compilation/source anchors/chat turns/drafts/quizzes/review/other block types, rich editing and full error/recovery remain open, alongside Knowledge/Watching/Mastery/editor/partner/memory families, media/import, provider/tool jobs, full keyboard/language/forced-dark/zoom/performance and all configured journeys. All118 requirements/32 tasks remain. No whole parity row or phase is promoted; continue work-order1 and retain the existing owner gate before a new screen.
+
+## Native Knowledge organization and responsive panes verified — 2026-12-04
+
+Installed **Shellbadc5ac62b19378f369b6dfcd1d658c3394fb8a63a20457db90925387bdc5cfa**; Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker stay unchanged. Work-order1/UI-COH-01 remains active. This verifies the named native organization/setup UI, not complete Knowledge functionality or step2.
+
+### Observed defects and correction
+
+Production25a5b47b77 on the prior installed image reproduces a76px preview column at320px, folder rows without keyboard semantics and Paper Account-library badge contrast4.39/4.40. Four exact-source build adapters mark the native KnowledgeBaseDetail, KbFilesTab, KbDocumentList and no-source KbFilePreview; shared CSS uses those bounded roots. Narrow file/preview panes stack, native file-list collapse becomes a horizontal strip, short/narrow workspaces scroll and preview height remains usable. Native provenance text uses the shared palette foreground. Folder rows gain named button semantics, expanded state, focus indication and Enter/Space using their original toggle handler; native pointer/drag/drop behavior stays. The existing section buttons expose one current page; original Expand/Collapse controls use existing localized Show/Hide file-list labels.
+
+All original sections, native file/preview renderers, upload/index/version/source/settings operations, grant conditions, RAG/provider identities, schemas and data formats remain. Original source trees stay unchanged. No new dependency, replacement Knowledge implementation, fabricated file/index or provider configuration is introduced.
+
+### Executed evidence
+
+- **104 Shell tests** pass, including execution of the actual adapted native folder keyboard callback for Enter/Space, unrelated keys and original modifier behavior. Reviewed source hashes/imports/expressions parse and both native trees remain unchanged. The final immutable no-network frontend context is bc6a4d693b. Earlier full native engine baselines remain recorded rather than newly claimed for this first-party presentation increment.
+- Production **6ebe624fcc** passes **23 captures/633 sampled text runs/minimum4.51/zero failures**. It creates an actual disposable native LlamaIndex Knowledge resource, creates notes through the original folder UI, reads its native files API, toggles it by keyboard and verifies expanded state. All seven original sections (Files, Add documents, Linked folders, GitHub, Web, Index versions and Settings), file-list collapse/reopen, shared Home/Back/readback and seven sizes including320x640/640x360 pass. Snow/Paper and Cream desktop/phone palettes retain readable text; preview height/reachability, workspace bounds and document overflow checks pass.
+- Full original synthetic-stream/draft/history/Settings/material/context/CAS/readiness regressions pass alongside these states, without main-frame cross-engine documents, SSO handoffs or page exceptions. All Knowledge actions use disposable native data, deleted through the original API; transport regression uses a local synthetic provider. No real model/OAuth request or owner desktop operation occurs.
+- Private visual review of actual desktop/phone/light/short-window captures: backdrop2, glass2, separate panels2, pill/round controls2, dock2, dense native content1, one accent2, typography/contrast2, copy/cleanliness2, inherited motion1: **18/20, no zeros**. This is agent review, not owner approval. Differences from dashboard reference: native master-detail context, source tabs, honest empty state, native RAG identity and stacked narrow panes. No invented activity or new screen; motion/reduction/performance remain open. Raw captures stay in private test artifacts.
+
+The first candidate8b06eeb471 passed22 automated states but visual review exposed a vertically squeezed preview at320px. That pass is not final acceptance. The final check adds actual preview-height and scroll-into-view assertions and a23rd capture; the narrow root scroll/minimum body correction keeps all content reachable.25a5b47b77 remains the failed baseline. Intermediate restored-data rehearsal evidence for8b06 is superseded by the exact final image rehearsal.
+
+Exact eight-volume no-egress upgrade/restart/older-image rollback passes and the clone is removed. Fresh encrypted vault/native metadata/session-ID snapshot and image rollback precede Shell-only installation. Saved ChatGPT/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 native ready packages and all other9 owner service container IDs stay unchanged. Source-only independent recovery/publication/CI receipts follow commit; PR1 stays draft/unmerged and raw QA stays local. Existing native screens are refined; no new screen or capability is created.
+
+### Reproduce and remaining scope
+
+Build a fresh continuous context from the pinned local bases/assets. Run deploy/tests/check_combined_native_sso.py with the complete direct-workspace/native/frontend/context/material/readiness flags plus NATIVE_IDENTITY_CHECKS=1, NATIVE_SYSTEM_COPY_CHECKS=1, CLASSROOM_IDENTITY_CHECKS=1 and KNOWLEDGE_UI_CHECKS=1. The driver requires the full materials/native Classroom fixture and current gateway; this is not a reduced standalone UI acceptance. Preserve exact-image recovery/install/source/CI receipts privately.
+
+Actual upload requires a valid native embedding binding and the original prerequisite guard remains. This UI fixture does not bypass it. Document upload/parsing/indexing/retrieval, saved rich previews, jobs/failures/cancellation/retry, provider-specific sections and grants remain open. No native Ready label, menu or configuration badge closes those capabilities. Remaining Watching/Mastery/editor/partner/memory families, Book/Chat/tool/provider recovery, media/historical/other languages/forced-dark/zoom/performance and all configured journeys remain. All118 requirements/32 tasks/all three equal journeys stay in scope; no whole parity row, work-order1 exit or phase promotion.

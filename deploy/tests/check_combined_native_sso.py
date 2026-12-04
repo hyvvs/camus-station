@@ -426,10 +426,12 @@ def main() -> None:
                 env["COMBINED_CLASSROOM_IMAGE"]="camus-classroom-identity:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
 
+            if os.environ.get("KNOWLEDGE_UI_CHECKS")=="1":
+                env["KNOWLEDGE_UI_CHECKS"]="1"
             if os.environ.get("SAVED_BOOK_UI_CHECKS")=="1":
                 env["SAVED_BOOK_UI_CHECKS"]="1"
                 if os.environ.get("SAVED_BOOK_UI_ONLY")=="1":env["SAVED_BOOK_UI_ONLY"]="1"
-            if os.environ.get("CHAT_RECOVERY_CHECKS")=="1" or env.get("SAVED_BOOK_UI_CHECKS")=="1":
+            if os.environ.get("CHAT_RECOVERY_CHECKS")=="1" or env.get("SAVED_BOOK_UI_CHECKS")=="1" or env.get("KNOWLEDGE_UI_CHECKS")=="1":
                 assert env.get("MATERIAL_CATALOG_CHECKS")=="1" and env.get("CLASSROOM_IDENTITY_CHECKS")=="1", "Expanded native UI checks require the exact full native identity fixture"
                 env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
 

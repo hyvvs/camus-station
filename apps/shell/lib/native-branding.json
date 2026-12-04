@@ -1945,6 +1945,94 @@
           "after": "    <div\n      data-camus-book-outline=\"\"\n      data-collapsed={collapsed}\n      className=\"pointer-events-none absolute right-0 top-1/2 z-20 -translate-y-1/2\""
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KnowledgeBaseDetail.tsx",
+      "sha256": "a51fa8db1b0029d3104044cd48dd0adb2a32ad456aa9f171b080aa59c01022a2",
+      "import": "",
+      "reason": "Fit native Knowledge/file controls inside Camus and expose original folder/section state to keyboard and assistive technology; preserve native operations, grants, providers and content.",
+      "changes": [
+        {
+          "before": "<main className=\"flex h-full flex-1 flex-col overflow-hidden bg-[var(--background)]\">",
+          "after": "<main data-camus-kb-detail=\"\" className=\"flex h-full flex-1 flex-col overflow-hidden bg-[var(--background)]\">"
+        },
+        {
+          "before": "<nav className=\"-mb-3 mt-3 flex gap-1 overflow-x-auto\">",
+          "after": "<nav aria-label={t(\"Knowledge bases\")} className=\"-mb-3 mt-3 flex gap-1 overflow-x-auto\">"
+        },
+        {
+          "before": "                onClick={() => setSection(key)}\n                className=",
+          "after": "                onClick={() => setSection(key)}\n                aria-current={active ? \"page\" : undefined}\n                className="
+        },
+        {
+          "before": "<div className=\"min-h-0 flex-1 overflow-hidden\">",
+          "after": "<div data-camus-kb-body=\"\" className=\"min-h-0 flex-1 overflow-hidden\">"
+        },
+        {
+          "before": "<span className=\"inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300\">",
+          "after": "<span data-camus-kb-provenance=\"\" className=\"inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KbFilesTab.tsx",
+      "sha256": "2680066ca1f08d759dd05ffa8cebe83fe72a4226c90e1f4f18c5d0b53c7c7c7f",
+      "import": "",
+      "reason": "Fit native Knowledge/file controls inside Camus and expose original folder/section state to keyboard and assistive technology; preserve native operations, grants, providers and content.",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full min-h-0\">",
+          "after": "<div data-camus-kb-files=\"\" className=\"flex h-full min-h-0\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KbDocumentList.tsx",
+      "sha256": "62f49dd904171a9e24084b8c2dcdc28829916e534567d7e91d40326a7eb40618",
+      "import": "",
+      "reason": "Fit native Knowledge/file controls inside Camus and expose original folder/section state to keyboard and assistive technology; preserve native operations, grants, providers and content.",
+      "changes": [
+        {
+          "before": "<aside className=\"flex h-full w-[44px] shrink-0 flex-col items-center gap-1 border-r border-[var(--border)] bg-[var(--card)]/40 py-2\">",
+          "after": "<aside data-camus-kb-file-list=\"\" data-collapsed=\"true\" className=\"flex h-full w-[44px] shrink-0 flex-col items-center gap-1 border-r border-[var(--border)] bg-[var(--card)]/40 py-2\">"
+        },
+        {
+          "before": "<aside className=\"flex h-full w-[220px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--card)]/40\">",
+          "after": "<aside data-camus-kb-file-list=\"\" data-collapsed=\"false\" className=\"flex h-full w-[220px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--card)]/40\">"
+        },
+        {
+          "before": "          <div\n            onClick={() => toggleFolder(node.path)}",
+          "after": "          <div\n            role=\"button\"\n            tabIndex={0}\n            aria-label={node.path}\n            aria-expanded={open}\n            onKeyDown={(event) => {\n              if (event.ctrlKey || event.metaKey || event.altKey) return;\n              if (event.key === \"Enter\" || event.key === \" \") {\n                event.preventDefault();\n                event.stopPropagation();\n                toggleFolder(node.path);\n              }\n            }}\n            onClick={() => toggleFolder(node.path)}"
+        },
+        {
+          "before": "aria-label={t(\"Expand\")}",
+          "after": "aria-label={t(\"Show file list\")}"
+        },
+        {
+          "before": "<Tooltip label={t(\"Expand\")}",
+          "after": "<Tooltip label={t(\"Show file list\")}"
+        },
+        {
+          "before": "aria-label={t(\"Collapse\")}",
+          "after": "aria-label={t(\"Hide file list\")}"
+        },
+        {
+          "before": "<Tooltip label={t(\"Collapse\")}",
+          "after": "<Tooltip label={t(\"Hide file list\")}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KbFilePreview.tsx",
+      "sha256": "e96e155eb2d4177f85b98e8cf66db5d8565513224753a9c94a5391ec4deb8541",
+      "import": "",
+      "reason": "Fit native Knowledge/file controls inside Camus and expose original folder/section state to keyboard and assistive technology; preserve native operations, grants, providers and content.",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full flex-col\">",
+          "after": "<div data-camus-kb-preview-empty=\"\" className=\"flex h-full flex-col\">"
+        }
+      ]
     }
   ],
   "systemTemplates": [

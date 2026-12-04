@@ -1,3 +1,13 @@
+## 2026-12-04 · UI-COH-01 · HANDOFF — native Knowledge organization and panes
+
+Branch/source: integration/seamless-foundation; this checkpoint follows0a4d093. **Step1/UI-COH-01 stays active.** Installed Shellbadc5ac6; unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI, Knowledge/indexing or step2 acceptance.
+
+Observed narrow file/preview geometry, inaccessible folder rows and Paper badge contrast are corrected through four guarded native adapters and scoped shared-palette styling. Source104 tests pass. Production6ebe624fcc verifies23 captures/633 text runs/minimum4.51/zero failures: actual native empty Knowledge creation/folder readback, original seven sections, keyboard folder toggling, pane controls, Home/Back/reopening, seven sizes and three palettes. An earlier automated pass missed a squeezed preview; visual review caught it and the final run checks preview height and actual reachability. [Exact coverage and remaining work](execution/UI-COH-01.md#native-knowledge-organization-and-responsive-panes-verified--2026-12-04).
+
+Exact eight-volume no-egress upgrade/restart/older-image rollback passes; clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and image rollback precede Shell-only install. Saved account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 native packages/other9 owner services stay unchanged. No owner desktop control, real login/model request, new dependency or migration. Source-only independent recovery/publication/CI receipts follow commit; PR1 remains draft/unmerged, raw QA stays local and unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Next: saved Knowledge documents/indexing/retrieval/jobs, Watching/Mastery/editor/partner/memory families, remaining Book/Chat/provider/tool recovery and media/historical states. All118 requirements/32 tasks/all three journeys remain; work-order1 and existing visual/external-service/license gates remain open.
+
 ## 2026-12-04 · UI-COH-01 · HANDOFF — saved Book reader and native panel
 
 Branch/source: integration/seamless-foundation; this checkpoint follows2989c49. **Step1/UI-COH-01 stays active.** Installed Shellcaf25ad7, unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI/branding/capability or step2 claim.
