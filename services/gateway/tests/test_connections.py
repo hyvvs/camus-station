@@ -59,6 +59,7 @@ class BridgeTests(unittest.TestCase):
         self.key=self.bridge.capability(self.owner,self.account,'chatgpt','tutor')
         self.events=[{'type':'response.output_text.delta','delta':'Ready'}, {'type':'response.completed','response':{'status':'completed','usage':{'input_tokens':2,'output_tokens':1,'total_tokens':3}}}]
         self.requests=[]
+        self.inference_failure=None
         self.app.state.chatgpt.transport=httpx.MockTransport(self.upstream)
 
     def upstream(self,request):
@@ -68,6 +69,7 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(request.headers['authorization'],'Bearer synthetic-access-private-key')
         if request.url.path=='/v1/models':return httpx.Response(200,json={'models':[{'slug':'account-model','display_name':'Model','visibility':'list'}]})
         self.assertEqual(str(request.url),'https://api.openai.com/v1/responses')
+        if self.inference_failure:return httpx.Response(400,json={'error':self.inference_failure})
         body=json.loads(request.content);self.assertIs(body['stream'],True);self.assertIs(body['store'],False)
         self.assertNotIn('temperature',body);self.assertNotIn('max_tokens',body)
         return httpx.Response(200,headers={'Content-Type':'text/event-stream'},content=''.join('data: '+json.dumps(event)+'\n\n' for event in self.events).encode())
@@ -91,6 +93,28 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(logout.status_code,200)
         client.aclose.assert_awaited_once();upstream.aclose.assert_awaited_once()
         self.assertEqual(self.infer().status_code,401)
+
+    def test_disconnected_native_handle_has_actionable_error_and_recovers_after_reconnect(self):
+        vault=self.app.state.connection_vault
+        original=vault.get(self.owner,'chatgpt',self.account)
+        saved=vault.put(self.owner,'chatgpt',self.account,{**original,'access_token':None,'refresh_token':None,'id_token':None},original['revision'])
+        result=self.infer(True)
+        self.assertEqual(result.status_code,401);self.assertEqual(result.json()['error']['code'],'disconnected')
+        self.assertEqual(result.json()['error']['status_code'],401)
+        self.assertIn('Reconnect ChatGPT in Settings > Connections & models',result.json()['error']['message'])
+        self.assertEqual(self.requests,[])
+        vault.put(self.owner,'chatgpt',self.account,{**original},saved['revision'])
+        self.assertEqual(self.bridge.capability(self.owner,self.account,'chatgpt','tutor'),self.key)
+        result=self.infer(True)
+        self.assertEqual(result.status_code,200);self.assertIn('Ready',result.text);self.assertIn('[DONE]',result.text)
+
+    def test_inference_bad_request_preserves_status_and_redacts_provider_diagnostics(self):
+        self.inference_failure={'code':'invalid_request_error','param':'input[2].id','message':'synthetic-private-diagnostic'}
+        with self.assertLogs('provider_bridge',level='WARNING') as logs:result=self.infer(True)
+        self.assertEqual(result.status_code,400);self.assertEqual(result.json()['error']['status_code'],400)
+        self.assertEqual(result.json()['error']['code'],'invalid_request_error')
+        self.assertNotIn('synthetic-private',result.text);self.assertNotIn('synthetic-private',''.join(logs.output))
+        self.assertIn('param=input[2].id',''.join(logs.output))
 
     def test_native_stream_shape_tools_schema_and_usage(self):
         response=self.infer(True,{'model':'account-model','stream':True,'stream_options':{'include_usage':True},'messages':[{'role':'system','content':'Teach clearly'},{'role':'user','content':'Ready?'}],

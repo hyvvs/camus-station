@@ -1,0 +1,4 @@
+/* System quiz ink only; teaching content and caller-provided styles stay native. */
+:where([data-testid="quiz"] [data-testid="quiz-verdict"]).text-emerald-600 { color:#047857; }
+:where([data-testid="quiz"] [data-testid="quiz-verdict"]).text-rose-600 { color:#be123c; }
+:where([data-testid="quiz"] [data-testid="quiz-question"]) .text-slate-500 { color:#475569; }

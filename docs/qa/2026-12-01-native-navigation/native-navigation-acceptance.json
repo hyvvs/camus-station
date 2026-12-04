@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "path": "/learning",
+      "title": "Library"
+    },
+    {
+      "path": "/chat",
+      "title": "Chat"
+    },
+    {
+      "path": "/learning",
+      "title": "Library"
+    },
+    {
+      "path": "/knowledge-bases",
+      "title": "Knowledge"
+    },
+    {
+      "path": "/memory",
+      "title": "Memory"
+    },
+    {
+      "path": "/kanban",
+      "title": "Study plan"
+    },
+    {
+      "path": "/co-writer",
+      "title": "Learning notebook"
+    },
+    {
+      "path": "/learning/reading",
+      "title": "Immersive reading"
+    },
+    {
+      "path": "/learning/books",
+      "title": "Books"
+    },
+    {
+      "path": "/learning/practice",
+      "title": "Practice"
+    },
+    {
+      "path": "/settings/general",
+      "title": "Settings"
+    },
+    {
+      "path": "/chat",
+      "title": "Chat"
+    },
+    {
+      "path": "/learning",
+      "title": "Library"
+    },
+    {
+      "path": "/chat",
+      "title": "Chat"
+    }
+  ],
+  "sameEngineDocumentRequests": 0,
+  "sharedChromeDomRetained": true,
+  "backForwardNativeRouting": true,
+  "nativeDraftGuardRetained": true,
+  "ordinaryChatDraftRetained": true,
+  "selectedWorkspaceAndSeparateDraftRetained": true,
+  "configuredResourceSubsetAcceptance": false,
+  "advancedRoutesOnlyNotOptionalFeatureAcceptance": true,
+  "limit": "Cross-engine navigation remains separate documents; Classroom native Settings already uses its original section routing. Optional Workbench navigation and the persistent cross-engine frame remain unaccepted."
+}

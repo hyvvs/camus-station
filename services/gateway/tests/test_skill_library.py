@@ -1,0 +1,176 @@
+"""One inventory preserves native precedence, scope and identity boundaries."""
+from dataclasses import replace
+import io
+import json
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import httpx
+from fastapi.testclient import TestClient
+import jwt
+from app import create_app
+from deeptutor_client import SOCRATIC_NATIVE, git_blob
+from skill_archives import inspect_zip
+from skill_registry import ReviewedImport, SkillRegistry
+import test_context_resolution as fixture
+
+
+class SkillLibraryTests(unittest.TestCase):
+    def setUp(self):
+        fixture.ContextResolutionTests.setUp(self)
+        self.config = replace(self.config, openmaic_api_origin="http://classroom:3000")
+        self.app = create_app(self.config)
+        self.client = TestClient(self.app, base_url=self.config.authority_origin)
+        self.addCleanup(self.client.close)
+        self.token, _ = self.app.state.gateway_sessions.issue(self.config.authority_origin, "synthetic.native.session")
+        self.client.cookies.set(self.config.session_cookie, self.token)
+        self.seen, self.allow, self.fail, self.revoke = [], None, None, False
+        self.account = [{"name": "shared", "source": "user", "description": "Account version", "path": "private path"},
+                        {"name": "builtin", "source": "builtin", "description": "Original built-in"},
+                        {"name": "assigned", "source": "admin", "description": "Original granted skill"}]
+        self.workspace = [{"name": "shared", "source": "user", "description": "Workspace version"}]
+        self.classroom = [{"id": "shared", "name": "shared", "title": "Shared classroom skill", "source": "builtin", "description": "Original constraints", "content": "private instruction"}]
+        self.native_body = "---\nname: synthetic-native-prompt\n---\nSynthetic reviewed prompt."
+        self.app.state.native_context_resolver.transport = httpx.MockTransport(self.native)
+        self.app.state.skill_library.transport = httpx.MockTransport(self.native)
+
+    def native(self, request):
+        self.seen.append((request.method, request.url.host, request.url.path, dict(request.url.params)))
+        self.assertEqual(request.method, "GET")
+        self.assertNotIn("cookie", request.headers)
+        self.assertNotIn("x-owner-id", request.headers)
+        if request.url.host == "classroom":
+            claims = jwt.decode(request.headers["authorization"].removeprefix("Bearer "), self.app.state.gateway_assertions.private_key.public_key(), algorithms=["RS256"], audience="openmaic", issuer=self.config.issuer)
+            self.assertEqual(claims["sub"], self.config.local_subject)
+            if self.revoke: self.app.state.gateway_sessions.revoke_all(self.config.local_subject)
+            if self.fail == "classroom": return httpx.Response(404)
+            return httpx.Response(200, json=self.classroom)
+        self.assertEqual(request.url.host, "tutor")
+        self.assertEqual(request.headers["authorization"], "Bearer synthetic.native.session")
+        if self.fail == "tutor": return httpx.Response(503, json={"secret": "never forward"})
+        if request.url.path == "/api/auth/status":
+            return httpx.Response(200, json={"enabled": True, "authenticated": True, "username": self.config.local_username, "user_id": "native-owner"})
+        if request.url.path == "/api/settings/workspace/registrations":
+            return httpx.Response(200, json={"root": "private path", "workspaces": [
+                {"workspace_id": "native-general", "kind": "general", "resources": {"skills": self.allow}},
+                {"workspace_id": "study", "kind": "workspace", "resources": {"skills": self.allow}}]})
+        if request.url.path == "/api/skills/list":
+            return httpx.Response(200, json={"skills": self.workspace if request.url.params.get("skill_workspace") else self.account})
+        if request.url.path == "/api/skills/" + SOCRATIC_NATIVE:
+            return httpx.Response(200, json={"name": SOCRATIC_NATIVE, "source": "user", "content": self.native_body})
+        return httpx.Response(404)
+
+    def catalog(self, scope="", **kwargs):
+        return self.client.get("/gateway/skill-library", params={"dt_workspace": scope}, **kwargs)
+
+    def install(self, *, skill_id="socratic-tutor", source=b"Synthetic reviewed prompt.", owner=None):
+        notice = b"Synthetic MIT notice"
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("skill/SKILL.md", source)
+            z.writestr("LICENSE.md", notice)
+        payload = archive.getvalue()
+        review = ReviewedImport(inspect_zip(payload).sha256, "skill/SKILL.md", skill_id, "Socratic tutor", ("MIT",), ("LICENSE.md",), "synthetic-review", "TEST-LIBRARY-REVIEW", True)
+        registry = SkillRegistry(self.config.state_dir / "skills")
+        registry.install(owner or self.config.local_subject, payload, review)
+        return source, notice
+
+    def test_native_inventories_share_one_flat_collection_without_private_fields(self):
+        response = self.catalog(); self.assertEqual(response.status_code, 200, response.text)
+        value = response.json(); self.assertTrue(value["complete"])
+        self.assertEqual(len(value["skills"]), 4)
+        self.assertEqual({row["origin"] for row in value["skills"]}, {"tutor", "classroom"})
+        self.assertNotIn("private", response.text); self.assertNotIn("native-owner", response.text)
+        self.assertNotIn("Bearer", response.text)
+        self.assertEqual(len({row["id"] for row in value["skills"]}), 4)
+
+    def test_workspace_shadowing_and_native_runtime_ceiling_are_preserved(self):
+        self.allow = ["shared"]
+        rows = self.catalog("study").json()["skills"]
+        tutor = [row for row in rows if row["origin"] == "tutor"]
+        self.assertEqual(len(tutor), 3)
+        shared = next(row for row in tutor if row["name"] == "shared")
+        self.assertEqual(shared["description"], "Workspace version")
+        self.assertEqual(shared["native"]["layer"], "workspace")
+        self.assertEqual(shared["availability"], {"tutor": "available"})
+        self.assertTrue(all(row["availability"]["tutor"] == "workspace-disabled" for row in tutor if row["name"] != "shared"))
+        self.assertIn(("GET", "tutor", "/api/skills/list", {"dt_workspace": "study", "skill_workspace": "study"}), self.seen)
+
+    def test_explicit_none_does_not_inherit_all_skills(self):
+        self.allow = []
+        tutor = [row for row in self.catalog().json()["skills"] if row["origin"] == "tutor"]
+        self.assertTrue(tutor)
+        self.assertTrue(all(row["availability"]["tutor"] == "workspace-disabled" for row in tutor))
+
+    def test_missing_unknown_or_duplicate_scope_and_spoof_fields_are_rejected(self):
+        for suffix in ["", "?dt_workspace=&owner=other", "?dt_workspace=&dt_workspace=study"]:
+            self.assertEqual(self.client.get("/gateway/skill-library" + suffix).status_code, 400)
+        self.assertEqual(self.seen, [])
+        value = self.catalog("foreign").json()
+        self.assertFalse(value["complete"])
+        self.assertEqual(value["engines"]["tutor"]["httpStatus"], 404)
+        self.assertFalse(any(row["origin"] == "tutor" for row in value["skills"]))
+
+    def test_partial_engine_failure_is_explicit_and_never_an_empty_complete_success(self):
+        for engine in ["tutor", "classroom"]:
+            self.fail = engine
+            response = self.catalog(); self.assertEqual(response.status_code, 200)
+            value = response.json(); self.assertFalse(value["complete"])
+            self.assertEqual(value["engines"][engine]["status"], "unavailable")
+            self.assertTrue(value["skills"])
+            self.assertFalse(any(row["origin"] == engine for row in value["skills"]))
+            self.assertNotIn("secret", response.text)
+
+    def test_malformed_native_scope_and_skill_metadata_do_not_widen_availability(self):
+        self.allow = "all"
+        value = self.catalog().json(); self.assertEqual(value["engines"]["tutor"]["httpStatus"], 502)
+        self.assertFalse(any(row["origin"] == "tutor" for row in value["skills"]))
+        self.allow = None; self.account[0]["source"] = "unknown-source"
+        self.assertEqual(self.catalog().json()["engines"]["tutor"]["httpStatus"], 502)
+
+    def test_native_credentials_are_replaced_and_revocation_during_reads_is_denied(self):
+        self.assertEqual(self.catalog(headers={"Authorization": "Bearer caller-forged", "X-Owner-Id": "other"}).status_code, 200)
+        self.revoke = True
+        self.assertEqual(self.catalog().status_code, 401)
+
+    def test_authority_origin_and_enabled_mode_are_required(self):
+        self.client.cookies.clear(); self.assertEqual(self.catalog().status_code, 401)
+        native_origin = self.config.target_origins["tutor"]
+        with TestClient(self.app, base_url=native_origin) as client:
+            token, _ = self.app.state.gateway_sessions.issue(native_origin, "synthetic.native.session")
+            client.cookies.set(self.config.session_cookie, token)
+            self.assertEqual(client.get("/gateway/skill-library?dt_workspace=").status_code, 403)
+        app = create_app(replace(self.config, continuous_frontend=False))
+        with TestClient(app, base_url=self.config.authority_origin) as client:
+            token, _ = app.state.gateway_sessions.issue(self.config.authority_origin, "synthetic.native.session")
+            client.cookies.set(self.config.session_cookie, token)
+            self.assertEqual(client.get("/gateway/skill-library?dt_workspace=").status_code, 404)
+        self.assertEqual(self.seen, [])
+
+    def test_reviewed_registry_is_owner_private_and_does_not_enable_another_scope(self):
+        self.install(skill_id="owned")
+        self.install(skill_id="foreign", owner="other-owner")
+        value = self.catalog("study").json()
+        rows = [row for row in value["skills"] if row["origin"] == "installed"]
+        self.assertEqual([row["id"] for row in rows], ["installed:owned"])
+        self.assertFalse(rows[0]["enabledInLegacyGeneral"])
+        self.assertEqual(rows[0]["availability"], {})
+
+    def test_only_verified_starter_bytes_link_the_existing_projection(self):
+        source, notice = self.install()
+        self.account.append({"name": SOCRATIC_NATIVE, "source": "user", "description": "Socratic learning"})
+        with patch("skill_library.SOCRATIC_BLOB", git_blob(source)), patch("skill_library.LICENSE_BLOB", git_blob(notice)):
+            rows = self.catalog().json()["skills"]
+            canonical = next(row for row in rows if row["id"] == "installed:socratic-tutor")
+            self.assertEqual(canonical["review"], "verified-starter-prompt")
+            self.assertEqual(canonical["native"]["id"], SOCRATIC_NATIVE)
+            self.assertFalse(any(row["name"] == SOCRATIC_NATIVE for row in rows))
+            self.native_body = "Changed native prompt"
+            rows = self.catalog().json()["skills"]
+            self.assertTrue(any(row["name"] == SOCRATIC_NATIVE for row in rows))
+            self.assertIsNone(next(row for row in rows if row["id"] == "installed:socratic-tutor")["native"])
+
+
+if __name__ == "__main__":
+    unittest.main()

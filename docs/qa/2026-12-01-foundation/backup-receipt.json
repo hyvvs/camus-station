@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "1a8549e6de7add5acb8a7063b4ade952fa60e0b1",
+  "sourceBundleVerified": true,
+  "serverVolumeArchives": 8,
+  "cleanShutdown": true,
+  "completeArchiveReadsVerified": true,
+  "sqliteRestoredCopiesQuickCheckPassed": 7,
+  "originalContainersRestarted": true,
+  "privateBackupLocation": "A:/merge-kit-backups/2026-12-01-before-seamless",
+  "limits": [
+    "Server volume backup does not include browser-local plan/media/undo storage; browser data remains untouched and requires export before migration.",
+    "Restore acceptance covers the current limited core/server deployment and native identity/readiness, not all optional features or a live provider request."
+  ],
+  "privacy": "No backups, configuration secrets, owner identifiers, archive contents or private data hashes are published.",
+  "postgresArchiveRestoredAndSchemaChecked": true,
+  "allServerArchivesRestoredIntoIsolatedNineServiceStack": true,
+  "restoredNativeOwnerPreserved": true,
+  "testedImageUpgradeAndRollbackOnRestoredClone": true,
+  "allRestoreTestResourcesRemoved": true
+}

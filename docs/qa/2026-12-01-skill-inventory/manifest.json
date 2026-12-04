@@ -1,0 +1,41 @@
+{
+  "fullContinuityRun": "2edea55ea1",
+  "classroomRuntimeEnabledRun": "5086c0f5ee",
+  "exitCodes": [
+    0,
+    0
+  ],
+  "images": {
+    "frontend": "46aced9f85e821121b9bd73e3a868adcd4b110307b8d84ded9f560eb1ef6191f",
+    "gateway": "70c405f8e3742127f7f769dbf7b8bd4ab2b3c0128e1f2f5929f2c31e0572b10b",
+    "optionalTutorApi": "37e2ce3478e1426937df7c471e0675f524d38d3852cdcd97f3f3f7d21a72df8b",
+    "coreTutorApi": "0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40",
+    "classroom": "97809766f628e05dcca7bae3a4da4559b85fa269f508888d2ed46c9d75b60118"
+  },
+  "firstPartySourceHashes": {
+    "services/gateway/app.py": "3ebfec8fedf36660faef0a8d6e21ddb4ac0b5850ae4ab254d5daa088e7e7821c",
+    "services/gateway/workspace.py": "b9c520bb2b291274b304400f3fee90fc90f094a64b694062763e3dfc4ecb7528",
+    "services/gateway/skill_library.py": "1eb020e5466302d642b5a01da60c327d069e110cfb349bd5e6170e317b83d881",
+    "apps/shell/scripts/check-skill-library.cjs": "d9a4f429064807b3323b043ec81719d3460dc2f5fd0416e075dad8233843575c",
+    "apps/shell/scripts/check-continuous-frontend.cjs": "d20f283c62989ccf61f9ad2e74f0f9ca7308decb88ce9c5c397de0c6b33d6d7c",
+    "apps/shell/scripts/check-continuous-state.cjs": "302064ef5198764cf1d5a4b04c90a5469e3f4a09fed43a17053b1f0cf4b9c456",
+    "deploy/tests/check_combined_native_sso.py": "cf53642ea17acead312ef4823a823d56aa1d9a3ce3aa7e93c2e38580bf61dcfb",
+    "deploy/tests/check_combined_native_sso.cjs": "df3751a0d08841191a3de04ea56a5998b431a5a4efcb142140196c55d4df51cb",
+    "deploy/compose.combined-native-smoke.yaml": "66d68aa342af37aed952535436c3699808f4513d26c9ba3c58e3c5ecc4fa4b2c",
+    "deploy/Dockerfile.gateway.dockerignore": "13c8af911bac60185f4bd1133e3c93989af9f5ac3ed87bd2c5d7a09a1dff810f"
+  },
+  "gatewayChecks": {
+    "windows": {
+      "run": 219,
+      "skipped": 1
+    },
+    "linux": {
+      "run": 219,
+      "skipped": 2
+    }
+  },
+  "ownerDeploymentChanged": false,
+  "nativeSourceChanged": false,
+  "dependenciesChanged": false,
+  "scope": "Read-only inventory and restart reuse; not a completed Skills UI/authority or full parity"
+}

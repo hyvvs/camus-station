@@ -1,0 +1,32 @@
+# Preserve exact bytes of hash-bound notices and production receipts on every OS.
+docs/licenses/native-knowledge/** -text
+docs/licenses/native-services/** -text
+docs/licenses/native-test-system/** -text
+docs/qa/2026-12-01-native-documents/** -text
+docs/qa/2026-12-01-native-services/** -text
+docs/licenses/native-liteparse/** -text -whitespace
+
+docs/licenses/native-office/** -text -whitespace
+docs/execution/native-office-simulation.log -text -whitespace
+docs/execution/native-office-package-metadata.txt -text -whitespace
+
+docs/qa/2026-12-02-native-liteparse/** -text -whitespace
+
+docs/licenses/native-web/** -text -whitespace
+
+docs/qa/2026-12-02-native-web/** -text -whitespace
+
+# Preserve original bytes in the remaining-engine license review.
+docs/licenses/native-final-engines/** -text -whitespace
+docs/qa/2026-12-02-native-engine-review/** -text -whitespace
+
+# Original publisher separators can resemble conflict markers; retain raw notices.
+docs/licenses/native-final-engines/files/** -diff
+
+docs/qa/2026-12-02-native-manim-probe/** -text -whitespace
+
+docs/qa/2026-12-02-native-final-engines/** -text -whitespace
+
+docs/qa/2026-12-02-contained-animation/** -text -whitespace
+
+docs/qa/2026-12-02-browser-preservation/** -text -whitespace

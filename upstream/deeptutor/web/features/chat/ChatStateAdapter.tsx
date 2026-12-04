@@ -2799,6 +2799,7 @@ export function ChatStateAdapterProvider({
       sessionId: string,
       options?: { signal?: AbortSignal; revalidate?: boolean },
     ) => {
+      const observed = stateRef.current.sessions[sessionId];
       const generation = runtimeGeneration.current;
       const session = await getSession(sessionId, options?.signal);
       if (options?.signal?.aborted || generation !== runtimeGeneration.current) return;
@@ -2813,6 +2814,7 @@ export function ChatStateAdapterProvider({
         // re-subscribing from ``after_seq: 0`` would replay them on top of
         // what we have, and the snapshot predates the turn anyway.
         const local = stateRef.current.sessions[key];
+        if (local !== observed) return;
         if (!local || local.isStreaming || local.status === "running") return;
       }
       // Other conversations' opened traces go back to their previews, as on

@@ -1,0 +1,13 @@
+# Opt-in incremental native runtime. No external dependencies or network.
+# Build input is produced by prepare_tutor_modules_context.py, never the
+# owner runtime/data. The existing core and full personal profiles remain.
+ARG DEEPTUTOR_CORE_IMAGE=camus-modules-input-core:0b711539b919@sha256:0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40
+FROM ${DEEPTUTOR_CORE_IMAGE}
+USER root
+COPY . /module-source/
+RUN --network=none PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INDEX=1 python /module-source/install_native_modules.py \
+    && mkdir -p /usr/share/licenses/deeptutor \
+    && cp /module-source/LICENSE /usr/share/licenses/deeptutor/LICENSE \
+    && rm -rf /module-source /tmp/camus-native-module-wheels
+WORKDIR /app
+USER deeptutor

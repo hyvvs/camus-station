@@ -1,0 +1,429 @@
+{
+  "schemaVersion": 1,
+  "plan": "docs/EXECUTION-PLAN.md",
+  "requirements": 118,
+  "tasks": 32,
+  "nextTicket": "UI-COH-01",
+  "mandatoryChangeGates": [
+    "native_functionality",
+    "state_and_permissions",
+    "visual_coherence",
+    "control_correctness",
+    "branding",
+    "accessibility",
+    "recovery",
+    "evidence_and_rollback"
+  ],
+  "critiques": [
+    {
+      "id": "UX01",
+      "title": "Drawer/sheet containment and native chat layout",
+      "tasks": [
+        "S2-02",
+        "S2-03",
+        "S7-01",
+        "S7-03"
+      ],
+      "requirements": [
+        "C39",
+        "C40",
+        "C42"
+      ],
+      "state": "active",
+      "acceptance": [
+        "No header/dock/skill-control overlap",
+        "Correct wide-pane reservation and narrow overlay",
+        "Native resize/close/Escape/previews/notes/side chats retained"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04"
+      ]
+    },
+    {
+      "id": "UX02",
+      "title": "Readable inverse text, selection actions and portal surfaces",
+      "tasks": [
+        "S7-01",
+        "S7-03"
+      ],
+      "requirements": [
+        "C39",
+        "C42",
+        "C49",
+        "C51"
+      ],
+      "state": "active",
+      "acceptance": [
+        "Real selected-text action labels/icons visible and functional",
+        "Contrast/focus in dark/light/forced-dark and fallback modes"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/UI-COH-01.md#native-knowledge-organization-and-responsive-panes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-video-study-transcript-and-notes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04"
+      ]
+    },
+    {
+      "id": "UX03",
+      "title": "Redundancy and fragmented controls/settings/history",
+      "tasks": [
+        "S2-02",
+        "S3-02",
+        "S5-01",
+        "S7-02"
+      ],
+      "requirements": [
+        "C3",
+        "C15",
+        "C22",
+        "C23",
+        "C24",
+        "C40",
+        "C54"
+      ],
+      "state": "active",
+      "acceptance": [
+        "One authority and understandable entry point per shared concern",
+        "Equivalent controls consolidated; distinct advanced functions preserved",
+        "No duplicate competing settings or skill inventories"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#classroom-pane-and-shared-tooltip-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04"
+      ]
+    },
+    {
+      "id": "UX04",
+      "title": "Camus branding throughout system-owned UI",
+      "tasks": [
+        "S7-01",
+        "S7-04"
+      ],
+      "requirements": [
+        "C1",
+        "C39",
+        "C40",
+        "C41"
+      ],
+      "state": "active",
+      "acceptance": [
+        "No visible upstream product branding in owned copy/logos/titles/tooltips/errors/locales",
+        "Required attribution/provider names/technical IDs/learner content preserved"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+      ]
+    },
+    {
+      "id": "UX05",
+      "title": "Correctness of every interactive element",
+      "tasks": [
+        "S2-02",
+        "S7-01",
+        "S8-03"
+      ],
+      "requirements": [
+        "C1",
+        "C41",
+        "C54"
+      ],
+      "state": "active",
+      "acceptance": [
+        "Route/control inventory includes advanced and conditional controls",
+        "Each action produces its intended native result/state; no dead or inert controls"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#classroom-pane-and-shared-tooltip-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-knowledge-organization-and-responsive-panes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-video-study-transcript-and-notes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04"
+      ]
+    },
+    {
+      "id": "UX06",
+      "title": "Continuous navigation and session lifecycle",
+      "tasks": [
+        "S2-01",
+        "S2-02",
+        "S2-03"
+      ],
+      "requirements": [
+        "C1",
+        "C2",
+        "C40"
+      ],
+      "state": "active",
+      "acceptance": [
+        "No routine sign-in handoff/document replacement",
+        "Drafts/scope/scroll/history/running work survive navigation and recovery"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-knowledge-organization-and-responsive-panes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-video-study-transcript-and-notes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04"
+      ]
+    },
+    {
+      "id": "UX07",
+      "title": "Appearance settings truly affect every surface",
+      "tasks": [
+        "S3-02",
+        "S7-01",
+        "S7-03"
+      ],
+      "requirements": [
+        "C7",
+        "C49",
+        "C50",
+        "C51"
+      ],
+      "state": "active",
+      "acceptance": [
+        "Themes/backgrounds/chrome blur/transparency/editor controls apply and persist",
+        "Custom themes/preview/save/discard/import/export and accessible fallbacks work"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-knowledge-organization-and-responsive-panes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-video-study-transcript-and-notes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04"
+      ]
+    },
+    {
+      "id": "UX08",
+      "title": "One centralized Skills system",
+      "tasks": [
+        "S5-01",
+        "S5-02",
+        "S5-03",
+        "S5-04",
+        "S5-05"
+      ],
+      "requirements": [
+        "C9",
+        "C10",
+        "C15",
+        "C22",
+        "C25",
+        "C27",
+        "C38"
+      ],
+      "state": "open",
+      "acceptance": [
+        "One inventory/install/version/permission state in Chat/Classroom/Hub",
+        "All native modes,3 starters and50+ corpus thresholds verified"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "UX09",
+      "title": "No native capability loss and no bloat",
+      "tasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "requirements": [
+        "A1",
+        "A37",
+        "B1",
+        "B27"
+      ],
+      "state": "active",
+      "acceptance": [
+        "All37 Tutor and27 Classroom requirements retain actual usable paths",
+        "Native advanced options/formats/grants/standalone modes preserved",
+        "Every enhancement has observed user benefit"
+      ],
+      "evidence": [
+        "docs/execution/SETTINGS-SYNC-01.md"
+      ]
+    },
+    {
+      "id": "UX10",
+      "title": "Truthful actionable errors/readiness/status",
+      "tasks": [
+        "S4-02",
+        "S7-01",
+        "S8-01"
+      ],
+      "requirements": [
+        "C43",
+        "C44",
+        "C45",
+        "C46",
+        "C47",
+        "C48"
+      ],
+      "state": "active",
+      "acceptance": [
+        "Errors identify the actual selected provider/capability and recovery",
+        "Historical failed turns are distinguished from current status",
+        "No success from partial/incomplete/error response or stale configuration"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04"
+      ]
+    },
+    {
+      "id": "UX11",
+      "title": "Seamless providers, tools and role routing",
+      "tasks": [
+        "S3-02",
+        "S4-01",
+        "S4-02",
+        "S4-03"
+      ],
+      "requirements": [
+        "C3",
+        "C45",
+        "C46",
+        "C47",
+        "C48"
+      ],
+      "state": "active",
+      "acceptance": [
+        "8 Tutor categories/21 Classroom slots and native overrides preserved",
+        "Real supported configured operations, limit/expiry/switch/local/API paths tested"
+      ],
+      "evidence": [
+        "docs/execution/SETTINGS-SYNC-01.md"
+      ]
+    },
+    {
+      "id": "UX12",
+      "title": "Responsive and accessible at every relevant state",
+      "tasks": [
+        "S7-03",
+        "S7-04"
+      ],
+      "requirements": [
+        "C42",
+        "C51"
+      ],
+      "state": "active",
+      "acceptance": [
+        "Wide/narrow/short/zoom/orientation states have no collisions or clipping",
+        "Keyboard/focus/Escape/touch and measured AA contrast pass"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#classroom-pane-and-shared-tooltip-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-knowledge-organization-and-responsive-panes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-video-study-transcript-and-notes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04"
+      ]
+    },
+    {
+      "id": "UX13",
+      "title": "Purposeful motion and material consistency",
+      "tasks": [
+        "S7-01",
+        "S7-03"
+      ],
+      "requirements": [
+        "C39",
+        "C42",
+        "C51"
+      ],
+      "state": "active",
+      "acceptance": [
+        "Same semantic material/spacing/type/control conventions across engines",
+        "Restrained loading/panel/navigation/scroll motion with accessible fallbacks"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+      ]
+    },
+    {
+      "id": "UX14",
+      "title": "Connected materials, context, progress and journeys",
+      "tasks": [
+        "S3-01",
+        "S3-03",
+        "S6-01",
+        "S6-02",
+        "S6-03",
+        "S6-04",
+        "S6-05",
+        "S6-06"
+      ],
+      "requirements": [
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "state": "open",
+      "acceptance": [
+        "Source grants/versions/citations/input delivery/output return are real",
+        "All3 equal journeys save/reopen native outputs and learning state"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "UX15",
+      "title": "Evidence and acceptance throughout integration",
+      "tasks": [
+        "S7-04",
+        "S8-01",
+        "S8-02",
+        "S8-03",
+        "S8-04"
+      ],
+      "requirements": [
+        "C8",
+        "C42"
+      ],
+      "state": "active",
+      "acceptance": [
+        "Functionality plus Camus appearance/interaction required in each increment",
+        "Measured state/control coverage and real versus synthetic results recorded",
+        "Exact-image install/backup/rollback/CI; all118 requirements remain open until proven"
+      ],
+      "evidence": [
+        "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-knowledge-organization-and-responsive-panes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#native-video-study-transcript-and-notes-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04"
+      ]
+    }
+  ]
+}

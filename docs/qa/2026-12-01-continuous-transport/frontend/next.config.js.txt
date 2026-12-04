@@ -1,0 +1,4 @@
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const {nativeImports}=require(path.join(root,'apps/shell/continuous/native-imports.cjs'));
+module.exports={experimental:{externalDir:true,optimizePackageImports:['@openmaic/storage']},typescript:{ignoreBuildErrors:true},webpack(config,options){return nativeImports(config,options,root);}};

@@ -1,0 +1,49 @@
+{
+  "deeptutor": {
+    "pinnedTag": "v1.7.4",
+    "originalFiles": 4673,
+    "currentFiles": 4673,
+    "missingOriginalFiles": [],
+    "changedOriginalPaths": [
+      "deeptutor/agents/math_animator/layout_probe.py",
+      "deeptutor/services/session/turns/executor.py",
+      "web/app/(utility)/settings/progress/page.tsx",
+      "web/app/layout.tsx",
+      "web/components/ThemeScript.tsx",
+      "web/components/layout/AppShell.tsx",
+      "web/components/settings/SettingsMain.tsx",
+      "web/components/settings/SettingsNav.tsx",
+      "web/components/settings/SettingsOverview.tsx",
+      "web/components/workspaces/WorkspaceNavigation.tsx",
+      "web/context/AppShellContext.tsx",
+      "web/features/chat/ChatStateAdapter.tsx",
+      "web/features/chat/components/ChatWorkspace.tsx",
+      "web/features/settings/sections/AppearanceSettingsSection.tsx",
+      "web/features/settings/store/SettingsStore.tsx",
+      "web/lib/theme.ts",
+      "web/shared/api/client.ts",
+      "web/tests/chat/ChatWorkspace.smoke.spec.tsx",
+      "web/tests/internal-route-contract.test.ts"
+    ],
+    "addedPaths": []
+  },
+  "openmaic": {
+    "pinnedTag": "v1.5.0",
+    "originalFiles": 4501,
+    "currentFiles": 4502,
+    "missingOriginalFiles": [],
+    "changedOriginalPaths": [
+      "app/api/agent/runtime/route.ts",
+      "app/classic-home.tsx",
+      "app/layout.tsx",
+      "components/settings/index.tsx",
+      "instrumentation.ts",
+      "lib/hooks/use-theme.tsx",
+      "package.json",
+      "pnpm-lock.yaml"
+    ],
+    "addedPaths": [
+      "lib/server/identity/host/gateway-jwt.ts"
+    ]
+  }
+}

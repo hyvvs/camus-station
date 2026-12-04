@@ -1,0 +1,4 @@
+PASS unauthenticated tutor page, classroom page and stages API: 401
+PASS direct personal workspace: no username/password, legacy entry opens Home
+PASS shell session with real native credential; host-specific sessions absent before SSO
+PASS combined skill inventory: native Tutor CRUD/scope shadowing, reviewed starter linkage, original Classroom inventory/upload/delete; no model turn

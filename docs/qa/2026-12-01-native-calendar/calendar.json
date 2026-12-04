@@ -1,0 +1,13 @@
+{
+  "originalCalendarCreateRenameDelete": true,
+  "originalEventCreatePatchSearchDeleteUndo": true,
+  "originalTaskLink": true,
+  "wrongTaskWorkspaceDenied": true,
+  "originalTimezoneDailyRecurrenceAcrossDst": true,
+  "originalIcsDownload": true,
+  "originalSseRevision": true,
+  "crossEngineReadback": true,
+  "nativeAndGatewayRestartReadback": true,
+  "modelTurnsSent": 0,
+  "limit": "Original Calendar data/transport only. Scheduled skill/IM delivery, all recurrence/edit modes, full native baselines, UI/migration, remaining modules and complete parity remain."
+}

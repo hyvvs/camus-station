@@ -390,6 +390,25 @@ class IdentityTests(unittest.TestCase):
         self.assertFalse(self.tutor.get(PATH + "/session").json()["authenticated"])
         self.assertNotIn("Set-Cookie", self.shell.get(PATH + "/session").headers)
 
+    def test_csrf_reads_do_not_invalidate_an_inflight_settings_write(self):
+        self.login()
+        first=self.csrf();second=self.csrf()
+        self.assertEqual(first,second,"Another panel reading CSRF must not invalidate an in-flight write")
+        accepted=self.shell.post(PATH+"/logout",headers={"Origin":AUTHORITY,"X-CSRF-Token":first})
+        self.assertEqual(accepted.status_code,200)
+        self.assertEqual(self.shell.post(PATH+"/logout",headers={"Origin":AUTHORITY,"X-CSRF-Token":first}).status_code,401)
+
+    def test_csrf_reads_replace_a_tampered_cookie_and_keep_session_origin_checks(self):
+        self.login();old=self.csrf()
+        cookie=self.config.csrf_cookie
+        for item in list(self.shell.cookies.jar):
+            if item.name==cookie:self.shell.cookies.delete(cookie,domain=item.domain,path=item.path)
+        self.shell.cookies.set(cookie,"x"*43,domain="shell.localhost",path="/")
+        renewed=self.csrf();self.assertNotEqual(renewed,old);self.assertNotEqual(renewed,"x"*43)
+        for origin,token in [(AUTHORITY,old),(TUTOR,renewed)]:
+            self.assertEqual(self.shell.post(PATH+"/logout",headers={"Origin":origin,"X-CSRF-Token":token}).status_code,403)
+        self.assertEqual(self.shell.post(PATH+"/logout",headers={"Origin":AUTHORITY,"X-CSRF-Token":renewed}).status_code,200)
+
     def test_authenticated_logout_requires_rotated_csrf_and_revokes_sessions(self):
         logged = self.login()
         self.assertEqual(logged.status_code, 200)

@@ -25,7 +25,7 @@ import httpx
 
 from identity import (
     GatewayConfig, GatewayPrincipal, GatewaySessions, OpenMaicAssertions,
-    deeptutor_native_login, deeptutor_native_status, verify_password,
+    deeptutor_native_login, deeptutor_native_status, deeptutor_session_valid, verify_password,
     SESSION_SECONDS, SSO_DESTINATIONS, sso_destination,
 )
 
@@ -161,6 +161,17 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
     app.state.gateway_sessions = sessions
     app.state.gateway_assertions = assertions
 
+    from continuous_auth import register_continuous_auth
+    register_continuous_auth(app, config)
+    from native_actions import register_native_actions
+    register_native_actions(app, config, require_gateway_csrf, _json_body)
+    from native_availability import register_native_availability
+    register_native_availability(app, config, require_gateway_session)
+    from context_resolution import register_context_resolution
+    register_context_resolution(app, config, require_gateway_session, require_gateway_csrf, _json_body)
+    from skill_library import register_skill_library
+    register_skill_library(app, config, require_gateway_session)
+
     from desktop import register_desktop
     register_desktop(app, config, require_gateway_session, require_gateway_csrf, _json_body)
     from connections import register_connections
@@ -169,6 +180,8 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
     register_provider_bridge(app, config)
     from native_settings import register_native_settings
     register_native_settings(app, config, require_gateway_session, require_gateway_csrf)
+    from capability_readiness import register_capability_readiness
+    register_capability_readiness(app, config, require_gateway_session)
     from chatgpt_login import register_chatgpt_login
     register_chatgpt_login(app, config)
     from workspace import register_workspace
@@ -200,7 +213,12 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
     def csrf_endpoint(request: Request, response: Response):
         _origin(request)
         principal = _principal(request, optional=True)
-        token = sessions.rotate_csrf(principal) if principal else secrets.token_urlsafe(32)
+        # A read from another panel/window must not invalidate an in-flight
+        # write. Reuse only a well-formed cookie bound to this live session;
+        # missing/tampered cookies still rotate and old-session tokens fail.
+        cookie = request.cookies.get(config.csrf_cookie)
+        valid = principal and cookie and _CSRF_PATTERN.fullmatch(cookie) and sessions.csrf_valid(cookie, principal)
+        token = cookie if valid else sessions.rotate_csrf(principal) if principal else secrets.token_urlsafe(32)
         response.set_cookie(
             config.csrf_cookie, token, path="/", max_age=SESSION_SECONDS,
             secure=config.secure_cookies, httponly=True, samesite="lax",
@@ -347,12 +365,23 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
         )
 
     @app.get("/gateway/auth/sso/start")
-    def sso_start(request: Request, target: str, dest: str = "home"):
+    async def sso_start(request: Request, target: str, dest: str = "home"):
         here = _origin(request)
         if config.target_origins.get(target) != here or not sso_destination(target, dest):
             raise HTTPException(status_code=400, detail="Unknown SSO target")
         if target == "tutor" and not config.deeptutor_sync_login:
             raise HTTPException(status_code=503, detail="Native tutor login bridge is not configured")
+        principal = _principal(request, optional=True)
+        if principal is not None:
+            reusable = target == "classroom"
+            if target == "tutor":
+                native = sessions.native_token_for_session(principal)
+                cookie = request.cookies.get("dt_token", "")
+                reusable = bool(native and cookie and hmac.compare_digest(native.encode(), cookie.encode())
+                                and await deeptutor_session_valid(config.deeptutor_api_origin, config.local_username, native))
+            # Recheck after the native probe: expiry/revocation can occur while awaiting it.
+            if reusable and _principal(request, optional=True) is not None:
+                return RedirectResponse(sso_destination(target, dest), status_code=303)
         state = sessions.create_sso_state(target, dest)
         where = (
             config.authority_origin + "/gateway/auth/sso/authorize?target=" + quote(target)

@@ -1,0 +1,16 @@
+# Restart acceptance only. Random test project, fresh volumes, cleanup checked.
+# No existing installation or named owner volume is referenced.
+services:
+  tutor:
+    init: true
+    environment:
+      NATIVE_TEST_PERSISTENT_STATE: "1"
+    tmpfs: !override [/tmp]
+    volumes: !override
+      - ./tests:/tests:ro
+      - ../services/native-engine:/bridge:ro
+      - native-module-data:/app/data
+      - native-module-workspace:/workspace
+volumes:
+  native-module-data: {}
+  native-module-workspace: {}

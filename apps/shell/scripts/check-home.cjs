@@ -364,15 +364,16 @@ module.exports = { exerciseHome, sampleTextBackground };
 // Auxiliary measurement only: the unmodified production capture is saved first.
 async function sampleTextBackground(page, out, prefix = "home") {
   const runs = await page.evaluate(() => {
-    const scope = document.querySelector("dialog[open]") || document.body;
+    const scope = document.querySelector("dialog[open]") || [...document.querySelectorAll('[role="dialog"]:not([aria-modal="false"]):not([data-camus-settings])')].filter(e=>(e.getAttribute('aria-modal')==='true'||e.dataset.state==='open')&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})).at(-1) || document.body;
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
     const rows = [];
     while (walker.nextNode()) {
       const node = walker.currentNode,
         e = node.parentElement;
       if (
-        !node.textContent.trim() || /^[\/|·›]+$/.test(node.textContent.trim()) ||
+        !node.textContent.trim() || /^[\/|Ã‚Â·Ã¢â‚¬Âº]+$/.test(node.textContent.trim()) || (!/[\p{L}\p{N}]/u.test(node.textContent)&&/\p{Extended_Pictographic}/u.test(node.textContent)) ||
         !e ||
+        !e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}) ||
         e.closest('svg,style,script,.sr-only,.dock-tooltip,[disabled],[aria-disabled="true"]')
       )
         continue;
@@ -385,28 +386,40 @@ async function sampleTextBackground(page, out, prefix = "home") {
         continue;
       const range = document.createRange();
       range.selectNodeContents(node);
-      const rects = [...range.getClientRects()].filter(
-        (r) =>
-          r.width > 1 &&
-          r.height > 1 &&
-          r.top >= 0 &&
-          r.bottom <= innerHeight &&
-          r.left >= 0 &&
-          r.right <= innerWidth,
-      );
-      if (!rects.length) continue;
+      // Range rectangles include ellipsized/clipped glyphs that are not painted.
+      // Intersect with every overflow viewport before sampling background pixels.
+      const rects = [...range.getClientRects()].map(r=>{
+        let left=Math.max(0,r.left),right=Math.min(innerWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);
+        for(let parent=e;parent;parent=parent.parentElement){
+          const style=getComputedStyle(parent);if(style.display==="inline"||style.display==="contents")continue;const b=parent.getBoundingClientRect(),x=b.left+parent.clientLeft,y=b.top+parent.clientTop;
+          if(/hidden|clip|auto|scroll/.test(style.overflowX)){left=Math.max(left,x);right=Math.min(right,x+parent.clientWidth);}
+          if(/hidden|clip|auto|scroll/.test(style.overflowY)){top=Math.max(top,y);bottom=Math.min(bottom,y+parent.clientHeight);}
+        }
+        return {x:left,y:top,width:right-left,height:bottom-top};
+      }).filter(r=>r.width>1&&r.height>1);
+      const painted=rects.filter(r=>{
+        const x=r.x+r.width*.5,y=r.y+r.height*.5;
+        const hit=document.elementFromPoint(x,y);return !!hit&&(hit===e||e.contains(hit)||(hit!==document.body&&hit!==document.documentElement&&hit.contains(e)));
+      });
+      if (!painted.length) continue;
+      const selection = getSelection();
+      const selected = !!selection && !selection.isCollapsed && selection.containsNode(node, false);
+      if (selection && !selection.isCollapsed && selection.containsNode(node, true) && !selected)
+        throw new Error("Contrast measurement needs a whole text-node selection or split ranges");
+      const foreground = selected ? getComputedStyle(e, "::selection").color : c.color;
       rows.push({
+        selected,
         text: node.textContent.trim().slice(0, 80),
         color: (() => {
           const canvas = document.createElement("canvas"); canvas.width = canvas.height = 1;
-          const ctx = canvas.getContext("2d"); ctx.fillStyle = c.color; ctx.fillRect(0, 0, 1, 1);
+          const ctx = canvas.getContext("2d"); ctx.fillStyle = foreground; ctx.fillRect(0, 0, 1, 1);
           const [r,g,b,a] = ctx.getImageData(0,0,1,1).data;
           let opacity = 1; for (let parent = e; parent; parent = parent.parentElement) opacity *= Number(getComputedStyle(parent).opacity);
           return `rgba(${r}, ${g}, ${b}, ${a / 255 * opacity})`;
         })(),
         fontSize: parseFloat(c.fontSize),
         fontWeight: c.fontWeight,
-        rects: rects.map((r) => ({
+        rects: painted.map((r) => ({
           x: r.x,
           y: r.y,
           width: r.width,
@@ -422,7 +435,7 @@ async function sampleTextBackground(page, out, prefix = "home") {
   );
   const mask = await page.addStyleTag({
     content:
-      "*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg{visibility:hidden!important}",
+      "*,*::before,*::after{-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}*::selection{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg{visibility:hidden!important}",
   });
   try {
     await page.screenshot({

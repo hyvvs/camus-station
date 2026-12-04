@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "scope": "Only reviewed stock product-copy expectations in isolated test-image copies; all original fixtures, security and behavior branches remain",
+  "files": [
+    {
+      "file": "tests/api/test_codex_oauth_callback.py",
+      "sha256": "80f07a77dc0fcecca94d97ea404e193a0aef5b894610400ff42c8852ee81544b",
+      "edits": [
+        {
+          "before": "Authentication received. You can return to DeepTutor.",
+          "after": "Authentication received. You can return to {brand}.",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "file": "tests/plugins/test_registry.py",
+      "sha256": "20df5ecabfb23899180953e19d31a31b8ac8ade2eb213263e4ee82cf86278e3d",
+      "edits": [
+        {
+          "before": "assert \"requires DeepTutor\" in records[\"org.author.future\"].error",
+          "after": "assert \"requires tutoring engine\" in records[\"org.author.future\"].error",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "file": "tests/runtime/test_launcher.py",
+      "sha256": "aef0ef71d349bfd898c0fb867cf3ccda3663ef1a2145bef110f1eecce7cb929b",
+      "edits": [
+        {
+          "before": "match=\"Invalid DeepTutor runtime home\"",
+          "after": "match=\"Invalid {brand} runtime home\"",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "file": "tests/services/cli_apps/test_models.py",
+      "sha256": "264ad389bcf17399f12e5dce7b38ed98fcced42542c7a1bb6dda5a36370cb868",
+      "edits": [
+        {
+          "before": "assert \"nothing for DeepTutor to install\" in plan.reason",
+          "after": "assert \"nothing for {brand} to install\" in plan.reason",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "file": "tests/services/mcp/test_oauth.py",
+      "sha256": "ad3a4ef998b632a19eb43f3e94280462a6af86985712390b1ca18917572b61fc",
+      "edits": [
+        {
+          "before": "assert metadata.client_name == \"DeepTutor\"",
+          "after": "assert metadata.client_name == \"{brand}\"",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "file": "tests/api/test_calendar.py",
+      "sha256": "4ec50268ac06a082dfbc2534b91a56470ae47327ffdf71e2e7e3230d1c23bf45",
+      "edits": [
+        {
+          "before": "assert 'filename=\"deeptutor.ics\"' in disposition",
+          "after": "assert 'filename=\"camus-station.ics\"' in disposition",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "file": "tests/services/rag/test_graphrag_pipeline.py",
+      "sha256": "8d5fa6773c91126eeaea8031d57cf7d8d2727ea96332ecbd5825e6cf9b7519bd",
+      "edits": [
+        {
+          "before": "\"input\": [\"DeepTutor GraphRAG embedding compatibility test\"]",
+          "after": "\"input\": [\"{brand} GraphRAG embedding compatibility test\"]",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

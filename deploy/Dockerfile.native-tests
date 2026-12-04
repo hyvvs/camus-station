@@ -1,0 +1,14 @@
+# Development-only original native tests; never the runtime application image.
+ARG NATIVE_TEST_IMAGE=camus-native-calendar-api:probe@sha256:69276ce5aa877ef3cc0c0812350939dc30dfe74983aac0331b07d6122426966f
+FROM ${NATIVE_TEST_IMAGE}
+USER root
+COPY wheels /test-wheels
+COPY requirements.lock /test-requirements.lock
+RUN --network=none PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python -m pip install \
+    --no-index --no-deps --require-hashes --find-links /test-wheels -r /test-requirements.lock \
+    && python -m pip check
+COPY native-tests /native-tests
+COPY source-inputs.json /usr/share/camus/native-test-inputs.json
+RUN python -c "import json,os; rows=json.load(open('/usr/share/camus/native-test-inputs.json')); [os.chmod('/native-tests/'+p,0o755) for p in rows['executables']]"
+WORKDIR /native-tests
+USER deeptutor

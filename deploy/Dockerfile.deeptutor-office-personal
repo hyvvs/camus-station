@@ -1,0 +1,15 @@
+# Optional approved local original Office/OCR prerequisites; no owner update.
+ARG NATIVE_LITEPARSE_IMAGE=camus-native-liteparse-personal-api:probe@sha256:4ad654915e59c8876b67ac5887a32eff08e1f258a375b20d35f601cd8410edce
+FROM ${NATIVE_LITEPARSE_IMAGE}
+ARG CAMUS_PERSONAL_OFFICE=0
+USER root
+COPY . /office-source/
+RUN --network=none test "$CAMUS_PERSONAL_OFFICE" = "1" \
+    && python /office-source/install_native_office.py \
+    && mkdir -p /usr/share/licenses/camus-native-office \
+    && cp -R /office-source/notices/. /usr/share/licenses/camus-native-office/ \
+    && cp /office-source/dependency-inputs.json /usr/share/licenses/camus-native-office/ \
+    && rm -rf /office-source
+ENV TESSDATA_PREFIX=/usr/share/camus/parser-assets/tessdata
+WORKDIR /app
+USER deeptutor

@@ -1,0 +1,146 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 23,
+  "minimumRatio": 7.44,
+  "failures": [],
+  "results": [
+    {
+      "text": "Camus Station",
+      "minimumRatio": 7.44,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 10.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Chat",
+      "minimumRatio": 12.09,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.99,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI settings",
+      "minimumRatio": 10.74,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Chat",
+      "minimumRatio": 9.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "New chat",
+      "minimumRatio": 8.74,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Good morning.",
+      "minimumRatio": 10.77,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Mode",
+      "minimumRatio": 9.46,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Partners",
+      "minimumRatio": 9.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Preferences",
+      "minimumRatio": 8.82,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Default",
+      "minimumRatio": 8.81,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Explain",
+      "minimumRatio": 7.76,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Solve",
+      "minimumRatio": 7.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Practice",
+      "minimumRatio": 7.6,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Plan",
+      "minimumRatio": 7.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Research",
+      "minimumRatio": 7.53,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Conversation skills",
+      "minimumRatio": 10.76,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Start Socratic chat",
+      "minimumRatio": 12.23,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Skill conversations",
+      "minimumRatio": 12.23,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "No skill conversations yet",
+      "minimumRatio": 9.83,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

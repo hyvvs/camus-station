@@ -1,0 +1,87 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.shell
+#1 transferring dockerfile: 1.12kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#2 DONE 0.0s
+
+#3 [internal] load build context
+#3 DONE 0.0s
+
+#4 [builder 1/6] FROM docker.io/library/node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#4 resolve docker.io/library/node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.0s done
+#4 DONE 0.0s
+
+#3 [internal] load build context
+#3 transferring context: 13.48kB 0.0s done
+#3 DONE 0.0s
+
+#5 [builder 2/6] WORKDIR /app
+#5 CACHED
+
+#6 [builder 3/6] COPY package.json package-lock.json ./
+#6 CACHED
+
+#7 [builder 4/6] RUN npm ci
+#7 CACHED
+
+#8 [builder 5/6] COPY . .
+#8 DONE 0.3s
+
+#9 [builder 6/6] RUN npm run build
+#9 0.328
+#9 0.328 > @merge-kit/shell@0.1.0 build
+#9 0.328 > node scripts/build-desktop.mjs && next build
+#9 0.328
+#9 0.451 Built Camus Station vector and application icons
+#9 0.613 Built shared desktop assets from canonical shell components and tokens
+#9 0.858 ▲ Next.js 16.3.3 (Turbopack)
+#9 0.868 ✓ Running next.config.mjs took 10ms
+#9 0.881
+#9 0.900   Creating an optimized production build ...
+#9 2.731 ✓ Compiled successfully in 1704ms
+#9 2.736   Running TypeScript ...
+#9 2.736   Finished TypeScript in 1ms ...
+#9 2.739   Collecting page data using 12 workers ...
+#9 3.325   Generating static pages using 12 workers (0/3) ...
+#9 3.677 ✓ Generating static pages using 12 workers (3/3) in 352ms
+#9 3.680   Finalizing page optimization ...
+#9 3.684
+#9 3.686 Route (app)
+#9 3.686 ┌ ƒ /
+#9 3.686 ├ ○ /_not-found
+#9 3.686 ├ ƒ /api/health
+#9 3.686 ├ ƒ /api/upstream-status
+#9 3.686 ├ ƒ /settings
+#9 3.686 ├ ƒ /settings/appearance
+#9 3.686 ├ ƒ /settings/connections
+#9 3.686 ├ ○ /sign-in
+#9 3.686 ├ ƒ /skill-chat
+#9 3.686 └ ƒ /skills
+#9 3.686
+#9 3.686
+#9 3.686 ○  (Static)   prerendered as static content
+#9 3.686 ƒ  (Dynamic)  server-rendered on demand
+#9 3.686
+#9 DONE 3.7s
+
+#5 [builder 2/6] WORKDIR /app
+#5 CACHED
+
+#10 [stage-1 3/3] COPY --from=builder --chown=node:node /app /app
+#10 DONE 1.1s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 12.3s done
+#11 exporting manifest sha256:52098790542611bfdf69b422afbdf2e8061bce2b70fefee2c2f040a8bfca4620 0.0s done
+#11 exporting config sha256:cccf02bc9b86fa7462558e034fb8d59dc9e80e4b3c7ce924a73ab407150dd9a8 0.0s done
+#11 exporting attestation manifest sha256:b06b9ef96f7c2cde3070a9a67e9c0d17bfe5f4a471d0c37237c08f9a6556e99d 0.0s done
+#11 exporting manifest list sha256:93fd1a68c1c4024cc596dd8829f9753bda8c3b997941befbaaa7ce7f35d684a6
+#11 exporting manifest list sha256:93fd1a68c1c4024cc596dd8829f9753bda8c3b997941befbaaa7ce7f35d684a6 0.0s done
+#11 naming to docker.io/library/merge-kit-glass-shell:local done
+#11 unpacking to docker.io/library/merge-kit-glass-shell:local
+#11 unpacking to docker.io/library/merge-kit-glass-shell:local 3.6s done
+#11 DONE 16.1s

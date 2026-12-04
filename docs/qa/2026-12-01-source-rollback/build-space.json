@@ -1,0 +1,15 @@
+{
+  "sourceCommit": "895730993b5d21234f216e0b08dbb809816d9240",
+  "sourceRestoreVerified": true,
+  "sourceShallowBoundaries": 2,
+  "sourceHistoryScope": "All locally available objects and refs, with original native shallow boundaries",
+  "inputImage": "sha256:620943a061c5b14ab3cd7f932afb2e5169fe15bda7f12149a33366d04c627800",
+  "inputArchiveSha256": "bb43d9928def1abdb01409dd29b1f5379f311dae5c0367a05643b704ab8310df",
+  "inputArchiveLoadVerified": true,
+  "protectedResourcesRetained": true,
+  "exactUnusedProjectCacheRecordsRemoved": 35,
+  "imagesRemoved": 0,
+  "containersRemoved": 0,
+  "volumesRemoved": 0,
+  "limit": "Build cache blocks reclaimed inside Docker; no claim that sparse VHD host-file bytes shrank. Private archive/config/data remain outside source."
+}

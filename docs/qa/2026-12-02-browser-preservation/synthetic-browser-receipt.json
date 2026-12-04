@@ -1,0 +1,19 @@
+{
+  "nextAutoKey": 101,
+  "originalSchemasPreserved": true,
+  "rawPreferencesPreserved": true,
+  "binaryAndStructuredValuesPreserved": true,
+  "nativeCopyExactReadback": true,
+  "copyIdempotent": true,
+  "concurrentTargetEditRefused": true,
+  "actualDownload": true,
+  "downloadSha256": "657866fdca5f00c9776c0ba2eb8cca49b93fd8c7ed3e8214ee5f2a40a74abc86",
+  "backupBytes": 23117,
+  "databaseRecords": 3,
+  "all150RawPlanRowsPreserved": true,
+  "sourceDatabasesNotUpgradedOrCreated": true,
+  "noOriginalDataWritten": true,
+  "networkDenied": true,
+  "wideAndNarrowLayout": true,
+  "scope": "Fresh synthetic Chromium context only; no owner browser or native-store import"
+}

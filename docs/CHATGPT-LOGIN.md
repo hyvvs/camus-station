@@ -42,3 +42,8 @@ The shared custom provider form currently covers OpenAI-compatible, OpenRouter a
 ## Direct personal workspace update (ADR 0012)
 
 The owner selected direct desktop access, with AI connections in Settings. There is no local username/password step or ChatGPT requirement to open the personal workspace. Current Settings OAuth establishes provider access only. The native issuer and existing owner ID remain, behind a service-authenticated private deployment adapter, with opaque host-only browser sessions and Origin/CSRF protection. General account mode stays separate. The earlier returning ChatGPT workspace sign-in description is historical for the account-mode adapter; it is not the personal desktop flow.
+
+
+## Bounded installed native recovery acceptance, 2026-12-02
+
+[Real account evidence](execution/CHATGPT-RECOVERY.md): gpt-6.2-sol plain native Chat and one kept-active Socratic turn complete; actual read_skill loads guidance and the final reply matches the reopened saved assistant message. First-party adapter preserves error HTTP status and removes unsupported nested prompt-cache metadata without modifying native tools or user content. Failed OAuth returns show a safe specific reason. Strict original identity verification remains; historical rejected-token sub-cause is unproven. No full Classroom, all-skills, multi-user or whole-journey acceptance inferred.

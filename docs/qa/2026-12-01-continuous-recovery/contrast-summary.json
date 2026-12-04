@@ -1,0 +1,7 @@
+{
+  "reports": 28,
+  "textRuns": 1534,
+  "failures": 0,
+  "minimumRatio": 5.1,
+  "method": "Computed foreground against 15 sampled screenshot pixels per visible text rectangle; bounded sampling, not full WCAG certification."
+}

@@ -353,7 +353,7 @@ kbd {
   white-space: nowrap;
   border-radius: 9px;
   padding: 7px 12px;
-  background: #1e2935;
+  background: rgb(var(--surface-rgb));
   color: var(--text);
   border: 1px solid var(--rim);
   box-shadow: 0 5px 15px #0004;
@@ -367,6 +367,10 @@ kbd {
 .dock-item:focus-visible .dock-tooltip {
   opacity: 1;
   visibility: visible;
+}
+.desktop-dock .dock-item[data-tip-dismissed="true"] .dock-tooltip {
+  opacity: 0;
+  visibility: hidden;
 }
 .dock-divider {
   height: 1px;
@@ -2619,3 +2623,22 @@ fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 @media(prefers-reduced-motion:reduce){.settings-group-toggle > svg:last-child { transition:none; }}
 
 .chat-handoff{max-width:640px;margin:48px auto;padding:32px}.chat-handoff .text-link{display:inline-block;margin-left:16px}
+
+/* Effective settings remain one view; original model/role controls own edits. */
+.capability-table { margin-top:18px; }
+.capability-row { display:grid; grid-template-columns:minmax(0,1.15fr) repeat(2,minmax(0,1fr)); gap:12px; align-items:start; padding:13px 0; border-bottom:1px solid var(--rim); font-size:13px; }
+.capability-head { font-size:11px; font-weight:600; color:var(--desktop-muted); }
+.capability-status { display:flex; flex-direction:column; gap:4px; overflow-wrap:anywhere; }
+.capability-status a { text-decoration-color:var(--rim); text-underline-offset:3px; }
+.capability-status small { font-size:11px; }
+.capability-note { margin-top:14px; font-size:12px; line-height:1.55; }
+.capability-role-details { margin-top:18px; border:1px solid var(--rim); border-radius:12px; padding:12px 14px; }
+.capability-role-details summary { font-size:13px; cursor:pointer; }
+.capability-role-list { margin-top:12px; }
+.capability-role-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; padding:10px 0; font-size:12px; border-top:1px solid var(--rim); }
+@media(max-width:500px){.capability-row{gap:8px;font-size:12px;}.capability-head{font-size:10px;}.capability-status small{font-size:10px;}}
+
+.connection-model-targets { display:flex; flex-wrap:wrap; gap:8px 14px; margin:0; padding:0; border:0; min-width:145px; }
+.connection-model-targets legend { margin-bottom:6px; color:var(--desktop-muted); font-size:12px; }
+.connection-model-targets label { display:inline-flex; align-items:center; gap:7px; min-height:32px; font-size:13px; }
+.connection-model-targets input { accent-color:var(--desktop-accent); width:16px; height:16px; }

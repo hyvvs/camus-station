@@ -27,7 +27,7 @@ export const gatewayJwtMethod: OwnerAuthMethod = {
           payload.exp! <= payload.iat! || payload.iat! > Math.floor(Date.now() / 1000) + 5)
         return { status: 'invalid' };
       return { status: 'authenticated', principal: {
-        ownerId: 'user:' + payload.sub, kind: 'user', roles: new Set(['course:publish']),
+        ownerId: 'user:' + payload.sub, kind: 'user', roles: new Set(process.env.GATEWAY_INSTALLATION_OWNER_SUBJECT && payload.sub === process.env.GATEWAY_INSTALLATION_OWNER_SUBJECT ? ['course:publish', 'admin'] : ['course:publish']),
         assurance: 'verified', channel: 'gateway',
       } };
     } catch (error) {
@@ -35,5 +35,5 @@ export const gatewayJwtMethod: OwnerAuthMethod = {
       throw error; // JWKS outage is a server error, never an anonymous fallback.
     }
   },
-  describeStoredOwner: (id) => /^user:[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(id) ? { kind: 'user', roles: new Set(['course:publish']) } : undefined,
+  describeStoredOwner: (id) => /^user:[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(id) ? { kind: 'user', roles: new Set(process.env.GATEWAY_INSTALLATION_OWNER_SUBJECT && id === 'user:' + process.env.GATEWAY_INSTALLATION_OWNER_SUBJECT ? ['course:publish', 'admin'] : ['course:publish']) } : undefined,
 };

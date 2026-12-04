@@ -1,0 +1,8 @@
+{
+  "realNativeSelectionAndReadback": true,
+  "secondBrowserContextReadback": true,
+  "wrongScopeLeavesSelectionIntact": true,
+  "staleRevisionDenied": 409,
+  "ownerFieldsAccepted": false,
+  "limit": "Durable metadata API only; automatic shared frontend projection and Classroom/material context remain required."
+}

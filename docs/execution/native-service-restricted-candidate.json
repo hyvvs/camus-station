@@ -1,0 +1,60 @@
+{
+  "status": "owner-approved-local-use-not-installed",
+  "scope": "local-development-personal-only",
+  "packages": [
+    {
+      "name": "python-telegram-bot",
+      "version": "22.8",
+      "wheel": "python_telegram_bot-22.8-py3-none-any.whl",
+      "sha256": "42373918097f1b837cc4e717d588c19ea79651497ec712bb5b0c76e5e63c50e1",
+      "url": "https://files.pythonhosted.org/packages/60/7c/ed7d4dd94280bd434173cae9f7a7aedaaab9af128ae4f494423a5687c820/python_telegram_bot-22.8-py3-none-any.whl",
+      "license": null,
+      "classifiers": [
+        "Development Status :: 5 - Production/Stable",
+        "Intended Audience :: Developers",
+        "License :: OSI Approved :: GNU Lesser General Public License v3 (LGPLv3)",
+        "Operating System :: OS Independent",
+        "Programming Language :: Python",
+        "Programming Language :: Python :: 3",
+        "Programming Language :: Python :: 3.10",
+        "Programming Language :: Python :: 3.11",
+        "Programming Language :: Python :: 3.12",
+        "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
+        "Programming Language :: Python :: 3.15",
+        "Topic :: Communications :: Chat",
+        "Topic :: Internet",
+        "Topic :: Software Development :: Libraries :: Python Modules"
+      ],
+      "noticeFiles": {
+        "python_telegram_bot-22.8.dist-info/licenses/LICENSE": "ad8f8603e843f8973885313e3da5e63e5d522d50c3a876875d4b96bbfb49e112",
+        "python_telegram_bot-22.8.dist-info/licenses/LICENSE.dual": "79b96c01d2e6a6f4b1361f2578971e1150b053bacd8ad9c880cb3c5ff90811df",
+        "python_telegram_bot-22.8.dist-info/licenses/LICENSE.lesser": "8e1c608ff068dae9f02ca7ed877d310f4877376f20b8458ab568152297031efc"
+      }
+    },
+    {
+      "name": "edge-tts",
+      "version": "7.4.2",
+      "wheel": "edge_tts-7.4.2-py3-none-any.whl",
+      "sha256": "af0a696013273e8637d44fa3fc7b261d6a3f00f1a28de6994e053a34037b2953",
+      "url": "https://files.pythonhosted.org/packages/99/9c/bb606289e957c132413eaa14e4b35f8a1525c57b9a690abe6c4d871c09c7/edge_tts-7.4.2-py3-none-any.whl",
+      "license": null,
+      "classifiers": [
+        "Programming Language :: Python :: 3",
+        "Programming Language :: Python :: 3 :: Only",
+        "Programming Language :: Python :: 3.9",
+        "Programming Language :: Python :: 3.10",
+        "Programming Language :: Python :: 3.11",
+        "Programming Language :: Python :: 3.12",
+        "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
+        "Operating System :: OS Independent"
+      ],
+      "noticeFiles": {
+        "edge_tts-7.4.2.dist-info/licenses/LICENSE": "0e2c563de64aaa725601cf0193352e8a14355ac3781fb651abea753740c3ebe5",
+        "edge_tts-7.4.2.dist-info/licenses/gpl-3.0.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      }
+    }
+  ],
+  "ownerApprovalDate": "2026-12-01"
+}

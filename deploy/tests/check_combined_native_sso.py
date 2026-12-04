@@ -49,8 +49,13 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
     cli = [str(desktop)] if os.name == "nt" and desktop.is_file() else ["docker", "compose"]
 
     def compose(*args: str, timeout: int = 90, check: bool = True):
+        files = ["-f", str(COMPOSE)]
+        if env.get("NATIVE_MODULE_CHECKS") == "1":
+            files.extend(["-f", str(ROOT / "deploy/compose.native-module-smoke.yaml")])
+        if env.get("NATIVE_MANIM_WORKER_CHECKS") == "1":
+            files.extend(["-f", str(ROOT / "deploy/compose.manim-smoke.yaml")])
         result = subprocess.run(
-            [*cli, "--env-file", str(env_file), "-f", str(COMPOSE), "-p", project, *args],
+            [*cli, "--env-file", str(env_file), *files, "-p", project, *args],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
         )
         if check and result.returncode:
@@ -111,6 +116,100 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         else:
             raise RuntimeError("Combined production upstream readiness timed out")
         print("PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready", flush=True)
+        if env.get("NATIVE_SYSTEM_COPY_CHECKS") == "1":
+            # Actual served native metadata and a rejected local callback only;
+            # no login, account credential, model or external request.
+            probe = """import http.client,json
+c=http.client.HTTPConnection('tutor',8001,timeout=5)
+def get(path):
+ c.request('GET',path);r=c.getresponse();data=r.read().decode();return r.status,dict(r.getheaders()),data
+status,headers,body=get('/');assert status==200;assert json.loads(body)['message']=='Welcome to Camus Station tutoring API'
+status,headers,body=get('/openapi.json');assert status==200;info=json.loads(body)['info'];assert info['title']=='Camus Station tutoring API' and info['version']=='1.0.0'
+schema=json.loads(body)
+if __import__('os').environ.get('NATIVE_RUNTIME_COPY_CHECKS')=='1':
+ descriptions=[op.get('description','') for methods in schema['paths'].values() for op in methods.values() if isinstance(op,dict)]
+ assert not any('DeepTutor' in value or 'Dito' in value for value in descriptions)
+ print(json.dumps({'actualOperationDescriptions':len(descriptions),'systemBrandingRetained':True,'nativeVersion':info['version']}))
+status,headers,body=get('/api/auth/openai-codex/callback?code=synthetic-code-not-real&state=synthetic-state-not-real');assert status==409;assert headers.get('cache-control')=='no-store';assert 'Camus Station AI connection' in body and 'Return to Camus Station' in body;assert 'DeepTutor' not in body and 'synthetic-code-not-real' not in body and 'synthetic-state-not-real' not in body
+print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':info['version'],'callbackStatus':status,'callbackNoStoreAndNoSecretEcho':True,'realModelOrLoginRequest':False}))
+"""
+            if env.get("NATIVE_RUNTIME_COPY_CHECKS")=="1": probe="import os;os.environ['NATIVE_RUNTIME_COPY_CHECKS']='1'\n"+probe
+            actual = compose("exec", "-T", "gateway", "python", "-c", probe)
+            (out / "native-system-copy-http.private.json").write_text(actual.stdout, encoding="utf-8")
+            print("PASS actual native API metadata and rejected callback: Camus copy, original version/status/no-store and no secret echo", flush=True)
+
+        if env.get("CHATGPT_RECOVERY_UI_CHECKS") == "1":
+            seed = "from identity import GatewayConfig;from credential_vault import CredentialVault;c=GatewayConfig.from_env();v=CredentialVault(c.state_dir,c.session_secret);o=c.local_subject;v.put(o,'chatgpt','synthetic-reconnect-account',{'label':'Synthetic ChatGPT','access_token':None,'scopes':['chatgpt.tokens.use.direct']},0);v.put(o,'preferences','learning',{'kind':'chatgpt','connection':'synthetic-reconnect-account','model':'synthetic-model'},0)"
+            compose("exec", "-T", "gateway", "python", "-c", seed)
+
+
+        if env.get("CLASSROOM_IDENTITY_CHECKS")=="1":
+            probe = "const f=require('fs'),p=require('path'),m=JSON.parse(f.readFileSync('/usr/share/camus/classroom-identity.json','utf8'));let text='';function visit(dir){for(const x of f.readdirSync(dir,{withFileTypes:true})){const n=p.join(dir,x.name);if(x.isDirectory())visit(n);else if(x.name.endsWith('.js'))text+=f.readFileSync(n,'utf8')+'\\n';}}visit('/app/.next/server');const expected=['Camus Station connector','A project scene within a Camus Station course; other scenes and the learner screen are unobserved.','DATABASE_URL is not set. Camus Station stores courses in PostgreSQL and cannot start without a database.'];for(const value of expected)if(!text.includes(value))throw Error('Missing compiled stock identity');for(const value of ['OpenMAIC connector','A project scene within an OpenMAIC course','DATABASE_URL is not set. OpenMAIC stores courses'])if(text.includes(value))throw Error('Stale compiled stock identity');if(m.stockFiles!==12||m.name!=='Camus Station')throw Error('Unexpected identity receipt');console.log(JSON.stringify({stockFiles:m.stockFiles,originalNativeRuntime:true,compiledSystemCopyVerified:true,modelOrLoginRequest:false}));"
+            actual = compose("exec", "-T", "classroom", "node", "-e", probe)
+            (out / "classroom-system-copy-runtime.private.json").write_text(actual.stdout, encoding="utf-8")
+            print("PASS actual compiled Classroom system messages and exact identity receipt; no model request", flush=True)
+
+        if env.get("UI_TOOL_PERMISSION_CHECKS"):
+            seed = "from pathlib import Path;import json;from deeptutor.services.workspace import get_content_workspace_service;s=get_content_workspace_service();b=s.general_binding();p=b.root/'outputs/camus-permission-source.txt';p.parent.mkdir(parents=True,exist_ok=True);p.write_text('CAMUS_PERMISSION_SOURCE_CONTENT',encoding='utf-8');d=b.root/'lesson/camus-permission-overwrite.txt';d.parent.mkdir(parents=True,exist_ok=True);d.write_text('PREVIOUS_PERMISSION_CONTENT',encoding='utf-8');print(json.dumps({'workspaceId':b.workspace_id,'root':str(b.root)}))"
+            actual = compose("exec", "-T", "tutor", "python", "-c", seed)
+            (out / "native-tool-permission-seed.private.json").write_text(actual.stdout, encoding="utf-8")
+
+        if env.get("MATERIAL_CATALOG_CHECKS") == "1":
+            # Original storage in this disposable fixture only. Do not call
+            # create_book: it runs ideation/model work rather than metadata.
+            seed = "from deeptutor.book.models import Book;from deeptutor.book.storage import get_book_storage;s=get_book_storage();s.save_book(Book(id='bk_00000000000000000000000000000001',title='Synthetic metadata book'))"
+            compose("exec", "-T", "tutor", "python", "-c", seed)
+
+        if env.get("SAVED_MASTERY_UI_CHECKS")=="1":
+            seed=(ROOT/"deploy/tests/seed_saved_mastery_ui.py").read_text(encoding="utf-8-sig")
+            actual=compose("exec","-T","-e","CAMUS_SAVED_MASTERY_FIXTURE=isolated-native-ui","tutor","python","-c",seed)
+            (out/"saved-mastery-fixture.private.json").write_text(actual.stdout,encoding="utf-8")
+
+        if env.get("SAVED_VIDEO_UI_CHECKS")=="1":
+            seed=(ROOT/"deploy/tests/seed_saved_video_ui.py").read_text(encoding="utf-8-sig")
+            actual=compose("exec","-T","-e","CAMUS_SAVED_VIDEO_FIXTURE=isolated-native-ui","tutor","python","-c",seed)
+            (out/"saved-video-fixture.private.json").write_text(actual.stdout,encoding="utf-8")
+
+        if env.get("SAVED_BOOK_UI_CHECKS")=="1":
+            seed=(ROOT/"deploy/tests/seed_saved_book_ui.py").read_text(encoding="utf-8-sig")
+            actual=compose("exec","-T","-e","CAMUS_SAVED_BOOK_FIXTURE=isolated-native-ui","tutor","python","-c",seed)
+            (out/"saved-book-fixture.private.json").write_text(actual.stdout,encoding="utf-8")
+
+        if env.get("UI_COHERENCE_CHECKS") == "acceptance":
+            # Exact owner-reviewed immutable starter bytes, cached by the host;
+            # the disposable runtime has no egress. Original checks stay intact.
+            import base64, hashlib, io, zipfile
+            cache = ARTIFACTS / "ui-reviewed-socratic"
+            if not (cache / "SKILL.md").is_file():
+                raise RuntimeError("Run deploy/tests/cache_reviewed_ui_skill.py to cache the already-reviewed immutable starter")
+            source, notice = (cache / "SKILL.md").read_bytes(), (cache / "LICENSE.md").read_bytes()
+            blob = lambda value: hashlib.sha1(b"blob " + str(len(value)).encode() + b"\0" + value).hexdigest()
+            assert blob(source) == "93bb7befeb73c41b4354175f9ef765547d4f3506"
+            assert blob(notice) == "cb7afe58fa6a98b61f7a572e3318b98c28f91955"
+            archive = io.BytesIO()
+            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+                z.writestr("socratic-tutor/SKILL.md", source)
+                z.writestr("LICENSE.md", notice)
+            payload = archive.getvalue()
+            seed = "import base64;from identity import GatewayConfig;from skill_registry import SkillRegistry,ReviewedImport;c=GatewayConfig.from_env();p=base64.b64decode(" + repr(base64.b64encode(payload).decode()) + ");r=ReviewedImport(archive_sha256='" + hashlib.sha256(payload).hexdigest() + "',selected_skill_file='socratic-tutor/SKILL.md',skill_id='socratic-tutor',display_name='Socratic tutor',license_ids=('MIT',),reviewed_license_files=('LICENSE.md',),reviewed_by='owner-vertical-slice',decision_ref='OWNER-2026-11-29-SOCRATIC',approved=True);SkillRegistry(c.state_dir/'skills').install(c.local_subject,p,r)"
+            compose("exec", "-T", "gateway", "python", "-c", seed)
+            print("PASS exact reviewed starter installed only in the isolated registry; original checks retained", flush=True)
+
+        if env.get("LITEPARSE_MODULE_CHECKS") == "1":
+            actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_native_liteparse.py", timeout=60)
+            (out / "native-liteparse-before-restart.log").write_bytes(actual.stdout.encode("utf-8"))
+            print("PASS original LiteParse actual PDF/Office/OCR/link/image adapter in the disposable running API image", flush=True)
+
+        if env.get("NATIVE_FINAL_ENGINES_CHECKS") == "1":
+            for mode in ("parsers", "video"):
+                actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_native_final_engines.py", mode, timeout=180)
+                (out / ("native-final-"+mode+"-before-restart.log")).write_bytes(actual.stdout.encode("utf-8"))
+            print("PASS original Docling/MarkItDown/PyMuPDF4LLM and Video Lesson in isolated running API", flush=True)
+
+        if env.get("NATIVE_MANIM_WORKER_CHECKS") == "1":
+            actual = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_manim_worker.py", "--inside", "http://manim-worker:8086", "--adapter", timeout=180)
+            (out / "native-contained-manim-before-restart.log").write_bytes(actual.stdout.encode("utf-8"))
+            print("PASS original geometry/repair/render/review through the secret-free contained worker in the running API", flush=True)
 
         if env.get("BRANDING_UI_CHECKS")=="1":
             for asset in ("/desktop/brand/icon.svg","/desktop/brand/favicon.ico","/desktop/brand/apple-touch-icon.png"):
@@ -120,11 +219,16 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         result = subprocess.run(
             ["node", str(ROOT / "deploy/tests/check_combined_native_sso.cjs")],
             cwd=ROOT, env={**env, "COMBINED_ARTIFACTS": str(out)},
-            text=True, capture_output=True, timeout=600,
+            text=True, capture_output=True, timeout=1800 if env.get("UI_BRANDING_AUDIT")=="acceptance" else 600,
         )
         print(sanitize(result.stdout + result.stderr), flush=True)
         if result.returncode:
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
+        if env.get("UI_TOOL_PERMISSION_CHECKS"):
+            probe = "import json;from deeptutor.services.workspace import get_content_workspace_service;s=get_content_workspace_service();b=s.general_binding();r={n:(b.root/('lesson/camus-permission-'+n+'.txt')).read_text(encoding='utf-8') if (b.root/('lesson/camus-permission-'+n+'.txt')).exists() else None for n in ['deny','allow','overwrite','skip']};assert r=={'deny':None,'allow':'CAMUS_PERMISSION_SOURCE_CONTENT','overwrite':'CAMUS_PERMISSION_SOURCE_CONTENT','skip':None},r;print(json.dumps({'actualFileEffects':r}))"
+            actual = compose("exec", "-T", "tutor", "python", "-c", probe)
+            (out / "native-tool-permission-effects.private.json").write_text(actual.stdout, encoding="utf-8")
+            print("PASS actual native permission effects: Deny/Skip never write; Allow copies once; explicit Overwrite replaces only its destination", flush=True)
         for sample in sorted(out.glob("*-contrast-runs.json")):
             prefix=sample.name.removesuffix("-contrast-runs.json")
             measured=subprocess.run([sys.executable,"-B",str(ROOT/"apps/shell/scripts/measure-contrast.py"),str(out),prefix],cwd=ROOT,capture_output=True,text=True,timeout=30)
@@ -133,6 +237,19 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
         print(f"PASS Chromium acceptance exit 0; unique screenshots: {out.relative_to(ROOT)}", flush=True)
     except Exception:
         if started:
+            # Edge transport diagnostics without request headers/URLs/content.
+            import json
+            edge = compose("logs", "--no-color", "--tail", "35", "caddy", check=False, timeout=20)
+            for line in (edge.stdout + edge.stderr).splitlines():
+                try:
+                    event = json.loads(line[line.index("{"):])
+                except (ValueError, json.JSONDecodeError):
+                    continue
+                message = str(event.get("error", ""))
+                for category in ("connection reset by peer", "connection refused", "EOF", "context canceled", "i/o timeout", "no such host"):
+                    if category in message:
+                        print("EDGE transport category: " + category, flush=True)
+                        break
             # Only test project logs; filter to startup/error keywords and
             # redact synthetic credentials. Never print cookie/header data.
             logs = compose("logs", "--no-color", "--tail", "15", "gateway", "tutor", "classroom",
@@ -189,6 +306,200 @@ def main() -> None:
             env["COMBINED_GATEWAY_IMAGE"] = "merge-kit-desktop-gateway:local"
             env["COMBINED_TUTOR_WEB_IMAGE"] = "merge-kit-desktop-tutor-web:local"
             env["COMBINED_CLASSROOM_IMAGE"] = "merge-kit-desktop-classroom:local"
+        if os.environ.get("CONTINUOUS_NATIVE_CHECKS") == "1":
+            env["CONTINUOUS_NATIVE_CHECKS"] = "1"
+            env["COMBINED_GATEWAY_IMAGE"] = "camus-continuous-gateway:probe"
+            env["COMBINED_TUTOR_API_IMAGE"] = "merge-kit-desktop-tutor-api:local"
+        if os.environ.get("CONTINUOUS_OWNER_ADMIN_CHECKS") == "1":
+            if env.get("CONTINUOUS_NATIVE_CHECKS") != "1":
+                raise RuntimeError("Owner profile checks require the isolated continuous transport fixture")
+            env["CONTINUOUS_OWNER_ADMIN_CHECKS"] = "1"
+            env["CONTINUOUS_INSTALLATION_OWNER_SUBJECT"] = "combined-synthetic-owner-01"
+            env["COMBINED_CLASSROOM_IMAGE"] = "camus-continuous-classroom:probe"
+        if os.environ.get("CONTINUOUS_FRONTEND_CHECKS") == "1":
+            if env.get("CONTINUOUS_NATIVE_CHECKS") != "1" or env.get("DIRECT_WORKSPACE") != "1":
+                raise RuntimeError("Continuous UI checks require isolated native transports and the direct workspace")
+            import json
+            if os.environ.get("NATIVE_MODULE_CHECKS")=="1":
+                env["NATIVE_MODULE_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-modules-api:probe"
+                if os.environ.get("CALENDAR_MODULE_CHECKS")=="1":
+                    env["CALENDAR_MODULE_CHECKS"]="1"
+                    env["COMBINED_TUTOR_API_IMAGE"]="camus-native-calendar-api:probe"
+                if os.environ.get("KNOWLEDGE_MODULE_CHECKS")=="1":
+                    env["KNOWLEDGE_MODULE_CHECKS"]="1"
+                    env["CALENDAR_MODULE_CHECKS"]="1"
+                    env["COMBINED_TUTOR_API_IMAGE"]="camus-native-knowledge-personal-api:probe"
+                if os.environ.get("SERVICE_MODULE_CHECKS")=="1":
+                    env["SERVICE_MODULE_CHECKS"]="1"
+                    env["KNOWLEDGE_MODULE_CHECKS"]="1"
+                    env["CALENDAR_MODULE_CHECKS"]="1"
+                    env["COMBINED_TUTOR_API_IMAGE"]="camus-native-services-personal-api:probe"
+            if os.environ.get("LITEPARSE_MODULE_CHECKS")=="1":
+                if env.get("SERVICE_MODULE_CHECKS") != "1":
+                    raise RuntimeError("LiteParse checks require the complete approved service fixture")
+                env["LITEPARSE_MODULE_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-office-personal-api:probe"
+            if os.environ.get("NATIVE_WEB_MODULE_CHECKS")=="1":
+                if env.get("LITEPARSE_MODULE_CHECKS") != "1":
+                    raise RuntimeError("Native Web checks require the complete approved parser/service fixture")
+                env["NATIVE_WEB_MODULE_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-web-personal-api:probe"
+            if os.environ.get("NATIVE_FINAL_ENGINES_CHECKS")=="1":
+                if env.get("NATIVE_WEB_MODULE_CHECKS") != "1":
+                    raise RuntimeError("Final engines require the complete approved native Web/parser/service fixture")
+                env["NATIVE_FINAL_ENGINES_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-final-engines-personal-api:probe"
+            if os.environ.get("NATIVE_MANIM_WORKER_CHECKS")=="1":
+                if env.get("NATIVE_FINAL_ENGINES_CHECKS") != "1":
+                    raise RuntimeError("Contained Manim checks require the complete approved engine fixture")
+                env["NATIVE_MANIM_WORKER_CHECKS"]="1"
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-manim-compatible-api:probe"
+                env["CAMUS_MANIM_WORKER_IMAGE"]=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}","camus-manim-worker:probe"],cwd=ROOT,env=env,text=True,timeout=20).strip()
+            if os.environ.get("CONTEXT_RESOLUTION_CHECKS")=="1":
+                env["CONTEXT_RESOLUTION_CHECKS"]="1"
+                if os.environ.get("SELECTED_CONTEXT_CHECKS")=="1":env["SELECTED_CONTEXT_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-context-gateway:probe"
+            if os.environ.get("SKILL_LIBRARY_CHECKS")=="1":
+                env["SKILL_LIBRARY_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-skill-library-gateway:probe"
+                if os.environ.get("SKILL_LIBRARY_WORKBENCH_CHECKS")=="1":
+                    env["SKILL_LIBRARY_WORKBENCH_CHECKS"]="1"
+                    env["SKILL_LIBRARY_RUNTIME_ENABLED"]="true"
+                if os.environ.get("SKILL_LIBRARY_API_ONLY")=="1":env["SKILL_LIBRARY_API_ONLY"]="1"
+            env["COMBINED_SHELL_IMAGE"]="camus-continuous-frontend:probe"
+            if os.environ.get("CHATGPT_RECOVERY_UI_CHECKS")=="1":
+                env["CHATGPT_RECOVERY_UI_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-chat-recovery-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-chat-recovery-frontend:probe"
+            if os.environ.get("CAPABILITY_READINESS_CHECKS")=="1":
+                env["CAPABILITY_READINESS_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-unified-readiness-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-unified-readiness-frontend:probe"
+            if os.environ.get("MATERIAL_RESOLUTION_CHECKS")=="1":
+                env["MATERIAL_RESOLUTION_CHECKS"]="1"
+                if os.environ.get("UI_COHERENCE_CHECKS") in {"baseline","acceptance","probe","classroom"}:env["UI_COHERENCE_CHECKS"]=os.environ["UI_COHERENCE_CHECKS"]
+                if os.environ.get("MATERIAL_SELECTION_CHECKS")=="1":env["MATERIAL_SELECTION_CHECKS"]="1"
+                if os.environ.get("CHAT_RECOVERY_CHECKS")=="1":env["CHAT_RECOVERY_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-material-context-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-material-context-frontend:probe"
+                if os.environ.get("UI_COHERENCE_CHECKS")=="acceptance":env["COMBINED_SHELL_IMAGE"]="camus-ui-coherence-frontend:probe"
+                if os.environ.get("MATERIAL_CATALOG_CHECKS")=="1":
+                    # Metadata/storage acceptance on exact full25 API; no render/model operation.
+                    sys.path.insert(0,str(ROOT/"deploy"))
+                    from native_rollout import API_IMAGE
+                    env["MATERIAL_CATALOG_CHECKS"]="1"
+                    env["COMBINED_TUTOR_API_IMAGE"]=API_IMAGE
+
+            if os.environ.get("SETTINGS_SYNC_CHECKS")=="1":
+                env["SETTINGS_SYNC_CHECKS"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-settings-sync-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-settings-sync-frontend:probe"
+
+            if os.environ.get("UI_BRANDING_AUDIT") in {"baseline","acceptance","probe","classroom","reading"}:
+                env["UI_BRANDING_AUDIT"]=os.environ["UI_BRANDING_AUDIT"]
+                if os.environ.get("UI_CLASSROOM_CHECKS")=="1":
+                    assert env["UI_BRANDING_AUDIT"]=="acceptance", "Full saved-Classroom expansion requires default-route acceptance"
+                    env["UI_CLASSROOM_CHECKS"]="1"
+                if os.environ.get("UI_AUDIT_CONTRAST")=="1":env["UI_AUDIT_CONTRAST"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
+                env["COMBINED_SHELL_IMAGE"]="sha256:8d12f00d5e4fa6c20af9c0078ccd037c0b0a7aefc878b6519eb71f10088c6da6" if env["UI_BRANDING_AUDIT"]=="baseline" else "camus-ui-full-frontend:probe"
+
+            if os.environ.get("UI_TOOL_PERMISSION_CHECKS") in {"baseline", "acceptance"}:
+                assert env.get("MATERIAL_CATALOG_CHECKS")=="1", "Permission UI checks require the isolated full native fixture"
+                env["UI_TOOL_PERMISSION_CHECKS"]=os.environ["UI_TOOL_PERMISSION_CHECKS"]
+                env["COMBINED_CLASSROOM_IMAGE"]="sha256:97809766f628e05dcca7bae3a4da4559b85fa269f508888d2ed46c9d75b60118"
+                if os.environ.get("UI_TOOL_PERMISSION_ONLY")=="1":env["UI_TOOL_PERMISSION_ONLY"]="1"
+                env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
+                env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
+
+            if os.environ.get("NATIVE_IDENTITY_CHECKS")=="1":
+                if env.get("MATERIAL_CATALOG_CHECKS")!="1":
+                    raise RuntimeError("Stock identity acceptance requires the approved full25 native fixture")
+                env["COMBINED_TUTOR_API_IMAGE"]="camus-native-identity:probe"
+                if os.environ.get("NATIVE_SYSTEM_COPY_CHECKS")=="1":env["NATIVE_SYSTEM_COPY_CHECKS"]="1"
+                if os.environ.get("NATIVE_RUNTIME_COPY_CHECKS")=="1":env["NATIVE_RUNTIME_COPY_CHECKS"]="1"
+
+            if os.environ.get("CLASSROOM_EXPORT_CHECKS")=="1":
+                if not (env.get("UI_BRANDING_AUDIT")=="classroom" or (env.get("UI_BRANDING_AUDIT")=="acceptance" and env.get("UI_CLASSROOM_CHECKS")=="1")):
+                    raise RuntimeError("Course export acceptance requires the saved-Classroom UI fixture")
+                env["CLASSROOM_EXPORT_CHECKS"]="1"
+                if os.environ.get("CLASSROOM_EXPORT_FORMATS")=="1":env["CLASSROOM_EXPORT_FORMATS"]="1"
+                if os.environ.get("CLASSROOM_EXPORT_FORMATS_ONLY")=="1":
+                    assert env.get("CLASSROOM_EXPORT_FORMATS")=="1", "Bounded format checks require explicit format acceptance"
+                    env["CLASSROOM_EXPORT_FORMATS_ONLY"]="1"
+
+            if os.environ.get("CLASSROOM_IDENTITY_CHECKS")=="1":
+                assert env.get("MATERIAL_CATALOG_CHECKS")=="1", "Classroom identity checks require the isolated full native fixture"
+                env["CLASSROOM_IDENTITY_CHECKS"]="1"
+                if os.environ.get("CLASSROOM_PANE_COHERENCE_CHECKS")=="1":env["CLASSROOM_PANE_COHERENCE_CHECKS"]="1"
+                env["COMBINED_CLASSROOM_IMAGE"]="camus-classroom-identity:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
+
+            if os.environ.get("SAVED_MASTERY_UI_CHECKS")=="1":
+                env["SAVED_MASTERY_UI_CHECKS"]="1"
+            if os.environ.get("SAVED_VIDEO_UI_CHECKS")=="1":
+                env["SAVED_VIDEO_UI_CHECKS"]="1"
+            if os.environ.get("KNOWLEDGE_UI_CHECKS")=="1":
+                env["KNOWLEDGE_UI_CHECKS"]="1"
+            if os.environ.get("SAVED_BOOK_UI_CHECKS")=="1":
+                env["SAVED_BOOK_UI_CHECKS"]="1"
+                if os.environ.get("SAVED_BOOK_UI_ONLY")=="1":env["SAVED_BOOK_UI_ONLY"]="1"
+            if os.environ.get("CHAT_RECOVERY_CHECKS")=="1" or env.get("SAVED_BOOK_UI_CHECKS")=="1" or env.get("KNOWLEDGE_UI_CHECKS")=="1" or env.get("SAVED_VIDEO_UI_CHECKS")=="1" or env.get("SAVED_MASTERY_UI_CHECKS")=="1":
+                assert env.get("MATERIAL_CATALOG_CHECKS")=="1" and env.get("CLASSROOM_IDENTITY_CHECKS")=="1", "Expanded native UI checks require the exact full native identity fixture"
+                env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
+
+            if os.environ.get("BACKGROUND_LIMIT_CHECKS")=="1":
+                assert env.get("MATERIAL_CATALOG_CHECKS")=="1" and env.get("CLASSROOM_IDENTITY_CHECKS")=="1", "Adaptive backgrounds require the exact full native identity fixture"
+                env["COMBINED_GATEWAY_IMAGE"]="camus-background-limits-gateway:probe"
+                env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
+                env["BACKGROUND_LIMIT_CHECKS"]="1"
+
+            # Freeze every mutable fixture tag before metadata probes and up.
+            # Another build cannot change the image under a running acceptance.
+            for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:
+                env[image_key]=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}",env[image_key]],cwd=ROOT,env=env,text=True,timeout=20).strip()
+            command=["docker","run","--rm","--network","none","--read-only","--cap-drop","ALL","--security-opt","no-new-privileges:true","--entrypoint","node"]
+            if env.get("UI_BRANDING_AUDIT"):
+                routes_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/routes.json','utf8'))"
+                env["UI_AUDIT_ROUTES"]=json.dumps(json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",routes_read],cwd=ROOT,env=env,text=True,timeout=30))["owners"])
+                if env["UI_BRANDING_AUDIT"] in {"acceptance","probe","classroom","reading"}:
+                    asset_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/brand-assets.json','utf8'))"
+                    env["UI_AUDIT_ASSETS"]=subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",asset_read],cwd=ROOT,env=env,text=True,timeout=30)
+
+            if env.get("UI_TOOL_PERMISSION_CHECKS"):
+                rich_read="const f=require('fs'),m=JSON.parse(f.readFileSync('/repo/.phase0-artifacts/continuous-app/.next/react-loadable-manifest.json','utf8'));process.stdout.write(JSON.stringify(Object.entries(m).filter(([k])=>k.includes('InlineMarkdown.tsx -> ./RichInlineMarkdown')).flatMap(([,v])=>v.files.filter(f=>f.endsWith('.js')))))"
+                files=json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",rich_read],cwd=ROOT,env=env,text=True,timeout=30))
+                assert files and all(f.startswith('static/chunks/') and f.endswith('.js') for f in files)
+                env["UI_TOOL_RICH_CHUNKS"]=json.dumps(files)
+            action_read="const f=require('fs');process.stdout.write(f.readFileSync('/repo/.phase0-artifacts/continuous-app/native-actions.json','utf8'))"
+            actions=json.loads(subprocess.check_output([*command,env["COMBINED_SHELL_IMAGE"],"-e",action_read],cwd=ROOT,env=env,text=True,timeout=30))
+            native_read="const f=require('fs'),m=JSON.parse(f.readFileSync('/app/.next/server/server-reference-manifest.json','utf8'));process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(m.node).map(([id,v])=>[id,{filename:v.filename,exportedName:v.exportedName}]))))"
+            native_actions=json.loads(subprocess.check_output([*command,env["COMBINED_CLASSROOM_IMAGE"],"-e",native_read],cwd=ROOT,env=env,text=True,timeout=30))
+            if actions!=native_actions:raise RuntimeError("Frontend and native Server Action builds do not match")
+            if len(actions)!=1 or next(iter(actions.values()))!={"filename":"lib/workbench/workspace-actions.ts","exportedName":"deleteWorkspaceSession"}:
+                raise RuntimeError("Native action inventory changed")
+            env["CLASSROOM_DELETE_WORKSPACE_ACTION"]=next(iter(actions))
+            env["CONTINUOUS_FRONTEND_CHECKS"]="1"
+            if os.environ.get("UI_COHERENCE_MOBILE_CHECKS")=="1":env["UI_COHERENCE_MOBILE_CHECKS"]="1"
+            if os.environ.get("UI_COHERENCE_RETRY_CHECKS")=="1":env["UI_COHERENCE_RETRY_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_STATE_CHECKS")=="1":env["CONTINUOUS_STATE_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_APPEARANCE_CHECKS")=="1":env["CONTINUOUS_APPEARANCE_CHECKS"]="1"
+            if os.environ.get("COMPOSER_BACKGROUND_UI_ONLY")=="1":env["COMPOSER_BACKGROUND_UI_ONLY"]="1"
+            if os.environ.get("ADAPTIVE_BACKGROUND_UI_ONLY")=="1":
+                assert env.get("BACKGROUND_LIMIT_CHECKS")=="1", "Adaptive wallpaper UI requires the original-image gateway"
+                env["ADAPTIVE_BACKGROUND_UI_ONLY"]="1"
+                supplied=os.environ.get("CAMUS_WALLPAPER_CASES_FILE")
+                if supplied:
+                    cases_path=Path(supplied).resolve()
+                    assert cases_path.is_relative_to(ARTIFACTS.resolve()) and cases_path.is_file(), "Use a private local wallpaper case list"
+                    env["CAMUS_WALLPAPER_FILES"]=json.dumps(json.loads(cases_path.read_text(encoding="utf-8")))
+
+            if os.environ.get("CONTINUOUS_WORK_CHECKS")=="1":env["CONTINUOUS_WORK_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_LIGHT_CHECKS")=="1":env["CONTINUOUS_LIGHT_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_EXPIRY_CHECKS")=="1":env["CONTINUOUS_EXPIRY_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_ASSET_FAILURE_CHECKS")=="1":env["CONTINUOUS_ASSET_FAILURE_CHECKS"]="1"
+            if os.environ.get("CONTINUOUS_SCROLL_CHECKS")=="1":env["CONTINUOUS_SCROLL_CHECKS"]="1"
         empty = folder / "empty.env"
         empty.write_text("", encoding="utf-8")
         run(project, env, empty, out)

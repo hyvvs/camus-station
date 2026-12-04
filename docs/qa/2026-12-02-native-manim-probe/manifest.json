@@ -1,0 +1,20 @@
+{
+  "status": "bounded-native-fix-full-repeat-pending",
+  "files": [
+    {
+      "file": "original-full-before.log",
+      "sha256": "31e2c59f8e539690f39db30d1a157b5c4235173530408c8a95b7255b8e4a8a3a",
+      "bytes": 16305
+    },
+    {
+      "file": "original-probe-diagnostic.log",
+      "sha256": "711c860935388818a322bab620874dae0a1838ecde4f0b1c1e1d9951df1d5a50",
+      "bytes": 2395
+    },
+    {
+      "file": "original-probe-after.log",
+      "sha256": "f6f0cae4b32990d4d20ba881ba98b3dc6ad7f2a6579016770142f7e1239cacaf",
+      "bytes": 98
+    }
+  ]
+}

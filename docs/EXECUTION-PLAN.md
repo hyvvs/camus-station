@@ -1,0 +1,175 @@
+# Camus Station execution plan
+
+Consolidated **2026-12-02** after the owner's request to stop piecemeal development and account for every remaining requirement and critique. This is the single execution-order/task-status authority. Requirements remain in [MERGE-PROGRAM](MERGE-PROGRAM.md), [all118 parity rows](PARITY-MATRIX.md), [Skills specification](SKILLS-HUB.md), [Desktop experience](DESKTOP-EXPERIENCE.md), [UI standard](UI-STANDARD.md), [ChatGPT specification](CHATGPT-LOGIN.md) and accepted ADRs. Historical checkpoints remain in STATUS, evidence documents and Git; they are not competing current plans.
+
+## Required outcome
+
+One Camus Station application: one navigation/frame, coherent controls, one Settings/configuration authority, one Skills system and connected study materials/context/history/progress. Both original engines retain every capability, advanced option, data format, grant and supported deployment mode. Integration may change presentation and add useful connections; it cannot silently remove functionality or substitute a simpler implementation. Additions need an observed user benefit; no speculative bloat.
+
+**A feature is integrated only when it works, fits Camus, preserves native capabilities/state, and passes its interaction and recovery checks.** Appearance, redundancy, branding, responsiveness and element correctness are checked during every feature increment. Stage7 is the final cross-product consistency sweep; it is not the first UI pass.
+
+## Current verified position
+
+- Owner priority2026-12-04: adaptive original backgrounds are installed and verified; next prepare actual Windows/macOS installers and the authorized first GitHub release, then return to active UI-COH-01/work-order1. [Release order](execution/INITIAL-RELEASE-ORDER.md), [background evidence](execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04). No full integration or phase promotion.
+- The UI-COH-01 source checkpoint follows published8897baa on integration/seamless-foundation; draft PR1 remains unmerged. Installed Shell69e860b3 / Gatewayf28114be / native APIe73624c4 (stock identity/system copy over original full25b17fc685) / Classroom2f6a2a4c and private worker1fd68c6b;25/25 native module packages ready. [Runtime/install](execution/NATIVE-RUNTIME-INSTALL.md), [capability Settings](execution/UNIFIED-CAPABILITY-READINESS.md), [materials and durable intent](execution/NATIVE-MATERIAL-CONTEXT.md).
+- Owner-selected separated Chat composer and local image replacement are installed, preserving controls/native folding and explicit Apply.105 Shell tests, productionda4fb617de(38 measured captures/640 text runs/minimum5.42/zero failures), exact recovery and account/data preservation pass. [Bounded scope](execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04); no stage promotion.
+- Saved native learning maps/editor add contained mobile header/footer, raised palette and readable controls. Production7c1e42ef13(29 measured captures/948 text runs/minimum4.52/zero failures) verifies original rename/override/draft/reopen UI; actual teaching/assessment and full module edits remain open. [Scope](execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04). Work-order1 stays active.
+
+- Native video study in Reading retains its real player, transcript, timestamped notes and companion. Natural-height scrolling resolves unreachable match controls; note names and active/error/passage colors pass.104 Shell tests and production2ac0c28276(23 captures/484 text runs/minimum6.47/zero failures), exact recovery and Shell-only preservation pass. [Bounded scope and remaining video work](execution/UI-COH-01.md#native-video-study-transcript-and-notes-verified--2026-12-04). Native import/transcription/external players/legacy migration stay open; no stage promotion.
+- Native Knowledge organization/panes are refined and installed. Four exact-source adapters retain native section/folder handlers; narrow panes remain reachable and folder keys/section semantics and shared palette contrast pass.104 Shell tests, production6ebe624fcc(23 captures/633 text runs/minimum4.51/zero failures) and exact recovery/Shell-only preservation pass. [Bounded scope and remaining Knowledge work](execution/UI-COH-01.md#native-knowledge-organization-and-responsive-panes-verified--2026-12-04). Upload/indexing/retrieval/jobs/grants remain open; work-order1 stays active.
+- Saved native Book reader refinement is installed: header/footer/outline/Chat containment, native keyboard ownership and one header launcher preserve original controls and handlers.101 Shell tests and production8e352beb89(23 captures/497 text runs/minimum4.51/zero failures) verify actual text-page/bookmark/visit/reopen/outline/panel/Markdown operations. Exact recovery/Shell-only preservation passes. [Bounded scope and remaining Book work](execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04). Work-order1 remains active.
+- Native Chat Stop/continue and cold session Cancel/Retry are verified; cancelled activity summaries now say Stopped using native status, preserving original transport/trace/content.98 Shell tests, production5322b270a3(10 recovery captures/203 text runs/minimum6.79/zero failures),666ae42be2(22 approval states/566 runs/zero failures) and exact recovery/Shell-only preservation pass. [Bounded scope and remaining work](execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04). Work-order1 remains active.
+- Classroom pane coherence is installed: the duplicate inner Home/brand is consolidated into the shared action, original rail controls remain and resizing is keyboard accessible. Shared palette tooltips dismiss on Escape with focus retained.94 Shell tests, production63da591cd2(50 Classroom/export captures/1,215 text runs/zero failures), e23e898e59(22 approval states/566 runs/zero failures) and exact recovery/Shell-only preservation pass. [Bounded scope and remaining work](execution/UI-COH-01.md#classroom-pane-and-shared-tooltip-coherence-verified--2026-12-04). Work-order1 remains active.
+- Classroom runtime presentation is installed with the joined UI:12 guarded stock modules, canonical app attribution with original target/header policy, native diagnostics/context/export metadata and original Server Action/configuration retained.94 Shell plus final focused18 checks and307 original native tests(3 skipped) pass. Production07ddc56787 retains22 approval states/566 contrast runs; fac213603c verifies44 Classroom/export captures/1,077 runs/zero failures and seven further native downloads. Exact recovery/maintenance and dependency-tree byte/mode/link preservation pass. [Bounded scope and remaining work](execution/UI-COH-01.md#classroom-server-presentation-and-source-consistency-verified--2026-12-04). Work-order1 remains active.
+- Native runtime/parser/connection copy is installed:118 stock files/224 exact expressions/234 occurrences, canonical seven-language CLI/consent/attribution/calendar defaults, preserved native algorithms/IDs/schemas/user data.15 identity checks/91 Shell/2,694 original tests(79 skipped) and actual118-file runtime hashes pass. Production5df5b649b3 verifies served descriptions/calendar download plus the existing approval/continuity/material/readiness profile:22 states/566 contrast runs/minimum5.16/zero failures. Exact eight-volume recovery and API-only maintenance preserve account/model/settings/conversations. [Scope and remaining states](execution/UI-COH-01.md#native-runtime-parser-and-connection-copy-verified--2026-12-04). Work-order1 stays active; no all-branding/UI/capability or step2 claim.
+- Native course exports add33 Classroom/menu states and4 actual offline HTML states, with readable dark/light menus, a contained native success notification, canonical generator, native learner-content/CSP/sandbox preservation and wrong-answer/retry/correct grading. Production13302e87e9 passes37 contrast captures/874 runs/minimum4.76/zero failures; Shell87 and exact restored-data Shell-only maintenance pass. [Bounded coverage and remaining exports](execution/UI-COH-01.md#native-course-export-refinement-verified--2026-12-03).
+- Seven further native export variants pass actual downloads, both PPTX/resource-pack choices, native portable schema and narration preservation in productionfdd148b322. Seven menu captures/154 text runs/minimum8.71/zero failures; actual Office renders3 documents/5 pages. A reproduced semi-transparent-description text loss is corrected with scoped opaque ink; exact source/data recovery and Shell-only preservation pass. [Limits and reproduction](execution/UI-COH-01.md#additional-native-export-variants-and-office-rendering-verified--2026-12-03).
+- Backend system-copy expansion is installed:62 stock files/91 exact expressions,7 source/preservation checks,178 original cases (one product-copy expectation adapted in the test image), actual served API/rejected-callback checks and production1b06f30706 pass. Original engine version/CLI/IDs, all runtime/package layers and account/model/settings/conversations remain. [Exact coverage and remaining backend labels](execution/UI-COH-01.md#native-backend-system-copy-verified--2026-12-03). This is not all backend or callback visual acceptance.
+- Stock backend identity now uses canonical Camus defaults in58 reviewed files/79 exact expressions, preserving native prompt algorithms, custom personas and learner content. Five adapter tests,35 original prompt/language/subagent tests, real isolated native prompt assembly, productionc2a779d897 and exact restored-data API-only maintenance pass. [Scope and remaining backend/export labels](execution/UI-COH-01.md#stock-backend-identity-refinement-verified--2026-12-03). This does not close work-order1.
+- Saved Reading UI adds27 saved-data states/seven sizes, original PDF/collection/conversation creation/readback, native Companion draft/panel/focus/menu and both light palettes;265 measured runs/minimum4.73/zero failures. Original draft persistence is retained. [Exact coverage, recovery and remaining states](execution/UI-COH-01.md#saved-reading-ui-refinement-verified--2026-12-03). Remaining backend labels and emitted exports still require verification.
+- Saved Classroom UI now has a separately installed bounded increment:26 saved-course states/nine sizes, original choice submission/report/SPA reopen, opaque HTML, responsive drafts, keyboard controls, presentation/return and light palettes;515 measured runs/zero failures. The full95-route/220-state core regression is retained with exact image/input differences recorded. [Evidence, limits and21-family dynamic ledger](execution/UI-COH-01.md#saved-classroom-ui-refinement-verified--2026-12-03). Remaining backend labels, emitted exports and saved/runtime variants keep work-order1 open.
+- The expanded default UI audit now passes95 routes/220 states, source branding/asset review,117 contrast captures/4,172 text runs and native control/state regressions. [Exact scope and remaining states](execution/UI-COH-01.md#expanded-default-ui-and-system-branding-audit--2026-12-03). This is not all dynamic UI, all provider/runtime execution or whole parity.
+- The original bounded Chat drawer/header/selection/branding defects are corrected and production b63ab9e11a passes six windows plus active phone states, notes/resize/side-chat/files/skill bindings, three palettes/234 measured text runs(minimum5.14), native continuity/readiness/context/material/CAS regressions and actual-data image rollback. [Exact coverage/remaining states](execution/UI-COH-01.md#production-refinement-verified--2026-12-02). Owner visual review is pending before another new screen; the remaining product-wide control/state/branding audit stays active.
+- The bounded Settings increment [SETTINGS-SYNC-01](execution/SETTINGS-SYNC-01.md): explicit Chat/Classroom targets, native option preservation, drift/readback and safe restore history. Source270 gateway tests(one original skip) and75 Shell tests pass. Production e562c2da9e passes both-engine actual writes/options/conflicts/restores, five widths, three palettes/183 text runs(minimum4.77), and the original continuity/readiness/context/material/CAS regressions. Eight-volume no-egress upgrade/restart/image rollback and safe Shell/Gateway-only installation pass. Full canonical fields/service operations/lifecycle remain open.
+- Continuous frame/navigation, many native draft/history/stream/expiry states, native file transports and selected-context/reference contracts are installed. One real ChatGPT reply and bounded Socratic/read_skill acceptance have saved/reopened evidence. Preserve the existing account and gpt-6.2-sol selection; no new real model turn is required for this Settings increment.
+- All118 whole parity rows remain open. Package readiness is not configured execution; metadata lookup/persistence is not a shared picker/index or native material delivery; a common Settings sidebar is not complete canonical configuration; one skill turn is not a complete Skills system. Private source/data backups and rollback records remain separate from public source.
+
+**Current work-order position: step1 remains active.** The owner rejected moving ahead while the product-wide UI/branding audit was unfinished. SETTINGS-SYNC-01 is retained as a tested increment; it does not close step1 or authorize calling the whole UI complete. Finish and record this audit before resuming the next functional ticket.
+
+Stage1 foundations are complete within their recorded scope. Stages2/3/4 and Skills inventory preparation remain active; Stage7 coherence/accessibility work is active across those increments. Whole journeys and final operational acceptance remain pending. No percentage is inferred from test counts.
+
+## Work order
+
+### 1. Baseline the whole remaining product, then close the current continuity/UI defects
+
+Resume S2-02/03 with cross-cutting S7-01/03. Preserve and identify source/images/data/rollback before changes. Reconcile all118 requirements and32 tasks with actual native implementations, merged entry points, dependencies, authoritative stores, permissions and execution evidence. Inventory every route family and its controls, including advanced native routes and conditional states; record measured coverage rather than counting a route label as a tested feature.
+
+First reproduce the supplied Chat defects on the actual production build in an isolated browser. Correct drawer/sheet containment, wide-screen chat resizing, narrow-screen behavior, close/Escape/focus/resize, selection-toolbar text/actions and redundant skill-control placement. Keep activity, files, tasks, previews, notes and native side chats fully usable. Check navigation between Chat/Settings/other sections within the same engine as well as across engines. No user desktop control is authorized.
+
+Apply Camus Station's name/logo and common interface copy throughout system-owned pages, dialogs, tooltips, errors, empty/loading states, titles/icons and locales. Preserve required license/attribution records, provider/model names, technical identifiers, native data and learner-authored/generated content. Avoid global replacements that rewrite user content or break native lookups.
+
+**Exit:** the reproduced defects have failing-before/passing-after checks and reviewed production captures; the relevant controls work and remain discoverable, no header/dock overlap or duplicate competing navigation, no lost drafts/advanced features. Remaining route/state audit entries stay explicitly open.
+
+### 2. Complete shared Settings, providers and the native execution paths
+
+Close S3-02 and S4-01/02/03 with the same UI gates. One purpose-led Settings/search hierarchy and coherent scope/save/validation/conflict/readback/retry behavior configure both engines. Map every native field/advanced option, preserve unknown values, locks, task overrides, inheritance and original service choices. Avoid independent settings the user must reconcile.
+
+Finish actual routing for all8 Tutor service categories and21 Classroom role slots: text/research/planning, per-task models, embeddings/retrieval, search, speech, images/video and other native roles. Retain the official ChatGPT connection alongside local/API/OpenRouter and existing native providers. Validate capability support before starting work; preserve tool/history/stream behavior. Test refresh/expiry/revoke/cancel/consent/limit/offline/fallback/switch paths. Diagnose the selected provider correctly; a gateway/account failure must not instruct the user to start Ollama. Historical failed turns remain historical; never rewrite transcripts to imply success.
+
+Execute the native capability matrix, beyond package imports: parsing/OCR/indexing/retrieval, Book compilation, learning tools, voice/media/video/animation, agents, channels, exports and original CLI/SDK/desktop/deployment modes. Reuse working engine behavior and contained execution. A capability needs at least one real supported configured execution path and native option/contract coverage. Missing external credentials/services/license decisions get a precise prerequisite and setup/recovery path; the corresponding acceptance remains open rather than becoming a mock-success claim. Do not request already approved dependencies again.
+
+**Exit:** every mapped capability has direct evidence, correct routing/readback and useful recovery; no lost advanced option or leaked credential. A menu, model list, configuration badge or synthetic response alone cannot close a capability.
+
+### 3. Complete composed study context and shared materials/state
+
+Close S3-01/03 and the S6 foundations. Finish both-engine workspace/project/course/conversation/goal/preferences/material context, actual actor/resource grants and per-tab/running-job captured state. Extend the installed ordered intent into explicit verified native input delivery: choose/import/upload once, retain source identity/version/provenance/citations, create traceable required native derivatives and return outputs to one discoverable index. Resolve source changes, deletion, permission loss, duplicate identity and concurrent edits explicitly. Never silently broaden to General/all resources or make a second writable source authority.
+
+Connect original Memory/Mastery, task board, plan, calendar/review and meaningful progress/history through verified idempotent events. Keep educational progress distinct from transient agent working memory and plan checkboxes. Complete the reviewed Home-plan field mapping/journal/backup/rehearsal and obtain its existing migration decision before any conversion; preserve unsupported title/timestamp data and refuse destructive rollback over later edits. No silent native/browser format migration.
+
+**Exit:** authorized context/materials survive all relevant entry points and recovery states, are actually consumed by the selected native workflow and lead back to saved outputs/progress. Discovery/read-only metadata alone is insufficient.
+
+### 4. Finish one centralized Skills system
+
+Complete all S5 tasks. One installation/identity/version/permission/enablement authority covers built-in, native and imported skills in Hub, Chat, Classroom, agents and channels. Resolve collisions and reconcile native writes/pickers; users must not manage separate inventories or duplicate installation. Preserve every native skill mode.
+
+Finish discovery and all specified import paths; launchers/forms/composer/typed commands; install/update summaries/rollback/removal; builder/export/save-chat; native CLI/API/other-agent sync/scheduling; progressive loading, questions, tools/subagents/MCP/plugins/hooks/path/config/rule compatibility. Run scripts in the contained non-root runner, with original network/permission policy, no secrets and opaque sandboxed HTML/Reply/Copy behavior. Keep up to3 ordered active/paused conversation skills, visible state and continuity through restart/compaction/model changes.
+
+Finish the complete Socratic diagnostics/practice/skill-map/review/assessment, Book study ingest/compile/query/quiz/review/compare/questions/status, and HTML/page/Reply/Copy/Pages/always-on workflows. Execute documented usages, not just install manifests. Maintain the50+ skill corpus: >=90% Full/Adapted, >=90% documented usages overall,100% for all3 starters. Native advanced skill behavior is retained rather than relabeled as bloat.
+
+**Exit:** one installed skill works in every applicable surface without another library, all thresholds/permissions/continuity pass and original modes remain accessible.
+
+### 5. Finish and verify all three connected learning journeys equally
+
+Complete S6-01/02/03 and all of S6-04/05/06:
+
+1. Book/PDF → study chat → generated lesson → quiz → saved/reopened learning progress.
+2. Question → research → classroom → practice → saved/reopened outputs and progress.
+3. Subject/course workspace → materials → ongoing tutor → study plan → saved/reopened state.
+
+Include Teach as classroom and return links, original classroom agents/discussions, slide/canvas/outline edits, quizzes/PBL, relevant advanced tutoring/reading/notes/retrieval features, citations and native exports. Respect every A1–A37/B1–B27 requirement beyond these representative journeys. Each journey includes direct entry, ordinary navigation, Back/Forward, source scope, edits, slow/error/disconnected conditions, cancellation/retry, reload/restart and applicable model switches. None is a preferred demo or substitute for the others.
+
+**Exit:** all3 run end to end on actual configured engines with saved outputs/state, useful recovery and the same Camus presentation; remaining parity rows still need their own evidence.
+
+### 6. Complete shared discovery and the final interaction/visual sweep
+
+Close S7-01/02/03/04 across **every** feature and dynamic state, including tools, reading/annotation, editors, diagrams, tables, code, terminals, output viewers, agents, classroom and all menus/dialogs. Complete real context-aware global search/commands/history/outputs and configurable shortcuts/conflicts. Use consistent vocabulary, breadcrumbs, scopes and language; consolidate truly equivalent entry points while preserving distinct native functions and advanced access.
+
+Verify live appearance/custom-theme/background/editor controls across both engines, dark/light/forced-dark and no-background cases, reduced transparency/motion and contrast preferences. Use restrained purposeful transitions for navigation/panels/loading/scroll; avoid animation bloat or animating blur radius. Check keyboard/focus/Escape, zoom, touch, wide/narrow/short windows, resizing/orientation and performance with the real shared material system.
+
+**Exit:** production1440×900 evidence and rubric >=17/20 with no zeros, AA contrast/keyboard/accessible fallbacks, appropriate additional sizes/state captures and applicable owner visual acceptance. These same checks apply during earlier increments; this sweep catches cross-feature inconsistencies.
+
+### 7. Complete operational/security/upgrade acceptance
+
+Close S8-01/02. Verify one-action startup and service readiness; durable jobs, cancellation, safe retries/unknown outcomes, idempotency, interruption and recovery. Rehearse current full-profile backups/restores and original upstream upgrades, including browser/native state preservation. Keep current source and deployed-image evidence distinct. Verify original standalone modes and Windows/Compose behavior.
+
+Run current upstream baselines and security/advisory/license checks; retain auth/owner/CSRF/revocation/SSRF/CSP/sandbox/hostile-skill boundaries, secure file delivery and no credential/learner-data leakage. Existing approvals persist; new uncovered concrete gates are handled at the affected boundary. Telemetry/automatic updates and public distribution remain gated.
+
+**Exit:** recoverable operations are demonstrated on the complete current build, with no critical data/security/regression defect and a tested rollback; blocked prerequisites are identified truthfully.
+
+### 8. Close all118 requirements and the final review
+
+Close S8-03/04 only after each requirement's native preservation, merged entry point, configured operation, UI/interaction states, recovery and evidence are recorded. Repeat all3 journeys on the final installed candidate. Finish operator/Windows/Compose/upgrade/backup documentation and applicable visual/G2/release reviews. Source pushes remain authorized to the project repository; do not merge or publish binaries automatically.
+
+**Exit:** every requirement and task has acceptance evidence and applicable owner approval; no open critical defect, omitted native feature or unverifiable success claim. Otherwise report the precise remaining items and continue the plan.
+
+## Task register
+
+Completed means the task's recorded bounded acceptance passed, not all features in its stage. Active/pending tasks retain every original obligation. [Requirement-to-task index](execution/requirements.json) remains unchanged.
+
+| Task | Stage | Required outcome | State |
+|---|---|---|---|
+| S1-01 | 1 | Source/configuration/server-data baseline and verified recoverable backups | complete |
+| S1-02 | 1 | Repair broken deployed entry points and runtime configuration divergence | complete |
+| S1-03 | 1 | Complete native feature/route/runtime inventory and118-requirement trace | complete |
+| S1-04 | 1 | Rehearse isolated original-data restore and image rollback | complete |
+| S2-01 | 2 | Reuse valid sessions with host/CSRF/revocation/replay boundaries preserved | complete |
+| S2-02 | 2 | One persistent application frame; correctly contained native screens, drawers, dialogs and menus | active |
+| S2-03 | 2 | Retain drafts, scope, selection, scroll and running work through navigation/expiry/reload/restart | active |
+| S3-01 | 3 | Complete both-engine composed context, source grants, captured material versions and runtime projection | active |
+| S3-02 | 3 | One lossless Settings/configuration system with scopes, search, validation, drafts, conflicts and readback | active |
+| S3-03 | 3 | Native data authorities, explicit reversible Home-plan mapping and connected learning state | active |
+| S4-01 | 4 | All native modules, services and original standalone/deployment modes executable | active |
+| S4-02 | 4 | Complete provider/capability/task routing, connection lifecycle and real configured acceptance | active |
+| S4-03 | 4 | Every original tool/parser/index/retrieval/media/agent/channel capability retains a tested merged path | active |
+| S5-01 | 5 | One Skills installation/version/permission authority and reconciled native inventories/pickers | active |
+| S5-02 | 5 | Complete Hub discovery/install/update/rollback/remove/launch/build/export/save-chat and outputs | pending |
+| S5-03 | 5 | Contained runner, compatibility, tools/commands/plugins/hooks and sandboxed HTML/Reply bridge | pending |
+| S5-04 | 5 | Full Socratic/Book/HTML workflows; up to3 ordered skills; restart/compaction/model-switch continuity | pending |
+| S5-05 | 5 | 50+ skill corpus and every documented usage; >=90% corpus/usages and100% starters | pending |
+| S6-01 | 6 | One source-qualified materials/output index; upload-once reuse, derivatives, provenance and citations | pending |
+| S6-02 | 6 | Teach as classroom and return links preserve actual materials/conversation/study context | pending |
+| S6-03 | 6 | Verified idempotent learning events connect classroom/practice to Memory/Mastery/plan/calendar/Home | pending |
+| S6-04 | 6 | Book/PDF → study chat → lesson → quiz → saved/reopened progress | pending |
+| S6-05 | 6 | Question → research → classroom → practice → saved/reopened outputs | pending |
+| S6-06 | 6 | Subject/course → materials → ongoing tutor → study plan → saved/reopened state | pending |
+| S7-01 | 7 | Camus branding/materials/typography/controls and every loading/empty/error/overlay state | active |
+| S7-02 | 7 | Real shared search/history/outputs/commands; shortcut editing/conflicts; coherent vocabulary/language | pending |
+| S7-03 | 7 | All-state responsive/zoom/keyboard/contrast/theme/performance and restrained motion acceptance | active |
+| S7-04 | 7 | Production visual evidence/rubric and applicable owner review, preserving advanced access | pending |
+| S8-01 | 8 | One-action startup, readiness, durable jobs, cancellation/retry/idempotency and recovery | pending |
+| S8-02 | 8 | Full restore/upgrade rehearsal plus advisory/license/auth/SSRF/CSP/hostile-skill/secrets checks | pending |
+| S8-03 | 8 | Current native baselines and all118 merged-build requirements plus all3 real journeys pass | pending |
+| S8-04 | 8 | Windows/Compose/operator documentation and applicable visual/G2/release review | pending |
+
+## Mandatory acceptance for every increment
+
+1. Name the user problem, affected native capabilities/entry points, authoritative state/grants, dependencies and exact acceptance scenario before editing. Include the relevant [owner critiques and quality gates](execution/quality-gates.json).
+2. Reproduce the actual failure or missing path; use isolated real production components/APIs and synthetic data for repeatable tests. Inspect screenshots and layout/contrast/focus measurements. Identify what is untested; do not infer whole-screen correctness from a few samples.
+3. Fix the root integration/presentation problem in the smallest first-party adapter/shared component. Preserve native state/advanced functionality; record unavoidable native patches and existing budget/gates. No hiding a capability to make a test pass.
+4. Exercise each relevant control to its real effect, including open/close/selection/validation/save/readback/cancel/retry and conditional empty/loading/error states. A click handler, HTTP200, imported module or visually present button is insufficient.
+5. Verify Camus materials/branding/vocabulary, no duplicate competing controls, responsive geometry, keyboard/focus and readable light/dark/inverse/portal states. Exclude learner content, teaching canvases and required attribution from branding replacement. All modified controls remain discoverable and operable.
+6. Run appropriate focused/contract/production/native regression checks; record synthetic versus real provider evidence honestly. Test source/version/grant loss, stale conflicts, navigation/reload/restart/cancel where relevant. Recheck after changes; do not repeatedly run unrelated suites without reason.
+7. Complete applicable visual review and off-owner upgrade/restart/rollback before installing exact tested images. Preflight running work, preserve account/model/settings/conversation IDs/volumes/browser data, retain new private snapshots and rollback. No direct desktop control; use isolated headless tests/read-only diagnostics.
+8. Record measured coverage, source/image/results/limitations, update task/requirement status only to proven scope, commit/push a green source checkpoint, verify CI and offline source recovery. Keep private captures/logs/data local under current publication restrictions.
+
+## Current next ticket: UI-COH-01 — complete the product-wide UI/branding audit
+
+Verified UI increment2026-12-02: the Shell9d0252d5 Chat refinements are retained in the current Shell8d12f00d; the original bounded drawer/selection/General-branding defects plus native header Skills, phone menus/errors, notes/resize/side-chat/files and three-palette contrast pass in production b63ab9e11a with preservation/rollback. See [coverage and remaining states](execution/UI-COH-01.md#production-refinement-verified--2026-12-02). The ticket remains active for the remaining native states/product-wide audit and owner visual review; no whole stage or parity row is promoted.
+
+Tasks S2-02/S2-03/S7-01/S7-03. Owner critiques UX01–UX07/UX10–UX13/UX15. Reproduce the reported drawer/toolbar/redundancy/branding defects; inventory every related native control and state; correct header/pane containment and inverse foreground semantics; consolidate skill controls through the native header/skill entry points without feature loss; replace system-owned upstream branding. Test drawer resize/close/Escape, previews/files/notes/side chats, selection actions, same-engine and cross-engine navigation, theme/viewport changes and accessibility. Present actual production review evidence; continue unaffected functional work if visual review is pending.
+
+Owner correction2026-12-03: return to step1. The Settings increment is installed but does not close the unfinished UI/branding audit. Complete the source-wide system-copy/assets inventory and production route/state/control audit across both engines, fix observed defects and retain an explicit acceptance ledger. No claim that all UI defects are fixed from sampled states; no move to new functional work or a new screen while this audit is unfinished. Existing native functions/technical IDs/required attribution/learner content remain protected. Settings/provider lifecycle and steps2–8 remain in scope after this prerequisite. Do not reconnect or change the owner's saved account/model.
+
+## Resume and source-of-truth rules
+
+Read AGENTS, this plan, current STATUS, parity/quality ledgers and the next task's source/ADR. Verify installed state against evidence and preserve unrelated work. STATUS is the chronological checkpoint log, not a second work-order document. Each update keeps this plan current instead of prepending conflicting historical “latest” plans. Run `python deploy/check_execution_plan.py` before handoff; it must retain118 requirements,32 tasks, all3 journeys and all recorded critique gates. Existing source/data/license/visual/G2/release decisions remain in force; only request a concrete new decision when actually needed, after completing the reviewable result.

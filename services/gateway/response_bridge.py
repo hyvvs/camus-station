@@ -103,6 +103,14 @@ def response_body(raw):
             raise ConnectionError('unsupported_capability','This tool type requires another provider.')
     if functions and isinstance(result.get('input'),list):
         result['input']=[{**item,'namespace':'camus'} if item.get('type')=='function_call' and item.get('name') in seen and not item.get('namespace') else item for item in result['input']]
+    # Native explicit-cache markers are an optional optimization rejected by
+    # plan-usage models. Remove only protocol block metadata, never text,
+    # function arguments, schemas, reasoning items or original call IDs.
+    if isinstance(result.get('input'),list):
+        result['input']=[{**item,'content':[
+            {k:v for k,v in block.items() if k!='prompt_cache_breakpoint'} if isinstance(block,dict) else block
+            for block in item['content']]} if isinstance(item,dict) and isinstance(item.get('content'),list) else item
+            for item in result['input']]
     if 'parallel_tool_calls' in raw:result['parallel_tool_calls']=raw['parallel_tool_calls']
     result['include']=list(dict.fromkeys([*(result.get('include') or []),'reasoning.encrypted_content']))
     if functions:namespaces.append({'type':'namespace','name':'camus','description':'Tools belonging to this learning workspace','tools':functions})

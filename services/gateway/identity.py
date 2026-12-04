@@ -158,6 +158,8 @@ class GatewayConfig:
     deeptutor_sync_login: bool = False
     dev_http: bool = False
     local_workspace: bool = False
+    continuous_frontend: bool = False
+    openmaic_delete_workspace_action: str | None = None
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "GatewayConfig":
@@ -195,6 +197,8 @@ class GatewayConfig:
             deeptutor_sync_login=env.get("GATEWAY_DEEPTUTOR_SYNC_LOGIN") == "1",
             dev_http=dev_http,
             local_workspace=env.get("GATEWAY_LOCAL_WORKSPACE") == "1",
+            continuous_frontend=env.get("CAMUS_CONTINUOUS_FRONTEND") == "1",
+            openmaic_delete_workspace_action=env.get("CLASSROOM_DELETE_WORKSPACE_ACTION") or None,
         )
         config.validate()
         return config
@@ -237,6 +241,10 @@ class GatewayConfig:
             raise ValueError("invalid GATEWAY_ISSUER")
         if not self.state_dir.is_absolute():
             raise ValueError("state directory must be absolute")
+        if self.openmaic_delete_workspace_action is not None and not re.fullmatch(r"[a-f0-9]{42}", self.openmaic_delete_workspace_action):
+            raise ValueError("Classroom action must match the pinned native build manifest")
+        if self.continuous_frontend and (not self.deeptutor_sync_login or self.deeptutor_api_origin is None or self.signing_key_file is None):
+            raise ValueError("Continuous frontend requires the native owner adapters")
         if self.local_workspace:
             if not self.dev_http or any(urlsplit(origin).scheme!="http" or not (urlsplit(origin).hostname in {"localhost","127.0.0.1"} or urlsplit(origin).hostname.endswith(".localhost")) for origin in self.allowed_origins):
                 raise ValueError("Direct workspace requires only explicit HTTP loopback origins")
@@ -604,6 +612,25 @@ async def deeptutor_native_login(api_origin: str, username: str, password: str) 
         ):
             raise PermissionError("native DeepTutor identity or admin role does not match")
         return token
+
+
+async def deeptutor_session_valid(api_origin: str | None, username: str, token: str) -> bool:
+    """Verify an existing native credential without login, minting or refresh."""
+    if not api_origin or not re.fullmatch(r"[A-Za-z0-9._-]{8,8192}", token):
+        return False
+    try:
+        async with httpx.AsyncClient(
+            base_url=api_origin, timeout=httpx.Timeout(1.5), follow_redirects=False, trust_env=False
+        ) as client:
+            response = await client.get("/api/auth/status", headers={"Authorization": "Bearer " + token})
+        if response.status_code != 200:
+            return False
+        data = response.json()
+        return (isinstance(data, dict) and data.get("enabled") is True
+                and data.get("authenticated") is True and data.get("username") == username
+                and data.get("is_admin") is True)
+    except (httpx.HTTPError, ValueError):
+        return False
 
 
 async def deeptutor_native_status(api_origin: str | None) -> dict:
