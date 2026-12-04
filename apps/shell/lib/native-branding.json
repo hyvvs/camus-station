@@ -1635,11 +1635,31 @@
       "file": "upstream/openmaic/components/stage/page-rail.tsx",
       "sha256": "5437903244af7abdbeae29b11685bf8f4da967cf0f9a4274a94e9cd28c267b0a",
       "import": "",
-      "reason": "Scope Camus surface styling to the original native page-list chrome; retain resizing, scene thumbnails and all original actions.",
+      "reason": "Reuse shared Camus product/Home chrome while preserving native rail state, pointer resizing, shortcuts and all lesson controls; add keyboard access to the existing native width setting.",
       "changes": [
         {
           "before": "<aside\n      ref={railRef}",
           "after": "<aside\n      data-camus-page-rail=\"\"\n      ref={railRef}"
+        },
+        {
+          "before": "  const inWorkbenchPanel = useInWorkbenchPanel();",
+          "after": "  const inWorkbenchPanel = useInWorkbenchPanel();\n  // This composed page already has Camus Station branding and Home navigation.\n  const hasSharedCamusChrome = true;"
+        },
+        {
+          "before": "inWorkbenchPanel ? 'mt-2 h-7' : 'mt-3 h-10'",
+          "after": "(inWorkbenchPanel || hasSharedCamusChrome) ? 'mt-2 h-7' : 'mt-3 h-10'"
+        },
+        {
+          "before": "{inWorkbenchPanel || isDesktop ? null : (",
+          "after": "{inWorkbenchPanel || isDesktop || hasSharedCamusChrome ? null : ("
+        },
+        {
+          "before": "'[role=\"slider\"]', 'input[type=\"range\"]'",
+          "after": "'[role=\"slider\"]', '[role=\"separator\"]', 'input[type=\"range\"]'"
+        },
+        {
+          "before": "          data-testid=\"page-rail-resize\"\n          onPointerDown={handleResizeStart}",
+          "after": "          data-testid=\"page-rail-resize\"\n          role=\"separator\"\n          tabIndex={0}\n          aria-label={t('edit.nav.deckLabel')}\n          aria-orientation=\"vertical\"\n          aria-valuemin={MIN_WIDTH}\n          aria-valuemax={MAX_WIDTH}\n          aria-valuenow={width}\n          onKeyDown={(event) => {\n            if (event.ctrlKey || event.metaKey || event.altKey) return;\n            const next = event.key === 'Home' ? MIN_WIDTH : event.key === 'End' ? MAX_WIDTH : event.key === 'ArrowLeft' ? width - 10 : event.key === 'ArrowRight' ? width + 10 : null;\n            if (next === null) return;\n            event.preventDefault();\n            event.stopPropagation();\n            setWidth(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, next)));\n          }}\n          onPointerDown={handleResizeStart}"
         }
       ]
     },

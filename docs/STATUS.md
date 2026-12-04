@@ -1,3 +1,13 @@
+## 2026-12-04 · UI-COH-01 · HANDOFF — Classroom pane and shared tooltip
+
+Branch/source: integration/seamless-foundation; this checkpoint followsc9b50f9. **Step1/UI-COH-01 stays active.** Installed Shell14a97c69, unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI/branding/capability or step2 claim.
+
+The joined native rail keeps one shared Home/brand, original selection/collapse/pointer resize/shortcuts and adds localized keyboard resizing/focus. An observed Back-tooltip occlusion is fixed through canonical opaque palette ink and Escape dismissal with focus retained.94 Shell tests pass. Production63da591cd2 verifies50 Classroom/offline-export captures/1,215 text runs/minimum4.76/zero failures, native interactions/downloads and three-palette tooltip keyboard behavior. Productione23e898e59 preserves the complete native synthetic-chat/Settings/material/readiness/22-state approval profile,566 runs/minimum5.16/zero failures. [Exact coverage, failed attempts and limits](execution/UI-COH-01.md#classroom-pane-and-shared-tooltip-coherence-verified--2026-12-04).
+
+Exact eight-volume no-egress upgrade/restart/older-image rollback passes, clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and image rollback precede Shell-only install; saved account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 packages/other9 owner services stay unchanged. No owner desktop input, real login/model request, dependency or migration. Source-only backup/publication/CI receipts follow commit; PR1 remains draft/unmerged and raw QA stays local. Unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Next: pane/control redundancy/navigation; remaining system/skill/media/historical variants; dynamic error/cancel/retry ledger. All118 requirements/32 tasks/all three journeys remain; no step2 promotion or new-screen acceptance. Original external-service/license/visual gates persist. Exact cache-only cleanup returned4.201GB internally while preserving all image/container/volume references; C: had17.4GB free after recovery.
+
 ## 2026-12-04 · UI-COH-01 · HANDOFF — Classroom server presentation
 
 Branch/source: integration/seamless-foundation; this checkpoint follows236633a. **Step1/UI-COH-01 stays active.** Installed Shell0594f1cd/Classroom2f6a2a4c; unchanged APIe73624c4/Gatewayfd075e2b/worker. No whole UI/branding/integration claim.

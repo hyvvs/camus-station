@@ -353,7 +353,7 @@ kbd {
   white-space: nowrap;
   border-radius: 9px;
   padding: 7px 12px;
-  background: #1e2935;
+  background: rgb(var(--surface-rgb));
   color: var(--text);
   border: 1px solid var(--rim);
   box-shadow: 0 5px 15px #0004;
@@ -367,6 +367,10 @@ kbd {
 .dock-item:focus-visible .dock-tooltip {
   opacity: 1;
   visibility: visible;
+}
+.desktop-dock .dock-item[data-tip-dismissed="true"] .dock-tooltip {
+  opacity: 0;
+  visibility: hidden;
 }
 .dock-divider {
   height: 1px;

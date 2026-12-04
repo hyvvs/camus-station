@@ -47,10 +47,14 @@ const ICONS = {
 import { useAppearance } from "../lib/use-appearance.jsx";
 import { AppearancePanel } from "./appearance.jsx";
 
+const PRIMARY_DOCK_ITEMS = ["home", "chat", "skills", "classroom", "library"];
+
 export function Desktop({ active, pageTitle, links, tools, children, native = false }) {
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [dockVisible, setDockVisible] = useState(true);
+  const [dismissedDockTips, setDismissedDockTips] = useState([]);
+  const showDockTip = (id) => setDismissedDockTips((items) => items.includes(id) ? items.filter((item) => item !== id) : items);
   const { appearance, change, status, ready, retry, reload } = useAppearance();
   const [mac, setMac] = useState(false);
   const [nativeToolsOpen, setNativeToolsOpen] = useState(false);
@@ -91,6 +95,7 @@ export function Desktop({ active, pageTitle, links, tools, children, native = fa
   useEffect(() => { setMac(/Mac|iPhone|iPad/.test(navigator.platform)); }, []);
   useEffect(() => {
     function keydown(e) {
+      if (e.key === "Escape") setDismissedDockTips(PRIMARY_DOCK_ITEMS);
       if (e.key === "Escape" && overlay) {
         e.preventDefault();
         close();
@@ -225,7 +230,7 @@ export function Desktop({ active, pageTitle, links, tools, children, native = fa
           {dockVisible && (
             <aside className="desktop-dock glass" aria-label="Application dock">
               <nav aria-label="Workspace navigation">
-                {["home", "chat", "skills", "classroom", "library"].map(
+                {PRIMARY_DOCK_ITEMS.map(
                   (id) => {
                     const Icon = ICONS[id];
                     const selected =
@@ -238,6 +243,9 @@ export function Desktop({ active, pageTitle, links, tools, children, native = fa
                         href={links[id]}
                         className={"dock-item " + (selected ? "selected" : "")}
                         aria-label={label}
+                        data-tip-dismissed={dismissedDockTips.includes(id) ? "true" : undefined}
+                        onFocus={() => showDockTip(id)}
+                        onPointerEnter={() => showDockTip(id)}
                         aria-current={selected ? "page" : undefined}
                       >
                         {selected && (

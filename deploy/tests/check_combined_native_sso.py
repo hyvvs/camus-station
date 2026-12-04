@@ -416,6 +416,7 @@ def main() -> None:
             if os.environ.get("CLASSROOM_IDENTITY_CHECKS")=="1":
                 assert env.get("MATERIAL_CATALOG_CHECKS")=="1", "Classroom identity checks require the isolated full native fixture"
                 env["CLASSROOM_IDENTITY_CHECKS"]="1"
+                if os.environ.get("CLASSROOM_PANE_COHERENCE_CHECKS")=="1":env["CLASSROOM_PANE_COHERENCE_CHECKS"]="1"
                 env["COMBINED_CLASSROOM_IMAGE"]="camus-classroom-identity:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
 
