@@ -1,3 +1,13 @@
+## 2026-12-04 · UI-COH-01 · HANDOFF — native video study, transcript and notes
+
+Branch/source: integration/seamless-foundation; this checkpoint follows329926b. **Step1/UI-COH-01 stays active.** Installed Shelld16a2abd; unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI, video ingestion/transcription or step2 acceptance.
+
+An observed collapsed transcript made match controls unreachable. One guarded native MediaReadingStage adapter and scoped CSS retain natural scroll height, name the original note editor and correct active/error/passage contrast.104 Shell tests pass. Production2ac0c28276 verifies23 captures/484 text runs/minimum6.47/zero failures: actual generated local clip playback, saved transcript search/seek, timestamp capture before playback moves, note save failure/retry/readback/reopen/edit/Escape/delete, fullscreen and seven sizes/three palettes. [Scope and diagnostics](execution/UI-COH-01.md#native-video-study-transcript-and-notes-verified--2026-12-04).
+
+Exact eight-volume no-egress upgrade/restart/older-image rollback passes; clone removed. Fresh encrypted vault/native metadata/session-ID snapshot and image rollback precede Shell-only install. Saved account/gpt-6.2-sol/settings/all-workspace conversations/volumes/25 native packages/other9 owner services stay unchanged. No owner desktop control, real login/model request, dependency or data migration. Source-only independent recovery/publication/CI receipts follow commit; PR1 stays draft/unmerged, raw QA stays private and unrelated RESUME-CONTAINED-ANIMATION work is preserved unstaged.
+
+Next: Mastery/editor/partner/memory saved-state families and remaining Knowledge/Book/media/provider/tool states. Original video import/transcription, external players, compatibility-route migration and complete recovery remain open. All118 requirements/32 tasks/all three journeys remain; work-order1 and existing visual/external-service/license gates persist.
+
 ## 2026-12-04 · UI-COH-01 · HANDOFF — native Knowledge organization and panes
 
 Branch/source: integration/seamless-foundation; this checkpoint follows0a4d093. **Step1/UI-COH-01 stays active.** Installed Shellbadc5ac6; unchanged Classroom2f6a2a4c/APIe73624c4/Gatewayfd075e2b/private worker. No whole UI, Knowledge/indexing or step2 acceptance.

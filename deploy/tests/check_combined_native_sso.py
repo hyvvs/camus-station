@@ -160,6 +160,11 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
             seed = "from deeptutor.book.models import Book;from deeptutor.book.storage import get_book_storage;s=get_book_storage();s.save_book(Book(id='bk_00000000000000000000000000000001',title='Synthetic metadata book'))"
             compose("exec", "-T", "tutor", "python", "-c", seed)
 
+        if env.get("SAVED_VIDEO_UI_CHECKS")=="1":
+            seed=(ROOT/"deploy/tests/seed_saved_video_ui.py").read_text(encoding="utf-8-sig")
+            actual=compose("exec","-T","-e","CAMUS_SAVED_VIDEO_FIXTURE=isolated-native-ui","tutor","python","-c",seed)
+            (out/"saved-video-fixture.private.json").write_text(actual.stdout,encoding="utf-8")
+
         if env.get("SAVED_BOOK_UI_CHECKS")=="1":
             seed=(ROOT/"deploy/tests/seed_saved_book_ui.py").read_text(encoding="utf-8-sig")
             actual=compose("exec","-T","-e","CAMUS_SAVED_BOOK_FIXTURE=isolated-native-ui","tutor","python","-c",seed)
@@ -426,12 +431,14 @@ def main() -> None:
                 env["COMBINED_CLASSROOM_IMAGE"]="camus-classroom-identity:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
 
+            if os.environ.get("SAVED_VIDEO_UI_CHECKS")=="1":
+                env["SAVED_VIDEO_UI_CHECKS"]="1"
             if os.environ.get("KNOWLEDGE_UI_CHECKS")=="1":
                 env["KNOWLEDGE_UI_CHECKS"]="1"
             if os.environ.get("SAVED_BOOK_UI_CHECKS")=="1":
                 env["SAVED_BOOK_UI_CHECKS"]="1"
                 if os.environ.get("SAVED_BOOK_UI_ONLY")=="1":env["SAVED_BOOK_UI_ONLY"]="1"
-            if os.environ.get("CHAT_RECOVERY_CHECKS")=="1" or env.get("SAVED_BOOK_UI_CHECKS")=="1" or env.get("KNOWLEDGE_UI_CHECKS")=="1":
+            if os.environ.get("CHAT_RECOVERY_CHECKS")=="1" or env.get("SAVED_BOOK_UI_CHECKS")=="1" or env.get("KNOWLEDGE_UI_CHECKS")=="1" or env.get("SAVED_VIDEO_UI_CHECKS")=="1":
                 assert env.get("MATERIAL_CATALOG_CHECKS")=="1" and env.get("CLASSROOM_IDENTITY_CHECKS")=="1", "Expanded native UI checks require the exact full native identity fixture"
                 env["COMBINED_GATEWAY_IMAGE"]="sha256:fd075e2ba0d92e181507979bc9369804dc58ffae750ca06230cbc16937c434f2"
 

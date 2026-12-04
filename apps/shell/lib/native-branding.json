@@ -2033,6 +2033,26 @@
           "after": "<div data-camus-kb-preview-empty=\"\" className=\"flex h-full flex-col\">"
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/MediaReadingStage.tsx",
+      "sha256": "f4642f029a5a7f2433cc9a8ab3803d628672485c048c235b376a9cfa141fe8a9",
+      "import": "",
+      "reason": "Keep original native video transcript and note controls reachable in their scrolling workspace and name the existing note editor; retain media, notes, context and handlers.",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full min-h-0 flex-col\">",
+          "after": "<div data-camus-media-reading=\"\" className=\"flex h-full min-h-0 flex-col\">"
+        },
+        {
+          "before": "<div className=\"mx-auto flex h-full max-w-[980px] flex-col\">",
+          "after": "<div data-camus-media-flow=\"\" className=\"mx-auto flex h-full max-w-[980px] flex-col\">"
+        },
+        {
+          "before": "                  data-testid=\"media-note-input\"",
+          "after": "                  data-testid=\"media-note-input\"\n                  aria-label={editingNoteId ? t(\"Edit note\") : t(\"New note\")}"
+        }
+      ]
     }
   ],
   "systemTemplates": [

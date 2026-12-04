@@ -514,3 +514,11 @@ html[data-merge-native="tutor"] [data-camus-kb-file-list] [role="button"]:focus-
   html[data-merge-native="tutor"] [data-camus-kb-detail] { overflow-y:auto; }
   html[data-merge-native="tutor"] [data-camus-kb-body] { flex:none; min-height:240px; }
 }
+
+/* Native media transcript/notes retain natural height inside the scroll pane. */
+html[data-merge-native="tutor"] [data-camus-media-flow] { height:auto; min-height:100%; }
+html[data-merge-native="tutor"] [data-camus-media-flow] > * { flex-shrink:0; }
+html[data-merge-native="tutor"] [data-camus-media-reading] button[aria-pressed="true"] { color:var(--foreground); box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .4); }
+html[data-merge-native="tutor"] [data-camus-media-reading] [role="alert"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); }
+html[data-merge-native="tutor"] [data-camus-media-reading] [data-active-cue="true"] { color:var(--foreground); box-shadow:inset 2px 0 0 var(--desktop-accent); }
+html[data-merge-native="tutor"] [data-camus-media-reading] p[class~="text-[var(--primary)]"] { color:var(--foreground); }
