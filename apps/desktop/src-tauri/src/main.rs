@@ -69,11 +69,11 @@ fn open_external(url: &tauri::Url) -> Result<(), String> {
 }
 fn docker() -> Option<std::path::PathBuf> {
     #[cfg(target_os = "windows")]
-    let candidates = vec![std::env::var_os("ProgramFiles")
+    let candidates: Vec<std::path::PathBuf> = vec![std::env::var_os("ProgramFiles")
         .map(std::path::PathBuf::from)?
         .join("Docker/Docker/resources/bin/docker.exe")];
     #[cfg(target_os = "macos")]
-    let candidates = vec![
+    let candidates: Vec<std::path::PathBuf> = vec![
         "/usr/local/bin/docker".into(),
         "/opt/homebrew/bin/docker".into(),
         "/Applications/Docker.app/Contents/Resources/bin/docker".into(),
