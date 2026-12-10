@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod native_check;
+mod process;
 mod runtime;
 use std::{
     process::{Command, Stdio},
@@ -103,9 +104,8 @@ fn resume_services() -> Result<(), String> {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
     }
-    let output = command
-        .output()
-        .map_err(|_| "Docker could not be reached. Start Docker Desktop, then try again.")?;
+    let output = process::run(&mut command, Duration::from_secs(15), 65536)
+        .map_err(|_| "Docker is not responding. Check Docker Desktop, then try again.")?;
     if !output.status.success() {
         return Err("Start Docker Desktop and wait for its engine, then try again.".into());
     }
@@ -115,10 +115,11 @@ fn resume_services() -> Result<(), String> {
     if !ids.is_empty() {
         let mut start = Command::new(&cli);
         start.arg("start").args(ids);
-        let result = hidden(&mut start)
-            .status()
-            .map_err(|_| "The learning services could not be started.")?;
-        if !result.success() {
+        hidden(&mut start);
+        let result = process::run(&mut start, Duration::from_secs(30), 65536).map_err(|_| {
+            "The learning services did not respond. Check Docker Desktop, then try again."
+        })?;
+        if !result.status.success() {
             return Err(
                 "The learning services could not start. Check Docker Desktop and try again.".into(),
             );
@@ -142,6 +143,9 @@ async fn connect_runtime(
         return Err("Unavailable outside startup.".into());
     }
     let context = options.inner().clone();
+    if context.diagnostic.is_some() {
+        eprintln!("CAMUS_DIAGNOSTIC startup-command");
+    }
     let target = context.origin.clone();
     tauri::async_runtime::spawn_blocking(move || {
         if let Some(test) = &context.diagnostic {
@@ -242,6 +246,11 @@ fn main() {
                     }
                 })
                 .on_document_title_changed(move |_, title| {
+                    if title_context.diagnostic.is_some()
+                        && title.starts_with("CAMUS_NATIVE_STAGE_")
+                    {
+                        eprintln!("CAMUS_DIAGNOSTIC {}", title);
+                    }
                     if title == "CAMUS_STARTUP_RETRY_CHECK_PASSED" {
                         if let Some(test) = &title_context.diagnostic {
                             test.startup_retry_verified.store(true, Ordering::Relaxed);
@@ -249,6 +258,13 @@ fn main() {
                     }
                 })
                 .on_page_load(move |window, event| {
+                    if loaded.diagnostic.is_some() {
+                        eprintln!(
+                            "CAMUS_DIAGNOSTIC page {:?} {}",
+                            event.event(),
+                            event.url().origin().ascii_serialization()
+                        );
+                    }
                     if loaded
                         .diagnostic
                         .as_ref()
@@ -347,6 +363,9 @@ fn main() {
                     }
                 })
                 .build()?;
+            if context.diagnostic.is_some() {
+                eprintln!("CAMUS_DIAGNOSTIC native-window-created");
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

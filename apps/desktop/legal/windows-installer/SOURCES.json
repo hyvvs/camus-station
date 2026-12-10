@@ -1,0 +1,28 @@
+[
+  {
+    "name": "NSIS",
+    "version": "3.13",
+    "archive": "https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip",
+    "sha256": "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8",
+    "compression": "zlib",
+    "publisherVerification": "Tauri CLI 2.13.0 pinned archive SHA1 independently checked against SHA256"
+  },
+  {
+    "name": "nsis-tauri-utils",
+    "version": "0.6.1",
+    "sourceCommit": "0e7fc3e4bb8abef88a58c2f8a0644c75bf4334ab",
+    "notice": "LICENSE_MIT",
+    "url": "https://raw.githubusercontent.com/tauri-apps/nsis-tauri-utils/0e7fc3e4bb8abef88a58c2f8a0644c75bf4334ab/LICENSE_MIT",
+    "sha256": "1c1020fa10a6bf318717e82c911bcc54ebdfb9bb280460ae332bcb2f82f57fbe",
+    "binaryArchiveSha256": "83aede92017ac290a7f2bd606b01950cab2c0e88093d5f2dc9d2ae83bd94db96"
+  },
+  {
+    "name": "nsis-tauri-utils",
+    "version": "0.6.1",
+    "sourceCommit": "0e7fc3e4bb8abef88a58c2f8a0644c75bf4334ab",
+    "notice": "LICENSE_APACHE-2.0",
+    "url": "https://raw.githubusercontent.com/tauri-apps/nsis-tauri-utils/0e7fc3e4bb8abef88a58c2f8a0644c75bf4334ab/LICENSE_APACHE-2.0",
+    "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "binaryArchiveSha256": "83aede92017ac290a7f2bd606b01950cab2c0e88093d5f2dc9d2ae83bd94db96"
+  }
+]

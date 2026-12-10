@@ -24,7 +24,14 @@ def main():
  out=ROOT/'.phase0-artifacts'/('camus-desktop-smoke-'+secrets.token_hex(5));out.mkdir(parents=True)
  server=ThreadingHTTPServer(('127.0.0.1',18105),Fixture);threading.Thread(target=server.serve_forever,daemon=True).start()
  try:
-  result=subprocess.run([str(binary),'--isolated-diagnostic','--startup-failure-once','--platform-smoke','--diagnostic-dir',str(out)],capture_output=True,timeout=90)
+  try:
+   result=subprocess.run([str(binary),'--isolated-diagnostic','--startup-failure-once','--platform-smoke','--diagnostic-dir',str(out)],capture_output=True,timeout=90)
+  except subprocess.TimeoutExpired as error:
+   log=(error.stdout or b'')+b'\n'+(error.stderr or b'')
+   (out/'process.private.log').write_bytes(log)
+   for line in log.decode('utf-8',errors='replace').splitlines():
+    if line.startswith('CAMUS_DIAGNOSTIC '):print(line,flush=True)
+   raise RuntimeError('The actual native platform test stalled; no compatibility acceptance.') from None
   (out/'process.private.log').write_bytes(result.stdout+b'\n'+result.stderr)
   report=json.loads((out/'report.json').read_text(encoding='utf-8'));assert result.returncode==0 and report['ok'],report;assert len(report['checks'])>=7
   print(json.dumps({'platform':sys.platform,'nativeWebViewChecks':len(report['checks']),'passed':True,'evidence':str(out.relative_to(ROOT))}))

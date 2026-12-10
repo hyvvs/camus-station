@@ -34,6 +34,9 @@
     "macOS": {
       "minimumSystemVersion": "12.0",
       "infoPlist": "Info.plist"
+    },
+    "resources": {
+      "generated-licenses/": "licenses/"
     }
   }
 }

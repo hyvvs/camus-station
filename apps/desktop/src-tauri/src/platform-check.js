@@ -2,7 +2,7 @@
  if(window.__camusPlatformStarted)return;window.__camusPlatformStarted=true;
  const checks=[],delay=ms=>new Promise(r=>setTimeout(r,ms));
  const until=async(fn,label)=>{const end=Date.now()+15000;while(Date.now()<end){if(fn())return;await delay(50);}throw Error(label);};
- const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};
+ const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);document.title="CAMUS_NATIVE_STAGE_"+checks.length;};
  const finish=value=>{location.href=location.origin+'/__camus_desktop_diagnostic__/complete?result='+encodeURIComponent(JSON.stringify({...value,checks,fixture:'native-platform-apis',realModelOrLoginCalls:false,ownerDesktopInput:false}));};
  try{
   await until(()=>document.querySelector('[data-native-platform-fixture]'),'Native platform fixture did not load');
