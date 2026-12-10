@@ -6,12 +6,15 @@ This prepares a reviewable candidate and never publishes a release.
 from pathlib import Path
 import argparse
 import hashlib
+import io
 import json
 import platform
 import shutil
 import struct
 import subprocess
 import sys
+import tarfile
+import zipfile
 
 ROOT=Path(__file__).resolve().parents[3]
 TARGET=ROOT/'.phase0-artifacts/desktop-target/release'
@@ -40,7 +43,7 @@ def main():
     assert len(installers)==1 and installers[0].is_file()
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     assert len(commit)==40
-    out=ROOT/'.phase0-artifacts/desktop-candidate-assets'/name
+    out=ROOT/'.phase0-artifacts/desktop-candidate-assets'/commit[:12]/name
     if out.exists():raise RuntimeError('Candidate asset directory already exists; preserve the earlier artifact set')
     out.mkdir(parents=True)
     files=[]
@@ -49,13 +52,21 @@ def main():
     installer_name=f'Camus-Station-0.1.0-{name}-setup.{extension}' if extension=='exe' else f'Camus-Station-0.1.0-{name}.{extension}'
     copy(installers[0],installer_name)
     legal=ROOT/'apps/desktop/src-tauri/generated-licenses'
-    inventory=json.loads((legal/'INDEX.json').read_text(encoding='utf-8'));assert len(inventory['packages'])==239
+    inventory=json.loads((legal/'INDEX.json').read_text(encoding='utf-8'));reviewed=json.loads((ROOT/'docs/execution/desktop-client-candidate.json').read_text(encoding='utf-8'));assert {(p['name'],p['version']) for p in inventory['packages']}=={(p['name'],p['version']) for p in reviewed['packages']}
     copy(legal/'THIRD-PARTY-NOTICES.txt','Camus-Station-0.1.0-THIRD-PARTY-NOTICES.txt')
     copy(legal/'ORIGINAL-NOTICES.zip','Camus-Station-0.1.0-original-notices.zip')
     copy(legal/'MPL-CORRESPONDING-SOURCE.zip','Camus-Station-0.1.0-mpl-sources.zip')
     copy(ROOT/'.phase0-artifacts/desktop-release/desktop-third-party-sources.zip','Camus-Station-0.1.0-third-party-sources.zip')
     archive=out/'Camus-Station-0.1.0-desktop-source.zip'
-    subprocess.run(['git','archive','--format=zip','--output',str(archive),commit,'apps/desktop','apps/shell/public/brand','docs/execution/desktop-client-candidate.json','THIRD_PARTY_LICENSES.md','docs/DESKTOP-SETUP.md'],cwd=ROOT,check=True,timeout=60)
+    source=subprocess.check_output(['git','archive','--format=tar',commit,'apps/desktop','apps/shell/public/brand','docs/execution/desktop-client-candidate.json','THIRD_PARTY_LICENSES.md','docs/DESKTOP-SETUP.md'],cwd=ROOT,timeout=60)
+    with tarfile.open(fileobj=io.BytesIO(source)) as tree, zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_STORED) as output:
+        for member in sorted(tree.getmembers(),key=lambda value:value.name):
+            if member.isdir():continue
+            if not member.isfile():raise RuntimeError('Review the source archive before packaging a non-file entry')
+            entry=zipfile.ZipInfo(member.name,date_time=(2026,1,1,0,0,0));entry.create_system=3
+            entry.compress_type=zipfile.ZIP_STORED;entry.external_attr=(0o100000|member.mode)<<16
+            output.writestr(entry,tree.extractfile(member).read())
+        output.comment=('Camus Station desktop source '+commit).encode('ascii')
     files.append({'file':archive.name,'bytes':archive.stat().st_size,'sha256':sha(archive)})
     checksum_file=f'Camus-Station-0.1.0-{name}-SHA256SUMS.txt'
     (out/checksum_file).write_text(''.join(f"{row['sha256']}  {row['file']}\n" for row in files),encoding='utf-8',newline='\n')

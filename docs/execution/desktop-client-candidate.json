@@ -89,6 +89,21 @@
     },
     {
       "name": "base64",
+      "version": "0.21.7",
+      "license": "MIT OR Apache-2.0",
+      "sha256": "9d297deb1925b89f2ccc13d7635fa0714f12c87adce1c75356b39ca9b7178567",
+      "source": "https://static.crates.io/crates/base64/base64-0.21.7.crate",
+      "targets": [
+        "x86_64-apple-darwin",
+        "aarch64-apple-darwin"
+      ],
+      "notices": [
+        "LICENSE-APACHE",
+        "LICENSE-MIT"
+      ]
+    },
+    {
+      "name": "base64",
       "version": "0.23.1",
       "license": "MIT OR Apache-2.0",
       "sha256": "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5",
@@ -2616,6 +2631,21 @@
       ]
     },
     {
+      "name": "swift-rs",
+      "version": "1.0.9",
+      "license": "MIT OR Apache-2.0",
+      "sha256": "cefd87076fd385308ee4aff597256c902f1fbb4d031de1558efc12f8ffefadd9",
+      "source": "https://static.crates.io/crates/swift-rs/swift-rs-1.0.9.crate",
+      "targets": [
+        "x86_64-apple-darwin",
+        "aarch64-apple-darwin"
+      ],
+      "notices": [
+        "LICENSE-APACHE",
+        "LICENSE-MIT"
+      ]
+    },
+    {
       "name": "syn",
       "version": "2.0.119",
       "license": "MIT OR Apache-2.0",
@@ -3739,5 +3769,6 @@
         "LICENSE-MIT"
       ]
     }
-  ]
+  ],
+  "scope": "reviewed-source-notice-union"
 }

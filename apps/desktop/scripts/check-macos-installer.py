@@ -56,7 +56,8 @@ def main():
         dependencies=run(['otool','-L',binary]).stdout.decode().splitlines()[1:]
         check(all(row.strip().startswith(('/System/Library/','/usr/lib/','@rpath/','@executable_path/','@loader_path/')) for row in dependencies),'Native binary has no developer-machine library dependency')
         legal=installed/'Contents/Resources/licenses'
-        check(len(json.loads((legal/'INDEX.json').read_text(encoding='utf-8'))['packages'])==239,'Installed dependency inventory is complete')
+        reviewed=json.loads((ROOT/'docs/execution/desktop-client-candidate.json').read_text(encoding='utf-8'))
+        check({(p['name'],p['version']) for p in json.loads((legal/'INDEX.json').read_text(encoding='utf-8'))['packages']}=={(p['name'],p['version']) for p in reviewed['packages']},'Installed dependency inventory is complete')
         for name in ['INDEX.json','THIRD-PARTY-NOTICES.txt','ORIGINAL-NOTICES.zip','MPL-CORRESPONDING-SOURCE.zip']:
             check(sha(legal/name)==sha(ROOT/'apps/desktop/src-tauri/generated-licenses'/name),'Installed resource bytes match: '+name)
         with zipfile.ZipFile(legal/'MPL-CORRESPONDING-SOURCE.zip') as archive:

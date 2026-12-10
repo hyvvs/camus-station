@@ -90,7 +90,8 @@ def main():
         check(sha(binary) == expected_hash, 'Installed executable matches the exact build plus the pinned NSIS marker')
         legal = install / 'licenses'
         index = json.loads((legal / 'INDEX.json').read_text(encoding='utf-8'))
-        check(len(index['packages']) == 239 and (legal / 'THIRD-PARTY-NOTICES.txt').stat().st_size > 10000,
+        reviewed=json.loads((ROOT/'docs/execution/desktop-client-candidate.json').read_text(encoding='utf-8'))
+        check({(p['name'],p['version']) for p in index['packages']} == {(p['name'],p['version']) for p in reviewed['packages']} and (legal / 'THIRD-PARTY-NOTICES.txt').stat().st_size > 10000,
               'Installed license inventory and full notices are available')
         with zipfile.ZipFile(legal / 'MPL-CORRESPONDING-SOURCE.zip') as archive:
             rows = json.loads(archive.read('INDEX.json'))['packages']
