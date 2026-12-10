@@ -1,3 +1,11 @@
+## 2026-12-10 · UI-COH-01 · CHECKPOINT — saved Notebook coherence installed
+
+The Windows/Mac 0.1.0 release is public; UI-COH-01/work-order 1 has resumed. Saved Notebook selected-filter ink, discoverable actions, contained keyboard menus and raised metadata/confirmation surfaces are installed, retaining original native handlers and data. [Exact coverage and limits](execution/UI-COH-01.md#saved-notebook-controls-and-popup-containment-verified--2026-12-10). Production 8558978eef passes 10 Notebook behavior checks and 24 captures / 345 visible text runs / minimum 4.83 / zero failures, five windows and three palettes. The same isolated native runtime passes 11 setup/transport/recovery/ownership checks. 106 Shell tests, two build-space guards and 118/32/all-journey plan coverage pass.
+
+A fresh eight-volume backup and no-egress exact-image Shell-only upgrade/restart/rollback precede installation. Shell f84aedea is installed; saved ChatGPT/gpt-6.2-sol, native settings, all-workspace conversation IDs, Notebook data, materials, themes/backgrounds, all eight volumes and the other nine service container IDs remain. C: retains about 22 GiB free above the 10 GiB reserve. No owner desktop input, real model/OAuth, new dependency or upstream source edit occurs. Raw QA stays private; unrelated work remains unstaged. Source backup/publication/CI receipts follow this checkpoint; PR1 remains draft/unmerged.
+
+Next: saved CoWriter/Partners/Memory and remaining dynamic UI/control/branding states. Notebook concurrency/tool-save/attachment/error/destructive paths and full platform/learning-journey acceptance remain open. All 118 whole parity requirements stay open; no phase/step 2 promotion. The public v0.1.0 tag/assets remain unchanged.
+
 ## 2026-12-10 · Desktop release published · UI-COH-01 resumed
 
 [Camus Station0.1.0 Windows/Mac installers](releases/0.1.0.md) are public at tagc91ba9d. All three native build/platform/lifecycle jobs and final14-asset checks pass; downloaded bytes and public unauthenticated access match. Automatic first-time setup provisions the reviewed private offline bundle without a terminal, checkout or host Python, preserving existing features/data and refusing destructive repair. Public native downloads do not include/fetch personal engine images. [Exact verification, hashes and limits](releases/0.1.0.md).

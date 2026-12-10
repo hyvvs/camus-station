@@ -2085,6 +2085,30 @@
           "after": "        ref={dialogRef}\n        data-camus-mastery-editor=\"\"\n        role=\"dialog\""
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/notebook/NotebookRecordActions.tsx",
+      "sha256": "002c3faf0aafb0b85630c87dc1cf9d58008534959e06e91b676cef7d3c2ac45d",
+      "import": "import { createPortal } from \"react-dom\";\nimport { useContainedNativeMenu } from \"@camus/continuous/use-contained-native-menu.jsx\";",
+      "reason": "Keep original record actions while containing their popup above clipped cards, toasts and the workspace dock",
+      "changes": [
+        {
+          "before": "  const containerRef = useRef<HTMLDivElement>(null);",
+          "after": "  const containerRef = useRef<HTMLDivElement>(null);\n  const menuRef = useContainedNativeMenu(open, containerRef);"
+        },
+        {
+          "before": "      if (!containerRef.current?.contains(event.target as Node)) {",
+          "after": "      if (!containerRef.current?.contains(event.target as Node) && !menuRef.current?.contains(event.target as Node)) {"
+        },
+        {
+          "before": "      {open && (\n        <div\n          role=\"menu\"",
+          "after": "      {open && createPortal(\n        <div\n          ref={menuRef}\n          data-camus-notebook-menu=\"\"\n          role=\"menu\""
+        },
+        {
+          "before": "        </div>\n      )}\n    </div>\n  );",
+          "after": "        </div>, document.body\n      )}\n    </div>\n  );"
+        }
+      ]
     }
   ],
   "systemTemplates": [

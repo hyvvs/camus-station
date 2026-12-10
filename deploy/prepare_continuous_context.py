@@ -36,7 +36,9 @@ def main():
         if p.name.startswith('.env') or p.suffix in ['.pem','.key']:continue
         q=out/name;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,q)
         hashes[name]=hashlib.sha256(p.read_bytes()).hexdigest()
-    shutil.copytree(ROOT/'apps/shell/public',out/'apps/shell/public',dirs_exist_ok=True)
+    # Reviewed tracked public inputs were copied above. Desktop/brand build
+    # output is regenerated in prepare-continuous.mjs; do not pull unrelated
+    # untracked workspace images or stale generated bundles into this context.
     shutil.copytree(assets,out/'.phase0-artifacts/native-assets')
     shutil.copyfile(ROOT/'deploy/Dockerfile.continuous',out/'Dockerfile')
     (out/'source-inputs.json').write_text(json.dumps({'sourceCommit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'files':hashes},indent=2)+'\n',encoding='utf-8')

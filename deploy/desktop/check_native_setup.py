@@ -14,6 +14,8 @@ import os
 import secrets
 import subprocess
 import sys
+import re
+import time
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'deploy/desktop'))
@@ -27,7 +29,10 @@ def command(args,*,input=None,timeout=120):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--notebook-shell-image');args=p.parse_args()
+    if args.notebook_shell_image:
+        assert args.notebook_ui and re.fullmatch(r'sha256:[0-9a-f]{64}',args.notebook_shell_image)
+        command(['docker','image','inspect',args.notebook_shell_image])
     binary=args.binary.resolve();assert binary.is_file()
     owner=inventory()
     pointer=json.loads((ROOT/'.phase0-artifacts/desktop-private-bundle.private.json').read_text(encoding='utf-8'))
@@ -56,8 +61,8 @@ def main():
             raise RuntimeError('Native setup failed: '+str(report.get('error','unknown error')))
         if not ok:assert result.returncode and not report['ready']
         return report
-    def compose(*parts,input=None,timeout=120):
-        return command(['docker','compose','--env-file',state/'runtime.env','-f',state/'compose.json','-p',project,*[v for p in ['local','identity','tutor-core','classroom'] for v in ['--profile',p]],*parts],input=input,timeout=timeout)
+    def compose(*parts,input=None,timeout=120,overlay=None):
+        return command(['docker','compose','--env-file',state/'runtime.env','-f',state/'compose.json',*(['-f',overlay] if overlay else []),'-p',project,*[v for p in ['local','identity','tutor-core','classroom'] for v in ['--profile',p]],*parts],input=input,timeout=timeout)
     def inspect():
         ids=command(['docker','ps','-aq','--filter',f'label=com.docker.compose.project={project}']).decode().split()
         return json.loads(command(['docker','inspect',*ids])) if ids else []
@@ -97,6 +102,35 @@ def main():
         checks.append('The fresh direct workspace opens both actual native transports without separate sign-in')
         status,data=request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf,'Origin':'https://example.test'});assert status==403
         checks.append('Original host, origin and CSRF protections remain effective')
+        if args.notebook_ui:
+            # Native provisioning and its exact original image profile stay unchanged.
+            # Only this disposable project's Shell is temporarily replaced for UI acceptance.
+            overlay=out/'notebook-shell.private.json'
+            def wait_shell():
+                for attempt in range(90):
+                    try:
+                        status,data=request('GET','/')
+                        if status==200 and b'Camus Station' in data:return
+                    except (OSError,TimeoutError):pass
+                    time.sleep(1)
+                raise RuntimeError('Isolated Notebook Shell did not become ready')
+            try:
+                if args.notebook_shell_image:
+                    overlay.write_text(json.dumps({'services':{'shell':{'image':args.notebook_shell_image}}}),encoding='utf-8')
+                    compose('up','-d','--no-deps','--no-build','--pull','never','shell',overlay=overlay)
+                    wait_shell()
+                    assert next(v for v in inspect() if v['Config']['Labels']['com.docker.compose.service']=='shell')['Image']==json.loads(command(['docker','image','inspect',args.notebook_shell_image]))[0]['Id']
+                test_env=os.environ.copy();test_env.pop('NOTEBOOK_PREVIEW_CSS',None)
+                subprocess.run(['node',str(ROOT/'deploy/tests/check_saved_notebook_ui.cjs'),str(out),host],cwd=ROOT,env=test_env,check=True,timeout=480)
+            finally:
+                if args.notebook_shell_image:
+                    compose('up','-d','--no-deps','--no-build','--pull','never','shell')
+                    wait_shell()
+                    current=inspect()
+                    assert next(v for v in current if v['Config']['Labels']['com.docker.compose.service']=='shell')['Image']==manifest['images']['shell']
+                    assert {v['Id'] for v in current if v['Config']['Labels']['com.docker.compose.service']!='shell'}=={v['Id'] for v in containers if v['Config']['Labels']['com.docker.compose.service']!='shell'}
+                    containers=current
+            checks.append('Saved Notebook production-image controls and persisted records exercised; only the disposable Shell changed and was restored')
         marker=secrets.token_hex(32).encode()
         compose('exec','-T','tutor-core-api','python','-c',"import json,sys; from pathlib import Path; Path('/app/data/.camus-native-setup-marker').write_bytes(sys.stdin.buffer.read()); p=Path('/app/data/user/settings/auth.json'); a=json.loads(p.read_text()); a['token_expire_hours']=72; p.write_text(json.dumps(a))",input=marker)
         probe="import hashlib,json; from pathlib import Path; print(json.dumps({n:hashlib.sha256(Path(n).read_bytes()).hexdigest() for n in ['/app/data/.camus-native-setup-marker','/app/data/user/settings/auth.json']}))"
