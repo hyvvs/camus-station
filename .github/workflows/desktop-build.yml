@@ -1,0 +1,41 @@
+name: Desktop platform builds
+
+on:
+  push:
+    paths: ["apps/desktop/**", "apps/shell/public/brand/**", ".github/workflows/desktop-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-platform:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/.phase0-artifacts/desktop-target
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, MIT
+        with:
+          persist-credentials: false
+      - name: Pin Rust compiler
+        run: rustup toolchain install 1.94.0 --profile minimal
+      - name: Select compiler
+        run: rustup override set 1.94.0
+      - name: Install exact packaging tool
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix apps/desktop
+      - name: Native boundary tests
+        run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Build native client (no release publication)
+        run: node apps/desktop/scripts/build.mjs --no-bundle
+      - name: Test actual Windows WebView
+        if: runner.os == 'Windows'
+        run: python apps/desktop/scripts/check-platform.py .phase0-artifacts/desktop-target/release/camus-station.exe
+      - name: Test actual macOS WebView
+        if: runner.os == 'macOS'
+        run: python3 apps/desktop/scripts/check-platform.py .phase0-artifacts/desktop-target/release/camus-station

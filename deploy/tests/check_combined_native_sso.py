@@ -216,8 +216,11 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
                 assert request_status("shell",asset)==200
                 print("PASS brand asset exact HTTP route: "+asset,flush=True)
 
+        browser_check = ROOT / "deploy/tests/check_combined_native_sso.cjs"
+        if env.get("NATIVE_DESKTOP_UI_ONLY") == "1":
+            browser_check = ROOT / "apps/desktop/scripts/check-native.cjs"
         result = subprocess.run(
-            ["node", str(ROOT / "deploy/tests/check_combined_native_sso.cjs")],
+            ["node", str(browser_check)],
             cwd=ROOT, env={**env, "COMBINED_ARTIFACTS": str(out)},
             text=True, capture_output=True, timeout=1800 if env.get("UI_BRANDING_AUDIT")=="acceptance" else 600,
         )
@@ -486,6 +489,12 @@ def main() -> None:
             if os.environ.get("CONTINUOUS_STATE_CHECKS")=="1":env["CONTINUOUS_STATE_CHECKS"]="1"
             if os.environ.get("CONTINUOUS_APPEARANCE_CHECKS")=="1":env["CONTINUOUS_APPEARANCE_CHECKS"]="1"
             if os.environ.get("COMPOSER_BACKGROUND_UI_ONLY")=="1":env["COMPOSER_BACKGROUND_UI_ONLY"]="1"
+            if os.environ.get("NATIVE_DESKTOP_UI_ONLY")=="1":
+                assert env.get("BACKGROUND_LIMIT_CHECKS")=="1" and env.get("DIRECT_WORKSPACE_UI_CHECKS")=="1", "Native desktop checks require the isolated full native fixture"
+                binary=(ARTIFACTS/"desktop-target/release/camus-station.exe").resolve()
+                assert binary.is_relative_to(ARTIFACTS.resolve()) and binary.is_file(), "Build the exact private desktop candidate first"
+                env["CAMUS_DESKTOP_BINARY"]=str(binary)
+                env["NATIVE_DESKTOP_UI_ONLY"]="1"
             if os.environ.get("ADAPTIVE_BACKGROUND_UI_ONLY")=="1":
                 assert env.get("BACKGROUND_LIMIT_CHECKS")=="1", "Adaptive wallpaper UI requires the original-image gateway"
                 env["ADAPTIVE_BACKGROUND_UI_ONLY"]="1"

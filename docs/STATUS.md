@@ -1,3 +1,13 @@
+## 2026-12-10 · Desktop packaging · HANDOFF — native client verification in progress
+
+Branch/source: integration/seamless-foundation aftereb6534d. Background fix remains installed; UI-COH-01/work-order1 stays active. The owner requested continued packaging and safe C: headroom, then return to UI coherence.
+
+A Windows x64 NSIS prototype builds. Actual hidden native test71428cb4cd passes12 full-workspace checks; platform probe9f70d94fc9 passes7 OS WebView checks. Three Rust boundary tests pass. No owner desktop input, real AI/OAuth, account/default change or upstream edits. [Exact scope and remaining release work](execution/DESKTOP-PACKAGING-01.md). Mac builds, controlled startup recovery, notices/source/lifecycle and fresh full-runtime provisioning are not yet accepted. This client is not a completed self-contained engine installer.
+
+The project drive is now G:. Its A: alias is restored, and checked API/proxy source-path repair preserves images/environments/commands/volumes/account ciphertexts and the other8 services. Native health returns. C: retains about38GiB free; build output stays on the project drive. No cache/image/volume deletion or compaction was needed this session.
+
+Next: native Windows/macOS build/behavior verification, complete release packaging and applicable distribution gates, then existing UI-COH-01 queue. All118 requirements/32 tasks/all three journeys remain; no phase/full-integration or public release claim. Raw QA and backups remain private; unrelated work stays unstaged.
+
 ## 2026-12-04 · UI-COH-01 · HANDOFF — adaptive original wallpapers installed
 
 Branch/source: integration/seamless-foundation; checkpoint follows8897baa. Installed Shell69e860b3/Gatewayf28114be; unchanged native API/Classroom/private worker. **Step1/UI-COH-01 remains active; full integration is unfinished.**
