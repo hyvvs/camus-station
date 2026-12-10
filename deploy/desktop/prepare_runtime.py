@@ -47,7 +47,11 @@ def main():
         if source.suffix!='.py' or source.parent!=(ROOT/'services/native-engine'):
             raise RuntimeError('Unexpected bridge source; review before packaging.')
         data=source.read_bytes();(out/'bridge'/source.name).write_bytes(data);inputs[name]=hashlib.sha256(data).hexdigest()
-    data=(ROOT/'deploy/Caddyfile').read_bytes();(out/'Caddyfile').write_bytes(data);inputs['deploy/Caddyfile']=hashlib.sha256(data).hexdigest()
+    data=(ROOT/'deploy/Caddyfile').read_bytes();inputs['deploy/Caddyfile']=hashlib.sha256(data).hexdigest()
+    marker=b'@host_shell host shell.localhost'
+    assert data.count(marker)==1,'Review the proxy matcher before packaging'
+    packaged_proxy=data.replace(marker,marker+b' localhost')
+    (out/'Caddyfile').write_bytes(packaged_proxy)
     images={}
     for role,base in [('tutor',BASE),('proxy',PROXY)]:
         guard_local_desktop_storage()
@@ -74,7 +78,9 @@ def main():
         images[role]={'image':built['Id'],'base':parent['Id'],'originalRuntimeConfigurationPreserved':True}
     assert inventory()==before,'Owner container inventory changed during packaging'
     receipt={'scope':'private-local-personal-only','images':images,'firstPartyInputs':inputs,
-             'ownerContainersAndMountsUnchanged':True,'publicRedistributionCleared':False}
+             'ownerContainersAndMountsUnchanged':True,'publicRedistributionCleared':False,
+             'packagedProxySha256':hashlib.sha256(packaged_proxy).hexdigest(),
+             'loopbackHosts':['shell.localhost','localhost']}
     (out/'receipt.private.json').write_text(json.dumps(receipt,indent=2),encoding='utf-8')
     (ROOT/'.phase0-artifacts/desktop-runtime-candidate.private.json').write_text(json.dumps({'folder':str(out),**receipt},indent=2),encoding='utf-8')
     print(json.dumps({'privateRuntimeImagesBuilt':len(images),'originalRuntimeConfigurationPreserved':True,'ownerContainersUnchanged':True,'evidence':str(out.relative_to(ROOT))}))

@@ -5,6 +5,7 @@ an existing installation or public engine distribution. Fresh setup must be
 verified before this recipe can be delivered as a complete installer runtime.
 """
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import re
@@ -17,6 +18,8 @@ SERVICES={'caddy','shell','gateway','tutor-core-api','tutor-core-web','classroom
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--platform',choices=['windows','macos'],default='windows');options=parser.parse_args()
+    hostname='localhost' if options.platform=='macos' else 'shell.localhost'
     receipt=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-candidate.private.json').read_text(encoding='utf-8'))
     assert receipt['scope']=='private-local-personal-only' and receipt['publicRedistributionCleared'] is False
     for name,value in receipt['firstPartyInputs'].items():
@@ -50,8 +53,24 @@ def main():
         service['image']=images[name];service.pop('build',None)
         if service.get('env_file'):raise RuntimeError('An unresolved environment-file dependency remains')
         service.pop('env_file',None)
+        # Compose's normalized JSON elides zero-valued soft/hard fields and
+        # emits core: {}, which its own input schema cannot read back. Keep
+        # the original disabled-core-dump limit as the equivalent scalar 0.
+        for limit,value in service.get('ulimits',{}).items():
+            if value=={}:
+                if limit!='core':raise RuntimeError('Unreviewed empty normalized resource limit')
+                service['ulimits'][limit]=0
         for mount in service.get('volumes',[]):
             if mount.get('type')=='bind':raise RuntimeError(f'A host checkout binding remains in {name}')
+    # One authority per fresh platform runtime. Preserve origin-bound sessions
+    # and native transport checks rather than widening their authorization.
+    gateway=config['services']['gateway']['environment']
+    assert receipt['loopbackHosts']==['shell.localhost','localhost']
+    gateway['GATEWAY_ALLOWED_ORIGINS']+=',http://localhost:'+values['MERGE_PROXY_PORT']
+    authority='http://'+hostname+':'+values['MERGE_PROXY_PORT']
+    gateway['GATEWAY_AUTHORITY_ORIGIN']=authority
+    gateway['GATEWAY_ISSUER']=authority+'/gateway/auth'
+    config['services']['classroom']['environment']['GATEWAY_ISSUER']=authority+'/gateway/auth'
     config.pop('name',None)
     for category in ['volumes','networks']:
         for item in config.get(category,{}).values():
@@ -75,9 +94,10 @@ def main():
         for published in service.get('ports',[]):
             if published.get('host_ip')!='127.0.0.1':raise RuntimeError('Only loopback publication is permitted')
     output=out/'compose.runtime.json';output.write_text(json.dumps(config,indent=2)+'\n',encoding='utf-8')
-    manifest={'scope':'private-local-personal-only','publicRedistributionCleared':False,'freshSetupVerified':False,
+    manifest={'platform':options.platform,'runtimeHostname':hostname,'scope':'private-local-personal-only','publicRedistributionCleared':False,'freshSetupVerified':False,
               'images':images,'composeSha256':hashlib.sha256(output.read_bytes()).hexdigest(),
-              'firstPartyInputs':receipt['firstPartyInputs'],'hostSourceBindMounts':0,'serviceCount':len(images)}
+              'firstPartyInputs':receipt['firstPartyInputs'],'packagedProxySha256':receipt['packagedProxySha256'],
+              'loopbackHosts':receipt['loopbackHosts'],'hostSourceBindMounts':0,'serviceCount':len(images)}
     (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     (ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').write_text(json.dumps({'folder':str(out),**manifest},indent=2),encoding='utf-8')
     print(json.dumps({'pinnedServices':len(images),'hostSourceBindMounts':0,'ownerStackChanged':False,'freshSetupVerified':False,'evidence':str(out.relative_to(ROOT))}))

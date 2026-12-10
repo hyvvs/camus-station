@@ -1,3 +1,11 @@
+## 2026-12-10 · Desktop packaging · CHECKPOINT — fresh private runtime and Apple Silicon native probe
+
+Windows candidate: 6 Rust boundary/supervision checks, 7 actual native platform checks and 13 installer lifecycle/data-preservation checks pass. Apple Silicon app/DMG build succeeds and its actual native platform probe now passes all 7 checks. Intel Mac and complete DMG lifecycle verification are still open. No completed public release is claimed.
+
+Both fresh platform configurations pass 9 private runtime checks on this Windows machine's Linux engine: signing/native-auth bootstrap, actual shared UI, strict-origin local sessions through both engines, all 10 services without host binds, all 25 catalogue-ready packages and retained synthetic data/volume mappings after restart. The owner stack stays unchanged. Native fixture 7a5d11fb44 also passes 12 actual hidden WebView checks and cleans up its own resources. [Exact scope and fixes](execution/DESKTOP-PACKAGING-01.md).
+
+The packaged Mac configuration selects plain localhost as its sole authority/issuer; strict gateway authority checks remain. No owner/browser migration, real AI/login, upstream source change or personal-image publication occurs. Automatic fresh setup in the desktop installer, complete platform/runtime recovery and applicable distribution/signing review remain. C: retains over 28 GiB free; build output stays on the project drive. UI-COH-01/work-order 1 and all 118 requirements remain in scope after packaging.
+
 ## 2026-12-10 · Desktop packaging · CHECKPOINT — Windows lifecycle and portable runtime candidate
 
 The Windows candidate passes 6 Rust boundary/supervision checks, 7 actual native platform checks and 13 install/reinstall/uninstall/data-preservation checks. Exact notices and all five unmodified MPL source archives are included; 239 locked dependencies are verified. No complete public release is claimed. [Packaging execution](execution/DESKTOP-PACKAGING-01.md) records publisher notice caveats, fresh full-runtime setup and remaining platform/release acceptance.

@@ -105,7 +105,7 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
                 if service=="caddy":
                     import hashlib
                     actual=docker("exec",container_id,"sha256sum","/etc/caddy/Caddyfile").split()[0]
-                    if actual!=hashlib.sha256((ROOT/"deploy/Caddyfile").read_bytes()).hexdigest():
+                    if actual!=env["PACKAGED_PROXY_SHA256"]:
                         raise RuntimeError("Packaged proxy configuration bytes differ")
                 print(f"PASS packaged {service}: actual container has no application-source/config bind mounts",flush=True)
 
@@ -489,6 +489,10 @@ def main() -> None:
                     if not image.startswith("sha256:") or len(image)!=71:
                         raise RuntimeError("An immutable packaged runtime image is required")
                     env[key]=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}",image],cwd=ROOT,env=env,text=True,timeout=20).strip()
+                proxy_hash=receipt["packagedProxySha256"]
+                if len(proxy_hash)!=64 or any(c not in "0123456789abcdef" for c in proxy_hash) or receipt["loopbackHosts"]!=["shell.localhost","localhost"]:
+                    raise RuntimeError("Unexpected packaged loopback configuration")
+                env["PACKAGED_PROXY_SHA256"]=proxy_hash
                 env["PORTABLE_RUNTIME_CHECKS"]="1"
 
             # Freeze every mutable fixture tag before metadata probes and up.

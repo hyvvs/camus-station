@@ -1,0 +1,161 @@
+"""Fresh private runtime bootstrap/restart acceptance, with synthetic data only.
+
+Uses the recorded approved local image recipe on an isolated project and port.
+No external network, real provider/login, copied account or owner volume.
+"""
+from pathlib import Path
+import ast
+import hashlib
+from http.client import HTTPConnection
+from http.cookies import SimpleCookie
+import json
+import secrets
+import socket
+import subprocess
+import sys
+import time
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'deploy'))
+from prepare_continuous_context import guard_local_desktop_storage
+sys.path.insert(0,str(ROOT/'deploy/desktop'))
+from prepare_runtime import inventory
+PORT=18107
+
+
+def main():
+    guard_local_desktop_storage()
+    pointer=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').read_text(encoding='utf-8'))
+    assert pointer['scope']=='private-local-personal-only' and pointer['publicRedistributionCleared'] is False
+    folder=Path(pointer['folder']).resolve()
+    assert folder.is_relative_to((ROOT/'.phase0-artifacts').resolve())
+    runtime_host=pointer['runtimeHostname'];assert runtime_host in {'localhost','shell.localhost'}
+    original=folder/'compose.runtime.json'
+    assert hashlib.sha256(original.read_bytes()).hexdigest()==pointer['composeSha256']
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',PORT))
+    owner=inventory()
+    project='camus-runtime-smoke-'+secrets.token_hex(5)
+    out=ROOT/'.phase0-artifacts'/project;out.mkdir(parents=True)
+    config=json.loads(original.read_text(encoding='utf-8'))
+    assert len(config['services'])==10
+    for network in config['networks'].values():network['internal']=True
+    # Docker Desktop's published loopback port needs an ingress interface.
+    # Only the fixed reverse proxy joins it; all engines remain no-egress.
+    config['networks']['test-ingress']={}
+    config['services']['caddy']['networks']['test-ingress']=None
+    compose_file=out/'compose.private.json';compose_file.write_text(json.dumps(config),encoding='utf-8')
+    password=secrets.token_urlsafe(32)
+    values={name:secrets.token_hex(24) for name in ['GATEWAY_LOCAL_SUBJECT','GATEWAY_SESSION_SECRET','GATEWAY_INTERNAL_SECRET','PERSISTENCE_POSTGRES_PASSWORD']}
+    values['MERGE_PROXY_PORT']=str(PORT)
+    def command(args,*,input=None,timeout=120,check=True):
+        result=subprocess.run([str(x) for x in args],cwd=ROOT,input=input,capture_output=True,timeout=timeout)
+        if check and result.returncode:
+            text=(result.stdout+result.stderr).decode('utf-8',errors='replace')
+            for value in [password,*values.values()]:text=text.replace(value,'<synthetic-secret>')
+            (out/'failure.private.log').write_text(text[-8000:],encoding='utf-8')
+            raise RuntimeError(f'Isolated fresh-runtime command failed (exit {result.returncode})')
+        return result
+    gateway_image=config['services']['gateway']['image']
+    verifier=command(['docker','run','--rm','-i','--network','none','--read-only','--tmpfs','/tmp','--entrypoint','python',gateway_image,'-c','from identity import hash_password; import sys; print(hash_password(sys.stdin.read()))'],input=password.encode()).stdout.decode().strip()
+    assert verifier.startswith('scrypt$16384$8$1$')
+    values['GATEWAY_LOCAL_PASSWORD_SCRYPT']=verifier
+    env_file=out/'synthetic.env';env_file.write_text(''.join(f'{key}=\'{value}\'\n' for key,value in values.items()),encoding='utf-8')
+    args=['docker','compose','--env-file',str(env_file),'-f',str(compose_file),'-p',project]
+    for profile in ['local','identity','tutor-core','classroom']:args+=['--profile',profile]
+    def compose(*parts,**kwargs):return command([*args,*parts],**kwargs)
+    def health():
+        end=time.monotonic()+150
+        while time.monotonic()<end:
+            try:
+                c=HTTPConnection('127.0.0.1',PORT,timeout=3)
+                c.request('GET','/gateway/health',headers={'Host':f'shell.localhost:{PORT}'})
+                r=c.getresponse();body=r.read();c.close()
+                if r.status==200 and json.loads(body).get('identityMode')=='explicit-single-local-owner':
+                    result=compose('exec','-T','gateway','python','-c',"import urllib.request as u; assert u.urlopen('http://tutor-core-api:8001/api/auth/status',timeout=3).status==200; assert u.urlopen('http://classroom:3000/api/health',timeout=3).status==200",check=False,timeout=12)
+                    if result.returncode==0:return
+            except (OSError,ValueError,subprocess.TimeoutExpired):pass
+            time.sleep(1)
+        raise RuntimeError('Fresh full-runtime readiness timed out')
+    checks=[]
+    started=False
+    try:
+        compose('config','--quiet')
+        tree=ast.parse((ROOT/'deploy/provision_local_owner.py').read_text(encoding='utf-8'))
+        key_bootstrap=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='KEY_BOOTSTRAP' for t in n.targets))
+        started=True
+        compose('run','--rm','--no-deps','-T','--entrypoint','python','gateway','-c',key_bootstrap)
+        auth_bootstrap="""import bcrypt,json,os,sys
+from pathlib import Path
+p=Path('/app/data/user/settings/auth.json');p.parent.mkdir(parents=True,exist_ok=True)
+auth={'version':1,'enabled':True,'username':'workspace-owner','password_hash':bcrypt.hashpw(sys.stdin.buffer.read(),bcrypt.gensalt()).decode(),'token_expire_hours':24,'cookie_secure':False,'private_login_hosts':[]}
+with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.dump(auth,f)
+"""
+        compose('run','--rm','--no-deps','-T','--entrypoint','python','tutor-core-api','-c',auth_bootstrap,input=password.encode())
+        checks.append('Fresh gateway signing key and internal native authentication bootstrap')
+        guard_local_desktop_storage()
+        compose('up','-d','--no-build','--pull','never',timeout=180)
+        health();checks.append('Actual shell/gateway/both native engines are ready on the isolated loopback port')
+        jar=SimpleCookie()
+        def browser_request(method,path,body=None,extra=None,host=runtime_host):
+            headers={'Host':f'{host}:{PORT}','Origin':f'http://{host}:{PORT}'}
+            if jar:headers['Cookie']='; '.join(f'{k}={v.value}' for k,v in jar.items())
+            if extra:headers.update(extra)
+            if body is not None:headers['Content-Type']='application/json'
+            c=HTTPConnection('127.0.0.1',PORT,timeout=15);c.request(method,path,body=body,headers=headers)
+            response=c.getresponse();data=response.read()
+            for key,value in response.getheaders():
+                if key.lower()=='set-cookie':jar.load(value)
+            status=response.status;c.close();return status,data
+        status,body=browser_request('GET','/')
+        assert status==200 and b'Camus Station' in body
+        checks.append('The configured loopback hostname serves the actual shared Camus workspace')
+        status,body=browser_request('GET','/gateway/auth/csrf');assert status==200
+        csrf=json.loads(body)['csrfToken']
+        status,body=browser_request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf})
+        assert status==200 and json.loads(body)['authenticated'] is True
+        status,body=browser_request('GET','/gateway/auth/session');session=json.loads(body)
+        assert status==200 and session['authenticated'] is True and session['nativeDeeptutorCredentialProvisioned'] is True
+        status,body=browser_request('GET','/native/tutor/api/auth/status')
+        assert status==200 and json.loads(body)['authenticated'] is True, f'Native loopback transport status {status}'
+        status,body=browser_request('GET','/api/health');assert status==200
+        checks.append('The configured loopback session reaches both real native transports without a separate sign-in')
+        status,body=browser_request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf,'Origin':'https://example.test'})
+        assert status==403
+        checks.append('The added loopback route retains strict origin and CSRF rejection')
+        container_ids=compose('ps','-q').stdout.decode().split()
+        details=json.loads(command(['docker','inspect',*container_ids]).stdout)
+        assert len(details)==10 and {v['Image'] for v in details}==set(pointer['images'].values())
+        assert not any(m['Type']=='bind' for v in details for m in v['Mounts'])
+        checks.append('All ten pinned services run with zero host bind mounts')
+        module_probe="from deeptutor.modules.catalog import module_statuses; import json; r=module_statuses(); assert len(r)==25 and all(x['ready'] for x in r); print(json.dumps({'moduleCount':len(r),'catalogueReady':True}))"
+        result=compose('exec','-T','tutor-core-api','python','-c',module_probe)
+        assert json.loads(result.stdout)['moduleCount']==25
+        checks.append('All 25 original native packages remain catalogue-ready in the fresh runtime')
+        marker=secrets.token_hex(32)
+        compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; import sys; Path('/app/data/.camus-packaging-marker').write_text(sys.stdin.read())",input=marker.encode())
+        volumes={m['Name'] for v in details for m in v['Mounts'] if m['Type']=='volume'}
+        compose('restart',timeout=120);health()
+        recovered=json.loads(command(['docker','inspect',*container_ids]).stdout)
+        assert {m['Name'] for v in recovered for m in v['Mounts'] if m['Type']=='volume'}==volumes
+        result=compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
+        assert result.stdout.decode().strip()==marker
+        checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
+        assert inventory()==owner
+        checks.append('Existing owner containers, images and mounts are unchanged')
+        report={'runtimeProfilePlatform':pointer['platform'],'testHostPlatform':sys.platform,'runtimeHostname':runtime_host,'ok':True,'checks':checks,'scope':'private-local-personal-only','freshComposeBootstrapVerified':True,'freshDesktopSetupVerified':False,'publicRedistributionCleared':False,'realModelOrLoginCalls':False,'ownerDesktopInput':False}
+        (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+        (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+        (ROOT/f".phase0-artifacts/desktop-fresh-runtime-{pointer['platform']}-check.private.json").write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+        print(json.dumps({'freshRuntimeChecks':len(checks),'services':10,'catalogueReadyPackages':25,'passed':True,'evidence':str(out.relative_to(ROOT))}),flush=True)
+    finally:
+        if started:
+            compose('down','--volumes','--remove-orphans',timeout=120)
+            assert not command(['docker','ps','-aq','--filter',f'label=com.docker.compose.project={project}']).stdout.strip()
+            assert not command(['docker','volume','ls','-q','--filter',f'label=com.docker.compose.project={project}']).stdout.strip()
+            assert inventory()==owner
+        env_file.unlink(missing_ok=True)
+        print('Private fixture cleanup complete; original owner profile retained',flush=True)
+
+
+if __name__=='__main__':main()
