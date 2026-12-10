@@ -10,13 +10,14 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  const dir=path.join(destination,'camus-desktop-smoke-'+crypto.randomBytes(5).toString('hex'));fs.mkdirSync(dir);const label=path.basename(dir);
  const reserve=net.createServer();await new Promise(r=>reserve.listen(0,'127.0.0.1',r));const port=reserve.address().port;await new Promise(r=>reserve.close(r));
  const child=spawn(binary,['--isolated-diagnostic','--startup-failure-once','--diagnostic-dir',dir,'--debug-port',String(port)],{windowsHide:true,stdio:['ignore','pipe','pipe']});let stdout='',stderr='';child.stdout.on('data',x=>stdout+=x);child.stderr.on('data',x=>stderr+=x);const exited=new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>resolve(code));});
- let browser=null;const deadline=Date.now()+150000;
+ const sized=new WeakSet();let browser=null;const deadline=Date.now()+150000;
  try{
   while(Date.now()<deadline&&!fs.existsSync(path.join(dir,'report.json'))){
    if(!browser){try{browser=await chromium.connectOverCDP('http://127.0.0.1:'+port,{timeout:1000});}catch{await pause(150);continue;}}
    const pages=browser.contexts().flatMap(c=>c.pages());
    for(const page of pages){
     const owned=await page.evaluate(()=>window.__camusDiagnosticInstance).catch(()=>null);if(owned!==label)continue;
+    if(!sized.has(page)){await page.setViewportSize({width:1440,height:900});const size=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));assert.deepEqual(size,{width:1440,height:900});sized.add(page);}
     const popup=page.locator('[data-camus-native-popup-test]');if(await popup.count())await popup.click({force:true,timeout:1000}).catch(()=>{});
     const stage=await page.evaluate(()=>window.__camusNativeStage||'startup').catch(()=>null);
     if(stage&&/^(startup|startup-error|chat|classroom|settings|complete)$/.test(stage)&&!fs.existsSync(path.join(dir,stage+'.png'))){await page.screenshot({path:path.join(dir,stage+'.png'),animations:'disabled',scale:'css'}).catch(()=>{});}

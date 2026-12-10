@@ -1,3 +1,11 @@
+## 2026-12-10 · Desktop packaging · CHECKPOINT — Windows lifecycle and portable runtime candidate
+
+The Windows candidate passes 6 Rust boundary/supervision checks, 7 actual native platform checks and 13 install/reinstall/uninstall/data-preservation checks. Exact notices and all five unmodified MPL source archives are included; 239 locked dependencies are verified. No complete public release is claimed. [Packaging execution](execution/DESKTOP-PACKAGING-01.md) records publisher notice caveats, fresh full-runtime setup and remaining platform/release acceptance.
+
+A private packaged API/proxy candidate preserves original engine layers and configuration while removing application-source/configuration binds. Disposable fixture 5a79d85228 verifies actual mounts/health and 12 native WebView interactions, then removes only its own containers/network/volume. The owner stack and account/model/data remain unchanged. A ten-service private recipe has no source binds or copied owner credentials; fresh bootstrap is still open. No personal engine image is publicly exported.
+
+Apple Silicon DMG compilation succeeds; actual Mac platform acceptance remains open. The next workflow retains both app and dmg outputs for the bundle probe. Windows hosted checks pass. C: retains about 29 GiB free; build outputs are on the project drive, with the existing 10 GiB reserve. No cache/image/volume pruning or disk compaction was needed. UI-COH-01/work-order 1 and all 118 requirements remain in scope after the owner-requested packaging priority.
+
 ## 2026-12-10 · Desktop packaging · HANDOFF — native client verification in progress
 
 Branch/source: integration/seamless-foundation aftereb6534d. Background fix remains installed; UI-COH-01/work-order1 stays active. The owner requested continued packaging and safe C: headroom, then return to UI coherence.

@@ -1,0 +1,6 @@
+# Personal/local packaging only. The approved full engine stays unmodified.
+# Build via prepare_runtime.py; never publish this private image profile.
+ARG CAMUS_TUTOR_BASE
+FROM ${CAMUS_TUTOR_BASE}
+COPY bridge/ /bridge/
+LABEL app.camus.runtime.scope="local-personal-only"

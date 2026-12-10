@@ -54,6 +54,8 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
             files.extend(["-f", str(ROOT / "deploy/compose.native-module-smoke.yaml")])
         if env.get("NATIVE_MANIM_WORKER_CHECKS") == "1":
             files.extend(["-f", str(ROOT / "deploy/compose.manim-smoke.yaml")])
+        if env.get("PORTABLE_RUNTIME_CHECKS") == "1":
+            files.extend(["-f", str(ROOT / "deploy/compose.desktop-runtime-smoke.yaml")])
         result = subprocess.run(
             [*cli, "--env-file", str(env_file), *files, "-p", project, *args],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
@@ -94,6 +96,18 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
             if not container_id:
                 raise RuntimeError(f"Missing combined service {service}")
             print(f"IMAGE {service}: " + docker("inspect", "--format", "{{.Image}}", container_id), flush=True)
+            if env.get("PORTABLE_RUNTIME_CHECKS") == "1" and service in {"caddy","tutor"}:
+                import json
+                mounts=json.loads(docker("inspect","--format","{{json .Mounts}}",container_id))
+                binds=[m["Destination"] for m in mounts if m["Type"]=="bind"]
+                if (service=="caddy" and binds) or (service=="tutor" and binds!=["/tests"]):
+                    raise RuntimeError("The packaged application still depends on a checkout bind mount")
+                if service=="caddy":
+                    import hashlib
+                    actual=docker("exec",container_id,"sha256sum","/etc/caddy/Caddyfile").split()[0]
+                    if actual!=hashlib.sha256((ROOT/"deploy/Caddyfile").read_bytes()).hexdigest():
+                        raise RuntimeError("Packaged proxy configuration bytes differ")
+                print(f"PASS packaged {service}: actual container has no application-source/config bind mounts",flush=True)
 
         # Readiness uses real services, private-network requests and the
         # public shell/gateway. It does not mint sessions or invoke models.
@@ -457,6 +471,25 @@ def main() -> None:
                 env["COMBINED_GATEWAY_IMAGE"]="camus-background-limits-gateway:probe"
                 env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
                 env["BACKGROUND_LIMIT_CHECKS"]="1"
+
+            if os.environ.get("PORTABLE_RUNTIME_CHECKS") == "1":
+                if os.environ.get("NATIVE_DESKTOP_UI_ONLY") != "1" or env.get("BACKGROUND_LIMIT_CHECKS") != "1":
+                    raise RuntimeError("Portable runtime acceptance requires the full isolated native desktop profile")
+                import hashlib
+                receipt=json.loads((ARTIFACTS/"desktop-runtime-candidate.private.json").read_text(encoding="utf-8"))
+                if receipt["scope"] != "private-local-personal-only" or receipt["publicRedistributionCleared"] is not False:
+                    raise RuntimeError("This fixture accepts only the recorded private local packaging candidate")
+                for name,expected in receipt["firstPartyInputs"].items():
+                    if name != "deploy/Caddyfile" and not (name.startswith("services/native-engine/") and Path(name).suffix==".py" and len(Path(name).parts)==3):
+                        raise RuntimeError("Unexpected packaged application source")
+                    if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=expected:
+                        raise RuntimeError("Packaged first-party source differs from the acceptance input")
+                for role,key in [("tutor","COMBINED_TUTOR_API_IMAGE"),("proxy","COMBINED_PROXY_IMAGE")]:
+                    image=receipt["images"][role]["image"]
+                    if not image.startswith("sha256:") or len(image)!=71:
+                        raise RuntimeError("An immutable packaged runtime image is required")
+                    env[key]=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}",image],cwd=ROOT,env=env,text=True,timeout=20).strip()
+                env["PORTABLE_RUNTIME_CHECKS"]="1"
 
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.

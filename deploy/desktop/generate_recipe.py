@@ -1,0 +1,86 @@
+"""Generate an image-pinned private runtime recipe with no checkout mounts.
+
+This produces templates only: no stack start, data migration, credentials from
+an existing installation or public engine distribution. Fresh setup must be
+verified before this recipe can be delivered as a complete installer runtime.
+"""
+from pathlib import Path
+import hashlib
+import json
+import re
+import secrets
+import subprocess
+import tempfile
+
+ROOT=Path(__file__).resolve().parents[2]
+SERVICES={'caddy','shell','gateway','tutor-core-api','tutor-core-web','classroom','postgres','redis','sandbox-runner-core','manim-worker'}
+
+
+def main():
+    receipt=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-candidate.private.json').read_text(encoding='utf-8'))
+    assert receipt['scope']=='private-local-personal-only' and receipt['publicRedistributionCleared'] is False
+    for name,value in receipt['firstPartyInputs'].items():
+        assert name=='deploy/Caddyfile' or (name.startswith('services/native-engine/') and Path(name).suffix=='.py' and len(Path(name).parts)==3)
+        assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==value
+    out=ROOT/'.phase0-artifacts'/('desktop-runtime-recipe-'+secrets.token_hex(5));out.mkdir(parents=True)
+    project='camus-packaging-template'
+    values={name:secrets.token_hex(24) for name in ['GATEWAY_LOCAL_SUBJECT','GATEWAY_LOCAL_PASSWORD_SCRYPT','GATEWAY_SESSION_SECRET','GATEWAY_INTERNAL_SECRET','PERSISTENCE_POSTGRES_PASSWORD']}
+    values.update({'GATEWAY_LOCAL_USERNAME':'workspace-owner','MERGE_PROXY_PORT':'18099','CLASSROOM_OWNER_BRIDGE_ENABLED':'1'})
+    with tempfile.TemporaryDirectory(prefix='synthetic-recipe-',dir=out) as temp:
+        folder=Path(temp);env=folder/'synthetic.env'
+        env.write_text(''.join(f'{k}=\'{v}\'\n' for k,v in values.items()),encoding='utf-8')
+        overlay=folder/'packaged.yaml'
+        overlay.write_text('services:\n  caddy:\n    image: '+receipt['images']['proxy']['image']+'\n    volumes: !reset []\n  tutor-core-api:\n    image: '+receipt['images']['tutor']['image']+'\n    volumes: !override [tutor-data:/app/data, tutor-cliapps:/app/data/cli-apps, tutor-workspace:/workspace, tutor-outputs:/workspace/outputs]\n',encoding='utf-8')
+        args=['docker','compose','--env-file',str(env)]
+        for name in ['compose.dev.yaml','compose.owner-local.yaml','compose.continuous-local.yaml','compose.native-personal-local.yaml']:
+            args+=['-f',str(ROOT/'deploy'/name)]
+        args+=['-f',str(overlay),'-p',project]
+        for profile in ['local','identity','tutor-core','classroom']:args+=['--profile',profile]
+        result=subprocess.run([*args,'config','--format','json'],cwd=ROOT,capture_output=True,timeout=60)
+        (out/'compose-generation.private.log').write_bytes(result.stderr)
+        if result.returncode:raise RuntimeError('Private recipe composition failed; inspect its synthetic-only private log')
+        config=json.loads(result.stdout)
+    if set(config['services'])!=SERVICES:raise RuntimeError('The complete ten-service runtime must be preserved')
+    ids=subprocess.check_output(['docker','ps','-aq','--filter','label=com.docker.compose.project=merge-kit-local-owner'],cwd=ROOT,text=True,timeout=30).split()
+    inventory=json.loads(subprocess.check_output(['docker','inspect',*ids],cwd=ROOT,timeout=30))
+    original={v['Config']['Labels']['com.docker.compose.service']:v['Image'] for v in inventory}
+    assert set(original)==SERVICES
+    images={**original,'caddy':receipt['images']['proxy']['image'],'tutor-core-api':receipt['images']['tutor']['image']}
+    for name,service in config['services'].items():
+        service['image']=images[name];service.pop('build',None)
+        if service.get('env_file'):raise RuntimeError('An unresolved environment-file dependency remains')
+        service.pop('env_file',None)
+        for mount in service.get('volumes',[]):
+            if mount.get('type')=='bind':raise RuntimeError(f'A host checkout binding remains in {name}')
+    config.pop('name',None)
+    for category in ['volumes','networks']:
+        for item in config.get(category,{}).values():
+            if item.get('external'):raise RuntimeError('A fresh runtime cannot borrow an existing external resource')
+            item.pop('name',None)
+    # Replace only the deliberately generated synthetic values. Never read or
+    # interpolate the real installation's .env or copy its runtime environment.
+    def template(value):
+        if isinstance(value,str):
+            for name,text in values.items():
+                replacement='${MERGE_PROXY_PORT:-8081}' if name=='MERGE_PROXY_PORT' else '${'+name+':?}'
+                if name in ['GATEWAY_LOCAL_USERNAME','CLASSROOM_OWNER_BRIDGE_ENABLED']:continue
+                value=value.replace(text,replacement)
+            if str(ROOT) in value or str(ROOT).replace('\\','/') in value:raise RuntimeError('A checkout path remains in the recipe')
+            return value
+        if isinstance(value,list):return [template(x) for x in value]
+        if isinstance(value,dict):return {k:template(v) for k,v in value.items()}
+        return value
+    config=template(config)
+    for service in config['services'].values():
+        for published in service.get('ports',[]):
+            if published.get('host_ip')!='127.0.0.1':raise RuntimeError('Only loopback publication is permitted')
+    output=out/'compose.runtime.json';output.write_text(json.dumps(config,indent=2)+'\n',encoding='utf-8')
+    manifest={'scope':'private-local-personal-only','publicRedistributionCleared':False,'freshSetupVerified':False,
+              'images':images,'composeSha256':hashlib.sha256(output.read_bytes()).hexdigest(),
+              'firstPartyInputs':receipt['firstPartyInputs'],'hostSourceBindMounts':0,'serviceCount':len(images)}
+    (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+    (ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').write_text(json.dumps({'folder':str(out),**manifest},indent=2),encoding='utf-8')
+    print(json.dumps({'pinnedServices':len(images),'hostSourceBindMounts':0,'ownerStackChanged':False,'freshSetupVerified':False,'evidence':str(out.relative_to(ROOT))}))
+
+
+if __name__=='__main__':main()
