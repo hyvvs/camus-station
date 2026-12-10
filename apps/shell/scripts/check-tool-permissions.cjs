@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Actual native workspace_export dispatch, pending state, choices and file effects.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -30,7 +31,7 @@ module.exports.exerciseToolPermissions = async ({page, out, conversationPath}) =
   await native.getByText('Native permission verification resumed.',{exact:false}).last().waitFor({timeout:30000});
   await native.locator('.camus-awaiting-input').waitFor({state:'hidden'});
   const id=new URL(page.url()).pathname.split('/').pop();
-  await page.waitForFunction(async id=>{
+  await waitForNativeState(page,async id=>{
    const r=await fetch('/native/tutor/api/sessions/'+encodeURIComponent(id));if(!r.ok)return false;
    const s=await r.json();return !s.active_turn_id && s.messages.some(m=>m.role==='assistant' && m.content?.includes('Native permission verification resumed.'));
   },id);
@@ -41,7 +42,7 @@ module.exports.exerciseToolPermissions = async ({page, out, conversationPath}) =
   await page.setViewportSize({width:1440,height:900});await navigate('/settings/appearance');
   const option=themes.find(t=>t.id===key);
   await page.locator('[data-appearance-panel]').getByRole('button',{name:option.name+' '+option.detail,exact:true}).click();
-  await page.waitForFunction(async key=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite')===key,key);
+  await waitForNativeState(page,async key=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite')===key,key);
   await navigate(route);await pending().waitFor();await native.locator('.camus-awaiting-input').waitFor();
  };
  try {

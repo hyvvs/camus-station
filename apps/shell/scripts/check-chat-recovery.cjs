@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Real native turn cancellation and session-load recovery; disposable data only.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -31,14 +32,14 @@ module.exports.exerciseChatRecovery = async ({page,shell,out,dock,at,conversatio
    await capture(page,'running-'+width);
    if(keyboard){await stop.focus();await page.keyboard.press('Enter');}else await stop.click();
    await stop.waitFor({state:'hidden',timeout:20000});
-   await page.waitForFunction(async id=>{const r=await fetch('/native/tutor/api/sessions/'+encodeURIComponent(id)+'?dt_workspace=');if(!r.ok)return false;const s=await r.json();return !s.active_turn_id&&!(s.active_turns||[]).some(t=>t.status==='running');},sessionId);
+   await waitForNativeState(page,async id=>{const r=await fetch('/native/tutor/api/sessions/'+encodeURIComponent(id)+'?dt_workspace=');if(!r.ok)return false;const s=await r.json();return !s.active_turn_id&&!(s.active_turns||[]).some(t=>t.status==='running');},sessionId);
    const cancelled=await read();assert.equal(cancelled.status,200);assert.ok(JSON.stringify(cancelled.value).includes('Cancellation check is running.'));assert.ok(!JSON.stringify(cancelled.value).includes('Cancellation check was not stopped.'));
    assert.equal(await native.locator('[data-chat-message-role="user"]:visible').filter({hasText:marker}).count(),1);
    const stoppedReply=native.locator('[data-chat-message-role="assistant"]:visible').last();assert.match(await stoppedReply.locator('[aria-live="polite"]').first().innerText(),/^Stopped(?:\s|$)/,'Cancelled turn summary says Done');
    await capture(page,'stopped-'+width);
    await composer().fill('Continue learning after the stopped turn '+width);await native.getByRole('button',{name:'Send',exact:true}).click();
    await stop.waitFor({state:'hidden',timeout:20000});
-   await page.waitForFunction(async({id,marker})=>{const r=await fetch('/native/tutor/api/sessions/'+encodeURIComponent(id)+'?dt_workspace=');if(!r.ok)return false;const s=await r.json();return !s.active_turn_id&&s.messages.some(m=>m.role==='user'&&m.content?.includes(marker))&&s.messages.at(-1)?.content?.includes('Synthetic transport verification completed.');},{id:sessionId,marker:'Continue learning after the stopped turn '+width});
+   await waitForNativeState(page,async({id,marker})=>{const r=await fetch('/native/tutor/api/sessions/'+encodeURIComponent(id)+'?dt_workspace=');if(!r.ok)return false;const s=await r.json();return !s.active_turn_id&&s.messages.some(m=>m.role==='user'&&m.content?.includes(marker))&&s.messages.at(-1)?.content?.includes('Synthetic transport verification completed.');},{id:sessionId,marker:'Continue learning after the stopped turn '+width});
    await dock('Classroom').click();await at('/classroom','classroom');await dock('Chat').click();await at(conversationPath,'tutor');
    await native.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Synthetic transport verification completed.'}).last().waitFor();await capture(page,'continued-'+width);
   }

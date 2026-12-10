@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Saved native course UI; original owner-scoped persistence and renderers.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseClassroomUi=async({page,out,conversationPath})=>{
@@ -61,7 +62,7 @@ module.exports.exerciseClassroomUi=async({page,out,conversationPath})=>{
   await navigate(conversationPath);await navigate('/classroom/'+id);if(await expand.isVisible())await expand.click();await select(1);
   await page.getByText('Two is divisible by two.',{exact:true}).waitFor();await capture('quiz-report-reopened');
   const themes=require('../lib/themes.json'),theme=(await api('/gateway/desktop')).value.appearance?.theme||'graphite';
-  const pick=async key=>{step='palette-'+key;await page.setViewportSize({width:1440,height:900});await navigate('/settings/appearance');const option=themes.find(t=>t.id===key);await page.locator('[data-appearance-panel]').getByRole('button',{name:option.name+' '+option.detail,exact:true}).click();await page.waitForFunction(async key=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite')===key,key);await navigate('/classroom/'+id);};
+  const pick=async key=>{step='palette-'+key;await page.setViewportSize({width:1440,height:900});await navigate('/settings/appearance');const option=themes.find(t=>t.id===key);await page.locator('[data-appearance-panel]').getByRole('button',{name:option.name+' '+option.detail,exact:true}).click();await waitForNativeState(page,async key=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite')===key,key);await navigate('/classroom/'+id);};
   for(const key of ['snow','cream']){await pick(key);if(await expand.isVisible())await expand.click();for(const index of [0,1]){await select(index);await capture('palette-'+key+'-scene-'+index);}if(process.env.CLASSROOM_PANE_COHERENCE_CHECKS==='1')await require('./check-classroom-pane.cjs').exerciseDockTooltip({page,out,label:key});await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);await capture('palette-'+key+'-phone');}
   await pick(theme);if(process.env.CLASSROOM_EXPORT_CHECKS==='1')await require('./check-classroom-export.cjs').exerciseClassroomExport({page,out,id,capture,pick,theme});assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'classroom-ui-acceptance.json'),JSON.stringify({id,states:rows.length,findings,scope:'Saved original slide/quiz/interactive UI, native choice submission/report/reopen, responsive question drafts, presentation/return and light palettes. No generation, AI grading, editor or provider call is implied.'},null,2));assert.deepEqual(findings,[]);

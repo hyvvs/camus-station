@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Joined real UI + native API acceptance; fresh synthetic owner and model only.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out)=>{
@@ -96,7 +97,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
   await composer().fill('CONTINUOUS_BACKGROUND_ACCEPTANCE');await page.getByRole('button',{name:'Send',exact:true}).click();
   await page.getByRole('button',{name:'Stop generating',exact:true}).waitFor();await page.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Working through this.'}).waitFor();
   await dock('Classroom').click();await at('/classroom','classroom');
-  await page.waitForFunction(async id=>{const r=await fetch('/native/tutor/api/sessions/'+encodeURIComponent(id)+'?dt_workspace=');if(!r.ok)return false;const d=await r.json();return (d.messages||[]).some(m=>m.role==='assistant'&&JSON.stringify(m).includes('Synthetic background verification completed.'));},conversationPath.split('/').pop(),{timeout:20000});
+  await waitForNativeState(page,async id=>{const r=await fetch('/native/tutor/api/sessions/'+encodeURIComponent(id)+'?dt_workspace=');if(!r.ok)return false;const d=await r.json();return (d.messages||[]).some(m=>m.role==='assistant'&&JSON.stringify(m).includes('Synthetic background verification completed.'));},conversationPath.split('/').pop(),{timeout:20000});
   await dock('Chat').click();await at(conversationPath,'tutor');
   await page.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Synthetic background verification completed.'}).waitFor({timeout:20000});await page.getByRole('button',{name:'Stop generating',exact:true}).waitFor({state:'hidden'});
   assert.equal(await page.locator('[data-chat-message-role="user"]:visible').filter({hasText:'CONTINUOUS_BACKGROUND_ACCEPTANCE'}).count(),1);

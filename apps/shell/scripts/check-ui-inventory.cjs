@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Isolated production route/state inventory. Never drives the owner's browser.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseUiInventory=async({page,out,dock,at,conversationPath})=>{
@@ -94,7 +95,7 @@ module.exports.exerciseUiInventory=async({page,out,dock,at,conversationPath})=>{
  const mode=page.getByRole('button',{name:/^Mode/}).first();if(await mode.isVisible()){await mode.click();await inspect(conversationPath,'mode-menu');await page.keyboard.press('Escape');}
  if(!baseline){
   const themes=require('../lib/themes.json'),originalTheme=await page.evaluate(async()=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite'));
-  const pick=async id=>{await page.setViewportSize({width:1440,height:900});await navigate('/settings/appearance');const theme=themes.find(row=>row.id===id);await page.locator('[data-appearance-panel]').getByRole('button',{name:theme.name+' '+theme.detail,exact:true}).click();await page.waitForFunction(async id=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite')===id,id);};
+  const pick=async id=>{await page.setViewportSize({width:1440,height:900});await navigate('/settings/appearance');const theme=themes.find(row=>row.id===id);await page.locator('[data-appearance-panel]').getByRole('button',{name:theme.name+' '+theme.detail,exact:true}).click();await waitForNativeState(page,async id=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite')===id,id);};
   for(const id of ['snow','cream']){await pick(id);for(const route of ['/learning/reading/materials','/settings/tools','/classroom#settings/token-plan','/admin/users']){await navigate(route);for(const size of [{width:1440,height:900},{width:390,height:844}]){await page.setViewportSize(size);await inspect(route,'palette-'+id);}}}
   await pick(originalTheme);await navigate(conversationPath);
  }

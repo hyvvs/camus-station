@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseComposerBackground=async({page,shell,out,dock,at})=>{
  const captures=[],geometry=[];
@@ -22,7 +23,7 @@ module.exports.exerciseComposerBackground=async({page,shell,out,dock,at})=>{
   if(saved.length===1)await page.route('**/gateway/desktop/appearance',saveFailure);
   const upload=page.waitForResponse(r=>new URL(r.url()).pathname==='/gateway/desktop/backgrounds'&&r.request().method()==='POST');await panel.getByRole('button',{name:'Apply background',exact:true}).click();const response=await upload;assert.equal(response.status(),200);const asset=await response.json();saved.push(asset.id);
   if(saved.length===2){await panel.getByRole('alert').filter({hasText:'not saved'}).waitFor();await shot('save-failure');await page.unroute('**/gateway/desktop/appearance',saveFailure);await panel.getByRole('button',{name:'Save now',exact:true}).click();await panel.getByRole('button',{name:'Cancel image',exact:true}).click();}
-  await page.waitForFunction(async id=>(await(await fetch('/gateway/desktop',{cache:'no-store'})).json()).appearance?.background===id,asset.id);
+  await waitForNativeState(page,async id=>(await(await fetch('/gateway/desktop',{cache:'no-store'})).json()).appearance?.background===id,asset.id);
   await page.waitForFunction(id=>getComputedStyle(document.querySelector('.desktop-backdrop')).backgroundImage.includes(id),asset.id);
   const decoded=await page.evaluate(async id=>{const response=await fetch('/gateway/desktop/backgrounds/'+id);const blob=await response.blob();const bitmap=await createImageBitmap(blob);const c=new OffscreenCanvas(1,1),g=c.getContext('2d');g.drawImage(bitmap,0,0,1,1);return {status:response.status,type:blob.type,pixel:[...g.getImageData(0,0,1,1).data]};},asset.id);
   assert.equal(decoded.status,200);assert.equal(decoded.type,'image/png');assert.equal(decoded.pixel[3],255);await shot('applied-'+saved.length);
@@ -35,7 +36,7 @@ module.exports.exerciseComposerBackground=async({page,shell,out,dock,at})=>{
  await close();await dock('Chat').click();await page.locator('#merge-native-content textarea:visible').first().waitFor();await shot('chat-replaced');
  const palettes=require('../lib/themes.json');
  for(const palette of ['graphite','snow','cream']){
-  panel=await open();const theme=palettes.find(t=>t.id===palette);await panel.getByRole('button',{name:theme.name+' '+theme.detail,exact:true}).click();await page.waitForFunction(async palette=>(await(await fetch('/gateway/desktop')).json()).appearance?.theme===palette,palette);await close();
+  panel=await open();const theme=palettes.find(t=>t.id===palette);await panel.getByRole('button',{name:theme.name+' '+theme.detail,exact:true}).click();await waitForNativeState(page,async palette=>(await(await fetch('/gateway/desktop')).json()).appearance?.theme===palette,palette);await close();
   for(const [width,height]of [[1440,900],[390,844],[320,640],[640,360]]){
    await page.setViewportSize({width,height});const surface=page.locator('.dt-composer-surface:visible').first(),card=surface.locator('..'),tray=card.locator(':scope > .dt-composer-tray');await tray.waitFor();
    const grip=tray.getByRole('button',{name:'Expand',exact:true});if(await grip.isVisible())await grip.click();

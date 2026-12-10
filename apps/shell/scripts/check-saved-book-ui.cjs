@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Actual saved native Book, native progress/export and shared Camus presentation.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseSavedBookUi=async({page,shell,out,dock,at,conversationPath})=>{
@@ -24,12 +25,12 @@ module.exports.exerciseSavedBookUi=async({page,shell,out,dock,at,conversationPat
  };
  const original=(await page.evaluate(async()=>(await(await fetch('/gateway/desktop')).json()))).appearance?.theme||'graphite';
  const themes=require('../lib/themes.json');
- const palette=async key=>{await page.setViewportSize({width:1440,height:900});await navigate('/settings/appearance');const option=themes.find(t=>t.id===key);await page.locator('[data-appearance-panel]').getByRole('button',{name:option.name+' '+option.detail,exact:true}).click();await page.waitForFunction(async key=>(await(await fetch('/gateway/desktop')).json()).appearance?.theme===key,key);await navigate(route(2));await showReader();};
+ const palette=async key=>{await page.setViewportSize({width:1440,height:900});await navigate('/settings/appearance');const option=themes.find(t=>t.id===key);await page.locator('[data-appearance-panel]').getByRole('button',{name:option.name+' '+option.detail,exact:true}).click();await waitForNativeState(page,async key=>(await(await fetch('/gateway/desktop')).json()).appearance?.theme===key,key);await navigate(route(2));await showReader();};
  try{
   await page.setViewportSize({width:1440,height:900});await navigate('/learning/books/'+id);await native.getByText('A saved study book with a long title for responsive navigation',{exact:true}).filter({visible:true}).first().waitFor();await capture('book-entry');
   await navigate(route(2));await showReader();await native.getByRole('heading',{name:'Current chapter',exact:true}).waitFor();await capture('chapter-entry');
   await native.getByRole('button',{name:w('Bookmark this chapter'),exact:true}).click();await native.getByRole('button',{name:w('Remove bookmark'),exact:true}).waitFor();
-  await page.waitForFunction(async({id,pid})=>{const r=await fetch('/native/tutor/api/books/'+id+'?dt_workspace=');return r.ok&&(await r.json()).progress.bookmarked_page_ids.includes(pid);},{id,pid:pageId(2)});await capture('bookmarked');
+  await waitForNativeState(page,async({id,pid})=>{const r=await fetch('/native/tutor/api/books/'+id+'?dt_workspace=');return r.ok&&(await r.json()).progress.bookmarked_page_ids.includes(pid);},{id,pid:pageId(2)});await capture('bookmarked');
   await reader.evaluate(e=>{e.scrollTop=0;});await reader.click({position:{x:50,y:50}});const before=await reader.evaluate(e=>e.scrollTop);await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('[data-testid="chapter-scroll-container"]').scrollTop>0);assert.equal(new URL(page.url()).pathname,route(2));assert.ok(await reader.evaluate(e=>e.scrollTop)>before);await capture('keyboard-reading');
   await reader.evaluate(e=>{e.scrollTop=e.scrollHeight;});await page.waitForTimeout(100);await page.keyboard.press('ArrowRight');await page.waitForURL(u=>u.pathname===route(3));await native.getByRole('heading',{name:'Next chapter',exact:true}).waitFor();await capture('next-chapter');
   await dock('Home').click();await page.waitForURL(u=>u.pathname==='/');await page.goBack();await page.waitForURL(u=>u.pathname===route(3));await reader.waitFor();

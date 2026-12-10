@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Original optional native APIs on the isolated expanded image only.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
 module.exports.exerciseNativeModules=async({page,out,dock,at})=>{
@@ -30,7 +31,7 @@ module.exports.exerciseNativeModules=async({page,out,dock,at})=>{
  for(const service of ['tutor','gateway']){
   const container=docker('ps','-q','--filter','label=com.docker.compose.project='+project,'--filter','label=com.docker.compose.service='+service);assert.match(container,/^[a-f0-9]{12,64}$/);const labels=JSON.parse(docker('inspect','--format','{{json .Config.Labels}}',container));assert.equal(labels['com.docker.compose.project'],project);assert.equal(labels['com.docker.compose.service'],service);docker('restart','--time','5',container);
  }
- await page.waitForFunction(async id=>{try{
+ await waitForNativeState(page,async id=>{try{
   const a=await fetch('/native/tutor/api/notebooks/'+encodeURIComponent(id)+'?dt_workspace='),b=await fetch('/gateway/study-context');
   window.__nativeRestartStatuses??={};const key=a.status+'/'+b.status;window.__nativeRestartStatuses[key]=(window.__nativeRestartStatuses[key]||0)+1;
   if(!a.ok||!b.ok)return false;const notebook=await a.json();return notebook.records?.[0]?.output==='A native saved answer';

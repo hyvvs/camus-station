@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Real production UI + original native settings; disposable synthetic owner only.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseSettingsSync=async({page,out,call,dock,at,conversationPath})=>{
@@ -55,7 +56,7 @@ module.exports.exerciseSettingsSync=async({page,out,call,dock,at,conversationPat
  }
  await page.setViewportSize({width:1440,height:900});
  const themes=require('../lib/themes.json'),choose=id=>require('./settings-nav.cjs').chooseSetting(page,id),{normalizeAppearance}=await import('../lib/desktop.mjs'),originalTheme=normalizeAppearance((await api('/gateway/desktop')).value.appearance).theme;
- const pick=async id=>{await dock('Settings').click();await at('/settings/general','tutor');await choose('tutor-appearance');await at('/settings/appearance','tutor');const theme=themes.find(t=>t.id===id);await page.locator('[data-appearance-panel]').getByRole('button',{name:theme.name+' '+theme.detail,exact:true}).click();await page.waitForFunction(async id=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite')===id,id);await open();await card().getByLabel('Learning model',{exact:true}).selectOption('study-model');await select(['tutor','classroom']);await card().scrollIntoViewIfNeeded();};
+ const pick=async id=>{await dock('Settings').click();await at('/settings/general','tutor');await choose('tutor-appearance');await at('/settings/appearance','tutor');const theme=themes.find(t=>t.id===id);await page.locator('[data-appearance-panel]').getByRole('button',{name:theme.name+' '+theme.detail,exact:true}).click();await waitForNativeState(page,async id=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite')===id,id);await open();await card().getByLabel('Learning model',{exact:true}).selectOption('study-model');await select(['tutor','classroom']);await card().scrollIntoViewIfNeeded();};
  for(const id of ['graphite','snow','cream']){await pick(id);await page.screenshot({path:path.join(out,'settings-targets-'+id+'-1440x900.png'),animations:'disabled'});await require('./check-home.cjs').sampleTextBackground(page,out,'settings-targets-'+id);}
  await pick(originalTheme);
  const provider=(await get()).providers.find(p=>p.name==='Study models');assert.equal((await call('/connections/providers/delete',{id:provider.id,revision:provider.revision})).status,200);await refresh();

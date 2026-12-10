@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Real native actor/workspace/conversation lookup, not a substituted API response.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseNativeContext=async({page,out,call,conversationPath})=>{
@@ -12,7 +13,7 @@ module.exports.exerciseNativeContext=async({page,out,call,conversationPath})=>{
  fs.writeFileSync(path.join(out,'native-context-acceptance.json'),JSON.stringify({realNativeOwnerVerified:true,generalWorkspaceResolved:true,nativeGeneralCatalogueIdMapped:true,scopedWorkspaceResolved:true,conversationMetadataResolved:true,wrongScopeDenied:wrong.status,missingScopeDenied:missing.status,callerOwnerRejected:forged.status,transcriptCopied:false,limit:'Read-only Tutor workspace/conversation handlers only. Classroom/material resolvers and selected-context persistence/projection are still required.'},null,2),{flag:'wx'});
  if(process.env.SELECTED_CONTEXT_CHECKS==='1'){
   const read=async()=>page.evaluate(async()=>{const r=await fetch('/gateway/study-context',{cache:'no-store'});return {status:r.status,value:await r.json()};});
-  await page.waitForFunction(async id=>{const r=await fetch('/gateway/study-context',{cache:'no-store'});if(!r.ok)return false;const v=await r.json();return v.selection?.reference.kind==='conversation'&&v.selection.reference.id===id;},conversation.id);
+  await waitForNativeState(page,async id=>{const r=await fetch('/gateway/study-context',{cache:'no-store'});if(!r.ok)return false;const v=await r.json();return v.selection?.reference.kind==='conversation'&&v.selection.reference.id===id;},conversation.id);
   const initial=await read();assert.equal(initial.status,200);assert.deepEqual(initial.value.selection,c.value);
   const selected=await call('/study-context/select',{revision:initial.value.revision,reference:conversation,workspace:general});assert.equal(selected.status,200);assert.equal(selected.value.revision,initial.value.revision+1);assert.deepEqual(selected.value.selection,c.value);
   assert.deepEqual((await read()).value,selected.value);

@@ -1,3 +1,4 @@
+const {waitForNativeState} = require('./native-state-wait.cjs');
 // Real canonical Appearance controls in the joined, disposable native deployment.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports.exerciseContinuousAppearance=async({page,shell,out,dock,at})=>{
@@ -6,7 +7,7 @@ module.exports.exerciseContinuousAppearance=async({page,shell,out,dock,at})=>{
  const themes=require('../lib/themes.json'),editors=require('../lib/editor-themes.json');
  const {normalizeAppearance}=await import('../lib/desktop.mjs');
  const original=normalizeAppearance(await page.evaluate(async()=>(await(await fetch('/gateway/desktop')).json()).appearance));
- const persisted=async values=>page.waitForFunction(async values=>{const r=await fetch('/gateway/desktop',{cache:'no-store'});if(!r.ok)return false;const a=(await r.json()).appearance;return Object.entries(values).every(([k,v])=>a?.[k]===v);},values,{timeout:15000});
+ const persisted=async values=>waitForNativeState(page,async values=>{const r=await fetch('/gateway/desktop',{cache:'no-store'});if(!r.ok)return false;const a=(await r.json()).appearance;return Object.entries(values).every(([k,v])=>a?.[k]===v);},values,{timeout:15000});
  const appearance=async()=>{if(await dock('Settings').isVisible()){await dock('Settings').click();await at('/settings/general','tutor');}else{await page.getByRole('link',{name:'AI settings',exact:true}).click();await at('/settings/connections','shell');await choose('tutor-general');await at('/settings/general','tutor');}await page.locator('[data-merge-slot="settings-navigation"][data-settings-engine="tutor"][data-settings-active="general"][data-camus-mounted="true"] [data-settings-id="tutor-general"][aria-current="page"]').waitFor({state:'attached'});await page.getByRole('combobox',{name:'Model output language',exact:true}).waitFor();await choose('tutor-appearance');await at('/settings/appearance','tutor');await panel().waitFor();};
  const pick=async id=>{const t=themes.find(t=>t.id===id);assert.ok(t);await panel().getByRole('button',{name:t.name+' '+t.detail,exact:true}).click();await persisted({theme:id});await page.waitForFunction(id=>document.documentElement.dataset.desktopTheme===id,id);};
  const save=async name=>fs.writeFileSync(path.join(out,name+'.png'),await page.screenshot({animations:'disabled'}),{flag:'wx'});

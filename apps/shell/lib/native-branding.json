@@ -2242,6 +2242,28 @@
           "after": "          <div ref={containedMenu} className=\"dt-popover dt-notes-card-popover\" role=\"menu\">"
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/co-writer-api.ts",
+      "sha256": "214607f5a2ac862904e7e0d45acdecd864b5e6b595789b181d6a96bf987db9bb",
+      "reason": "Show the original actionable Word-import detail without a raw JSON wrapper; retain failure status/unknown error fallback and native request/conversion/storage behavior",
+      "changes": [
+        {
+          "before": "  const res = await apiFetch(apiUrl(`${BASE}/documents/import/docx`), {\n    method: \"POST\",\n    body,\n  });\n  return jsonOrThrow<CoWriterDocument>(res);",
+          "after": "  const res = await apiFetch(apiUrl(`${BASE}/documents/import/docx`), {\n    method: \"POST\",\n    body,\n  });\n  if (!res.ok) {\n    const text = await res.text().catch(() => \"\");\n    let message = `Request failed (${res.status}): ${text || res.statusText}`;\n    try {\n      const detail = JSON.parse(text)?.detail;\n      if (typeof detail === \"string\" && detail.trim()) message = detail;\n    } catch { /* Preserve original plain-text/unknown error detail. */ }\n    throw new Error(message);\n  }\n  return jsonOrThrow<CoWriterDocument>(res);"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteWorkspace.tsx",
+      "sha256": "aa03d211b5ae3ef5fb2467b54965bb7e74eed286d18e968c6d7aa21c5ce2ec64",
+      "reason": "Report successful native conflict reload truthfully and expose failed reloads while retaining original local-draft recovery and server revision checks",
+      "changes": [
+        {
+          "before": "                savedVersion.current = version.current\n                setError('')\n              })",
+          "after": "                savedVersion.current = version.current\n                setStatus('Saved')\n                setError('')\n              }).catch(err => setError(err instanceof Error ? err.message : String(err)))"
+        }
+      ]
     }
   ],
   "systemTemplates": [
