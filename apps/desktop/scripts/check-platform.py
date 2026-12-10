@@ -23,10 +23,11 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('binary',type=Path);args=p.parse_args();binary=args.binary.resolve();assert binary.is_file()
  out=ROOT/'.phase0-artifacts'/('camus-desktop-smoke-'+secrets.token_hex(5));out.mkdir(parents=True)
  try:
-  resolved=socket.getaddrinfo('shell.localhost',18105,type=socket.SOCK_STREAM)
-  print(json.dumps({'systemResolvesCanonicalLocalhost':any(row[4][0] in ('127.0.0.1','::1') for row in resolved)}),flush=True)
+  runtime_host='localhost' if sys.platform=='darwin' else 'shell.localhost'
+  resolved=socket.getaddrinfo(runtime_host,18105,type=socket.SOCK_STREAM)
+  print(json.dumps({'runtimeHostname':runtime_host,'systemResolvesRuntimeHostname':any(row[4][0] in ('127.0.0.1','::1') for row in resolved)}),flush=True)
  except socket.gaierror:
-  print(json.dumps({'systemResolvesCanonicalLocalhost':False}),flush=True)
+  print(json.dumps({'runtimeHostname':runtime_host,'systemResolvesRuntimeHostname':False}),flush=True)
  server=ThreadingHTTPServer(('127.0.0.1',18105),Fixture);threading.Thread(target=server.serve_forever,daemon=True).start()
  try:
   try:

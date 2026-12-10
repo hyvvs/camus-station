@@ -4,7 +4,16 @@ use std::{
     time::Duration,
 };
 
+// WKWebView uses the macOS resolver, which does not synthesize *.localhost.
+// A packaged runtime explicitly serves the same workspace at localhost.
+#[cfg(target_os = "macos")]
+pub const RUNTIME_URL: &str = "http://localhost:8081/";
+#[cfg(not(target_os = "macos"))]
 pub const RUNTIME_URL: &str = "http://shell.localhost:8081/";
+#[cfg(target_os = "macos")]
+pub const DIAGNOSTIC_URL: &str = "http://localhost:18105/";
+#[cfg(not(target_os = "macos"))]
+pub const DIAGNOSTIC_URL: &str = "http://shell.localhost:18105/";
 pub const PROJECT: &str = "merge-kit-local-owner";
 
 pub fn validate_health(response: &[u8]) -> bool {
@@ -104,7 +113,7 @@ pub fn external_url(url: &tauri::Url) -> bool {
 
 pub fn first_party(url: &tauri::Url) -> bool {
     url.scheme() == "http"
-        && url.host_str() == Some("shell.localhost")
+        && url.host_str() == RUNTIME_URL.parse::<tauri::Url>().unwrap().host_str()
         && url.port_or_known_default() == Some(8081)
         && url.username().is_empty()
         && url.password().is_none()

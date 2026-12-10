@@ -193,7 +193,7 @@ fn main() {
     let test = native_check::from_args();
     let options = DesktopOptions {
         origin: if test.is_some() {
-            "http://shell.localhost:18105/".parse().unwrap()
+            runtime::DIAGNOSTIC_URL.parse().unwrap()
         } else {
             runtime::RUNTIME_URL.parse().unwrap()
         },
