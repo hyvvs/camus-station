@@ -1,3 +1,11 @@
+## 2026-12-10 · Desktop release published · UI-COH-01 resumed
+
+[Camus Station0.1.0 Windows/Mac installers](releases/0.1.0.md) are public at tagc91ba9d. All three native build/platform/lifecycle jobs and final14-asset checks pass; downloaded bytes and public unauthenticated access match. Automatic first-time setup provisions the reviewed private offline bundle without a terminal, checkout or host Python, preserving existing features/data and refusing destructive repair. Public native downloads do not include/fetch personal engine images. [Exact verification, hashes and limits](releases/0.1.0.md).
+
+The exact241-package native profile has owner distribution approval; no reapproval is pending. Signing/notarization, cold empty-store import, full Mac Docker hardware and complete learning-journey acceptance are not implied. Original owner containers/data/account/model and unrelated work remain preserved. C: retains about23GiB above the10GiB reserve; backups independently verify.
+
+Per owner order, return to **UI-COH-01/work-order1**, beginning saved Notebook editing/export/navigation/recovery, then CoWriter/Partners/Memory and remaining dynamic states. All118 requirements/32 tasks/all three journeys remain; no full-integration or phase2 claim. PR1 remains draft/unmerged. Raw QA stays private.
+
 ## 2026-12-10 · Desktop packaging · CHECKPOINT — native automatic offline provisioning verified
 
 Active branch: integration/seamless-foundation. The native startup now provisions the complete reviewed personal runtime from its exact offline bundle, without host Python/source checkout/manual service commands. Both platform configurations pass10 actual native-controller bootstrap/interruption/retry/session/25-package/recovery/data-preservation checks on this Windows host's Linux engine; owner data and containers stay unchanged. Nine Rust checks, eight actual native platform checks and13 Windows installer lifecycle checks pass. Actual startup captures are contained/readable at1440 and320. [Exact evidence and remaining limits](execution/DESKTOP-PACKAGING-01.md#native-automatic-offline-setup-checkpoint--2026-12-10).
