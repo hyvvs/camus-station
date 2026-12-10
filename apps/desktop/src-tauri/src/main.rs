@@ -243,7 +243,7 @@ fn open_setup_guide(
     if !runtime::trusted_setup(&window.url().map_err(|_| "Workspace unavailable")?) {
         return Err("Unavailable outside startup.".into());
     }
-    options.external(&"https://github.com/hyvvs/camus-station/blob/integration/seamless-foundation/docs/DESKTOP-SETUP.md".parse().unwrap())
+    options.external(&"https://github.com/hyvvs/camus-station/blob/v0.1.0/docs/DESKTOP-SETUP.md".parse().unwrap())
 }
 fn main() {
     if let Some(code) = setup::diagnostic_cli() {
