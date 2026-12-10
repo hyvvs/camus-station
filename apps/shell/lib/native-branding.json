@@ -2109,6 +2109,139 @@
           "after": "        </div>, document.body\n      )}\n    </div>\n  );"
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/MemoryWorkbench.tsx",
+      "sha256": "38f1dd8f64bd6fda03cf3229d7fd12e2e96b8324b60e539f91a0163f7d21010d",
+      "reason": "Contain original memory panes and name the existing raw document editor; keep native storage and run controls",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full min-h-0 flex-col gap-3 px-6 py-4 md:px-10\">",
+          "after": "<div data-camus-memory=\"workbench\" className=\"flex h-full min-h-0 flex-col gap-3 px-6 py-4 md:px-10\">"
+        },
+        {
+          "before": "              <textarea\n                value={editorValue}",
+          "after": "              <textarea\n                aria-label={t(\"Edit raw\")}\n                value={editorValue}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/MemoryL1Workbench.tsx",
+      "sha256": "f17ee6603a28860653038d5d6d642e322d3227f38450dec589ed3d86dffe7e0d",
+      "reason": "Contain original memory panes and name the existing raw document editor; keep native storage and run controls",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full min-h-0 flex-col gap-3 px-6 py-4 md:px-10\">",
+          "after": "<div data-camus-memory=\"mirror\" className=\"flex h-full min-h-0 flex-col gap-3 px-6 py-4 md:px-10\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/PartnerConfigure.tsx",
+      "sha256": "fac05497490274c9d65c52e08fcc2126dda7373e7793de33bc8ef93defaebc76",
+      "reason": "Name native identity inputs and scope palette presentation; retain all provider/tool/library options",
+      "changes": [
+        {
+          "before": "    <div className=\"space-y-4\">",
+          "after": "    <div data-camus-partner-config=\"\" className=\"space-y-4\">"
+        },
+        {
+          "before": "            <input\n              value={name}",
+          "after": "            <input\n              aria-label={t(\"Name\")}\n              value={name}"
+        },
+        {
+          "before": "            <input\n              value={description}",
+          "after": "            <input\n              aria-label={t(\"Description\")}\n              value={description}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/SoulEditor.tsx",
+      "sha256": "81c5c7deb3ed3b4e5289a31da6b3922071117354b03b8559da65ac72748ad8eb",
+      "reason": "Name the existing native partner persona editor",
+      "changes": [
+        {
+          "before": "        <textarea\n          value={value}",
+          "after": "        <textarea\n          aria-label={t(\"Soul\")}\n          value={value}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/partners/[partnerId]/page.tsx",
+      "sha256": "4655d1045438577ac5f0222d84ae79914d9b3e9e2b831146ba91f72f1ab418e7",
+      "reason": "Keep the original partner header/tabs/actions reachable on phones and expose their selected state",
+      "changes": [
+        {
+          "before": "    <div className=\"flex h-full flex-col\">",
+          "after": "    <div data-camus-partner-detail=\"\" className=\"flex h-full flex-col\">"
+        },
+        {
+          "before": "        <div className=\"grid min-h-[64px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[var(--border)] px-5 py-3\">",
+          "after": "        <div data-camus-partner-header=\"\" className=\"grid min-h-[64px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[var(--border)] px-5 py-3\">"
+        },
+        {
+          "before": "          <nav className=\"flex justify-self-center gap-0.5 rounded-lg bg-[var(--muted)] p-0.5\">",
+          "after": "          <nav role=\"tablist\" aria-label={partner.name} className=\"flex justify-self-center gap-0.5 rounded-lg bg-[var(--muted)] p-0.5\">"
+        },
+        {
+          "before": "                type=\"button\"\n                onClick={() => setTab(key)}",
+          "after": "                type=\"button\"\n                role=\"tab\"\n                aria-selected={activeTab === key}\n                onClick={() => setTab(key)}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/PartnerChannels.tsx",
+      "sha256": "2b4eb356a88eb3648a7d34075064e4c8318520a10610983df32df64df23b395e",
+      "reason": "Keep unavailable channels readable with explicit truthful availability, preserving every channel/schema/secret handler",
+      "changes": [
+        {
+          "before": "                    onClick={() => setActiveChannel(name)}",
+          "after": "                    onClick={() => setActiveChannel(name)}\n                    data-camus-channel-unavailable={unavailable || undefined}"
+        },
+        {
+          "before": "                    {enabled && (",
+          "after": "                    {unavailable && <span className=\"shrink-0 text-[10px]\">{t(\"Unavailable\")}</span>}\n                    {enabled && ("
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/ChannelIcon.tsx",
+      "sha256": "9e9e8946b4df18bdc42d44a4f79858ffa319326083dfa2c4198e69379ac25f8b",
+      "reason": "Keep the original service brand badge and use readable letter ink",
+      "changes": [
+        {
+          "before": "          background: badge.hex,",
+          "after": "          background: badge.hex,\n          color: key === \"mochat\" ? \"#062a17\" : undefined,"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NotePageHead.tsx",
+      "sha256": "e1ebd8e39867fe8196671c15e237d2c724ea8eb88c4a16cc5d72eb6b86e902be",
+      "import": "import { useVisibleTextareaSize } from \"@camus/continuous/use-visible-textarea-size.jsx\";",
+      "reason": "Refit the existing page title after retained native Activity visibility changes; preserve original state, callbacks and draft",
+      "changes": [
+        {
+          "before": "  useLayoutEffect(() => {\n    const el = title.current\n    if (!el) return\n    el.style.height = '0px'\n    el.style.height = `${el.scrollHeight}px`\n  }, [page.title])",
+          "after": "  useVisibleTextareaSize(title, page.title)"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/co-writer/page.tsx",
+      "sha256": "effbfbe8e4c66c73ca1039a3dc45e35f80b23031b98275f2f321a28473c942b2",
+      "import": "import { useContainedNativeMenu } from \"@camus/continuous/use-contained-native-menu.jsx\";",
+      "reason": "Contain the original page-card menu and expanding delete confirmation; preserve native inline DOM, keyboard and outside-click handlers",
+      "changes": [
+        {
+          "before": "  const menu = useMenuPopover<HTMLDivElement>(open, setOpen);",
+          "after": "  const menu = useMenuPopover<HTMLDivElement>(open, setOpen);\n  const containedMenu = useContainedNativeMenu(open, menu);"
+        },
+        {
+          "before": "          <div className=\"dt-popover dt-notes-card-popover\" role=\"menu\">",
+          "after": "          <div ref={containedMenu} className=\"dt-popover dt-notes-card-popover\" role=\"menu\">"
+        }
+      ]
     }
   ],
   "systemTemplates": [

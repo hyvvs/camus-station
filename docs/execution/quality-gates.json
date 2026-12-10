@@ -39,7 +39,8 @@
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
         "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
         "docs/execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04",
-        "docs/execution/UI-COH-01.md#saved-notebook-controls-and-popup-containment-verified--2026-12-10"
+        "docs/execution/UI-COH-01.md#saved-notebook-controls-and-popup-containment-verified--2026-12-10",
+        "docs/execution/UI-COH-01.md#saved-cowriter-partners-and-memory-coherence-verified--2026-12-10"
       ]
     },
     {
@@ -68,7 +69,8 @@
         "docs/execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04",
         "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04",
         "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04",
-        "docs/execution/UI-COH-01.md#saved-notebook-controls-and-popup-containment-verified--2026-12-10"
+        "docs/execution/UI-COH-01.md#saved-notebook-controls-and-popup-containment-verified--2026-12-10",
+        "docs/execution/UI-COH-01.md#saved-cowriter-partners-and-memory-coherence-verified--2026-12-10"
       ]
     },
     {
@@ -100,7 +102,8 @@
         "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
         "docs/execution/SETTINGS-SYNC-01.md",
         "docs/execution/UI-COH-01.md#classroom-pane-and-shared-tooltip-coherence-verified--2026-12-04",
-        "docs/execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04"
+        "docs/execution/UI-COH-01.md#saved-book-reader-and-native-panel-coherence-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-cowriter-partners-and-memory-coherence-verified--2026-12-10"
       ]
     },
     {
@@ -123,7 +126,8 @@
       ],
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",
-        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02"
+        "docs/execution/UI-COH-01.md#production-refinement-verified--2026-12-02",
+        "docs/execution/UI-COH-01.md#saved-cowriter-partners-and-memory-coherence-verified--2026-12-10"
       ]
     },
     {
@@ -155,7 +159,8 @@
         "docs/execution/UI-COH-01.md#native-video-study-transcript-and-notes-verified--2026-12-04",
         "docs/execution/UI-COH-01.md#separated-chat-composer-and-local-background-replacement-verified--2026-12-04",
         "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04",
-        "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04"
+        "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04",
+        "docs/execution/UI-COH-01.md#saved-cowriter-partners-and-memory-coherence-verified--2026-12-10"
       ]
     },
     {
