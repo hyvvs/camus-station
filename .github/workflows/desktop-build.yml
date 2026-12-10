@@ -20,10 +20,13 @@ jobs:
         include:
           - os: windows-2025
             bundles: nsis
+            release-platform: windows-x64
           - os: macos-15
             bundles: app,dmg
+            release-platform: macos-arm64
           - os: macos-15-intel
             bundles: app,dmg
+            release-platform: macos-x64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -66,6 +69,8 @@ jobs:
       - name: Verify actual macOS DMG and copied-app lifecycle
         if: runner.os == 'macOS'
         run: python3 apps/desktop/scripts/check-macos-installer.py .phase0-artifacts/desktop-target/release/bundle/dmg/*.dmg
+      - name: Prepare bounded installer/source candidate assets
+        run: python apps/desktop/scripts/prepare-release-assets.py --platform ${{ matrix.release-platform }}
       - name: Save verified compilation for later runtime diagnostics
         if: always() && !cancelled() && steps.native-build.outcome == 'success' && steps.native-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5, MIT

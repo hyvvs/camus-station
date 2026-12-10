@@ -1,3 +1,11 @@
+## 2026-12-10 · Desktop packaging · CHECKPOINT — native checks green on Windows and both Macs
+
+Source 85590b3 desktop workflow 48531179376 passes on Windows x64, macOS Apple Silicon and macOS Intel: real installers/app bundles build, six Rust checks and seven actual native platform checks pass on each; Windows install/update/uninstall preservation also passes. The next candidate adds full DMG lifecycle/resource inspection and source/notice asset preparation. Packaging and the first official public release are not complete yet.
+
+Fresh Windows/Mac-hostname runtime configurations retain both original engines, all ten services, all 25 catalogue-ready packages and strict single-authority sessions. Each passes nine isolated bootstrap/transport/restart/data-preservation checks on this Windows host's Linux engine. A private 5.49 GiB data-free image bundle is exported and verified on the project drive; it includes both recipes and requires amd64 emulation on ARM container hosts. No personal engine image is public, and no existing owner data is moved.
+
+The full DMG check caught a host-dependent inventory assumption (238 active Mac build dependencies versus 239 on Windows); candidate notice collection now verifies coverage and packages the same complete reviewed source union without enabling extra dependencies. [Detailed acceptance and remaining work](execution/DESKTOP-PACKAGING-01.md). C: retains over 28 GiB free; no cache/image/volume pruning or compaction was needed. Automatic desktop fresh setup, full Mac Docker hardware acceptance and existing distribution/signing review remain open. After packaging, resume UI-COH-01/work-order 1; all 118 requirements remain in scope.
+
 ## 2026-12-10 · Desktop packaging · CHECKPOINT — fresh private runtime and Apple Silicon native probe
 
 Windows candidate: 6 Rust boundary/supervision checks, 7 actual native platform checks and 13 installer lifecycle/data-preservation checks pass. Apple Silicon app/DMG build succeeds and its actual native platform probe now passes all 7 checks. Intel Mac and complete DMG lifecycle verification are still open. No completed public release is claimed.

@@ -183,7 +183,7 @@ fn open_setup_guide(
     if !runtime::trusted_setup(&window.url().map_err(|_| "Workspace unavailable")?) {
         return Err("Unavailable outside startup.".into());
     }
-    options.external(&"https://github.com/hyvvs/camus-station/blob/integration/seamless-foundation/docs/execution/INITIAL-RELEASE-ORDER.md".parse().unwrap())
+    options.external(&"https://github.com/hyvvs/camus-station/blob/integration/seamless-foundation/docs/DESKTOP-SETUP.md".parse().unwrap())
 }
 fn main() {
     // Read-only probe for installation checks; never opens a window or an AI connection.

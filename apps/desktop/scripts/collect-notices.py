@@ -18,6 +18,7 @@ import subprocess
 import tarfile
 import tomllib
 import zipfile
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / 'apps/desktop/src-tauri/Cargo.toml'
@@ -73,6 +74,10 @@ def main() -> None:
                 continue
             if target not in active.setdefault(key, []):
                 active[key].append(target)
+    profile = json.loads((ROOT / 'docs/execution/desktop-client-candidate.json').read_text(encoding='utf-8'))
+    reviewed = {(row['name'], row['version']): row for row in profile['packages']}
+    if set(active) - set(reviewed):
+        raise RuntimeError(f'Build-host dependencies require source-profile review: {sorted(set(active) - set(reviewed))}')
     cargo = Path(os.environ.get('CARGO_HOME', Path.home() / '.cargo'))
     sources: dict[str, bytes] = {}
     mpl: dict[str, bytes] = {}
@@ -85,15 +90,27 @@ def main() -> None:
             'Original publisher notices are in ORIGINAL-NOTICES.zip.',
             'Unmodified MPL-2.0 corresponding sources are included in MPL-CORRESPONDING-SOURCE.zip.',
             'All exact third-party source archives are also provided with the release.', '']
-    for (name, version), targets in sorted(active.items()):
+    for (name, version), row in sorted(reviewed.items()):
+        targets = row['targets']
         package = locked[(name, version)]
+        if package['checksum'] != row['sha256']:
+            raise RuntimeError('Reviewed source checksum differs from Cargo.lock')
         if package.get('source') != 'registry+https://github.com/rust-lang/crates.io-index':
             raise RuntimeError(f'Unreviewed source for {name} {version}')
         filename = f'{name}-{version}.crate'
         candidates = list((cargo / 'registry/cache').glob(f'*/{filename}'))
-        if not candidates:
-            raise RuntimeError(f'Cargo source archive missing: {filename}')
-        data = candidates[0].read_bytes()
+        if candidates:
+            data = candidates[0].read_bytes()
+        else:
+            # Include the reviewed host/target union on every platform, even
+            # when Cargo correctly omits a host-specific build helper there.
+            url = f'https://static.crates.io/crates/{name}/{filename}'
+            if row['source'] != url:
+                raise RuntimeError('Unreviewed source archive location')
+            with urllib.request.urlopen(url, timeout=60) as response:
+                data = response.read(64 * 1024**2 + 1)
+            if len(data) > 64 * 1024**2:
+                raise RuntimeError('Source archive exceeds the bounded collector allowance')
         checksum = digest(data)
         if checksum != package['checksum']:
             raise RuntimeError(f'Original source checksum differs: {filename}')
@@ -104,7 +121,7 @@ def main() -> None:
                 raise RuntimeError(f'Package manifest missing: {filename}')
             manifest = tomllib.loads(manifest_file.read().decode('utf-8'))['package']
             license_id = manifest.get('license', '')
-            if license_id not in REVIEWED:
+            if license_id != row['license'] or license_id not in REVIEWED:
                 raise RuntimeError(f'License requires review: {name} {version}: {license_id!r}')
             selected = []
             explicit = manifest.get('license-file')
@@ -150,7 +167,7 @@ def main() -> None:
         text += [f'--- {name} {version} ---', f'License: {license_id}', f'Original source SHA256: {checksum}']
         for path, content in sorted(selected):
             text += [f'[{path}]', content.decode('utf-8', errors='replace'), '']
-    index = json.dumps({'schemaVersion': 1, 'targets': list(TARGETS), 'packages': rows}, indent=2).encode() + b'\n'
+    index = json.dumps({'schemaVersion': 1, 'scope': 'reviewed-source-notice-union', 'targets': list(TARGETS), 'packages': rows}, indent=2).encode() + b'\n'
     sources['INDEX.json'] = index
     mpl['INDEX.json'] = json.dumps({'unmodified': True, 'packages': [r for r in rows if r['license'] == 'MPL-2.0']}, indent=2).encode() + b'\n'
     # Installer code is covered separately from the native Rust executable.
@@ -176,7 +193,7 @@ def main() -> None:
     (OUTPUT / 'MPL-CORRESPONDING-SOURCE.zip').write_bytes(zipped(mpl))
     args.source_output.parent.mkdir(parents=True, exist_ok=True)
     args.source_output.write_bytes(zipped(sources))
-    print(json.dumps({'packages': len(rows), 'mplSourceArchives': len(mpl) - 1,
+    print(json.dumps({'packages': len(rows), 'activeBuildHostPackages': len(active), 'mplSourceArchives': len(mpl) - 1,
                       'sourceArchiveSha256': digest(args.source_output.read_bytes()),
                       'noticesSha256': digest((OUTPUT / 'THIRD-PARTY-NOTICES.txt').read_bytes())}))
 

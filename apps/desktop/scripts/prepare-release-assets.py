@@ -1,0 +1,67 @@
+"""Collect only tested desktop installers and licensed source/notice artifacts.
+
+No engine image, volume, private QA, credentials or arbitrary workspace files.
+This prepares a reviewable candidate and never publishes a release.
+"""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import platform
+import shutil
+import struct
+import subprocess
+import sys
+
+ROOT=Path(__file__).resolve().parents[3]
+TARGET=ROOT/'.phase0-artifacts/desktop-target/release'
+
+
+def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--platform',choices=['windows-x64','macos-arm64','macos-x64'],required=True);options=parser.parse_args()
+    name=options.platform
+    if name=='windows-x64':
+        assert sys.platform=='win32' and struct.calcsize('P')==8
+        installers=list((TARGET/'bundle/nsis').glob('Camus Station_0.1.0_x64-setup.exe'))
+        binary=TARGET/'camus-station.exe';data=binary.read_bytes();pe=struct.unpack_from('<I',data,60)[0]
+        assert data[pe:pe+4]==b'PE\0\0' and struct.unpack_from('<H',data,pe+4)[0]==0x8664
+        extension='exe'
+    else:
+        assert sys.platform=='darwin'
+        cpu='arm64' if name=='macos-arm64' else 'x86_64';assert platform.machine()==cpu
+        binary=TARGET/'bundle/macos/Camus Station.app/Contents/MacOS/camus-station';data=binary.read_bytes()[:16]
+        assert struct.unpack_from('<I',data)[0]==0xfeedfacf
+        assert struct.unpack_from('<I',data,4)[0]==(0x100000c if cpu=='arm64' else 0x1000007)
+        suffix='aarch64' if cpu=='arm64' else 'x64'
+        installers=list((TARGET/'bundle/dmg').glob(f'Camus Station_0.1.0_{suffix}.dmg'));extension='dmg'
+    assert len(installers)==1 and installers[0].is_file()
+    commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    assert len(commit)==40
+    out=ROOT/'.phase0-artifacts/desktop-candidate-assets'/name
+    if out.exists():raise RuntimeError('Candidate asset directory already exists; preserve the earlier artifact set')
+    out.mkdir(parents=True)
+    files=[]
+    def copy(source,destination):
+        shutil.copyfile(source,out/destination);files.append({'file':destination,'bytes':(out/destination).stat().st_size,'sha256':sha(out/destination)})
+    installer_name=f'Camus-Station-0.1.0-{name}-setup.{extension}' if extension=='exe' else f'Camus-Station-0.1.0-{name}.{extension}'
+    copy(installers[0],installer_name)
+    legal=ROOT/'apps/desktop/src-tauri/generated-licenses'
+    inventory=json.loads((legal/'INDEX.json').read_text(encoding='utf-8'));assert len(inventory['packages'])==239
+    copy(legal/'THIRD-PARTY-NOTICES.txt','Camus-Station-0.1.0-THIRD-PARTY-NOTICES.txt')
+    copy(legal/'ORIGINAL-NOTICES.zip','Camus-Station-0.1.0-original-notices.zip')
+    copy(legal/'MPL-CORRESPONDING-SOURCE.zip','Camus-Station-0.1.0-mpl-sources.zip')
+    copy(ROOT/'.phase0-artifacts/desktop-release/desktop-third-party-sources.zip','Camus-Station-0.1.0-third-party-sources.zip')
+    archive=out/'Camus-Station-0.1.0-desktop-source.zip'
+    subprocess.run(['git','archive','--format=zip','--output',str(archive),commit,'apps/desktop','apps/shell/public/brand','docs/execution/desktop-client-candidate.json','THIRD_PARTY_LICENSES.md','docs/DESKTOP-SETUP.md'],cwd=ROOT,check=True,timeout=60)
+    files.append({'file':archive.name,'bytes':archive.stat().st_size,'sha256':sha(archive)})
+    checksum_file=f'Camus-Station-0.1.0-{name}-SHA256SUMS.txt'
+    (out/checksum_file).write_text(''.join(f"{row['sha256']}  {row['file']}\n" for row in files),encoding='utf-8',newline='\n')
+    provenance={'product':'Camus Station','version':'0.1.0','sourceCommit':commit,'platform':name,'scope':'desktop-client-candidate','automaticFreshEngineSetupIncluded':False,'privateEngineImagesIncluded':False,'signedDistributionAccepted':False,'files':files}
+    (out/f'Camus-Station-0.1.0-{name}-manifest.json').write_text(json.dumps(provenance,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps({'candidateAssetsPrepared':True,'platform':name,'sourceCommit':commit,'privateEngineImagesIncluded':False,'output':str(out.relative_to(ROOT))}))
+
+
+if __name__=='__main__':main()
