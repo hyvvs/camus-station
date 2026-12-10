@@ -13,7 +13,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15, macos-15-intel]
+        include:
+          - os: windows-2025
+            bundles: nsis
+          - os: macos-15
+            bundles: dmg
+          - os: macos-15-intel
+            bundles: dmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -34,10 +40,13 @@ jobs:
       - name: Native boundary tests
         run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: Build native client (no release publication)
-        run: node apps/desktop/scripts/build.mjs --no-bundle
+        run: node apps/desktop/scripts/build.mjs --bundles ${{ matrix.bundles }}
       - name: Test actual Windows WebView
         if: runner.os == 'Windows'
         run: python apps/desktop/scripts/check-platform.py .phase0-artifacts/desktop-target/release/camus-station.exe
       - name: Test actual macOS WebView
         if: runner.os == 'macOS'
-        run: python3 apps/desktop/scripts/check-platform.py .phase0-artifacts/desktop-target/release/camus-station
+        run: python3 apps/desktop/scripts/check-platform.py '.phase0-artifacts/desktop-target/release/bundle/macos/Camus Station.app/Contents/MacOS/camus-station'
+      - name: Verify Windows install/update/uninstall preservation
+        if: runner.os == 'Windows'
+        run: python apps/desktop/scripts/check-windows-installer.py '.phase0-artifacts/desktop-target/release/bundle/nsis/Camus Station_0.1.0_x64-setup.exe'
