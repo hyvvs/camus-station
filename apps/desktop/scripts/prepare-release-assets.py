@@ -82,7 +82,7 @@ def main():
     files.append({'file':archive.name,'bytes':archive.stat().st_size,'sha256':sha(archive)})
     checksum_file=f'Camus-Station-0.1.0-{name}-SHA256SUMS.txt'
     (out/checksum_file).write_text(''.join(f"{row['sha256']}  {row['file']}\n" for row in files),encoding='utf-8',newline='\n')
-    provenance={'product':'Camus Station','version':'0.1.0','sourceCommit':commit,'platform':name,'scope':'desktop-client-candidate','automaticFreshEngineSetupIncluded':False,'privateEngineImagesIncluded':False,'signedDistributionAccepted':False,'files':files}
+    provenance={'product':'Camus Station','version':'0.1.0','sourceCommit':commit,'platform':name,'scope':'desktop-client-candidate','automaticFreshEngineSetupIncluded':True,'runtimeSetupSource':'reviewed-offline-bundle','hostPythonRequired':False,'privateEngineImagesIncluded':False,'signedDistributionAccepted':False,'files':files}
     (out/f'Camus-Station-0.1.0-{name}-manifest.json').write_text(json.dumps(provenance,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'candidateAssetsPrepared':True,'platform':name,'sourceCommit':commit,'privateEngineImagesIncluded':False,'output':str(out.relative_to(ROOT))}))
 

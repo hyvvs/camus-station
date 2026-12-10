@@ -50,7 +50,7 @@ def main():
     assert set(original)==SERVICES
     images={**original,'caddy':receipt['images']['proxy']['image'],'tutor-core-api':receipt['images']['tutor']['image']}
     for name,service in config['services'].items():
-        service['image']=images[name];service.pop('build',None)
+        service['image']=images[name];service['platform']='linux/amd64';service.pop('build',None)
         if service.get('env_file'):raise RuntimeError('An unresolved environment-file dependency remains')
         service.pop('env_file',None)
         # Compose's normalized JSON elides zero-valued soft/hard fields and

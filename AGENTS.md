@@ -49,6 +49,9 @@ Build ONE product, in one place, that does everything both upstream projects do:
 
 21. **Owner remaining-engine profile approval 2026-12-02.** The owner explicitly answered "Approve this exact local engine profile" for the complete docs/execution/native-final-engines-candidate.json: 87 runtime wheels, Pycairo/ManimPango source builds, four build-tool wheels, 298 exact Debian archives, original 41-package Video Lesson runtime and 14 parser assets, plus PyMuPDF 1.26.7 to 1.28.2 and Typer 0.29.3 to 0.27.3. Approved only for isolated local development/personal build/tests, retaining notices and acknowledging the disclosed PyMuPDF/Pycairo/GPL media/Remotion/custom/publisher/binary-source gaps. Do not request this exact scope again. Public distribution stays gated; no owner installation/data/accounts/defaults/telemetry permission is inferred. See docs/execution/NATIVE-FINAL-ENGINES-DEPENDENCIES.md.
 
+
+22. **Owner native desktop distribution approval 2026-12-10.** The owner explicitly approved the exact 241-package native desktop distribution profile in docs/execution/desktop-client-candidate.json, including original publisher notices, all five unmodified MPL-2.0 source archives and the disclosed objc2 Apple-SDK-derived-work notice caveat. This resolves that exact public native-client profile review; do not ask again. Preserve notices/sources and honest unsigned/not-notarized scope. Personal-only engine image profiles remain private under their existing approvals. The owner reaffirmed: finish automatic first-time setup, publish verified Windows/Mac installers, then resume UI coherence, preserving all functionality/data and C: reserve.
+
 ## 3. Upstream instruction files
 Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code conventions (it applies to files in that directory), but this root file wins on strategy, licensing, and workflow.
 

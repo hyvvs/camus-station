@@ -1,3 +1,11 @@
+## 2026-12-10 · Desktop packaging · CHECKPOINT — native automatic offline provisioning verified
+
+Active branch: integration/seamless-foundation. The native startup now provisions the complete reviewed personal runtime from its exact offline bundle, without host Python/source checkout/manual service commands. Both platform configurations pass10 actual native-controller bootstrap/interruption/retry/session/25-package/recovery/data-preservation checks on this Windows host's Linux engine; owner data and containers stay unchanged. Nine Rust checks, eight actual native platform checks and13 Windows installer lifecycle checks pass. Actual startup captures are contained/readable at1440 and320. [Exact evidence and remaining limits](execution/DESKTOP-PACKAGING-01.md#native-automatic-offline-setup-checkpoint--2026-12-10).
+
+The original ten-image archive imports successfully with explicit linux/amd64; recipes select the same platform for Apple Silicon emulation. No engine feature/image is replaced. The owner approved the exact241-package native distribution profile; original notices/five MPL archives remain. Personal engine images stay private, so public native installers require the reviewed offline runtime bundle for a fresh machine. C: retains about23GiB above the10GiB reserve; no owner images/volumes/data/backups are removed.
+
+Next: new actual Windows/macOS builds/platform/DMG checks and final draft asset verification, publish the authorized installers, then resume UI-COH-01/work-order1. Full Mac Docker hardware/complete journeys/all118 integration and signing/notarization are not inferred. PR1 remains draft/unmerged; raw QA and unrelated work remain private/unstaged.
+
 ## 2026-12-10 · Desktop packaging · CHECKPOINT — native checks green on Windows and both Macs
 
 Source 85590b3 desktop workflow 48531179376 passes on Windows x64, macOS Apple Silicon and macOS Intel: real installers/app bundles build, six Rust checks and seven actual native platform checks pass on each; Windows install/update/uninstall preservation also passes. The next candidate adds full DMG lifecycle/resource inspection and source/notice asset preparation. Packaging and the first official public release are not complete yet.

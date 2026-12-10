@@ -1,25 +1,28 @@
-# Camus Station desktop candidate
+# Camus Station desktop
 
-The desktop app opens the same local learning workspace as the browser. The current candidate connects to installed Camus learning services; automatic installation of a complete new engine runtime is still being finished. It is not a self-contained fresh-install release yet.
+Camus Station opens the same continuous local learning workspace on Windows x64, macOS Apple Silicon and macOS Intel. Both original learning engines and their advanced controls remain. Docker Desktop with Linux containers is required. AI is connected in Settings → Connections & models; the personal workspace opens directly.
 
-## Open an existing workspace
+## Existing workspace
 
-1. Keep Docker Desktop running with Linux containers.
-2. Install and open Camus Station. The app resumes its verified installed services when needed.
-3. Connect AI in Settings → Connections & models. Your existing saved account and model remain on the local service; no local sign-in is required.
+Install and open Camus Station with Docker Desktop running. The app resumes its checked installed services when needed. It does not import browser storage, move conversations, replace the engine profile or change provider credentials. Closing the window leaves services and learning jobs active.
 
-Closing the desktop window leaves the learning services and running jobs active. The app does not import browser storage or move conversations, provider credentials or learning data. Browser-only drafts remain in their original browser until an explicit preservation/migration path is completed.
+Windows uses shell.localhost:8081. Mac uses localhost:8081 because its native WebView uses the macOS hostname resolver. An existing workspace is not silently reconfigured to change its authority or issuer.
 
-Windows uses the existing shell.localhost:8081 workspace. The Mac candidate uses localhost:8081 because the native WebView uses the macOS hostname resolver. A fresh Mac runtime must have that same gateway authority and issuer; the installer does not silently reconfigure an existing workspace.
+## First-time setup
 
-## If the workspace does not open
+1. Start Docker Desktop and wait for its Linux engine. On Apple Silicon, enable support for linux/amd64 containers; the current full runtime uses those original images.
+2. Open Camus Station and choose **Set up workspace**.
+3. Select **manifest.private.json** from the complete approved offline runtime bundle. Keep its original camus-runtime-images.tar and both runtime-*.compose.json files together during setup.
+4. Camus verifies the exact manifest, recipes and archive, imports any missing images, prepares private signing/internal authentication state and starts all ten services. No terminal, source checkout or host Python installation is needed. It then opens the shared workspace.
 
-Start Docker Desktop, wait until its engine is running, and use Retry. The app starts only stopped services from its verified existing project. It does not create another account, reset volumes, replace an installed engine profile or discard data to repair startup.
+The full personal engine bundle remains private under its recorded distribution approvals. Public desktop downloads do not include or fetch those engine images. These are native installers with automatic setup from the reviewed offline bundle, not self-contained public full-engine downloads. Full integration and the 118-requirement repair program remain in progress.
 
-A separate private offline runtime candidate has been built for the approved personal setup. Its engine images are not public release downloads while their distribution review remains open. Fresh platform configuration/bootstrap has been tested on the Windows host's Linux engine; full Mac Docker hardware acceptance and automatic desktop setup remain open. See [packaging status](execution/DESKTOP-PACKAGING-01.md) for the exact current scope.
+Setup keeps a disk reserve and refuses existing foreign project data, unknown settings or changed installed images. It never pulls a replacement image or resets a volume to repair an error. Retry resumes completed setup stages with the same keys, credentials and data. A completed installation can restart without retaining the large offline archive; do keep its private setup settings and Docker volumes.
 
-## Remove or replace the desktop app
+## Recovery and removal
 
-The Windows install/update/uninstall candidate preserves existing app data by default. Keep the optional app-data deletion choice off when preserving local browser state. Removing the Mac app preserves its separate app-data directory. Neither operation removes Docker workspace volumes or stops their jobs.
+If Docker is unavailable, start it and use **Try again**. If first-time setup was interrupted, keep the original bundle in place and retry. If settings or installed resources changed unexpectedly, review or restore the existing installation; setup refuses to overwrite it.
 
-Candidates are not signed with a Windows publisher certificate or notarized with an Apple Developer ID. Operating-system verification may require your explicit installation decision. No updater, telemetry or operating-system autostart is enabled by this native host.
+Removing or replacing the desktop app preserves app data by default. Keep the optional Windows app-data deletion choice off when preserving local browser state. Removing the Mac app preserves its separate app-data directory. Neither operation removes Docker workspace volumes or stops their jobs. Browser-only drafts remain in their original browser until an explicit preservation/migration path is completed.
+
+Windows installers are unsigned; Mac installers are not notarized with an Apple Developer ID. Operating-system verification may require your explicit installation decision. This host has no automatic updater, telemetry or operating-system autostart. [Verification and current limits](execution/DESKTOP-PACKAGING-01.md).

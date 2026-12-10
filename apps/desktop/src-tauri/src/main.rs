@@ -2,6 +2,7 @@
 mod native_check;
 mod process;
 mod runtime;
+mod setup;
 use std::{
     process::{Command, Stdio},
     sync::atomic::{AtomicU64, Ordering},
@@ -147,6 +148,13 @@ async fn connect_runtime(
         eprintln!("CAMUS_DIAGNOSTIC startup-command");
     }
     let target = context.origin.clone();
+    let setup_state = window
+        .app_handle()
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "Private app folder unavailable.")?
+        .join("runtime");
+    let setup_window = window.clone();
     tauri::async_runtime::spawn_blocking(move || {
         if let Some(test) = &context.diagnostic {
             if test.fail_startup_once && !test.startup_attempted.swap(true, Ordering::Relaxed) {
@@ -159,6 +167,12 @@ async fn connect_runtime(
                 eprintln!("CAMUS_DIAGNOSTIC loopback-health-failed");
                 Err("The isolated diagnostic fixture is unavailable.".to_owned())
             }
+        } else if setup_state.join("installation.json").exists() && !runtime::ready() {
+            let cli = docker().ok_or("Start Docker Desktop, then retry.")?;
+            let manifest = setup::saved_manifest(&setup_state)?;
+            setup::Setup::production(cli, setup_state, manifest)
+                .install(|message| startup_progress(&setup_window, message))
+                .map(|_| ())
         } else {
             resume_services()
         }
@@ -175,6 +189,52 @@ async fn connect_runtime(
         "Your workspace could not open. Try again.".into()
     })
 }
+fn startup_progress(window: &WebviewWindow, message: &str) {
+    if window.url().is_ok_and(|url| runtime::trusted_setup(&url)) {
+        let _ = window.eval(format!(
+            "document.getElementById('status').textContent={};",
+            serde_json::to_string(message).unwrap()
+        ));
+    }
+}
+#[tauri::command]
+async fn setup_runtime(
+    window: WebviewWindow,
+    options: tauri::State<'_, DesktopOptions>,
+) -> Result<(), String> {
+    if !runtime::trusted_setup(&window.url().map_err(|_| "Startup unavailable.")?)
+        || options.diagnostic.is_some()
+    {
+        return Err(
+            "Service setup is available only in the trusted desktop startup screen.".into(),
+        );
+    }
+    let state = window
+        .app_handle()
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "Private app folder unavailable.")?
+        .join("runtime");
+    let target = options.origin.clone();
+    let progress = window.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let cli =
+            docker().ok_or("Install Docker Desktop and start its Linux engine, then retry.")?;
+        let manifest = if state.join("installation.json").exists() {
+            setup::saved_manifest(&state)?
+        } else {
+            setup::select_manifest()?.ok_or("Setup cancelled. Your existing data is unchanged.")?
+        };
+        setup::Setup::production(cli, state, manifest)
+            .install(|message| startup_progress(&progress, message))?;
+        Ok::<(), String>(())
+    })
+    .await
+    .map_err(|_| "Service setup could not finish. Retry resumes saved setup.")??;
+    window
+        .navigate(target)
+        .map_err(|_| "The workspace could not open. Try again.".into())
+}
 #[tauri::command]
 fn open_setup_guide(
     window: WebviewWindow,
@@ -186,6 +246,9 @@ fn open_setup_guide(
     options.external(&"https://github.com/hyvvs/camus-station/blob/integration/seamless-foundation/docs/DESKTOP-SETUP.md".parse().unwrap())
 }
 fn main() {
+    if let Some(code) = setup::diagnostic_cli() {
+        std::process::exit(code);
+    }
     // Read-only probe for installation checks; never opens a window or an AI connection.
     if std::env::args().skip(1).any(|arg| arg == "--runtime-probe") {
         std::process::exit(if runtime::ready() { 0 } else { 1 });
@@ -202,7 +265,11 @@ fn main() {
     let context = options.clone();
     tauri::Builder::default()
         .manage(options)
-        .invoke_handler(tauri::generate_handler![connect_runtime, open_setup_guide])
+        .invoke_handler(tauri::generate_handler![
+            connect_runtime,
+            open_setup_guide,
+            setup_runtime
+        ])
         .setup(move |app| {
             let handle = app.handle().clone();
             let nav = context.clone();

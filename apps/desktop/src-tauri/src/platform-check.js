@@ -11,6 +11,7 @@
   const bitmap=new Image();bitmap.src=URL.createObjectURL(input.files[0]);await bitmap.decode();assert(bitmap.naturalWidth===1&&bitmap.naturalHeight===1,'Native image decoding works');URL.revokeObjectURL(bitmap.src);
   const uploaded=await(await fetch('/upload',{method:'POST',body:input.files[0]})).json();assert(uploaded.originalBytes===true,'Native file upload delivers original bytes');
   let denied=false;try{await window.__TAURI_INTERNALS__.invoke('connect_runtime');}catch{denied=true;}assert(denied,'Remote content cannot invoke startup commands');
+  denied=false;try{await window.__TAURI_INTERNALS__.invoke('setup_runtime');}catch{denied=true;}assert(denied,'Remote content cannot provision or select a service bundle');
   let sandboxDenied=false;window.addEventListener('message',e=>{if(e.origin==='null'&&e.data==='CAMUS_SANDBOX_DENIED')sandboxDenied=true;});const frame=document.createElement('iframe');frame.src='/opaque.html';document.body.append(frame);await until(()=>sandboxDenied,'Opaque content could access its parent or did not run');assert(true,'Opaque generated content cannot read the workspace');
   const a=document.createElement('a');a.href='/download';a.download='desktop-download.txt';document.body.append(a);a.click();await until(()=>window.__camusNativeDownload,'Native download failed');checks.push('Actual native download preserves bytes');
   location.href='https://example.test/native-platform-diagnostic';await delay(200);finish({ok:true});

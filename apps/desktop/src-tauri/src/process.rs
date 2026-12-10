@@ -1,6 +1,6 @@
 //! Bounded CLI supervision. Startup must recover when the Docker CLI stalls.
 use std::{
-    io::Read,
+    io::{Read, Write},
     process::{Command, Output, Stdio},
     sync::mpsc,
     time::{Duration, Instant},
@@ -15,11 +15,31 @@ pub enum Failure {
 }
 
 pub fn run(command: &mut Command, timeout: Duration, max_bytes: usize) -> Result<Output, Failure> {
+    run_input(command, timeout, max_bytes, None)
+}
+
+pub fn run_input(
+    command: &mut Command,
+    timeout: Duration,
+    max_bytes: usize,
+    input: Option<Vec<u8>>,
+) -> Result<Output, Failure> {
+    command.stdin(if input.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    });
     let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
         .map_err(|_| Failure::Start)?;
+    if let Some(bytes) = input {
+        let mut stdin = child.stdin.take().ok_or(Failure::Read)?;
+        std::thread::spawn(move || {
+            let _ = stdin.write_all(&bytes);
+        });
+    }
     let stdout = child.stdout.take().ok_or(Failure::Read)?;
     let (sender, receiver) = mpsc::channel();
     std::thread::spawn(move || {

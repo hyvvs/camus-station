@@ -120,8 +120,15 @@ pub fn first_party(url: &tauri::Url) -> bool {
 }
 
 pub fn trusted_setup(url: &tauri::Url) -> bool {
-    (url.scheme() == "tauri" && url.host_str() == Some("localhost"))
-        || (matches!(url.scheme(), "http" | "https") && url.host_str() == Some("tauri.localhost"))
+    url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
+        && url.query().is_none()
+        && url.fragment().is_none()
+        && matches!(url.path(), "" | "/" | "/index.html")
+        && ((url.scheme() == "tauri" && url.host_str() == Some("localhost"))
+            || (matches!(url.scheme(), "http" | "https")
+                && url.host_str() == Some("tauri.localhost")))
 }
 
 #[cfg(test)]
@@ -156,6 +163,26 @@ mod tests {
             "https://u:p@example.test/",
         ] {
             assert!(!external_url(&url.parse().unwrap()));
+        }
+    }
+    #[test]
+    fn setup_commands_require_the_exact_bundled_page() {
+        for url in [
+            "tauri://localhost/index.html",
+            "http://tauri.localhost/",
+            "https://tauri.localhost/index.html",
+        ] {
+            assert!(trusted_setup(&url.parse().unwrap()));
+        }
+        for url in [
+            "http://tauri.localhost:8081/",
+            "http://user@tauri.localhost/",
+            "http://tauri.localhost/remote.html",
+            "http://tauri.localhost/?proxy=1",
+            "https://tauri.localhost.evil.test/",
+            "http://shell.localhost:8081/",
+        ] {
+            assert!(!trusted_setup(&url.parse().unwrap()));
         }
     }
     #[test]
