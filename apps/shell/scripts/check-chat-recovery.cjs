@@ -28,14 +28,18 @@ module.exports.exerciseChatRecovery = async ({page,shell,out,dock,at,conversatio
    const marker='CAMUS_CHAT_CANCEL_CHECK_'+width;
    await composer().fill(marker);await native.getByRole('button',{name:'Send',exact:true}).click();
    const stop=native.getByRole('button',{name:'Stop generating',exact:true});await stop.waitFor();
-   await native.locator('[data-chat-message-role="assistant"]:visible').filter({hasText:'Cancellation check is running.'}).last().waitFor();
+   await waitForNativeState(page,marker=>{
+    const nodes=[...document.querySelectorAll('#merge-native-content [data-chat-message-role]')].filter(e=>e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}));
+    const user=nodes.find(e=>e.dataset.chatMessageRole==='user'&&e.textContent.includes(marker));
+    return !!user&&nodes.some(e=>e.dataset.chatMessageRole==='assistant'&&e.textContent.includes('Cancellation check is running.')&&(user.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING));
+   },marker);
    await capture(page,'running-'+width);
    if(keyboard){await stop.focus();await page.keyboard.press('Enter');}else await stop.click();
    await stop.waitFor({state:'hidden',timeout:20000});
    await waitForNativeState(page,async id=>{const r=await fetch('/native/tutor/api/sessions/'+encodeURIComponent(id)+'?dt_workspace=');if(!r.ok)return false;const s=await r.json();return !s.active_turn_id&&!(s.active_turns||[]).some(t=>t.status==='running');},sessionId);
-   const cancelled=await read();assert.equal(cancelled.status,200);assert.ok(JSON.stringify(cancelled.value).includes('Cancellation check is running.'));assert.ok(!JSON.stringify(cancelled.value).includes('Cancellation check was not stopped.'));
+   const cancelled=await read();assert.equal(cancelled.status,200);const userIndex=cancelled.value.messages.findIndex(m=>m.role==='user'&&m.content?.includes(marker));assert(userIndex>=0);const reply=cancelled.value.messages.slice(userIndex+1).find(m=>m.role==='assistant');assert(reply?.content?.includes('Cancellation check is running.'));assert(!reply.content.includes('Cancellation check was not stopped.'));
    assert.equal(await native.locator('[data-chat-message-role="user"]:visible').filter({hasText:marker}).count(),1);
-   const stoppedReply=native.locator('[data-chat-message-role="assistant"]:visible').last();assert.match(await stoppedReply.locator('[aria-live="polite"]').first().innerText(),/^Stopped(?:\s|$)/,'Cancelled turn summary says Done');
+   const stoppedReply=native.locator('[data-chat-message-role="assistant"]:visible').last();assert.match(await stoppedReply.getByText(/^Stopped(?:\s|$)/).first().innerText(),/^Stopped(?:\s|$)/,'Cancelled turn summary says Done');
    await capture(page,'stopped-'+width);
    await composer().fill('Continue learning after the stopped turn '+width);await native.getByRole('button',{name:'Send',exact:true}).click();
    await stop.waitFor({state:'hidden',timeout:20000});

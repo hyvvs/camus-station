@@ -12,6 +12,10 @@ module.exports.exerciseContinuousAppearance=async({page,shell,out,dock,at})=>{
  const pick=async id=>{const t=themes.find(t=>t.id===id);assert.ok(t);await panel().getByRole('button',{name:t.name+' '+t.detail,exact:true}).click();await persisted({theme:id});await page.waitForFunction(id=>document.documentElement.dataset.desktopTheme===id,id);};
  const save=async name=>fs.writeFileSync(path.join(out,name+'.png'),await page.screenshot({animations:'disabled'}),{flag:'wx'});
  const sample=async name=>require('./check-home.cjs').sampleTextBackground(page,out,name);
+ const waitLibrary=async()=>{
+  const rows=await page.evaluate(async()=>{const r=await fetch('/api/stages');if(!r.ok)throw Error('Native course list failed: '+r.status);return (await r.json()).stages;});assert(Array.isArray(rows));
+  if(rows.length)await page.locator('#merge-native-content').getByText(rows[0].name,{exact:true}).filter({visible:true}).first().waitFor();else await page.getByText('No courses yet — create one above, or import a course.',{exact:true}).waitFor();
+ };
  const layout=[];
  const checkLayout=async name=>{
   await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo(0,0);});await page.waitForTimeout(300);
@@ -29,7 +33,7 @@ module.exports.exerciseContinuousAppearance=async({page,shell,out,dock,at})=>{
   await save('continuous-appearance-'+id+'-1440x900');await sample('continuous-appearance-'+id);
   await choose('tutor-general');await at('/settings/general','tutor');await save('continuous-general-'+id+'-1440x900');await sample('continuous-general-'+id);
   await dock('Chat').click();await page.locator('#merge-native-content textarea:visible').first().waitFor();assert.equal(await page.locator('html').getAttribute('data-theme-mode'),'light');await save('continuous-chat-'+id+'-1440x900');await sample('continuous-chat-'+id);
-  await dock('Classroom').click();await at('/classroom','classroom');await page.getByText('No courses yet — create one above, or import a course.',{exact:true}).waitFor();assert.equal(await page.locator('html').getAttribute('data-theme-mode'),'light');await save('continuous-classroom-'+id+'-1440x900');await sample('continuous-classroom-'+id);
+  await dock('Classroom').click();await at('/classroom','classroom');await waitLibrary();assert.equal(await page.locator('html').getAttribute('data-theme-mode'),'light');await save('continuous-classroom-'+id+'-1440x900');await sample('continuous-classroom-'+id);
   await page.getByRole('link',{name:'AI settings',exact:true}).click();await at('/settings/connections','shell');await page.locator('[data-connections-ready="true"]').waitFor();await save('continuous-connections-'+id+'-1440x900');await sample('continuous-connections-'+id);
   await appearance();
  }

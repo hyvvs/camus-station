@@ -2201,6 +2201,10 @@
         {
           "before": "                    {enabled && (",
           "after": "                    {unavailable && <span className=\"shrink-0 text-[10px]\">{t(\"Unavailable\")}</span>}\n                    {enabled && ("
+        },
+        {
+          "before": "    <div className=\"space-y-4\">",
+          "after": "    <div data-camus-partner-channels=\"\" className=\"space-y-4\">"
         }
       ]
     },
@@ -2262,6 +2266,114 @@
         {
           "before": "                savedVersion.current = version.current\n                setError('')\n              })",
           "after": "                savedVersion.current = version.current\n                setStatus('Saved')\n                setError('')\n              }).catch(err => setError(err instanceof Error ? err.message : String(err)))"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/partners/groups/[groupId]/page.tsx",
+      "sha256": "694ed12de5efb62f2d2dc55591b601bff9bb69aeb1d2d78815db3492e0f2f67d",
+      "reason": "Use the original shared modal keyboard/focus contract and readable contained group chrome; retain all native CRUD, discussion, membership and confirmation handlers",
+      "changes": [
+        {
+          "before": "    <div className=\"flex h-full min-h-0 flex-col\">",
+          "after": "    <div data-camus-partner-group=\"\" className=\"flex h-full min-h-0 flex-col\">"
+        },
+        {
+          "before": "    <div\n      className=\"fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4\"\n      onMouseDown={(event) => {\n        if (event.target === event.currentTarget) onClose();\n      }}\n    >",
+          "after": "    <PickerShell open onClose={onClose} ariaLabel={t(\"Manage Partner Group\")} className=\"camus-group-modal p-3\">"
+        },
+        {
+          "before": "      <div className=\"max-h-[86vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 shadow-2xl\">",
+          "after": "      <div data-camus-group-management=\"\" className=\"max-h-[86vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 shadow-2xl\">"
+        },
+        {
+          "before": "            onClick={onClose}\n            className=\"text-[var(--muted-foreground)] hover:text-[var(--foreground)]\"",
+          "after": "            onClick={onClose}\n            aria-label={t(\"Close\")}\n            className=\"text-[var(--muted-foreground)] hover:text-[var(--foreground)]\""
+        },
+        {
+          "before": "        <input\n          value={name}",
+          "after": "        <input\n          aria-label={t(\"Name\")}\n          value={name}"
+        },
+        {
+          "before": "        <textarea\n          value={description}",
+          "after": "        <textarea\n          aria-label={t(\"Description\")}\n          value={description}"
+        },
+        {
+          "before": "          <p className=\"mt-3 text-[11px] text-red-500\">{error}</p>",
+          "after": "          <p role=\"alert\" className=\"mt-3 text-[11px] text-red-500\">{error}</p>"
+        },
+        {
+          "before": "      </div>\n    </div>\n  );\n}\n",
+          "after": "      </div>\n    </PickerShell>\n  );\n}\n"
+        }
+      ],
+      "import": "import PickerShell from \"@/components/common/PickerShell\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/schema-form.tsx",
+      "sha256": "7ac4130a9e3e5783049f1039588344ff1c69b13c88f601d4f75cf96e3c40baf2",
+      "reason": "Name the existing schema-driven inputs for keyboard and assistive access, retaining types, nullable parsing, recursive schemas and secret handlers",
+      "changes": [
+        {
+          "before": "      <textarea\n        value={draft}",
+          "after": "      <textarea\n        aria-label={label}\n        value={draft}"
+        },
+        {
+          "before": "        <select\n          value={String(value ?? \"\")}",
+          "after": "        <select\n          aria-label={label}\n          value={String(value ?? \"\")}"
+        },
+        {
+          "before": "        <textarea\n          value={lines.join(\"\\n\")}",
+          "after": "        <textarea\n          aria-label={label}\n          value={lines.join(\"\\n\")}"
+        },
+        {
+          "before": "        <input\n          type=\"number\"",
+          "after": "        <input\n          aria-label={label}\n          type=\"number\""
+        },
+        {
+          "before": "        <input\n          type={isSecret && !reveal ? \"password\" : \"text\"}",
+          "after": "        <input\n          aria-label={label}\n          type={isSecret && !reveal ? \"password\" : \"text\"}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/group/GroupSessionPicker.tsx",
+      "sha256": "5fe193b3e86cb642e808d7c6a77434ec16b9cf849196507b86f44d6007c49c8f",
+      "reason": "Keep native discussion history discoverable and its menu inside the Camus frame; preserve selection, new-thread and deletion handlers",
+      "changes": [
+        {
+          "before": "    <div ref={rootRef} className=\"relative\">",
+          "after": "    <div data-camus-group-sessions=\"\" ref={rootRef} className=\"relative\">"
+        },
+        {
+          "before": "        onClick={() => setOpen((value) => !value)}",
+          "after": "        onClick={() => setOpen((value) => !value)}\n        aria-label={label}\n        aria-expanded={open}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/MemoryRunPanel.tsx",
+      "sha256": "f235e1cedc2b542f6e880bb9280d7d3e7463672787814afbfa1bae0de522cddf",
+      "reason": "Scope native job traces to Camus surfaces and expose the existing failure to assistive technology; preserve modes, budgets, models and all run handlers",
+      "changes": [
+        {
+          "before": "    <div className=\"flex h-full min-h-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)]\">",
+          "after": "    <div data-camus-memory-run=\"\" className=\"flex h-full min-h-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)]\">"
+        },
+        {
+          "before": "              <li className=\"flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-[11.5px] text-red-500\">",
+          "after": "              <li role=\"alert\" className=\"flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-[11.5px] text-red-500\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/useMemoryRun.ts",
+      "sha256": "f38f4e8a8ada38357ffb91638baccf8275a61f919d34bb80bbf9ee09382b776a",
+      "reason": "Present original start failures as actionable detail rather than a JSON wrapper, retaining plain/unknown error fallback and original request/job/reconnect behavior",
+      "changes": [
+        {
+          "before": "          const detail = await res.text();\n          throw new Error(\n            detail ||\n              i18n.t(\"start failed: {{status}}\", { status: res.status }),\n          );",
+          "after": "          let detail = await res.text();\n          try {\n            const parsed = JSON.parse(detail)?.detail;\n            if (typeof parsed === \"string\" && parsed.trim()) detail = parsed;\n          } catch { /* Preserve original plain-text/unknown error detail. */ }\n          throw new Error(\n            detail ||\n              i18n.t(\"start failed: {{status}}\", { status: res.status }),\n          );"
         }
       ]
     }

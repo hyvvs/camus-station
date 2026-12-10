@@ -72,7 +72,8 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  },[contextClient]);
  useLayoutEffect(()=>{document.documentElement.dataset.mergeNative=owner;document.documentElement.dataset.mergeContinuous="true";document.documentElement.removeAttribute("data-camus-chatbar");},[owner]);
  useLayoutEffect(()=>{document.documentElement.dataset.camusRoute=pathname;},[pathname]);
- useEffect(()=>{
+ // Keep native links intercepted before a returned route can paint/click.
+ useLayoutEffect(()=>{
   const navigate=event=>{
    const anchor=event.target.closest?.('a[href]');
    if(!anchor||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||anchor.target||anchor.hasAttribute('download'))return;

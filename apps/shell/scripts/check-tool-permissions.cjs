@@ -14,7 +14,10 @@ module.exports.exerciseToolPermissions = async ({page, out, conversationPath}) =
  let reopened,releaseDeferredRich; const reopenedErrors=[];
  const native = page.locator('#merge-native-content');
  const navigate = async href => {
+  const target=new URL(href,page.url());
   await page.evaluate(href => { const a=document.createElement('a'); a.href=href; document.body.appendChild(a); a.click(); a.remove(); }, href);
+  await page.waitForURL(u=>u.pathname===target.pathname&&u.hash===target.hash);
+  await page.waitForFunction(path=>document.documentElement.dataset.camusRoute===path,target.pathname);
   await page.locator('.workspace-opening').waitFor({state:'hidden',timeout:30000});
  };
  const snapshot = async name => {

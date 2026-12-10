@@ -629,3 +629,34 @@ html[data-merge-native="tutor"] #merge-native-content .dt-note-review-accept { b
  html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker-foot .dt-fav-selection { flex:1 1 auto; }
 }
 /* End saved writing, partner and memory workbenches. */
+
+/* Native Partner groups and channel schemas share the Camus work area. */
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] { position:relative; min-width:0; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header { flex-wrap:wrap; background:var(--card); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header > div:first-child { flex:1 1 260px; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header > div:last-child { flex-wrap:wrap; min-width:0; }
+html[data-merge-native="tutor"] #merge-native-content [data-group-panel] { max-width:100%; background:rgb(var(--surface-rgb) / .98); }
+html[data-merge-native="tutor"] #merge-native-content .camus-group-modal { position:absolute; inset:0; }
+html[data-merge-native="tutor"] #merge-native-content .camus-group-modal > [role="dialog"] { width:min(560px,100%); min-width:0; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-management] { max-width:none; max-height:calc(100dvh - var(--native-top) - var(--native-bottom) - 24px); background:rgb(var(--surface-rgb)); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-management] > div:last-child { flex-wrap:wrap; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-management] [role="alert"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); overflow-wrap:anywhere; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] :is(input,textarea,select,fieldset,section) { min-width:0; max-width:100%; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] > div > section { background:var(--card); overflow-wrap:anywhere; }
+@media (max-width:650px) {
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header { padding:10px 12px; gap:8px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header > div:last-child { flex:1 1 100%; gap:4px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header > div:last-child > button { padding-inline:8px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-group-management] { padding:16px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] > div > section { padding:12px; }
+}
+
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory-run] [class~="opacity-60"] { opacity:1; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory-run] [class~="text-red-500"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); overflow-wrap:anywhere; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] .prose a { color:color-mix(in srgb,var(--foreground) 75%,var(--primary)); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-sessions] > div { max-height:max(40px,calc(100dvh - var(--native-top) - var(--native-bottom) - 140px)); overflow-y:auto; }
+@media (max-width:650px) {
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] > .grid > aside > ul { display:flex; gap:4px; overflow-x:auto; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] > .grid > aside li { flex-shrink:0; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-group-sessions] > div { left:0; right:auto; width:min(290px,calc(100vw - var(--native-left) - var(--native-right) - 24px)); }
+}
