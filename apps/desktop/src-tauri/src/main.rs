@@ -153,8 +153,10 @@ async fn connect_runtime(
                 return Err("The isolated diagnostic fixture is unavailable. Try again.".into());
             }
             if runtime::ready_at(&context.origin) {
+                eprintln!("CAMUS_DIAGNOSTIC loopback-health-ready");
                 Ok(())
             } else {
+                eprintln!("CAMUS_DIAGNOSTIC loopback-health-failed");
                 Err("The isolated diagnostic fixture is unavailable.".to_owned())
             }
         } else {
@@ -163,9 +165,15 @@ async fn connect_runtime(
     })
     .await
     .map_err(|_| "The workspace could not open.")??;
-    window
-        .navigate(target)
-        .map_err(|_| "Your workspace could not open. Try again.".into())
+    if options.diagnostic.is_some() {
+        eprintln!("CAMUS_DIAGNOSTIC navigate-workspace");
+    }
+    window.navigate(target).map_err(|_| {
+        if options.diagnostic.is_some() {
+            eprintln!("CAMUS_DIAGNOSTIC navigation-refused");
+        }
+        "Your workspace could not open. Try again.".into()
+    })
 }
 #[tauri::command]
 fn open_setup_guide(

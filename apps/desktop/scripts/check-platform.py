@@ -1,6 +1,6 @@
 """Actual hidden WebView/OS executable test; no Docker, account or model access."""
 from pathlib import Path
-import argparse,base64,json,secrets,subprocess,sys,threading
+import argparse,base64,json,secrets,socket,subprocess,sys,threading
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 ROOT=Path(__file__).resolve().parents[3]
 IMAGE=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
@@ -22,6 +22,11 @@ class Fixture(BaseHTTPRequestHandler):
 def main():
  p=argparse.ArgumentParser();p.add_argument('binary',type=Path);args=p.parse_args();binary=args.binary.resolve();assert binary.is_file()
  out=ROOT/'.phase0-artifacts'/('camus-desktop-smoke-'+secrets.token_hex(5));out.mkdir(parents=True)
+ try:
+  resolved=socket.getaddrinfo('shell.localhost',18105,type=socket.SOCK_STREAM)
+  print(json.dumps({'systemResolvesCanonicalLocalhost':any(row[4][0] in ('127.0.0.1','::1') for row in resolved)}),flush=True)
+ except socket.gaierror:
+  print(json.dumps({'systemResolvesCanonicalLocalhost':False}),flush=True)
  server=ThreadingHTTPServer(('127.0.0.1',18105),Fixture);threading.Thread(target=server.serve_forever,daemon=True).start()
  try:
   try:
