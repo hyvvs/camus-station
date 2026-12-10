@@ -660,3 +660,10 @@ html[data-merge-native="tutor"] #merge-native-content [data-camus-group-sessions
  html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] > .grid > aside li { flex-shrink:0; }
  html[data-merge-native="tutor"] #merge-native-content [data-camus-group-sessions] > div { left:0; right:auto; width:min(290px,calc(100vw - var(--native-left) - var(--native-right) - 24px)); }
 }
+
+/* Native workbench confirmations retain their warning and operation in Camus chrome. */
+html[data-merge-native="tutor"] #merge-native-content .camus-workbench-confirm { position:fixed; inset:var(--native-top) var(--native-right) var(--native-bottom) var(--native-left); }
+html[data-merge-native="tutor"] #merge-native-content .camus-workbench-confirm > [role="dialog"] { min-width:0; width:min(440px,100%); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-workbench-confirm] { background:var(--surface-raised); backdrop-filter:blur(var(--dialog-blur)); max-height:calc(100dvh - var(--native-top) - var(--native-bottom) - 24px); overflow:auto; overflow-wrap:anywhere; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > [role="alert"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-unavailable] a { color:color-mix(in srgb,var(--foreground) 75%,var(--primary)); }

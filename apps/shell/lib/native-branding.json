@@ -2272,7 +2272,7 @@
     {
       "file": "upstream/deeptutor/web/app/(workspace)/partners/groups/[groupId]/page.tsx",
       "sha256": "694ed12de5efb62f2d2dc55591b601bff9bb69aeb1d2d78815db3492e0f2f67d",
-      "reason": "Use the original shared modal keyboard/focus contract and readable contained group chrome; retain all native CRUD, discussion, membership and confirmation handlers",
+      "reason": "Use the original shared modal keyboard/focus contract and readable contained group chrome; retain all native CRUD, discussion, membership and confirmation handlers; preserve the native composer across Activity reactivation and failed background refresh",
       "changes": [
         {
           "before": "    <div className=\"flex h-full min-h-0 flex-col\">",
@@ -2305,6 +2305,26 @@
         {
           "before": "      </div>\n    </div>\n  );\n}\n",
           "after": "      </div>\n    </PickerShell>\n  );\n}\n"
+        },
+        {
+          "before": "import { useCallback, useEffect, useMemo, useState } from \"react\";",
+          "after": "import { useCallback, useEffect, useMemo, useRef, useState } from \"react\";"
+        },
+        {
+          "before": "  const [group, setGroup] = useState<PartnerGroup | null>(null);",
+          "after": "  const loadedGroupId = useRef(\"\");\n  const [group, setGroup] = useState<PartnerGroup | null>(null);"
+        },
+        {
+          "before": "    setLoading(true);\n    try {\n      const data = await getPartnerGroup(groupId);\n      setGroup(data);",
+          "after": "    setLoading(loadedGroupId.current !== groupId);\n    try {\n      const data = await getPartnerGroup(groupId);\n      loadedGroupId.current = groupId;\n      setSelectionError(\"\");\n      setGroup(data);"
+        },
+        {
+          "before": "    } catch {\n      setGroup(null);\n    } finally {\n      setLoading(false);\n    }\n  }, [groupId]);",
+          "after": "    } catch (error) {\n      const status = typeof error === \"object\" && error !== null && \"status\" in error ? Number(error.status) : 0;\n      if (loadedGroupId.current === groupId && (status === 0 || status >= 500 || status === 408 || status === 429)) setSelectionError(t(\"navigation.loadError\"));\n      else { loadedGroupId.current = \"\"; setGroup(null); }\n    } finally {\n      setLoading(false);\n    }\n  }, [groupId, t]);"
+        },
+        {
+          "before": "      <div className=\"flex h-full flex-col items-center justify-center gap-3\">",
+          "after": "      <div data-camus-group-unavailable=\"\" className=\"flex h-full flex-col items-center justify-center gap-3\">"
         }
       ],
       "import": "import PickerShell from \"@/components/common/PickerShell\";"
@@ -2363,8 +2383,29 @@
         {
           "before": "              <li className=\"flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-[11.5px] text-red-500\">",
           "after": "              <li role=\"alert\" className=\"flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-[11.5px] text-red-500\">"
+        },
+        {
+          "before": "  const [mode, setMode] = useState<RunMode>(\"update\");",
+          "after": "  const confirmation = useWorkbenchConfirmation(`${layer}/${docKey}`);\n  const [mode, setMode] = useState<RunMode>(\"update\");"
+        },
+        {
+          "before": "    const ok =\n      typeof window !== \"undefined\" &&\n      window.confirm(\n        t(\n          \"Reset will delete the current memory file AND its seen-id state. The next Update will re-ingest every L1 entity from scratch. Continue?\",\n        ),\n      );",
+          "after": "    const ok = await confirmation.ask({title: t(\"Reset\"), confirmLabel: t(\"Reset\"), cancelLabel: t(\"Cancel\"), message: t(\n          \"Reset will delete the current memory file AND its seen-id state. The next Update will re-ingest every L1 entity from scratch. Continue?\",\n        )});"
+        },
+        {
+          "before": "        window.alert(\n          t(\"Reset failed: {{msg}}\", {\n            msg: e instanceof Error ? e.message : t(\"unknown error\"),\n          }),\n        );",
+          "after": "        await confirmation.notify({title: t(\"Reset\"), confirmLabel: t(\"Close\"), message:\n          t(\"Reset failed: {{msg}}\", {\n            msg: e instanceof Error ? e.message : t(\"unknown error\"),\n          })});"
+        },
+        {
+          "before": "      {/* Header */}",
+          "after": "      {confirmation.dialog}\n      {/* Header */}"
+        },
+        {
+          "before": "          <div className=\"rounded border border-red-500/30 bg-red-500/5 px-2 py-1 text-[11px] text-red-500\">",
+          "after": "          <div role=\"alert\" className=\"rounded border border-red-500/30 bg-red-500/5 px-2 py-1 text-[11px] text-red-500\">"
         }
-      ]
+      ],
+      "import": "import {useWorkbenchConfirmation} from \"@camus/continuous/workbench-confirmation.jsx\";"
     },
     {
       "file": "upstream/deeptutor/web/components/memory/useMemoryRun.ts",
@@ -2374,6 +2415,33 @@
         {
           "before": "          const detail = await res.text();\n          throw new Error(\n            detail ||\n              i18n.t(\"start failed: {{status}}\", { status: res.status }),\n          );",
           "after": "          let detail = await res.text();\n          try {\n            const parsed = JSON.parse(detail)?.detail;\n            if (typeof parsed === \"string\" && parsed.trim()) detail = parsed;\n          } catch { /* Preserve original plain-text/unknown error detail. */ }\n          throw new Error(\n            detail ||\n              i18n.t(\"start failed: {{status}}\", { status: res.status }),\n          );"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/group/GroupComposer.tsx",
+      "sha256": "2d298b3f441efc9ac684b5651b7a353330a60b8e8746c7bd960595eb7b9f31a0",
+      "reason": "Expose the existing quote-dismiss control to keyboard and assistive access, preserving the original callback",
+      "changes": [
+        {
+          "before": "              onClick={onClearQuote}\n              className=",
+          "after": "              onClick={onClearQuote}\n              aria-label={t(\"Clear quote\")}\n              className="
+        },
+        {
+          "before": "  useAutoSizedTextarea(textareaRef, input, { min: 24, max: 176 });",
+          "after": "  useAutoSizedTextarea(textareaRef, input, { min: 24, max: 176 });\n  useVisibleTextareaSize(textareaRef, input, 176);"
+        }
+      ],
+      "import": "import {useVisibleTextareaSize} from \"@camus/continuous/use-visible-textarea-size.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/partner-groups-api.ts",
+      "sha256": "c8a780b2891634060ab9632df5c653a4c3cb0761a681e5500bea24973eb8591d",
+      "reason": "Retain the original native message and requests while exposing HTTP status to distinguish background-refresh outages from authoritative denial/deletion",
+      "changes": [
+        {
+          "before": "    throw new Error(body.detail || `Request failed: ${response.status}`);",
+          "after": "    throw Object.assign(new Error(body.detail || `Request failed: ${response.status}`), {status: response.status});"
         }
       ]
     }

@@ -29,9 +29,9 @@ def command(args,*,input=None,timeout=120):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--workbench-ui',action='store_true');p.add_argument('--cowriter-ui',action='store_true');p.add_argument('--partner-ui',action='store_true');p.add_argument('--memory-ui',action='store_true');p.add_argument('--notebook-shell-image','--ui-shell-image',dest='notebook_shell_image');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--workbench-ui',action='store_true');p.add_argument('--cowriter-ui',action='store_true');p.add_argument('--partner-ui',action='store_true');p.add_argument('--memory-ui',action='store_true');p.add_argument('--partner-rounds-ui',action='store_true');p.add_argument('--notebook-shell-image','--ui-shell-image',dest='notebook_shell_image');args=p.parse_args()
     if args.notebook_shell_image:
-        assert (args.notebook_ui or args.workbench_ui or args.cowriter_ui or args.partner_ui or args.memory_ui) and re.fullmatch(r'sha256:[0-9a-f]{64}',args.notebook_shell_image)
+        assert (args.notebook_ui or args.workbench_ui or args.cowriter_ui or args.partner_ui or args.memory_ui or args.partner_rounds_ui) and re.fullmatch(r'sha256:[0-9a-f]{64}',args.notebook_shell_image)
         command(['docker','image','inspect',args.notebook_shell_image])
     binary=args.binary.resolve();assert binary.is_file()
     owner=inventory()
@@ -102,7 +102,7 @@ def main():
         checks.append('The fresh direct workspace opens both actual native transports without separate sign-in')
         status,data=request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf,'Origin':'https://example.test'});assert status==403
         checks.append('Original host, origin and CSRF protections remain effective')
-        if args.notebook_ui or args.workbench_ui or args.cowriter_ui or args.partner_ui or args.memory_ui:
+        if args.notebook_ui or args.workbench_ui or args.cowriter_ui or args.partner_ui or args.memory_ui or args.partner_rounds_ui:
             # Native provisioning and its exact original image profile stay unchanged.
             # Only this disposable project's Shell is temporarily replaced for UI acceptance.
             overlay=out/'notebook-shell.private.json'
@@ -116,7 +116,7 @@ def main():
                 raise RuntimeError('Isolated Notebook Shell did not become ready')
             model_container=None
             try:
-                if args.memory_ui:
+                if args.memory_ui or args.partner_rounds_ui:
                     # No host port or external network: only the disposable API can reach it.
                     native_api=next(v for v in containers if v['Config']['Labels']['com.docker.compose.service']=='tutor-core-api')
                     gateway=next(v for v in containers if v['Config']['Labels']['com.docker.compose.service']=='gateway')
@@ -134,7 +134,7 @@ def main():
                     assert next(v for v in inspect() if v['Config']['Labels']['com.docker.compose.service']=='shell')['Image']==json.loads(command(['docker','image','inspect',args.notebook_shell_image]))[0]['Id']
                 test_env=os.environ.copy();test_env.pop('NOTEBOOK_PREVIEW_CSS',None)
                 if model_container:test_env['CAMUS_MEMORY_MODEL_CONTAINER']=model_container
-                script='check_memory_jobs_ui.cjs' if args.memory_ui else 'check_partner_groups_ui.cjs' if args.partner_ui else 'check_cowriter_recovery_ui.cjs' if args.cowriter_ui else 'check_saved_workbenches_ui.cjs' if args.workbench_ui else 'check_saved_notebook_ui.cjs'
+                script='check_partner_rounds_ui.cjs' if args.partner_rounds_ui else 'check_memory_jobs_ui.cjs' if args.memory_ui else 'check_partner_groups_ui.cjs' if args.partner_ui else 'check_cowriter_recovery_ui.cjs' if args.cowriter_ui else 'check_saved_workbenches_ui.cjs' if args.workbench_ui else 'check_saved_notebook_ui.cjs'
                 subprocess.run(['node',str(ROOT/'deploy/tests'/script),str(out),host],cwd=ROOT,env=test_env,check=True,timeout=600)
             finally:
                 if model_container:

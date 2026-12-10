@@ -1,4 +1,4 @@
-"""Deterministic model protocol, only for isolated no-egress Memory job tests.
+"""Deterministic model protocol, only for isolated no-egress workbench tests.
 
 This is not model-quality acceptance. No owner text or provider is involved.
 """
@@ -49,7 +49,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"error": "Too large"}, 413)
         body = json.loads(self.rfile.read(length))
         if self.path == "/_control":
-            assert body.get("mode") in ("edit", "slow", "empty")
+            assert body.get("mode") in ("edit", "slow", "empty", "group", "group_slow", "failure")
             with lock:
                 state["mode"] = body["mode"]
             return self.reply({"ok": True})
@@ -58,10 +58,14 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             state["calls"] += 1
             mode = state["mode"]
+        if mode == "failure":
+            return self.reply({"error": {"message": "Controlled provider failure; saved records stay unchanged.", "type": "fixture_failure"}}, 401)
         prompt = "\n".join(str(m.get("content", "")) for m in body.get("messages", []))
         duplicate_lines = re.findall(r"^\s*(\d+): -.*CAMUS_MEMORY_DUPLICATE", prompt, re.M)
         edits = [{"op": "delete", "line_start": int(duplicate_lines[-1]), "line_end": int(duplicate_lines[-1]), "reason": "Controlled duplicate removal"}] if len(duplicate_lines) > 1 and mode != "empty" else []
         content = json.dumps({"edits": edits, "facts": []})
+        if mode.startswith("group"):
+            content = "CAMUS_GROUP_REPLY\n\nCompare the claim with its evidence, then consider a counterexample.\n\n- Keep the original source.\n- Explain what would change your conclusion.\n\nLearner-authored DeepTutor wording remains unchanged."
         base = {"id": "chatcmpl-memory-fixture", "object": "chat.completion", "created": int(time.time()), "model": "study-model"}
         if not body.get("stream"):
             return self.reply({**base, "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}]})
@@ -72,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
             chunks = [content[:1], content[1:]]
             for i, part in enumerate(chunks):
                 if i:
-                    time.sleep(20 if mode == "slow" else 0.1)
+                    time.sleep(20 if mode == "slow" else 5 if mode == "group_slow" else 0.1)
                 chunk = {**base, "object": "chat.completion.chunk", "choices": [{"index": 0, "delta": {"content": part}, "finish_reason": None}]}
                 self.wfile.write(("data: " + json.dumps(chunk) + "\n\n").encode())
                 self.wfile.flush()
