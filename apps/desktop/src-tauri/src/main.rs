@@ -302,10 +302,15 @@ fn main() {
                                 *destination = test.root.join("desktop-download.txt");
                             }
                             tauri::webview::DownloadEvent::Finished {
-                                path: Some(path),
+                                path,
                                 success: true,
                                 ..
                             } => {
+                                // WKWebView reports success without a final path.
+                                // Read the exact private destination set above;
+                                // native byte verification remains mandatory.
+                                let path =
+                                    path.unwrap_or_else(|| test.root.join("desktop-download.txt"));
                                 if std::fs::read(path)
                                     .is_ok_and(|bytes| bytes == b"CAMUS_NATIVE_DOWNLOAD")
                                 {

@@ -40,6 +40,7 @@ pub fn from_args() -> Option<Diagnostic> {
                 .starts_with("camus-desktop-smoke-")
     );
     assert!(!root.join("report.json").exists());
+    assert!(!root.join("desktop-download.txt").exists());
     let debug_port = args
         .iter()
         .position(|a| a == "--debug-port")
