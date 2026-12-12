@@ -1886,7 +1886,7 @@
       "file": "upstream/deeptutor/web/app/(workspace)/learning/books/BooksRoute.tsx",
       "sha256": "2d2cc30d884715eaa0b8ca406255c2a443a3782c1b62385d4d0c85d8e9ab9050",
       "import": "import { PageBarSlot } from '@/components/layout/PageChrome';\nimport { ListTree } from 'lucide-react';\nimport { moveWithinBook } from '@camus/continuous/book-navigation.mjs';\nimport { scopedUrl as scopeBookPage } from '@/lib/workspace-scope';",
-      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options. Use a reader-facing message for unavailable books and retain the original return to the library, error logging and translated domain errors.",
+      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options. Use a reader-facing message for unavailable books and retain the original return to the library, error logging and translated domain errors. A missing chapter retains native resume behavior and replaces the dead path with the chapter actually shown.",
       "changes": [
         {
           "before": "        router.push(bookRoute(selectedBookId, pageId))",
@@ -1911,6 +1911,14 @@
         {
           "before": "        t('{{action}} failed: {{reason}}', {\n          action: t('Open book'),\n          reason: bookErrorMessage(err, t),\n        }),",
           "after": "        err instanceof BookApiError && err.status === 404 ? t('Book not found')\n          : err instanceof BookApiError && err.status === 403 ? t('Access denied')\n          : err instanceof BookApiError && err.status >= 500 ? t('Please try again later.')\n          : t('{{action}} failed: {{reason}}', {\n              action: t('Open book'),\n              reason: bookErrorMessage(err, t),\n            }),"
+        },
+        {
+          "before": "    if (requestedBookId !== selectedBookId) return\n    const routeKey =",
+          "after": "    if (requestedBookId !== selectedBookId || detail?.book.id !== requestedBookId) return\n    const routeKey ="
+        },
+        {
+          "before": "    if (requestedPageId !== selectedPageId) handleSelectPage(requestedPageId)\n  }, [requestedPageId, requestedBookId, selectedBookId, selectedPageId, handleSelectPage])",
+          "after": "    if (!detail.pages.some(p => p.id === requestedPageId)) {\n      const current = detail.pages.find(p => p.id === selectedPageId)\n      const resume = current || detail.pages.find(p => p.id === detail.progress.current_page_id)\n        || detail.pages.find(p => p.status === 'ready') || detail.pages[0]\n      notify(resume?.title && resume.title.length <= 64 ? t('Chapter unavailable. Showing “{{title}}” instead.', { title: resume.title }) : t('Chapter unavailable. The book is still open.'), { durationMs: 8000 })\n      router.replace(scopeBookPage(bookRoute(requestedBookId, resume?.id)))\n      return\n    }\n    if (requestedPageId !== selectedPageId) handleSelectPage(requestedPageId)\n  }, [requestedPageId, requestedBookId, selectedBookId, selectedPageId, handleSelectPage, detail, router, t])"
         }
       ]
     },
@@ -2614,9 +2622,17 @@
         {
           "before": "  if (error && !workspace) {\n    return (\n      <div className=\"flex h-full flex-col items-center justify-center bg-[var(--background)] px-6 text-center dark:bg-[var(--background)]\">\n        <CircleAlert size={25} className=\"text-[var(--primary)]\" />\n        <p className=\"mt-3 text-[13px] font-medium\">{error}</p>\n        <Link\n          href={scopedUrl(READING_HOME)}\n          className=\"mt-5 rounded-xl bg-[var(--primary)] px-4 py-2 text-[11px] font-semibold text-[var(--primary-foreground)]\"\n        >\n          {t(\"Back to library\")}\n        </Link>\n      </div>\n    );",
           "after": "  if (error && !workspace) {\n    return <ResourceRecovery title={t(\"This collection could not be opened.\")} detail=\"Check the link and your access to this collection.\" href={scopedUrl(READING_HOME)} label={t(\"Back to library\")} retry={refresh} retryLabel={t(\"Retry\")} />;"
+        },
+        {
+          "before": "    loading,\n    error,\n    notice,",
+          "after": "    loading,\n    error,\n    failedConversation,\n    retryConversation,\n    notice,"
+        },
+        {
+          "before": "  if (loading) {",
+          "after": "  if (workspace && failedConversation) {\n    return <ResourceRecovery title={t(\"The reading conversation could not be loaded.\")} detail=\"The collection is still available. You can reopen it or try this conversation again.\" href={readingCollectionRoute(workspaceId)} label=\"Open collection\" retry={retryConversation} retryLabel={t(\"Retry\")} />;\n  }\n\n  if (loading) {"
         }
       ],
-      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";"
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {readingCollectionRoute} from \"@/lib/learning-routes\";"
     },
     {
       "file": "upstream/deeptutor/web/components/reading/library/ReadingFolder.tsx",
@@ -2716,6 +2732,62 @@
         }
       ],
       "import": "import {useContext as useChatContext} from \"react\";\nimport {ChatExtensionsContext} from \"@camus/continuous/chat-extensions.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/useReadingWorkspace.ts",
+      "sha256": "2e74b33aecf71b3b8c224d8096a451bf3cc1d4eb96c174e9e994ed50e24f20cf",
+      "reason": "Keep a failed Reading conversation distinct from a new draft and retry only its original session within the selected collection.",
+      "changes": [
+        {
+          "before": "  const sessionBootRef = useRef(\"\");",
+          "after": "  const sessionBootRef = useRef(\"\");\n  const [unavailableConversation, setUnavailableConversation] = useState(\"\");"
+        },
+        {
+          "before": "          await loadSession(sessionIdParam);\n          configureSession(sessionConfiguration, sessionIdParam);",
+          "after": "          await loadSession(sessionIdParam);\n          if (sessionBootRef.current !== bootKey) return;\n          setUnavailableConversation(\"\");\n          configureSession(sessionConfiguration, sessionIdParam);"
+        },
+        {
+          "before": "      } catch (caught) {\n        setError(",
+          "after": "      } catch (caught) {\n        if (sessionBootRef.current !== bootKey) return;\n        if (sessionIdParam) setUnavailableConversation(bootKey);\n        setError("
+        },
+        {
+          "before": "    loading,\n    error,\n    notice,",
+          "after": "    loading,\n    error,\n    failedConversation: Boolean(sessionIdParam && unavailableConversation === `${workspaceId}:${sessionIdParam}`),\n    retryConversation: async () => {\n      if (!sessionIdParam || sessionBootRef.current !== unavailableConversation) return;\n      await loadSession(sessionIdParam);\n      if (sessionBootRef.current !== unavailableConversation) return;\n      configureSession(sessionConfiguration, sessionIdParam);\n      setUnavailableConversation(\"\");\n      setError(\"\");\n    },\n    notice,"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/blocks/FlashCardsBlock.tsx",
+      "sha256": "9d675dacbe6ef66dd244d8d5b85b9554522a3faf952f856a2d64f7225a13fa53",
+      "reason": "Distinguish a flash-card hint from the backdrop while retaining the original learner content and renderer.",
+      "changes": [
+        {
+          "before": "      <button\n        onClick={() => setShowBack((v) => !v)}",
+          "after": "      <button data-camus-flash-face=\"\"\n        onClick={() => setShowBack((v) => !v)}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/BookSidebar.tsx",
+      "sha256": "366b1588167307c7fe7a6ace9b5f1919f9eb0f69f022a4053000e9d1c75e3a9a",
+      "reason": "Match the chapter count to the saved book without changing its title or contents.",
+      "changes": [
+        {
+          "before": "t(\"{{count}} chapters\", { count: book.chapter_count || 0 })",
+          "after": "book.chapter_count === 1 ? t(\"{{count}} chapter\", { count: 1 }) : t(\"{{count}} chapters\", { count: book.chapter_count || 0 })"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/SpineEditor.tsx",
+      "sha256": "3295ed8f6a231a1b9d3f4bba431121d6f0cb4b5a5db2043017cccc39f09ff21e",
+      "reason": "Match the chapter count to the saved book without changing its title or contents.",
+      "changes": [
+        {
+          "before": "t(\"{{count}} chapters\", { count: chapters.length })",
+          "after": "chapters.length === 1 ? t(\"{{count}} chapter\", { count: 1 }) : t(\"{{count}} chapters\", { count: chapters.length })"
+        }
+      ]
     }
   ],
   "systemTemplates": [

@@ -822,3 +822,11 @@ html[data-merge-native="tutor"] #merge-native-content [data-camus-session-state]
     padding-inline:8px; min-height:184px;
   }
 }
+
+/* Keep both flash-card faces readable over a bright part of a wallpaper. */
+html[data-merge-native="tutor"] #merge-native-content button[data-camus-flash-face] {
+  background-color:rgb(var(--surface-rgb) / .56) !important;
+}
+html[data-merge-native="tutor"] #merge-native-content button[data-camus-flash-face]:hover {
+  background-color:rgb(var(--surface-rgb) / .68) !important;
+}

@@ -33,6 +33,16 @@ test('The native page handler keeps General explicit and retains named workspace
   const loader=createRequire(import.meta.url)('../continuous/brand-source-loader.cjs');
   const base=new URL('../../../upstream/deeptutor/web/',import.meta.url);
   const source=async name=>(await readFile(new URL(name,base),'utf8')).replace(/\r\n/g,'\n');
+  for(const name of ['BookSidebar','SpineEditor']){
+    const component='app/(workspace)/learning/books/components/'+name+'.tsx';
+    const adapted=loader.call({resourcePath:fileURLToPath(new URL(component,base))}, await source(component));
+    const expression=adapted.split('\n').find(line=>line.includes('=== 1 ? t("{{count}} chapter"')).trim();
+    const label=expression.slice(expression.indexOf('{')+1,expression.lastIndexOf('}'));
+    for(const count of [0,1,2]){
+      assert.equal(runInNewContext(label,{book:{chapter_count:count},chapters:Array(count),
+        t:(key,values)=>key.replace('{{count}}',values.count)}),count===1?'1 chapter':count+' chapters');
+    }
+  }
   const scoped=await source('lib/workspace-scope.ts');
   const paths=await source('lib/learning-routes.ts');
   const file='app/(workspace)/learning/books/BooksRoute.tsx';
@@ -49,5 +59,28 @@ test('The native page handler keeps General explicit and retains named workspace
     runInNewContext(code,{URL,window:{location:{origin:'https://camus.test'}},setSelectedPageId:()=>{},pageId:'pg_2',requestedPageId:'pg_1',selectedBookId:'bk_1',
       activeWorkspaceId:()=>workspace,router:{push:()=>assert.fail('Unnecessary full route change')},moveWithinBook:href=>moveWithinBook(href,target)});
     assert.deepEqual(calls,[path+'2'+query]);
+    // Exercise the transformed effect itself. It must leave an incoming
+    // request alone until the correct Book has loaded.
+    const handler=reader.slice(reader.indexOf('    if (!requestedPageId || !requestedBookId) return'));
+    const effect=handler.slice(0,handler.indexOf('\n  }, [requestedPageId, requestedBookId'));
+    assert.ok(effect.includes('Chapter unavailable.'));
+    const source=stripTypeScriptTypes((scope+'\n'+book).replaceAll('export ','')+
+      '\nconst scopeBookPage=scopedUrl;\n(() => {\n'+effect+'\n})();');
+    const events=[];
+    const context={URL,window:{location:{origin:'https://camus.test'}},
+      activeWorkspaceId:()=>workspace,router:{replace:href=>events.push(href)},
+      requestedBookId:'bk_1',selectedBookId:'bk_1',requestedPageId:'pg_missing',selectedPageId:null,
+      lastDeepLinkedPageId:{current:null}, t:label=>label, notify:()=>events.push('notice'),
+      handleSelectPage:id=>events.push(id), detail:{book:{id:'bk_2'}}};
+    runInNewContext(source,{...context});
+    assert.deepEqual(events,[]);
+    const progress={current_page_id:'pg_2'};
+    context.detail={book:{id:'bk_1'},pages:[{id:'pg_1',status:'ready'},{id:'pg_2',status:'ready'}],progress};
+    for(let i=0;i<2;i++)runInNewContext(source,{...context});
+    assert.deepEqual(events,['notice',path+'2'+query]);
+    assert.deepEqual(progress,{current_page_id:'pg_2'});
+    context.requestedPageId='pg_1';
+    runInNewContext(source,{...context});
+    assert.deepEqual(events,['notice',path+'2'+query,'pg_1']);
   }
 });
