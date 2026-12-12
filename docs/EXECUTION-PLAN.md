@@ -8,6 +8,20 @@ One Camus Station application: one navigation/frame, coherent controls, one Sett
 
 **A feature is integrated only when it works, fits Camus, preserves native capabilities/state, and passes its interaction and recovery checks.** Appearance, redundancy, branding, responsiveness and element correctness are checked during every feature increment. Stage7 is the final cross-product consistency sweep; it is not the first UI pass.
 
+## Library and personal teacher — required, 2026-12-12
+
+The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md) and [ownership decision](adr/0023-learning-materials-and-personal-teaching.md) are part of this plan. Both engines must use the same authorized sources, learner controls and teaching choices. These are acceptance requirements, with implementation and proof still pending. They do not change the active UI work order.
+
+| Work order | Required outcome |
+|---|---|
+| 2 | Validate native parsing, retrieval, generation, memory, provider capabilities and shared Settings before enabling controls. |
+| 3 | One Library, five levels of long-book retrieval, traceable answers and per-chat source modes. One editable learner profile with subject-specific adaptation, confirmation of sensitive or uncertain observations and simple opt-out. |
+| 4 | Compose learner profile → teaching approach → active skills → selected material → current request. Keep Materials, Skills and Personalization contextual. Teaching personality is optional and lower priority. |
+| 5 | Verify both engines consume the choices across all three journeys. Connect evidence-backed review suggestions to Memory, Mastery, spaced repetition, plan and calendar. |
+| 6–8 | Close discovery, accessibility, recovery, privacy and cross-engine evidence in the [L1–L12 ledger](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#acceptance-ledger). |
+
+**Open owner decision.** Personalization of ordinary chats remains undecided. Preserve existing behavior without extending the learning profile into them by default.
+
 ## Current verified position
 
 - Populated group continuity and scoped Memory Reset are installed: live native parallel replies/history/export/thread/Stop, transient refresh retention and authoritative denial, all 16 channel schema forms, and document-scoped confirmation/error/retry/double-activation checks pass. Final four profiles pass 10/22, 9/48, 18/53 and 9/18 checks/captures with zero contrast failures; 117 Shell / 59 original Python / 45 original Node tests pass. [Exact evidence, corrections and limits](execution/UI-COH-01.md#populated-partner-rounds-and-scoped-memory-confirmation-verified--2026-12-10). Fresh data backup/clone/upgrade/restart/rollback/installation and disk compaction preserve owner data/account/model and runtime resources; C: retains about 16.8 GiB. Work-order 1 remains active at the remaining populated native and conditional states; real channel delivery, all invocation variants, AI quality/API-restart job durability and full journeys remain open.
@@ -64,6 +78,8 @@ Apply Camus Station's name/logo and common interface copy throughout system-owne
 
 ### 2. Complete shared Settings, providers and the native execution paths
 
+Validate the [learning prerequisites](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-2--establish-prerequisites) for actual native imports, service routing and profile controls.
+
 Close S3-02 and S4-01/02/03 with the same UI gates. One purpose-led Settings/search hierarchy and coherent scope/save/validation/conflict/readback/retry behavior configure both engines. Map every native field/advanced option, preserve unknown values, locks, task overrides, inheritance and original service choices. Avoid independent settings the user must reconcile.
 
 Finish actual routing for all8 Tutor service categories and21 Classroom role slots: text/research/planning, per-task models, embeddings/retrieval, search, speech, images/video and other native roles. Retain the official ChatGPT connection alongside local/API/OpenRouter and existing native providers. Validate capability support before starting work; preserve tool/history/stream behavior. Test refresh/expiry/revoke/cancel/consent/limit/offline/fallback/switch paths. Diagnose the selected provider correctly; a gateway/account failure must not instruct the user to start Ollama. Historical failed turns remain historical; never rewrite transcripts to imply success.
@@ -74,6 +90,8 @@ Execute the native capability matrix, beyond package imports: parsing/OCR/indexi
 
 ### 3. Complete composed study context and shared materials/state
 
+Required learning acceptance covers L1–L4 and L6–L8 in the [Library and learner design](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#implementation-sequence). Include the chapter-level and conversation-level restrictions, corrections and opt-out in both runtime adapters.
+
 Close S3-01/03 and the S6 foundations. Finish both-engine workspace/project/course/conversation/goal/preferences/material context, actual actor/resource grants and per-tab/running-job captured state. Extend the installed ordered intent into explicit verified native input delivery: choose/import/upload once, retain source identity/version/provenance/citations, create traceable required native derivatives and return outputs to one discoverable index. Resolve source changes, deletion, permission loss, duplicate identity and concurrent edits explicitly. Never silently broaden to General/all resources or make a second writable source authority.
 
 Connect original Memory/Mastery, task board, plan, calendar/review and meaningful progress/history through verified idempotent events. Keep educational progress distinct from transient agent working memory and plan checkboxes. Complete the reviewed Home-plan field mapping/journal/backup/rehearsal and obtain its existing migration decision before any conversion; preserve unsupported title/timestamp data and refuse destructive rollback over later edits. No silent native/browser format migration.
@@ -81,6 +99,8 @@ Connect original Memory/Mastery, task board, plan, calendar/review and meaningfu
 **Exit:** authorized context/materials survive all relevant entry points and recovery states, are actually consumed by the selected native workflow and lead back to saved outputs/progress. Discovery/read-only metadata alone is insufficient.
 
 ### 4. Finish one centralized Skills system
+
+Apply [the teaching layers](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#how-a-learning-turn-works) in both runtimes. L9 requires ordered method composition, learner overrides and recovery.
 
 Complete all S5 tasks. One installation/identity/version/permission/enablement authority covers built-in, native and imported skills in Hub, Chat, Classroom, agents and channels. Resolve collisions and reconcile native writes/pickers; users must not manage separate inventories or duplicate installation. Preserve every native skill mode.
 
@@ -91,6 +111,8 @@ Finish the complete Socratic diagnostics/practice/skill-map/review/assessment, B
 **Exit:** one installed skill works in every applicable surface without another library, all thresholds/permissions/continuity pass and original modes remain accessible.
 
 ### 5. Finish and verify all three connected learning journeys equally
+
+Require L5, L10 and L11 in the [learning ledger](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#acceptance-ledger), including actual course input, source-linked outputs and opt-out. All three journeys have equal priority.
 
 Complete S6-01/02/03 and all of S6-04/05/06:
 
@@ -104,6 +126,8 @@ Include Teach as classroom and return links, original classroom agents/discussio
 
 ### 6. Complete shared discovery and the final interaction/visual sweep
 
+Include the Library, learner controls, citations and linked review actions in L12 discovery and visual checks.
+
 Close S7-01/02/03/04 across **every** feature and dynamic state, including tools, reading/annotation, editors, diagrams, tables, code, terminals, output viewers, agents, classroom and all menus/dialogs. Complete real context-aware global search/commands/history/outputs and configurable shortcuts/conflicts. Use consistent vocabulary, breadcrumbs, scopes and language; consolidate truly equivalent entry points while preserving distinct native functions and advanced access.
 
 Verify live appearance/custom-theme/background/editor controls across both engines, dark/light/forced-dark and no-background cases, reduced transparency/motion and contrast preferences. Use restrained purposeful transitions for navigation/panels/loading/scroll; avoid animation bloat or animating blur radius. Check keyboard/focus/Escape, zoom, touch, wide/narrow/short windows, resizing/orientation and performance with the real shared material system.
@@ -112,6 +136,8 @@ Verify live appearance/custom-theme/background/editor controls across both engin
 
 ### 7. Complete operational/security/upgrade acceptance
 
+Include L12 restoration of materials, permissions, profile corrections, opt-out and review state.
+
 Close S8-01/02. Verify one-action startup and service readiness; durable jobs, cancellation, safe retries/unknown outcomes, idempotency, interruption and recovery. Rehearse current full-profile backups/restores and original upstream upgrades, including browser/native state preservation. Keep current source and deployed-image evidence distinct. Verify original standalone modes and Windows/Compose behavior.
 
 Run current upstream baselines and security/advisory/license checks; retain auth/owner/CSRF/revocation/SSRF/CSP/sandbox/hostile-skill boundaries, secure file delivery and no credential/learner-data leakage. Existing approvals persist; new uncovered concrete gates are handled at the affected boundary. Telemetry/automatic updates and public distribution remain gated.
@@ -119,6 +145,8 @@ Run current upstream baselines and security/advisory/license checks; retain auth
 **Exit:** recoverable operations are demonstrated on the complete current build, with no critical data/security/regression defect and a tested rollback; blocked prerequisites are identified truthfully.
 
 ### 8. Close all118 requirements and the final review
+
+Require recorded L1–L12 evidence in addition to the 118 original parity checks. Keep ordinary-chat personalization outside automatic rollout pending the owner's decision.
 
 Close S8-03/04 only after each requirement's native preservation, merged entry point, configured operation, UI/interaction states, recovery and evidence are recorded. Repeat all3 journeys on the final installed candidate. Finish operator/Windows/Compose/upgrade/backup documentation and applicable visual/G2/release reviews. Source pushes remain authorized to the project repository; do not merge or publish binaries automatically.
 

@@ -34,3 +34,22 @@ for row in critiques:
     if row["state"] in {"verified", "accepted"}:
         assert row["evidence"], f"Missing critique evidence {row['id']}"
 print(f"PASS {len(critiques)} owner critiques and all8 per-increment quality gates retained")
+
+# The owner extended existing parity requirements without changing the original inventory.
+learning_spec = "execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md"
+learning = (root / "docs" / learning_spec).read_text(encoding="utf-8")
+program = (root / "docs/MERGE-PROGRAM.md").read_text(encoding="utf-8")
+decision = (root / "docs/adr/0023-learning-materials-and-personal-teaching.md").read_text(encoding="utf-8")
+for document in (plan, program, matrix, decision):
+    assert learning_spec in document, "Missing Library and personal teacher specification link"
+learning_rows = re.findall(r"^\| (L\d+) \| ([^|]+) \| (.+) \|$", learning, re.M)
+assert len(learning_rows) == 12 and {row[0] for row in learning_rows} == {
+    f"L{i}" for i in range(1, 13)
+}, "Missing or duplicate learning acceptance check"
+covered_tasks = set()
+for check, assigned, condition in learning_rows:
+    owners = set(assigned.split(", "))
+    assert owners <= set(tasks) and condition.strip(), f"Invalid learning check {check}"
+    covered_tasks.update(owners)
+assert {"S3-01", "S3-03", "S5-04", "S6-01", "S6-02", "S6-03", "S6-04", "S6-05", "S6-06"} <= covered_tasks
+print("PASS learning design linked and all 12 checks mapped (planning only, not runtime acceptance)")

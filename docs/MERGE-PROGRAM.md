@@ -2,6 +2,10 @@
 
 Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`), built so it can keep absorbing upstream improvements. Product name: Camus Station (ADR 0012); upstream names remain attribution and technical identifiers.
 
+## Required learning behavior agreed 2026-12-12
+
+[Library and personal teacher](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md) specifies how both engines use the existing knowledge, context, Skills, Memory, Mastery and planning requirements. Require upload-once Library reuse, grounded long-book and cross-book study, a per-conversation source boundary, an editable general and subject-specific learner profile, consent for sensitive or uncertain observations, easy opt-out, composable teaching methods and proactive review. Keep teaching manner optional. Ordinary-chat participation is undecided. [ADR 0023](adr/0023-learning-materials-and-personal-teaching.md) records the decision. Work orders 2–8 carry L1–L12 to acceptance without replacing any original parity requirement.
+
 ## 1. Facts about the two upstreams (verify at pinned tags in Phase 0)
 
 | | DeepTutor | OpenMAIC |

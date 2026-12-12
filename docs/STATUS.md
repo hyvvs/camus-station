@@ -1,3 +1,9 @@
+## 2026-12-12 · Learning design checkpoint within UI-COH-01
+
+Branch integration/seamless-foundation, base 8f4e74a. [ADR 0023](adr/0023-learning-materials-and-personal-teaching.md) and the [learning design](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md) capture the six answers, two-engine execution, interface, retrieval, privacy and review requirements in work orders 2–8. Ordinary-chat participation is undecided. L1–L12 remain pending runtime verification. This checkpoint changes planning and validation only.
+
+Check with `python deploy/check_execution_plan.py` for the original 118 requirements, 32 tasks, three journeys, 15 critiques, eight gates and 12 linked learning checks. Work order 1 continues with populated Knowledge, Books, Reading and Classroom. The installed Shell remains 49d96b68. Keep the unaccepted candidate separate until navigation, assessment persistence, contrast, branding, regressions and recovery are verified.
+
 ## 2026-12-10 · UI-COH-01 · HANDOFF — group continuity and Memory Reset scope installed
 
 Branch / last tested product commit: integration/seamless-foundation @ 15f5dd3. Installed Shell 49d96b68 retains group drafts/discussions across Home/Back and transient metadata errors, clears authoritative denials, names quote dismissal and fits the original composer at visible widths with its 176px limit. Memory Reset retains the original warning/operation in Camus dialogs, cancels on document/visibility changes and prevents duplicate approval requests. [Exact coverage, diagnostics and limits](execution/UI-COH-01.md#populated-partner-rounds-and-scoped-memory-confirmation-verified--2026-12-10).
