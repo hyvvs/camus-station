@@ -1,3 +1,15 @@
+## 2026-12-12 · Home · HANDOFF — saved materials and recent study
+
+Owner-requested change to existing Home during order 2. Branch `integration/seamless-foundation`, product commit `67d6e50`. [Scope and checks](execution/UI-COH-01.md#library-and-recent-work-on-home--2026-12-12). Installed Shell `7a00618c`. Gateway `418ed0df`, Tutor API `b0efe3b6`, native web `618ce8eb` and Classroom `2f6a2a4c` retained. No engine tree changes. Prior dependency, license and distribution decisions remain in force. G2 owner visual review remains open before any new screen.
+
+**Change** · Existing Home now leads with authorized materials, saved reading position and recent conversations and lessons. The original device plan and weekly chart remain. Search covers material titles and types. No new account, content duplication, storage migration or background model invocation.
+
+**Evidence** · Production `3f00b87275` passed the contained Home check with synthetic study data and an isolated model. Saved chapter, chat, lesson, notebook, PDF and knowledge base reopened. Checked retry, empty state, task sync, reload, three themes and five viewport widths. Shell 135/135. Private review `docs/qa/2026-12-12-study-home/REVIEW.md`. Plan validator retained 118 requirements, 32 tasks, three journeys, 15 critiques, eight gates and 12 design checks.
+
+**Preservation** · Backup `home-preinstall-1552ac7638` on G with eight verified archives, protected Shell `88ec2c7a`, private receipt and override in `study-home-aadc3926`. Offline clone passed upgrade, restart and rollback. Nine other local services and all eight volumes retained. HTTP 200, 25 module packages and 8 services, 10 task scopes and 21 Classroom roles checked. Keep 12 GiB free on C.
+
+**Next** · Resume [SETTINGS-ROUTING-02](execution/SETTINGS-ROUTING-02.md). Verify real file parsing, indexing, retrieval and a traceable answer, then media and provider recovery. Keep external calls subject to cost and consent. The Library and editable profile belong to order 3 and their use by Skills to order 4. No full parity, personalization or live provider claim.
+
 ## 2026-12-12 · SETTINGS-ROUTING-02 · HANDOFF — scoped native model assignments installed
 
 The owner directed work to order 2, unified Settings, providers and native execution. Branch `integration/seamless-foundation`, product commit `101a13b`. Installed Shell `88ec2c7a` and Gateway `418ed0df`. The current API, native web and Classroom images remain `b0efe3b6`, `618ce8eb` and `2f6a2a4c`. See [execution and limits](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). G2 visual review remains open before any new screen. Prior approvals and distribution boundaries remain unchanged.

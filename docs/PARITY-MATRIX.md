@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 2026-12-12 · [Home material and session links](execution/UI-COH-01.md#library-and-recent-work-on-home--2026-12-12) · S3-03 partial. Production `3f00b87275` reopened saved native items and verified local task sync, empty lists and recovery after a failed Classroom list. Evidence covers navigation and display only. Document indexing, citation quality, cross-engine consumption and learner personalization remain open.
+
 - 2026-12-12 · [Shared native assignments](execution/SETTINGS-ROUTING-02.md) · S3-02 and S4-01/02/03. Real registry and role writes, verification, inheritance, scoped restore, ten native task scopes, Classroom model verification and Chat recovery using isolated transport. Separate offline document, OCR and video adapter evidence. Live-provider acceptance and the wider execution matrix remain open.
 
 12 December 2026 · [Conditional UI evidence](execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12) adds keyboard recovery, theme and control checks for unavailable entry states in all 21 dynamic families. A real collection keeps its PDF and conversation IDs after failed reads. A real book keeps its original chapter resume rules and now corrects the unavailable page URL. CoWriter retries a read with the same revision and no writes. The installed Shell is ecd1a6f9. The source trees of both engines, the other nine runtime services and the eight volumes are preserved. No new service, permission, delivery, generation or whole-row acceptance follows from these checks.
