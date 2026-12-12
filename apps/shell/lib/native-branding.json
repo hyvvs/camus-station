@@ -1886,7 +1886,7 @@
       "file": "upstream/deeptutor/web/app/(workspace)/learning/books/BooksRoute.tsx",
       "sha256": "2d2cc30d884715eaa0b8ca406255c2a443a3782c1b62385d4d0c85d8e9ab9050",
       "import": "import { PageBarSlot } from '@/components/layout/PageChrome';\nimport { ListTree } from 'lucide-react';\nimport { moveWithinBook } from '@camus/continuous/book-navigation.mjs';\nimport { scopedUrl as scopeBookPage } from '@/lib/workspace-scope';",
-      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options.",
+      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options. Use a reader-facing message for unavailable books and retain the original return to the library, error logging and translated domain errors.",
       "changes": [
         {
           "before": "        router.push(bookRoute(selectedBookId, pageId))",
@@ -1907,6 +1907,10 @@
         {
           "before": "            onClose={() => setChatOpen(false)}",
           "after": "            onClose={() => { setChatOpen(false); requestAnimationFrame(() => camusBookChatTrigger.current?.focus()); }}"
+        },
+        {
+          "before": "        t('{{action}} failed: {{reason}}', {\n          action: t('Open book'),\n          reason: bookErrorMessage(err, t),\n        }),",
+          "after": "        err instanceof BookApiError && err.status === 404 ? t('Book not found')\n          : err instanceof BookApiError && err.status === 403 ? t('Access denied')\n          : err instanceof BookApiError && err.status >= 500 ? t('Please try again later.')\n          : t('{{action}} failed: {{reason}}', {\n              action: t('Open book'),\n              reason: bookErrorMessage(err, t),\n            }),"
         }
       ]
     },
@@ -2073,8 +2077,8 @@
     {
       "file": "upstream/deeptutor/web/app/(workspace)/learning/mastery/[pathId]/page.tsx",
       "sha256": "4875a47512d9b50986c88729fd97708c346817a7236a9c8c8719859586f5da39",
-      "import": "",
-      "reason": "Name the native compact module-editor control and scope readable map metadata; keep the original path, review, edit and study operations.",
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";",
+      "reason": "Name the native compact module-editor control and scope readable map metadata; keep the original path, review, edit and study operations. Keep the native map index and distinguish interrupted loads from unresolved or inaccessible maps.",
       "changes": [
         {
           "before": "<main className=\"mastery-shell flex h-full flex-col overflow-y-auto [scrollbar-gutter:stable]\">",
@@ -2083,6 +2087,10 @@
         {
           "before": "              onClick={(event) => openEditor(event.currentTarget)}\n              className=\"dt-quiet-button\"",
           "after": "              onClick={(event) => openEditor(event.currentTarget)}\n              aria-label={t(\"Edit modules\")}\n              title={t(\"Edit modules\")}\n              className=\"dt-quiet-button\""
+        },
+        {
+          "before": "  if (!topic) {\n    return (\n      <div className=\"mastery-shell flex h-full flex-col items-center justify-center px-6 text-center\">\n        <Compass className=\"h-10 w-10 text-[var(--muted-foreground)] opacity-40\" />\n        <h1 className=\"mt-4 text-lg font-semibold\">\n          {t(\"This map could not be found\")}\n        </h1>\n        <p className=\"mt-2 text-sm text-[var(--muted-foreground)]\">{error}</p>\n        <Link\n          href={scopedUrl(MASTERY_HOME)}\n          className=\"mt-5 text-sm font-medium text-[var(--primary)] hover:underline\"\n        >\n          {t(\"Back to topics\")}\n        </Link>\n      </div>\n    );",
+          "after": "  if (!topic) {\n    return <ResourceRecovery title={t(\"This learning map could not be found\")} detail=\"Check the link or choose a learning map from your topics.\" href={scopedUrl(MASTERY_HOME)} label={t(\"Back to topics\")} />;"
         }
       ]
     },
@@ -2185,7 +2193,7 @@
     {
       "file": "upstream/deeptutor/web/app/(workspace)/partners/[partnerId]/page.tsx",
       "sha256": "4655d1045438577ac5f0222d84ae79914d9b3e9e2b831146ba91f72f1ab418e7",
-      "reason": "Keep the original partner header/tabs/actions reachable on phones and expose their selected state",
+      "reason": "Keep the original partner header/tabs/actions reachable on phones and expose their selected state. Keep the native return to Partners legible on bright backdrops.",
       "changes": [
         {
           "before": "    <div className=\"flex h-full flex-col\">",
@@ -2202,8 +2210,13 @@
         {
           "before": "                type=\"button\"\n                onClick={() => setTab(key)}",
           "after": "                type=\"button\"\n                role=\"tab\"\n                aria-selected={activeTab === key}\n                onClick={() => setTab(key)}"
+        },
+        {
+          "before": "  if (!partner) {\n    return (\n      <div className=\"flex h-full flex-col items-center justify-center gap-3\">\n        <p className=\"text-[14px] text-[var(--muted-foreground)]\">\n          {t(\"Partner not found\")}\n        </p>\n        <Link\n          href=\"/partners\"\n          className=\"text-[13px] text-[var(--primary)] hover:underline\"\n        >\n          {t(\"Back to Partners\")}\n        </Link>\n      </div>\n    );",
+          "after": "  if (!partner) {\n    return <ResourceRecovery title={t(\"Partner not found\")} detail=\"Check the link or choose a partner you can access.\" href={camusScopedUrl(\"/partners\")} label={t(\"Back to Partners\")} />;"
         }
-      ]
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
     },
     {
       "file": "upstream/deeptutor/web/components/partners/PartnerChannels.tsx",
@@ -2277,13 +2290,42 @@
     {
       "file": "upstream/deeptutor/web/features/notes/components/NoteWorkspace.tsx",
       "sha256": "aa03d211b5ae3ef5fb2467b54965bb7e74eed286d18e968c6d7aa21c5ce2ec64",
-      "reason": "Report successful native conflict reload truthfully and expose failed reloads while retaining original local-draft recovery and server revision checks",
+      "reason": "Report successful native conflict reload truthfully and expose failed reloads while retaining original local-draft recovery and server revision checks. A failed first read must not claim Saved. Retry through the original revision-aware draft loader without performing an empty save.",
       "changes": [
         {
           "before": "                savedVersion.current = version.current\n                setError('')\n              })",
           "after": "                savedVersion.current = version.current\n                setStatus('Saved')\n                setError('')\n              }).catch(err => setError(err instanceof Error ? err.message : String(err)))"
+        },
+        {
+          "before": "  const [page, setPage] = useState<NotePage | null>(null)",
+          "after": "  const [page, setPage] = useState<NotePage | null>(null)\n  const [readFailed, setReadFailed] = useState(false)\n  const [readAttempt, setReadAttempt] = useState(0)"
+        },
+        {
+          "before": "      .catch(err => setError(String(err)))\n    return () => {\n      cancelled = true",
+          "after": "      .catch(err => {\n        if (!cancelled) {\n          if (latest.current) setError(String(err))\n          else setReadFailed(true)\n        }\n      })\n    return () => {\n      cancelled = true"
+        },
+        {
+          "before": "  }, [docId, draftKey, owner, refreshPages, refreshSuggestions])",
+          "after": "  }, [docId, draftKey, owner, refreshPages, refreshSuggestions, readAttempt])"
+        },
+        {
+          "before": "  return (\n    <div\n      ref={root}",
+          "after": "  if (!page && readFailed) return <ResourceRecovery title=\"This page could not be opened\" detail=\"Check the link and your access to this page.\" href={camusScopedUrl(\"/co-writer\")} label=\"Back to pages\" retry={() => {setReadFailed(false); setReadAttempt(n => n + 1)}} retryLabel={t('Retry')} />\n  return (\n    <div\n      ref={root}"
+        },
+        {
+          "before": "      <NoteTopBar\n",
+          "after": "      {page ? <NoteTopBar\n"
+        },
+        {
+          "before": "        onExport={format => void exportFile(format)}\n      />",
+          "after": "        onExport={format => void exportFile(format)}\n      /> : <p role=\"status\">{t('Loading…')}</p>}"
+        },
+        {
+          "before": "        latest.current = doc\n        setPage(doc)",
+          "after": "        latest.current = doc\n        if (version.current !== savedVersion.current) setStatus('Unsaved changes')\n        setPage(doc)"
         }
-      ]
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
     },
     {
       "file": "upstream/deeptutor/web/app/(workspace)/partners/groups/[groupId]/page.tsx",
@@ -2464,7 +2506,7 @@
     {
       "file": "upstream/deeptutor/web/components/knowledge/KnowledgePage.tsx",
       "sha256": "ce0b264923b7d6463a814981e67757f5b2a5594368450fc94a0f6cacff2df0dd",
-      "reason": "Retain the native usage-impact lookup and deletion operation in a scoped Camus confirmation; navigation cancels unconfirmed work",
+      "reason": "Retain the native usage-impact lookup and deletion operation in a scoped Camus confirmation; navigation cancels unconfirmed work. Retain creation and one-time catalogue refresh. Stale or denied bookmarks have a scoped way out and an explicit detail retry.",
       "changes": [
         {
           "before": "  // Saved links may still contain the original qualified ID after a move.",
@@ -2505,9 +2547,29 @@
         {
           "before": "    ) return;\n    let cancelled = false;\n    void apiFetch(",
           "after": "    ) { catalogueRefresh.current = null; return; }\n    let cancelled = false;\n    void apiFetch("
+        },
+        {
+          "before": "  const catalogueRefresh = useRef<string | null>(null);",
+          "after": "  const catalogueRefresh = useRef<string | null>(null);\n  const [unresolvedKb, setUnresolvedKb] = useState<string | null>(null);\n  const [lookupAttempt, setLookupAttempt] = useState(0);"
+        },
+        {
+          "before": "    ) { catalogueRefresh.current = null; return; }",
+          "after": "    ) { catalogueRefresh.current = null; setUnresolvedKb(null); return; }"
+        },
+        {
+          "before": "        if (!cancelled && detail?.id) {",
+          "after": "        if (cancelled) return;\n        if (!detail?.id || (catalogueRefresh.current === explicitSelection && !kbs.some((kb) => knowledgeBaseRef(kb) === detail.id))) {\n          setUnresolvedKb(explicitSelection);\n          return;\n        }\n        setUnresolvedKb(null);\n        if (!cancelled && detail?.id) {"
+        },
+        {
+          "before": "      .catch(() => undefined);\n    return () => { cancelled = true; };\n  }, [explicitSelection, kbs, loading, refresh]);",
+          "after": "      .catch(() => { if (!cancelled) setUnresolvedKb(explicitSelection); });\n    return () => { cancelled = true; };\n  }, [explicitSelection, kbs, loading, refresh, lookupAttempt]);"
+        },
+        {
+          "before": "          ) : (\n            <KnowledgeBaseDetail",
+          "after": "          ) : !selectedKb && explicitSelection && unresolvedKb === explicitSelection ? (\n            <ResourceRecovery title=\"Knowledge base unavailable\" detail=\"Check the link or choose a source you can access.\" href={camusScopedUrl(\"/knowledge-bases\")} label=\"Back to Knowledge\" retry={() => { catalogueRefresh.current = null; setUnresolvedKb(null); setLookupAttempt(n => n + 1); }} retryLabel={t(\"Retry\")}>\n              <button type=\"button\" onClick={openCreate}>{t(\"New knowledge base\")}</button>\n            </ResourceRecovery>\n          ) : (\n            <KnowledgeBaseDetail"
         }
       ],
-      "import": "import {useWorkbenchConfirmation} from \"@camus/continuous/workbench-confirmation.jsx\";"
+      "import": "import {useWorkbenchConfirmation} from \"@camus/continuous/workbench-confirmation.jsx\";\nimport {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
     },
     {
       "file": "upstream/deeptutor/web/components/reading/AnnotationList.tsx",
@@ -2519,6 +2581,141 @@
           "after": "                      onKeyDown={(event) => {\n                        if (event.target !== event.currentTarget) return;\n                        if (event.key === \"Enter\" || event.key === \" \") {"
         }
       ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(utility)/memory/l2/[surface]/page.tsx",
+      "sha256": "23bd97d9a8c697194a2d0efe8412b2efcf3b1ed85d04a301c8dd2fcf3263f85c",
+      "reason": "Retain the native allowlist and return to the correct Memory index for a removed or invalid key.",
+      "changes": [
+        {
+          "before": "    notFound();",
+          "after": "    return <ResourceRecovery title=\"Memory page unavailable\" detail=\"Choose a current page from Memory.\" href={camusScopedUrl(\"/memory/l2\")} label=\"Back to Memory\" />;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(utility)/memory/l3/[slot]/page.tsx",
+      "sha256": "ffc2e7131b3a535e8be01ae7976cb697e35e250af28c7dcbeea5ac5c7b2f930b",
+      "reason": "Retain the native allowlist and return to the correct Memory index for a removed or invalid key.",
+      "changes": [
+        {
+          "before": "    notFound();",
+          "after": "    return <ResourceRecovery title=\"Memory page unavailable\" detail=\"Choose a current page from Memory.\" href={camusScopedUrl(\"/memory/l3\")} label=\"Back to Memory\" />;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/ReadingWorkspace.tsx",
+      "sha256": "df609a33ce12ba148d7dcbbf72b236651acdd381d5bfa1df336561c5f8234f87",
+      "reason": "Offer a scoped route back and retry the original collection read without showing internal resource names.",
+      "changes": [
+        {
+          "before": "  if (error && !workspace) {\n    return (\n      <div className=\"flex h-full flex-col items-center justify-center bg-[var(--background)] px-6 text-center dark:bg-[var(--background)]\">\n        <CircleAlert size={25} className=\"text-[var(--primary)]\" />\n        <p className=\"mt-3 text-[13px] font-medium\">{error}</p>\n        <Link\n          href={scopedUrl(READING_HOME)}\n          className=\"mt-5 rounded-xl bg-[var(--primary)] px-4 py-2 text-[11px] font-semibold text-[var(--primary-foreground)]\"\n        >\n          {t(\"Back to library\")}\n        </Link>\n      </div>\n    );",
+          "after": "  if (error && !workspace) {\n    return <ResourceRecovery title={t(\"This collection could not be opened.\")} detail=\"Check the link and your access to this collection.\" href={scopedUrl(READING_HOME)} label={t(\"Back to library\")} retry={refresh} retryLabel={t(\"Retry\")} />;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/library/ReadingFolder.tsx",
+      "sha256": "39371be3790c575378dd0d716647c6174980f905ad4c1f1af4489771500ddc09",
+      "reason": "Keep folder navigation and native reload on failed reads.",
+      "changes": [
+        {
+          "before": "  if (!folder) {\n    return (\n      <FolderFrame>\n        <div className=\"flex flex-col items-center py-24 text-center\">\n          <CircleAlert size={24} className=\"text-[var(--primary)]\" />\n          <p className=\"mt-3 text-[13px] font-medium\">{error}</p>\n          <Link\n            href={scopedUrl(READING_HOME)}\n            className=\"mt-5 rounded-lg bg-[var(--primary)] px-3.5 py-2 text-[12px] font-semibold text-[var(--primary-foreground)]\"\n          >\n            {t(\"Back to collections\")}\n          </Link>\n        </div>\n      </FolderFrame>\n    );",
+          "after": "  if (!folder) {\n    return <FolderFrame><ResourceRecovery title={t(\"Could not open this collection.\")} detail=\"Check the link and your access to this collection.\" href={scopedUrl(READING_HOME)} label={t(\"Back to collections\")} retry={refresh} retryLabel={t(\"Retry\")} /></FolderFrame>;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/LegacyWatchingSession.tsx",
+      "sha256": "d52d0f9c5c2021bed2060dcca17719ed8d928d866d99ceb1c35bc35d5398f0cb",
+      "reason": "Keep the explicit legacy migration retry and let the reader exit a stale video link.",
+      "changes": [
+        {
+          "before": "  return <div className=\"p-6 text-sm\" role={error ? \"alert\" : \"status\"}>\n    {error || t(\"Loading…\")}\n    {error && <button type=\"button\" className=\"ml-3 underline\" onClick={() => { setError(\"\"); setRetry(value => value + 1); }}>{t(\"Retry\")}</button>}\n  </div>;",
+          "after": "  if (error) return <ResourceRecovery title=\"Video session unavailable\" detail=\"Check the original video link or choose a source in Reading.\" href={camusScopedUrl(\"/learning/reading\")} label={t(\"Back to library\")} retry={() => {setError(\"\"); setRetry(value => value + 1);}} retryLabel={t(\"Retry\")} />;\n  return <div className=\"p-6 text-sm\" role=\"status\">{t(\"Loading…\")}</div>;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/space/learning/MasteryStudy.tsx",
+      "sha256": "1a0ae2320605bc3a37af10a531503f4187d4d8add669f6b6d85fee565f2b2c39",
+      "reason": "Keep the native map index and distinguish interrupted loads from unresolved or inaccessible maps.",
+      "changes": [
+        {
+          "before": "  if (!topic) {\n    return (\n      <div className=\"mastery-shell flex h-full flex-col items-center justify-center px-6 text-center\">\n        <MapIcon className=\"h-10 w-10 text-[var(--muted-foreground)] opacity-40\" />\n        <h1 className=\"mt-4 text-lg font-semibold\">\n          {t(\"This learning map could not be found\")}\n        </h1>\n        <p className=\"mt-2 text-sm text-[var(--muted-foreground)]\">\n          {topicError}\n        </p>\n        <Link\n          href={scopedUrl(MASTERY_HOME)}\n          className=\"mt-5 text-sm font-medium text-[var(--primary)] hover:underline\"\n        >\n          {t(\"Back to topics\")}\n        </Link>\n      </div>\n    );",
+          "after": "  if (!topic) {\n    return <ResourceRecovery title={t(\"This learning map could not be found\")} detail=\"Check the link or choose a learning map from your topics.\" href={scopedUrl(MASTERY_HOME)} label={t(\"Back to topics\")} />;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/notebook/NotebookConsole.tsx",
+      "sha256": "89b04a6658a90b2e936348ce4e0f5916464e4b8bf1e551d6710993ab00ba8fca",
+      "reason": "Return to the native collection list from missing records and avoid a duplicate fallback breadcrumb.",
+      "changes": [
+        {
+          "before": "label={name || t(\"Notebooks\")}",
+          "after": "label={name || (missing ? t(\"Unavailable\") : t(\"Notebooks\"))}"
+        },
+        {
+          "before": "        <ConsoleNotice\n          tone=\"empty\"\n          title={t(\"This notebook could not be opened\")}\n          detail={library.detailError ?? t(\"It may have been deleted.\")}\n        />",
+          "after": "        <ResourceRecovery title={t(\"This notebook could not be opened\")} detail=\"Check the link or choose a collection you can access.\" href={camusScopedUrl(notebookRoute())} label={t(\"All notebooks\")} />"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/common/ToastViewport.tsx",
+      "sha256": "5988c80e45ccc175011a931db25bb4c1a3d3271f3e2270067aedc3e8d06b94a6",
+      "reason": "Preserve native status, tone, timing and dismissal while positioning toasts above the dock.",
+      "changes": [
+        {
+          "before": "      aria-atomic=\"false\"",
+          "after": "      aria-atomic=\"false\"\n      data-camus-notices=\"\""
+        },
+        {
+          "before": "          key={toast.id}",
+          "after": "          key={toast.id}\n          data-camus-tone={toast.tone}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/SessionLoadingView.tsx",
+      "sha256": "d326bb66c9577e8bf3ad88da30778944d15d20b7663e6b2b61f1ab413b0827f2",
+      "reason": "Put a missing chat action with native Cancel and Retry, without a second overlapping status.",
+      "changes": [
+        {
+          "before": "  const { t } = useTranslation();",
+          "after": "  const { t } = useTranslation();\n  const chat = useChatContext(ChatExtensionsContext);\n  const unavailable = failed && chat?.unavailable;"
+        },
+        {
+          "before": "    <div className=\"animate-fade-in relative flex h-full flex-col items-center justify-center gap-4 px-6\">",
+          "after": "    <div data-camus-session-state={failed ? \"failed\" : \"pending\"} data-camus-session-failed={unavailable || undefined} className=\"animate-fade-in relative flex h-full flex-col items-center justify-center gap-4 px-6\">"
+        },
+        {
+          "before": "{failed ? t(\"Failed to load session\") : t(\"Loading conversation\")}",
+          "after": "{unavailable ? \"This chat link is unavailable in this workspace.\" : failed ? t(\"Failed to load session\") : t(\"Loading conversation\")}"
+        },
+        {
+          "before": "      {failed && onRetry ? (",
+          "after": "      {failed && onRetry ? (\n        <div className=\"flex flex-wrap justify-center gap-2\">\n        {unavailable && <a className=\"rounded-lg border border-[var(--border)] px-3 py-1.5 text-[13px]\" data-camus-new-chat=\"\" href={chat.unavailable}>{t(\"New chat\")}</a>}"
+        },
+        {
+          "before": "          onClick={onRetry}",
+          "after": "          onClick={() => { onRetry(); if (unavailable) chat.retryContext(); }}"
+        },
+        {
+          "before": "          {t(\"Retry\")}\n        </button>",
+          "after": "          {t(\"Retry\")}\n        </button>\n        </div>"
+        }
+      ],
+      "import": "import {useContext as useChatContext} from \"react\";\nimport {ChatExtensionsContext} from \"@camus/continuous/chat-extensions.jsx\";"
     }
   ],
   "systemTemplates": [

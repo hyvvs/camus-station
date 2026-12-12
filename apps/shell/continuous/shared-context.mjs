@@ -43,7 +43,15 @@ export class SharedContext {
     this.current=value;
     if(intent===this.intent){this.error='';this.onState('');}
     return true;
-   }catch(error){if(intent===this.intent){this.error=error.message||'Study context could not sync.';this.onState(this.error);}return false;}
+   }catch(error){
+    if(intent===this.intent){
+     this.error=error.message||'Study context could not sync.';
+     // A rejected conversation reference must never replace a valid saved selection.
+     const unavailable=desired?.reference?.kind==='conversation'&&[403,404].includes(error.status);
+     this.onState(this.error,unavailable?copy(desired):null);
+    }
+    return false;
+   }
   };
   this.tail=this.tail.then(run,run);return this.tail;
  }

@@ -47,3 +47,31 @@ test('a mismatched acknowledgement cannot replace the last verified snapshot',as
 test('unsupported or malformed conversation pointers never become resume URLs',()=>{
  for(const reference of [{engine:'classroom',kind:'conversation',id:'id'},{engine:'tutor',kind:'conversation',id:null}])assert.throws(()=>contextScope({reference,workspace:scope('study')}));
 });
+
+test('unavailable conversations are scoped to the rejected link and retain the saved selection',async()=>{
+ for(const status of [403,404,409,503]){
+  const original=state(7,nativePointer('/chat/old','books')),events=[];
+  const store=new SharedContext(async()=>original,async()=>{throw Object.assign(new Error('Unavailable'),{status});},(...args)=>events.push(args));
+  await store.load();
+  const link=nativePointer('/chat/read','books');
+  assert.equal(await store.select(link),false);
+  assert.deepEqual(store.current,original);
+  assert.deepEqual(events.at(-1),['Unavailable',[403,404].includes(status)?link:null]);
+  assert.equal(await store.select(nativePointer('/chat/old','books')),true);
+  assert.deepEqual(events.at(-1),['']);
+ }
+});
+test('a late missing-chat result cannot displace a newer valid selection',async()=>{
+ const pending=deferred(),events=[];
+ const store=new SharedContext(async()=>state(1),async(_url,body)=>{
+  if(body.reference.id==='gone')return pending.promise;
+  return state(2,nativePointer('/chat/next',''));
+ },(...args)=>events.push(args));
+ await store.load();
+ const stale=store.select(nativePointer('/chat/gone',''));await Promise.resolve();
+ const next=store.select(nativePointer('/chat/next',''));
+ pending.reject(Object.assign(new Error('Missing'),{status:404}));
+ assert.equal(await stale,false);assert.equal(await next,true);
+ assert.equal(store.current.selection.reference.id,'next');
+ assert(!events.some(([,unavailable])=>unavailable));
+});

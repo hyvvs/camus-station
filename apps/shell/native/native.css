@@ -220,7 +220,9 @@ html[data-merge-continuous] #merge-desktop-root .desktop:not(.native-desktop) { 
  background:rgb(var(--surface-rgb)/.96); color:var(--text); font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif;
  box-shadow:0 12px 32px #0003,inset 0 1px 0 rgb(255 255 255/var(--highlight-alpha));
 }
-.workspace-recovery { display:flex; align-items:center; gap:12px; }
+.workspace-recovery { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.workspace-recovery > span { flex:1 1 11rem; }
+.workspace-recovery .secondary-action { white-space:nowrap; }
 @media(max-width:650px){.workspace-recovery,.workspace-opening,.surface-error{top:72px;right:12px}}
 
 /* Continuous native chat: dialogs belong to their workspace, not the viewport. */
@@ -759,5 +761,64 @@ html[data-merge-native="tutor"] [data-camus-kb-detail] section [class~="text-red
   }
   html[data-merge-native="classroom"] #merge-native-content .classroom-playback[data-mobile="true"]:not(:fullscreen):not([data-camus-presenting="true"]):not([data-landscape="true"]) {
     min-height:480px; --classroom-visible-height:480px !important;
+  }
+}
+
+/* Native missing, denied and interrupted reads share the workspace's surface.
+   Keep the return path visible without adding a modal or another header. */
+#merge-native-content .camus-recovery {
+  flex:1 1 auto; min-width:0; min-height:0; width:100%; height:100%;
+  display:flex; padding:clamp(12px,4vw,36px); overflow:auto;
+  color:var(--text); text-align:center; font:14px/1.5 Inter,"Segoe UI",sans-serif;
+}
+#merge-native-content .camus-recovery > div { max-width:32rem; margin:auto; overflow-wrap:anywhere; }
+#merge-native-content .camus-recovery h2 { margin:0; font-size:clamp(18px,2vw,22px); line-height:1.28; font-weight:650; letter-spacing:-.025em; }
+#merge-native-content .camus-recovery p { margin:8px 0 0; color:color-mix(in srgb,var(--desktop-muted) 50%,var(--text)); }
+#merge-native-content .camus-recovery nav { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:18px; }
+#merge-native-content .camus-recovery :is(button,a) {
+  min-height:40px; display:inline-flex; align-items:center; padding:8px 16px;
+  color:var(--text); background:rgb(var(--text-rgb) / .07); border:1px solid var(--rim); border-radius:999px;
+  text-decoration:none; font:inherit; font-weight:600; cursor:pointer;
+}
+#merge-native-content .camus-recovery :is(button,a):hover { background:rgb(var(--text-rgb) / .13); }
+#merge-native-content .camus-recovery :is(button,a):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:3px; }
+#merge-native-content .camus-recovery button:disabled { cursor:progress; }
+
+html[data-merge-native="classroom"] #merge-native-content .camus-recovery {
+  min-height:calc(100dvh - var(--native-top) - var(--native-bottom));
+  background:rgb(var(--surface-rgb) / .86); border:1px solid var(--rim);
+  border-radius:20px; backdrop-filter:blur(var(--glass-blur));
+}
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] {
+  bottom:calc(var(--native-bottom) + 10px); right:calc(var(--native-right) + 10px);
+  max-width:calc(100vw - var(--native-left) - var(--native-right) - 20px);
+}
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] > div {
+  color:var(--text); background:rgb(var(--surface-rgb) / .96);
+  border:1px solid var(--rim); border-inline-start:3px solid var(--desktop-accent);
+  align-items:center; padding:8px 10px 8px 14px; overflow-wrap:anywhere;
+  backdrop-filter:blur(var(--glass-blur));
+}
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] [data-camus-tone="error"] { border-inline-start-color:var(--destructive); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] [data-camus-tone="success"] { border-inline-start-color:#30986e; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] button { padding:8px; opacity:1; }
+body:has(#merge-native-content:not([hidden]) [data-camus-session-failed]) [data-camus-chat-sync] { display:none; }
+
+/* The native welcome composer can consume almost the entire phone height.
+   On failed or pending session reads, scroll the column as one unit so
+   the reason, Cancel and Retry stay together above the complete composer. */
+html[data-merge-native="tutor"] #merge-native-content .chat-preview-shell > div:has([data-camus-session-state]) {
+  overflow-y:auto; overscroll-behavior:contain;
+}
+html[data-merge-native="tutor"] #merge-native-content .chat-preview-shell > div > div:has(> div > [data-camus-session-state]) {
+  min-height:178px;
+}
+html[data-merge-native="tutor"] #merge-native-content [data-camus-session-state] {
+  gap:8px; overflow:auto; text-align:center; justify-content:safe center;
+  padding:12px 24px;
+}
+@media (max-width:480px) {
+  html[data-merge-native="tutor"] #merge-native-content .chat-preview-shell > div > div:has(> div > [data-camus-session-state]) {
+    padding-inline:8px; min-height:184px;
   }
 }
