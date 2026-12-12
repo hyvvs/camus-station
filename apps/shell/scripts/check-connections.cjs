@@ -22,7 +22,7 @@ module.exports.exerciseConnections=async function(page,{shell,tutor,classroom},o
  await provider.getByRole("button",{name:"Use for learning",exact:true}).click();
  const dialog=page.getByRole("dialog");
  await dialog.getByRole("heading",{name:"Use this learning model",exact:true}).waitFor();
- assert.ok((await dialog.innerText()).includes("Tutor default: study-model"));
+ assert.ok((await dialog.innerText()).includes("Chat default: study-model"));
  assert.ok((await dialog.innerText()).includes("Classroom default: study-model"));
  fs.writeFileSync(path.join(out,"connections-review-1440.png"),await page.screenshot({animations:"disabled"}),{flag:"wx"});
  const activate=page.waitForResponse(r=>r.url().endsWith("/gateway/connections/activate"));
@@ -57,6 +57,7 @@ module.exports.exerciseConnections=async function(page,{shell,tutor,classroom},o
   return {status:r.status,body:await r.json()};
  },profile.id);
  assert.equal(probe.status,200);
+ if(process.env.CONTINUOUS_NATIVE_CHECKS==="1")await require("./check-continuous-native.cjs").exerciseContinuousNative(page,{shell,tutor,classroom},out);
  if(process.env.NATIVE_CHAT_UI_CHECKS==="1")await require("./check-native-chat.cjs").exerciseNativeChat(page,{shell,tutor,classroom},out);
  if(process.env.UNIFIED_CHAT_UI_CHECKS==="1")await require("./check-unified-chat.cjs").exerciseUnifiedChat(page,{shell,tutor,classroom},out);
  await page.goto(shell+"/settings/connections",{waitUntil:"domcontentloaded"});await page.locator('[data-connections-ready="true"]').waitFor();

@@ -1,0 +1,350 @@
+TAP version 13
+# Subtest: explicit default upstream origins are loopback only
+ok 1 - explicit default upstream origins are loopback only
+  ---
+  duration_ms: 1.692535
+  type: 'test'
+  ...
+# Subtest: operator-provided addresses are used rather than invented routing prefixes
+ok 2 - operator-provided addresses are used rather than invented routing prefixes
+  ---
+  duration_ms: 0.280973
+  type: 'test'
+  ...
+# Subtest: upstream origins reject secrets, paths and schemes outside HTTP(S)
+ok 3 - upstream origins reject secrets, paths and schemes outside HTTP(S)
+  ---
+  duration_ms: 0.813062
+  type: 'test'
+  ...
+# Subtest: skills endpoint is operator supplied and never embeds authentication
+ok 4 - skills endpoint is operator supplied and never embeds authentication
+  ---
+  duration_ms: 0.285471
+  type: 'test'
+  ...
+# Subtest: native HTTP, WS, events and file URLs retain scope, signed query and fragment
+ok 5 - native HTTP, WS, events and file URLs retain scope, signed query and fragment
+  ---
+  duration_ms: 1.66023
+  type: 'test'
+  ...
+# Subtest: UI routes, external/signed media and relative resources are preserved byte for byte
+ok 6 - UI routes, external/signed media and relative resources are preserved byte for byte
+  ---
+  duration_ms: 0.501411
+  type: 'test'
+  ...
+# Subtest: similar route names do not capture another API or UI namespace
+ok 7 - similar route names do not capture another API or UI namespace
+  ---
+  duration_ms: 0.265183
+  type: 'test'
+  ...
+# Subtest: continuous chrome and every Settings destination use the shared origin without SSO
+ok 8 - continuous chrome and every Settings destination use the shared origin without SSO
+  ---
+  duration_ms: 22.426058
+  type: 'test'
+  ...
+# Subtest: desktop shortcuts respect platform, modifiers and ordinary typing
+ok 9 - desktop shortcuts respect platform, modifiers and ordinary typing
+  ---
+  duration_ms: 2.161039
+  type: 'test'
+  ...
+# Subtest: corrupt appearance preferences cannot produce invalid CSS values
+ok 10 - corrupt appearance preferences cannot produce invalid CSS values
+  ---
+  duration_ms: 1.641033
+  type: 'test'
+  ...
+# Subtest: invalid or duplicate locally stored tasks are ignored
+ok 11 - invalid or duplicate locally stored tasks are ignored
+  ---
+  duration_ms: 0.359202
+  type: 'test'
+  ...
+# Subtest: HTTP probes report an actual responding status without asserting feature parity
+ok 12 - HTTP probes report an actual responding status without asserting feature parity
+  ---
+  duration_ms: 2.078388
+  type: 'test'
+  ...
+# Subtest: redirects, failures and connection errors have distinct truthful statuses
+ok 13 - redirects, failures and connection errors have distinct truthful statuses
+  ---
+  duration_ms: 0.649872
+  type: 'test'
+  ...
+# Subtest: the snapshot checks the three fixed upstream targets and no arbitrary browser URL
+ok 14 - the snapshot checks the three fixed upstream targets and no arbitrary browser URL
+  ---
+  duration_ms: 2.852542
+  type: 'test'
+  ...
+# Subtest: same-engine shared controls retain native routing, cross-engine links retain SSO
+ok 15 - same-engine shared controls retain native routing, cross-engine links retain SSO
+  ---
+  duration_ms: 3.323997
+  type: 'test'
+  ...
+# Subtest: native navigation does not swallow auth, API, downloads, foreign or malformed destinations
+ok 16 - native navigation does not swallow auth, API, downloads, foreign or malformed destinations
+  ---
+  duration_ms: 1.809893
+  type: 'test'
+  ...
+# Subtest: native breadcrumbs describe the actual advanced page and respect route boundaries
+ok 17 - native breadcrumbs describe the actual advanced page and respect route boundaries
+  ---
+  duration_ms: 1.813288
+  type: 'test'
+  ...
+# Subtest: same-engine links carry the selected workspace before native guards or a new tab sees them
+ok 18 - same-engine links carry the selected workspace before native guards or a new tab sees them
+  ---
+  duration_ms: 0.481408
+  type: 'test'
+  ...
+# Subtest: all current native Tutor page families have a truthful breadcrumb
+ok 19 - all current native Tutor page families have a truthful breadcrumb
+  ---
+  duration_ms: 943.055435
+  type: 'test'
+  ...
+# (node:25) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a late native revalidation cannot resurrect streaming after DONE
+ok 20 - a late native revalidation cannot resurrect streaming after DONE
+  ---
+  duration_ms: 1.783183
+  type: 'test'
+  ...
+# Subtest: a late native snapshot cannot overwrite a model or preference edit
+ok 21 - a late native snapshot cannot overwrite a model or preference edit
+  ---
+  duration_ms: 0.393166
+  type: 'test'
+  ...
+# Subtest: unchanged background reads retain original hydration
+ok 22 - unchanged background reads retain original hydration
+  ---
+  duration_ms: 0.615167
+  type: 'test'
+  ...
+# Subtest: foreground native loads retain their original semantics
+ok 23 - foreground native loads retain their original semantics
+  ---
+  duration_ms: 0.44787
+  type: 'test'
+  ...
+# Subtest: another conversation changing cannot discard this native read
+ok 24 - another conversation changing cannot discard this native read
+  ---
+  duration_ms: 0.353821
+  type: 'test'
+  ...
+# Subtest: all navigation links go to the configured real upstream origins
+ok 25 - all navigation links go to the configured real upstream origins
+  ---
+  duration_ms: 2.958673
+  type: 'test'
+  ...
+# Subtest: navigation refuses protocol-relative and other untrusted paths
+ok 26 - navigation refuses protocol-relative and other untrusted paths
+  ---
+  duration_ms: 0.488767
+  type: 'test'
+  ...
+# Subtest: listed routes have real page modules at the pinned source tags
+ok 27 - listed routes have real page modules at the pinned source tags
+  ---
+  duration_ms: 47.022856
+  type: 'test'
+  ...
+# Subtest: each native route owns its parameters even when both retained slots use workspaceId
+ok 28 - each native route owns its parameters even when both retained slots use workspaceId
+  ---
+  duration_ms: 3.48981
+  type: 'test'
+  ...
+# Subtest: native path decoding and nested dynamic parameter names are retained
+ok 29 - native path decoding and nested dynamic parameter names are retained
+  ---
+  duration_ms: 0.272196
+  type: 'test'
+  ...
+# (node:42) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: concurrent original native reads share verified renewal and retry once
+ok 30 - concurrent original native reads share verified renewal and retry once
+  ---
+  duration_ms: 65.403905
+  type: 'test'
+  ...
+# Subtest: native POST and Request DELETE preserve the original response without replay
+ok 31 - native POST and Request DELETE preserve the original response without replay
+  ---
+  duration_ms: 6.986964
+  type: 'test'
+  ...
+# Subtest: failed renewal returns native 401, retains frame, then permits an explicit retry
+ok 32 - failed renewal returns native 401, retains frame, then permits an explicit retry
+  ---
+  duration_ms: 4.072105
+  type: 'test'
+  ...
+# Subtest: an unset host hook preserves the original native redirect
+ok 33 - an unset host hook preserves the original native redirect
+  ---
+  duration_ms: 6.422546
+  type: 'test'
+  ...
+# Subtest: transient restart failure shares one bounded renewal sequence and keeps the frame
+ok 34 - transient restart failure shares one bounded renewal sequence and keeps the frame
+  ---
+  duration_ms: 0.44848
+  type: 'test'
+  ...
+# Subtest: authorization denial is never retried as a transient outage
+ok 35 - authorization denial is never retried as a transient outage
+  ---
+  duration_ms: 0.396502
+  type: 'test'
+  ...
+# Subtest: persistent transient outage is bounded and allows a later explicit retry
+ok 36 - persistent transient outage is bounded and allows a later explicit retry
+  ---
+  duration_ms: 0.587926
+  type: 'test'
+  ...
+# Subtest: retrying only internal renewal never replays the original native write
+ok 37 - retrying only internal renewal never replays the original native write
+  ---
+  duration_ms: 2.894249
+  type: 'test'
+  ...
+# Subtest: every native settings page and Classroom service remains in the shared registry
+ok 38 - every native settings page and Classroom service remains in the shared registry
+  ---
+  duration_ms: 21.470663
+  type: 'test'
+  ...
+# Subtest: cross-engine settings use explicit SSO names; same-engine links preserve the native router
+ok 39 - cross-engine settings use explicit SSO names; same-engine links preserve the native router
+  ---
+  duration_ms: 2.022336
+  type: 'test'
+  ...
+# Subtest: search finds both engines; native visibility removes only gated native sections
+ok 40 - search finds both engines; native visibility removes only gated native sections
+  ---
+  duration_ms: 1.863835
+  type: 'test'
+  ...
+# Subtest: native bilingual search metadata survives integration
+ok 41 - native bilingual search metadata survives integration
+  ---
+  duration_ms: 0.347369
+  type: 'test'
+  ...
+# Subtest: bilingual terms work across hosts before the native locale bundle loads
+ok 42 - bilingual terms work across hosts before the native locale bundle loads
+  ---
+  duration_ms: 0.931477
+  type: 'test'
+  ...
+# Subtest: settings categories are organized by purpose and preserve the complete union
+ok 43 - settings categories are organized by purpose and preserve the complete union
+  ---
+  duration_ms: 0.308676
+  type: 'test'
+  ...
+# Subtest: native opaque IDs, General alias and explicit new-chat intent remain distinct
+ok 44 - native opaque IDs, General alias and explicit new-chat intent remain distinct
+  ---
+  duration_ms: 1.873223
+  type: 'test'
+  ...
+# Subtest: empty metadata never manufactures a General grant or a saved conversation
+ok 45 - empty metadata never manufactures a General grant or a saved conversation
+  ---
+  duration_ms: 1.781098
+  type: 'test'
+  ...
+# Subtest: a rejected or malformed load causes no automatic selection write
+ok 46 - a rejected or malformed load causes no automatic selection write
+  ---
+  duration_ms: 1.438199
+  type: 'test'
+  ...
+# Subtest: rapid navigation coalesces queued pointers and keeps the latest intended scope
+ok 47 - rapid navigation coalesces queued pointers and keeps the latest intended scope
+  ---
+  duration_ms: 8.18908
+  type: 'test'
+  ...
+# Subtest: stale or lost write responses do not trigger automatic mutation replay
+ok 48 - stale or lost write responses do not trigger automatic mutation replay
+  ---
+  duration_ms: 1.370236
+  type: 'test'
+  ...
+# Subtest: explicit retry first reads the actual revision and then makes one attempt
+ok 49 - explicit retry first reads the actual revision and then makes one attempt
+  ---
+  duration_ms: 0.557338
+  type: 'test'
+  ...
+# Subtest: an older read cannot overwrite a newer navigation acknowledgement
+ok 50 - an older read cannot overwrite a newer navigation acknowledgement
+  ---
+  duration_ms: 1.28072
+  type: 'test'
+  ...
+# Subtest: validated snapshots and queued pointers do not share mutable caller data
+ok 51 - validated snapshots and queued pointers do not share mutable caller data
+  ---
+  duration_ms: 0.641136
+  type: 'test'
+  ...
+# Subtest: a mismatched acknowledgement cannot replace the last verified snapshot
+ok 52 - a mismatched acknowledgement cannot replace the last verified snapshot
+  ---
+  duration_ms: 1.339866
+  type: 'test'
+  ...
+# Subtest: unsupported or malformed conversation pointers never become resume URLs
+ok 53 - unsupported or malformed conversation pointers never become resume URLs
+  ---
+  duration_ms: 1.081903
+  type: 'test'
+  ...
+# Subtest: every preset paints a complete distinct palette and follows system mode
+ok 54 - every preset paints a complete distinct palette and follows system mode
+  ---
+  duration_ms: 3.829515
+  type: 'test'
+  ...
+# Subtest: all native syntax options retain their own colours
+ok 55 - all native syntax options retain their own colours
+  ---
+  duration_ms: 1.991703
+  type: 'test'
+  ...
+# Subtest: custom files cannot supply CSS or external image URLs
+ok 56 - custom files cannot supply CSS or external image URLs
+  ---
+  duration_ms: 0.426549
+  type: 'test'
+  ...
+1..56
+# tests 56
+# suites 0
+# pass 56
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1112.854012

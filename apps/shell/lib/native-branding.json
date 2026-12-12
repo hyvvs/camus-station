@@ -1,0 +1,2875 @@
+{
+  "schemaVersion": 1,
+  "scope": "Native first-party system presentation; no runtime learner data or identifier rewrites",
+  "adaptedModules": [
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/co-writer/sampleTemplate.ts",
+      "sha256": "cdf6e8b04298d37fe431161f2de069f1931aba2943de4cac5d5519c1a6bb297b",
+      "adapter": "apps/shell/continuous/brand-starter-template.mjs",
+      "reason": "Only initial built-in starter prose/images; preserve fenced/indented/inline code and existing learner pages"
+    }
+  ],
+  "assets": [
+    {
+      "path": "brand/color-logo.png",
+      "canonical": "logo-light.png"
+    },
+    {
+      "path": "brand/color-full.png",
+      "canonical": "wordmark-light.png"
+    },
+    {
+      "path": "brand/color-word.png",
+      "canonical": "wordmark-light.png"
+    },
+    {
+      "path": "brand/black-logo.png",
+      "canonical": "logo-light.png"
+    },
+    {
+      "path": "brand/black-full.png",
+      "canonical": "wordmark-light.png"
+    },
+    {
+      "path": "brand/black-word.png",
+      "canonical": "wordmark-light.png"
+    },
+    {
+      "path": "logo.png",
+      "canonical": "icon-192.png"
+    },
+    {
+      "path": "logo_black.png",
+      "canonical": "icon-192.png"
+    },
+    {
+      "path": "logo-ver2.png",
+      "canonical": "icon-192.png"
+    },
+    {
+      "path": "openmaic-mark.png",
+      "canonical": "icon-192.png"
+    },
+    {
+      "path": "favicon-32x32.png",
+      "canonical": "icon-192.png"
+    },
+    {
+      "path": "favicon-16x16.png",
+      "canonical": "icon-192.png"
+    },
+    {
+      "path": "logo-horizontal.png",
+      "canonical": "wordmark-light.png"
+    },
+    {
+      "path": "brand/favicon-32x32.png",
+      "canonical": "icon-192.png"
+    },
+    {
+      "path": "brand/favicon-16x16.png",
+      "canonical": "icon-192.png"
+    },
+    {
+      "path": "brand/apple-touch-icon.png",
+      "canonical": "apple-touch-icon.png"
+    }
+  ],
+  "entries": [
+    {
+      "file": "upstream/deeptutor/web/app/(admin)/admin/users/page.tsx",
+      "line": 700,
+      "kind": "StringLiteral",
+      "hash": "610bb41ca16fbbf807f09895a261d95d611385566608a3efa3c4b860a083e08f",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor Admin · User Management"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(auth)/login/page.tsx",
+      "line": 72,
+      "kind": "JsxText",
+      "hash": "a9aee03041d2f6d259d8e7399f04f83abb121447ba4bdde891c4147be6149f90",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "\n          Camus Station\n        "
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(auth)/login/page.tsx",
+      "line": 170,
+      "kind": "StringLiteral",
+      "hash": "a75fb36af949aaba918c847dbf3898f17f34983be7fa2b850450a7d013353026",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor · Agent-Native Learning"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(auth)/register/page.tsx",
+      "line": 59,
+      "kind": "JsxText",
+      "hash": "a9aee03041d2f6d259d8e7399f04f83abb121447ba4bdde891c4147be6149f90",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "\n          Camus Station\n        "
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(auth)/register/page.tsx",
+      "line": 187,
+      "kind": "StringLiteral",
+      "hash": "a75fb36af949aaba918c847dbf3898f17f34983be7fa2b850450a7d013353026",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor · Agent-Native Learning"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(utility)/avatar-preview/page.tsx",
+      "line": 14,
+      "kind": "StringLiteral",
+      "hash": "39288dbe4d914fd95cbc85af8cfcf3fe157353fad7f6945f4d45ae5f6db2d530",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station 模型配置工作台"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(utility)/avatar-preview/page.tsx",
+      "line": 15,
+      "kind": "StringLiteral",
+      "hash": "a8b82a4e8d3043d650396770573329fdc05504e258e4753cb91b142ed0b8a546",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station 侧边栏聊天历史重组"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(utility)/avatar-preview/page.tsx",
+      "line": 16,
+      "kind": "StringLiteral",
+      "hash": "a059d6328e424a97291705a51a3d61d46ca3e4ee42f312a32306b1375d9dbf49",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Thinking-orbs 集成到 Camus Station"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(utility)/avatar-preview/page.tsx",
+      "line": 17,
+      "kind": "StringLiteral",
+      "hash": "6155bc002cc0af7af5a5ee23b80f78d83d9371dc08c2937dce099937650c89c2",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station 模型配置集成逻辑"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/co-writer/page.tsx",
+      "line": 274,
+      "kind": "StringLiteral",
+      "hash": "556fa0143c8835efb865042310139bd8ef3ddb6a1f06aaf2b3bd1687e578efb9",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Pages for what you are learning — write, link, and study them with Dito."
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/co-writer/page.tsx",
+      "line": 312,
+      "kind": "StringLiteral",
+      "hash": "a1e9879d66798f6ae7c129eb7d9786d03c71c03359d654a9d32958a05fc61bd8",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Start a page for a topic, a lecture or a paper. Dito can help you write and turn it into practice."
+    },
+    {
+      "file": "upstream/deeptutor/web/app/layout.tsx",
+      "line": 32,
+      "kind": "StringLiteral",
+      "hash": "5ab3f2346d56b5403fad530481ea4e4015a3cbb1b86ad524ebca1f42517dcd44",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/AnswerModeMenu.tsx",
+      "line": 208,
+      "kind": "StringLiteral",
+      "hash": "5ab3f2346d56b5403fad530481ea4e4015a3cbb1b86ad524ebca1f42517dcd44",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/AnswerModeMenu.tsx",
+      "line": 420,
+      "kind": "StringLiteral",
+      "hash": "003b46bc9e69f6274997e35a854a5080692df5301756d6cfa3426b64325c1477",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Max rounds DeepTutor may ask"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/AttachmentProcessingStatus.tsx",
+      "line": 21,
+      "kind": "StringLiteral",
+      "hash": "a6ef178fe308f9071091d883a006eb8251294586a42d38d5abb3b6acba6c18d8",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Sending to DeepTutor"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/AttachmentProcessingStatus.tsx",
+      "line": 23,
+      "kind": "StringLiteral",
+      "hash": "9228895a331dd0608e4104e6ba423391f6a0a7a8f0af8333922d0a1fcce61a08",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Uploaded to DeepTutor"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/ConsultationTabBody.tsx",
+      "line": 28,
+      "kind": "StringLiteral",
+      "hash": "1159b32d355e9af446f31259338e8e4335f31ba0c8fc7d4ff3fa2de0002a1258",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor will respond in {{count}}s. Continue here to keep discussing."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/ResponderList.tsx",
+      "line": 39,
+      "kind": "StringLiteral",
+      "hash": "d26e18141416492c4b2d380c3da02591c61c8f4cbc11d321f7704b07a68195f0",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/SessionLoadingView.tsx",
+      "line": 63,
+      "kind": "StringLiteral",
+      "hash": "5ab3f2346d56b5403fad530481ea4e4015a3cbb1b86ad524ebca1f42517dcd44",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/SessionViewerPanel.tsx",
+      "line": 783,
+      "kind": "StringLiteral",
+      "hash": "d26e18141416492c4b2d380c3da02591c61c8f4cbc11d321f7704b07a68195f0",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/SideChatResponderMenu.tsx",
+      "line": 68,
+      "kind": "StringLiteral",
+      "hash": "d26e18141416492c4b2d380c3da02591c61c8f4cbc11d321f7704b07a68195f0",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/SideChatResponderMenu.tsx",
+      "line": 126,
+      "kind": "StringLiteral",
+      "hash": "a13f4247d79b9e754313b11726cbd91114a59de6cba018809a3aaffa326ce973",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Dito convenes the group and brings back what it said."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/SubagentRunTranscript.tsx",
+      "line": 109,
+      "kind": "StringLiteral",
+      "hash": "3cd735d180f6a4981e25814984a2529a30eae53888889b9254a08bd4d0c034e8",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor asks"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/ViewerLauncher.tsx",
+      "line": 214,
+      "kind": "StringLiteral",
+      "hash": "c789ec7ce2e523f00fa1cbb56e3f28ae931dfcbf3127f1b140e654aa4301c49f",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Quiz follow-ups, subagent runs, figures, and the files and links in a reply open here on their own. Select text in a reply to ask Dito, a partner or an agent about just that passage."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/ViewerLauncher.tsx",
+      "line": 363,
+      "kind": "StringLiteral",
+      "hash": "e5aa14ce3b26867dfefee078d66f418b61d7570e19fcb78f78b5c9442f07d8c7",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Ask Dito"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/ConnectKiwixModal.tsx",
+      "line": 80,
+      "kind": "StringLiteral",
+      "hash": "38b837743228c57e87f2505cce1ee710fd40535d9f1ff495b19b5c4e83415f09",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Each knowledge base connects one searchable ZIM on one kiwix-serve instance. Connect other archives or servers separately. DeepTutor reads matching articles on demand."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/CreateKbModal.tsx",
+      "line": 1332,
+      "kind": "StringLiteral",
+      "hash": "07fdee9d23374c8f59879c8750ca16c71d0ed8932092d78c12f457f1bc80c671",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "The base URL of your self-hosted WeKnora deployment. Documents remain there; DeepTutor only runs retrieval searches."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/ImaConnectionFields.tsx",
+      "line": 25,
+      "kind": "StringLiteral",
+      "hash": "4a99c19f3403d0b83bf696691937d047c7899106e0448741ee6555d768fbaa5e",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor searches and browses this library, and reads full sources when a matched snippet is too short. It only writes to IMA when you ask it to."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KbGitHubSourcesSection.tsx",
+      "line": 128,
+      "kind": "StringLiteral",
+      "hash": "4bd77822cd9027d4210c7a3cb672bf7cf24bd4557116bf257a0c6309e30f93d7",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Track a GitHub repo's Markdown docs. DeepTutor auto-syncs daily; you can also trigger a sync manually."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KbGitHubSourcesSection.tsx",
+      "line": 173,
+      "kind": "StringLiteral",
+      "hash": "07f7509648f2c47164a6a32e44e6af70a76ae3c6a5ccd364b472318058e16a05",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "e.g. HKUDS/DeepTutor"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KbKiwixArticlesSection.tsx",
+      "line": 60,
+      "kind": "StringLiteral",
+      "hash": "48c51a3675ed06e9ff1915c4da7c48c9f3e751e4a1ff578740af7183e0a1a909",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Search articles in this ZIM. DeepTutor retrieves matches for chat, Book, and Guided Learning without importing the archive."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/LinkFolderModal.tsx",
+      "line": 123,
+      "kind": "StringLiteral",
+      "hash": "751612587e3572cefd29e15ead3c4f6ee89d98688de0ef231c9818133d783708",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Use a folder path on the machine running DeepTutor. Linking records the source; files are not imported until you click Sync now."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/layout/AppShell.tsx",
+      "line": 132,
+      "kind": "StringLiteral",
+      "hash": "5ab3f2346d56b5403fad530481ea4e4015a3cbb1b86ad524ebca1f42517dcd44",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/learning/surfaces.ts",
+      "line": 33,
+      "kind": "StringLiteral",
+      "hash": "35d6e43d5340731009ccb37a45718354cd74bf8883a7754058a3b59c413df8e7",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Name a subject and DeepTutor writes you a book on it — a spine of chapters first, then each page written out in full."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/MemoryArchivedBanner.tsx",
+      "line": 47,
+      "kind": "StringLiteral",
+      "hash": "bf709085430336ca56c6f46285f9bf755ad55d096e0b36860c5f14195b258fd9",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Stored at memory/backup/{{name}}. v2 starts fresh — interact with DeepTutor and click Update on each doc to build memory."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/MemoryHub.tsx",
+      "line": 94,
+      "kind": "StringLiteral",
+      "hash": "a325bb67a03b17908b5398b053f84176af5ad5a928f227d6db0718b273c8b56f",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Everything DeepTutor remembers about you, organised across three layers. Click into any layer to inspect or curate it."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/MemorySection.tsx",
+      "line": 476,
+      "kind": "StringLiteral",
+      "hash": "bf709085430336ca56c6f46285f9bf755ad55d096e0b36860c5f14195b258fd9",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Stored at memory/backup/{{name}}. v2 starts fresh — interact with DeepTutor and click Update on each doc to build memory."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/notebook/NotebookConsole.tsx",
+      "line": 319,
+      "kind": "StringLiteral",
+      "hash": "99f7f1b8b6018ab92030d4f06613eac6a2884b4b2bc32023795cf3c8ce7c55ed",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Save a conversation, a research report or a question from anywhere in DeepTutor, and file it in a folder here."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/quiz/FollowupChatComposer.tsx",
+      "line": 58,
+      "kind": "StringLiteral",
+      "hash": "08d22b7a1f42a3bc65056bc6d590af11c29abc6b7a4fe51cd4c2c5769d5c6c32",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Ask Dito…"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/quiz/QuizFollowupTabBody.tsx",
+      "line": 158,
+      "kind": "StringLiteral",
+      "hash": "d26e18141416492c4b2d380c3da02591c61c8f4cbc11d321f7704b07a68195f0",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/quiz/QuizFollowupTabBody.tsx",
+      "line": 269,
+      "kind": "StringLiteral",
+      "hash": "408de9e0558728ff05a1b3b7033086eda6981d834ea1d14121830e3b74bf5f30",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Dito brings {{name}} into the discussion here, beside the conversation."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/quiz/QuizFollowupTabBody.tsx",
+      "line": 270,
+      "kind": "StringLiteral",
+      "hash": "05e9cdc51cee26a0e6ec271c7855888be19cd7df215ad78cd9498e97fe19c734",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "A conversation with Dito beside the main one. Nothing asked here is added to it."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/quiz/QuizFollowupTabBody.tsx",
+      "line": 272,
+      "kind": "StringLiteral",
+      "hash": "dd352e53798e2ab57b6bfeac72f731d3cf14986e8b2bf3a580f6697c3a880691",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Dito has read the whole conversation. Nothing asked here is added to it."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/quiz/QuizFollowupTabBody.tsx",
+      "line": 274,
+      "kind": "StringLiteral",
+      "hash": "e8beb806f4ee9a90c00c3abcd59caf00a829a2a412f2643b27232f6adbf6be95",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Dito has read the whole conversation and brings {{name}} into the discussion. Nothing asked here is added to it."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/BilibiliReadingPlayer.tsx",
+      "line": 81,
+      "kind": "StringLiteral",
+      "hash": "b2b0ece09f2377e3724a6aa7e08ab1dfab3ec6c25552ba9758cb891206c5e089",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "This Bilibili video would not load in an embedded player. Open it on Bilibili; DeepTutor can still use its captions."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/MediaReadingStage.tsx",
+      "line": 338,
+      "kind": "StringLiteral",
+      "hash": "f44a2a729bdaa676ff974efdfdf1fa33aaf9b663f444c894d15b4a08681c9117",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "This video's owner disabled embedded playback. Open it on YouTube; DeepTutor can still use captions when they are available."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/MemoryUsageItem.tsx",
+      "line": 170,
+      "kind": "StringLiteral",
+      "hash": "45130424e799952db581ac5889549edb1c224d0e0a4987f03d4f5b6312403570",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Only the backend and its own children. Start DeepTutor through the launcher to include the web server."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/MinerUEngineSettings.tsx",
+      "line": 370,
+      "kind": "StringLiteral",
+      "hash": "732bf752e60f7c5b97f56410eac742e787adc8ff778be463f59312d21742e2dd",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "The MinerU CLI must be reachable by the DeepTutor server process. Reserve >=20 GB of free disk (official guidance): ~2-4 GB install, ~1-2 GB models lazily downloaded on first parse, plus parsing cache."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/ModelCapabilityFields.tsx",
+      "line": 133,
+      "kind": "StringLiteral",
+      "hash": "9bba86492ad35b8d252fc4f482182fc6bbd02b40541d11dd89a6d631c013e4b3",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Override what DeepTutor assumes about this model. Auto follows the built-in tables."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/ModulesPanel.tsx",
+      "line": 13,
+      "kind": "StringLiteral",
+      "hash": "ce95bd69dd33a608edd7a4d1cd381c11b4f3489227d0079918a3403fa3385f40",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Stop DeepTutor before changing modules. Removing a module keeps your data."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/RegistryControls.tsx",
+      "line": 250,
+      "kind": "StringLiteral",
+      "hash": "d80964401b25a9b66a7a40fa2dd868dbcc4bf508d9f504ee79982f13e3fb2beb",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "This test runs from the DeepTutor backend. In Docker, localhost points to the DeepTutor container. Use a shared-network service name and container port, or host.docker.internal and the published host port."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/ServiceConfigEditor.tsx",
+      "line": 1796,
+      "kind": "StringLiteral",
+      "hash": "d396dd025ffa734e7afddb963c1857072884c95ecde8e6eaff6d586649c6ef3b",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Embedding requests are sent to this URL exactly; DeepTutor does not append /embeddings or /api/embed at request time."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SettingsOverview.tsx",
+      "line": 78,
+      "kind": "StringLiteral",
+      "hash": "619b6039496654de0217db68aa852eab21ab4f40a1202f89620f3b2e9a522c0a",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Make DeepTutor feel at home. Apply your preferences using the bar below."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 441,
+      "kind": "StringLiteral",
+      "hash": "85bda04cfcc8faf9c0a8c5b34ea6b42ce4c0d31a4af6d1185903de73094cc800",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "配置 Camus Station 通过 HTTP 调用的远程 Hermes 网关、模型与运行参数。"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 442,
+      "kind": "StringLiteral",
+      "hash": "4d7d4fff5980feec4e6bb0d633eb770b01051e037104d9002ce0823f2faed800",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Configure the remote Hermes gateway, model, and run parameters DeepTutor uses over HTTP."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 445,
+      "kind": "StringLiteral",
+      "hash": "64e968d434bde102ebab9bcdea30e2c1e3423a46b07c44bb1d401d0c7ca6c4d0",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Model, reasoning effort, and run parameters DeepTutor drives the local {{name}} with when consulting it. These override the CLI defaults; leave blank to keep the CLI's own default."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 650,
+      "kind": "StringLiteral",
+      "hash": "ffe7f2a688c0f4a30623bd3a04f66503b56925c913f29722d5c9be3b053e0c3f",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station 调用该智能体时使用的模型与推理强度。"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 651,
+      "kind": "StringLiteral",
+      "hash": "a8b187cc907cd6e24c83ddd4a5ea25b525555c68b494d57cc70aa1e254279029",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "The model and reasoning effort DeepTutor consults this agent with."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 657,
+      "kind": "StringLiteral",
+      "hash": "e69dce528856a8ff5810f0a221036fc1f3382a136b42f4ed7b7dbcc5260f36cb",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "关闭后，Camus Station 不会在对话中调用该智能体。"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 658,
+      "kind": "StringLiteral",
+      "hash": "47c39ac25c3e30dce6b4decca9c4ea49e4fb8ea04c08db950687023b4e5a276e",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "When off, DeepTutor won't consult this agent in chat."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 770,
+      "kind": "StringLiteral",
+      "hash": "5e822c0115e910574c842277ac58334862846ee23bd6f16bf72979b6ea362251",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "留空则使用 Camus Station 的默认委派提示。"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 771,
+      "kind": "StringLiteral",
+      "hash": "97f302545b246a0ad79f97261c9ac3d0f69d1d420a2bfd3e61e767d197ae2ae2",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Blank uses DeepTutor's default delegate instruction."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 796,
+      "kind": "StringLiteral",
+      "hash": "a52b9554c139e6edf7816fd4a84910406154ac8a6e5fb8f1fa389f64d824ffbe",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station 无人值守地驱动该智能体——默认值确保它不会卡在等待确认上。"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 797,
+      "kind": "StringLiteral",
+      "hash": "2ea31a7a90afb9b29a88d57386b0ad223cbf224efbcbca98418bef4068070b65",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor drives the agent unattended — the defaults ensure it never stalls waiting for an approval prompt."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 946,
+      "kind": "StringLiteral",
+      "hash": "ae6879f60db18b563c2dfd8db87e7c60762ccb9114377f6839651da737c5dc52",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "允许 Camus Station 把本轮对话中的图片附件转发给该智能体。"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "line": 947,
+      "kind": "StringLiteral",
+      "hash": "1ac644113cc93b234e8e01f5ad9c6adc7aa405700d22ea42772b58187cfb81b0",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Let DeepTutor forward image attachments from the chat turn to this agent."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/TaskModelsWorkspace.tsx",
+      "line": 229,
+      "kind": "StringLiteral",
+      "hash": "89811b58da9405b1847d62c25be2f4362c22b96be54432815977ea727a9ed577",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Every call DeepTutor makes on its own runs here unless the task below names its own model."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/sidebar/SidebarShell.tsx",
+      "line": 307,
+      "kind": "StringLiteral",
+      "hash": "5ab3f2346d56b5403fad530481ea4e4015a3cbb1b86ad524ebca1f42517dcd44",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/space/ImportWizard.tsx",
+      "line": 314,
+      "kind": "StringLiteral",
+      "hash": "e1c07c4df4f413c995b7546db0db428e0b532b51df02f9d595a3b40f29e23e00",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Import a local Claude Code or Codex folder, or choose the conversations.json file from an official ChatGPT data export. DeepTutor parses it in your browser before saving the conversations you import."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/space/learning/TopicAtlas.tsx",
+      "line": 127,
+      "kind": "StringLiteral",
+      "hash": "f4e16b15caeb9b3941e669117daf33ec0674066b29688aa4fa9b939fa0d325d3",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Tell DeepTutor what you want to learn, mix in your books, notes, and knowledge bases, and it will draft the first outline."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/space/MyAgentsSection.tsx",
+      "line": 682,
+      "kind": "StringLiteral",
+      "hash": "54af9d0d9f2f065e7b53f7e390ce70a24cf3a4e8ba6c1188810bf5b48da5fd59",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Import a ChatGPT data export or add a Claude Code or Codex folder, then open any conversation to continue it in DeepTutor."
+    },
+    {
+      "file": "upstream/deeptutor/web/components/watching/WatchingBrowser.tsx",
+      "line": 212,
+      "kind": "StringLiteral",
+      "hash": "9179f53cb4ba49800e1bc27f8affa234c64ddd8168fad206eec3267bb94ab17b",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Sign in with your Invidious account, then approve read-only access to return here. Your DeepTutor login is separate."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/calendar/components/CalendarRail.tsx",
+      "line": 190,
+      "kind": "StringLiteral",
+      "hash": "880d6d48e30be3e72bdd0b58f481bb4e0cfe5a431c5f73abeecb92a1bd6858da",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Reminders work while DeepTutor is open."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/calendar/components/CalendarRail.tsx",
+      "line": 199,
+      "kind": "StringLiteral",
+      "hash": "47fdee99d3050f4687c2fe1cfd2c0766a6dcf6c401a8dcef33afa21b04d7de95",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Notifications are blocked; reminders show inside DeepTutor."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/calendar/components/ItemDetails.tsx",
+      "line": 161,
+      "kind": "StringLiteral",
+      "hash": "c0eba2b57f4fc917dfcf45b87a19a493a1a1e543c3c9e37e5b251199cba8e28b",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Scheduled by Dito"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/calendar/components/ItemDetails.tsx",
+      "line": 305,
+      "kind": "StringLiteral",
+      "hash": "3d2b825864ec598225defc1f1aacf9936b6d0176a874ddb6d0dba207359b32f6",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Dito set this up in a conversation and runs it at that time."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/chat/components/ChatWorkspace.tsx",
+      "line": 2775,
+      "kind": "StringLiteral",
+      "hash": "5ab3f2346d56b5403fad530481ea4e4015a3cbb1b86ad524ebca1f42517dcd44",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/chat/components/SelectionActions.tsx",
+      "line": 123,
+      "kind": "StringLiteral",
+      "hash": "e5aa14ce3b26867dfefee078d66f418b61d7570e19fcb78f78b5c9442f07d8c7",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Ask Dito"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/chat/trace/TracePresentation.tsx",
+      "line": 1567,
+      "kind": "StringLiteral",
+      "hash": "5ab3f2346d56b5403fad530481ea4e4015a3cbb1b86ad524ebca1f42517dcd44",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/chat/trace/TracePresentation.tsx",
+      "line": 1581,
+      "kind": "StringLiteral",
+      "hash": "fddbf400f72d0149ec6c649ee8a917591241bc34e4ea648d27671f47d02e13f2",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor responded."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/knowledge/components/engines/EngineDetail.tsx",
+      "line": 160,
+      "kind": "StringLiteral",
+      "hash": "3be784a33c5f3e0afc73842efba18d3f3190eb98cf222b595c1eb48b6fff089b",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Hosted engine: the library lives in Tencent IMA and DeepTutor keeps no copy. Requires an IMA Client ID and API key. Chat searches it, browses its documents, reads full sources, and — only when you ask — collects a web page or saves a note."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteBlockPreview.tsx",
+      "line": 470,
+      "kind": "StringLiteral",
+      "hash": "c7e52974ad952187444a414abd089db20216fa9e5f215b240a3aa6a984ea0541",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Dito suggests · you accept or dismiss"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteCompanion.tsx",
+      "line": 180,
+      "kind": "StringLiteral",
+      "hash": "d26e18141416492c4b2d380c3da02591c61c8f4cbc11d321f7704b07a68195f0",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Dito"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteCompanion.tsx",
+      "line": 194,
+      "kind": "StringLiteral",
+      "hash": "2a1ba0553de9e0fd729047efc2d250178d1de6d4d48610b2375103ef81bccbbb",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Dito works beside the page in the notebook, so this conversation stays yours."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteCompanion.tsx",
+      "line": 753,
+      "kind": "StringLiteral",
+      "hash": "1b2718f7dc868dadb3b5d1642d0c44ff217ddd7b9b441e78bfee1d0d0eb1cc03",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Message Dito"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteCompanion.tsx",
+      "line": 758,
+      "kind": "StringLiteral",
+      "hash": "865ee2fb2901ac4a88ad78150e182efff5cca867b9a2540e9030f0621945e590",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Answer Camus…"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteCompanion.tsx",
+      "line": 763,
+      "kind": "StringLiteral",
+      "hash": "71d2b4b60da7d6a8529b52b8c006471fc6ed3217722d403da17e3c133c31eb3f",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Ask about this line, or tell Camus what to write…"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteEditor.tsx",
+      "line": 798,
+      "kind": "StringLiteral",
+      "hash": "1085e7cf0f1b8958fe626982f233570374464e1d04e5e7de5eb934d3809d1694",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Write, press / to insert, or Space to ask Dito"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteEditor.tsx",
+      "line": 1035,
+      "kind": "StringLiteral",
+      "hash": "e5aa14ce3b26867dfefee078d66f418b61d7570e19fcb78f78b5c9442f07d8c7",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Ask Camus"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteThreadMarkers.tsx",
+      "line": 173,
+      "kind": "StringLiteral",
+      "hash": "46f972c4c3b498e4db144c92a739e80af1766bdf95e630c96800bd9c6af9c5e1",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Ask Dito about this line"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteTopBar.tsx",
+      "line": 192,
+      "kind": "StringLiteral",
+      "hash": "e5aa14ce3b26867dfefee078d66f418b61d7570e19fcb78f78b5c9442f07d8c7",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Ask Dito"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/navigation/settings-nav.ts",
+      "line": 158,
+      "kind": "StringLiteral",
+      "hash": "9dd16193bec9f869943e309bdcf93e513eee3a1fabbb1c94815a1d2c38f896ac",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "The model behind the calls DeepTutor makes on its own."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/AboutSettingsSection.tsx",
+      "line": 120,
+      "kind": "StringLiteral",
+      "hash": "980229058007045d546d6861810b7cf77961c2b21b978baf96786d57620bccd9",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor did not reconnect before the update timeout."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/AboutSettingsSection.tsx",
+      "line": 208,
+      "kind": "StringLiteral",
+      "hash": "6c120e8bb86ccfe732d9bfd3062d66584008a177699ff163a749338fbcc810a2",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor version, release channel, and the safest update path for this installation."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/AboutSettingsSection.tsx",
+      "line": 284,
+      "kind": "StringLiteral",
+      "hash": "64aa11d3e32a154a00e89806e9e3d4ecd6f88d9719f98a2f4706300e4f93e8f1",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "How DeepTutor is installed here."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/AboutSettingsSection.tsx",
+      "line": 295,
+      "kind": "StringLiteral",
+      "hash": "0f4fb492129da3c4ae8997401292ee76c4253fd693f3cc2fb2e58f9f925cdda0",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Only stable, published DeepTutor releases are considered."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/AboutSettingsSection.tsx",
+      "line": 308,
+      "kind": "StringLiteral",
+      "hash": "4f4b8d26aca0cf3f8ee6e7270de342b725b357dab713f200aa3eb40bc4f54f68",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Version checks are cached for 24 hours. DeepTutor never installs an update without confirmation."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/AboutSettingsSection.tsx",
+      "line": 412,
+      "kind": "StringLiteral",
+      "hash": "e622970364717202be2f5925d8bffc07ecc6e1f49b811ec81efc25696d5f2737",
+      "action": "replace",
+      "reason": "Product repository action belongs to Camus; original engine attribution retained in notices",
+      "replacement": "https://github.com/hyvvs/camus-station"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/AboutSettingsSection.tsx",
+      "line": 425,
+      "kind": "StringLiteral",
+      "hash": "3c4105b2507a54248ae54632363affa66b7cfe13bae55f8af812cc64b6db537c",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Update and restart DeepTutor?"
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/AboutSettingsSection.tsx",
+      "line": 433,
+      "kind": "StringLiteral",
+      "hash": "b721e0e828e9bbcd21e1993f2ae9403ebfc8238a4213b7b3db6c3be0e97d0e72",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "DeepTutor will briefly stop, install {{version}}, and reopen with the same settings. Active conversations must finish first."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/DocumentParsingSettingsSection.tsx",
+      "line": 844,
+      "kind": "StringLiteral",
+      "hash": "1522c3728bc0036ed6bf41b43d2b4071840a7231ff7c7cb0072aea39ebcf462b",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Reserved — uses DeepTutor's vision model to caption images during conversion."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/DocumentParsingSettingsSection.tsx",
+      "line": 1277,
+      "kind": "StringLiteral",
+      "hash": "d618b1baf255d3c0e45a60cd3905505f6565a5145489ff4aa2e748f6a20e5705",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "This local parser is not installed. Choose the instructions for your server deployment; packages cannot be installed while DeepTutor is running."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/DocumentParsingSettingsSection.tsx",
+      "line": 1288,
+      "kind": "StringLiteral",
+      "hash": "8fbb91be303306b1b0427c31fdafe2cb90625d1da49580724c5c8964a95c1ed1",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Stop DeepTutor. Run from the checkout in the server's Python environment, then restart the same instance."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/DocumentParsingSettingsSection.tsx",
+      "line": 1293,
+      "kind": "StringLiteral",
+      "hash": "f8ea0c337c802d9ef4a3795f2601ff8298b883b28b848e89bcdcd93ec783d897",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Stop DeepTutor. Run in the server's Python environment, then restart with the same runtime home. Do not run this over a source checkout."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/models/TaskModelsSettingsSection.tsx",
+      "line": 12,
+      "kind": "StringLiteral",
+      "hash": "3a0d6a3473243e248051e58991dcdfff57f44b87fed0a2df52acc52dfb335810",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "The model behind the calls DeepTutor makes on its own — titles, suggestions, lookups. Set one for all of them, or give a task its own."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/StartersSettingsSection.tsx",
+      "line": 134,
+      "kind": "StringLiteral",
+      "hash": "c610473475c576de96cd0d45fa4739fb609b4850e47b2cd8898ad108fb7b7d6d",
+      "action": "translation",
+      "reason": "Original lookup key retained; resource values and missing English fallback branded before interpolation",
+      "template": "Manage home suggestions and how long DeepTutor waits for replies."
+    },
+    {
+      "file": "upstream/deeptutor/web/features/ui-layout/classic/ClassicSidebarShell.tsx",
+      "line": 192,
+      "kind": "StringLiteral",
+      "hash": "5ab3f2346d56b5403fad530481ea4e4015a3cbb1b86ad524ebca1f42517dcd44",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/codex-oauth.ts",
+      "line": 152,
+      "kind": "StringLiteral",
+      "hash": "382d7bbf9e3bf6877aac4579b5c2ba075931587e4212b6772ed0c2a01053d59f",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station returned an invalid Codex OAuth response."
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/invidious-account-result.ts",
+      "line": 21,
+      "kind": "StringLiteral",
+      "hash": "c839ae7577b1151290818f483bc917210421a4ebec565e10d87728151f5b2244",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Your Camus Station login expired during authorization. Sign in, then start a new Invidious connection."
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/version.ts",
+      "line": 28,
+      "kind": "StringLiteral",
+      "hash": "3645c20e95d68469f33a601d5a33f87ae4e2ad4de609e82dec6c86ea837d8256",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Open the tutoring engine Web"
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/version.ts",
+      "line": 31,
+      "kind": "StringLiteral",
+      "hash": "9f8a0714dc406093868e5f57239cde2cef06fc9b807a5e0ec29b83fe3aaba003",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Open the tutoring engine for MacOS with Apple Silicon"
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/version.ts",
+      "line": 35,
+      "kind": "StringLiteral",
+      "hash": "ccb29531219bacf4ae26afdb7fa236500c9fdebf63eeff978a46544d789a8f29",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Open the tutoring engine for MacOS with Intel Silicon"
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/version.ts",
+      "line": 38,
+      "kind": "StringLiteral",
+      "hash": "9c2cccfe61c691ee3316c953641a189bd054ef431f9b09266005d1777ae8603a",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Open the tutoring engine for Windows"
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/version.ts",
+      "line": 40,
+      "kind": "StringLiteral",
+      "hash": "95d956b285c16aa7c3feef8a508b7125b920d28344a2fe972991f01642d5d842",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Open the tutoring engine for MacOS"
+    },
+    {
+      "file": "upstream/openmaic/app/classic-home.tsx",
+      "line": 867,
+      "kind": "StringLiteral",
+      "hash": "b2a774574450a17b8213f44063d73ae24509bffad029730190c473435a22f931",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/openmaic/app/classic-home.tsx",
+      "line": 1620,
+      "kind": "JsxText",
+      "hash": "486b23951462698169591baadccefcec884de1d82398f9a9e8f91bd4281a03fd",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Your learning workspace"
+    },
+    {
+      "file": "upstream/openmaic/app/layout.tsx",
+      "line": 58,
+      "kind": "StringLiteral",
+      "hash": "b2a774574450a17b8213f44063d73ae24509bffad029730190c473435a22f931",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/openmaic/app/sandbox-lab/sandbox-lab.tsx",
+      "line": 14,
+      "kind": "StringLiteral",
+      "hash": "73f794ea65479c0e1618f518b381752a0e2a5fafeba30ee8a6afe6a6f80841f5",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/app/sandbox-lab/sandbox-lab.tsx",
+      "line": 31,
+      "kind": "StringLiteral",
+      "hash": "94ac83efc0994a04bb75ee2576a4ac4dbac6316127deebdea275c696e3df00ed",
+      "action": "preserve",
+      "reason": "Executable native code example retains bytes"
+    },
+    {
+      "file": "upstream/openmaic/components/access-code-modal.tsx",
+      "line": 127,
+      "kind": "JsxText",
+      "hash": "fbce511a5bc86a7c002dd7663d86f9f4785aff6c6dc18f356b421ac558942684",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "\n                Camus Station\n              "
+    },
+    {
+      "file": "upstream/openmaic/components/chat/element-reference-receipt.ts",
+      "line": 8,
+      "kind": "StringLiteral",
+      "hash": "329075c32a6bd20a2c2aaec82d46c1a88ffb2e3a02cffa4e07f84fded0edd70a",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/components/sandbox/client.ts",
+      "line": 20,
+      "kind": "StringLiteral",
+      "hash": "73f794ea65479c0e1618f518b381752a0e2a5fafeba30ee8a6afe6a6f80841f5",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/components/sandbox/project-terminal.tsx",
+      "line": 73,
+      "kind": "StringLiteral",
+      "hash": "73f794ea65479c0e1618f518b381752a0e2a5fafeba30ee8a6afe6a6f80841f5",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/components/scene-renderers/pbl/v2/workspace.tsx",
+      "line": 446,
+      "kind": "StringLiteral",
+      "hash": "b2a774574450a17b8213f44063d73ae24509bffad029730190c473435a22f931",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/openmaic/components/scene-renderers/pbl/v3/report-share-dialog.tsx",
+      "line": 120,
+      "kind": "TemplateHead",
+      "hash": "bf1adc9cfdc07c9273a62efdfa68a248142e740df1deb6e327f7aa2a4fa92785",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station-"
+    },
+    {
+      "file": "upstream/openmaic/lib/brand/brand-config.ts",
+      "line": 28,
+      "kind": "StringLiteral",
+      "hash": "b2a774574450a17b8213f44063d73ae24509bffad029730190c473435a22f931",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station"
+    },
+    {
+      "file": "upstream/openmaic/lib/chat/pi/director-compaction.ts",
+      "line": 135,
+      "kind": "StringLiteral",
+      "hash": "8f33b90ef54916e4b78d05ca97fa3b667713fa398ffb4ae7c79f1968cd696d8d",
+      "action": "replace",
+      "reason": "System-owned app identity in native diagnostic/context metadata; operations, IDs and grants retained",
+      "replacement": "Camus Station connector"
+    },
+    {
+      "file": "upstream/openmaic/lib/chat/pi/element-reference.ts",
+      "line": 115,
+      "kind": "StringLiteral",
+      "hash": "329075c32a6bd20a2c2aaec82d46c1a88ffb2e3a02cffa4e07f84fded0edd70a",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/export/standalone-html/assemble.ts",
+      "line": 247,
+      "kind": "StringLiteral",
+      "hash": "670dff12603b0fd4bc62100f8211662bd5e9d4920312ad7de5c72bcf4bdeb666",
+      "action": "replace",
+      "reason": "System-owned export generator label; native manifest/root/CSP and learner content retained",
+      "replacement": "<meta name=\"generator\" content=\"Camus Station\">"
+    },
+    {
+      "file": "upstream/openmaic/lib/i18n/workbench.ts",
+      "line": 129,
+      "kind": "StringLiteral",
+      "hash": "9285a9bdfc1b747516a438f34424da594a2fa32fec18b7edd7bce6324cdb0dc0",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station official skill"
+    },
+    {
+      "file": "upstream/openmaic/lib/i18n/workbench.ts",
+      "line": 518,
+      "kind": "StringLiteral",
+      "hash": "1342efe6898b6809eb279ccba015d23013fe535a39c5add3ae2261b97c135f10",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "Camus Station官方skill"
+    },
+    {
+      "file": "upstream/openmaic/lib/pbl/v3/domain/project/project-schema.ts",
+      "line": 367,
+      "kind": "LastTemplateToken",
+      "hash": "10ccf93cca7468560d549a894e8475c3475e1e19092d01c98b50e0c3b159eb09",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": " requires a Camus Station course release"
+    },
+    {
+      "file": "upstream/openmaic/lib/pbl/v3/domain/project/project-schema.ts",
+      "line": 378,
+      "kind": "LastTemplateToken",
+      "hash": "08d32a5f0110eb5031e8e3c3c959e4ddb831e1a1d782e04227a3a11f5f100d96",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": " is not pinned to the Camus Station service release"
+    },
+    {
+      "file": "upstream/openmaic/lib/server/database-requirement.ts",
+      "line": 14,
+      "kind": "StringLiteral",
+      "hash": "0ee630509e4b7466c36912d7d0d1620e5a0e3bbcb8fc8a19cecdde93ad0fa2c7",
+      "action": "replace",
+      "reason": "System-owned app identity in native diagnostic/context metadata; operations, IDs and grants retained",
+      "replacement": "DATABASE_URL is not set. Camus Station stores courses in PostgreSQL and cannot start without a database. "
+    },
+    {
+      "file": "upstream/openmaic/lib/server/github-stars.ts",
+      "line": 21,
+      "kind": "StringLiteral",
+      "hash": "b2a774574450a17b8213f44063d73ae24509bffad029730190c473435a22f931",
+      "action": "preserve",
+      "reason": "Original engine operational identity/prompt/diagnostic; not a client product label"
+    },
+    {
+      "file": "upstream/openmaic/lib/server/pbl-v3/product-context.ts",
+      "line": 106,
+      "kind": "StringLiteral",
+      "hash": "485deba02ae69f3ac35d2e89126c93575fc415343636b25a6ce504677c24a073",
+      "action": "replace",
+      "reason": "System-owned app identity in native diagnostic/context metadata; operations, IDs and grants retained",
+      "replacement": "A project scene within a Camus Station course; other scenes and the learner screen are unobserved."
+    },
+    {
+      "file": "upstream/openmaic/lib/utils/chat-storage.ts",
+      "line": 203,
+      "kind": "StringLiteral",
+      "hash": "7ff00d9f453f6a1b242089fd0c7b5301505eec6137e43a20fc659fdeee1ac97b",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": "history is saved without cross-tab locking. Serve Camus Station over HTTPS or localhost to enable it."
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/index.ts",
+      "line": 1069,
+      "kind": "FirstTemplateToken",
+      "hash": "6d6b08dcb9a28494b06f8b27cba7a21e955a2e89d7df9db4a4ee9d856683e1eb",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/index.ts",
+      "line": 1163,
+      "kind": "TemplateMiddle",
+      "hash": "b5035bcdb1f21a60c9d05d244a45b89335701ad7b15c45f60d20719942717bba",
+      "action": "replace",
+      "reason": "System-owned exported README heading; linked third-party attribution retained",
+      "replacement": " — Camus Station video export\n\nSelf-contained [Hyperframes](https://github.com/heygen-com/hyperframes) composition\nfor the classroom **"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/index.ts",
+      "line": 1312,
+      "kind": "TemplateMiddle",
+      "hash": "1c0f963b9b4788ed3c1b411a45fbc31feedd303e4a37489c2ab68e069d2eb589",
+      "action": "replace",
+      "reason": "System-owned presentation literal",
+      "replacement": " — Camus Station video</title>\n<style>\n  "
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/index.ts",
+      "line": 1321,
+      "kind": "TemplateMiddle",
+      "hash": "5a6e28e87d6bdd862887237c2fb6faa972b53c2bfb6de45e0f5340488ab391bb",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/inter-font.ts",
+      "line": 11,
+      "kind": "StringLiteral",
+      "hash": "534d02107be1c146dc7e142d6b5fb9e6bcb6199bd2d207343c9d11d2f63e1790",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/noto-cjk-assets.ts",
+      "line": 7,
+      "kind": "StringLiteral",
+      "hash": "92e6a4671a5d58a7f88f4d3849a2c2a958f158e8c3b3c6b0757a62b7e5f174a3",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/noto-script-font-assets.ts",
+      "line": 8,
+      "kind": "StringLiteral",
+      "hash": "c8edaa760b76d1316244fcbae5ce8cf65d753681dbfc01d33a0fad75e531f470",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/noto-script-font-assets.ts",
+      "line": 10,
+      "kind": "StringLiteral",
+      "hash": "d204b54a81ce0a31b1d5e564aaafab108097b220e7be250582a9ce4496d84776",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/noto-script-font-assets.ts",
+      "line": 37,
+      "kind": "StringLiteral",
+      "hash": "138173dff82d7961700af2d63cb252628d77a98cd2e2dde8c63492cc61dca6f6",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/noto-script-font-assets.ts",
+      "line": 64,
+      "kind": "StringLiteral",
+      "hash": "d84f96788b2fb3376912b2bc31ad1f331af8c1d5575900d51fa8eda67f38a148",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/quiz-question-list.ts",
+      "line": 93,
+      "kind": "FirstTemplateToken",
+      "hash": "40f6445d86442021d6db3fc2feb50c22677ce8f0fd81fd23ba5c1368ad52ce7c",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/web-search/minimax.ts",
+      "line": 100,
+      "kind": "StringLiteral",
+      "hash": "b2a774574450a17b8213f44063d73ae24509bffad029730190c473435a22f931",
+      "action": "preserve",
+      "reason": "Original engine operational identity/prompt/diagnostic; not a client product label"
+    },
+    {
+      "file": "upstream/openmaic/lib/web-search/searxng.ts",
+      "line": 17,
+      "kind": "StringLiteral",
+      "hash": "51449e2302f65b5590749825a3fb186d855a6f74a3f367d0d2b9b4445e5bcc0c",
+      "action": "preserve",
+      "reason": "Technical URL, protocol/header or font identity, not product branding"
+    },
+    {
+      "file": "upstream/openmaic/lib/workbench/shell-links.ts",
+      "line": 2,
+      "kind": "StringLiteral",
+      "hash": "ceaf2f736556937523fcf0f14e5dfff24e750e4dff6fb12c1a0a29ede0e3557c",
+      "action": "replace",
+      "reason": "Product repository action belongs to Camus; original engine attribution retained in notices",
+      "replacement": "https://github.com/hyvvs/camus-station"
+    }
+  ],
+  "expressionEdits": [
+    {
+      "file": "upstream/deeptutor/web/components/space/SkillsSection.tsx",
+      "sha256": "106bd8e727d2bcb42aecf0478265ad4bc3b4aaf15399aa8c99b7078a6f61d7d4",
+      "import": "import {camusSkillDescription,camusSkillContent} from '@camus/continuous/brand-ui.mjs';",
+      "reason": "Render builtin system descriptions/instructions with Camus naming; preserve user/admin skills, raw storage/package/export bytes and editor content",
+      "changes": [
+        {
+          "before": "{skill.description}",
+          "after": "{camusSkillDescription(skill)}"
+        },
+        {
+          "before": "{viewer.description}",
+          "after": "{camusSkillDescription(viewer)}"
+        },
+        {
+          "before": "content={stripFrontmatter(viewer.content)}",
+          "after": "content={camusSkillContent(viewer,stripFrontmatter(viewer.content))}"
+        },
+        {
+          "before": "onClick={() => setViewer(null)}\n                  className=\"rounded-md p-1.5",
+          "after": "onClick={() => setViewer(null)} aria-label={t(\"Close\")} data-camus-dismiss=\"true\"\n                  className=\"rounded-md p-1.5"
+        },
+        {
+          "before": "onClick={() => setEditor(null)}\n                className=\"rounded-md p-1.5",
+          "after": "onClick={() => setEditor(null)} aria-label={t(\"Close\")} data-camus-dismiss=\"true\"\n                className=\"rounded-md p-1.5"
+        },
+        {
+          "before": "rows={14}",
+          "after": "rows={14} aria-label={t(\"Markdown body\")}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/settings/sections/ToolsSettingsSection.tsx",
+      "sha256": "2aa9b00d8cb131e8946fc7749ceb29541dbc434ba02ed64916209c91722dd56b",
+      "import": "import {camusBuiltinTools} from '@camus/continuous/brand-ui.mjs';",
+      "reason": "Display-only known built-in metadata; raw API/tool/agent schemas, IDs, options and model instructions stay unchanged",
+      "changes": [
+        {
+          "before": "setTools(payload.tools);",
+          "after": "setTools(camusBuiltinTools(payload.tools));"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/settings/SubagentSettingsEditor.tsx",
+      "sha256": "01376ce5b2f3b2584d9f8f06d7d8f22222e7b00d67aa113b6390c74248eeba08",
+      "import": "import {camusSystemText} from '@camus/continuous/brand-ui.mjs';",
+      "reason": "Display-only known built-in metadata; raw API/tool/agent schemas, IDs, options and model instructions stay unchanged",
+      "changes": [
+        {
+          "before": "options.detail ||",
+          "after": "camusSystemText(options.detail) ||"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/generation/generation-toolbar.tsx",
+      "sha256": "6b6c613a5764dbb570d29af2499b20ba8c1efa902169d1557db452478c4b76c2",
+      "import": "",
+      "reason": "Name the existing icon-only materials picker in every locale; original popup and upload behavior retained",
+      "changes": [
+        {
+          "before": "data-testid=\"course-material-button\"",
+          "after": "data-testid=\"course-material-button\" aria-label={t('home.courseMaterials')}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/calendar/components/CalendarPage.tsx",
+      "sha256": "c00ec07cf6b21cc8719251c55d3faa874ff804285751b0ec6d51eff4379dc2c8",
+      "import": "",
+      "reason": "Name the phone icon-only New event action",
+      "changes": [
+        {
+          "before": "className=\"dt-cal-primary dt-cal-new\"",
+          "after": "className=\"dt-cal-primary dt-cal-new\" aria-label={t('New event')}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/settings/token-plan-settings.tsx",
+      "sha256": "bdff687299693a6e6a8bd34aac8b2dfeddd4a40f2eb1c3e402f65cabfff7e306",
+      "import": "",
+      "reason": "Retain names and selected state when phone modality-tab text is hidden",
+      "changes": [
+        {
+          "before": "onClick={() => setActiveTab(m)}",
+          "after": "onClick={() => setActiveTab(m)} aria-label={t(MODALITY_LABEL_KEYS[m])} aria-pressed={isActive} data-camus-modality-tab=\"\""
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/library/MaterialLibrary.tsx",
+      "sha256": "d318f74a6e4f49ad8064ef82e7dfc9a89d8fe00600e44c5b7b20e5228f459780",
+      "import": "",
+      "reason": "Name the native search input directly from its existing localized placeholder; do not infer from learner text or wait for a DOM observer",
+      "changes": [
+        {
+          "before": "placeholder={t(\"Search by title, file name or link\")}",
+          "after": "placeholder={t(\"Search by title, file name or link\")} aria-label={t(\"Search by title, file name or link\")}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/library/ReadingLibrary.tsx",
+      "sha256": "4935e79b499c0a7df70cb1ff5ea90252c7387116fb7ae07175b8b1f543004a2c",
+      "import": "",
+      "reason": "Name the native search input directly from its existing localized placeholder; do not infer from learner text or wait for a DOM observer",
+      "changes": [
+        {
+          "before": "placeholder={t(\"Search collections and materials\")}",
+          "after": "placeholder={t(\"Search collections and materials\")} aria-label={t(\"Search collections and materials\")}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/space/ChatHistorySection.tsx",
+      "sha256": "838244506027bf89bbd4c6f15eaa960e28291fcddec03034e70b9eae071fab89",
+      "import": "",
+      "reason": "Name the native search input directly from its existing localized placeholder; do not infer from learner text or wait for a DOM observer",
+      "changes": [
+        {
+          "before": "placeholder={t(\"Search chat history...\")}",
+          "after": "placeholder={t(\"Search chat history...\")} aria-label={t(\"Search chat history...\")}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/app/classic-home.tsx",
+      "sha256": "9721cafc3d1a0aaaa4af75ecf8a9748a436b5f25ee1aec3fbc2fb437e87478f8",
+      "import": "import {useFolderDraft} from '@camus/continuous/classroom-folder-state';\nimport {slideUnit} from '@camus/lib/slide-unit.mjs';",
+      "reason": "Keep the original nested folder dialog and entered name mounted across desktop/phone resize; retain the native drawer, creation, validation and dismissal handlers. Reuse the localized topic question on desktop and inflect the slide count.",
+      "changes": [
+        {
+          "before": "t(mobile ? 'home.mobileSubtitle' : 'home.slogan')",
+          "after": "t(mobile ? 'home.mobileSubtitle' : 'home.mobileTitle')"
+        },
+        {
+          "before": "  const { t } = useI18n();\n  const thumbRef",
+          "after": "  const { t, locale } = useI18n();\n  const thumbRef"
+        },
+        {
+          "before": "{classroom.sceneCount} {t('classroom.slides')}",
+          "after": "{classroom.sceneCount} {slideUnit(locale, classroom.sceneCount, t('classroom.slides'))}"
+        },
+        {
+          "before": "open={historyOpen}",
+          "after": "open={historyOpen || newFolderOpen}"
+        },
+        {
+          "before": "  const [newFolderOpen, setNewFolderOpen] = useState(false);",
+          "after": "  const [newFolderOpen, setNewFolderOpen] = useState(false);\n  const camusFolderState = useFolderDraft(newFolderOpen);"
+        },
+        {
+          "before": "<NewFolderDialog\n          open={newFolderOpen}",
+          "after": "<NewFolderDialog\n          camusState={camusFolderState}\n          open={newFolderOpen}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/discovery/folder-dialogs.tsx",
+      "sha256": "86d3e48091c90d0c95b750774ecaaafe4d42f2ef0d93bd612f1b502f6c3d223b",
+      "import": "import type {FolderDraftState} from '@camus/continuous/classroom-folder-state';",
+      "reason": "Optional stable state from the native Home parent preserves name, validation and pending creation across its existing responsive container remount; other callers retain original fallback state and all native handlers",
+      "changes": [
+        {
+          "before": "  onCloseAutoFocus,\n}: {",
+          "after": "  onCloseAutoFocus,\n  camusState,\n}: {"
+        },
+        {
+          "before": "  onCloseAutoFocus?: (event: Event) => void;",
+          "after": "  onCloseAutoFocus?: (event: Event) => void;\n  camusState?: FolderDraftState;"
+        },
+        {
+          "before": "  const [name, setName] = useState('');\n  const [error, setError] = useState<string | null>(null);\n  const [submitting, setSubmitting] = useState(false);",
+          "after": "  const fallbackName = useState('');\n  const fallbackError = useState<string | null>(null);\n  const fallbackSubmitting = useState(false);\n  const [name, setName] = camusState?.name ?? fallbackName;\n  const [error, setError] = camusState?.error ?? fallbackError;\n  const [submitting, setSubmitting] = camusState?.submitting ?? fallbackSubmitting;"
+        },
+        {
+          "before": "      setName('');\n      setError(null);",
+          "after": "      if (!camusState) { setName(''); setError(null); }"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/edit/PlaybackChromeRoot.tsx",
+      "sha256": "88db1e3b089bdf32cd9f9b12375829a3c03e8fb9e2fa0a15c9d2f3708e85f805",
+      "import": "",
+      "reason": "Expose the original explicit presentation state to the host layout without changing native fullscreen, playback or control behavior",
+      "changes": [
+        {
+          "before": "data-playback-stage=\"\"",
+          "after": "data-playback-stage=\"\" data-camus-presenting={isPresenting || undefined}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/roundtable/index.tsx",
+      "sha256": "e7da06b3bd1c2b6ce806fc0454faf35c989b00bb64632ae5125b8677e2160831",
+      "import": "",
+      "reason": "Label original classroom voice/text toggles with existing translations and pressed state; preserve original handlers and enable the existing clickable learner avatar with keyboard controls.",
+      "changes": [
+        {
+          "before": "                    <button\n                      onClick={(e) => {\n                        e.stopPropagation();\n                        if (asrEnabled) handleToggleVoice();\n                      }}",
+          "after": "                    <button\n                      aria-label={asrEnabled ? t('roundtable.voiceInput') : t('roundtable.voiceInputDisabled')}\n                      aria-pressed={isVoiceOpen}\n                      onClick={(e) => {\n                        e.stopPropagation();\n                        if (asrEnabled) handleToggleVoice();\n                      }}"
+        },
+        {
+          "before": "                    <button\n                      onClick={(e) => {\n                        e.stopPropagation();\n                        handleToggleInput();\n                      }}",
+          "after": "                    <button\n                      aria-label={t('roundtable.textInput')}\n                      aria-pressed={isInputOpen}\n                      onClick={(e) => {\n                        e.stopPropagation();\n                        handleToggleInput();\n                      }}"
+        },
+        {
+          "before": "              {/* User avatar (big, clickable to open input) */}\n              <div\n                className=\"relative group cursor-pointer shrink-0\"",
+          "after": "              {/* User avatar (big, clickable to open input) */}\n              <div\n                role=\"button\"\n                tabIndex={0}\n                aria-label={t('roundtable.you')}\n                aria-expanded={isInputOpen}\n                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); handleToggleInput(); } }}\n                className=\"relative group cursor-pointer shrink-0\""
+        },
+        {
+          "before": "ref={nonPresentationInputRef}",
+          "after": "ref={nonPresentationInputRef}\n                          aria-label={t('roundtable.inputPlaceholder')}"
+        },
+        {
+          "before": "                      <button\n                        onClick={handleSendMessage}\n                        disabled={isSendCooldown}",
+          "after": "                      <button\n                        aria-label={t('mobileClassroom.send')}\n                        onClick={handleSendMessage}\n                        disabled={isSendCooldown}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/stage/page-rail.tsx",
+      "sha256": "5437903244af7abdbeae29b11685bf8f4da967cf0f9a4274a94e9cd28c267b0a",
+      "import": "",
+      "reason": "Reuse shared Camus product/Home chrome while preserving native rail state, pointer resizing, shortcuts and all lesson controls; add keyboard access to the existing native width setting.",
+      "changes": [
+        {
+          "before": "<aside\n      ref={railRef}",
+          "after": "<aside\n      data-camus-page-rail=\"\"\n      ref={railRef}"
+        },
+        {
+          "before": "  const inWorkbenchPanel = useInWorkbenchPanel();",
+          "after": "  const inWorkbenchPanel = useInWorkbenchPanel();\n  // This composed page already has Camus Station branding and Home navigation.\n  const hasSharedCamusChrome = true;"
+        },
+        {
+          "before": "inWorkbenchPanel ? 'mt-2 h-7' : 'mt-3 h-10'",
+          "after": "(inWorkbenchPanel || hasSharedCamusChrome) ? 'mt-2 h-7' : 'mt-3 h-10'"
+        },
+        {
+          "before": "{inWorkbenchPanel || isDesktop ? null : (",
+          "after": "{inWorkbenchPanel || isDesktop || hasSharedCamusChrome ? null : ("
+        },
+        {
+          "before": "'[role=\"slider\"]', 'input[type=\"range\"]'",
+          "after": "'[role=\"slider\"]', '[role=\"separator\"]', 'input[type=\"range\"]'"
+        },
+        {
+          "before": "          data-testid=\"page-rail-resize\"\n          onPointerDown={handleResizeStart}",
+          "after": "          data-testid=\"page-rail-resize\"\n          role=\"separator\"\n          tabIndex={0}\n          aria-label={t('edit.nav.deckLabel')}\n          aria-orientation=\"vertical\"\n          aria-valuemin={MIN_WIDTH}\n          aria-valuemax={MAX_WIDTH}\n          aria-valuenow={width}\n          onKeyDown={(event) => {\n            if (event.ctrlKey || event.metaKey || event.altKey) return;\n            const next = event.key === 'Home' ? MIN_WIDTH : event.key === 'End' ? MAX_WIDTH : event.key === 'ArrowLeft' ? width - 10 : event.key === 'ArrowRight' ? width + 10 : null;\n            if (next === null) return;\n            event.preventDefault();\n            event.stopPropagation();\n            setWidth(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, next)));\n          }}\n          onPointerDown={handleResizeStart}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/stage/scene-sidebar.tsx",
+      "sha256": "ba36071e5d91a7639de8c5e42ec09758ef1aa4d21774a310b054e629f9a56a22",
+      "import": "",
+      "reason": "Expose current scene and keyboard-equivalent original scene selection without changing persistence, gating or thumbnail renderers.",
+      "changes": [
+        {
+          "before": "data-testid=\"scene-item\"",
+          "after": "data-testid=\"scene-item\"\n              role=\"button\"\n              tabIndex={0}\n              aria-label={scene.title}\n              aria-current={isActive ? 'page' : undefined}\n              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/canvas/canvas-area.tsx",
+      "sha256": "e0fe60045d831ed466b1ded033cefa63a91712c45c007af5782dc1a61592287e",
+      "import": "",
+      "reason": "Scope Camus canvas surroundings separately from original slide, quiz and generated HTML renderers.",
+      "changes": [
+        {
+          "before": "data-mobile-canvas={mobile || undefined}",
+          "after": "data-mobile-canvas={mobile || undefined}\n      data-camus-canvas-chrome=\"\""
+        },
+        {
+          "before": "<Play className=\"w-7 h-7 text-purple-600",
+          "after": "<Play data-camus-play-hint=\"\" className=\"w-7 h-7 text-purple-600"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/scene-renderers/quiz-view.tsx",
+      "sha256": "d1b5ad4db9643ad777fbf571e526ad69d2fb59d7e1c53314c2cd40dee70df8f9",
+      "import": "",
+      "reason": "Style native quiz system controls and score status with readable shared Camus tokens; leave all question content, grading, runtime persistence and retry logic unchanged.",
+      "changes": [
+        {
+          "before": "<div className=\"w-full h-full bg-gradient-to-b from-gray-50",
+          "after": "<div data-camus-quiz-ui=\"\" className=\"w-full h-full bg-gradient-to-b from-gray-50"
+        },
+        {
+          "before": "className={cn('rounded-2xl p-6 bg-gradient-to-r text-white shadow-lg', c.bg, c.shadow)}",
+          "after": "data-camus-quiz-score={color}\n      className={cn('rounded-2xl p-6 bg-gradient-to-r text-white shadow-lg', c.bg, c.shadow)}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/canvas/canvas-toolbar.tsx",
+      "sha256": "a2c14583ab405514255edd9af8874028de54d70e54d4dd5dd680a8dd72325a35",
+      "import": "",
+      "reason": "Expose original playback control chrome for Camus colors, including the actual native fullscreen controls; preserve every control and handler.",
+      "changes": [
+        {
+          "before": "data-mobile-toolbar={mobile || undefined}",
+          "after": "data-mobile-toolbar={mobile || undefined}\n      data-camus-playback-controls=\"\""
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/ReadingCompanion.tsx",
+      "sha256": "076fe24e664b70f940bc54f5d87bd3033727fee742020b721b535dd8f1535eda",
+      "import": "",
+      "reason": "Name the original Reading complementary panel using its existing localized title; preserve native sheet, transcript, composer and control handlers.",
+      "changes": [
+        {
+          "before": "<aside className=\"dt-reading-companion",
+          "after": "<aside aria-label={t(\"Reading companion title\")} className=\"dt-reading-companion"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/SourceNavigator.tsx",
+      "sha256": "231f562f5583c2f1052f761c67a6050495fc483b0b7ccb8b9459d72205c6ae51",
+      "import": "",
+      "reason": "Name the original Reading contents region with the existing localized title; preserve all tabs, source actions, notes and resize behavior.",
+      "changes": [
+        {
+          "before": "<aside\n      className=",
+          "after": "<aside\n      aria-label={t(\"Contents\")}\n      className="
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/stage/header-controls.tsx",
+      "sha256": "7f357c63541f809dff9a1fd2851ec21bd10e083ab8f132d46b80b273a0315b4c",
+      "changes": [
+        {
+          "before": "const exportLabel = canExport ? t('export.pptx') : t('share.notReady');",
+          "after": "const exportLabel = canExport ? t('settings.skills.download') : t('share.notReady');"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/lib/export/standalone-html/assemble.ts",
+      "sha256": "2c9f0997e0c901f156b612133b99765c736ad788bb1894e99b2aac53f73bd507",
+      "changes": [
+        {
+          "before": "const styles = [input.playerStyle, ...(input.extraStyles ?? [])]",
+          "after": "const styles = [input.playerStyle, __CAMUS_EXPORT_STYLESHEET__, ...(input.extraStyles ?? [])]",
+          "stylesheet": "apps/shell/lib/export-player.css"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/components/ui/sonner.tsx",
+      "sha256": "c56911260ac4b0e04d50a0b870479b63b099e7cd4741227ee0ffde0cfebfeb4e",
+      "changes": [
+        {
+          "before": "  return (\n    <Sonner",
+          "after": "  return (\n    <div data-camus-toast-host>\n    <Sonner"
+        },
+        {
+          "before": "      {...props}\n    />\n  );",
+          "after": "      {...props}\n    />\n    </div>\n  );"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/lib/export/pptx-scene-placeholders.ts",
+      "sha256": "7516a8b5c8808f8bd92185de0b7ab990c691eefafc006d9ac5c23ee49c92105c",
+      "changes": [
+        {
+          "before": "    valign: 'top',\n    transparency: 20,\n  });",
+          "after": "    valign: 'top',\n    transparency: 0,\n  });"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/chat/trace/TracePresentation.tsx",
+      "sha256": "f298dac59c874ffbc0e8542983aef89f2e0635d738b7fef5204eb33f0264f79d",
+      "import": "import { hasPendingAskUser } from \"@/lib/ask-user-state\";\nimport { Pause } from \"lucide-react\";\nimport { isStoppedTurn } from \"@camus/lib/native-turn-state.mjs\";",
+      "reason": "Present native waiting and cancelled terminal states accurately; preserve original trace, timers, answerer identity, disclosure and resume/cancel behavior.",
+      "changes": [
+        {
+          "before": "  const label =\n    getExploreContextStatusLabel(events, t, Boolean(isStreaming)) ??",
+          "after": "  const waitingForInput = hasPendingAskUser(events) && !events.some(event => event.type === \"done\" || event.type === \"error\");\n  const stopped = isStoppedTurn(events, Boolean(isStreaming));\n  const label = stopped ? t(\"Stopped\") : waitingForInput ? t(\"Waiting…\") :\n    getExploreContextStatusLabel(events, t, Boolean(isStreaming)) ??"
+        },
+        {
+          "before": "    const doing =\n      mode === \"responded\"",
+          "after": "    const doing = stopped ? t(\"Stopped\") : waitingForInput ? t(\"Waiting…\") :\n      mode === \"responded\""
+        },
+        {
+          "before": "        mark={<AnswererMark answerer={answerer} working={mode !== \"responded\"} />}",
+          "after": "        mark={<AnswererMark answerer={answerer} working={mode !== \"responded\" && !waitingForInput} />}"
+        },
+        {
+          "before": "        duration={durationLabel}\n        settled={mode === \"responded\"}",
+          "after": "        duration={waitingForInput ? null : durationLabel}\n        settled={mode === \"responded\" || waitingForInput}"
+        },
+        {
+          "before": "        summary={summary}\n        className={className}",
+          "after": "        summary={summary}\n        className={`${className ?? \"\"} camus-activity-status${waitingForInput ? \" camus-awaiting-input\" : \"\"}`}"
+        },
+        {
+          "before": "      orbSpeed={MODE_SPEED[mode] ?? 1}\n      label={label}",
+          "after": "      orbSpeed={MODE_SPEED[mode] ?? 1}\n      mark={waitingForInput && showMark ? <Pause size={16} aria-hidden=\"true\" /> : undefined}\n      label={label}"
+        },
+        {
+          "before": "      duration={durationLabel}\n      settled={mode === \"responded\"}",
+          "after": "      duration={waitingForInput ? null : durationLabel}\n      settled={mode === \"responded\" || waitingForInput}"
+        },
+        {
+          "before": "      showOrb={showMark}\n      className={className}",
+          "after": "      showOrb={showMark}\n      className={`${className ?? \"\"} camus-activity-status${waitingForInput ? \" camus-awaiting-input\" : \"\"}`}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/chat/ChatStateAdapter.tsx",
+      "sha256": "48d5bfc8cfc52f64d9b9edb7bfc9740981ebf772e06b0cdbab233d976ef046ca",
+      "reason": "A background snapshot omits the pending tool card until completion. Retain the already replayed card only for the same still-paused server turn; terminal and changed-turn snapshots keep original hydration.",
+      "changes": [
+        {
+          "before": "        if (!local || local.isStreaming || local.status === \"running\") return;",
+          "after": "        if (!local || local.isStreaming || local.status === \"running\") return;\n        if (String(session.status || \"\") === \"waiting_input\" &&\n            (activeTurn?.turn_id || activeTurn?.id) === local.activeTurnId &&\n            hasPendingAskUserInMessages(local.messages ?? [])) return;"
+        },
+        {
+          "before": "        if (!local || local.isStreaming || local.status === \"running\") {\n          return state;\n        }",
+          "after": "        if (!local || local.isStreaming || local.status === \"running\" ||\n            (action.activeTurnId && action.activeTurnId === local.activeTurnId &&\n             hasPendingAskUserInMessages(local.messages ?? []))) {\n          return state;\n        }"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/common/InlineMarkdown.tsx",
+      "sha256": "6334a77efbec818b6b194b02f794926a75dc8068125133ade6b1ffa055d7f24d",
+      "import": "import { createContext, useContext } from \"react\";\nconst CamusInlineFallback = createContext(\"\");",
+      "reason": "Keep original inline text visible during the native rich-renderer cold load; retain its lazy client-only math/markup renderer, decoded text and DOM/class contract",
+      "changes": [
+        {
+          "before": "const RichInlineMarkdown = dynamic(() => import(\"./RichInlineMarkdown\"), {\n  ssr: false,\n});",
+          "after": "const RichInlineMarkdown = dynamic(() => import(\"./RichInlineMarkdown\"), {\n  ssr: false,\n  loading: function CamusInlineLoading() { return <>{useContext(CamusInlineFallback)}</>; },\n});"
+        },
+        {
+          "before": "const rendered = <RichInlineMarkdown content={text} />;",
+          "after": "const rendered = <CamusInlineFallback.Provider value={text}><RichInlineMarkdown content={text} /></CamusInlineFallback.Provider>;"
+        }
+      ]
+    },
+    {
+      "file": "upstream/openmaic/lib/config/app-attribution.ts",
+      "sha256": "4e303064e9dbaed47687d11c29e22cac59dfd3bfcd1e54f61d7f0a03b7e97981",
+      "changes": [
+        {
+          "before": "export const APP_ATTRIBUTION_URL = 'https://open.maic.chat';",
+          "after": "export const APP_ATTRIBUTION_URL = __CAMUS_APP_HOMEPAGE__;",
+          "brandField": "homepage"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/BooksRoute.tsx",
+      "sha256": "2d2cc30d884715eaa0b8ca406255c2a443a3782c1b62385d4d0c85d8e9ab9050",
+      "import": "import { PageBarSlot } from '@/components/layout/PageChrome';\nimport { ListTree } from 'lucide-react';\nimport { moveWithinBook } from '@camus/continuous/book-navigation.mjs';\nimport { scopedUrl as scopeBookPage } from '@/lib/workspace-scope';",
+      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options. Use a reader-facing message for unavailable books and retain the original return to the library, error logging and translated domain errors. A missing chapter retains native resume behavior and replaces the dead path with the chapter actually shown.",
+      "changes": [
+        {
+          "before": "        router.push(bookRoute(selectedBookId, pageId))",
+          "after": "        const targetPage = scopeBookPage(bookRoute(selectedBookId, pageId))\n        if (!moveWithinBook(targetPage)) router.push(targetPage)"
+        },
+        {
+          "before": "  const [chatOpen, setChatOpen] = useState(Boolean(requestedChatId))",
+          "after": "  const [chatOpen, setChatOpen] = useState(Boolean(requestedChatId))\n  const camusBookChatTrigger = useRef<HTMLButtonElement>(null)"
+        },
+        {
+          "before": "          {detail?.spine && canEditBook && <button className=\"ml-auto mr-4 text-sm\" onClick={() => setStructureOpen(true)}>{t('Edit book structure')}</button>}",
+          "after": "          <PageBarSlot name=\"actions\">\n            <div data-camus-book-header-actions=\"\" className=\"flex shrink-0 items-center gap-1\">\n              {detail?.spine && canEditBook && <button type=\"button\" className=\"dt-quiet-button inline-flex h-8 items-center gap-1.5 px-2 text-xs\" aria-label={t('Edit book structure')} title={t('Edit book structure')} onClick={() => setStructureOpen(true)}><ListTree className=\"h-4 w-4\" /><span>{t('Edit book structure')}</span></button>}\n              {displayView === 'reader' && !chatOpen && <button type=\"button\" data-camus-book-chat-trigger=\"\" ref={camusBookChatTrigger} aria-label={t('Chat')} title={t('Chat')} onClick={() => setChatOpen(true)} className=\"dt-quiet-button inline-flex h-8 items-center gap-1.5 px-2 text-xs\"><MessageSquare className=\"h-4 w-4\" /><span>{t('Chat')}</span></button>}\n            </div>\n          </PageBarSlot>"
+        },
+        {
+          "before": "        {displayView === 'reader' && !chatOpen && (\n          <button\n            onClick={() => setChatOpen(true)}\n            className=\"absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-medium text-[var(--primary-foreground)] shadow-lg hover:opacity-90\"\n          >\n            <MessageSquare className=\"h-4 w-4\" />\n            {t('Chat')}\n          </button>\n        )}",
+          "after": ""
+        },
+        {
+          "before": "            onClose={() => setChatOpen(false)}",
+          "after": "            onClose={() => { setChatOpen(false); requestAnimationFrame(() => camusBookChatTrigger.current?.focus()); }}"
+        },
+        {
+          "before": "        t('{{action}} failed: {{reason}}', {\n          action: t('Open book'),\n          reason: bookErrorMessage(err, t),\n        }),",
+          "after": "        err instanceof BookApiError && err.status === 404 ? t('Book not found')\n          : err instanceof BookApiError && err.status === 403 ? t('Access denied')\n          : err instanceof BookApiError && err.status >= 500 ? t('Please try again later.')\n          : t('{{action}} failed: {{reason}}', {\n              action: t('Open book'),\n              reason: bookErrorMessage(err, t),\n            }),"
+        },
+        {
+          "before": "    if (requestedBookId !== selectedBookId) return\n    const routeKey =",
+          "after": "    if (requestedBookId !== selectedBookId || detail?.book.id !== requestedBookId) return\n    const routeKey ="
+        },
+        {
+          "before": "    if (requestedPageId !== selectedPageId) handleSelectPage(requestedPageId)\n  }, [requestedPageId, requestedBookId, selectedBookId, selectedPageId, handleSelectPage])",
+          "after": "    if (!detail.pages.some(p => p.id === requestedPageId)) {\n      const current = detail.pages.find(p => p.id === selectedPageId)\n      const resume = current || detail.pages.find(p => p.id === detail.progress.current_page_id)\n        || detail.pages.find(p => p.status === 'ready') || detail.pages[0]\n      notify(resume?.title && resume.title.length <= 64 ? t('Chapter unavailable. Showing “{{title}}” instead.', { title: resume.title }) : t('Chapter unavailable. The book is still open.'), { durationMs: 8000 })\n      router.replace(scopeBookPage(bookRoute(requestedBookId, resume?.id)))\n      return\n    }\n    if (requestedPageId !== selectedPageId) handleSelectPage(requestedPageId)\n  }, [requestedPageId, requestedBookId, selectedBookId, selectedPageId, handleSelectPage, detail, router, t])"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/PageReader.tsx",
+      "sha256": "441574699ee700005446f8a07d577dde7789561c92eb253d559900fdf5699637",
+      "import": "",
+      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options. Respect already-handled panel keys before native chapter navigation.",
+      "changes": [
+        {
+          "before": "<div className=\"relative flex h-full flex-col\">",
+          "after": "<div data-camus-book-reader=\"\" className=\"relative flex h-full flex-col\">"
+        },
+        {
+          "before": "    const handler = (event: KeyboardEvent) => {\n      if (event.metaKey || event.ctrlKey || event.altKey) return;",
+          "after": "    const handler = (event: KeyboardEvent) => {\n      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/BookChatPanel.tsx",
+      "sha256": "bf694ff30ca11bfdd7fbe06f89e84fe3c30ede62d06f4a448a84584310c6846e",
+      "import": "",
+      "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options.",
+      "changes": [
+        {
+          "before": "    <aside\n      className=",
+          "after": "    <aside\n      data-camus-book-chat=\"\"\n      aria-label={t(\"Page Chat\")}\n      className="
+        },
+        {
+          "before": "          onClick={onClose}\n          className=",
+          "after": "          onClick={onClose}\n          aria-label={t(\"Close\")}\n          className="
+        },
+        {
+          "before": "            type=\"submit\"\n            disabled=",
+          "after": "            type=\"submit\"\n            aria-label={t(\"Send\")}\n            disabled="
+        },
+        {
+          "before": "  if (!open) return null;",
+          "after": "  useEffect(() => {\n    if (!open) return;\n    const dismiss = (event: globalThis.KeyboardEvent) => {\n      if (event.key === \"Escape\" && !event.defaultPrevented && !event.isComposing) {\n        event.preventDefault();\n        onClose();\n      }\n    };\n    window.addEventListener(\"keydown\", dismiss);\n    return () => window.removeEventListener(\"keydown\", dismiss);\n  }, [open, onClose]);\n\n  if (!open) return null;"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/PageOutlineNav.tsx",
+      "sha256": "095e69e9a6817ca6778c62c09c4dcf07f8354de08f080eb76d55b1889a11e49b",
+      "import": "",
+      "reason": "Reserve the original collapsed outline gutter and style its expanded native navigation as a readable Camus overlay; retain every original block and jump handler.",
+      "changes": [
+        {
+          "before": "    <div\n      className=\"pointer-events-none absolute right-0 top-1/2 z-20 -translate-y-1/2\"",
+          "after": "    <div\n      data-camus-book-outline=\"\"\n      data-collapsed={collapsed}\n      className=\"pointer-events-none absolute right-0 top-1/2 z-20 -translate-y-1/2\""
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KnowledgeBaseDetail.tsx",
+      "sha256": "a51fa8db1b0029d3104044cd48dd0adb2a32ad456aa9f171b080aa59c01022a2",
+      "import": "",
+      "reason": "Fit native Knowledge/file controls inside Camus and expose original folder/section state to keyboard and assistive technology; preserve native operations, grants, providers and content.",
+      "changes": [
+        {
+          "before": "<main className=\"flex h-full flex-1 flex-col overflow-hidden bg-[var(--background)]\">",
+          "after": "<main data-camus-kb-detail=\"\" className=\"flex h-full flex-1 flex-col overflow-hidden bg-[var(--background)]\">"
+        },
+        {
+          "before": "<nav className=\"-mb-3 mt-3 flex gap-1 overflow-x-auto\">",
+          "after": "<nav aria-label={t(\"Knowledge bases\")} className=\"-mb-3 mt-3 flex gap-1 overflow-x-auto\">"
+        },
+        {
+          "before": "                onClick={() => setSection(key)}\n                className=",
+          "after": "                onClick={() => setSection(key)}\n                aria-current={active ? \"page\" : undefined}\n                className="
+        },
+        {
+          "before": "<div className=\"min-h-0 flex-1 overflow-hidden\">",
+          "after": "<div data-camus-kb-body=\"\" className=\"min-h-0 flex-1 overflow-hidden\">"
+        },
+        {
+          "before": "<span className=\"inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300\">",
+          "after": "<span data-camus-kb-provenance=\"\" className=\"inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KbFilesTab.tsx",
+      "sha256": "2680066ca1f08d759dd05ffa8cebe83fe72a4226c90e1f4f18c5d0b53c7c7c7f",
+      "import": "",
+      "reason": "Fit native Knowledge/file controls inside Camus and expose original folder/section state to keyboard and assistive technology; preserve native operations, grants, providers and content.",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full min-h-0\">",
+          "after": "<div data-camus-kb-files=\"\" className=\"flex h-full min-h-0\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KbDocumentList.tsx",
+      "sha256": "62f49dd904171a9e24084b8c2dcdc28829916e534567d7e91d40326a7eb40618",
+      "import": "",
+      "reason": "Fit native Knowledge/file controls inside Camus and expose original folder/section state to keyboard and assistive technology; preserve native operations, grants, providers and content.",
+      "changes": [
+        {
+          "before": "<aside className=\"flex h-full w-[44px] shrink-0 flex-col items-center gap-1 border-r border-[var(--border)] bg-[var(--card)]/40 py-2\">",
+          "after": "<aside data-camus-kb-file-list=\"\" data-collapsed=\"true\" className=\"flex h-full w-[44px] shrink-0 flex-col items-center gap-1 border-r border-[var(--border)] bg-[var(--card)]/40 py-2\">"
+        },
+        {
+          "before": "<aside className=\"flex h-full w-[220px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--card)]/40\">",
+          "after": "<aside data-camus-kb-file-list=\"\" data-collapsed=\"false\" className=\"flex h-full w-[220px] shrink-0 flex-col border-r border-[var(--border)] bg-[var(--card)]/40\">"
+        },
+        {
+          "before": "          <div\n            onClick={() => toggleFolder(node.path)}",
+          "after": "          <div\n            role=\"button\"\n            tabIndex={0}\n            aria-label={node.path}\n            aria-expanded={open}\n            onKeyDown={(event) => {\n              if (event.ctrlKey || event.metaKey || event.altKey) return;\n              if (event.key === \"Enter\" || event.key === \" \") {\n                event.preventDefault();\n                event.stopPropagation();\n                toggleFolder(node.path);\n              }\n            }}\n            onClick={() => toggleFolder(node.path)}"
+        },
+        {
+          "before": "aria-label={t(\"Expand\")}",
+          "after": "aria-label={t(\"Show file list\")}"
+        },
+        {
+          "before": "<Tooltip label={t(\"Expand\")}",
+          "after": "<Tooltip label={t(\"Show file list\")}"
+        },
+        {
+          "before": "aria-label={t(\"Collapse\")}",
+          "after": "aria-label={t(\"Hide file list\")}"
+        },
+        {
+          "before": "<Tooltip label={t(\"Collapse\")}",
+          "after": "<Tooltip label={t(\"Hide file list\")}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KbFilePreview.tsx",
+      "sha256": "e96e155eb2d4177f85b98e8cf66db5d8565513224753a9c94a5391ec4deb8541",
+      "import": "",
+      "reason": "Fit native Knowledge/file controls inside Camus and expose original folder/section state to keyboard and assistive technology; preserve native operations, grants, providers and content.",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full flex-col\">",
+          "after": "<div data-camus-kb-preview-empty=\"\" className=\"flex h-full flex-col\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/MediaReadingStage.tsx",
+      "sha256": "f4642f029a5a7f2433cc9a8ab3803d628672485c048c235b376a9cfa141fe8a9",
+      "import": "",
+      "reason": "Keep original native video transcript and note controls reachable in their scrolling workspace and name the existing note editor; retain media, notes, context and handlers.",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full min-h-0 flex-col\">",
+          "after": "<div data-camus-media-reading=\"\" className=\"flex h-full min-h-0 flex-col\">"
+        },
+        {
+          "before": "<div className=\"mx-auto flex h-full max-w-[980px] flex-col\">",
+          "after": "<div data-camus-media-flow=\"\" className=\"mx-auto flex h-full max-w-[980px] flex-col\">"
+        },
+        {
+          "before": "                  data-testid=\"media-note-input\"",
+          "after": "                  data-testid=\"media-note-input\"\n                  aria-label={editingNoteId ? t(\"Edit note\") : t(\"New note\")}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/mastery/[pathId]/page.tsx",
+      "sha256": "4875a47512d9b50986c88729fd97708c346817a7236a9c8c8719859586f5da39",
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";",
+      "reason": "Name the native compact module-editor control and scope readable map metadata; keep the original path, review, edit and study operations. Keep the native map index and distinguish interrupted loads from unresolved or inaccessible maps.",
+      "changes": [
+        {
+          "before": "<main className=\"mastery-shell flex h-full flex-col overflow-y-auto [scrollbar-gutter:stable]\">",
+          "after": "<main data-camus-mastery-topic=\"\" className=\"mastery-shell flex h-full flex-col overflow-y-auto [scrollbar-gutter:stable]\">"
+        },
+        {
+          "before": "              onClick={(event) => openEditor(event.currentTarget)}\n              className=\"dt-quiet-button\"",
+          "after": "              onClick={(event) => openEditor(event.currentTarget)}\n              aria-label={t(\"Edit modules\")}\n              title={t(\"Edit modules\")}\n              className=\"dt-quiet-button\""
+        },
+        {
+          "before": "  if (!topic) {\n    return (\n      <div className=\"mastery-shell flex h-full flex-col items-center justify-center px-6 text-center\">\n        <Compass className=\"h-10 w-10 text-[var(--muted-foreground)] opacity-40\" />\n        <h1 className=\"mt-4 text-lg font-semibold\">\n          {t(\"This map could not be found\")}\n        </h1>\n        <p className=\"mt-2 text-sm text-[var(--muted-foreground)]\">{error}</p>\n        <Link\n          href={scopedUrl(MASTERY_HOME)}\n          className=\"mt-5 text-sm font-medium text-[var(--primary)] hover:underline\"\n        >\n          {t(\"Back to topics\")}\n        </Link>\n      </div>\n    );",
+          "after": "  if (!topic) {\n    return <ResourceRecovery title={t(\"This learning map could not be found\")} detail=\"Check the link or choose a learning map from your topics.\" href={scopedUrl(MASTERY_HOME)} label={t(\"Back to topics\")} />;"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/space/learning/EditTopicRouteDialog.tsx",
+      "sha256": "79c968c4f967a8107850ce3d42e6bc5aaa36604efb56b819f84644f3ded93594",
+      "import": "",
+      "reason": "Contain the original Mastery route editor inside its Camus workspace with reachable header/footer and unchanged fields, saving, busy checks and focus ownership.",
+      "changes": [
+        {
+          "before": "<div className=\"fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] p-0 backdrop-blur-[2px] sm:items-center sm:p-6\">",
+          "after": "<div data-camus-mastery-editor-overlay=\"\" className=\"fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] p-0 backdrop-blur-[2px] sm:items-center sm:p-6\">"
+        },
+        {
+          "before": "        ref={dialogRef}\n        role=\"dialog\"",
+          "after": "        ref={dialogRef}\n        data-camus-mastery-editor=\"\"\n        role=\"dialog\""
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/notebook/NotebookRecordActions.tsx",
+      "sha256": "002c3faf0aafb0b85630c87dc1cf9d58008534959e06e91b676cef7d3c2ac45d",
+      "import": "import { createPortal } from \"react-dom\";\nimport { useContainedNativeMenu } from \"@camus/continuous/use-contained-native-menu.jsx\";",
+      "reason": "Keep original record actions while containing their popup above clipped cards, toasts and the workspace dock",
+      "changes": [
+        {
+          "before": "  const containerRef = useRef<HTMLDivElement>(null);",
+          "after": "  const containerRef = useRef<HTMLDivElement>(null);\n  const menuRef = useContainedNativeMenu(open, containerRef);"
+        },
+        {
+          "before": "      if (!containerRef.current?.contains(event.target as Node)) {",
+          "after": "      if (!containerRef.current?.contains(event.target as Node) && !menuRef.current?.contains(event.target as Node)) {"
+        },
+        {
+          "before": "      {open && (\n        <div\n          role=\"menu\"",
+          "after": "      {open && createPortal(\n        <div\n          ref={menuRef}\n          data-camus-notebook-menu=\"\"\n          role=\"menu\""
+        },
+        {
+          "before": "        </div>\n      )}\n    </div>\n  );",
+          "after": "        </div>, document.body\n      )}\n    </div>\n  );"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/MemoryWorkbench.tsx",
+      "sha256": "38f1dd8f64bd6fda03cf3229d7fd12e2e96b8324b60e539f91a0163f7d21010d",
+      "reason": "Contain original memory panes and name the existing raw document editor; keep native storage and run controls",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full min-h-0 flex-col gap-3 px-6 py-4 md:px-10\">",
+          "after": "<div data-camus-memory=\"workbench\" className=\"flex h-full min-h-0 flex-col gap-3 px-6 py-4 md:px-10\">"
+        },
+        {
+          "before": "              <textarea\n                value={editorValue}",
+          "after": "              <textarea\n                aria-label={t(\"Edit raw\")}\n                value={editorValue}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/MemoryL1Workbench.tsx",
+      "sha256": "f17ee6603a28860653038d5d6d642e322d3227f38450dec589ed3d86dffe7e0d",
+      "reason": "Contain original memory panes and name the existing raw document editor; keep native storage and run controls",
+      "changes": [
+        {
+          "before": "<div className=\"flex h-full min-h-0 flex-col gap-3 px-6 py-4 md:px-10\">",
+          "after": "<div data-camus-memory=\"mirror\" className=\"flex h-full min-h-0 flex-col gap-3 px-6 py-4 md:px-10\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/PartnerConfigure.tsx",
+      "sha256": "fac05497490274c9d65c52e08fcc2126dda7373e7793de33bc8ef93defaebc76",
+      "reason": "Name native identity inputs and scope palette presentation; retain all provider/tool/library options",
+      "changes": [
+        {
+          "before": "    <div className=\"space-y-4\">",
+          "after": "    <div data-camus-partner-config=\"\" className=\"space-y-4\">"
+        },
+        {
+          "before": "            <input\n              value={name}",
+          "after": "            <input\n              aria-label={t(\"Name\")}\n              value={name}"
+        },
+        {
+          "before": "            <input\n              value={description}",
+          "after": "            <input\n              aria-label={t(\"Description\")}\n              value={description}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/SoulEditor.tsx",
+      "sha256": "81c5c7deb3ed3b4e5289a31da6b3922071117354b03b8559da65ac72748ad8eb",
+      "reason": "Name the existing native partner persona editor",
+      "changes": [
+        {
+          "before": "        <textarea\n          value={value}",
+          "after": "        <textarea\n          aria-label={t(\"Soul\")}\n          value={value}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/partners/[partnerId]/page.tsx",
+      "sha256": "4655d1045438577ac5f0222d84ae79914d9b3e9e2b831146ba91f72f1ab418e7",
+      "reason": "Keep the original partner header/tabs/actions reachable on phones and expose their selected state. Keep the native return to Partners legible on bright backdrops.",
+      "changes": [
+        {
+          "before": "    <div className=\"flex h-full flex-col\">",
+          "after": "    <div data-camus-partner-detail=\"\" className=\"flex h-full flex-col\">"
+        },
+        {
+          "before": "        <div className=\"grid min-h-[64px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[var(--border)] px-5 py-3\">",
+          "after": "        <div data-camus-partner-header=\"\" className=\"grid min-h-[64px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[var(--border)] px-5 py-3\">"
+        },
+        {
+          "before": "          <nav className=\"flex justify-self-center gap-0.5 rounded-lg bg-[var(--muted)] p-0.5\">",
+          "after": "          <nav role=\"tablist\" aria-label={partner.name} className=\"flex justify-self-center gap-0.5 rounded-lg bg-[var(--muted)] p-0.5\">"
+        },
+        {
+          "before": "                type=\"button\"\n                onClick={() => setTab(key)}",
+          "after": "                type=\"button\"\n                role=\"tab\"\n                aria-selected={activeTab === key}\n                onClick={() => setTab(key)}"
+        },
+        {
+          "before": "  if (!partner) {\n    return (\n      <div className=\"flex h-full flex-col items-center justify-center gap-3\">\n        <p className=\"text-[14px] text-[var(--muted-foreground)]\">\n          {t(\"Partner not found\")}\n        </p>\n        <Link\n          href=\"/partners\"\n          className=\"text-[13px] text-[var(--primary)] hover:underline\"\n        >\n          {t(\"Back to Partners\")}\n        </Link>\n      </div>\n    );",
+          "after": "  if (!partner) {\n    return <ResourceRecovery title={t(\"Partner not found\")} detail=\"Check the link or choose a partner you can access.\" href={camusScopedUrl(\"/partners\")} label={t(\"Back to Partners\")} />;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/PartnerChannels.tsx",
+      "sha256": "2b4eb356a88eb3648a7d34075064e4c8318520a10610983df32df64df23b395e",
+      "reason": "Keep unavailable channels readable with explicit truthful availability, preserving every channel/schema/secret handler",
+      "changes": [
+        {
+          "before": "                    onClick={() => setActiveChannel(name)}",
+          "after": "                    onClick={() => setActiveChannel(name)}\n                    data-camus-channel-unavailable={unavailable || undefined}"
+        },
+        {
+          "before": "                    {enabled && (",
+          "after": "                    {unavailable && <span className=\"shrink-0 text-[10px]\">{t(\"Unavailable\")}</span>}\n                    {enabled && ("
+        },
+        {
+          "before": "    <div className=\"space-y-4\">",
+          "after": "    <div data-camus-partner-channels=\"\" className=\"space-y-4\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/ChannelIcon.tsx",
+      "sha256": "9e9e8946b4df18bdc42d44a4f79858ffa319326083dfa2c4198e69379ac25f8b",
+      "reason": "Keep the original service brand badge and use readable letter ink",
+      "changes": [
+        {
+          "before": "          background: badge.hex,",
+          "after": "          background: badge.hex,\n          color: key === \"mochat\" ? \"#062a17\" : undefined,"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NotePageHead.tsx",
+      "sha256": "e1ebd8e39867fe8196671c15e237d2c724ea8eb88c4a16cc5d72eb6b86e902be",
+      "import": "import { useVisibleTextareaSize } from \"@camus/continuous/use-visible-textarea-size.jsx\";",
+      "reason": "Refit the existing page title after retained native Activity visibility changes; preserve original state, callbacks and draft",
+      "changes": [
+        {
+          "before": "  useLayoutEffect(() => {\n    const el = title.current\n    if (!el) return\n    el.style.height = '0px'\n    el.style.height = `${el.scrollHeight}px`\n  }, [page.title])",
+          "after": "  useVisibleTextareaSize(title, page.title)"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/co-writer/page.tsx",
+      "sha256": "effbfbe8e4c66c73ca1039a3dc45e35f80b23031b98275f2f321a28473c942b2",
+      "import": "import { useContainedNativeMenu } from \"@camus/continuous/use-contained-native-menu.jsx\";",
+      "reason": "Contain the original page-card menu and expanding delete confirmation; preserve native inline DOM, keyboard and outside-click handlers",
+      "changes": [
+        {
+          "before": "  const menu = useMenuPopover<HTMLDivElement>(open, setOpen);",
+          "after": "  const menu = useMenuPopover<HTMLDivElement>(open, setOpen);\n  const containedMenu = useContainedNativeMenu(open, menu);"
+        },
+        {
+          "before": "          <div className=\"dt-popover dt-notes-card-popover\" role=\"menu\">",
+          "after": "          <div ref={containedMenu} className=\"dt-popover dt-notes-card-popover\" role=\"menu\">"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/co-writer-api.ts",
+      "sha256": "214607f5a2ac862904e7e0d45acdecd864b5e6b595789b181d6a96bf987db9bb",
+      "reason": "Show the original actionable Word-import detail without a raw JSON wrapper; retain failure status/unknown error fallback and native request/conversion/storage behavior",
+      "changes": [
+        {
+          "before": "  const res = await apiFetch(apiUrl(`${BASE}/documents/import/docx`), {\n    method: \"POST\",\n    body,\n  });\n  return jsonOrThrow<CoWriterDocument>(res);",
+          "after": "  const res = await apiFetch(apiUrl(`${BASE}/documents/import/docx`), {\n    method: \"POST\",\n    body,\n  });\n  if (!res.ok) {\n    const text = await res.text().catch(() => \"\");\n    let message = `Request failed (${res.status}): ${text || res.statusText}`;\n    try {\n      const detail = JSON.parse(text)?.detail;\n      if (typeof detail === \"string\" && detail.trim()) message = detail;\n    } catch { /* Preserve original plain-text/unknown error detail. */ }\n    throw new Error(message);\n  }\n  return jsonOrThrow<CoWriterDocument>(res);"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/features/notes/components/NoteWorkspace.tsx",
+      "sha256": "aa03d211b5ae3ef5fb2467b54965bb7e74eed286d18e968c6d7aa21c5ce2ec64",
+      "reason": "Report successful native conflict reload truthfully and expose failed reloads while retaining original local-draft recovery and server revision checks. A failed first read must not claim Saved. Retry through the original revision-aware draft loader without performing an empty save.",
+      "changes": [
+        {
+          "before": "                savedVersion.current = version.current\n                setError('')\n              })",
+          "after": "                savedVersion.current = version.current\n                setStatus('Saved')\n                setError('')\n              }).catch(err => setError(err instanceof Error ? err.message : String(err)))"
+        },
+        {
+          "before": "  const [page, setPage] = useState<NotePage | null>(null)",
+          "after": "  const [page, setPage] = useState<NotePage | null>(null)\n  const [readFailed, setReadFailed] = useState(false)\n  const [readAttempt, setReadAttempt] = useState(0)"
+        },
+        {
+          "before": "      .catch(err => setError(String(err)))\n    return () => {\n      cancelled = true",
+          "after": "      .catch(err => {\n        if (!cancelled) {\n          if (latest.current) setError(String(err))\n          else setReadFailed(true)\n        }\n      })\n    return () => {\n      cancelled = true"
+        },
+        {
+          "before": "  }, [docId, draftKey, owner, refreshPages, refreshSuggestions])",
+          "after": "  }, [docId, draftKey, owner, refreshPages, refreshSuggestions, readAttempt])"
+        },
+        {
+          "before": "  return (\n    <div\n      ref={root}",
+          "after": "  if (!page && readFailed) return <ResourceRecovery title=\"This page could not be opened\" detail=\"Check the link and your access to this page.\" href={camusScopedUrl(\"/co-writer\")} label=\"Back to pages\" retry={() => {setReadFailed(false); setReadAttempt(n => n + 1)}} retryLabel={t('Retry')} />\n  return (\n    <div\n      ref={root}"
+        },
+        {
+          "before": "      <NoteTopBar\n",
+          "after": "      {page ? <NoteTopBar\n"
+        },
+        {
+          "before": "        onExport={format => void exportFile(format)}\n      />",
+          "after": "        onExport={format => void exportFile(format)}\n      /> : <p role=\"status\">{t('Loading…')}</p>}"
+        },
+        {
+          "before": "        latest.current = doc\n        setPage(doc)",
+          "after": "        latest.current = doc\n        if (version.current !== savedVersion.current) setStatus('Unsaved changes')\n        setPage(doc)"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/partners/groups/[groupId]/page.tsx",
+      "sha256": "694ed12de5efb62f2d2dc55591b601bff9bb69aeb1d2d78815db3492e0f2f67d",
+      "reason": "Use the original shared modal keyboard/focus contract and readable contained group chrome; retain all native CRUD, discussion, membership and confirmation handlers; preserve the native composer across Activity reactivation and failed background refresh",
+      "changes": [
+        {
+          "before": "    <div className=\"flex h-full min-h-0 flex-col\">",
+          "after": "    <div data-camus-partner-group=\"\" className=\"flex h-full min-h-0 flex-col\">"
+        },
+        {
+          "before": "    <div\n      className=\"fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4\"\n      onMouseDown={(event) => {\n        if (event.target === event.currentTarget) onClose();\n      }}\n    >",
+          "after": "    <PickerShell open onClose={onClose} ariaLabel={t(\"Manage Partner Group\")} className=\"camus-group-modal p-3\">"
+        },
+        {
+          "before": "      <div className=\"max-h-[86vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 shadow-2xl\">",
+          "after": "      <div data-camus-group-management=\"\" className=\"max-h-[86vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 shadow-2xl\">"
+        },
+        {
+          "before": "            onClick={onClose}\n            className=\"text-[var(--muted-foreground)] hover:text-[var(--foreground)]\"",
+          "after": "            onClick={onClose}\n            aria-label={t(\"Close\")}\n            className=\"text-[var(--muted-foreground)] hover:text-[var(--foreground)]\""
+        },
+        {
+          "before": "        <input\n          value={name}",
+          "after": "        <input\n          aria-label={t(\"Name\")}\n          value={name}"
+        },
+        {
+          "before": "        <textarea\n          value={description}",
+          "after": "        <textarea\n          aria-label={t(\"Description\")}\n          value={description}"
+        },
+        {
+          "before": "          <p className=\"mt-3 text-[11px] text-red-500\">{error}</p>",
+          "after": "          <p role=\"alert\" className=\"mt-3 text-[11px] text-red-500\">{error}</p>"
+        },
+        {
+          "before": "      </div>\n    </div>\n  );\n}\n",
+          "after": "      </div>\n    </PickerShell>\n  );\n}\n"
+        },
+        {
+          "before": "import { useCallback, useEffect, useMemo, useState } from \"react\";",
+          "after": "import { useCallback, useEffect, useMemo, useRef, useState } from \"react\";"
+        },
+        {
+          "before": "  const [group, setGroup] = useState<PartnerGroup | null>(null);",
+          "after": "  const loadedGroupId = useRef(\"\");\n  const [group, setGroup] = useState<PartnerGroup | null>(null);"
+        },
+        {
+          "before": "    setLoading(true);\n    try {\n      const data = await getPartnerGroup(groupId);\n      setGroup(data);",
+          "after": "    setLoading(loadedGroupId.current !== groupId);\n    try {\n      const data = await getPartnerGroup(groupId);\n      loadedGroupId.current = groupId;\n      setSelectionError(\"\");\n      setGroup(data);"
+        },
+        {
+          "before": "    } catch {\n      setGroup(null);\n    } finally {\n      setLoading(false);\n    }\n  }, [groupId]);",
+          "after": "    } catch (error) {\n      const status = typeof error === \"object\" && error !== null && \"status\" in error ? Number(error.status) : 0;\n      if (loadedGroupId.current === groupId && (status === 0 || status >= 500 || status === 408 || status === 429)) setSelectionError(t(\"navigation.loadError\"));\n      else { loadedGroupId.current = \"\"; setGroup(null); }\n    } finally {\n      setLoading(false);\n    }\n  }, [groupId, t]);"
+        },
+        {
+          "before": "      <div className=\"flex h-full flex-col items-center justify-center gap-3\">",
+          "after": "      <div data-camus-group-unavailable=\"\" className=\"flex h-full flex-col items-center justify-center gap-3\">"
+        }
+      ],
+      "import": "import PickerShell from \"@/components/common/PickerShell\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/schema-form.tsx",
+      "sha256": "7ac4130a9e3e5783049f1039588344ff1c69b13c88f601d4f75cf96e3c40baf2",
+      "reason": "Name the existing schema-driven inputs for keyboard and assistive access, retaining types, nullable parsing, recursive schemas and secret handlers",
+      "changes": [
+        {
+          "before": "      <textarea\n        value={draft}",
+          "after": "      <textarea\n        aria-label={label}\n        value={draft}"
+        },
+        {
+          "before": "        <select\n          value={String(value ?? \"\")}",
+          "after": "        <select\n          aria-label={label}\n          value={String(value ?? \"\")}"
+        },
+        {
+          "before": "        <textarea\n          value={lines.join(\"\\n\")}",
+          "after": "        <textarea\n          aria-label={label}\n          value={lines.join(\"\\n\")}"
+        },
+        {
+          "before": "        <input\n          type=\"number\"",
+          "after": "        <input\n          aria-label={label}\n          type=\"number\""
+        },
+        {
+          "before": "        <input\n          type={isSecret && !reveal ? \"password\" : \"text\"}",
+          "after": "        <input\n          aria-label={label}\n          type={isSecret && !reveal ? \"password\" : \"text\"}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/group/GroupSessionPicker.tsx",
+      "sha256": "5fe193b3e86cb642e808d7c6a77434ec16b9cf849196507b86f44d6007c49c8f",
+      "reason": "Keep native discussion history discoverable and its menu inside the Camus frame; preserve selection, new-thread and deletion handlers",
+      "changes": [
+        {
+          "before": "    <div ref={rootRef} className=\"relative\">",
+          "after": "    <div data-camus-group-sessions=\"\" ref={rootRef} className=\"relative\">"
+        },
+        {
+          "before": "        onClick={() => setOpen((value) => !value)}",
+          "after": "        onClick={() => setOpen((value) => !value)}\n        aria-label={label}\n        aria-expanded={open}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/MemoryRunPanel.tsx",
+      "sha256": "f235e1cedc2b542f6e880bb9280d7d3e7463672787814afbfa1bae0de522cddf",
+      "reason": "Scope native job traces to Camus surfaces and expose the existing failure to assistive technology; preserve modes, budgets, models and all run handlers",
+      "changes": [
+        {
+          "before": "    <div className=\"flex h-full min-h-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)]\">",
+          "after": "    <div data-camus-memory-run=\"\" className=\"flex h-full min-h-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)]\">"
+        },
+        {
+          "before": "              <li className=\"flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-[11.5px] text-red-500\">",
+          "after": "              <li role=\"alert\" className=\"flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-[11.5px] text-red-500\">"
+        },
+        {
+          "before": "  const [mode, setMode] = useState<RunMode>(\"update\");",
+          "after": "  const confirmation = useWorkbenchConfirmation(`${layer}/${docKey}`);\n  const [mode, setMode] = useState<RunMode>(\"update\");"
+        },
+        {
+          "before": "    const ok =\n      typeof window !== \"undefined\" &&\n      window.confirm(\n        t(\n          \"Reset will delete the current memory file AND its seen-id state. The next Update will re-ingest every L1 entity from scratch. Continue?\",\n        ),\n      );",
+          "after": "    const ok = await confirmation.ask({title: t(\"Reset\"), confirmLabel: t(\"Reset\"), cancelLabel: t(\"Cancel\"), message: t(\n          \"Reset will delete the current memory file AND its seen-id state. The next Update will re-ingest every L1 entity from scratch. Continue?\",\n        )});"
+        },
+        {
+          "before": "        window.alert(\n          t(\"Reset failed: {{msg}}\", {\n            msg: e instanceof Error ? e.message : t(\"unknown error\"),\n          }),\n        );",
+          "after": "        await confirmation.notify({title: t(\"Reset\"), confirmLabel: t(\"Close\"), message:\n          t(\"Reset failed: {{msg}}\", {\n            msg: e instanceof Error ? e.message : t(\"unknown error\"),\n          })});"
+        },
+        {
+          "before": "      {/* Header */}",
+          "after": "      {confirmation.dialog}\n      {/* Header */}"
+        },
+        {
+          "before": "          <div className=\"rounded border border-red-500/30 bg-red-500/5 px-2 py-1 text-[11px] text-red-500\">",
+          "after": "          <div role=\"alert\" className=\"rounded border border-red-500/30 bg-red-500/5 px-2 py-1 text-[11px] text-red-500\">"
+        }
+      ],
+      "import": "import {useWorkbenchConfirmation} from \"@camus/continuous/workbench-confirmation.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/memory/useMemoryRun.ts",
+      "sha256": "f38f4e8a8ada38357ffb91638baccf8275a61f919d34bb80bbf9ee09382b776a",
+      "reason": "Present original start failures as actionable detail rather than a JSON wrapper, retaining plain/unknown error fallback and original request/job/reconnect behavior",
+      "changes": [
+        {
+          "before": "          const detail = await res.text();\n          throw new Error(\n            detail ||\n              i18n.t(\"start failed: {{status}}\", { status: res.status }),\n          );",
+          "after": "          let detail = await res.text();\n          try {\n            const parsed = JSON.parse(detail)?.detail;\n            if (typeof parsed === \"string\" && parsed.trim()) detail = parsed;\n          } catch { /* Preserve original plain-text/unknown error detail. */ }\n          throw new Error(\n            detail ||\n              i18n.t(\"start failed: {{status}}\", { status: res.status }),\n          );"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/partners/group/GroupComposer.tsx",
+      "sha256": "2d298b3f441efc9ac684b5651b7a353330a60b8e8746c7bd960595eb7b9f31a0",
+      "reason": "Expose the existing quote-dismiss control to keyboard and assistive access, preserving the original callback",
+      "changes": [
+        {
+          "before": "              onClick={onClearQuote}\n              className=",
+          "after": "              onClick={onClearQuote}\n              aria-label={t(\"Clear quote\")}\n              className="
+        },
+        {
+          "before": "  useAutoSizedTextarea(textareaRef, input, { min: 24, max: 176 });",
+          "after": "  useAutoSizedTextarea(textareaRef, input, { min: 24, max: 176 });\n  useVisibleTextareaSize(textareaRef, input, 176);"
+        }
+      ],
+      "import": "import {useVisibleTextareaSize} from \"@camus/continuous/use-visible-textarea-size.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/lib/partner-groups-api.ts",
+      "sha256": "c8a780b2891634060ab9632df5c653a4c3cb0761a681e5500bea24973eb8591d",
+      "reason": "Retain the original native message and requests while exposing HTTP status to distinguish background-refresh outages from authoritative denial/deletion",
+      "changes": [
+        {
+          "before": "    throw new Error(body.detail || `Request failed: ${response.status}`);",
+          "after": "    throw Object.assign(new Error(body.detail || `Request failed: ${response.status}`), {status: response.status});"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KnowledgePage.tsx",
+      "sha256": "ce0b264923b7d6463a814981e67757f5b2a5594368450fc94a0f6cacff2df0dd",
+      "reason": "Retain the native usage-impact lookup and deletion operation in a scoped Camus confirmation; navigation cancels unconfirmed work. Retain creation and one-time catalogue refresh. Stale or denied bookmarks have a scoped way out and an explicit detail retry.",
+      "changes": [
+        {
+          "before": "  // Saved links may still contain the original qualified ID after a move.",
+          "after": "  const confirmation = useWorkbenchConfirmation(`${view}/${selectedKbName}`);\n\n  // Saved links may still contain the original qualified ID after a move."
+        },
+        {
+          "before": "        const workspaces = await resourceUsage(\"knowledge_bases\", name);",
+          "after": "        const isCurrent = confirmation.guard();\n        const workspaces = await resourceUsage(\"knowledge_bases\", name);\n        if (!isCurrent()) return;"
+        },
+        {
+          "before": "!window.confirm(\n            t('Delete knowledge base \"{{name}}\"?', { name }) + impact,\n          )",
+          "after": "!(await confirmation.ask({title: t(\"Delete knowledge base\"), confirmLabel: t(\"Delete knowledge base\"), cancelLabel: t(\"Cancel\"), message:\n            t('Delete knowledge base \"{{name}}\"?', { name }) + impact,\n          }))"
+        },
+        {
+          "before": "    [deleteKb, explicitSelection, setError, t],",
+          "after": "    [deleteKb, explicitSelection, setError, t, confirmation.ask],"
+        },
+        {
+          "before": "    <div className=\"flex h-full flex-col bg-[var(--background)]\">\n      {error && (",
+          "after": "    <div className=\"flex h-full flex-col bg-[var(--background)]\">\n      {confirmation.dialog}\n      {error && ("
+        },
+        {
+          "before": "import { useCallback, useEffect, useMemo, useState } from \"react\";",
+          "after": "import { useCallback, useEffect, useMemo, useRef, useState } from \"react\";"
+        },
+        {
+          "before": "  // Saved links may still contain the original qualified ID after a move.",
+          "after": "  const catalogueRefresh = useRef<string | null>(null);\n  // Saved links may still contain the original qualified ID after a move."
+        },
+        {
+          "before": "        if (!cancelled && detail?.id && kbs.some((kb) => knowledgeBaseRef(kb) === detail.id)) {\n          setExplicitSelection(detail.id);\n        }",
+          "after": "        if (!cancelled && detail?.id) {\n          if (kbs.some((kb) => knowledgeBaseRef(kb) === detail.id)) setExplicitSelection(detail.id);\n          else if (catalogueRefresh.current !== explicitSelection) {\n            catalogueRefresh.current = explicitSelection;\n            void refresh({ force: true, showSpinner: false });\n          }\n        }"
+        },
+        {
+          "before": "    return () => { cancelled = true; };\n  }, [explicitSelection, kbs, loading]);",
+          "after": "    return () => { cancelled = true; };\n  }, [explicitSelection, kbs, loading, refresh]);"
+        },
+        {
+          "before": "    ) return;\n    let cancelled = false;\n    void apiFetch(",
+          "after": "    ) { catalogueRefresh.current = null; return; }\n    let cancelled = false;\n    void apiFetch("
+        },
+        {
+          "before": "  const catalogueRefresh = useRef<string | null>(null);",
+          "after": "  const catalogueRefresh = useRef<string | null>(null);\n  const [unresolvedKb, setUnresolvedKb] = useState<string | null>(null);\n  const [lookupAttempt, setLookupAttempt] = useState(0);"
+        },
+        {
+          "before": "    ) { catalogueRefresh.current = null; return; }",
+          "after": "    ) { catalogueRefresh.current = null; setUnresolvedKb(null); return; }"
+        },
+        {
+          "before": "        if (!cancelled && detail?.id) {",
+          "after": "        if (cancelled) return;\n        if (!detail?.id || (catalogueRefresh.current === explicitSelection && !kbs.some((kb) => knowledgeBaseRef(kb) === detail.id))) {\n          setUnresolvedKb(explicitSelection);\n          return;\n        }\n        setUnresolvedKb(null);\n        if (!cancelled && detail?.id) {"
+        },
+        {
+          "before": "      .catch(() => undefined);\n    return () => { cancelled = true; };\n  }, [explicitSelection, kbs, loading, refresh]);",
+          "after": "      .catch(() => { if (!cancelled) setUnresolvedKb(explicitSelection); });\n    return () => { cancelled = true; };\n  }, [explicitSelection, kbs, loading, refresh, lookupAttempt]);"
+        },
+        {
+          "before": "          ) : (\n            <KnowledgeBaseDetail",
+          "after": "          ) : !selectedKb && explicitSelection && unresolvedKb === explicitSelection ? (\n            <ResourceRecovery title=\"Knowledge base unavailable\" detail=\"Check the link or choose a source you can access.\" href={camusScopedUrl(\"/knowledge-bases\")} label=\"Back to Knowledge\" retry={() => { catalogueRefresh.current = null; setUnresolvedKb(null); setLookupAttempt(n => n + 1); }} retryLabel={t(\"Retry\")}>\n              <button type=\"button\" onClick={openCreate}>{t(\"New knowledge base\")}</button>\n            </ResourceRecovery>\n          ) : (\n            <KnowledgeBaseDetail"
+        }
+      ],
+      "import": "import {useWorkbenchConfirmation} from \"@camus/continuous/workbench-confirmation.jsx\";\nimport {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/AnnotationList.tsx",
+      "sha256": "3e9f500df13bf54620cf6ebca64735aa9754494e90f9aa16b7114b6a4794edbb",
+      "reason": "Retain native annotation row activation and deletion; allow nested buttons to handle their own Enter/Space activation",
+      "changes": [
+        {
+          "before": "                      onKeyDown={(event) => {\n                        if (event.key === \"Enter\" || event.key === \" \") {",
+          "after": "                      onKeyDown={(event) => {\n                        if (event.target !== event.currentTarget) return;\n                        if (event.key === \"Enter\" || event.key === \" \") {"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(utility)/memory/l2/[surface]/page.tsx",
+      "sha256": "23bd97d9a8c697194a2d0efe8412b2efcf3b1ed85d04a301c8dd2fcf3263f85c",
+      "reason": "Retain the native allowlist and return to the correct Memory index for a removed or invalid key.",
+      "changes": [
+        {
+          "before": "    notFound();",
+          "after": "    return <ResourceRecovery title=\"Memory page unavailable\" detail=\"Choose a current page from Memory.\" href={camusScopedUrl(\"/memory/l2\")} label=\"Back to Memory\" />;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(utility)/memory/l3/[slot]/page.tsx",
+      "sha256": "ffc2e7131b3a535e8be01ae7976cb697e35e250af28c7dcbeea5ac5c7b2f930b",
+      "reason": "Retain the native allowlist and return to the correct Memory index for a removed or invalid key.",
+      "changes": [
+        {
+          "before": "    notFound();",
+          "after": "    return <ResourceRecovery title=\"Memory page unavailable\" detail=\"Choose a current page from Memory.\" href={camusScopedUrl(\"/memory/l3\")} label=\"Back to Memory\" />;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/ReadingWorkspace.tsx",
+      "sha256": "df609a33ce12ba148d7dcbbf72b236651acdd381d5bfa1df336561c5f8234f87",
+      "reason": "Offer a scoped route back and retry the original collection read without showing internal resource names.",
+      "changes": [
+        {
+          "before": "  if (error && !workspace) {\n    return (\n      <div className=\"flex h-full flex-col items-center justify-center bg-[var(--background)] px-6 text-center dark:bg-[var(--background)]\">\n        <CircleAlert size={25} className=\"text-[var(--primary)]\" />\n        <p className=\"mt-3 text-[13px] font-medium\">{error}</p>\n        <Link\n          href={scopedUrl(READING_HOME)}\n          className=\"mt-5 rounded-xl bg-[var(--primary)] px-4 py-2 text-[11px] font-semibold text-[var(--primary-foreground)]\"\n        >\n          {t(\"Back to library\")}\n        </Link>\n      </div>\n    );",
+          "after": "  if (error && !workspace) {\n    return <ResourceRecovery title={t(\"This collection could not be opened.\")} detail=\"Check the link and your access to this collection.\" href={scopedUrl(READING_HOME)} label={t(\"Back to library\")} retry={refresh} retryLabel={t(\"Retry\")} />;"
+        },
+        {
+          "before": "    loading,\n    error,\n    notice,",
+          "after": "    loading,\n    error,\n    failedConversation,\n    retryConversation,\n    notice,"
+        },
+        {
+          "before": "  if (loading) {",
+          "after": "  if (workspace && failedConversation) {\n    return <ResourceRecovery title={t(\"The reading conversation could not be loaded.\")} detail=\"The collection is still available. You can reopen it or try this conversation again.\" href={readingCollectionRoute(workspaceId)} label=\"Open collection\" retry={retryConversation} retryLabel={t(\"Retry\")} />;\n  }\n\n  if (loading) {"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {readingCollectionRoute} from \"@/lib/learning-routes\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/library/ReadingFolder.tsx",
+      "sha256": "39371be3790c575378dd0d716647c6174980f905ad4c1f1af4489771500ddc09",
+      "reason": "Keep folder navigation and native reload on failed reads.",
+      "changes": [
+        {
+          "before": "  if (!folder) {\n    return (\n      <FolderFrame>\n        <div className=\"flex flex-col items-center py-24 text-center\">\n          <CircleAlert size={24} className=\"text-[var(--primary)]\" />\n          <p className=\"mt-3 text-[13px] font-medium\">{error}</p>\n          <Link\n            href={scopedUrl(READING_HOME)}\n            className=\"mt-5 rounded-lg bg-[var(--primary)] px-3.5 py-2 text-[12px] font-semibold text-[var(--primary-foreground)]\"\n          >\n            {t(\"Back to collections\")}\n          </Link>\n        </div>\n      </FolderFrame>\n    );",
+          "after": "  if (!folder) {\n    return <FolderFrame><ResourceRecovery title={t(\"Could not open this collection.\")} detail=\"Check the link and your access to this collection.\" href={scopedUrl(READING_HOME)} label={t(\"Back to collections\")} retry={refresh} retryLabel={t(\"Retry\")} /></FolderFrame>;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/LegacyWatchingSession.tsx",
+      "sha256": "d52d0f9c5c2021bed2060dcca17719ed8d928d866d99ceb1c35bc35d5398f0cb",
+      "reason": "Keep the explicit legacy migration retry and let the reader exit a stale video link.",
+      "changes": [
+        {
+          "before": "  return <div className=\"p-6 text-sm\" role={error ? \"alert\" : \"status\"}>\n    {error || t(\"Loading…\")}\n    {error && <button type=\"button\" className=\"ml-3 underline\" onClick={() => { setError(\"\"); setRetry(value => value + 1); }}>{t(\"Retry\")}</button>}\n  </div>;",
+          "after": "  if (error) return <ResourceRecovery title=\"Video session unavailable\" detail=\"Check the original video link or choose a source in Reading.\" href={camusScopedUrl(\"/learning/reading\")} label={t(\"Back to library\")} retry={() => {setError(\"\"); setRetry(value => value + 1);}} retryLabel={t(\"Retry\")} />;\n  return <div className=\"p-6 text-sm\" role=\"status\">{t(\"Loading…\")}</div>;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/space/learning/MasteryStudy.tsx",
+      "sha256": "1a0ae2320605bc3a37af10a531503f4187d4d8add669f6b6d85fee565f2b2c39",
+      "reason": "Keep the native map index and distinguish interrupted loads from unresolved or inaccessible maps.",
+      "changes": [
+        {
+          "before": "  if (!topic) {\n    return (\n      <div className=\"mastery-shell flex h-full flex-col items-center justify-center px-6 text-center\">\n        <MapIcon className=\"h-10 w-10 text-[var(--muted-foreground)] opacity-40\" />\n        <h1 className=\"mt-4 text-lg font-semibold\">\n          {t(\"This learning map could not be found\")}\n        </h1>\n        <p className=\"mt-2 text-sm text-[var(--muted-foreground)]\">\n          {topicError}\n        </p>\n        <Link\n          href={scopedUrl(MASTERY_HOME)}\n          className=\"mt-5 text-sm font-medium text-[var(--primary)] hover:underline\"\n        >\n          {t(\"Back to topics\")}\n        </Link>\n      </div>\n    );",
+          "after": "  if (!topic) {\n    return <ResourceRecovery title={t(\"This learning map could not be found\")} detail=\"Check the link or choose a learning map from your topics.\" href={scopedUrl(MASTERY_HOME)} label={t(\"Back to topics\")} />;"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/notebook/NotebookConsole.tsx",
+      "sha256": "89b04a6658a90b2e936348ce4e0f5916464e4b8bf1e551d6710993ab00ba8fca",
+      "reason": "Return to the native collection list from missing records and avoid a duplicate fallback breadcrumb.",
+      "changes": [
+        {
+          "before": "label={name || t(\"Notebooks\")}",
+          "after": "label={name || (missing ? t(\"Unavailable\") : t(\"Notebooks\"))}"
+        },
+        {
+          "before": "        <ConsoleNotice\n          tone=\"empty\"\n          title={t(\"This notebook could not be opened\")}\n          detail={library.detailError ?? t(\"It may have been deleted.\")}\n        />",
+          "after": "        <ResourceRecovery title={t(\"This notebook could not be opened\")} detail=\"Check the link or choose a collection you can access.\" href={camusScopedUrl(notebookRoute())} label={t(\"All notebooks\")} />"
+        }
+      ],
+      "import": "import {ResourceRecovery} from \"@camus/continuous/resource-recovery.jsx\";\nimport {scopedUrl as camusScopedUrl} from \"@camus/continuous/tutor-workspace-scope\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/common/ToastViewport.tsx",
+      "sha256": "5988c80e45ccc175011a931db25bb4c1a3d3271f3e2270067aedc3e8d06b94a6",
+      "reason": "Preserve native status, tone, timing and dismissal while positioning toasts above the dock.",
+      "changes": [
+        {
+          "before": "      aria-atomic=\"false\"",
+          "after": "      aria-atomic=\"false\"\n      data-camus-notices=\"\""
+        },
+        {
+          "before": "          key={toast.id}",
+          "after": "          key={toast.id}\n          data-camus-tone={toast.tone}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/chat/home/SessionLoadingView.tsx",
+      "sha256": "d326bb66c9577e8bf3ad88da30778944d15d20b7663e6b2b61f1ab413b0827f2",
+      "reason": "Put a missing chat action with native Cancel and Retry, without a second overlapping status.",
+      "changes": [
+        {
+          "before": "  const { t } = useTranslation();",
+          "after": "  const { t } = useTranslation();\n  const chat = useChatContext(ChatExtensionsContext);\n  const unavailable = failed && chat?.unavailable;"
+        },
+        {
+          "before": "    <div className=\"animate-fade-in relative flex h-full flex-col items-center justify-center gap-4 px-6\">",
+          "after": "    <div data-camus-session-state={failed ? \"failed\" : \"pending\"} data-camus-session-failed={unavailable || undefined} className=\"animate-fade-in relative flex h-full flex-col items-center justify-center gap-4 px-6\">"
+        },
+        {
+          "before": "{failed ? t(\"Failed to load session\") : t(\"Loading conversation\")}",
+          "after": "{unavailable ? \"This chat link is unavailable in this workspace.\" : failed ? t(\"Failed to load session\") : t(\"Loading conversation\")}"
+        },
+        {
+          "before": "      {failed && onRetry ? (",
+          "after": "      {failed && onRetry ? (\n        <div className=\"flex flex-wrap justify-center gap-2\">\n        {unavailable && <a className=\"rounded-lg border border-[var(--border)] px-3 py-1.5 text-[13px]\" data-camus-new-chat=\"\" href={chat.unavailable}>{t(\"New chat\")}</a>}"
+        },
+        {
+          "before": "          onClick={onRetry}",
+          "after": "          onClick={() => { onRetry(); if (unavailable) chat.retryContext(); }}"
+        },
+        {
+          "before": "          {t(\"Retry\")}\n        </button>",
+          "after": "          {t(\"Retry\")}\n        </button>\n        </div>"
+        }
+      ],
+      "import": "import {useContext as useChatContext} from \"react\";\nimport {ChatExtensionsContext} from \"@camus/continuous/chat-extensions.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/workspace/useReadingWorkspace.ts",
+      "sha256": "2e74b33aecf71b3b8c224d8096a451bf3cc1d4eb96c174e9e994ed50e24f20cf",
+      "reason": "Keep a failed Reading conversation distinct from a new draft and retry only its original session within the selected collection.",
+      "changes": [
+        {
+          "before": "  const sessionBootRef = useRef(\"\");",
+          "after": "  const sessionBootRef = useRef(\"\");\n  const [unavailableConversation, setUnavailableConversation] = useState(\"\");"
+        },
+        {
+          "before": "          await loadSession(sessionIdParam);\n          configureSession(sessionConfiguration, sessionIdParam);",
+          "after": "          await loadSession(sessionIdParam);\n          if (sessionBootRef.current !== bootKey) return;\n          setUnavailableConversation(\"\");\n          configureSession(sessionConfiguration, sessionIdParam);"
+        },
+        {
+          "before": "      } catch (caught) {\n        setError(",
+          "after": "      } catch (caught) {\n        if (sessionBootRef.current !== bootKey) return;\n        if (sessionIdParam) setUnavailableConversation(bootKey);\n        setError("
+        },
+        {
+          "before": "    loading,\n    error,\n    notice,",
+          "after": "    loading,\n    error,\n    failedConversation: Boolean(sessionIdParam && unavailableConversation === `${workspaceId}:${sessionIdParam}`),\n    retryConversation: async () => {\n      if (!sessionIdParam || sessionBootRef.current !== unavailableConversation) return;\n      await loadSession(sessionIdParam);\n      if (sessionBootRef.current !== unavailableConversation) return;\n      configureSession(sessionConfiguration, sessionIdParam);\n      setUnavailableConversation(\"\");\n      setError(\"\");\n    },\n    notice,"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/blocks/FlashCardsBlock.tsx",
+      "sha256": "9d675dacbe6ef66dd244d8d5b85b9554522a3faf952f856a2d64f7225a13fa53",
+      "reason": "Distinguish a flash-card hint from the backdrop while retaining the original learner content and renderer.",
+      "changes": [
+        {
+          "before": "      <button\n        onClick={() => setShowBack((v) => !v)}",
+          "after": "      <button data-camus-flash-face=\"\"\n        onClick={() => setShowBack((v) => !v)}"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/BookSidebar.tsx",
+      "sha256": "366b1588167307c7fe7a6ace9b5f1919f9eb0f69f022a4053000e9d1c75e3a9a",
+      "reason": "Match the chapter count to the saved book without changing its title or contents.",
+      "changes": [
+        {
+          "before": "t(\"{{count}} chapters\", { count: book.chapter_count || 0 })",
+          "after": "book.chapter_count === 1 ? t(\"{{count}} chapter\", { count: 1 }) : t(\"{{count}} chapters\", { count: book.chapter_count || 0 })"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/app/(workspace)/learning/books/components/SpineEditor.tsx",
+      "sha256": "3295ed8f6a231a1b9d3f4bba431121d6f0cb4b5a5db2043017cccc39f09ff21e",
+      "reason": "Match the chapter count to the saved book without changing its title or contents.",
+      "changes": [
+        {
+          "before": "t(\"{{count}} chapters\", { count: chapters.length })",
+          "after": "chapters.length === 1 ? t(\"{{count}} chapter\", { count: 1 }) : t(\"{{count}} chapters\", { count: chapters.length })"
+        }
+      ]
+    }
+  ],
+  "systemTemplates": [
+    {
+      "file": "upstream/deeptutor/deeptutor/capabilities/handoff/capability.py",
+      "line": 221,
+      "template": "A partner or a connected agent answers the turn in DeepTutor's place."
+    },
+    {
+      "file": "upstream/deeptutor/deeptutor/capabilities/setup/tools.py",
+      "line": 73,
+      "template": "Read DeepTutor's own configuration: every setting you can change, its current value, the other values it accepts, what changing it would cost, plus anything missing from this install and any install/download jobs available. Call this FIRST — before offering the user any configuration change — so what you offer matches what this machine actually has."
+    },
+    {
+      "file": "upstream/deeptutor/deeptutor/capabilities/setup/tools.py",
+      "line": 168,
+      "template": "Change one DeepTutor setting. The value must be one of the options inspect_setup reported for that key. Settings that can break the assistant (the chat and embedding models) are connection-tested before anything is saved, and are left untouched when the test fails. Confirm with the user via ask_user before calling this, then report the returned 'effect' — some changes need a restart or a knowledge-base rebuild. To undo, call again with the returned 'previous'."
+    },
+    {
+      "file": "upstream/deeptutor/deeptutor/capabilities/setup/tools.py",
+      "line": 220,
+      "template": "Use when a change needs an API key, token or password. You must NEVER ask the user to type a secret into the chat and must never handle one yourself: this shows the user a card that opens the right settings page, where the value is entered directly into DeepTutor. Call it, tell the user what to do there, and continue once they say they are done."
+    },
+    {
+      "file": "upstream/deeptutor/deeptutor/visualizers/tool.py",
+      "line": 29,
+      "template": "Validate and submit one complete visualization to DeepTutor's canvas. Call this after choosing an installed visualizer and generating its exact payload. If validation fails, repair the payload and call again."
+    },
+    {
+      "file": "upstream/deeptutor/deeptutor/services/subagent/grok.py",
+      "line": 38,
+      "template": "Install xAI's Grok CLI on the DeepTutor server, sign in with `grok login`, and ensure `grok` is on PATH. Requires native `--output-format streaming-json`."
+    }
+  ],
+  "classroomServerModules": [
+    {
+      "file": "upstream/openmaic/lib/brand/brand-config.ts",
+      "sha256": "337790018515bdcbcaa731b3d5e66f7dddcbcd4d856543f7421e96fe3a244665"
+    },
+    {
+      "file": "upstream/openmaic/lib/chat/pi/director-compaction.ts",
+      "sha256": "fd68d4b505edbebc636c3627bb4033802e9f81caeb27c5cd2f1001b89959b2e8"
+    },
+    {
+      "file": "upstream/openmaic/lib/config/app-attribution.ts",
+      "sha256": "4e303064e9dbaed47687d11c29e22cac59dfd3bfcd1e54f61d7f0a03b7e97981"
+    },
+    {
+      "file": "upstream/openmaic/lib/export/pptx-scene-placeholders.ts",
+      "sha256": "7516a8b5c8808f8bd92185de0b7ab990c691eefafc006d9ac5c23ee49c92105c"
+    },
+    {
+      "file": "upstream/openmaic/lib/export/standalone-html/assemble.ts",
+      "sha256": "2c9f0997e0c901f156b612133b99765c736ad788bb1894e99b2aac53f73bd507"
+    },
+    {
+      "file": "upstream/openmaic/lib/i18n/workbench.ts",
+      "sha256": "0279efea03c7cdc85a1ca0855ee979bba7194c01b84904c80450dd9c584b3ae7"
+    },
+    {
+      "file": "upstream/openmaic/lib/pbl/v3/domain/project/project-schema.ts",
+      "sha256": "699d2ca66de0e910b168eaf8075ee8d1c7578ebf1d7d3bf3bc47f113cbd8c7cf"
+    },
+    {
+      "file": "upstream/openmaic/lib/server/database-requirement.ts",
+      "sha256": "d1176cd1f417c7ca5391304cdf121d3448dbf256f5e20254f1c1002d4fa441d0"
+    },
+    {
+      "file": "upstream/openmaic/lib/server/pbl-v3/product-context.ts",
+      "sha256": "0a6c4195be3992c86728fafa0329e5079f32a96cdf913ad525518e681731bbbe"
+    },
+    {
+      "file": "upstream/openmaic/lib/utils/chat-storage.ts",
+      "sha256": "a84c6c12d87ce9f3eec514a9027ecb0f82339d42240c855b1e3b525728dd0585"
+    },
+    {
+      "file": "upstream/openmaic/lib/video-export/emit-hyperframes/index.ts",
+      "sha256": "8f473496eb6ab68d21ac7756c70d945219b8b6d6c4b3e8b73a3097faeb4c2ad3"
+    },
+    {
+      "file": "upstream/openmaic/lib/workbench/shell-links.ts",
+      "sha256": "9ca91dcf4f1fdf805b2c93278d2a9e3065eee9583513cb1567e280578aed2c40"
+    }
+  ]
+}

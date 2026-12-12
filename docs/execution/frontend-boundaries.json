@@ -1,0 +1,1007 @@
+{
+  "date": "2026-12-01",
+  "kind": "Static source/build boundary inventory, not successful merged-frontend acceptance",
+  "apps": {
+    "shell": {
+      "declaredNext": "16.3.3",
+      "installedNext": "16.3.3",
+      "routes": [
+        {
+          "source": "apps/shell/app/page.jsx",
+          "pathPattern": "/",
+          "kind": "page"
+        },
+        {
+          "source": "apps/shell/app/settings/appearance/page.jsx",
+          "pathPattern": "/settings/appearance",
+          "kind": "page"
+        },
+        {
+          "source": "apps/shell/app/settings/connections/page.jsx",
+          "pathPattern": "/settings/connections",
+          "kind": "page"
+        },
+        {
+          "source": "apps/shell/app/settings/page.jsx",
+          "pathPattern": "/settings",
+          "kind": "page"
+        },
+        {
+          "source": "apps/shell/app/sign-in/page.jsx",
+          "pathPattern": "/sign-in",
+          "kind": "page"
+        },
+        {
+          "source": "apps/shell/app/skill-chat/page.jsx",
+          "pathPattern": "/skill-chat",
+          "kind": "page"
+        },
+        {
+          "source": "apps/shell/app/skills/page.jsx",
+          "pathPattern": "/skills",
+          "kind": "page"
+        },
+        {
+          "source": "apps/shell/app/api/health/route.js",
+          "pathPattern": "/api/health",
+          "kind": "handler"
+        },
+        {
+          "source": "apps/shell/app/api/upstream-status/route.js",
+          "pathPattern": "/api/upstream-status",
+          "kind": "handler"
+        }
+      ]
+    },
+    "tutor": {
+      "declaredNext": "^16.4.5",
+      "installedNext": "16.4.5",
+      "routes": [
+        {
+          "source": "upstream/deeptutor/web/app/(admin)/admin/users/page.tsx",
+          "pathPattern": "/admin/users",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(auth)/login/page.tsx",
+          "pathPattern": "/login",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(auth)/register/page.tsx",
+          "pathPattern": "/register",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(settings)/settings/[section]/page.tsx",
+          "pathPattern": "/settings/[section]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(settings)/settings/page.tsx",
+          "pathPattern": "/settings",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/agents/page.tsx",
+          "pathPattern": "/agents",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/avatar-preview/page.tsx",
+          "pathPattern": "/avatar-preview",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/knowledge-bases/[kbName]/page.tsx",
+          "pathPattern": "/knowledge-bases/[kbName]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/knowledge-bases/page.tsx",
+          "pathPattern": "/knowledge-bases",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/memory/graph/page.tsx",
+          "pathPattern": "/memory/graph",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/memory/l1/page.tsx",
+          "pathPattern": "/memory/l1",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/memory/l2/[surface]/page.tsx",
+          "pathPattern": "/memory/l2/[surface]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/memory/l2/page.tsx",
+          "pathPattern": "/memory/l2",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/memory/l3/[slot]/page.tsx",
+          "pathPattern": "/memory/l3/[slot]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/memory/l3/page.tsx",
+          "pathPattern": "/memory/l3",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/memory/page.tsx",
+          "pathPattern": "/memory",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/memory/resolve/page.tsx",
+          "pathPattern": "/memory/resolve",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/notebooks/[notebookId]/page.tsx",
+          "pathPattern": "/notebooks/[notebookId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/notebooks/page.tsx",
+          "pathPattern": "/notebooks",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/personalization/page.tsx",
+          "pathPattern": "/personalization",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/profile/page.tsx",
+          "pathPattern": "/profile",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/session-handoff/page.tsx",
+          "pathPattern": "/session-handoff",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/settings/progress/page.tsx",
+          "pathPattern": "/settings/progress",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/space/chat-history/page.tsx",
+          "pathPattern": "/space/chat-history",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/space/cli-apps/page.tsx",
+          "pathPattern": "/space/cli-apps",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/space/journal/page.tsx",
+          "pathPattern": "/space/journal",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/space/mcp/page.tsx",
+          "pathPattern": "/space/mcp",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/space/page.tsx",
+          "pathPattern": "/space",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/space/personas/page.tsx",
+          "pathPattern": "/space/personas",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/space/questions/page.tsx",
+          "pathPattern": "/space/questions",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(utility)/space/skills/page.tsx",
+          "pathPattern": "/space/skills",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/calendar/page.tsx",
+          "pathPattern": "/calendar",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/chat/[sessionId]/page.tsx",
+          "pathPattern": "/chat/[sessionId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/chat/page.tsx",
+          "pathPattern": "/chat",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/co-writer/[docId]/page.tsx",
+          "pathPattern": "/co-writer/[docId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/co-writer/page.tsx",
+          "pathPattern": "/co-writer",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/kanban/page.tsx",
+          "pathPattern": "/kanban",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/books/[bookId]/page.tsx",
+          "pathPattern": "/learning/books/[bookId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/books/[bookId]/pages/[pageId]/page.tsx",
+          "pathPattern": "/learning/books/[bookId]/pages/[pageId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/books/page.tsx",
+          "pathPattern": "/learning/books",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/mastery/[pathId]/page.tsx",
+          "pathPattern": "/learning/mastery/[pathId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/mastery/[pathId]/sessions/[sessionId]/page.tsx",
+          "pathPattern": "/learning/mastery/[pathId]/sessions/[sessionId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/mastery/[pathId]/sessions/page.tsx",
+          "pathPattern": "/learning/mastery/[pathId]/sessions",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/mastery/page.tsx",
+          "pathPattern": "/learning/mastery",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/new/page.tsx",
+          "pathPattern": "/learning/new",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/page.tsx",
+          "pathPattern": "/learning",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/practice/page.tsx",
+          "pathPattern": "/learning/practice",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/reading/[workspaceId]/page.tsx",
+          "pathPattern": "/learning/reading/[workspaceId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/reading/[workspaceId]/sessions/[sessionId]/page.tsx",
+          "pathPattern": "/learning/reading/[workspaceId]/sessions/[sessionId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/reading/[workspaceId]/sessions/page.tsx",
+          "pathPattern": "/learning/reading/[workspaceId]/sessions",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/reading/folders/[folderId]/page.tsx",
+          "pathPattern": "/learning/reading/folders/[folderId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/reading/materials/page.tsx",
+          "pathPattern": "/learning/reading/materials",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/reading/page.tsx",
+          "pathPattern": "/learning/reading",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/watching/[sessionId]/page.tsx",
+          "pathPattern": "/learning/watching/[sessionId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/learning/watching/page.tsx",
+          "pathPattern": "/learning/watching",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/page.tsx",
+          "pathPattern": "/",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/partners/[partnerId]/page.tsx",
+          "pathPattern": "/partners/[partnerId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/partners/groups/[groupId]/page.tsx",
+          "pathPattern": "/partners/groups/[groupId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/partners/groups/new/page.tsx",
+          "pathPattern": "/partners/groups/new",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/partners/new/page.tsx",
+          "pathPattern": "/partners/new",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/partners/page.tsx",
+          "pathPattern": "/partners",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/(workspace)/whisper/page.tsx",
+          "pathPattern": "/whisper",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/handoff/page.tsx",
+          "pathPattern": "/handoff",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/api/knowledge-bases/[kbName]/upload/route.ts",
+          "pathPattern": "/api/knowledge-bases/[kbName]/upload",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/deeptutor/web/app/api/knowledge-bases/route.ts",
+          "pathPattern": "/api/knowledge-bases",
+          "kind": "handler"
+        }
+      ]
+    },
+    "classroom": {
+      "declaredNext": "16.3.3",
+      "installedNext": "16.3.3",
+      "routes": [
+        {
+          "source": "upstream/openmaic/app/classroom/[id]/page.tsx",
+          "pathPattern": "/classroom/[id]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/openmaic/app/eval/whiteboard/page.tsx",
+          "pathPattern": "/eval/whiteboard",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/openmaic/app/generation-preview/page.tsx",
+          "pathPattern": "/generation-preview",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/openmaic/app/page.tsx",
+          "pathPattern": "/",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/openmaic/app/pbl-v3/page.tsx",
+          "pathPattern": "/pbl-v3",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/openmaic/app/project-workspace/[workspaceId]/page.tsx",
+          "pathPattern": "/project-workspace/[workspaceId]",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/openmaic/app/sandbox-lab/page.tsx",
+          "pathPattern": "/sandbox-lab",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/openmaic/app/workbench/new/page.tsx",
+          "pathPattern": "/workbench/new",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/openmaic/app/workspace/page.tsx",
+          "pathPattern": "/workspace",
+          "kind": "page"
+        },
+        {
+          "source": "upstream/openmaic/app/api/access-code/status/route.ts",
+          "pathPattern": "/api/access-code/status",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/access-code/verify/route.ts",
+          "pathPattern": "/api/access-code/verify",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/owner-events/route.ts",
+          "pathPattern": "/api/agent/owner-events",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/runtime/route.ts",
+          "pathPattern": "/api/agent/runtime",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/sessions/[id]/cancel/route.ts",
+          "pathPattern": "/api/agent/sessions/[id]/cancel",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/sessions/[id]/events/route.ts",
+          "pathPattern": "/api/agent/sessions/[id]/events",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/sessions/[id]/messages/route.ts",
+          "pathPattern": "/api/agent/sessions/[id]/messages",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/sessions/[id]/route.ts",
+          "pathPattern": "/api/agent/sessions/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/sessions/route.ts",
+          "pathPattern": "/api/agent/sessions",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/sessions/status/route.ts",
+          "pathPattern": "/api/agent/sessions/status",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/skills/[id]/route.ts",
+          "pathPattern": "/api/agent/skills/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agent/skills/route.ts",
+          "pathPattern": "/api/agent/skills",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agents/[id]/route.ts",
+          "pathPattern": "/api/agents/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agents/import/route.ts",
+          "pathPattern": "/api/agents/import",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/agents/route.ts",
+          "pathPattern": "/api/agents",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/azure-voices/route.ts",
+          "pathPattern": "/api/azure-voices",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/chat/pi/route.ts",
+          "pathPattern": "/api/chat/pi",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/chat/pi/whiteboard-visibility/route.ts",
+          "pathPattern": "/api/chat/pi/whiteboard-visibility",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/classroom-media/[classroomId]/[...path]/route.ts",
+          "pathPattern": "/api/classroom-media/[classroomId]/[...path]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/comfyui-workflows/route.ts",
+          "pathPattern": "/api/comfyui-workflows",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/export-video/capability/route.ts",
+          "pathPattern": "/api/export-video/capability",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/export-video/render/[jobId]/download/route.ts",
+          "pathPattern": "/api/export-video/render/[jobId]/download",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/export-video/render/[jobId]/route.ts",
+          "pathPattern": "/api/export-video/render/[jobId]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/export-video/render/route.ts",
+          "pathPattern": "/api/export-video/render",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/folders/[id]/route.ts",
+          "pathPattern": "/api/folders/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/folders/members/route.ts",
+          "pathPattern": "/api/folders/members",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/folders/route.ts",
+          "pathPattern": "/api/folders",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generate/image/route.ts",
+          "pathPattern": "/api/generate/image",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generate/tts/route.ts",
+          "pathPattern": "/api/generate/tts",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generate/video/route.ts",
+          "pathPattern": "/api/generate/video",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generate/voice/route.ts",
+          "pathPattern": "/api/generate/voice",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generate-classroom/[jobId]/route.ts",
+          "pathPattern": "/api/generate-classroom/[jobId]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generate-classroom/capabilities/route.ts",
+          "pathPattern": "/api/generate-classroom/capabilities",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generate-classroom/route.ts",
+          "pathPattern": "/api/generate-classroom",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generation-runs/[id]/confirm-outline/route.ts",
+          "pathPattern": "/api/generation-runs/[id]/confirm-outline",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generation-runs/[id]/events/route.ts",
+          "pathPattern": "/api/generation-runs/[id]/events",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generation-runs/[id]/hold-outline/route.ts",
+          "pathPattern": "/api/generation-runs/[id]/hold-outline",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generation-runs/[id]/retry/route.ts",
+          "pathPattern": "/api/generation-runs/[id]/retry",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generation-runs/[id]/route.ts",
+          "pathPattern": "/api/generation-runs/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generation-runs/events/route.ts",
+          "pathPattern": "/api/generation-runs/events",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/generation-runs/route.ts",
+          "pathPattern": "/api/generation-runs",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/github-stars/route.ts",
+          "pathPattern": "/api/github-stars",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/health/route.ts",
+          "pathPattern": "/api/health",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/identity/claim/route.ts",
+          "pathPattern": "/api/identity/claim",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/identity/legacy-import-binding/route.ts",
+          "pathPattern": "/api/identity/legacy-import-binding",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/materials/[id]/extraction/route.ts",
+          "pathPattern": "/api/materials/[id]/extraction",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/materials/[id]/original/route.ts",
+          "pathPattern": "/api/materials/[id]/original",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/materials/[id]/route.ts",
+          "pathPattern": "/api/materials/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/materials/folders/[id]/route.ts",
+          "pathPattern": "/api/materials/folders/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/materials/folders/route.ts",
+          "pathPattern": "/api/materials/folders",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/materials/library/route.ts",
+          "pathPattern": "/api/materials/library",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/materials/move/route.ts",
+          "pathPattern": "/api/materials/move",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/materials/route.ts",
+          "pathPattern": "/api/materials",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/model-config/import/route.ts",
+          "pathPattern": "/api/model-config/import",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/model-config/route.ts",
+          "pathPattern": "/api/model-config",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/parse-pdf/route.ts",
+          "pathPattern": "/api/parse-pdf",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v2/evaluate/route.ts",
+          "pathPattern": "/api/pbl/v2/evaluate",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v2/instructor/route.ts",
+          "pathPattern": "/api/pbl/v2/instructor",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v2/open-task/route.ts",
+          "pathPattern": "/api/pbl/v2/open-task",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v2/simulator/route.ts",
+          "pathPattern": "/api/pbl/v2/simulator",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v2/task/update/route.ts",
+          "pathPattern": "/api/pbl/v2/task/update",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/activity/route.ts",
+          "pathPattern": "/api/pbl/v3/activity",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/application/route.ts",
+          "pathPattern": "/api/pbl/v3/application",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/events/route.ts",
+          "pathPattern": "/api/pbl/v3/events",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/history/route.ts",
+          "pathPattern": "/api/pbl/v3/history",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/onboarding/route.ts",
+          "pathPattern": "/api/pbl/v3/onboarding",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/packages/route.ts",
+          "pathPattern": "/api/pbl/v3/packages",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/report/route.ts",
+          "pathPattern": "/api/pbl/v3/report",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/route.ts",
+          "pathPattern": "/api/pbl/v3",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/workspace/route.ts",
+          "pathPattern": "/api/pbl/v3/workspace",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/pbl/v3/workspace/terminal/route.ts",
+          "pathPattern": "/api/pbl/v3/workspace/terminal",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/persistence/[...path]/route.ts",
+          "pathPattern": "/api/persistence/[...path]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/provider/probe-models/route.ts",
+          "pathPattern": "/api/provider/probe-models",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/proxy-media/route.ts",
+          "pathPattern": "/api/proxy-media",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/quiz-grade/route.ts",
+          "pathPattern": "/api/quiz-grade",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/capabilities/route.ts",
+          "pathPattern": "/api/sandbox/capabilities",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/agent-session/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/agent-session",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/commands/[commandId]/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/commands/[commandId]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/commands/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/commands",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/desktop/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/desktop",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/files/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/files",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/preview/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/preview",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/terminals/[terminalId]/events/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/terminals/[terminalId]/events",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/terminals/[terminalId]/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/terminals/[terminalId]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/terminals/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/terminals",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/[id]/workspace/route.ts",
+          "pathPattern": "/api/sandbox/environments/[id]/workspace",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/environments/route.ts",
+          "pathPattern": "/api/sandbox/environments",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/preview/resolve/route.ts",
+          "pathPattern": "/api/sandbox/preview/resolve",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/preview/tunnel/route.ts",
+          "pathPattern": "/api/sandbox/preview/tunnel",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/settings/route.ts",
+          "pathPattern": "/api/sandbox/settings",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/sandbox/workspaces/route.ts",
+          "pathPattern": "/api/sandbox/workspaces",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/server-providers/route.ts",
+          "pathPattern": "/api/server-providers",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/skills/[id]/route.ts",
+          "pathPattern": "/api/skills/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stage-meta/[stageId]/route.ts",
+          "pathPattern": "/api/stage-meta/[stageId]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/[id]/freshness/route.ts",
+          "pathPattern": "/api/stages/[id]/freshness",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/[id]/generation-complete/route.ts",
+          "pathPattern": "/api/stages/[id]/generation-complete",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/[id]/manifest/route.ts",
+          "pathPattern": "/api/stages/[id]/manifest",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/[id]/publish/route.ts",
+          "pathPattern": "/api/stages/[id]/publish",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/[id]/roster/route.ts",
+          "pathPattern": "/api/stages/[id]/roster",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/[id]/route.ts",
+          "pathPattern": "/api/stages/[id]",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/[id]/scenes/route.ts",
+          "pathPattern": "/api/stages/[id]/scenes",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/[id]/status/route.ts",
+          "pathPattern": "/api/stages/[id]/status",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/[id]/unpublish/route.ts",
+          "pathPattern": "/api/stages/[id]/unpublish",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/stages/route.ts",
+          "pathPattern": "/api/stages",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/transcription/route.ts",
+          "pathPattern": "/api/transcription",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/usage/route.ts",
+          "pathPattern": "/api/usage",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/verify-image-provider/route.ts",
+          "pathPattern": "/api/verify-image-provider",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/verify-model/route.ts",
+          "pathPattern": "/api/verify-model",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/verify-pdf-provider/route.ts",
+          "pathPattern": "/api/verify-pdf-provider",
+          "kind": "handler"
+        },
+        {
+          "source": "upstream/openmaic/app/api/verify-video-provider/route.ts",
+          "pathPattern": "/api/verify-video-provider",
+          "kind": "handler"
+        }
+      ]
+    }
+  },
+  "exactPathCollisions": {
+    "shell vs tutor": [
+      "/",
+      "/settings"
+    ],
+    "shell vs classroom": [
+      "/",
+      "/api/health"
+    ],
+    "tutor vs classroom": [
+      "/"
+    ]
+  }
+}

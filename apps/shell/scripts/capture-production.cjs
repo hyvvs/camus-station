@@ -28,7 +28,7 @@ const { chromium } = upstreamRequire('playwright');
       await page.waitForURL(origin + '/', { timeout: 30000 });
       await page.getByRole('button', { name: 'Sign out' }).waitFor();
     }
-    await page.getByRole('heading', { name: /Good evening/ }).waitFor();
+    await page.getByRole('heading', { name: /^(Good (morning|afternoon|evening)|Welcome back)(, |$)/ }).waitFor();
     await page.screenshot({ path: path.join(out, 'home-1440x900.png'), animations: 'disabled' });
     console.log('Captured production home 1440x900.');
     await page.goto(origin + '/skill-chat', { waitUntil: 'networkidle' });

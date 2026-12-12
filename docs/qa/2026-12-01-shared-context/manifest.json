@@ -1,0 +1,81 @@
+{
+  "scope": "Bounded native lookup, durable current-pointer metadata and Tutor navigation projection; composed Classroom/material context remains",
+  "files": {
+    "contracts-linux.log": {
+      "bytes": 5325,
+      "sha256": "209a236cd5759ef7574739fd73d4c845d253adfdc3e8574cab43e3e88bcd9a1d"
+    },
+    "contracts-windows.log": {
+      "bytes": 5325,
+      "sha256": "1be65f9b0bab8316c8660c9711029f05d6786bb82e7ad0110f64127a4f63f957"
+    },
+    "gateway-linux.log": {
+      "bytes": 2287,
+      "sha256": "ec7e42e0287b805e629547fa025d518d14a0d7cb50fda6441ee488b4c8d49d14"
+    },
+    "gateway-windows.log": {
+      "bytes": 511,
+      "sha256": "dc9658708fae39170f9fd871672c69da50dd98550a9dcf1ec2e3e757d66a22e4"
+    },
+    "lookup-focused.log": {
+      "bytes": 2173,
+      "sha256": "b40a0720b009f9abd20a83305df2e3b69e5d50c0dadf635936504fac549980a2"
+    },
+    "native-lookup-production.log": {
+      "bytes": 3611,
+      "sha256": "60c7f857fb4e7fa401da3ccb6226d03dfc4d9a1c113bb5859bb6b44c42e76a75"
+    },
+    "native-lookup.json": {
+      "bytes": 466,
+      "sha256": "8eb290d0fdbd9fba6082e2156f9557c4c8293ba15d8c3848663dddc07e9a3b53"
+    },
+    "navigation-conflict-production.log": {
+      "bytes": 1768,
+      "sha256": "9f4cdfa9cb70b34d78fc632aa3fbda5d0dbf615f35eff01590df37752cbfb7fa"
+    },
+    "navigation-conflict.json": {
+      "bytes": 601,
+      "sha256": "63a81c1c95a36adec6d22ed15bd935df9ce1ef5ac2a8b3443d5764ec17d17041"
+    },
+    "navigation-context.json": {
+      "bytes": 485,
+      "sha256": "fbf347336cf9b2bbd7ffd06237c52ca01d853babad60592f063bbafba3105098"
+    },
+    "navigation-production.log": {
+      "bytes": 3009,
+      "sha256": "e12e4fbbf8360f16b979bad5dcec69406716eb4e2eb1f2db5a32a99051c6efb7"
+    },
+    "navigation-shell-linux.log": {
+      "bytes": 4487,
+      "sha256": "669668b4100029ced076fce7400fb9e55a022e03af31943facd0c557208fa662"
+    },
+    "navigation-shell-windows.log": {
+      "bytes": 4387,
+      "sha256": "92f7161f890e4b3745d8af966ed2f156d576f05a678d6aa4fc5c491e5842b552"
+    },
+    "REVIEW.md": {
+      "bytes": 9075,
+      "sha256": "a62ca74cd51524ab8871a27eab78ca5528038f6d1860ba3ba1792d99caedb049"
+    },
+    "selected-pointer-focused.log": {
+      "bytes": 3747,
+      "sha256": "9fd8421b465e55b87ffb17803ff993bef08e6079e997ac6bebc8de1779247000"
+    },
+    "selected-pointer-linux.log": {
+      "bytes": 2295,
+      "sha256": "0b3d0fe57a7226f7a6c7c33ecf5c805eef983a7a05a1f3e5b062d230b24df02d"
+    },
+    "selected-pointer-production.log": {
+      "bytes": 3761,
+      "sha256": "a9ce42b0d2a220a922dedb88d2cf5eb3bf6db27131ace15eaee69c99feaabf4f"
+    },
+    "selected-pointer-windows.log": {
+      "bytes": 519,
+      "sha256": "9f14a8cd1a7327aeffa1a380e9a7b865b2f24192d006d7716f4e431e578f15ce"
+    },
+    "selected-pointer.json": {
+      "bytes": 315,
+      "sha256": "c8274b69b9bf142966d3b193436046472ecd085533c34787c83cc0ef6296125e"
+    }
+  }
+}

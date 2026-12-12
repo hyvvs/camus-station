@@ -1,0 +1,25 @@
+# Exact locally tested continuous UI. Use only after browser/server preservation.
+# Retains the installed Tutor API, native volumes, identity and model defaults.
+# No optional native engine profile or packaged distribution is enabled here.
+services:
+  shell:
+    image: sha256:587465624feb6b319e71fcc2d7341625d6897c62d770914927e6a4593829bc67
+    build: !reset null
+    environment:
+      CAMUS_CONTINUOUS_FRONTEND: "1"
+  gateway:
+    image: sha256:418ed0dff2600d3950acb645f2b8cb6c070eac2ee104839da9e2ffddede6c419
+    build: !reset null
+    environment:
+      CAMUS_CONTINUOUS_FRONTEND: "1"
+      CLASSROOM_DELETE_WORKSPACE_ACTION: "40bf100f2e3e30202ac431e82379f6b1ca7371717c"
+  classroom:
+    image: sha256:2f6a2a4ca9592512ffe5b5bdcf7d9accbbb71f603d23098cc52b0bae51f79543
+    build: !reset null
+    environment:
+      CAMUS_CONTINUOUS_FRONTEND: "1"
+      GATEWAY_INSTALLATION_OWNER_SUBJECT: ${GATEWAY_LOCAL_SUBJECT:?Verify the original owner subject}
+  caddy:
+    environment:
+      CAMUS_CONTINUOUS_FRONTEND: "1"
+      CAMUS_BROWSER_BACKUP: "0"

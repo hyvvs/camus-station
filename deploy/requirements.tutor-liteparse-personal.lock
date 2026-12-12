@@ -1,0 +1,2 @@
+# Original optional parser; exact owner-approved local personal/development wheel.
+liteparse==2.14.2 --hash=sha256:daf015d1d8288ac2e3f0ea163feec44d3e54b6270c2f527effeb1fe79fa610d8

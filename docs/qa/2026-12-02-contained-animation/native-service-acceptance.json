@@ -1,0 +1,8 @@
+{
+  "originalChannelSchemasBeforeAfterRestart": true,
+  "telegramOriginalSecretField": true,
+  "slackOriginalSchema": true,
+  "originalNativeModulesReady": 25,
+  "configuredExternalServiceCalls": 0,
+  "limit": "SDK/native catalogue and schema only; real provider/channel delivery, media generation and full capabilities remain required."
+}

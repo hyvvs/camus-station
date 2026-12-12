@@ -1,0 +1,9 @@
+# Explicit opt-in overlay after the isolated native-module acceptance passes.
+# No default profile or current installation is changed. Build the image with
+# prepare_tutor_modules_context.py and Dockerfile.deeptutor-modules first.
+# Supply its exact immutable image ID, not an unreviewed mutable image.
+services:
+  tutor-core-api:
+    init: true
+    image: ${CAMUS_NATIVE_MODULE_IMAGE:?Supply the exact tested native module image ID}
+    build: !reset null

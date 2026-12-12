@@ -1,0 +1,40 @@
+exit 1
+
+Traceback (most recent call last):
+  File "/app/deeptutor/agents/math_animator/layout_probe.py", line 241, in <module>
+    print(json.dumps(_probe(sys.argv[1], sys.argv[2])))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/deeptutor/agents/math_animator/layout_probe.py", line 174, in _probe
+    scene_cls().render()
+  File "/usr/local/lib/python3.11/site-packages/manim/scene/scene.py", line 237, in render
+    self.construct()
+  File "/tmp/tmpo9fvmh7y/scene.py", line 5, in construct
+    n=always_redraw(lambda: DecimalNumber(t.get_value()).to_edge(UP))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/manim/animation/updaters/mobject_update_utils.py", line 103, in always_redraw
+    mob = func()
+          ^^^^^^
+  File "/tmp/tmpo9fvmh7y/scene.py", line 5, in <lambda>
+    n=always_redraw(lambda: DecimalNumber(t.get_value()).to_edge(UP))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/manim/mobject/text/numbers.py", line 136, in __init__
+    self._set_submobjects_from_number(number)
+  File "/usr/local/lib/python3.11/site-packages/manim/mobject/text/numbers.py", line 161, in _set_submobjects_from_number
+    self.add(*(map(self._string_to_mob, num_string)))
+  File "/usr/local/lib/python3.11/site-packages/manim/mobject/text/numbers.py", line 223, in _string_to_mob
+    string_to_mob_map[string] = mob_class(string, **kwargs)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/manim/mobject/text/tex_mobject.py", line 277, in __init__
+    super().__init__(
+  File "/usr/local/lib/python3.11/site-packages/manim/mobject/text/tex_mobject.py", line 80, in __init__
+    file_name = tex_to_svg_file(
+                ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/manim/utils/tex_file_writing.py", line 58, in tex_to_svg_file
+    tex_file = generate_tex_file(expression, environment, tex_template)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/manim/utils/tex_file_writing.py", line 107, in generate_tex_file
+    tex_dir.mkdir()
+  File "/usr/local/lib/python3.11/pathlib.py", line 1116, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [Errno 2] No such file or directory: 'media/Tex'
+

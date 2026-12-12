@@ -12,9 +12,9 @@
 :8080 {
 	# Do not turn the internal OpenMAIC assertion endpoint into a public
 	# credential minting endpoint, even when a caller knows the path.
-	@private_native path /internal/*
+	@private_native path /internal/* /native/tutor/internal/*
 	@internal_assertion path /gateway/auth/openmaic/assertion
-	@internal_verify path /gateway/auth/verify
+	@internal_verify path /gateway/auth/verify /gateway/auth/native/*
 	@chatgpt_callback {
 		host 127.0.0.1
 		path /auth/callback
@@ -27,6 +27,21 @@
 	@native_favicon path /favicon.ico
 	@native_apple_icon path /apple-icon.png
 	@tutor_backend path /ws /ws/* /health/ready
+	@continuous_tutor {
+		expression `"{$CAMUS_CONTINUOUS_FRONTEND}" == "1"`
+		path /native/tutor/api/* /native/tutor/ws /native/tutor/ws/* /native/tutor/health/ready /native/tutor/files/library /native/tutor/files/library/* /native/tutor/files/outputs /native/tutor/files/outputs/* /native/tutor/files/attachments /native/tutor/files/attachments/* /native/tutor/files/workspace-items /native/tutor/files/workspace-items/*
+	}
+	@continuous_tutor_files path /native/tutor/files/library/* /native/tutor/files/outputs/* /native/tutor/files/attachments/* /native/tutor/files/workspace-items/*
+	@continuous_classroom {
+		expression `"{$CAMUS_CONTINUOUS_FRONTEND}" == "1"`
+		path /api/*
+	}
+	@browser_backup {
+		host shell.localhost tutor.localhost classroom.localhost
+		path /desktop/maintenance/browser-backup.html /desktop/maintenance/browser-backup.mjs /desktop/maintenance/backup-core.mjs /desktop/maintenance/browser-backup.css
+		method GET HEAD
+		expression `"{$CAMUS_BROWSER_BACKUP}" == "1"`
+	}
 	@classroom_bridge_unready expression `"{$CLASSROOM_OWNER_BRIDGE_ENABLED}" != "1"`
 
 	route {
@@ -36,6 +51,21 @@
 		respond @internal_assertion "Not found" 404
 		respond @internal_verify "Not found" 404
 
+		# Explicit local maintenance: client-only files, no native API or data.
+		# Keeping this before native app startup avoids triggering legacy imports.
+		handle @browser_backup {
+			request_header -Cookie
+			request_header -Authorization
+			reverse_proxy {$SHELL_UPSTREAM} {
+				# Override upstream static-file defaults on the actual response.
+				header_down Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+				header_down Cache-Control no-store
+				header_down X-Content-Type-Options nosniff
+				header_down Referrer-Policy no-referrer
+				header_down -Set-Cookie
+			}
+		}
+
 		# Official OAuth returns through the existing loopback-published port.
 		handle @chatgpt_callback {
 			rewrite * /gateway/chatgpt/callback
@@ -44,6 +74,51 @@
 
 		handle @host_shell {
 			route {
+				# Opt-in common-origin engine transports. API/stream/file bytes
+				# remain native; only the trusted gateway selects credentials.
+				handle @continuous_tutor {
+					route {
+						request_header -Authorization
+						forward_auth {$GATEWAY_UPSTREAM} {
+							uri /gateway/auth/native/tutor
+							lb_try_duration 3s
+							lb_retry_match method GET HEAD
+							header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+							header_up -Connection
+							header_up -Upgrade
+							copy_headers Authorization Cookie
+						}
+						# File documents stay opaque on the shared origin; preserve native CSP too.
+						header @continuous_tutor_files +Content-Security-Policy "sandbox allow-scripts allow-popups allow-downloads"
+						uri strip_prefix /native/tutor
+						reverse_proxy {$TUTOR_API_UPSTREAM} {
+							lb_try_duration 3s
+							lb_retry_match method GET HEAD
+							flush_interval -1
+						}
+					}
+				}
+				handle @continuous_classroom {
+					route {
+						respond @classroom_bridge_unready "Classroom owner verifier not enabled" 503
+						request_header -Authorization
+						forward_auth {$GATEWAY_UPSTREAM} {
+							uri /gateway/auth/native/classroom
+							lb_try_duration 3s
+							lb_retry_match method GET HEAD
+							header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}
+							header_up -Connection
+							header_up -Upgrade
+							copy_headers Authorization
+						}
+						reverse_proxy {$CLASSROOM_UPSTREAM} {
+							lb_try_duration 3s
+							lb_retry_match method GET HEAD
+							header_up -Cookie
+							flush_interval -1
+						}
+					}
+				}
 				# Preserve /gateway prefix: the gateway owns this namespace.
 				reverse_proxy @gateway_routes {$GATEWAY_UPSTREAM} {
 					header_up X-Gateway-Internal-Secret {$GATEWAY_INTERNAL_SECRET}

@@ -1,0 +1,10 @@
+ARG ORIGINAL_TEST_IMAGE=camus-native-services-source-tests:corrected@sha256:8abb4747f44468327ad8fce0ecb687072e95b00c24beedee6fd2936e0e661437
+FROM ${ORIGINAL_TEST_IMAGE}
+USER root
+COPY . /system-test-source/
+RUN --network=none python /system-test-source/install_native_test_system.py \
+    && mkdir -p /usr/share/licenses/camus-native-test-system \
+    && cp /system-test-source/packages.json /usr/share/licenses/camus-native-test-system/ \
+    && rm -rf /system-test-source
+USER deeptutor
+

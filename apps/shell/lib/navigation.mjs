@@ -7,7 +7,7 @@ export const navigation = Object.freeze([
     id: 'tutor',
     heading: 'Tutor workspace',
     app: 'deeptutor',
-    description: 'DeepTutor v1.7.4 • separate upstream session',
+    description: 'Chat, reading and study tools',
     entries: [
       { label: 'Chat', path: '/chat', summary: 'Start or resume tutor conversations' },
       { label: 'Learning', path: '/learning', summary: 'Learning hub and courses' },
@@ -18,14 +18,14 @@ export const navigation = Object.freeze([
       { label: 'Learning notebook', path: '/co-writer', summary: 'Notes and writing' },
       { label: 'Memory', path: '/memory', summary: 'Memory and learning history' },
       { label: 'Task board', path: '/kanban', summary: 'Study tasks' },
-      { label: 'Settings', path: '/settings', summary: 'Configure DeepTutor in its own app' },
+      { label: 'Settings', path: '/settings', summary: 'Configure your Camus workspace' },
     ],
   },
   {
     id: 'classroom',
     heading: 'Classroom workspace',
     app: 'openmaic',
-    description: 'OpenMAIC v1.5.0 • separate upstream session',
+    description: 'Interactive lessons and projects',
     entries: [
       { label: 'Classroom home', path: '/', summary: 'Open the real lesson and course entry' },
       {
@@ -44,19 +44,25 @@ export function linkFor(origin, path) {
   return new URL(path, origin + '/').href;
 }
 
-export function tutorLink(config, destination = 'home') {
-  const paths = { home: '/', chat: '/chat', settings: '/settings', learning: '/learning',
+export const TUTOR_DESTINATIONS = Object.freeze( { home: '/', chat: '/chat', settings: '/settings', learning: '/learning',
     reading: '/learning/reading', books: '/learning/books', practice: '/learning/practice',
-    knowledge: '/knowledge-bases', notebook: '/co-writer', memory: '/memory', tasks: '/kanban', providers: '/settings/connections', tools: '/settings/tools', 'workspace-settings': '/settings/workspace', 'auth-settings': '/settings/network' };
-  if (!(destination in paths)) throw new Error('Unknown tutor destination');
+    knowledge: '/knowledge-bases', notebook: '/co-writer', memory: '/memory', tasks: '/kanban', providers: '/settings/connections', tools: '/settings/tools', 'workspace-settings': '/settings/workspace', 'auth-settings': '/settings/network' });
+
+export const CLASSROOM_DESTINATIONS = Object.freeze( { home: '/', workspace: '/workspace', models: '/#models' });
+
+export function tutorLink(config, destination = 'home') {
+  const paths = TUTOR_DESTINATIONS;
+  if (!Object.hasOwn(paths, destination)) throw new Error('Unknown tutor destination');
+  if (config.continuousFrontend) return destination === "settings" ? "/settings/general" : paths[destination];
   return config.skillsGatewayEndpoint ?
     linkFor(config.deeptutor, '/gateway/auth/sso/start?target=tutor&dest=' + destination) :
     linkFor(config.deeptutor, paths[destination]);
 }
 
 export function classroomLink(config, destination = 'home') {
-  const paths = { home: '/', workspace: '/workspace', models: '/#models' };
-  if (!(destination in paths)) throw new Error('Unknown classroom destination');
+  const paths = CLASSROOM_DESTINATIONS;
+  if (!Object.hasOwn(paths, destination)) throw new Error('Unknown classroom destination');
+  if (config.continuousFrontend) return destination === "home" ? "/classroom" : destination === "models" ? "/classroom#models" : paths[destination];
   return config.skillsGatewayEndpoint ?
     linkFor(config.openmaic, '/gateway/auth/sso/start?target=classroom&dest=' + destination) :
     linkFor(config.openmaic, paths[destination]);
@@ -67,7 +73,7 @@ export function desktopNavigation(config, shell = "") {
   const links = {
     home: shell + "/", chat: tutorLink(config, "chat"), skills: shell + "/skills",
     classroom: classroomLink(config), library: tutorLink(config, "learning"),
-    settings: shell + "/settings", socratic: shell + "/skill-chat?start=socratic",
+    settings: shell + (config.continuousFrontend ? "/settings/general" : "/settings"), socratic: shell + "/skill-chat?start=socratic",
   };
   const destinations = { "/chat": "chat", "/learning": "learning", "/learning/reading": "reading",
     "/learning/books": "books", "/learning/practice": "practice", "/knowledge-bases": "knowledge",

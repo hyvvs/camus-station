@@ -9,6 +9,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import secrets
 import re
 import threading
@@ -24,6 +25,8 @@ AUTHORIZE = ISSUER + "/api/accounts/authorize"
 TOKEN = ISSUER + "/api/accounts/oauth/token"
 SCOPES = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct"
 PLAN_SCOPE = "chatgpt.tokens.use.direct"
+TERMINAL_REFRESH_ERRORS = frozenset({"invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused"})
+logger = logging.getLogger(__name__)
 
 
 class ConnectionError(ValueError):
@@ -38,7 +41,16 @@ def safe_token_error(response):
         code = value.get("error") if isinstance(value,dict) else None
     except ValueError:
         code = None
-    code = code if isinstance(code,str) and code in {"invalid_grant", "access_denied", "invalid_client", "temporarily_unavailable"} else "connection_failed"
+    if isinstance(code, dict):
+        code = code.get("code")
+    code = code if isinstance(code, str) else None
+    if code in TERMINAL_REFRESH_ERRORS:
+        return ConnectionError(code, "Reconnect ChatGPT in Settings > Connections & models, then retry your message.", 401)
+    if response.status_code == 429 or response.status_code >= 500 or code == "temporarily_unavailable":
+        return ConnectionError("temporarily_unavailable", "ChatGPT is temporarily unavailable. Your saved authorization has been kept. Try again shortly.", 503)
+    if code == "invalid_client":
+        return ConnectionError(code, "ChatGPT could not verify this app registration. Try reconnecting the saved account in Settings > Connections & models.", 502)
+    code = code if code in {"access_denied"} else "connection_failed"
     return ConnectionError(code, "ChatGPT could not complete this connection. Try signing in again.", 502)
 
 
@@ -74,22 +86,30 @@ class ChatGPTService:
         return self.discovery
 
     async def identity(self, token, client_id, nonce=None):
+        stage="header"
         try:
             header = jwt.get_unverified_header(token)
             if header.get("alg") not in {"RS256", "ES256"}:
                 raise ValueError("unsupported signature")
+            stage="published_key"
             keys = await self.document((await self.metadata())["jwks_uri"])
             key = next(k for k in keys["keys"] if k.get("kid") == header.get("kid") and k.get("use", "sig") == "sig")
+            stage="signature_and_claims"
             parsed = jwt.decode(token, jwt.PyJWK.from_dict(key).key, algorithms=[header["alg"]],
                                 issuer=ISSUER, audience=client_id, options={"require": ["iss", "aud", "exp", "iat", "sub"]}, leeway=15)
+            stage="subject"
             if not isinstance(parsed.get("sub"), str) or not parsed["sub"]:
                 raise ValueError("missing subject")
+            stage="nonce"
             if nonce is not None and not hmac.compare_digest(str(parsed.get("nonce", "")), nonce):
                 raise ValueError("invalid nonce")
+            stage="authorized_party"
             if isinstance(parsed.get("aud"), list) and len(parsed["aud"]) > 1 and parsed.get("azp") != client_id:
                 raise ValueError("invalid authorized party")
             return parsed
-        except (ValueError, KeyError, StopIteration, jwt.PyJWTError):
+        except (ValueError, KeyError, StopIteration, jwt.PyJWTError) as error:
+            category = type(error).__name__ if isinstance(error, jwt.PyJWTError) else "claim_or_key_mismatch"
+            logger.warning("ChatGPT identity validation failed: %s/%s", stage, category)
             raise ConnectionError("identity_invalid", "ChatGPT identity could not be verified. Start a new sign-in.", 401) from None
 
     def accounts(self, owner):
@@ -195,7 +215,8 @@ class ChatGPTService:
             safe = error if isinstance(error, ConnectionError) else ConnectionError("connection_failed", "ChatGPT could not complete sign-in. Try again.", 502)
             with self.guard:
                 if job["phase"] == "exchanging":
-                    job.update(phase="failed", message=str(safe))
+                    job.update(phase="failed", message=str(safe), error_code=safe.code)
+                    logger.warning("ChatGPT sign-in failed: %s", safe.code)
                 job.pop("verifier", None)
                 job.pop("nonce", None)
             raise safe from None
@@ -217,13 +238,19 @@ class ChatGPTService:
                 return record["access_token"]
             if not record.get("refresh_token"):
                 raise ConnectionError("sign_in_required", "Reconnect your ChatGPT account.", 401)
-            async with self.client() as client:
-                response = await client.post(TOKEN, data=dict(grant_type="refresh_token", client_id=record["client_id"],
-                                              refresh_token=record["refresh_token"], resource=RESOURCE))
+            try:
+                async with self.client() as client:
+                    response = await client.post(TOKEN, data=dict(grant_type="refresh_token", client_id=record["client_id"],
+                                                  refresh_token=record["refresh_token"], resource=RESOURCE))
+            except httpx.HTTPError:
+                raise ConnectionError("temporarily_unavailable", "ChatGPT renewal is temporarily unavailable. Your saved authorization has been kept. Try again shortly.", 503) from None
             if response.status_code != 200:
-                if safe_token_error(response).code == "invalid_grant":
+                error = safe_token_error(response)
+                if error.code in TERMINAL_REFRESH_ERRORS:
                     self.vault.put(owner, "chatgpt", id, {**record, "access_token": None, "refresh_token": None, "id_token": None}, record["revision"])
-                raise safe_token_error(response)
+                # Only allowlisted codes, never issuer text, tokens or account identifiers.
+                logger.warning("ChatGPT renewal rejected: %s", error.code)
+                raise error
             data = response.json()
             if not isinstance(data,dict):raise ConnectionError("token_invalid","The account renewal response was invalid.",502)
             if not data.get("access_token") or not data.get("refresh_token"):

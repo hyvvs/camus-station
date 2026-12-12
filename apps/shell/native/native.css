@@ -12,7 +12,7 @@ html:root[data-merge-native][data-merge-native] {
   --card: rgb(var(--surface-rgb) / var(--surface-alpha));
   --popover: rgb(var(--surface-rgb) / .95);
   --secondary: rgb(var(--text-rgb) / .045); --secondary-foreground: var(--text);
-  --muted: rgb(var(--text-rgb) / .06); --muted-foreground: var(--desktop-muted);
+  --muted: rgb(var(--text-rgb) / .06); --muted-foreground: color-mix(in srgb,var(--desktop-muted) 65%,var(--text));
   --accent: rgb(var(--text-rgb) / .09); --accent-foreground: var(--text);
   --border: var(--rim); --input: rgb(var(--text-rgb) / .09); --ring: var(--desktop-accent);
   --surface-raised: rgb(var(--surface-rgb) / .96); --overlay: #080f1970;
@@ -53,7 +53,6 @@ html[data-merge-native="classroom"] .home-brand { display: none; }
 html[data-merge-native="classroom"] .home-page > .pointer-events-none { display: none; }
 html[data-merge-native] :is([role="dialog"], [role="menu"], [role="listbox"]) { --background: rgb(var(--surface-rgb) / .97); }
 html[data-merge-native][data-transparency="reduced"] { --surface-alpha: .98 !important; --glass-blur: 0px !important; --chrome-blur: 0px !important; --dialog-blur: 0px !important; }
-body:has([role="dialog"][data-state="open"]:not([data-camus-settings="true"])) #merge-desktop-root :is(.desktop-header,.desktop-dock) { visibility: hidden; }
 body:has(#merge-desktop-root dialog[open]) #merge-native-content { backdrop-filter: none; }
 @media (max-width: 1000px) { html[data-merge-native] { --native-left: 104px; --native-right: 20px; } }
 @media (max-width: 650px) {
@@ -65,7 +64,7 @@ body:has(#merge-desktop-root dialog[open]) #merge-native-content { backdrop-filt
 @media (prefers-reduced-transparency: reduce) { html[data-merge-native] { --surface-alpha: .98 !important; --glass-blur: 0px !important; --chrome-blur: 0px !important; --dialog-blur: 0px !important; } }
 
 #merge-native-content [data-merge-shell] > main {
-  background: linear-gradient(135deg, rgb(var(--surface-rgb) / calc(var(--surface-alpha) * .62)), rgb(var(--surface-rgb) / calc(var(--surface-alpha) * .43)));
+  background: linear-gradient(135deg, rgb(var(--surface-rgb) / var(--surface-alpha)), rgb(var(--surface-rgb) / calc(var(--surface-alpha) * .88)));
 }
 #merge-native-content [data-merge-shell] main h1 { font-family: var(--font-sans); color: var(--foreground); font-weight: 600; }
 html[data-merge-native="classroom"] .home-slogan { color: var(--foreground); font-size: 24px; font-weight: 600; letter-spacing: -.035em; margin-bottom: 24px; }
@@ -138,7 +137,7 @@ html[data-merge-native="classroom"][data-theme-mode="light"] :is(.home-page, [da
 html[data-merge-native="classroom"][data-theme-mode="light"] .home-page :is([class*="text-cyan-600"], [class*="text-cyan-700"]) { color: #005166; }
 
 html[data-merge-native="classroom"] .home-footer [data-native-credit] { display: block; font-size: 10px; margin-top: 5px; }
-html[data-merge-native="classroom"] .home-footer [data-native-credit]::before { content: "Classroom engine · "; }
+html[data-merge-native="classroom"] .home-footer [data-native-credit]::before { content: ""; }
 
 /* Empty opt-in slots leave stock native navigation untouched if chrome fails. */
 [data-merge-slot="settings-navigation"] { display:none; }
@@ -209,3 +208,625 @@ html[data-camus-chatbar] { --native-top: 138px; }
 /* Keep native usage and preference labels readable over the shared painting. */
 #merge-native-content [data-chat-message-role="assistant"] button[aria-haspopup="dialog"],
 #merge-native-content .dt-tray-button, #merge-native-content .dt-tray-value { color:var(--text); opacity:1; }
+
+/* The shared header reserves its space on Home as well as native pages. */
+html[data-merge-continuous] #merge-desktop-root .desktop:not(.native-desktop) { padding-top:76px; }
+@media(max-width:650px){html[data-merge-continuous] #merge-desktop-root .desktop:not(.native-desktop){padding-top:64px}}
+
+/* Recover connectivity without replacing the active page or its native drafts. */
+.workspace-recovery, .workspace-opening, .surface-error {
+ position:fixed; z-index:90; top:90px; right:24px; max-width:min(420px,calc(100vw - 24px));
+ padding:12px 16px; border:1px solid var(--rim); border-radius:14px;
+ background:rgb(var(--surface-rgb)/.96); color:var(--text); font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif;
+ box-shadow:0 12px 32px #0003,inset 0 1px 0 rgb(255 255 255/var(--highlight-alpha));
+}
+.workspace-recovery { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.workspace-recovery > span { flex:1 1 11rem; }
+.workspace-recovery .secondary-action { white-space:nowrap; }
+@media(max-width:650px){.workspace-recovery,.workspace-opening,.surface-error{top:72px;right:12px}}
+
+/* Continuous native chat: dialogs belong to their workspace, not the viewport. */
+html[data-merge-continuous] #merge-native-content .dt-viewer-panel,
+html[data-merge-continuous] #merge-native-content .chat-preview-shell > [role="dialog"][aria-label][style*="will-change"] {
+ position:absolute; top:calc(var(--camus-inline-chat-head,0px) + 8px); right:8px; bottom:8px; height:auto;
+ max-height:calc(100% - var(--camus-inline-chat-head,0px) - 16px); max-width:calc(100% - 16px);
+ border:1px solid var(--rim); border-radius:16px; overflow:hidden;
+ color:var(--text); background:var(--card);
+ backdrop-filter:blur(var(--glass-blur));
+ box-shadow:0 12px 36px #0003,inset 0 1px 0 rgb(255 255 255 / var(--highlight-alpha));
+}
+html[data-merge-continuous] #merge-native-content .dt-viewer-panel [class*="backdrop-blur"] { backdrop-filter:none; }
+html[data-merge-continuous] #merge-native-content .dt-viewer-panel > [class~="bg-[var(--card)]"],
+html[data-merge-continuous] #merge-native-content .chat-preview-shell > [role="dialog"][aria-label][style*="will-change"] > [class~="bg-[var(--card)]"] { background:transparent; }
+@media(min-width:1200px){
+ html[data-merge-continuous] #merge-native-content .dt-viewer-panel { max-width:calc(100% - 440px); }
+ html[data-merge-continuous] #merge-native-content .chat-preview-shell[data-preview-open="false"][data-viewer-open="true"] { padding-right:calc(min(var(--viewer-width,520px),calc(100% - 440px)) + 16px); }
+}
+@media(max-width:1199px){
+ html[data-merge-continuous] #merge-native-content .chat-preview-shell[data-preview-open="false"][data-viewer-open="true"] { padding-right:0; }
+}
+/* An inverse label cannot inherit transparent page-background paint as ink. */
+html[data-merge-native="tutor"] [class~="text-[var(--background)]"] { color:rgb(var(--surface-rgb)); }
+html[data-merge-native="tutor"] [role="tooltip"],
+html[data-merge-native="tutor"] [role="toolbar"][class~="bg-[var(--foreground)]"],
+html[data-merge-native="tutor"] [role="toolbar"] [class~="bg-[var(--foreground)]"] {
+ color:var(--text); background:var(--popover); border:1px solid var(--rim);
+ box-shadow:0 8px 26px #0003,inset 0 1px 0 rgb(255 255 255 / var(--highlight-alpha));
+ backdrop-filter:blur(var(--dialog-blur));
+}
+.camus-chat-skills-compact { display:inline-flex; align-items:center; gap:3px; position:relative; font:12px/1.4 Inter,"Segoe UI",sans-serif; color:var(--text); }
+.camus-skill-menu { position:relative; }
+.camus-skill-menu>summary { display:flex; align-items:center; gap:6px; cursor:pointer; padding:6px 9px; border:1px solid var(--rim); border-radius:9px; background:var(--card); list-style:none; }
+.camus-skill-menu>summary::-webkit-details-marker { display:none; }
+.camus-skill-menu>summary small { color:var(--muted-foreground); }
+.camus-skill-icon { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:0; border-radius:8px; background:transparent; color:var(--text); cursor:pointer; }
+.camus-skill-icon:hover { background:var(--accent); }
+.camus-chat-skills-compact :is(button,a,summary):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+.camus-skill-popover { position:absolute; z-index:65; right:0; top:calc(100% + 8px); width:min(270px,calc(100vw - 40px)); max-height:60dvh; overflow:auto; padding:10px; border:1px solid var(--rim); border-radius:13px; background:var(--popover); color:var(--text); box-shadow:0 12px 32px #0004; }
+.camus-skill-popover :is(button,a,summary) { display:flex; align-items:center; width:100%; padding:8px; border:0; border-radius:7px; background:transparent; color:inherit; text-align:left; text-decoration:none; cursor:pointer; }
+.camus-skill-popover :is(button,a,summary):hover { background:var(--accent); }
+.camus-skill-popover strong { display:block; padding:4px 8px 8px; font-size:12px; }
+.camus-skill-saved a { display:grid; gap:2px; }
+.camus-skill-saved small { color:var(--muted-foreground); }
+.camus-skill-inline-error { position:absolute; z-index:65; right:0; top:100%; width:260px; padding:10px; border:1px solid var(--rim); border-radius:10px; background:var(--popover); color:var(--text); }
+@media(max-width:650px){ .camus-skill-menu>summary{padding:5px 7px}.camus-chat-skills-compact{font-size:11px}.camus-skill-menu>summary small{max-width:42px;overflow:hidden;text-overflow:ellipsis} }
+
+/* Pre-send file previews use the same contained sheet and native action set. */
+@media(min-width:1200px){
+ html[data-merge-continuous] #merge-native-content .chat-preview-shell[data-preview-open="true"] { padding-right:calc(min(560px,calc(100% - 440px)) + 16px); }
+ html[data-merge-continuous] #merge-native-content .chat-preview-shell > [role="dialog"][aria-label][style*="will-change"] { max-width:calc(100% - 440px); }
+}
+@media(max-width:1199px){ html[data-merge-continuous] #merge-native-content .chat-preview-shell[data-preview-open="true"]{padding-right:0} }
+
+/* Selected chat passages use the same validated accent pair as primary controls.
+   Keep PDF/Reading overlay selections and generated teaching content native. */
+html[data-merge-native="tutor"] [data-chat-message-role]::selection,
+html[data-merge-native="tutor"] [data-chat-message-role] ::selection {
+ background:var(--desktop-accent); color:var(--accent-text);
+}
+
+html[data-merge-native="tutor"] [role="toolbar"] [class~="bg-[var(--foreground)]"] > button {
+ font-size:12px; line-height:1.2; padding-inline:8px;
+}
+
+.camus-skill-inline-error button { display:inline-flex; align-items:center; min-height:30px; margin-top:6px; padding:5px 8px; border:1px solid var(--rim); border-radius:8px; background:var(--accent); color:inherit; cursor:pointer; }
+@media(max-width:650px){
+ #merge-native-content .dt-chat-head [data-page-actions] { max-width:100%; flex-wrap:wrap; row-gap:6px; }
+ .camus-skill-menu>summary>span { max-width:48px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+ .camus-skill-menu>summary small { max-width:32px; }
+ .camus-skill-popover,.camus-skill-inline-error {
+  position:fixed; left:12px; right:12px; width:auto; top:calc(var(--native-top) + var(--camus-inline-chat-head,52px) + 8px);
+  max-height:min(60dvh,calc(100dvh - var(--native-top) - var(--camus-inline-chat-head,52px) - var(--native-bottom) - 16px)); overflow:auto;
+ }
+}
+
+/* Preserve the original teaching canvas dimensions inside its own scroll area. */
+html[data-camus-route="/eval/whiteboard"] #merge-native-content { overflow-x:auto; max-width:calc(100vw - var(--native-left) - var(--native-right)); }
+
+html[data-camus-modal="true"] #merge-desktop-root :is(.desktop-header,.desktop-dock) { visibility:hidden; }
+
+/* Monochrome stock identity assets follow the same ink as Camus chrome. */
+html[data-merge-native] { --camus-native-logo-filter:brightness(0) invert(1); }
+html[data-merge-native][data-theme-mode="light"] { --camus-native-logo-filter:none; }
+html[data-merge-native] #merge-native-content :is(img[src*="/brand/"][src*="-logo.png"],img[src*="/brand/"][src*="-word.png"],img[src*="/brand/"][src*="-full.png"],img[src="/logo-horizontal.png"],img[src*="url=%2Fbrand%2F"]) { filter:var(--camus-native-logo-filter); }
+
+/* Reading and administrative text shares the same controllable glass material.
+   Strong semantic ink avoids native opacity tints washing out over wallpaper. */
+#merge-native-content [data-merge-shell] > main { backdrop-filter:blur(var(--glass-blur)); }
+#merge-native-content [data-merge-shell] > main [class*="text-muted-foreground/"] { color:var(--muted-foreground); }
+html[data-camus-route="/learning/books"] #merge-native-content :is([class*="text-violet-"],[class*="text-emerald-"]) { color:color-mix(in srgb,var(--foreground) 80%,var(--primary)); }
+#merge-native-content .dt-cal-mini-day[data-outside] { opacity:1; color:var(--muted-foreground); }
+#merge-native-content .dt-cal-mini-day[aria-current="date"] { color:var(--primary-foreground); }
+html[data-merge-native="classroom"] [data-camus-settings="true"] [class~="text-primary"] { color:color-mix(in srgb,var(--foreground) 80%,var(--primary)); }
+html[data-merge-native="classroom"] [data-camus-settings="true"] :is([class*="text-red-"],[class~="text-destructive"]) { color:color-mix(in srgb,var(--foreground) 75%,#e3434d); }
+
+/* Standalone native administration/preview pages share the host material too. */
+html[data-camus-route="/admin/users"] #merge-native-content .h-screen,
+html[data-camus-route="/avatar-preview"] #merge-native-content > div > .h-full {
+ background:var(--card); border:1px solid var(--rim); border-radius:20px; backdrop-filter:blur(var(--glass-blur));
+}
+html[data-camus-route="/avatar-preview"] #merge-native-content [class*="text-[var(--primary)]"],
+html[data-camus-route="/admin/users"] #merge-native-content [class*="text-amber-"] { color:color-mix(in srgb,var(--foreground) 80%,var(--primary)); }
+html[data-camus-route="/learning"] #merge-native-content span.opacity-70,
+html[data-camus-route^="/learning/books"] #merge-native-content button:not(:disabled) .opacity-60 { opacity:1; }
+#merge-native-content [data-settings-shell] [class*="text-red-"] { color:color-mix(in srgb,var(--foreground) 75%,#e3434d); }
+
+/* Modal layers cover shared chrome. Inactive retained portals must never hide
+   chrome globally merely because their native open state is preserved. */
+html[data-merge-native] [data-slot="dialog-overlay"] { z-index:80; }
+html[data-merge-native] [data-slot="dialog-content"]:not([data-camus-settings="true"]) { z-index:90; }
+
+/* Native capability tabs wrap by their available panel width. */
+html[data-merge-native="classroom"] [data-camus-settings="true"] div:has(> [data-camus-modality-tab]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:4px; }
+html[data-merge-native="classroom"] [data-camus-modality-tab] { min-height:36px; min-width:0; gap:6px; padding-inline:8px; }
+html[data-merge-native="classroom"] [data-camus-modality-tab] > svg { flex-shrink:0; }
+@media(max-width:650px) {
+ html[data-merge-native="classroom"] [data-camus-settings="true"] div:has(> [data-camus-modality-tab]) { grid-template-columns:repeat(auto-fit,minmax(40px,1fr)); }
+ html[data-merge-native="classroom"] [data-camus-modality-tab] { min-height:44px; }
+}
+html[data-merge-native] [data-slot="dialog-content"] input:focus:not([aria-invalid="true"]):not([data-invalid]) { border-color:var(--desktop-accent); --tw-ring-color:color-mix(in srgb,var(--desktop-accent) 40%,transparent); }
+
+/* A saved mobile classroom is a workspace, not a second full-screen app.
+   Explicit native browser fullscreen continues to own the viewport. */
+html[data-merge-native="classroom"] #merge-native-content:has([data-classroom-stage][data-mobile="true"]):not(:has(:fullscreen)):not(:has([data-camus-presenting="true"])) {
+ height:max(0px,calc(var(--camus-viewport-height,100dvh) - var(--native-top) - var(--native-bottom))); min-height:0; container-type:size;
+}
+html[data-merge-native="classroom"] #merge-native-content [data-classroom-stage][data-mobile="true"]:not(:fullscreen):not(:has(:fullscreen)):not(:has([data-camus-presenting="true"])) {
+ position:relative; inset:auto; width:100%; height:100% !important; min-height:0; overflow:hidden; border-radius:14px;
+}
+html[data-merge-native="classroom"] #merge-native-content .classroom-playback[data-mobile="true"]:not(:fullscreen):not([data-camus-presenting="true"]) {
+ height:100% !important; --classroom-visible-height:100cqh !important;
+}
+html[data-merge-native="classroom"] #merge-native-content [data-classroom-stage][data-mobile="true"]:has([data-rotate-classroom="true"]):not(:has(:fullscreen)):not(:has([data-camus-presenting="true"])) {
+ width:100cqh; height:100cqw !important; transform:translateX(100cqw) rotate(90deg);
+}
+
+html[data-merge-native="classroom"] #merge-native-content .classroom-playback[data-rotate-classroom="true"]:not(:fullscreen):not([data-camus-presenting="true"]) { --classroom-visible-height:100cqw !important; }
+html[data-merge-native="classroom"] #merge-native-content [data-classroom-stage]:has([data-camus-presenting="true"]) { position:fixed; inset:0; width:100vw; height:100dvh !important; z-index:90; border-radius:0; }
+html[data-merge-native="classroom"] :fullscreen [data-camus-settings="true"] { inset:12px !important; }
+/* Saved lesson surroundings use the same Camus surface/ink/accent tokens.
+   Deliberately exclude slide canvases, quiz content and opaque learner HTML. */
+html[data-merge-native="classroom"] [data-classroom-stage] { border:1px solid var(--rim); border-radius:20px; overflow:hidden; background:var(--card); }
+html[data-merge-native="classroom"] .classroom-playback { background:transparent; color:var(--foreground); }
+html[data-merge-native="classroom"] [data-camus-page-rail] { background:rgb(var(--surface-rgb) / .42); border-color:var(--rim); backdrop-filter:none; }
+html[data-merge-native="classroom"] [data-camus-page-rail] [data-testid="page-rail-resize"]:focus-visible { outline:2px solid currentColor; outline-offset:-2px; background:color-mix(in srgb,currentColor 18%,transparent); }
+html[data-merge-native="classroom"] [data-testid="scene-item"][aria-current="page"] { background:rgb(var(--accent-rgb) / .13); box-shadow:inset 0 0 0 1px var(--desktop-accent); --tw-ring-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] :is([data-camus-page-rail],.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) { color:var(--foreground); border-color:var(--rim); }
+html[data-merge-native="classroom"] :is([data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) { background:rgb(var(--surface-rgb) / .48); backdrop-filter:blur(var(--chrome-blur)); }
+html[data-merge-native="classroom"] :is([data-camus-page-rail],.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) :is([class~="text-gray-800"],[class~="text-gray-900"],[class~="dark:text-gray-100"],[class~="dark:text-gray-200"]) { color:var(--foreground); }
+html[data-merge-native="classroom"] :is([data-camus-page-rail],.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) :is([class~="text-gray-300"],[class~="text-gray-400"],[class~="text-gray-500"],[class~="text-gray-600"],[class~="text-gray-700"],[class~="dark:text-gray-400"],[class~="dark:text-gray-500"]) { color:var(--muted-foreground); }
+html[data-merge-native="classroom"] :is([data-camus-page-rail],.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable,.mobile-classroom-nav) :is([class*="text-purple-"],[class*="text-violet-"]) { color:color-mix(in srgb,var(--foreground) 70%,var(--desktop-accent)); }
+html[data-merge-native="classroom"] :is(.classroom-main > header,[data-testid="roundtable-region"],.mobile-roundtable) :is([class~="bg-white"],[class~="bg-white/60"],[class~="dark:bg-gray-800"],[class~="dark:bg-gray-800/60"]) { background:rgb(var(--surface-rgb) / .5); border-color:var(--rim); }
+html[data-merge-native="classroom"] [data-testid="roundtable-region"] button[aria-pressed="true"] { background:var(--desktop-accent); color:var(--accent-text); border-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] [data-classroom-stage] :is(button,[role="button"]):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:3px; }
+html[data-merge-native="classroom"] [data-testid="classroom-canvas-region"] { background:rgb(var(--surface-rgb) / .3); }
+
+/* Do not establish a filtered containing block around the native fixed HTML host. */
+html[data-merge-native="classroom"] [data-camus-canvas-chrome],
+html[data-merge-native="classroom"] [data-camus-canvas-chrome] > div:first-child { background:transparent; }
+html[data-merge-native="classroom"] [data-camus-canvas-chrome] [data-camus-play-hint] { color:var(--desktop-accent); fill:var(--desktop-accent); }
+html[data-merge-native="classroom"] [data-testid="roundtable-non-presentation-card"] { background:rgb(var(--surface-rgb) / .42); border-color:var(--rim); }
+html[data-merge-native="classroom"] [data-testid="scene-item"][aria-current="page"] > div:first-child [class*="bg-purple-"] { background:var(--desktop-accent); color:var(--accent-text); }
+/* Native quiz controls/status belong to Camus; question text and answers are intact. */
+html[data-merge-native="classroom"] [data-camus-quiz-ui] { background:var(--popover); color:var(--foreground); }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] :is([class~="text-gray-800"],[class~="text-gray-900"],[class~="dark:text-gray-100"],[class~="dark:text-gray-200"]) { color:var(--foreground); }
+html[data-merge-native="classroom"] :is([data-camus-quiz-ui],[data-camus-playback-controls]) :is([class*="text-gray-300"],[class*="text-gray-400"],[class*="text-gray-500"],[class*="text-gray-600"],[class*="text-gray-700"]) { color:var(--muted-foreground); }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] :is([class*="text-emerald-"],[class*="text-blue-"],[class*="text-red-"],[class*="text-amber-"],[class*="text-violet-"],[class*="text-purple-"]) { color:color-mix(in srgb,var(--foreground) 80%,var(--desktop-accent)); }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] button[class*="bg-gradient-to-r"],
+html[data-merge-native="classroom"] [data-camus-quiz-ui] [class~="bg-violet-500"] { background:var(--desktop-accent); color:var(--accent-text); }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] [class~="bg-emerald-500"] { background:#047857; color:white; }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] [class~="bg-red-400"] { background:#b42336; color:white; }
+html[data-merge-native="classroom"] [data-camus-quiz-ui] [class~="opacity-60"] { opacity:1; }
+html[data-merge-native="classroom"] [data-camus-quiz-score] { background:var(--card); border:1px solid var(--rim); color:var(--foreground); box-shadow:none; }
+html[data-merge-native="classroom"] [data-camus-quiz-score="emerald"] { border-inline-start:3px solid #148965; }
+html[data-merge-native="classroom"] [data-camus-quiz-score="amber"] { border-inline-start:3px solid #a56a11; }
+html[data-merge-native="classroom"] [data-camus-quiz-score="red"] { border-inline-start:3px solid #b42336; }
+html[data-merge-native="classroom"] [data-camus-quiz-score] :is([class*="text-white"],[class*="text-gray-"]) { color:var(--foreground); }
+/* Mobile lesson chrome uses the same appearance controls as the desktop frame. */
+html[data-merge-native="classroom"] :is(.mobile-roundtable-role,.mobile-roundtable-input) { background:var(--card); border-color:var(--rim); }
+html[data-merge-native="classroom"] :is(.mobile-roundtable-role-label,.mobile-roundtable-status,.mobile-roundtable-full-speech) { color:var(--muted-foreground); }
+html[data-merge-native="classroom"] .mobile-roundtable-role[data-active="true"] { background:rgb(var(--accent-rgb) / .12); border-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] :is(.mobile-roundtable-speaker,.mobile-roundtable-role[data-role="teacher"] .mobile-roundtable-role-label,.mobile-roundtable-role[data-active="true"] .mobile-roundtable-role-label,.mobile-roundtable-input button:not(.mobile-voice-control),[data-mobile-notes] button[data-active="true"],[data-mobile-toolbar] [data-toolbar-control="play"]) { color:color-mix(in srgb,var(--foreground) 70%,var(--desktop-accent)); }
+html[data-merge-native="classroom"] .mobile-roundtable-avatar { background:rgb(var(--accent-rgb) / .1); }
+html[data-merge-native="classroom"] .mobile-roundtable-avatar::after { border-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] :is(.mobile-roundtable-wave b,.mobile-classroom-nav-live b),
+html[data-merge-native="classroom"] .mobile-classroom-nav button[aria-selected="true"]::after { background:var(--desktop-accent); }
+html[data-merge-native="classroom"] :is(.mobile-roundtable-speech,[data-mobile-notes]) { background:var(--card); color:var(--foreground); }
+html[data-merge-native="classroom"] .mobile-classroom-nav button { color:var(--muted-foreground); }
+html[data-merge-native="classroom"] .mobile-classroom-nav button[aria-selected="true"] { color:var(--foreground); }
+html[data-merge-native="classroom"] .mobile-canvas-play { background:var(--popover); color:var(--foreground); }
+html[data-merge-native="classroom"] :is(.mobile-canvas-footer,.mobile-canvas-header) button[aria-pressed="true"] { color:white; background:rgb(var(--accent-rgb) / .45); }
+html[data-merge-native="classroom"] [data-camus-quiz-score] svg[viewBox="0 0 80 80"] > circle:first-child { stroke:var(--rim); }
+html[data-merge-native="classroom"] [data-camus-quiz-score] svg[viewBox="0 0 80 80"] > circle:last-child { stroke:currentColor; }
+html[data-merge-native="classroom"] .mobile-roundtable-input .mobile-voice-control:not([data-recording="true"]) { color:color-mix(in srgb,var(--foreground) 70%,var(--desktop-accent)); }
+html[data-merge-native="classroom"] [data-mobile="true"][data-landscape="true"] .mobile-classroom-nav button[aria-selected="true"] { color:var(--foreground); }
+/* A floating Reading panel must cover the document it sits over.
+   Restore the shared raised material rather than making the PDF itself opaque. */
+@media(max-width:1279px) {
+ html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-companion { background:var(--surface-raised); border-inline-start:1px solid var(--rim); }
+}
+@media(max-width:1023px) {
+ html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator { background:var(--surface-raised); border-inline-end:1px solid var(--rim); }
+}
+
+/* Selected Reading index text keeps the Camus hue with sufficient ink on its tinted row. */
+/* Preserve fully readable controls inside the resizable reader and job panel. */
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator > div:first-child:has(> [role="tablist"]) {
+  height:auto;
+  min-height:44px;
+  padding-block:4px;
+}
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator > div:first-child > [role="tablist"] {
+  flex-wrap:wrap;
+}
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator [role="tablist"] > [role="tab"] {
+  flex:1 0 max-content;
+  max-width:100%;
+  justify-content:center;
+  height:auto;
+  min-height:28px;
+  padding-block:4px;
+}
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator [role="tab"] > .truncate,
+html[data-merge-native="tutor"] [data-camus-memory="workbench"] aside .grid-cols-3 > button > .truncate {
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.3;
+}
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator { --primary:color-mix(in srgb,var(--desktop-accent) 75%,var(--text)); }
+
+/* Native export menus share the same readable secondary ink as other Camus menus. */
+html[data-merge-native="classroom"] [role="menu"] :is([class~="text-gray-400"],[class~="dark:text-gray-500"]) { color:var(--muted-foreground); }
+
+/* Keep the original toaster's positions/offsets/actions, inside the shared work area. */
+html[data-merge-native="classroom"] [data-camus-toast-host] { position:fixed; inset:var(--native-top) var(--native-right) var(--native-bottom) var(--native-left); contain:layout; pointer-events:none; z-index:999999999; }
+html[data-merge-native="classroom"] [data-camus-toast-host] [data-sonner-toaster] { pointer-events:auto; }
+
+/* Native approval is paused work: readable, still, and trace remains expandable. */
+html[data-merge-native="tutor"] .camus-activity-status { color:var(--foreground); }
+html[data-merge-native="tutor"] .camus-activity-status > span { color:var(--muted-foreground); }
+html[data-merge-native="tutor"] .camus-activity-status > span:first-of-type { color:var(--foreground); }
+/* Phase motion belongs to the native orb; the status words stay legible. */
+/* Keep progress in the native animated orb instead of fading the words to 45%. */
+html[data-merge-native="tutor"] :is(.camus-activity-status, [data-camus-book-reader]) .dt-breathing-text {
+  animation:none; opacity:1; color:var(--foreground);
+}
+
+/* A scroll-edge fade must never obscure a live approval's controls or focus. */
+html[data-merge-native="tutor"] [data-chat-scroll-root]:has(.camus-awaiting-input) {
+  mask-image:none !important; -webkit-mask-image:none !important; scroll-padding-block:12px;
+}
+
+/* Saved Book controls keep their native handlers and fit the reader column. */
+html[data-merge-native="tutor"] [data-camus-book-reader] { container:camus-book-reader / inline-size; min-width:0; }
+html[data-merge-native="tutor"] [data-camus-book-reader] > :is(header,footer) { flex-shrink:0; }
+html[data-merge-native="tutor"] [data-camus-book-header-actions] button { white-space:nowrap; border-radius:9px; }
+@container camus-book-reader (max-width:600px) {
+  [data-camus-book-reader] > header { padding:10px 12px; }
+  [data-camus-book-reader] > header > div { display:flex; flex-direction:column; align-items:stretch; gap:8px; }
+  [data-camus-book-reader] > header h1 { font-size:20px; line-height:1.25; }
+  [data-camus-book-reader] > header > div > div:last-child { width:100%; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
+  [data-camus-book-reader] > header button { font-size:11px; }
+  [data-camus-book-reader] > [data-testid="chapter-scroll-container"] { padding:16px 12px; padding-inline-end:36px; }
+  [data-camus-book-reader] > footer { padding:6px 12px; }
+  [data-camus-book-reader] > footer > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  [data-camus-book-reader] > footer > div > :first-child { grid-column:1; grid-row:1; }
+  [data-camus-book-reader] > footer > div > :nth-child(2) { grid-column:1 / -1; grid-row:2; }
+  [data-camus-book-reader] > footer > div > :last-child { grid-column:2; grid-row:1; }
+  [data-camus-book-reader] > footer button { padding:2px 0; }
+}
+@media (max-width:640px) {
+  html[data-merge-native="tutor"] [data-camus-book-header-actions] button > span { display:none; }
+  html[data-merge-native="tutor"] [data-camus-book-header-actions] button { width:30px; justify-content:center; padding:0; }
+}
+@media (max-width:900px) {
+  html[data-merge-native="tutor"] [data-camus-book-chat] { position:absolute; inset:0 0 0 auto; z-index:20; max-width:100%; background:rgb(var(--surface-rgb)); border-inline-start:1px solid var(--rim); box-shadow:-12px 0 32px #0003; }
+}
+@media (max-height:500px) and (min-width:600px) {
+  html[data-merge-native="tutor"] [data-camus-book-reader] > header { padding:4px 12px; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > header > div { flex-direction:row; align-items:center; gap:8px; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > header h1 { font-size:16px; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > header > div > div:last-child { width:auto; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > footer { padding:3px 12px; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > footer > div { display:grid; grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr); gap:8px; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > footer > div > div { grid-row:1; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > footer > div > :nth-child(2) { grid-column:2; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > footer > div > :last-child { grid-column:3; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > footer progress { width:64px; }
+  html[data-merge-native="tutor"] [data-camus-book-reader] > footer span { font-size:9px; }
+}
+
+html[data-merge-native="tutor"] [data-camus-book-outline][data-collapsed="false"] > div { background:rgb(var(--surface-rgb)); }
+
+/* Knowledge keeps native file/section operations in a readable small workspace. */
+html[data-merge-native="tutor"] [data-camus-kb-detail] { min-width:0; }
+html[data-merge-native="tutor"] [data-camus-kb-detail] > :not([data-camus-kb-body]) { flex-shrink:0; }
+html[data-merge-native="tutor"] [data-camus-kb-provenance] { color:var(--foreground); }
+html[data-merge-native="tutor"] [data-camus-kb-file-list] [role="button"]:focus-visible { outline:2px solid var(--desktop-accent); outline-offset:-2px; border-radius:5px; }
+@media (max-width:640px) {
+  html[data-merge-native="tutor"] [data-camus-kb-detail] { overflow-y:auto; }
+  html[data-merge-native="tutor"] [data-camus-kb-body] { min-height:320px; flex-shrink:0; }
+  html[data-merge-native="tutor"] [data-camus-kb-detail] > div:first-of-type { padding:12px; }
+  html[data-merge-native="tutor"] [data-camus-kb-files] { flex-direction:column; }
+  html[data-merge-native="tutor"] [data-camus-kb-file-list] { width:100%; height:clamp(96px,35%,180px); min-height:96px; max-height:45%; border-right:0; border-bottom:1px solid var(--rim); }
+  html[data-merge-native="tutor"] [data-camus-kb-file-list][data-collapsed="true"] { height:40px; min-height:40px; max-height:40px; flex-direction:row; padding:4px; }
+  html[data-merge-native="tutor"] [data-camus-kb-file-list][data-collapsed="true"] > span,
+  html[data-merge-native="tutor"] [data-camus-kb-file-list][data-collapsed="true"] button { flex-shrink:0; }
+  html[data-merge-native="tutor"] [data-camus-kb-file-list][data-collapsed="true"] > div:first-of-type { height:20px; width:1px; margin:0 4px; flex-shrink:0; }
+  html[data-merge-native="tutor"] [data-camus-kb-file-list][data-collapsed="true"] > div:last-child { width:auto; min-width:0; flex-direction:row; overflow-x:auto; overflow-y:hidden; padding:0; }
+  html[data-merge-native="tutor"] [data-camus-kb-preview-empty] { min-height:0; }
+  html[data-merge-native="tutor"] [data-camus-kb-preview-empty] > div:last-child { min-height:0; overflow-y:auto; padding:12px; gap:8px; }
+  html[data-merge-native="tutor"] [data-camus-kb-preview-empty] > div:last-child > div:first-child { width:32px; height:32px; flex-shrink:0; }
+}
+@media (max-height:500px) {
+  html[data-merge-native="tutor"] [data-camus-kb-detail] { overflow-y:auto; }
+  html[data-merge-native="tutor"] [data-camus-kb-body] { flex:none; min-height:240px; }
+}
+
+/* Native media transcript/notes retain natural height inside the scroll pane. */
+html[data-merge-native="tutor"] [data-camus-media-flow] { height:auto; min-height:100%; }
+html[data-merge-native="tutor"] [data-camus-media-flow] > * { flex-shrink:0; }
+html[data-merge-native="tutor"] [data-camus-media-reading] button[aria-pressed="true"] { color:var(--foreground); box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .4); }
+html[data-merge-native="tutor"] [data-camus-media-reading] [role="alert"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); }
+html[data-merge-native="tutor"] [data-camus-media-reading] [data-active-cue="true"] { color:var(--foreground); box-shadow:inset 2px 0 0 var(--desktop-accent); }
+html[data-merge-native="tutor"] [data-camus-media-reading] p[class~="text-[var(--primary)]"] { color:var(--foreground); }
+
+/* Saved Mastery maps keep metadata readable over the shared backdrop. */
+html[data-merge-native="tutor"] [data-camus-mastery-topic] { --muted-foreground:color-mix(in srgb,var(--foreground) 92%,rgb(var(--surface-rgb)) 8%); }
+html[data-merge-native="tutor"] [data-camus-mastery-topic] .dt-panel-row span[class~="text-[var(--primary)]"] { color:var(--foreground); }
+html[data-merge-native="tutor"] [data-camus-mastery-editor-overlay] { position:absolute; inset:0; align-items:center; padding:12px; }
+html[data-merge-native="tutor"] [data-camus-mastery-editor] { min-height:0; max-height:100%; border-radius:16px; background:var(--surface-raised); }
+html[data-merge-native="tutor"] [data-camus-mastery-editor] > :is(header,footer) { flex-shrink:0; }
+html[data-merge-native="tutor"] [data-camus-mastery-topic] .dt-outline-module-head > span:last-child { padding-inline:4px; border-radius:4px; color:var(--foreground); background:var(--card); }
+html[data-merge-native="tutor"] [data-camus-mastery-topic] .dt-panel-body button.dt-panel-row:last-child { color:var(--foreground); background:var(--card); }
+
+html[data-merge-native="tutor"] [data-camus-mastery-editor] [class~="text-[var(--primary)]"] { color:color-mix(in srgb,var(--foreground) 30%,var(--desktop-accent)); }
+
+/* Keep the original glass surfaces separate, including while folding. */
+#merge-native-content div:has(> .dt-composer-surface) > .dt-composer-tray {
+  --dt-tray-tuck:0px; --dt-tray-travel:28px; top:0; margin-top:8px;
+  padding:5px 8px 6px; border-radius:16px;
+  max-height:calc(12px + clamp(0,var(--dt-tray-reveal,1),1) * 28px);
+}
+#merge-native-content .dt-composer-tray .dt-tray-button { opacity:clamp(0,calc(var(--dt-tray-reveal,1) * 2 - 1),1); }
+
+/* Saved Notebook controls: preserve inverse ink and native action discoverability. */
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-chips button[aria-pressed="true"] { color:rgb(var(--surface-rgb)); }
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-record-tools,
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-record-tools button[aria-haspopup="menu"] { opacity:1; }
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-record-tools [role="menuitem"][class~="text-[var(--destructive)]"] { color:color-mix(in srgb,var(--foreground) 75%,#e3434d); }
+html[data-merge-native="tutor"] [data-camus-notebook-menu] [role="menuitem"][class~="text-[var(--destructive)]"] { color:color-mix(in srgb,var(--foreground) 75%,#e3434d); }
+html[data-merge-native="tutor"] .dt-fav-record [role="alertdialog"] > [class~="bg-[var(--card)]"] { background:var(--surface-raised); backdrop-filter:blur(var(--dialog-blur)); }
+html[data-merge-native="tutor"] [data-camus-notebook-menu] button:focus-visible { outline:2px solid var(--ring); outline-offset:-2px; }
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-record a { color:color-mix(in srgb,var(--foreground) 70%,var(--primary)); }
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-dialog { background:var(--surface-raised); backdrop-filter:blur(var(--dialog-blur)); }
+/* End saved Notebook controls. */
+
+/* Saved writing, partner and memory workbenches. */
+html[data-merge-native="tutor"] #merge-native-content .dt-note-topbar [role="status"] { color:var(--foreground); opacity:1; }
+html[data-merge-native="tutor"] #merge-native-content .dt-note-page-menu { left:auto; right:0; width:256px; max-width:calc(100vw - 48px); max-height:calc(100dvh - var(--native-top) - var(--native-bottom) - 66px); overflow-y:auto; background:rgb(var(--surface-rgb)); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] { min-width:0; padding:16px 20px; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] > :first-child { flex-wrap:wrap; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory="workbench"] > .grid { grid-template-columns:160px minmax(0,1fr) minmax(260px,320px); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] :is(section,aside,textarea) { min-width:0; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-config] > section { background:var(--card); }
+@media (max-width:1100px) {
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] { padding:12px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] > .grid { display:flex; flex-direction:column; overflow-y:auto; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] > .grid > :first-child { flex-shrink:0; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] > .grid > aside:first-child > ul { display:flex; gap:4px; overflow-x:auto; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] > .grid > aside:first-child li { flex-shrink:0; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] > .grid > section { flex:0 0 auto; min-height:320px; overflow:visible; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] > .grid > aside:last-child:not(:first-child) { flex:0 0 auto; height:420px; min-height:320px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] textarea { min-height:240px; height:min(50dvh,420px); }
+}
+@media (max-width:767px) {
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-header] { display:flex; flex-wrap:wrap; gap:8px; padding:12px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-header] > div:first-child { flex:1 1 100%; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-header] > div:last-child { flex:1 1 100%; margin-left:auto; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-header] > nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); flex:1 1 100%; order:3; min-width:0; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-header] > nav button { justify-content:center; min-width:0; padding:6px 3px; font-size:11.5px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-header] > nav button > svg { display:none; }
+}
+html[data-merge-native="tutor"] #merge-native-content [data-camus-channel-unavailable] { opacity:1; color:var(--foreground); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] > .grid > section > div:first-child { flex-wrap:wrap; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] > .grid > section > div:first-child button { white-space:nowrap; }
+html[data-merge-native="tutor"] #merge-native-content .dt-note-banner.is-error,
+html[data-merge-native="tutor"] #merge-native-content .dt-note-banner.is-error button { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-detail] > .fixed { left:auto; right:16px; bottom:16px; transform:none; max-width:calc(100% - 32px); background:rgb(var(--surface-rgb)); color:var(--foreground); border:1px solid var(--rim); border-radius:12px; }
+@media (max-width:767px) {
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-detail] [class~="lg:grid-cols-[280px_minmax(0,1fr)]"] { display:flex; flex-direction:column; overflow-y:auto; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-detail] [class~="lg:grid-cols-[280px_minmax(0,1fr)]"] > div { flex:0 0 auto; min-height:200px; border-right:0; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-detail] [class~="lg:grid-cols-[280px_minmax(0,1fr)]"] > div:first-child { max-height:40dvh; overflow-y:auto; }
+}
+html[data-merge-native="tutor"] #merge-native-content .dt-note-ask.is-active { color:color-mix(in srgb,var(--foreground) 80%,var(--primary)); }
+html[data-merge-native="tutor"] #merge-native-content .dt-note-companion { background:rgb(var(--surface-rgb)); }
+html[data-merge-native="tutor"] #merge-native-content .dt-note-companion-slot { z-index:60; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] .self-start { color:color-mix(in srgb,var(--foreground) 80%,var(--primary)); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] button[class~="text-amber-700"] { color:color-mix(in srgb,var(--foreground) 80%,#bd7c24); }
+@media (max-width:767px) {
+ html[data-camus-route="/memory/graph"] #merge-native-content [class~="backdrop-blur"]:has(h1) { position:relative; flex-shrink:0; padding:12px; }
+ html[data-camus-route="/memory/graph"] #merge-native-content [class~="backdrop-blur"]:has(h1) > div { flex-wrap:wrap; min-width:0; width:100%; align-items:flex-start; }
+ html[data-camus-route="/memory/graph"] #merge-native-content [class~="backdrop-blur"]:has(h1) > div > div { flex:1 1 100%; }
+ html[data-camus-route="/memory/graph"] #merge-native-content [class~="backdrop-blur"]:has(h1) > button { position:absolute; top:12px; right:12px; }
+}
+html[data-merge-native="tutor"] #merge-native-content .dt-notes-card-menu { opacity:1; }
+html[data-merge-native="tutor"] #merge-native-content :is(.dt-note-page-menu,.dt-notes-card-popover) { left:auto; right:0; max-width:calc(100vw - 48px); background:rgb(var(--surface-rgb)); border:1px solid var(--rim); border-radius:12px; padding:4px; box-shadow:0 12px 32px rgb(0 0 0 / .16); }
+html[data-merge-native="tutor"] #merge-native-content .dt-notes-card-popover .is-danger { color:color-mix(in srgb,var(--foreground) 75%,#e3434d); }
+html[data-merge-native="tutor"] #merge-native-content .dt-notes-card.is-menu-open { transform:none; transition:none; z-index:20; }
+html[data-merge-native="tutor"] #merge-native-content .dt-note-composer-send:not(:disabled) { color:rgb(var(--surface-rgb)); }
+/* Native Notebook insertion stays inside the same Camus work area. */
+html[data-merge-native="tutor"] #merge-native-content .dt-notes-error { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); overflow-wrap:anywhere; }
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker { width:min(860px,calc(100vw - var(--native-left) - var(--native-right) - 16px)); height:min(620px,calc(100dvh - var(--native-top) - var(--native-bottom) - 16px)); background:rgb(var(--surface-rgb)); }
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker :is(.dt-fav-picker-head,.dt-fav-picker-foot) { flex-shrink:0; flex-wrap:wrap; }
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker .dt-fav-picker-body { min-width:0; }
+html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker .dt-fav-selection { flex-wrap:wrap; }
+@media (max-width:640px) {
+ html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker-head { gap:8px; padding:10px 12px; }
+ html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker-head .dt-fav-search { flex:1 1 100%; order:3; }
+ html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker-head > button { margin-left:auto; }
+ html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker-foot { padding:10px 12px; gap:6px; }
+ html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker-foot .dt-fav-selection { flex:1 1 100%; }
+ html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker-foot .dt-fav-button { padding-inline:10px; font-size:12px; }
+}
+html[data-merge-native="tutor"] #merge-native-content .dt-note-review-card { background:rgb(var(--surface-rgb) / .96); border-color:var(--rim); }
+html[data-merge-native="tutor"] #merge-native-content .dt-note-review-card > header > span { color:color-mix(in srgb,var(--text) 80%,var(--desktop-accent)); }
+html[data-merge-native="tutor"] #merge-native-content .dt-note-review-accept { background:var(--desktop-accent); color:var(--accent-text); }
+@media (max-height:450px) and (min-width:500px) {
+ html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker-head .dt-fav-search { flex:1 1 180px; order:0; }
+ html[data-merge-native="tutor"] #merge-native-content .dt-fav-picker-foot .dt-fav-selection { flex:1 1 auto; }
+}
+/* End saved writing, partner and memory workbenches. */
+
+/* Native Partner groups and channel schemas share the Camus work area. */
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] { position:relative; min-width:0; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header { flex-wrap:wrap; background:var(--card); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header > div:first-child { flex:1 1 260px; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header > div:last-child { flex-wrap:wrap; min-width:0; }
+html[data-merge-native="tutor"] #merge-native-content [data-group-panel] { max-width:100%; background:rgb(var(--surface-rgb) / .98); }
+html[data-merge-native="tutor"] #merge-native-content .camus-group-modal { position:absolute; inset:0; }
+html[data-merge-native="tutor"] #merge-native-content .camus-group-modal > [role="dialog"] { width:min(560px,100%); min-width:0; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-management] { max-width:none; max-height:calc(100dvh - var(--native-top) - var(--native-bottom) - 24px); background:rgb(var(--surface-rgb)); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-management] > div:last-child { flex-wrap:wrap; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-management] [role="alert"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); overflow-wrap:anywhere; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] :is(input,textarea,select,fieldset,section) { min-width:0; max-width:100%; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] > div > section { background:var(--card); overflow-wrap:anywhere; }
+@media (max-width:650px) {
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header { padding:10px 12px; gap:8px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header > div:last-child { flex:1 1 100%; gap:4px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > header > div:last-child > button { padding-inline:8px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-group-management] { padding:16px; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] > div > section { padding:12px; }
+}
+
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory-run] [class~="opacity-60"] { opacity:1; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory-run] [class~="text-red-500"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); overflow-wrap:anywhere; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-memory] .prose a { color:color-mix(in srgb,var(--foreground) 75%,var(--primary)); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-sessions] > div { max-height:max(40px,calc(100dvh - var(--native-top) - var(--native-bottom) - 140px)); overflow-y:auto; }
+@media (max-width:650px) {
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] > .grid > aside > ul { display:flex; gap:4px; overflow-x:auto; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-channels] > .grid > aside li { flex-shrink:0; }
+ html[data-merge-native="tutor"] #merge-native-content [data-camus-group-sessions] > div { left:0; right:auto; width:min(290px,calc(100vw - var(--native-left) - var(--native-right) - 24px)); }
+}
+
+/* Native workbench confirmations retain their warning and operation in Camus chrome. */
+html[data-merge-native="tutor"] #merge-native-content .camus-workbench-confirm { position:fixed; inset:var(--native-top) var(--native-right) var(--native-bottom) var(--native-left); }
+html[data-merge-native="tutor"] #merge-native-content .camus-workbench-confirm > [role="dialog"] { min-width:0; width:min(440px,100%); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-workbench-confirm] { background:var(--surface-raised); backdrop-filter:blur(var(--dialog-blur)); max-height:calc(100dvh - var(--native-top) - var(--native-bottom) - 24px); overflow:auto; overflow-wrap:anywhere; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > [role="alert"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-group-unavailable] a { color:color-mix(in srgb,var(--foreground) 75%,var(--primary)); }
+
+/* Native book controls use accessible ink even on hover. Keep authored content intact. */
+html[data-merge-native="tutor"] [data-camus-book-reader] [data-block-id] :is(.uppercase[class~="text-[var(--primary)]"],button[class~="hover:text-[var(--primary)]"]:hover) {
+  color:color-mix(in srgb,var(--foreground) 75%,var(--desktop-accent));
+}
+html[data-merge-native="tutor"] [data-camus-book-reader] [data-block-id] [class~="text-[var(--destructive)]"] {
+  color:color-mix(in srgb,var(--foreground) 75%,#e3434d);
+}
+
+/* Scope editor chrome to the native stage, outside slides and interactive material. */
+html[data-merge-native="classroom"] [data-classroom-stage] :is(div:has(> div > [data-maic-edit-chrome]),div:has(> [data-maic-studio-frame])) {
+  background:transparent;
+}
+html[data-merge-native="classroom"] [data-classroom-stage] [data-maic-studio-frame] {
+  background:rgb(var(--text-rgb) / .04);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] label > [role="switch"][class*="bg-violet-"] > span {
+  background:var(--foreground);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] label > [role="switch"][class*="bg-violet-"][aria-checked="true"] > span {
+  background:var(--accent-text);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] :is([data-maic-edit-chrome],[data-testid="edit-dock"],[data-testid="edit-bar-pill"]) {
+  background:var(--card); border-color:var(--rim); color:var(--foreground);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] label:has(> [role="switch"][class*="bg-violet-"]) {
+  background:rgb(var(--surface-rgb) / .84); border-color:var(--rim);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] label:has(> [role="switch"][class*="bg-violet-"][aria-checked="true"]) { border-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] [data-classroom-stage] label > [role="switch"][class*="bg-violet-"][aria-checked="true"] { background:var(--desktop-accent); }
+html[data-merge-native="classroom"] [data-classroom-stage] label:has(> [role="switch"][class*="bg-violet-"]) > span,
+html[data-merge-native="classroom"] [data-testid="edit-dock-timeline"] [class~="text-muted-foreground/60"] { color:var(--foreground); }
+html[data-merge-native="classroom"] [data-testid="edit-page-indicator"] { color:var(--foreground); }
+html[data-merge-native="classroom"] [data-testid="edit-page-indicator"] > span { opacity:1; color:var(--muted-foreground); }
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active] > div:first-child > div:first-child > span:first-child {
+  background:rgb(var(--surface-rgb)); color:var(--foreground); box-shadow:inset 0 0 0 1px var(--rim);
+}
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active="true"] {
+  background:rgb(var(--accent-rgb) / .13); box-shadow:inset 0 0 0 1px var(--desktop-accent);
+}
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active="true"] > div:first-child > div:first-child > span:first-child {
+  background:var(--desktop-accent); color:var(--accent-text);
+}
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active] [data-testid="scene-title"] { color:var(--foreground); }
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active]:focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+html[data-merge-native="classroom"] .mobile-canvas-chrome .mobile-canvas-header {
+  background:linear-gradient(to bottom,rgb(var(--surface-rgb) / .97) 0%,rgb(var(--surface-rgb) / .94) 67%,transparent);
+  color:var(--foreground);
+}
+html[data-merge-native="classroom"] .mobile-canvas-chrome .mobile-canvas-header button:not([aria-pressed="true"]) { color:inherit; }
+
+/* Keep the original token palette. Darken only the two low-contrast inline
+   Prism colors on its light code theme, independent of the app palette. */
+html[data-merge-native="tutor"] [data-camus-book-reader] .md-code-block__code span[style*="color: rgb(64, 120, 242)"] { color:#2955b6 !important; }
+html[data-merge-native="tutor"] [data-camus-book-reader] .md-code-block__code span[style*="color: rgb(183, 107, 1)"] { color:#894d00 !important; }
+html[data-merge-native="tutor"] [data-camus-book-reader] > footer button .opacity-70 { opacity:1; }
+html[data-merge-native="tutor"] [data-camus-kb-detail] section [class~="text-red-700/80"] { color:color-mix(in srgb,var(--foreground) 70%,#df4848); }
+
+/* Keep the player and its controls at usable height in short portrait
+   workspaces. Scroll the stage, keeping navigation and the dock in place. */
+@container (height < 480px) {
+  html[data-merge-native="classroom"] #merge-native-content [data-classroom-stage][data-mobile="true"]:not(:fullscreen):not(:has(:fullscreen)):not(:has([data-camus-presenting="true"])):has(.classroom-playback:not([data-landscape="true"])) {
+    overflow-y:auto; overscroll-behavior:contain;
+  }
+  html[data-merge-native="classroom"] #merge-native-content .classroom-playback[data-mobile="true"]:not(:fullscreen):not([data-camus-presenting="true"]):not([data-landscape="true"]) {
+    min-height:480px; --classroom-visible-height:480px !important;
+  }
+}
+
+/* Native missing, denied and interrupted reads share the workspace's surface.
+   Keep the return path visible without adding a modal or another header. */
+#merge-native-content .camus-recovery {
+  flex:1 1 auto; min-width:0; min-height:0; width:100%; height:100%;
+  display:flex; padding:clamp(12px,4vw,36px); overflow:auto;
+  color:var(--text); text-align:center; font:14px/1.5 Inter,"Segoe UI",sans-serif;
+}
+#merge-native-content .camus-recovery > div { max-width:32rem; margin:auto; overflow-wrap:anywhere; }
+#merge-native-content .camus-recovery h2 { margin:0; font-size:clamp(18px,2vw,22px); line-height:1.28; font-weight:650; letter-spacing:-.025em; }
+#merge-native-content .camus-recovery p { margin:8px 0 0; color:color-mix(in srgb,var(--desktop-muted) 50%,var(--text)); }
+#merge-native-content .camus-recovery nav { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:18px; }
+#merge-native-content .camus-recovery :is(button,a) {
+  min-height:40px; display:inline-flex; align-items:center; padding:8px 16px;
+  color:var(--text); background:rgb(var(--text-rgb) / .07); border:1px solid var(--rim); border-radius:999px;
+  text-decoration:none; font:inherit; font-weight:600; cursor:pointer;
+}
+#merge-native-content .camus-recovery :is(button,a):hover { background:rgb(var(--text-rgb) / .13); }
+#merge-native-content .camus-recovery :is(button,a):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:3px; }
+#merge-native-content .camus-recovery button:disabled { cursor:progress; }
+
+html[data-merge-native="classroom"] #merge-native-content .camus-recovery {
+  min-height:calc(100dvh - var(--native-top) - var(--native-bottom));
+  background:rgb(var(--surface-rgb) / .86); border:1px solid var(--rim);
+  border-radius:20px; backdrop-filter:blur(var(--glass-blur));
+}
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] {
+  bottom:calc(var(--native-bottom) + 10px); right:calc(var(--native-right) + 10px);
+  max-width:calc(100vw - var(--native-left) - var(--native-right) - 20px);
+}
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] > div {
+  color:var(--text); background:rgb(var(--surface-rgb) / .96);
+  border:1px solid var(--rim); border-inline-start:3px solid var(--desktop-accent);
+  align-items:center; padding:8px 10px 8px 14px; overflow-wrap:anywhere;
+  backdrop-filter:blur(var(--glass-blur));
+}
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] [data-camus-tone="error"] { border-inline-start-color:var(--destructive); }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] [data-camus-tone="success"] { border-inline-start-color:#30986e; }
+html[data-merge-native="tutor"] #merge-native-content [data-camus-notices] button { padding:8px; opacity:1; }
+body:has(#merge-native-content:not([hidden]) [data-camus-session-failed]) [data-camus-chat-sync] { display:none; }
+
+/* The native welcome composer can consume almost the entire phone height.
+   On failed or pending session reads, scroll the column as one unit so
+   the reason, Cancel and Retry stay together above the complete composer. */
+html[data-merge-native="tutor"] #merge-native-content .chat-preview-shell > div:has([data-camus-session-state]) {
+  overflow-y:auto; overscroll-behavior:contain;
+}
+html[data-merge-native="tutor"] #merge-native-content .chat-preview-shell > div > div:has(> div > [data-camus-session-state]) {
+  min-height:178px;
+}
+html[data-merge-native="tutor"] #merge-native-content [data-camus-session-state] {
+  gap:8px; overflow:auto; text-align:center; justify-content:safe center;
+  padding:12px 24px;
+}
+@media (max-width:480px) {
+  html[data-merge-native="tutor"] #merge-native-content .chat-preview-shell > div > div:has(> div > [data-camus-session-state]) {
+    padding-inline:8px; min-height:184px;
+  }
+}
+
+/* Keep both flash-card faces readable over a bright part of a wallpaper. */
+html[data-merge-native="tutor"] #merge-native-content button[data-camus-flash-face] {
+  background-color:rgb(var(--surface-rgb) / .56) !important;
+}
+html[data-merge-native="tutor"] #merge-native-content button[data-camus-flash-face]:hover {
+  background-color:rgb(var(--surface-rgb) / .68) !important;
+}

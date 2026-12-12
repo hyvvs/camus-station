@@ -6,6 +6,7 @@ import { SETTINGS_ROUTES } from "../lib/settings.mjs";
 import { AppearancePanel } from "../components/appearance.jsx";
 import { Desktop } from "../components/desktop.jsx";
 import { desktopNavigation } from "../lib/navigation.mjs";
+import { nativeNavigationHref, nativeRoute } from "../lib/native-navigation.mjs";
 import { gatewayGet } from "../lib/gateway.mjs";
 
 // Own React root: never reparent or replace native React-owned content.
@@ -26,15 +27,29 @@ async function start() {
     const chatMatch=document.documentElement.dataset.mergeNative==="tutor" && path.match(/^\/chat(?:\/([A-Za-z0-9_-]+))?$/);
     document.documentElement.toggleAttribute("data-camus-chatbar",!!chatMatch);
     chatRoot.render(chatMatch?<NativeChatSkills key={path} sessionId={chatMatch[1]||null} shell={shell}/>:null);
-    const active = document.documentElement.dataset.mergeNative === "classroom" ? (classroomSettings ? "settings" : "classroom")
-      : path.startsWith("/settings") ? "settings" : path.startsWith("/learning") ? "library" : "chat";
-    root.render(<Desktop native active={active} links={links} tools={tools} />);
+    const route = nativeRoute(document.documentElement.dataset.mergeNative, path, classroomSettings);
+    const local = href => document.documentElement.dataset.camusRouterReady === "true" ? nativeNavigationHref(document.documentElement.dataset.mergeNative, href, context.origins, location.href) || href : href;
+    const hostLinks = Object.fromEntries(Object.entries(links).map(([id, href]) => [id, local(href)]));
+    root.render(<Desktop native active={route.active} pageTitle={route.title} links={hostLinks} tools={tools.map(tool => ({...tool, href:local(tool.href)}))} />);
   }
   render();
   window.addEventListener("popstate", render);
+  window.addEventListener("camus:router-ready", render);
   // Observe native SPA location changes without patching its router/history methods.
-  let previous = location.pathname;
-  setInterval(() => { if (previous !== location.pathname) { previous = location.pathname; render(); } }, 400);
+  let previous = location.pathname + location.search + location.hash;
+  setInterval(() => { const here = location.pathname + location.search + location.hash; if (previous !== here) { previous = here; render(); readIntent(); } }, 400);
+  // Bubble phase: the original workspace/draft guards and appearance flush run first.
+  document.addEventListener("click", event => {
+    const anchor = event.target.closest?.("#merge-desktop-root a[href]");
+    if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || anchor.target || anchor.hasAttribute("download")) return;
+    const href = nativeNavigationHref(document.documentElement.dataset.mergeNative, anchor.getAttribute("href"), context.origins, location.href);
+    if (!href) return;
+    const navigation = new CustomEvent("camus:navigate", { cancelable: true, detail: href });
+    if (!window.dispatchEvent(navigation)) {
+      event.preventDefault();
+      window.dispatchEvent(new Event("merge-desktop:navigated"));
+    }
+  });
   const slots = new Map();
   let intent=null, settingsOpened=false, hadSettings=false;
   function readIntent(){

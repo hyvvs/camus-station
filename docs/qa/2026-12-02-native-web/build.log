@@ -1,0 +1,92 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.79kB done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [stage-1 1/8] FROM docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#6 resolve docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c 0.1s done
+#6 DONE 0.1s
+
+#7 [assets 1/7] FROM docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#7 resolve docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9 0.1s done
+#7 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 38.89MB 3.3s done
+#5 DONE 3.4s
+
+#8 [assets 2/7] WORKDIR /app/web
+#8 CACHED
+
+#9 [assets 3/7] RUN sha256sum package-lock.json > /tmp/accepted-web-lock.sha256     && node -e "const f=require('fs'),c=require('crypto'),p='/app/web/.next/static/media/'; f.writeFileSync('/tmp/accepted-fonts.json',JSON.stringify(f.readdirSync(p).filter(n=>/\\.woff2?$/.test(n)).map(n=>c.createHash('sha256').update(f.readFileSync(p+n)).digest('hex')).sort()))"
+#9 CACHED
+
+#10 [assets 4/7] COPY web/ /app/web/
+#10 CACHED
+
+#11 [assets 5/7] COPY deeptutor/__version__.py /app/deeptutor/__version__.py
+#11 CACHED
+
+#12 [assets 6/7] COPY collect_native_web_notices.cjs /tmp/collect_native_web_notices.cjs
+#12 CACHED
+
+#13 [assets 7/7] RUN --network=default sha256sum -c /tmp/accepted-web-lock.sha256     && node /tmp/collect_native_web_notices.cjs     && npm run build     && node -e "const f=require('fs'),c=require('crypto'),a=JSON.parse(f.readFileSync('/tmp/accepted-fonts.json')),p='/app/web/.next/static/media/'; const b=f.readdirSync(p).filter(n=>/\\.woff2?$/.test(n)).map(n=>c.createHash('sha256').update(f.readFileSync(p+n)).digest('hex')).sort(); require('assert/strict').deepEqual(b,a); if(!b.length)throw Error('Missing original fonts'); f.copyFileSync('/tmp/accepted-fonts.json','/tmp/camus-web-notices/fonts.json'); console.log('PASS every original font byte matches the immutable accepted native build')"
+#13 CACHED
+
+#6 [stage-1 1/8] FROM docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#6 CACHED
+
+#14 [stage-1 2/8] COPY . /native-web-source/
+#14 DONE 0.4s
+
+#15 [stage-1 3/8] COPY --from=assets /app/web/.next/standalone /native-web-source/web/.next/standalone
+#15 DONE 0.5s
+
+#16 [stage-1 4/8] COPY --from=assets /app/web/.next/static /native-web-source/web/.next/static
+#16 DONE 0.2s
+
+#17 [stage-1 5/8] COPY --from=assets /app/web/public /native-web-source/web/public
+#17 DONE 0.1s
+
+#18 [stage-1 6/8] COPY --from=assets /tmp/camus-web-notices /usr/share/licenses/camus-native-web
+#18 DONE 0.1s
+
+#19 [stage-1 7/8] RUN --network=none test "1" = "1"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/     && rm -rf /native-web-source /tmp/native-web-wheels
+#19 9.370 deeptutor_web-1.7.4-py3-none-any.whl
+#19 10.27 Processing /tmp/native-web-wheels/deeptutor_web-1.7.4-py3-none-any.whl
+#19 10.31 Installing collected packages: deeptutor-web
+#19 10.96 Successfully installed deeptutor-web-1.7.4
+#19 10.96 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#19 12.22 No broken requirements found.
+#19 12.49 PASS original nonempty Web module packaged offline; 21 catalogue modules; actual CLI launch verification follows
+#19 DONE 13.1s
+
+#20 [stage-1 8/8] WORKDIR /app
+#20 DONE 0.1s
+
+#21 exporting to image
+#21 exporting layers
+#21 exporting layers 3.4s done
+#21 exporting manifest sha256:3a64269f64d778bd1839ee5efb1413522541fc9c620df73fbdc67feb2129ce48 0.0s done
+#21 exporting config sha256:981f905dfa21d91b42855137376cd017585e1b5c9f00e47ca5bc720b38e2a32c 0.0s done
+#21 exporting attestation manifest sha256:6daa49b27e597a05ad30d310668cf2fefccce036b36d9e6982eb16bf44b380b6 0.0s done
+#21 exporting manifest list sha256:5d43b1cbd12d154c90fa0ee2ca0c45e00bc5f1af8fc7c7161ca7232c968a12c6
+#21 exporting manifest list sha256:5d43b1cbd12d154c90fa0ee2ca0c45e00bc5f1af8fc7c7161ca7232c968a12c6 0.0s done
+#21 naming to docker.io/library/camus-native-web-personal-api:probe done
+#21 unpacking to docker.io/library/camus-native-web-personal-api:probe
+#21 unpacking to docker.io/library/camus-native-web-personal-api:probe 2.9s done
+#21 DONE 6.6s

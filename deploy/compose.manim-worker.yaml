@@ -1,0 +1,33 @@
+# Opt-in only. Existing owner services/data are not upgraded by this overlay.
+# Build/test the exact worker image first. API adapter activation follows its
+# own complete operation/material-mapping acceptance; this file supplies no keys.
+services:
+  tutor-core-api:
+    environment:
+      CAMUS_MANIM_WORKER_URL: http://manim-worker:8086
+    networks:
+      - manim-private
+    depends_on:
+      - manim-worker
+  manim-worker:
+    image: ${CAMUS_MANIM_WORKER_IMAGE:?Supply the exact tested contained worker image}
+    init: true
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /job:rw,nosuid,nodev,size=1073741824,uid=1000,gid=1000,mode=0700
+      - /tmp:rw,noexec,nosuid,nodev,size=268435456,mode=1777
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 256
+    ulimits:
+      nofile: {soft: 1024, hard: 1024}
+      core: {soft: 0, hard: 0}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [manim-private]
+    # No published ports, environment, persistent volumes or app/host mounts.
+networks:
+  manim-private:
+    internal: true

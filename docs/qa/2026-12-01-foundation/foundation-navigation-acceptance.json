@@ -1,0 +1,41 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "checkedLinks": 21
+    },
+    {
+      "path": "/skills",
+      "checkedLinks": 10
+    },
+    {
+      "path": "/settings/connections",
+      "checkedLinks": 59
+    }
+  ],
+  "warmVisits": [
+    {
+      "origin": "http://tutor.localhost:18105",
+      "destination": "chat"
+    },
+    {
+      "origin": "http://tutor.localhost:18105",
+      "destination": "settings-general"
+    },
+    {
+      "origin": "http://classroom.localhost:18105",
+      "destination": "settings-general"
+    },
+    {
+      "origin": "http://tutor.localhost:18105",
+      "destination": "settings-appearance"
+    },
+    {
+      "origin": "http://classroom.localhost:18105",
+      "destination": "home"
+    }
+  ],
+  "warmSsoExchanges": 0,
+  "hostSessionsRetained": true,
+  "limit": "Cross-engine navigation still loads separate native documents; persistent-frame integration remains required."
+}

@@ -31,5 +31,7 @@ export async function GET() {
     enabled: isAgentRuntimeConfigured(),
     runtimeEnabled: isAgentRuntimeEnabled(),
     persistence: isServerPersistenceConfigured(),
+    // prettier-ignore
+    ...(process.env.CAMUS_CONTINUOUS_FRONTEND === '1' ? { sandboxWorkspace: await (await import('@/lib/server/sandbox/settings')).sandboxWorkspaceEnabled() } : {}),
   });
 }

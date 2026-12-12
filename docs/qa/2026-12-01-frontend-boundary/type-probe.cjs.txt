@@ -1,0 +1,32 @@
+const path=require('node:path'),fs=require('node:fs');
+const root=path.resolve(__dirname,'../..'),tutor=path.join(root,'upstream/deeptutor/web'),classroom=path.join(root,'upstream/openmaic');
+const ts=require(path.join(tutor,'node_modules/typescript'));
+function read(base){const file=path.join(base,'tsconfig.json');const config=ts.readConfigFile(file,ts.sys.readFile);if(config.error)throw new Error('Config read failed');return ts.parseJsonConfigFileContent(config.config,ts.sys,base);}
+const own=read(__dirname),nativeTutor=read(tutor),nativeClassroom=read(classroom);
+const options={...own.options,incremental:false,types:['node'],typeRoots:[path.join(classroom,'node_modules/@types')],noEmit:true};
+const host=ts.createCompilerHost(options);host.getCurrentDirectory=()=>__dirname;
+const normalize=p=>p.replaceAll('\\','/').toLowerCase();
+const t=normalize(tutor),c=normalize(classroom);
+host.resolveModuleNames=(names,containing)=>names.map(name=>{
+ const file=normalize(containing);const native=file.startsWith(t+'/')?nativeTutor:file.startsWith(c+'/')?nativeClassroom:own;
+ const sharedReact=/^react(?:\/|$)/.test(name);
+ const resolved=ts.resolveModuleName(name,sharedReact?roots[0]:containing,sharedReact?own.options:native.options,ts.sys).resolvedModule;
+ if(!resolved?.packageId)return resolved;
+ const resolvedFile=normalize(resolved.resolvedFileName);
+ const engine=resolvedFile.startsWith(t+'/')?'tutor':resolvedFile.startsWith(c+'/')?'classroom':null;
+ // TypeScript otherwise redirects equal package/version ids across two separate
+ // installs with different transitive dependencies (e.g. prosemirror-state).
+ if(engine&&!/^(@types\/(react|node)|react(?:-dom)?|next)$/.test(resolved.packageId.name))
+  return {...resolved,packageId:{...resolved.packageId,peerDependencies:(resolved.packageId.peerDependencies||'')+'+camus-'+engine}};
+ return resolved;
+});
+host.resolveTypeReferenceDirectives=(names,containing)=>names.map(value=>{const name=typeof value==='string'?value:value.fileName;return ts.resolveTypeReferenceDirective(name,name==='node'?path.join(classroom,'type-probe.ts'):containing,options,ts.sys).resolvedTypeReferenceDirective;});
+const roots=[path.join(__dirname,'app/page.tsx'),path.join(__dirname,'app/layout.tsx'),path.join(__dirname,'next-env.d.ts')];
+for(const base of [tutor,classroom]){
+ const types=path.join(base,'types');if(fs.existsSync(types))for(const f of fs.readdirSync(types))if(f.endsWith('.d.ts'))roots.push(path.join(types,f));
+}
+const program=ts.createProgram(roots,options,host),diagnostics=ts.getPreEmitDiagnostics(program);
+const result={sourceFiles:program.getSourceFiles().length,diagnostics:diagnostics.length,errors:diagnostics.map(d=>({file:d.file?.fileName.replaceAll('\\','/').replace(root.replaceAll('\\','/'),'<repo>'),code:d.code,message:ts.flattenDiagnosticMessageText(d.messageText,' ')}))};
+fs.writeFileSync(path.join(__dirname,'type-probe.json'),JSON.stringify(result,null,2));
+console.log(JSON.stringify({sourceFiles:result.sourceFiles,diagnostics:result.diagnostics}));
+process.exitCode=diagnostics.length?1:0;

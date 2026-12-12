@@ -1,0 +1,534 @@
+
+ RUN  v4.1.11 A:/merge-kit/upstream/deeptutor/web
+
+stderr | tests/learning-display-settings.spec.tsx > omits unknown display values after a failed load
+Failed to load settings: Error: Settings fetch failed: HTTP 503
+    at Object.current (A:/merge-kit/upstream/deeptutor/web/features/settings/store/SettingsStore.tsx:810:15)
+
+stderr | tests/learning-display-settings.spec.tsx > inherits omitted server spacing when explicitly applying size after a failed load
+Failed to load settings: Error: Settings fetch failed: HTTP 503
+    at Object.current (A:/merge-kit/upstream/deeptutor/web/features/settings/store/SettingsStore.tsx:810:15)
+
+ ✓ tests/learning-display-settings.spec.tsx (35 tests) 6337ms
+   ✓ previews locally and preserves Save Draft, Discard, Apply and reset  343ms
+   ✓ ignores stale preset json after Alice → Bob → alice  320ms
+ ✓ tests/mastery-question-group.spec.tsx (17 tests) 5458ms
+     ✓ reopens a single clarification reply after a grading failure without losing its text  727ms
+     ✓ keeps uncertain leaves editable while final siblings stay locked  519ms
+     ✓ allows one answer, or both together, with stable child IDs  529ms
+     ✓ keeps the remaining leaf editable on reload after a partial grade  371ms
+     ✓ restores a resumed partial group from the receipt in its own message without older history  451ms
+     ✓ releases the sending latch on partial acknowledgement and preserves unsent edits  390ms
+     ✓ actual message list leaves an incomplete group open and retains rejected remaining answers  483ms
+     ✓ retains both answers when delivery fails and allows a retry  442ms
+     ✓ forwards both answer IDs through the actual message list callback  386ms
+     ✓ reopens an optimistically sent group for each real backend rejection event  751ms
+ ✓ tests/notes-autosave.spec.tsx (5 tests) 3164ms
+   ✓ passes current blocks back to the editor so remounts cannot restore stale content  950ms
+   ✓ serializes edits made during an in-flight save against the returned revision  990ms
+   ✓ keeps a recovery draft on conflict instead of overwriting a newer page  922ms
+ ✓ tests/settings-unified-draft.spec.tsx (24 tests) 3616ms
+   ✓ stages language and appearance without changing browser preferences until Apply  966ms
+ ✓ tests/quiz/QuizViewer.smoke.spec.tsx (11 tests) 2001ms
+     ✓ streams AI judge feedback into the judgment view (mock API)  484ms
+ ✓ tests/pdf-reading-zoom.spec.tsx (16 tests) 3929ms
+     ✓ steps by a ratio from the size actually on screen  369ms
+     ✓ holds the canvas budget per page, not only for page one  383ms
+     ✓ writes a settled zoom once, and the next document opens at it  422ms
+     ✓ does not keep a stale anchor when a zoom commits the same width  488ms
+     ✓ does not keep a stale anchor at the 400% ceiling either  313ms
+ ✓ tests/settings-service-preview.spec.tsx (7 tests) 1880ms
+   ✓ loads live voices, preserves a saved ID and refreshes from the provider  646ms
+   ✓ ignores late voice results after switching models and retains manual entry  600ms
+   ✓ distinguishes voice failure from an empty live list and allows retry  539ms
+ ✓ tests/i18n-audit.spec.ts (6 tests) 2273ms
+   ✓ fails for keys absent from both locales, including .ts and conditional calls  301ms
+   ✓ accepts complete locale-specific plural forms and rejects incomplete ones  656ms
+   ✓ reports partial locale coverage and accepts documented English fallback  341ms
+   ✓ fails when partial coverage falls below its floor  345ms
+   ✓ fails on translated placeholder drift in French and Ukrainian  336ms
+ ✓ tests/ask-user-resume-cursor.spec.tsx (4 tests) 1812ms
+   ✓ keeps a reply queued through a long reconnect without ending the turn (#1648)  475ms
+   ✓ allows an unconfirmed reply to retry with the same command id (#1648)  329ms
+   ✓ uses a new command id for a later question with identical answers  323ms
+   ✓ resumes an ask_user in a shorter second turn without skipping its reply or done  683ms
+ ✓ tests/pdf-reading-resize.spec.tsx (6 tests) 1751ms
+     ✓ keeps page 99 and its within-page position when the sidebar closes and reopens  367ms
+     ✓ uses the latest user scroll as the anchor during successive window resizes  380ms
+     ✓ preserves page-top padding and handles mixed measured page heights  350ms
+Not implemented: navigation to another Document
+ ✓ tests/viewer-launcher.spec.tsx (10 tests) 1494ms
+ ✓ tests/reader-image-lightbox.spec.tsx (35 tests) 1331ms
+     ✓ turns no page when an arrow key is pressed in the viewer  841ms
+ ✓ tests/mermaid-error-recovery.spec.tsx (1 test) 1311ms
+     ✓ renders a corrected chart after a renderer error  1310ms
+ ✓ tests/mastery-question-card.spec.tsx (4 tests) 1293ms
+     ✓ enables submit from a free-text-only question  546ms
+     ✓ keeps explicit free text working alongside choices  597ms
+ ✓ tests/visualize/VisualizationViewer.spec.tsx (23 tests) 1135ms
+   ✓ delegates the geogebra renderer to the geogebra component  324ms
+   ✓ delegates manim results to the math animator viewer  323ms
+ ✓ tests/provider-registry-workflow.spec.tsx (41 tests) 1636ms
+ ✓ tests/usage-statistics.spec.tsx (6 tests) 2068ms
+   ✓ supports day selection and keyboard movement across weeks  1088ms
+   ✓ loads yearly totals and persists navigation in the URL  448ms
+ ✓ tests/partner-archives-markdown.spec.tsx (33 tests) 1663ms
+ ✓ tests/chat-unsent-message-actions.spec.tsx (8 tests) 1072ms
+   ✓ offers per-draft local discard, without requiring an assistant placeholder  311ms
+   ✓ retains the editor text until the asynchronous edit succeeds  486ms
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ✓ tests/calendar.spec.tsx (8 tests) 1571ms
+   ✓ creates an event, shows it in the agenda, and deletes it with undo available  861ms
+   ✓ retains the editor draft when saving fails  312ms
+ ✓ tests/mastery-opening.spec.tsx (13 tests) 802ms
+ ✓ tests/question-bank-picker.spec.tsx (3 tests) 1357ms
+   ✓ loads later pages and selects only the visible search matches  978ms
+ ✓ tests/chat/ChatWorkspace.smoke.spec.tsx (16 tests) 1105ms
+ ✓ tests/ask-user-card-form.spec.tsx (10 tests) 846ms
+ ✓ tests/integration/chat-messages.spec.tsx (14 tests) 863ms
+ ✓ tests/co-writer-model-selection.spec.tsx (1 test) 1193ms
+   ✓ sends the selected model with a full-draft edit  1192ms
+ ✓ tests/composer-empty-mcp-scope.spec.tsx (6 tests) 651ms
+ ✓ tests/reading-learning-mode.spec.tsx (4 tests) 767ms
+ ✓ tests/epub-display-preferences.spec.tsx (5 tests) 687ms
+   ✓ opens EPUB in single-page mode and keeps the CFI when switching spreads  345ms
+stderr | tests/composer-draft-restore-failure.spec.tsx > keeps the workspace switch usable when restore failed and nothing new was typed
+[ChatComposer] workspace draft restore failed; keeping the stored draft untouched Error: indexeddb unavailable
+    at A:/merge-kit/upstream/deeptutor/web/tests/composer-draft-restore-failure.spec.tsx:133:33
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+stderr | tests/composer-draft-restore-failure.spec.tsx > saves newly typed text merged with the stored draft when switching after a failed restore
+[ChatComposer] workspace draft restore failed; keeping the stored draft untouched Error: indexeddb unavailable
+    at A:/merge-kit/upstream/deeptutor/web/tests/composer-draft-restore-failure.spec.tsx:145:28
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+stderr | tests/composer-draft-restore-failure.spec.tsx > keeps typed text on a retried switch after the first merge save failed
+[ChatComposer] workspace draft restore failed; keeping the stored draft untouched Error: indexeddb unavailable
+    at A:/merge-kit/upstream/deeptutor/web/tests/composer-draft-restore-failure.spec.tsx:166:28
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+stderr | tests/composer-draft-restore-failure.spec.tsx > keeps typed text when the stored draft has attachments but no text
+[ChatComposer] workspace draft restore failed; keeping the stored draft untouched Error: indexeddb unavailable
+    at A:/merge-kit/upstream/deeptutor/web/tests/composer-draft-restore-failure.spec.tsx:194:28
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+stderr | tests/composer-draft-restore-failure.spec.tsx > rejects the switch when a re-read of the stored draft still fails after new input
+[ChatComposer] workspace draft restore failed; keeping the stored draft untouched Error: indexeddb unavailable
+    at A:/merge-kit/upstream/deeptutor/web/tests/composer-draft-restore-failure.spec.tsx:214:33
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+stderr | tests/composer-draft-restore-failure.spec.tsx > rejects the switch when a re-read of the stored draft still fails after new input
+[ChatComposer] workspace draft autosave failed Error: indexeddb unavailable
+    at A:/merge-kit/upstream/deeptutor/web/tests/composer-draft-restore-failure.spec.tsx:214:33
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+stderr | tests/composer-draft-restore-failure.spec.tsx > does not clear the stored draft when the user sends text after a failed restore
+[ChatComposer] workspace draft restore failed; keeping the stored draft untouched Error: indexeddb unavailable
+    at A:/merge-kit/upstream/deeptutor/web/tests/composer-draft-restore-failure.spec.tsx:229:33
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+stderr | tests/composer-draft-restore-failure.spec.tsx > does not duplicate the stored draft when autosave and a workspace switch both merge
+[ChatComposer] workspace draft restore failed; keeping the stored draft untouched Error: indexeddb unavailable
+    at A:/merge-kit/upstream/deeptutor/web/tests/composer-draft-restore-failure.spec.tsx:358:30
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+ ✓ tests/composer-draft-restore-failure.spec.tsx (20 tests) 1217ms
+ ✓ tests/practice-workflow.spec.tsx (8 tests) 918ms
+   ✓ hides reference answers, waits for the server, and only counts saved reviews  315ms
+ ✓ tests/pdf-page-ink-window.spec.tsx (7 tests) 625ms
+ ✓ tests/integration/runtime-health.spec.tsx (3 tests) 683ms
+     ✓ never echoes a saved Redis URL  493ms
+ ✓ tests/reading-text-navigation.spec.tsx (2 tests) 601ms
+     ✓ reaches the final unit and returns with headings=true  370ms
+ ✓ tests/agent-copy-locales.spec.tsx (3 tests) 475ms
+ ✓ tests/voice-settings.spec.tsx (10 tests) 719ms
+   ✓ switching model preserves an explicit voice without substituting a static voice  379ms
+stderr | tests/chat-failed-submission-recovery.spec.tsx > marks a submission the server never received as unsent, not a failed reply
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > keeps a new unsent submission when an older server turn has identical text
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > restores a failed first message in a draft and can retry after reload
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > retries a failed draft with its original settings after live settings change
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > retries the original reading viewport after the live document changes
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > carries the server's rejection text into the submission banner state (#2637)
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > keeps both unsent messages when a second direct send fails
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > keeps both unsent messages when a second direct send fails
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > a later successful send clears only its own record
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > moves an older failed draft message into the server session after a later send succeeds
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > warns when browser storage cannot save even the unsent text
+WebSocket failed to connect after retries
+
+stderr | tests/chat-failed-submission-recovery.spec.tsx > keeps pending messages that could not be saved in any browser storage during revalidation
+WebSocket failed to connect after retries
+
+ ✓ tests/chat-failed-submission-recovery.spec.tsx (63 tests) 926ms
+ ✓ tests/subagent-settings-apply.spec.tsx (3 tests) 684ms
+   ✓ persists CLI-app model edits through Apply and keeps them after a reload (#1630)  339ms
+ ✓ tests/learning-source-library-incremental.spec.tsx (4 tests) 591ms
+ ✓ tests/chat-workspace-binding.spec.tsx (12 tests) 773ms
+ ✓ tests/lightrag-embedding-compatibility.spec.tsx (6 tests) 584ms
+   ✓ shows the recorded bound version rather than a newer unbound publication  338ms
+ ✓ tests/reading-workspace-navigator-resize.spec.tsx (4 tests) 580ms
+ ✓ tests/task-board.spec.tsx (4 tests) 825ms
+     ✓ creates, edits, moves, archives and restores cards through the scoped API  501ms
+ ✓ tests/reading-toolbar-selection.spec.tsx (4 tests) 596ms
+ ✓ tests/chat-read-aloud-playback.spec.tsx (9 tests) 580ms
+ ✓ tests/tooltip.spec.tsx (5 tests) 539ms
+   ✓ renders through a body portal and keeps keyboard focus visible  345ms
+ ✓ tests/lightrag-lifecycle.spec.tsx (7 tests) 669ms
+ ✓ tests/reading-source-navigator.spec.tsx (6 tests) 562ms
+ ✓ tests/favorites-flow.spec.tsx (9 tests) 482ms
+ ✓ tests/kb-embedding-binding.spec.tsx (7 tests) 483ms
+ ✓ tests/question-bank-tooltips.spec.tsx (1 test) 479ms
+   ✓ names tag actions and exposes their hints without native titles  479ms
+ ✓ tests/composer-resources.spec.tsx (8 tests) 546ms
+ ✓ tests/annotation-layer-tooltip.spec.tsx (1 test) 460ms
+   ✓ keeps a highlight's hit area while exposing its note through the shared tooltip  459ms
+ ✓ tests/integration/mastery-teaching.spec.tsx (4 tests) 516ms
+ ✓ tests/learning-dashboard.spec.tsx (8 tests) 531ms
+ ✓ tests/practice-display-stats.spec.tsx (6 tests) 491ms
+stderr | tests/settings-theme-failed-load.spec.tsx > shows a stored palette after settings fail to load, instead of the system placeholder
+Failed to load settings: Error: Settings fetch failed: HTTP 503
+    at Object.current (A:/merge-kit/upstream/deeptutor/web/features/settings/store/SettingsStore.tsx:810:15)
+    at processTicksAndRejections (node:internal/process/task_queues:105:5)
+
+stderr | tests/settings-theme-failed-load.spec.tsx > does not apply the placeholder system theme when a later UI change is saved
+Failed to load settings: Error: Settings fetch failed: HTTP 503
+    at Object.current (A:/merge-kit/upstream/deeptutor/web/features/settings/store/SettingsStore.tsx:810:15)
+
+stderr | tests/settings-theme-failed-load.spec.tsx > does not persist system when nothing is stored and settings fail to load
+Failed to load settings: Error: Settings fetch failed: HTTP 503
+    at Object.current (A:/merge-kit/upstream/deeptutor/web/features/settings/store/SettingsStore.tsx:810:15)
+
+stderr | tests/settings-theme-failed-load.spec.tsx > includes the confirmed theme in a failed-load draft after retry
+Failed to load settings: Error: Settings fetch failed: HTTP 503
+    at Object.current (A:/merge-kit/upstream/deeptutor/web/features/settings/store/SettingsStore.tsx:810:15)
+
+ ✓ tests/settings-theme-failed-load.spec.tsx (5 tests) 400ms
+ ✓ tests/integration/ask-user-trace-continuity.spec.tsx (4 tests) 512ms
+     ✓ joins the answered card and resumed work under the original disclosure through completion and reload  441ms
+ ✓ tests/workspace-instructions.spec.tsx (3 tests) 523ms
+   ✓ edits only the selected workspace and keeps drafts when saving fails  302ms
+ ✓ tests/reading-quiz-persistence.spec.tsx (4 tests) 319ms
+ ✓ tests/consultation-sidebar.spec.tsx (4 tests) 490ms
+ ✓ tests/partial-locale-fallback.spec.ts (4 tests) 354ms
+ ✓ tests/sidebar-lazy-history.spec.tsx (3 tests) 677ms
+   ✓ loads conversation history while navigation remains usable, then preserves session actions  562ms
+ ✓ tests/media-reading-stage.spec.tsx (9 tests) 573ms
+ ✓ tests/reading-selection-sheet.spec.tsx (5 tests) 370ms
+ ✓ tests/page-customization.spec.tsx (6 tests) 593ms
+   ✓ saves selected controls and modes without changing core chat  309ms
+ ✓ tests/book-page-ask-user.spec.tsx (5 tests) 473ms
+ ✓ tests/knowledge-linked-folders.spec.tsx (7 tests) 401ms
+ ✓ tests/book-page-chat-scroll.spec.tsx (7 tests) 423ms
+ ✓ tests/reading-mobile-header.spec.tsx (3 tests) 419ms
+ ✓ tests/reading-question-help.spec.tsx (8 tests) 449ms
+ ✓ tests/watching-browser.spec.tsx (5 tests) 473ms
+ ✓ tests/memory-save-http-errors.spec.tsx (2 tests) 371ms
+ ✓ tests/starter-suggestions.spec.tsx (6 tests) 389ms
+ ✓ tests/pdf-text-layer.spec.tsx (12 tests) 301ms
+ ✓ tests/mastery-teaching-visibility.spec.tsx (8 tests) 439ms
+ ✓ tests/message-thread-marker.spec.tsx (7 tests) 247ms
+ ✓ tests/model-settings-store.spec.tsx (4 tests) 332ms
+ ✓ tests/pdf-selection-page-space.spec.tsx (2 tests) 311ms
+ ✓ tests/archived-chats-settings.spec.tsx (4 tests) 358ms
+ ✓ tests/lightrag-role-models.spec.tsx (10 tests) 415ms
+ ✓ tests/task-board-scope.spec.tsx (4 tests) 309ms
+ ✓ tests/server-folder-picker.spec.tsx (3 tests) 334ms
+ ✓ tests/practice-entrypoints.spec.tsx (3 tests) 332ms
+ ✓ tests/knowledge-create-progress.spec.tsx (7 tests) 265ms
+ ✓ tests/learning-navigation.spec.tsx (4 tests) 353ms
+ ✓ tests/lightrag-form.spec.tsx (5 tests) 356ms
+ ✓ tests/chat-branch-navigator.spec.tsx (3 tests) 347ms
+ ✓ tests/task-links.spec.tsx (4 tests) 354ms
+ ✓ tests/learner-navigation.spec.tsx (8 tests) 234ms
+ ✓ tests/composer-keyboard-admission.spec.tsx (4 tests) 298ms
+ ✓ tests/chat-composer-empty-kb.spec.tsx (2 tests) 303ms
+ ✓ tests/ask-user-streaming-card.spec.tsx (3 tests) 254ms
+ ✓ tests/partner-navigation-session.spec.tsx (3 tests) 275ms
+ ✓ tests/partner-chat-continuity.spec.tsx (7 tests) 175ms
+ ✓ tests/composer-language-command.spec.tsx (4 tests) 322ms
+ ✓ tests/workspace-resource-picker.spec.tsx (3 tests) 200ms
+ ✓ tests/notebook-save-cancellation.spec.tsx (3 tests) 329ms
+ ✓ tests/learning-display-content.spec.tsx (6 tests) 306ms
+ ✓ tests/co-writer-lazy-notebook.spec.tsx (1 test) 321ms
+   ✓ opens and closes the dynamically loaded notebook picker without changing the draft  319ms
+ ✓ tests/render-file-actions.spec.tsx (5 tests) 337ms
+ ✓ tests/selection-speech.spec.tsx (6 tests) 252ms
+ ✓ tests/composer-tray-menu.spec.tsx (3 tests) 273ms
+ ✓ tests/subagent-grok-settings.spec.tsx (2 tests) 279ms
+ ✓ tests/pdf-image-zoom-overlay.spec.tsx (10 tests) 255ms
+ ✓ tests/reading-age-presentation.spec.tsx (7 tests) 233ms
+ ✓ tests/partner-soul-load-errors.spec.tsx (3 tests) 288ms
+ ✓ tests/book-blocks-math.spec.tsx (3 tests) 311ms
+ ✓ tests/composer-reply-fallthrough.spec.tsx (2 tests) 231ms
+ ✓ tests/video-lesson-message.spec.tsx (6 tests) 301ms
+ ✓ tests/markdown-math-renderer.spec.tsx (5 tests) 243ms
+ ✓ tests/sidebar-recents.spec.tsx (4 tests) 308ms
+ ✓ tests/ask-user-terminal-turn.spec.tsx (1 test) 226ms
+ ✓ tests/pdf-zoom-controls.spec.tsx (13 tests) 258ms
+ ✓ tests/partner-continuity.spec.tsx (4 tests) 338ms
+ ✓ tests/settings-agent-setup.spec.tsx (3 tests) 222ms
+ ✓ tests/guardian-reading-selection.spec.tsx (3 tests) 245ms
+ ✓ tests/chat-session-menu.spec.tsx (5 tests) 243ms
+ ✓ tests/mastery-review-trail-scroll.spec.tsx (3 tests) 240ms
+ ✓ tests/workspace-navigation.spec.tsx (8 tests) 217ms
+ ✓ tests/integration/ui-primitives.spec.tsx (5 tests) 230ms
+ ✓ tests/trace-stored-expansion.spec.tsx (4 tests) 262ms
+ ✓ tests/learner-card-math.spec.tsx (3 tests) 253ms
+ ✓ tests/notebook-sidebar-rename.spec.tsx (1 test) 252ms
+stderr | tests/composer-tray-fold.spec.tsx > comes out for a list opened from elsewhere, without unfolding for good
+Received `false` for a non-boolean attribute `prefetch`.
+
+If you want to write it to the DOM, pass a string instead: prefetch="false" or prefetch={value.toString()}.
+
+If you used to conditionally omit it with prefetch={condition && value}, pass prefetch={condition ? value : undefined} instead.
+
+ ✓ tests/composer-tray-fold.spec.tsx (7 tests) 297ms
+ ✓ tests/mcp-url-oauth.spec.tsx (4 tests) 239ms
+ ✓ tests/kb-indexing-run.spec.tsx (6 tests) 228ms
+ ✓ tests/quiz-followup-writeback.spec.tsx (3 tests) 226ms
+ ✓ tests/learning-journal-panel.spec.tsx (3 tests) 266ms
+ ✓ tests/workspace-session-menu.spec.tsx (3 tests) 383ms
+stderr | tests/answer-mode-menu.spec.tsx > hands the turn to a partner or an agent, and takes it back
+Received `false` for a non-boolean attribute `prefetch`.
+
+If you want to write it to the DOM, pass a string instead: prefetch="false" or prefetch={value.toString()}.
+
+If you used to conditionally omit it with prefetch={condition && value}, pass prefetch={condition ? value : undefined} instead.
+
+ ✓ tests/answer-mode-menu.spec.tsx (2 tests) 508ms
+   ✓ hands the turn to a partner or an agent, and takes it back  454ms
+ ✓ tests/reading-material-multiselect.spec.tsx (1 test) 390ms
+   ✓ keeps the picker and search open while selecting multiple existing materials  387ms
+ ✓ tests/chat-history-search.spec.tsx (4 tests) 343ms
+ ✓ tests/image-description-model.spec.tsx (3 tests) 348ms
+ ✓ tests/learning-source-library.spec.tsx (2 tests) 222ms
+ ✓ tests/model-settings-workflow.spec.tsx (6 tests) 208ms
+stderr | tests/book-deep-link-loading.spec.tsx > book deep-link loading > leaves loading and returns to the library when the book cannot be loaded
+Open book failed: Error: Book not found
+    at A:/merge-kit/upstream/deeptutor/web/tests/book-deep-link-loading.spec.tsx:256:35
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///A:/merge-kit/upstream/deeptutor/web/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+
+ ✓ tests/book-deep-link-loading.spec.tsx (6 tests) 209ms
+ ✓ tests/model-id-suggestions.spec.tsx (5 tests) 245ms
+ ✓ tests/add-favorite-to-note.spec.tsx (2 tests) 238ms
+ ✓ tests/chat-turn-lang-per-message.spec.tsx (2 tests) 241ms
+ ✓ tests/exploring-auto-fold.spec.tsx (1 test) 187ms
+ ✓ tests/knowledge-task-logs.spec.tsx (3 tests) 192ms
+ ✓ tests/usage-footer.spec.tsx (5 tests) 258ms
+ ✓ tests/learning-source-picker.spec.tsx (1 test) 197ms
+ ✓ tests/composer-tray-create.spec.tsx (3 tests) 181ms
+ ✓ tests/reading-annotation-sync.spec.tsx (15 tests) 146ms
+ ✓ tests/mastery-source-presentation.spec.tsx (6 tests) 214ms
+ ✓ tests/notes-previews.spec.tsx (52 tests) 189ms
+ ✓ tests/session-viewer-panel.spec.tsx (1 test) 186ms
+ ✓ tests/kb-visual-coverage.spec.tsx (2 tests) 174ms
+ ✓ tests/reading-add-invidious.spec.tsx (1 test) 177ms
+ ✓ tests/reasoning-effort-selector.spec.tsx (6 tests) 174ms
+ ✓ tests/partner-workspace-picker.spec.tsx (3 tests) 198ms
+ ✓ tests/reading-panel-layout.spec.tsx (11 tests) 182ms
+ ✓ tests/partner-group-export-session.spec.tsx (1 test) 175ms
+ ✓ tests/notes-structure.spec.tsx (2 tests) 182ms
+ ✓ tests/notebook-record-edit-discoverability.spec.tsx (1 test) 170ms
+ ✓ tests/mcp-private-origin.spec.tsx (2 tests) 168ms
+ ✓ tests/mastery-review-strategies.spec.tsx (3 tests) 178ms
+ ✓ tests/settings-main-save-navigation.spec.tsx (3 tests) 182ms
+ ✓ tests/generated-output-file-actions.spec.tsx (2 tests) 173ms
+ ✓ tests/integration/protocol-mismatch-notice.spec.tsx (1 test) 174ms
+ ✓ tests/task-models-workflow.spec.tsx (5 tests) 181ms
+ ✓ tests/notes-anki-export.spec.tsx (3 tests) 192ms
+ ✓ tests/notes-inline-reviews.spec.tsx (1 test) 211ms
+ ✓ tests/consultation-message-reference.spec.tsx (4 tests) 166ms
+ ✓ tests/use-auto-sized-textarea.spec.tsx (4 tests) 164ms
+ ✓ tests/notes-learning-interaction.spec.tsx (3 tests) 122ms
+ ✓ tests/favorite-content.spec.tsx (18 tests) 161ms
+ ✓ tests/chat-submission-clock.spec.tsx (3 tests) 179ms
+ ✓ tests/generated-file-cards.spec.tsx (7 tests) 170ms
+ ✓ tests/rich-code-block.spec.tsx (6 tests) 165ms
+ ✓ tests/tools-hints-locale.spec.tsx (1 test) 160ms
+ ✓ tests/book-authoring-review.spec.tsx (2 tests) 177ms
+ ✓ tests/partner-reply-language.spec.tsx (1 test) 149ms
+ ✓ tests/rich-markdown-direction.spec.tsx (1 test) 164ms
+ ✓ tests/integration/smoke.spec.tsx (3 tests) 160ms
+ ✓ tests/chat-reply-language.spec.tsx (3 tests) 120ms
+ ✓ tests/provider-branding-locale.spec.tsx (1 test) 143ms
+ ✓ tests/app-shell-learning-display.spec.tsx (2 tests) 126ms
+ ✓ tests/reading-annotation-save-failure.spec.tsx (4 tests) 124ms
+ ✓ tests/chat-streaming-status.spec.tsx (3 tests) 143ms
+ ✓ tests/side-chat-anchor.spec.tsx (5 tests) 166ms
+ ✓ tests/resource-reuse.spec.tsx (3 tests) 169ms
+ ✓ tests/reading-workspace-session-lifecycle.spec.tsx (2 tests) 102ms
+ ✓ tests/chat-autoscroll-layout.spec.tsx (7 tests) 160ms
+ ✓ tests/mastery-teach-copy.spec.tsx (4 tests) 116ms
+ ✓ tests/attachment-processing-status.spec.tsx (5 tests) 127ms
+ ✓ tests/pdf-zoom-adjacent-page.spec.tsx (1 test) 90ms
+ ✓ tests/pdf-zoom-fit-step.spec.tsx (1 test) 109ms
+ ✓ tests/book-library-error.spec.tsx (1 test) 118ms
+ ✓ tests/chat-delete-turn-refresh.spec.tsx (1 test) 127ms
+ ✓ tests/knowledge-sync-progress.spec.tsx (1 test) 87ms
+ ✓ tests/reading-outline-tracking.spec.tsx (2 tests) 68ms
+ ✓ tests/app-shell-suspense.spec.tsx (1 test) 108ms
+ ✓ tests/invidious-account-feedback.spec.tsx (2 tests) 111ms
+ ✓ tests/office-pdf-preview.spec.tsx (4 tests) 92ms
+ ✓ tests/notes-clip-editing.spec.ts (1 test) 98ms
+ ✓ tests/pdf-zoom-small-page.spec.tsx (1 test) 94ms
+ ✓ tests/history-session-search.spec.tsx (1 test) 100ms
+ ✓ tests/chat-default-kb.spec.tsx (3 tests) 91ms
+ ✓ tests/settings-scroll.spec.ts (4 tests) 102ms
+ ✓ tests/chat-create-target.spec.tsx (3 tests) 104ms
+ ✓ tests/reading-annotation-refresh-races.spec.tsx (3 tests) 78ms
+ ✓ tests/pdf-image-budget.spec.tsx (7 tests) 80ms
+ ✓ tests/guardian-reading-report.spec.tsx (6 tests) 78ms
+ ✓ tests/mastery-objective-gate-bar.spec.tsx (3 tests) 72ms
+ ✓ tests/web-source-bilingual-pairing.spec.tsx (1 test) 71ms
+ ✓ tests/sidebar-prefetch.spec.tsx (2 tests) 70ms
+ ✓ tests/markdown-direction.spec.tsx (3 tests) 59ms
+ ✓ tests/reading-annotation-delete-failure.spec.tsx (3 tests) 50ms
+ ✓ tests/app-shell-language-adoption.spec.tsx (2 tests) 55ms
+ ✓ tests/handoff-effect-replay.spec.tsx (3 tests) 61ms
+ ✓ tests/partner-detail-encoded-id.spec.tsx (1 test) 67ms
+ ✓ tests/provider-branding.spec.ts (5 tests) 65ms
+ ✓ tests/book-deep-link-shell.spec.tsx (1 test) 57ms
+ ✓ tests/command-palette-side-chats.spec.tsx (1 test) 54ms
+ ✓ tests/workspace-i18n.spec.ts (1 test) 55ms
+ ✓ tests/pdf-page-geometry.spec.ts (21 tests) 50ms
+ ✓ tests/composer-lead-prefix.spec.tsx (2 tests) 54ms
+ ✓ tests/i18n-colon-keys.spec.ts (1 test) 49ms
+ ✓ tests/theme-follow-system.spec.tsx (9 tests) 41ms
+ ✓ tests/chat/StandaloneComposer.smoke.spec.tsx (4 tests) 41ms
+ ✓ tests/ui-layout.spec.tsx (2 tests) 35ms
+ ✓ tests/followup-cancel-turn.spec.tsx (1 test) 34ms
+ ✓ tests/app-shell-code-block-hydration.spec.tsx (1 test) 36ms
+ ✓ tests/create-request.spec.tsx (1 test) 21ms
+ ✓ tests/reading-annotation-rollback.spec.tsx (6 tests) 34ms
+ ✓ tests/reading-read-aloud-speech.spec.ts (6 tests) 30ms
+ ✓ tests/lazy-session-viewer-panel.spec.tsx (4 tests) 22ms
+ ✓ tests/usage-statistics-http.spec.ts (2 tests) 20ms
+ ✓ tests/setup-sync-stream-updates.spec.tsx (4 tests) 24ms
+ ✓ tests/card-submission-acknowledgement.spec.tsx (2 tests) 24ms
+ ✓ tests/workspace-chat-actions-hidden-capability.spec.tsx (4 tests) 40ms
+ ✓ tests/notes-model.spec.ts (5 tests) 18ms
+ ✓ tests/notes-media-review.spec.ts (12 tests) 22ms
+ ✓ tests/mcp-authorization-refresh.spec.tsx (1 test) 29ms
+ ✓ tests/chat-import-codex.spec.ts (5 tests) 14ms
+ ✓ tests/workspace-scope.spec.ts (6 tests) 20ms
+ ✓ tests/mastery-composer-resources.spec.tsx (1 test) 26ms
+ ✓ tests/session-failed-submission-cleanup.spec.ts (5 tests) 35ms
+ ✓ tests/reading-composer-resources.spec.tsx (1 test) 29ms
+ ✓ tests/failed-submission-account-isolation.spec.ts (9 tests) 19ms
+ ✓ tests/reading-passage-prompts.spec.ts (4 tests) 17ms
+ ✓ tests/roster-lens.spec.ts (5 tests) 10ms
+ ✓ tests/imports-api.spec.ts (2 tests) 9ms
+ ✓ tests/navigation-records.spec.ts (7 tests) 9ms
+ ✓ tests/chat-import-chatgpt.spec.ts (5 tests) 8ms
+ ✓ tests/session-api-delete-message.spec.ts (2 tests) 10ms
+ ✓ tests/auth-status-singleflight.spec.ts (2 tests) 7ms
+ ✓ tests/pending-llm-selection.spec.tsx (6 tests) 7ms
+ ✓ tests/page-sections.spec.ts (7 tests) 8ms
+ ✓ tests/model-settings-incomplete.spec.ts (11 tests) 7ms
+ ✓ tests/inline-file-artifact-shapes.spec.ts (7 tests) 8ms
+ ✓ tests/web-fetch-backend.spec.ts (6 tests) 4ms
+ ✓ tests/unified-turn-client-errors.spec.ts (2 tests) 4ms
+ ✓ tests/integration/chat-workspace.spec.tsx (2 tests) 6ms
+ ✓ tests/shortcuts.spec.ts (3 tests) 6ms
+ ✓ tests/integration/co-writer-workspace.spec.tsx (2 tests) 5ms
+ ✓ tests/sidebar-defaults.spec.tsx (2 tests) 4ms
+ ✓ tests/reasoning-effort-restore.spec.ts (3 tests) 6ms
+ ✓ tests/modules.spec.ts (2 tests) 3ms
+
+ Test Files  262 passed (262)
+      Tests  1468 passed (1468)
+   Start at  04:36:18
+   Duration  387.29s (transform 9.65s, setup 124.52s, import 76.40s, tests 110.82s, environment 401.68s)

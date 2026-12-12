@@ -1,0 +1,81 @@
+{
+  "baseImage": "sha256:0a798eb319aea3187045805a1a03f74b1870c0682da599d97af36e0aa8a3bb09",
+  "expandedImage": "sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c",
+  "original": {
+    "Env": [
+      "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LANG=C.UTF-8",
+      "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+      "PYTHON_VERSION=3.11.18",
+      "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+      "PYTHONDONTWRITEBYTECODE=1",
+      "PYTHONUNBUFFERED=1",
+      "PYTHONIOENCODING=utf-8",
+      "PYTHONPATH=/app"
+    ],
+    "Cmd": [
+      "python",
+      "-m",
+      "uvicorn",
+      "deeptutor.api.main:app",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8001",
+      "--workers",
+      "1",
+      "--no-access-log",
+      "--no-proxy-headers",
+      "--ws-max-size",
+      "16777216",
+      "--timeout-keep-alive",
+      "300"
+    ],
+    "Entrypoint": null,
+    "User": "deeptutor",
+    "WorkingDir": "/app",
+    "ExposedPorts": {
+      "8001/tcp": {}
+    }
+  },
+  "expanded": {
+    "Env": [
+      "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LANG=C.UTF-8",
+      "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+      "PYTHON_VERSION=3.11.18",
+      "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+      "PYTHONDONTWRITEBYTECODE=1",
+      "PYTHONUNBUFFERED=1",
+      "PYTHONIOENCODING=utf-8",
+      "PYTHONPATH=/app",
+      "TESSDATA_PREFIX=/usr/share/camus/parser-assets/tessdata"
+    ],
+    "Cmd": [
+      "python",
+      "-m",
+      "uvicorn",
+      "deeptutor.api.main:app",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8001",
+      "--workers",
+      "1",
+      "--no-access-log",
+      "--no-proxy-headers",
+      "--ws-max-size",
+      "16777216",
+      "--timeout-keep-alive",
+      "300"
+    ],
+    "Entrypoint": null,
+    "User": "deeptutor",
+    "WorkingDir": "/app",
+    "ExposedPorts": {
+      "8001/tcp": {}
+    }
+  },
+  "onlyNewEnvironment": "TESSDATA_PREFIX=/usr/share/camus/parser-assets/tessdata",
+  "homeAccountAndDefaultsUnchanged": true
+}

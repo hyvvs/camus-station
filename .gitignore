@@ -14,3 +14,6 @@
 /services/**/__pycache__/
 /packages/contracts/**/__pycache__/
 /deploy/**/__pycache__/
+
+# Explicit installed personal runtime receipt (not a default for other checkouts).
+/deploy/gateway.owner.runtime.json

@@ -1,0 +1,32 @@
+[ocr] failed for page 1: error sending request for url (https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata)
+[ocr] OCR failed for all 1 page(s): error sending request for url (https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata) — continuing with partial (native-text) results (ocr_failure_fatal=false)
+[ocr] 1/1 page(s) failed OCR; continuing with partial results
+[ocr] failed for page 2: error sending request for url (https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata)
+[ocr] OCR failed for all 1 page(s): error sending request for url (https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata) — continuing with partial (native-text) results (ocr_failure_fatal=false)
+[ocr] 1/1 page(s) failed OCR; continuing with partial results
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/liteparse/parser.py", line 736, in parse
+    native_result = self._native.parse(payload)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: conversion error: LibreOffice is not installed. Please install LibreOffice to convert office documents. On macOS: brew install --cask libreoffice, On Ubuntu: apt-get install libreoffice, On Windows: choco install libreoffice-fresh
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/deeptutor/services/parsing/engines/liteparse/engine.py", line 128, in parse
+    result = LiteParse(**kwargs).parse(str(source_path))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/liteparse/parser.py", line 739, in parse
+    raise ParseError(str(e)) from e
+liteparse.types.ParseError: conversion error: LibreOffice is not installed. Please install LibreOffice to convert office documents. On macOS: brew install --cask libreoffice, On Ubuntu: apt-get install libreoffice, On Windows: choco install libreoffice-fresh
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/checks/check_native_liteparse.py", line 56, in <module>
+    main()
+  File "/checks/check_native_liteparse.py", line 38, in main
+    parser.parse(source, output, config=config)
+  File "/app/deeptutor/services/parsing/engines/liteparse/engine.py", line 130, in parse
+    raise ParserError(f"LiteParse failed to convert {source_path.name}: {exc}") from exc
+deeptutor.services.parsing.types.ParserError: LiteParse failed to convert source.docx: conversion error: LibreOffice is not installed. Please install LibreOffice to convert office documents. On macOS: brew install --cask libreoffice, On Ubuntu: apt-get install libreoffice, On Windows: choco install libreoffice-fresh

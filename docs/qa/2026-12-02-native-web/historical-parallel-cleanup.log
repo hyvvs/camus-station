@@ -1,0 +1,59 @@
+PASS combined Compose schema; explicit empty env-file and allowlisted process environment
+IMAGE shell: sha256:46aced9f85e821121b9bd73e3a868adcd4b110307b8d84ded9f560eb1ef6191f
+IMAGE caddy: sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+IMAGE gateway: sha256:70c405f8e3742127f7f769dbf7b8bd4ab2b3c0128e1f2f5929f2c31e0572b10b
+IMAGE tutor-core-web: sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+IMAGE tutor: sha256:e4b98a742a9580ef8498bd8eb5cb3385e2c0170591f2782a8ce7c19d1c44c727
+IMAGE classroom: sha256:97809766f628e05dcca7bae3a4da4559b85fa269f508888d2ed46c9d75b60118
+IMAGE postgres: sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready
+PASS original LiteParse actual PDF/Office/OCR/link/image adapter in the disposable running API image
+al; host-specific sessions absent before SSO
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat/unified_1796168015504_889a2866 / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat/unified_1796168015504_889a2866 / tutor
+PASS native running work: partial streamed Chat turn completes across Classroom and resumes once
+PASS context navigation: native resume/new Chat, cold saved scope, explicit General, cross-engine scoped draft and independent existing tabs
+PASS selected context: real native proof, encrypted metadata readback in another browser context, wrong-scope preservation and stale revision denial
+PASS real native context: verified owner, General/scoped workspace, metadata-only conversation, original wrong-scope 404 and no caller-selected owner
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat/unified_1796168015504_889a2866 / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat/unified_1796168015504_889a2866 / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+PASS native module runtime: 21/25 original modules ready, Memory read/write/restore, Notebook record/rename/export/delete and wrong-scope denial, visualizer catalog and cross-engine persistence
+PASS original native Calendar: task link/scope denial, DST recurrence, ICS/SSE, event update/search/delete/undo and native/gateway restart persistence
+PASS original native documents: Knowledge CRUD, actual PDF parsing/download, Reading annotations/position/bookmark/export, collection/session and restart persistence
+PASS combined skill inventory: native Tutor CRUD/scope shadowing, reviewed starter linkage, explicit disabled Classroom runtime; no model turn
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /chat/unified_1796168015504_889a2866 / tutor
+PASS expired authority session: native access denied, ordinary Settings/Chat navigation recovers in place and retains draft
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+PASS continuous Settings: cancel, original saved draft/return, discard and approved unsaved exit/re-entry
+PASS continuous Classroom Settings: one navigation, original preference change/restore, close and native focus access
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+PASS continuous workspace context: original switch UI, separate General/scoped drafts, retained selected href and draft across both engines
+PASS joined native UI: persistent frame, both drafts, Back/Forward, Settings guard, streamed native reply/reload, original native action; zero cross-engine document requests or SSO
+
+PASS Chromium acceptance exit 0; unique screenshots: .phase0-artifacts\merge-kit-combined-7baf139929
+FAIL combined native SSO: AssertionError

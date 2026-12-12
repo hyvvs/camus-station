@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
-from chatgpt import ChatGPTService, ConnectionError, ISSUER, TOKEN, RESOURCE, SCOPES
+from chatgpt import ChatGPTService, ConnectionError, ISSUER, TOKEN, RESOURCE, SCOPES, TERMINAL_REFRESH_ERRORS
 from credential_vault import CredentialVault, RevisionConflict
 
 
@@ -46,6 +46,9 @@ class OAuthTests(unittest.IsolatedAsyncioTestCase):
         self.return_scopes = SCOPES
         self.refreshes = 0
         self.fail_refresh = False
+        self.refresh_error = "invalid_grant"
+        self.refresh_status = 400
+        self.refresh_transport_failure = False
         self.revocation = 200
         self.service = ChatGPTService(self.vault, 'Camus Atelier', transport=httpx.MockTransport(self.route))
 
@@ -67,8 +70,10 @@ class OAuthTests(unittest.IsolatedAsyncioTestCase):
             if fields['grant_type']==['refresh_token']:
                 self.refreshes += 1
                 await asyncio.sleep(.02)
+                if self.refresh_transport_failure:
+                    raise httpx.ConnectError('private diagnostic must not leak',request=request)
                 if self.fail_refresh:
-                    return httpx.Response(400,json={'error':'invalid_grant','description':'synthetic-secret-should-not-leak'})
+                    return httpx.Response(self.refresh_status,json={'error':self.refresh_error,'description':'synthetic-secret-should-not-leak'})
                 return httpx.Response(200,json={'access_token':'refreshed-access','refresh_token':'rotated-refresh','expires_in':3600,'scope':SCOPES})
             pending=next(j for j in self.service.jobs.values() if j['phase']=='exchanging')
             self.assertEqual(fields['redirect_uri'],[pending['callback']])
@@ -122,7 +127,7 @@ class OAuthTests(unittest.IsolatedAsyncioTestCase):
             await self.service.complete({'state':query['state'][0],'client_id':'issued-client','code':'code'})
 
     async def test_signature_claim_failures_do_not_link(self):
-        for override in [{'nonce':'wrong'},{'aud':'another-client'},{'iss':'https://untrusted.invalid'},{'exp':int(time.time())-100}]:
+        for override in [{'iat':int(time.time())+3600},{'nonce':'wrong'},{'aud':'another-client'},{'iss':'https://untrusted.invalid'},{'exp':int(time.time())-100}]:
             self.claim_overrides=override
             start=self.service.begin('owner-a');query=parse_qs(urlsplit(start['authorizeUrl']).query)
             with self.assertRaises(ConnectionError):
@@ -139,6 +144,18 @@ class OAuthTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ConnectionError):
             await self.service.complete({'state':query['state'][0],'code':'code'})
         self.assertTrue(self.service.accounts('owner-a')[0]['connected'])
+
+    async def test_returning_reconnect_without_callback_client_id_keeps_registration(self):
+        account,_=await self.connected();old=self.vault.get('owner-a','chatgpt',account['id'])
+        self.vault.put('owner-a','chatgpt',account['id'],{**old,'access_token':None,'refresh_token':None,'id_token':None},old['revision'])
+        start=self.service.begin('owner-a',account['id']);query=parse_qs(urlsplit(start['authorizeUrl']).query)
+        self.assertEqual(query['client_id'],['issued-client']);self.assertNotIn('agent_name_hint',query)
+        result=await self.service.complete({'state':query['state'][0],'code':'fresh-code'})
+        self.assertEqual(result['phase'],'connected')
+        saved=self.vault.get('owner-a','chatgpt',account['id'])
+        self.assertEqual(saved['client_id'],old['client_id']);self.assertEqual(saved['subject'],old['subject'])
+        self.assertTrue(saved['access_token']);self.assertTrue(saved['refresh_token'])
+        self.assertEqual(len(self.service.accounts('owner-a')),1)
 
     async def test_declined_consent_missing_registration_and_cancel(self):
         for data in [{'error':'access_denied'},{'code':'code'}]:
@@ -177,6 +194,34 @@ class OAuthTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('should-not-leak',str(error.exception))
         saved=self.vault.get('owner-a','chatgpt',account['id'])
         self.assertIsNone(saved['access_token']);self.assertEqual(saved['client_id'],'issued-client')
+
+    async def test_terminal_refresh_codes_require_reconnect_and_preserve_registration(self):
+        for code in TERMINAL_REFRESH_ERRORS:
+            with self.subTest(code=code):
+                account,_=await self.connected();record=self.vault.get('owner-a','chatgpt',account['id'])
+                self.vault.put('owner-a','chatgpt',account['id'],{**record,'expires_at':0},record['revision'])
+                self.fail_refresh=True;self.refresh_error=code
+                with self.assertRaises(ConnectionError) as error:
+                    await self.service.access('owner-a',account['id'])
+                self.assertEqual(error.exception.status,401)
+                self.assertIn('Settings > Connections & models',str(error.exception))
+                saved=self.vault.get('owner-a','chatgpt',account['id'])
+                self.assertIsNone(saved['access_token']);self.assertIsNone(saved['refresh_token'])
+                self.assertEqual(saved['client_id'],'issued-client')
+                self.fail_refresh=False
+
+    async def test_temporary_refresh_failures_keep_tokens_and_recover_with_rotation(self):
+        account,_=await self.connected();record=self.vault.get('owner-a','chatgpt',account['id'])
+        before=self.vault.put('owner-a','chatgpt',account['id'],{**record,'expires_at':0},record['revision'])
+        for code,status,transport in [('temporarily_unavailable',503,False),('unknown',429,False),('unknown',503,False),('unknown',503,True)]:
+            with self.subTest(code=code,status=status,transport=transport):
+                self.fail_refresh=True;self.refresh_error=code;self.refresh_status=status;self.refresh_transport_failure=transport
+                with self.assertRaises(ConnectionError) as error:await self.service.access('owner-a',account['id'])
+                self.assertEqual(error.exception.code,'temporarily_unavailable');self.assertEqual(error.exception.status,503)
+                self.assertNotIn('private',str(error.exception));self.assertNotIn('synthetic-secret',str(error.exception))
+                self.assertEqual(self.vault.get('owner-a','chatgpt',account['id']),before)
+        self.fail_refresh=False;self.refresh_transport_failure=False
+        self.assertEqual(await self.service.access('owner-a',account['id']),'refreshed-access')
 
     async def test_models_and_disconnect_keep_scopes_owner_private(self):
         account,_=await self.connected()

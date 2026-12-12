@@ -1,0 +1,15 @@
+{
+  "settingsCancel": true,
+  "savedDraftAcrossCanonicalConnections": true,
+  "discardRestoresLiveValues": true,
+  "approvedUnsavedExitAndReentry": true,
+  "classroomSettingsOneNavigation": true,
+  "nativePreferenceChangeRestore": true,
+  "closeRestoresFocus": true,
+  "scopedDirectEntry": true,
+  "scopedDraftAcrossEngines": true,
+  "originalWorkspaceSwitchUi": true,
+  "generalAndScopedDraftIsolation": true,
+  "resourceSubsetGrantsAccepted": false,
+  "limit": "Current isolated core runtime; explicit direct-entry boundary precedes scope checks. No optional feature, expiry, full parity or owner-data migration claim."
+}

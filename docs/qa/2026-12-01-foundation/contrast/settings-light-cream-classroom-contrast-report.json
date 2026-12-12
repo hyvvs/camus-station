@@ -1,0 +1,428 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 70,
+  "minimumRatio": 5.74,
+  "failures": [],
+  "results": [
+    {
+      "text": "Camus Station",
+      "minimumRatio": 6.47,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 10.49,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 10.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 10.14,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.84,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI settings",
+      "minimumRatio": 9.24,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 11.43,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 11.14,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI connections",
+      "minimumRatio": 10.35,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Connections & models",
+      "minimumRatio": 11.04,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Provider profiles",
+      "minimumRatio": 11.05,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classroom providers",
+      "minimumRatio": 11.04,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Language models",
+      "minimumRatio": 11.04,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Task models",
+      "minimumRatio": 11.04,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classroom model roles",
+      "minimumRatio": 9.76,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classroom token plan",
+      "minimumRatio": 11.14,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning",
+      "minimumRatio": 11.05,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Knowledge & files",
+      "minimumRatio": 10.94,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Media & web",
+      "minimumRatio": 10.94,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Agents & tools",
+      "minimumRatio": 10.94,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Agent connections",
+      "minimumRatio": 10.94,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "System",
+      "minimumRatio": 10.94,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Course Model Config",
+      "minimumRatio": 11.2,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Follows parent",
+      "minimumRatio": 10.91,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Own setting",
+      "minimumRatio": 10.82,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Page by page",
+      "minimumRatio": 11.36,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Outside the pipeline",
+      "minimumRatio": 10.72,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Standalone",
+      "minimumRatio": 10.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Default model",
+      "minimumRatio": 11.24,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 6.28,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Agent",
+      "minimumRatio": 11.22,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 11.22,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Voice input",
+      "minimumRatio": 11.11,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 6.22,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Document parsing",
+      "minimumRatio": 11.12,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Parse",
+      "minimumRatio": 11.21,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 5.74,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Chapters",
+      "minimumRatio": 11.14,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 11.12,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Web research",
+      "minimumRatio": 11.95,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Query",
+      "minimumRatio": 11.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 11.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search",
+      "minimumRatio": 11.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 6.46,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Fetch",
+      "minimumRatio": 11.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Built-in reader",
+      "minimumRatio": 11.95,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Server default",
+      "minimumRatio": 11.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Outline",
+      "minimumRatio": 11.22,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 10.25,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Roles",
+      "minimumRatio": 11.12,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 11.12,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Page content",
+      "minimumRatio": 10.05,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 10.93,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Page types \u00b7 all follow",
+      "minimumRatio": 10.86,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Lecture actions",
+      "minimumRatio": 10.84,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 11.03,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Narration",
+      "minimumRatio": 9.99,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 6.18,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Images / video",
+      "minimumRatio": 10.84,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Image",
+      "minimumRatio": 10.86,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 6.08,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Video",
+      "minimumRatio": 10.84,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 6.08,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classroom",
+      "minimumRatio": 10.16,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Not set",
+      "minimumRatio": 11.11,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "81",
+      "minimumRatio": 11.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "%",
+      "minimumRatio": 11.55,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Drag to pan \u00b7 \u2318/Ctrl + scroll to zoom \u00b7 double-click empty space to fit",
+      "minimumRatio": 10.64,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Close",
+      "minimumRatio": 12.07,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

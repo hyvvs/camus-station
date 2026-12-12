@@ -75,6 +75,35 @@ def compose_args(project, env_file):
             *[item for profile in PROFILES for item in ("--profile", profile)]]
 
 
+def installed_compose_args(project, env_file):
+    """Retain an explicitly installed local profile across start/stop/rebuild.
+
+    Fresh provisioning remains unchanged. This receipt never selects arbitrary
+    files or enables an optional profile merely because its images exist.
+    """
+    args = compose_args(project, env_file)
+    marker = Path(env_file).with_suffix(".runtime.json")
+    if not marker.exists() and not marker.is_symlink():
+        return args
+    if marker.is_symlink() or marker.stat().st_size > 1024:
+        raise RuntimeError("Invalid local runtime receipt; review the installed profile before starting.")
+    try:
+        value = json.loads(marker.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        raise RuntimeError("Invalid local runtime receipt; review the installed profile before starting.") from None
+    profiles = {
+        "continuous": ("deploy/compose.continuous-local.yaml",),
+        "native-personal": ("deploy/compose.continuous-local.yaml", "deploy/compose.native-personal-local.yaml"),
+    }
+    if not isinstance(value, dict) or set(value) != {"version", "profile"} or type(value["version"]) is not int or value["version"] != 1 or not isinstance(value["profile"], str) or value["profile"] not in profiles:
+        raise RuntimeError("Unknown local runtime receipt; refusing to replace the installed profile.")
+    for file in profiles[value["profile"]]:
+        if not (ROOT / file).is_file() or (ROOT / file).is_symlink():
+            raise RuntimeError("Installed runtime overlay is missing; refusing a fallback to another profile.")
+        args.extend(["-f", file])
+    return args
+
+
 def ensure_fresh(project, env_file, port):
     if env_file.exists() or env_file.is_symlink():
         raise RuntimeError("Owner config already exists; refusing to overwrite it.")
@@ -171,13 +200,18 @@ def main():
         else:
             if not ENV_FILE.is_file() or ENV_FILE.is_symlink():
                 raise RuntimeError("No local owner config; run init once in an interactive terminal.")
-            compose = compose_args(PROJECT, ENV_FILE)
+            compose = installed_compose_args(PROJECT, ENV_FILE)
             if args.action == "stop":
                 run([*compose, "stop"], timeout=300)
             else:
                 if args.action == "rebuild":
                     run([*compose, "build"], timeout=1800)
-                run([*compose, "up", "-d", "--no-build"], timeout=300)
+                    run([*compose, "up", "-d", "--no-build", "--pull", "never"], timeout=300)
+                else:
+                    # Start is recovery, not an upgrade. Compose versions can
+                    # disagree about image-index versus platform-image labels
+                    # even when configuration, image and volumes are identical.
+                    run([*compose, "up", "-d", "--no-build", "--no-recreate", "--pull", "never"], timeout=300)
             print("Local owner stack command completed; persistent volumes preserved.")
         return 0
     except (RuntimeError, ValueError) as exc:

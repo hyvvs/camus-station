@@ -1,0 +1,25 @@
+Production fixture f43a2cf69c; exit 0.
+Frontend sha256:b4a3113c154d5e1814d7079ec5459874a961e0e54f198dc65423012427a54b37
+Gateway sha256:6b230a15a8459666d0f183b422d3c02fa1c5d3261be07efa7bf27c2956754682
+PASS unauthenticated tutor page, classroom page and stages API: 401
+PASS direct personal workspace: no username/password, legacy entry opens Home
+PASS shell session with real native credential; host-specific sessions absent before SSO
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat/unified_1796121766592_2ceb832b / tutor
+PASS context navigation: native resume/new Chat, cold saved scope, explicit General, cross-engine scoped draft and independent existing tabs
+PASS selected context: real native proof, encrypted metadata readback in another browser context, wrong-scope preservation and stale revision denial
+PASS real native context: verified owner, General/scoped workspace, metadata-only conversation, original wrong-scope 404 and no caller-selected owner
+PASS joined native UI: persistent frame, both drafts, Back/Forward, Settings guard, streamed native reply/reload, original native action; zero cross-engine document requests or SSO
+
+PASS Chromium exit 0; fixture-only cleanup retained pre-existing containers/volumes and closed port.

@@ -13,7 +13,11 @@ RUN npm ci --legacy-peer-deps
 COPY web/ ./
 COPY deeptutor/__version__.py /app/deeptutor/__version__.py
 RUN npm run build
-RUN mkdir -p /app/data && chown -R node:node /app/data /app/web/.next
+# Compiler cache is rebuildable and is not a runtime asset. Avoid copying it
+# into another overlay layer during chown; keep an empty writable runtime cache.
+RUN rm -rf /app/web/.next/cache \
+    && mkdir -p /app/data /app/web/.next/cache \
+    && chown -R node:node /app/data /app/web/.next
 ENV NODE_ENV=production
 USER node
 EXPOSE 3782

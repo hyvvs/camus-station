@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlencode
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, JSONResponse
 from credential_vault import CredentialVault, RevisionConflict
@@ -39,6 +39,8 @@ def validate_provider(raw, old=None):
         raise ValueError('Model IDs must be a list of up to 128 names')
     if not isinstance(capabilities,list) or not capabilities or any(not isinstance(c,str) for c in capabilities) or set(capabilities)-set(CAPABILITIES):
         raise ValueError('Choose supported capabilities')
+    if old and old.get("apiKey") and "apiKey" not in raw and (endpoint!=old["endpoint"] or kind!=old["kind"]):
+        raise ValueError("Enter a key for this endpoint or choose to remove the saved key.")
     key=raw.get('apiKey',(old or {}).get('apiKey'))
     if key is not None and (not isinstance(key,str) or len(key)>16384 or any(ord(c)<32 or ord(c)>126 for c in key)):
         raise ValueError('Invalid API key')
@@ -85,7 +87,7 @@ def register_connections(app, config, session_dependency, write_dependency):
         return {'providers':[public_provider(p) for p in vault.list(principal.owner_id,'provider')],
                 'chatgptAccounts':service.accounts(principal.owner_id),'capabilities':list(CAPABILITIES),
                 'learning':vault.get(principal.owner_id,'preferences','learning'),
-                'changes':[{'id':r['id'],'model':r['model'],'phase':r['phase'],'targets':r['applied']} for r in vault.list(principal.owner_id,'review') if r.get('phase') in {'applied','partial','applying'}]}
+                'changes':[{'id':r['id'],'model':r['model'],'phase':r['phase'],'targets':r['applied'],'canRestore':not app.state.native_settings.superseded(principal.owner_id,r['id'],r)} for r in vault.list(principal.owner_id,'review') if r.get('phase') in {'applied','partial','applying'}]}
 
     @app.post('/gateway/connections/providers')
     async def save_provider(request:Request,principal=Depends(write_dependency)):
@@ -161,9 +163,10 @@ def register_connections(app, config, session_dependency, write_dependency):
                 vault.put('_login','ticket',hashlib.sha256(ticket.encode()).hexdigest(),{'owner':job['owner'],'account':job['account_id'],'selector':job['selector'],'expires':time.time()+90},0)
                 return RedirectResponse(config.authority_origin+'/gateway/chatgpt/finish#ticket='+ticket,status_code=303)
             result='connected'
-        except ConnectionError:
+        except ConnectionError as error:
             result='failed'
-        destination='/sign-in?chatgpt=failed' if job and job.get('mode')=='login' else '/settings/connections?chatgpt='+result
+            reason=error.code
+        destination='/sign-in?chatgpt=failed' if job and job.get('mode')=='login' else '/settings/connections?'+urlencode({'chatgpt':result,**({'reason':reason} if result=='failed' else {})})
         return RedirectResponse(config.authority_origin+destination,status_code=303)
 
     @app.get('/gateway/chatgpt/models/{account}')

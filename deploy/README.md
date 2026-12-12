@@ -60,21 +60,23 @@ Use the interactive provisioning helper from the repository root, with the
 existing Python venv and Docker Desktop. It creates a separate Compose project
 `merge-kit-local-owner` on loopback port 8081 by default, not the preview on
 8080 or any existing upstream data. It refuses to overwrite an existing
-project/config, prompts privately for a **local** username/password, and
-provisions the matching native account and private RSA key in fresh volumes.
+project/config, and provisions a private technical native owner and RSA key
+in fresh volumes. The personal workspace opens directly; there is no local
+username/password step. Connect optional AI access in Settings.
 It does not import upstream `.env.local` or select a provider. This is a
 core/server development profile, not the full optional-module build.
 
 Start Docker Desktop in Linux-container mode first. If its engine is still
 starting, wait until `docker info --format '{{.OSType}}'` returns `linux`.
-The helper checks this before prompting for credentials or creating state;
+The helper checks this before creating state;
 an unavailable engine is not a reason to reset Docker or remove volumes.
 
 ~~~powershell
 .\.venv-deeptutor\Scripts\python.exe -B deploy/provision_local_owner.py init
 ~~~
 
-Open `http://shell.localhost:8081/sign-in` and use the new local account.
+Open `http://shell.localhost:8081/`. Existing owner deployments must use `start`,
+never `init`; the legacy `/sign-in` address opens the same personal workspace.
 Keep `deploy/gateway.owner.env` and the project volumes private. For normal
 shutdown and restart use the same helper with `stop` and `start` (or `rebuild`
 to build updated images); these commands preserve data. If init fails after
@@ -242,3 +244,10 @@ The owner overlay enables GATEWAY_LOCAL_WORKSPACE=1 only on the loopback stack. 
 The native API still verifies its own credentials and uses its original owner ID. Its opt-in first-party entry point mounts services/native-engine read-only, adds a service-authenticated fixed-owner endpoint on the existing unpublished API, and issues normal native sessions. Caddy denies /internal/* publicly and forwards its private credential only to trusted gateway routes. The gateway also enforces Origin/CSRF and rejects non-loopback direct-mode configurations. No new port, native auth bypass, account/data deletion or public hosting is enabled.
 
 Existing operator configuration and data are retained. A fresh init uses a random one-off native bootstrap value internally rather than prompting the user for an account. The legacy/general account deployment remains separate; old dated instructions above describe that mode.
+
+
+## Native frontend regression profile
+
+From the repository root, run `python deploy/tests/check_tutor_frontend.py` after native frontend changes. It uses installed upstream dev dependencies, runs Node/unit/type checks with original timeouts, disables local-env loading for Vitest and isolates child TEMP/TMP under ignored .phase0-artifacts. `--check node`, `--check unit` and `--check typecheck` select individual checks. Original upstream scripts remain available; this helper does not install or activate modules.
+
+Check free space on the actual Docker data drive before large image/profile builds, even if the source workspace is on another drive. The development frontend recipe clears compiler cache before chown to avoid copying it into another overlay layer; it does not reclaim all existing build layers or establish full disk-management/recovery acceptance. Private build-cache recovery copies and app backups stay outside Git. Never remove named application volumes to free build space.

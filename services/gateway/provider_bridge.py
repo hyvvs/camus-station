@@ -6,6 +6,8 @@ provider credentials. Actual keys stay encrypted in the canonical vault.
 from __future__ import annotations
 import hashlib
 import json
+import logging
+import re
 import secrets
 import time
 from urllib.parse import urlencode
@@ -15,6 +17,29 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from chatgpt import ConnectionError, RESOURCE
 from response_bridge import Completion, response_body, events, stream_error
 from provider_transport import ProviderTransport
+
+
+async def inference_rejection(response):
+    chunks=bytearray()
+    async for chunk in response.aiter_bytes():
+        chunks.extend(chunk)
+        if len(chunks)>65536:break
+    try:
+        data=json.loads(chunks) if len(chunks)<=65536 else {}
+        error=data.get('error',{}) if isinstance(data,dict) else {}
+        error=error if isinstance(error,dict) else {}
+    except (ValueError,UnicodeError):error={}
+    known={'invalid_request_error','unsupported_parameter','invalid_value','invalid_type','invalid_api_key','authentication_error','rate_limit_exceeded','insufficient_quota','subscription_sharing_usage_limit_exceeded','subscription_sharing_usage_unavailable'}
+    code=error.get('code');code=code if isinstance(code,str) and code in known else error.get('type')
+    code=code if isinstance(code,str) and code in known else 'provider_rejected'
+    param=error.get('param','')
+    param=param if isinstance(param,str) and re.fullmatch(r'(?:input|tools|model|reasoning|text|tool_choice|include)(?:[.][A-Za-z_]+|\[[0-9]+\])*',param) else 'unspecified'
+    text=str(error.get('message','')).lower()
+    category=next((x for x in ['prompt_cache_breakpoint','encrypted content','tool output','namespace','schema','item with id','unsupported','required'] if x in text),'unspecified')
+    logging.getLogger(__name__).warning('ChatGPT inference rejected: status=%s code=%s param=%s category=%s',response.status_code,code,param,category)
+    status=response.status_code if response.status_code in {400,401,403,404,409,413,422,429} else 503
+    message='ChatGPT rejected the request format. Your conversation is saved.' if status in {400,404,409,413,422} else 'ChatGPT rejected authorization. Check AI settings.' if status in {401,403} else 'ChatGPT usage is temporarily unavailable or its limit was reached. Review usage in AI settings.' if status==429 else 'ChatGPT is temporarily unavailable. Please try again.'
+    return ConnectionError(code,message,status)
 
 
 class ProviderBridge:
@@ -62,7 +87,7 @@ class ProviderBridge:
             raise ConnectionError('sign_in_required','The workspace session ended.',401)
         value=self.vault.get(cap['owner'],cap['kind'],cap['connection'])
         if not value or (cap['kind']=='chatgpt' and not value.get('access_token')):
-            raise ConnectionError('disconnected','The provider connection ended.',401)
+            raise ConnectionError('disconnected','Reconnect ChatGPT in Settings > Connections & models, then retry your message.' if cap['kind']=='chatgpt' else 'The selected provider is no longer available. Choose a provider in Settings > Connections & models.',401)
         return value
 
     def replay_reasoning(self,cap,body):
@@ -130,8 +155,9 @@ class ProviderBridge:
         except httpx.HTTPError:
             await client.aclose();raise ConnectionError('provider_unavailable','The model connection is unavailable. Try again.',503) from None
         if response.status_code!=200:
-            await response.aclose();await client.aclose()
-            raise ConnectionError('provider_unavailable','ChatGPT rejected this request. Check the connection and usage limits.',429 if response.status_code==429 else 502)
+            try:error=await inference_rejection(response)
+            finally:await response.aclose();await client.aclose()
+            raise error
         self.active.setdefault(cap["owner"],set()).add((client,response))
         direct=path=='responses';stream=raw.get('stream') is True
         async def generate():
@@ -160,7 +186,7 @@ class ProviderBridge:
             except (httpx.HTTPError,ConnectionError,ValueError,KeyError,TypeError) as error:
                 safe=error if isinstance(error,ConnectionError) else ConnectionError('interrupted_stream','The model response was interrupted.',502)
                 if stream:
-                    value={'error':{'message':str(safe),'type':'provider_error','code':safe.code}}
+                    value={'error':{'message':str(safe),'type':'provider_error','code':safe.code,'status_code':safe.status}}
                     yield 'data: '+json.dumps(value)+'\n\n'
                 else:raise safe from None
             finally:
@@ -206,4 +232,4 @@ def register_provider_bridge(app,config):
     async def provider_request(request:Request,path:str):
         try:return await bridge.handle(request,path)
         except ConnectionError as error:
-            return JSONResponse({'error':{'message':str(error),'code':error.code,'type':'provider_error'}},status_code=error.status)
+            return JSONResponse({'error':{'message':str(error),'code':error.code,'type':'provider_error','status_code':error.status}},status_code=error.status)

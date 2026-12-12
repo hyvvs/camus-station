@@ -66,6 +66,17 @@ const assert = require('node:assert/strict');
   assert.deepEqual([...method.describeStoredOwner('user:synthetic-owner').roles],
     ['course:publish']);
   assert.equal(method.describeStoredOwner('anon:abc'), undefined);
+  process.env.GATEWAY_INSTALLATION_OWNER_SUBJECT = 'synthetic-owner';
+  const installation = await check('Bearer ' + good);
+  assert.deepEqual([...installation.principal.roles], ['course:publish', 'admin']);
+  assert.deepEqual([...method.describeStoredOwner('user:synthetic-owner').roles], ['course:publish', 'admin']);
+  const other = await check('Bearer ' + await sign({subject:'another-owner'}));
+  assert.deepEqual([...other.principal.roles], ['course:publish']);
+  assert.deepEqual([...method.describeStoredOwner('user:another-owner').roles], ['course:publish']);
+  delete process.env.GATEWAY_INSTALLATION_OWNER_SUBJECT;
+  assert.deepEqual([...method.describeStoredOwner('user:undefined').roles], ['course:publish']);
+  assert.deepEqual([...(await check('Bearer ' + good)).principal.roles], ['course:publish']);
+
   for (const token of [
     await sign({ audience: 'deeptutor' }),
     await sign({ issuer: 'https://wrong-issuer.example.test' }),
@@ -115,6 +126,7 @@ class OpenMaicHostPatchTests(unittest.TestCase):
         ).exists():
             self.skipTest("Pinned local Node/tsx/jose workspace is not installed")
         env = os.environ.copy()
+        env.pop("GATEWAY_INSTALLATION_OWNER_SUBJECT", None)
         env["GATEWAY_ISSUER"] = "https://synthetic-issuer.example.test"
         env["GATEWAY_JWKS_URL"] = "http://gateway:8000/gateway/auth/jwks"
         run = subprocess.run(

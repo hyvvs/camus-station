@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, Copy, Download, FileUp, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useAppearance } from "../lib/use-appearance.jsx";
 import { DEFAULT_APPEARANCE } from "../lib/desktop.mjs";
+import { openBackground } from "../lib/background-file.mjs";
 import { COLOR_LABELS, EDITOR_THEMES, resolveTheme, readableContrast, validateTheme } from "../lib/themes.mjs";
 
 const MATERIAL = [
@@ -18,11 +19,12 @@ function Range({ field, label, min, max, suffix = "", appearance, change }) {
 export function AppearancePanel({ compact = false }) {
   const model = useAppearance(), { appearance, allThemes, change, ready } = model;
   const [error,setError] = useState(""), [busy,setBusy] = useState(false), [editor,setEditor] = useState(null), [file,setFile] = useState(null), [fileURL,setFileURL] = useState(null);
+  const [backgroundError,setBackgroundError] = useState(""), [busyLabel,setBusyLabel] = useState("Saving…");
   const themeImport = useRef(null), imageInput = useRef(null), previewURL = useRef(null), owner = useId();
   const selected = resolveTheme(appearance.theme, model.themes, typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)").matches : true);
   const isCustom = appearance.theme.startsWith("custom-");
   useEffect(() => () => { if (previewURL.current) URL.revokeObjectURL(previewURL.current); model.clearPreview(owner); }, []);
-  async function run(action) { setBusy(true); setError(""); try { await action(); } catch (e) { setError(e.message); } finally { setBusy(false); } }
+  async function run(action, report = setError, label = "Saving…") { setBusyLabel(label); setBusy(true); report(""); try { await action(); } catch (e) { report(e.message); } finally { setBusy(false); } }
   function edit(theme, duplicate = false) {
     const draft = { ...theme, colors: { ...theme.colors }, name: duplicate ? theme.name + " copy" : theme.name };
     if (duplicate || !draft.id?.startsWith("custom-")) { delete draft.id; delete draft.revision; }
@@ -40,18 +42,14 @@ export function AppearancePanel({ compact = false }) {
     const item=event.target.files?.[0]; event.target.value=""; if (!item) return;
     await run(async () => { if (item.size>65536) throw new Error("Theme files must be 64 KB or smaller."); const data=JSON.parse(await item.text()); if (data.schemaVersion!==1) throw new Error("This theme format is not supported."); const theme=validateTheme(data); edit(theme, false); });
   }
-  function clearFile() { if (previewURL.current) URL.revokeObjectURL(previewURL.current); previewURL.current=null; setFile(null); setFileURL(null); model.clearPreview(owner); }
+  function clearFile() { setBackgroundError(""); if (previewURL.current) URL.revokeObjectURL(previewURL.current); previewURL.current=null; setFile(null); setFileURL(null); model.clearPreview(owner); }
   async function chooseBackground(event) {
     const item=event.target.files?.[0]; event.target.value=""; if (!item) return;
     await run(async () => {
-      if (item.size>10*1024*1024) throw new Error("Choose an image smaller than 10 MB.");
-      if (!["image/png","image/jpeg","image/webp"].includes(item.type)) throw new Error("Choose a PNG, JPEG or WebP image.");
-      const url=URL.createObjectURL(item); const img=new Image();
-      try { await new Promise((resolve,reject) => { img.onload=resolve; img.onerror=() => reject(new Error("This image could not be opened.")); img.src=url; }); if (img.naturalWidth*img.naturalHeight>40_000_000) throw new Error("Choose an image at most 40 megapixels."); }
-      catch(e) { URL.revokeObjectURL(url); throw e; }
+      const selected=await openBackground(item,model.backgroundLimits);
       if (previewURL.current) URL.revokeObjectURL(previewURL.current);
-      previewURL.current=url; setFile(item); setFileURL(url); model.previewBackground(url, owner);
-    });
+      previewURL.current=selected.url; setFile(selected.file); setFileURL(selected.url); model.previewBackground(selected.url, owner);
+    }, setBackgroundError, "Opening image…");
   }
   const ratio = editor ? readableContrast(editor.colors.text, editor.colors.surface) : null;
   return <div className={"appearance-panel " + (compact ? "appearance-compact" : "")} data-appearance-panel>
@@ -75,7 +73,7 @@ export function AppearancePanel({ compact = false }) {
         <label className="form-field">Name<input aria-label="Theme name" maxLength={60} value={editor.name} onChange={e => updateDraft({name:e.target.value})}/></label>
         <label className="form-field">Appearance<select aria-label="Theme mode" value={editor.mode} onChange={e => updateDraft({mode:e.target.value})}><option value="dark">Dark</option><option value="light">Light</option></select></label>
         <div className="theme-colors">{Object.entries(COLOR_LABELS).map(([key,label]) => <label key={key} className="color-field"><span>{label}</span><input type="color" aria-label={label+" colour"} value={editor.colors[key]} onChange={e => updateDraft({ colors: { ...editor.colors, [key]: e.target.value } })}/><code>{editor.colors[key]}</code></label>)}</div>
-        <p className="muted">Text on surface: {ratio.toFixed(2)}:1{ratio<4.5 ? " · Increase contrast for easier reading" : ""}</p>
+        <p className="muted">Text on surface: {ratio.toFixed(2)}:1{ratio<4.5 ? " Â· Increase contrast for easier reading" : ""}</p>
         <div className="appearance-actions"><button type="button" className="primary-action" onClick={saveDraft}>Save theme</button><button type="button" className="secondary-action" onClick={cancelEdit}>Cancel</button></div>
       </section>}
       <section className="appearance-section" aria-label="Glass and lighting">
@@ -85,18 +83,19 @@ export function AppearancePanel({ compact = false }) {
         <label className="toggle-row"><span><strong>Reduce transparency</strong><small>Increase contrast and simplify effects</small></span><input type="checkbox" checked={appearance.reducedTransparency} onChange={e => change({reducedTransparency:e.target.checked})}/></label>
       </section>
       <section className="appearance-section" aria-label="Background settings">
-        <div className="appearance-section-heading"><div><h3>Background</h3><p className="muted">Choose a local image and adjust its framing</p></div><button type="button" className="secondary-action" onClick={() => imageInput.current.click()}><ImagePlus size={15}/>{appearance.background === "none" ? "Choose image" : "Replace image"}</button></div>
+        <div className="appearance-section-heading"><div><h3>Background</h3><p className="muted">Choose a local image and adjust its framing</p></div><button type="button" className="secondary-action" onClick={() => imageInput.current.click()}><ImagePlus size={15}/>{busy && busyLabel === "Opening image…" ? busyLabel : appearance.background === "none" ? "Choose image" : "Replace image"}</button></div>
         <input hidden ref={imageInput} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose background file" onChange={chooseBackground}/>
-        {file && <div className="background-preview"><img src={fileURL} alt="Selected background"/><div><strong>{file.name}</strong><p className="muted">This image is applied here until you save or cancel.</p><div className="appearance-actions"><button type="button" className="primary-action" onClick={() => run(async () => { await model.uploadBackground(file); clearFile(); })} disabled={!model.owner}>Apply background</button><button type="button" className="secondary-action" onClick={clearFile}>Cancel image</button></div>{!model.owner && <a href="/sign-in">Sign in to save the background</a>}</div></div>}
+        {backgroundError && <p role="alert" className="error-text">{backgroundError}</p>}
+        {file && <div className="background-preview"><img src={fileURL} alt="Selected background"/><div><strong>{file.name}</strong><p className="muted">This image is applied here until you save or cancel.</p><div className="appearance-actions"><button type="button" className="primary-action" onClick={() => run(async () => { await model.uploadBackground(file); clearFile(); }, setBackgroundError)} disabled={!model.owner}>Apply background</button><button type="button" className="secondary-action" onClick={clearFile}>Cancel image</button></div>{!model.owner && <a href="/sign-in">Sign in to save the background</a>}</div></div>}
         <div className="appearance-actions"><button type="button" className="text-button" onClick={() => { clearFile(); change({background:"default"}); }}>Use built-in image</button><button type="button" className="text-button" onClick={() => { clearFile(); change({background:"none"}); }}>Remove background</button></div>
         <div className="appearance-controls">{[["backgroundOpacity","Image visibility",0,100,"%"],["backgroundX","Horizontal position",0,100,"%"],["backgroundY","Vertical position",0,100,"%"],["backgroundZoom","Image scale",50,200,"%"]].map(([field,label,min,max,suffix]) => <Range key={field} {...{field,label,min,max,suffix,appearance,change}}/>)}</div>
         <label className="form-field">Image fitting<select aria-label="Image fitting" value={appearance.backgroundScale} onChange={e => change({backgroundScale:e.target.value,backgroundZoom:100})}><option value="cover">Fill screen</option><option value="contain">Fit whole image</option></select></label>
-        {model.backgrounds.length>0 && <div className="background-library" aria-label="Saved backgrounds">{model.backgrounds.map(bg => <div key={bg.id}><button type="button" aria-label={"Use background "+bg.name} className={appearance.background===bg.id ? "chosen" : ""} onClick={() => change({background:bg.id})}><img alt="" src={"/gateway/desktop/backgrounds/"+bg.id}/><span>{bg.name}</span></button><button type="button" className="icon-button" aria-label={"Delete background "+bg.name} onClick={() => { if (window.confirm("Delete this saved background copy?")) run(() => model.deleteBackground(bg.id)); }}><Trash2 size={15}/></button></div>)}</div>}
+        {model.backgrounds.length>0 && <div className="background-library" aria-label="Saved backgrounds">{model.backgrounds.map(bg => <div key={bg.id}><button type="button" aria-label={"Use background "+bg.name} className={appearance.background===bg.id ? "chosen" : ""} onClick={() => change({background:bg.id})}><img alt="" loading="lazy" decoding="async" src={"/gateway/desktop/backgrounds/"+bg.id}/><span>{bg.name}</span></button><button type="button" className="icon-button" aria-label={"Delete background "+bg.name} onClick={() => { if (window.confirm("Delete this saved background copy?")) run(() => model.deleteBackground(bg.id)); }}><Trash2 size={15}/></button></div>)}</div>}
       </section>
-      <section className="appearance-section" aria-label="Editor appearance"><h3>Editor appearance</h3><label className="form-field">Syntax theme<select aria-label="Editor syntax theme" value={appearance.editorTheme} onChange={e => change({editorTheme:e.target.value})}>{[["auto","Auto — match app"], ...EDITOR_THEMES.map(t => [t.id,t.label])].map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label><pre className="syntax-preview" data-syntax-theme={appearance.editorTheme}><code><span className="syntax-keyword">def</span> learn(topic):{"\n"}    <span className="syntax-keyword">return</span> <span className="syntax-string">"Keep asking questions"</span></code></pre></section>
+      <section className="appearance-section" aria-label="Editor appearance"><h3>Editor appearance</h3><label className="form-field">Syntax theme<select aria-label="Editor syntax theme" value={appearance.editorTheme} onChange={e => change({editorTheme:e.target.value})}>{[["auto","Auto â€” match app"], ...EDITOR_THEMES.map(t => [t.id,t.label])].map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label><pre className="syntax-preview" data-syntax-theme={appearance.editorTheme}><code><span className="syntax-keyword">def</span> learn(topic):{"\n"}    <span className="syntax-keyword">return</span> <span className="syntax-string">"Keep asking questions"</span></code></pre></section>
       <div className="dialog-footer"><button type="button" className="text-button" onClick={() => { cancelEdit(); clearFile(); model.reset(); }}>Reset appearance</button><button type="button" className="secondary-action" onClick={() => run(() => model.retry())}>Save now</button></div>
     </fieldset>
-    <p role="status" className="appearance-save">{busy ? "Saving…" : model.status}</p>
+    <p role="status" className="appearance-save">{busy ? "Savingâ€¦" : model.status}</p>
     {model.status.includes("not saved") && <div className="appearance-actions"><button type="button" className="text-button" onClick={model.retry}>Retry saving</button><button type="button" className="text-button" onClick={model.reload}>Reload saved settings</button></div>}
     {error && <p role="alert" className="error-text">{error}</p>}
   </div>;

@@ -30,3 +30,7 @@ install_native_settings(app,native_settings,"/api/settings",PARSING_CONTRACTS,re
 
 from skill_chat_route import install_skill_chat_route
 install_skill_chat_route(app,require_learning_surface,lambda:native_auth().AUTH_ENABLED)
+
+# Explicit deployment-only execution boundary; original standalone code stays intact.
+from manim_route import install_contained_manim
+install_contained_manim()

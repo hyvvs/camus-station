@@ -1,0 +1,19 @@
+# Original Calendar runtime execution
+
+S4-01/S4-03 bounded progress. Owner installation remains unchanged; no full baseline, automation, parity or visual/G2 acceptance. [Exact images and limits](manifest.json), [build receipt](build.json).
+
+**7a0cfe45db exits 0**, native API **69276ce / gateway 70c405f / frontend 46aced9**. The original catalogue reports **7/25** installed/ready: core, server, memory, notebook, solve, visualize, calendar. Original Calendar/calendar-event CRUD, search, delete/undo, task linkage and wrong-task-workspace 404 execute. Four daily occurrences retain 09:00 Europe/Paris across the 2027 spring DST transition, with native reminders/task references intact. Original ICS attachment bytes/content type and SSE revision delivery pass through the common native transport. Calendar data remains readable across Classroom navigation and actual native/gateway restart. [Calendar receipt](calendar.json), [module receipt](modules.json), [production log](production.log).
+
+The same run repeats native Memory/Notebook persistence/grants, shared context/CAS/tabs, Skills inventory, Settings saved draft/cancel/discard/approved exit, separate workspace drafts, Classroom preferences/focus, streamed/background chat, expiry recovery, transcript reload and default restoration. One persistent frame, zero cross-engine document requests/SSO/page errors; fixture cleanup retains all pre-existing containers/volumes and closes its port. [Continuity receipt](continuous.json). Transient restart responses are not claimed absent.
+
+## Dependency closure and tests
+
+The original disjoint Calendar wheel builds offline over the frozen six-module base with exact reviewed universal croniter/dateutil/pytz wheels. Existing external versions and runtime Env/Cmd/Entrypoint/User/WorkingDir are unchanged; six stays 1.17.0. Every input/wheel is hashed, original LICENSE/THIRD_PARTY_NOTICES and installed dependency notices remain, PyMuPDF is absent and **pip check passes**. No document-family approval is bypassed. [Reproduction](../../../deploy/NATIVE-MODULES.md).
+
+The initial ab5f65d build's basic Calendar API run 1f901741b7 passed, but the development image's `pip check` caught croniter's missing transitive pytz. That candidate is superseded, not accepted as a closed runtime. The final installer explicitly includes pytz and rejects any broken dependency closure. A private test Dockerfile also first used a bare manifest ID in FROM; it was corrected to a repository@digest reference before the reproducible test recipe. No native code or requirements manifest was edited to obtain a pass.
+
+Original tests on the final runtime plus isolated development tools: **90 passed / 2 failed**, exit 1. [Unmodified test output](native-tests.log). All eight selected files were executed; the two Partner executor cases fail at original `require_module('partners')` because that optional module is absent. These are unresolved S4-01/S4-03/S8-03 dependencies, not passing/ignored tests. The full backend baseline is still incomplete. The first collection attempt lacked the native test-root data tmpfs and failed read-only auth initialization; the corrected harness uses fresh disposable data, leaving source/tests/owner files unchanged.
+
+## Remaining obligations
+
+Complete Calendar scheduled skill/IM delivery and every native recurrence/edit/reminder/overlay/UI mode under the original permission/sandbox rules. Finish Partners and the remaining 18 optional modules, configured providers, complete native baselines, common plan/calendar/material/progress bridges and all three equal journeys. Home's browser plan is not migrated; ADR 0020 records its title/timestamp mismatch and reversible import prerequisites. Browser export/install, complete Skills UI/authority and all 118 parity requirements remain mandatory. No source feature, original optional deployment choice, unknown field or grant was removed.

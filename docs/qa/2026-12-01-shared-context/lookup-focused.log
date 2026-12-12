@@ -1,0 +1,16 @@
+test_a_valid_but_different_native_owner_is_rejected (test_context_resolution.ContextResolutionTests.test_a_valid_but_different_native_owner_is_rejected) ... ok
+test_client_owner_target_and_unsupported_kinds_are_rejected_without_reads (test_context_resolution.ContextResolutionTests.test_client_owner_target_and_unsupported_kinds_are_rejected_without_reads) ... ok
+test_conversation_uses_only_the_explicit_workspace_and_metadata_endpoint (test_context_resolution.ContextResolutionTests.test_conversation_uses_only_the_explicit_workspace_and_metadata_endpoint) ... ok
+test_explicit_general_and_existing_workspace_resolve_without_private_metadata (test_context_resolution.ContextResolutionTests.test_explicit_general_and_existing_workspace_resolve_without_private_metadata) ... ok
+test_missing_csrf_and_foreign_origin_make_no_native_requests (test_context_resolution.ContextResolutionTests.test_missing_csrf_and_foreign_origin_make_no_native_requests) ... ok
+test_missing_native_credential_cannot_resolve_a_context (test_context_resolution.ContextResolutionTests.test_missing_native_credential_cannot_resolve_a_context) ... ok
+test_native_denial_and_malformed_identity_fail_closed (test_context_resolution.ContextResolutionTests.test_native_denial_and_malformed_identity_fail_closed) ... ok
+test_native_redirect_timeout_and_incomplete_catalogue_never_become_empty_success (test_context_resolution.ContextResolutionTests.test_native_redirect_timeout_and_incomplete_catalogue_never_become_empty_success) ... ok
+test_opaque_ids_cannot_select_another_target_or_dot_segment (test_context_resolution.ContextResolutionTests.test_opaque_ids_cannot_select_another_target_or_dot_segment) ... ok
+test_wrong_native_reference_and_revocation_during_resolution_are_denied (test_context_resolution.ContextResolutionTests.test_wrong_native_reference_and_revocation_during_resolution_are_denied) ... ok
+test_wrong_or_missing_workspace_never_falls_back_to_general (test_context_resolution.ContextResolutionTests.test_wrong_or_missing_workspace_never_falls_back_to_general) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 2.318s
+
+OK

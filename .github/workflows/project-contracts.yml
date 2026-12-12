@@ -1,0 +1,51 @@
+name: Project contracts
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  execution-and-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, MIT
+        with:
+          persist-credentials: false
+      - name: Preserve execution scope
+        run: python3 deploy/check_execution_plan.py
+      - name: Verify source rollback across history boundaries
+        run: python3 -B -m unittest discover -s deploy/tests -p test_backup_source.py -v
+      - name: Check native UI build storage headroom
+        run: python3 -B -m unittest discover -s deploy/tests -p test_continuous_build_space.py -v
+      - name: Guard stock assistant identity and preserve user content
+        run: python3 -B -m unittest discover -s deploy/tests -p test_native_identity.py -v
+      - name: Reviewed native wheel input integrity
+        run: python3 -B -m unittest discover -s deploy/tests -p test_knowledge_inputs.py -v
+      - name: Contained renderer boundary contracts (no optional engines)
+        run: |
+          python3 -m venv /tmp/camus-render-contracts
+          /tmp/camus-render-contracts/bin/python -m pip install --disable-pip-version-check -r services/gateway/requirements.lock
+          /tmp/camus-render-contracts/bin/python -B -m unittest discover -s deploy/tests -p test_manim_contract.py -v
+      - name: Validate shared invocation contracts
+        env:
+          PYTHONPATH: packages/contracts/python
+        run: python3 -B -m unittest discover -s packages/contracts/tests -v
+      - name: Prepare exact native UI audit compiler
+        run: |
+          mkdir -p /tmp/camus-ui-audit-compiler
+          chmod 777 /tmp/camus-ui-audit-compiler
+          docker run --rm --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges:true \
+            -e npm_config_cache=/deps/npm-cache -v "${{ github.workspace }}:/repo:ro" -v /tmp/camus-ui-audit-compiler:/deps \
+            node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 \
+            sh -c 'node /repo/apps/shell/scripts/prepare-audit-compiler.cjs /deps && npm ci --prefix /deps --ignore-scripts --no-audit --no-fund'
+      - name: Validate navigation and shell contracts
+        run: >-
+          docker run --rm --network none --read-only --user 1000:1000
+          --tmpfs /tmp:rw,noexec,nosuid,nodev,size=134217728,mode=1777
+          --cap-drop ALL --security-opt no-new-privileges:true
+          -v "${{ github.workspace }}:/repo:ro" -v /tmp/camus-ui-audit-compiler:/deps:ro
+          -e NODE_PATH=/deps/node_modules -w /repo/apps/shell
+          node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+          node --test

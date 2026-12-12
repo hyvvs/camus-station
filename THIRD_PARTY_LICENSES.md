@@ -96,3 +96,64 @@ The 46 editor palette summaries in apps/shell/lib/editor-themes.json are derived
 The geometric Camus Station abstract two-plane mark and SVG exports are original project artwork. No philosopher portrait, third-party logo or new font was copied. The existing lock-pinned Sharp 0.35.5 installation is now a direct, pinned development dependency for reproducible SVG-to-icon rasterization. Its Apache-2.0 notice is retained in docs/licenses/sharp-LICENSE.txt. Existing native libvips/Sharp package notices and the owner's unmodified dynamic local-use approval still apply; this introduces no new version or public-release permission.
 
 The development Tutor desktop overlay adds unmodified defusedxml 0.7.1 under the Python Software Foundation License, hash-pinned in deploy/requirements.tutor-desktop.lock. Its full notice is retained in docs/licenses/defusedxml-0.7.1-LICENSE.txt. No optional parser/PyMuPDF module is activated by this overlay.
+
+## CI tooling
+
+GitHub Actions checkout v6, pinned to d23441a48e516b6c34aea4fa41551a30e30af803, is MIT licensed: https://github.com/actions/checkout/blob/d23441a48e516b6c34aea4fa41551a30e30af803/LICENSE. Used only by the read-only project contract workflow; no runtime dependency or bundled application artifact is added.
+
+## Original Calendar and isolated backend test additions (2026-12-01)
+
+The explicit development Calendar image uses unmodified, universal croniter 6.0.0 (MIT), python-dateutil 2.9.0.post0 (Apache-2.0 OR BSD-3-Clause), pytz 2026.6 (MIT) and the existing unchanged six 1.17.0 (MIT). Exact wheel hashes are in deploy/requirements.tutor-calendar.lock and full original notices in docs/licenses/native-calendar. The source wheel remains original DeepTutor Apache-2.0, with its LICENSE/THIRD_PARTY_NOTICES preserved. No new copyleft parser is installed; the owner runtime is unchanged. This bounded local build is not a public artifact license clearance.
+
+The separate native-test image adds pytest 9.2.0 (MIT), pytest-asyncio 1.5.0 (Apache-2.0), pluggy 1.7.0 (MIT), iniconfig 2.3.1 (MIT), hash-locked in deploy/requirements.native-tests.lock with notices in docs/licenses/native-calendar-tests. They are development-only and do not enter the application runtime. All prior image/binary/source/release reviews remain.
+
+## Native document dependency approval (2026-12-01)
+
+The owner approved local development/personal use of ReportLab 5.1.3's unmodified DarkGarden GPL font and NumPy 2.4.6 / FAISS CPU 1.16.0's unmodified shared GCC runtimes (GPL with GCC Runtime Library Exception; libquadmath LGPL). Preserve complete notices and replaceability. [Exact reviewed wheels, approval and remaining work](docs/execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md). Candidate packages are not yet installed; binary/source notice closure and runtime acceptance remain. This is not distribution approval; existing PyMuPDF restrictions and other integration gates remain.
+
+## Original document and service profiles (2026-12-01)
+
+The explicitly selected local personal/development document image adds 66 SHA-256-pinned wheels to the accepted Calendar base and six unmodified original module wheels. The owner approved ReportLab 5.1.3's original DarkGarden font and NumPy 2.4.6/FAISS CPU 1.16.0's shared GCC runtimes. Original wheel/source notices and exact provenance are retained under [native-knowledge](docs/licenses/native-knowledge/README.md). Only setuptools changes from 79.0.1 to 80.9.0; existing vendored autocommand remains. Existing PyMuPDF personal/default-off/non-distribution restrictions remain.
+
+The owner then explicitly approved the complete exact 32-wheel service profile, HTTPX 0.29.0 to 0.28.1 and existing native Node 22.23.4 reuse for local development/personal build and isolated testing. This includes python-telegram-bot 22.8 LGPL-3.0-only and edge-tts 7.4.2 LGPL-3.0-only AND MIT. [Complete candidate, decisions and rejected-attempt history](docs/execution/NATIVE-SERVICE-DEPENDENCIES.md). [Wheel and source declarations/notices](docs/licenses/native-services/NOTICES.txt) and [original Node license](docs/licenses/native-services/node-LICENSE) are retained. The complete unmodified npm package tree, including its notices, is reused from the exact already accepted native frontend image, never downloaded from a mutable tag. WeCom 1.0.8 declares MIT in exact release metadata/README but supplies no full original LICENSE; the owner explicitly acknowledged this publisher notice gap. No notice/authorship is fabricated; distribution review remains open.
+
+No dependency approval authorizes public image/application distribution, new external account access, telemetry or credential migration. Runtime/feature acceptance is reported separately from package readiness. Both profiles are off by default and isolated from the installed owner stack.
+
+The owner additionally approved exact Debian procps/libproc2-0 2:4.0.4-9 unmodified for isolated local development/personal tests. [Signed-package hashes and recorded decision](docs/execution/NATIVE-TEST-SYSTEM-DEPENDENCIES.md), [original copyright files](docs/licenses/native-test-system). Complete GNU common-license texts remain in the base image. No package maintenance/service hook is executed; application images/owner data are unchanged. Public distribution stays gated.
+
+## Original LiteParse, Office conversion and offline OCR (2026-12-02)
+
+The owner explicitly approved the exact unmodified LiteParse 2.14.2 profile and its disclosed publisher/PDFium correspondence gaps for local development/personal use; [wheel/source/notice record](docs/execution/NATIVE-LITEPARSE-DEPENDENCIES.md). The owner then approved all 135 exact headless LibreOffice/Debian packages and pinned Apache-2.0 English tessdata_best file for isolated local development/personal use; [complete package/asset hashes and original notices](docs/execution/NATIVE-OFFICE-DEPENDENCIES.md). This includes the runtime procps/libproc2 scope, GPL/LGPL/MPL components and original fonts. Preserve all original notices/replaceability. Both additions are explicitly opt-in and off by default; public distribution, owner installation and actual engine acceptance remain separate. Existing owner credentials/HOME/model defaults are unchanged. Do not ask again for these exact local approvals.
+
+## Original packaged Web mode (2026-12-02)
+
+The optional local Web profile reuses the already accepted immutable original Node 22.23.4/native npm dependency tree and its unchanged lock. No new dependency/version is introduced. All 1,115 original npm notices and pinned primary Geist/Lora SIL OFL 1.1 texts are retained under [docs/licenses/native-web](docs/licenses/native-web/notice-manifest.json). Every emitted font must byte-match the accepted native input. [Actual packaging/runtime evidence](docs/qa/2026-12-02-native-web/REVIEW.md). Existing parent-image personal/default-off/non-distribution restrictions and human public-release review remain.
+
+## Remaining original engines: exact local profile approval (2026-12-02)
+
+[Exact remaining-engine dependency/model/video/system review](docs/execution/NATIVE-FINAL-ENGINES-DEPENDENCIES.md) records the four remaining module families, two Python compatibility pins, full retained original notices and explicit PyMuPDF/Pycairo/GPL media/Remotion/custom/publisher-source questions. The owner explicitly approved this complete exact local development/personal profile in AGENTS 2.21, acknowledging its disclosed gaps. It is not yet built/enabled; all earlier exact approvals remain valid. No owner deployment/account/telemetry/public-distribution approval is inferred.
+
+The optional local animation worker/compatible CLI layer explicitly backports
+[Manim's MIT Cairo/Pillow-13 fix](patches/manim/0001-pillow13-cairo-image.md).
+No dependency/version is added or changed. The single modified camera file is
+hash-guarded; original notices and the publisher wheel RECORD are retained,
+with the modification disclosed separately. Existing restricted dependencies
+remain approved only for the exact local personal/development scopes; no
+public image/package distribution is authorized.
+
+Camus Station wordmark outlines are generated from the existing pinned native @fontsource/noto-sans 5.3.0 Noto Sans 600 Latin face using existing fontkit 2.0.4. The resulting graphic does not depend on host-installed fonts. Original font copyright and SIL OFL 1.1 are retained in [NotoSans-OFL.txt](apps/shell/public/brand/NotoSans-OFL.txt); fontkit retains its original MIT notice. Reproduction: node apps/shell/scripts/generate-brand-wordmark.cjs. No additional runtime package or font binary is introduced.
+
+
+## Camus native desktop client (2026-12-10; exact profile approved)
+
+The new thin native client uses locked Tauri 2.13.0, tauri-build 2.8.0 and packaging CLI 2.13.0; it does not redistribute the private learning-engine images. [Exact 241-package Windows/macOS target profile](docs/execution/desktop-client-candidate.json) records publisher declarations, registry checksums and notice locations. Original archive hashes are checked during every packaging build. The generated installer resources contain full collected notices, original notice files and all five unmodified MPL-2.0 corresponding-source archives; the complete exact source archive accompanies the candidate.
+
+[Collector](apps/desktop/scripts/collect-notices.py) fails for unknown license expressions, changed registry archives, missing notices or changed supplemental provenance. Fourteen packages omit complete root notice files from their crates: [supplemental records](apps/desktop/legal/supplements/INDEX.json) retain exact publisher-commit declarations or the identical declared MPL text. Original source headers and archives remain unchanged. The objc2 publisher's Apple-SDK-derived-work uncertainty is retained verbatim; source declaration recovery is not a human distribution clearance. Standard license terms supplement rather than replace publisher attribution.
+
+Windows installers explicitly use zlib compression. [NSIS 3.13 original full notice](apps/desktop/legal/windows-installer/NSIS-3.13-COPYING.txt), [nsis-tauri-utils 0.6.1 notices](apps/desktop/legal/windows-installer) and pinned publisher/source hashes are retained. The other compression-module terms in the original NSIS notice do not imply those modules are selected. First-party Camus licensing and the existing engine distribution gates are not resolved by these dependency notices. The owner explicitly approved this exact native distribution profile on2026-12-10, including the disclosed objc2 caveat and original notices/source scope (AGENTS.md22). Personal engine-image restrictions remain; no broader engine distribution clearance is inferred.
+
+
+The desktop notice/source package is the complete reviewed 241-package union, not an assertion that every host compiles 239 packages. The observed Mac build-host graph has 238 packages; Windows has 239. The collector requires every active host/target dependency to be covered by the pinned reviewed profile, verifies original checksums, and includes the same complete union on both platforms. This retains host-specific helper notices without enabling those helpers on an unrelated platform.
+
+
+The cross-host source union includes the exact existing Mac build helpers base64 0.21.7 and swift-rs 1.0.9, both MIT OR Apache-2.0. Their original archive checksums match Cargo.lock and their full MIT/Apache texts are present. They were already built by the Mac compiler graph; this corrects the notice union rather than adding a feature or enabling a new engine dependency. The complete reviewed union is 241 packages; actual host graph counts remain separately reported.

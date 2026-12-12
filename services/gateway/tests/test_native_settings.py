@@ -112,3 +112,90 @@ class NativeSettingsTests(unittest.TestCase):
         value=vault.get(owner,"review",review);value["expires"]=0;vault.put(owner,"review",review,value,value["revision"])
         self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,409)
         self.assertEqual(self.post("/connections/activate",{"review":"review-does-not-exist"}).status_code,404)
+
+    def test_repeated_apply_verifies_current_defaults_without_writes(self):
+        review=self.review();self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,200)
+        self.tutor["services"]["llm"]["active_profile_id"]="old"
+        before=copy.deepcopy((self.tutor,self.classroom));writes=len([c for c in self.calls if c[0]!="GET"])
+        result=self.post("/connections/activate",{"review":review})
+        self.assertEqual(result.status_code,409,result.text)
+        self.assertEqual(result.json()["code"],"native_drift")
+        self.assertEqual((self.tutor,self.classroom),before);self.assertEqual(len([c for c in self.calls if c[0]!="GET"]),writes)
+
+    def test_repeated_apply_detects_native_transport_and_saved_connection_drift(self):
+        review=self.review(["tutor"]);self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,200)
+        profile=self.tutor["services"]["llm"]["profiles"][-1];profile["base_url"]="https://native-edited.example/v1"
+        self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,409)
+        self.assertEqual(profile["base_url"],"https://native-edited.example/v1")
+        profile["base_url"]="http://gateway:8000/internal/providers/v1"
+        profile["binding"]="anthropic"
+        self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,409)
+        profile["binding"]="openai"
+        changed=self.post("/connections/providers",{"id":self.provider["id"],"revision":self.provider["revision"],"name":"Native edit","kind":"openai-compatible","endpoint":"https://changed.example/v1","models":["model-a"],"capabilities":["chat"]})
+        self.assertEqual(changed.status_code,200)
+        self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,409)
+
+    def test_reselection_retains_generated_profile_models_headers_and_native_options(self):
+        review=self.review();self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,200)
+        profile=self.tutor["services"]["llm"]["profiles"][-1]
+        profile["extra_headers"]={"X-Native-Option":"retain"};profile["models"].append({"id":"additional-native-model","model":"native-extra"});profile["extension"]={"retain":True}
+        provider=self.classroom["providers"][-1];provider["models"].append("native-extra");provider["options"]={"maxOutputTokens":137};provider["extension"]={"retain":True}
+        before_profile=copy.deepcopy(profile);before_provider=copy.deepcopy(provider)
+        self.tutor["services"]["llm"].update(active_profile_id="old",active_model_id="old-model");self.classroom["slots"][0]["assignment"]="old:model"
+        next_review=self.review();self.assertEqual(self.post("/connections/activate",{"review":next_review}).status_code,200)
+        self.assertEqual(self.tutor["services"]["llm"]["profiles"][-1],before_profile)
+        self.assertEqual(self.classroom["providers"][-1],before_provider)
+
+    def test_native_edit_during_first_engine_write_keeps_second_engine_choice(self):
+        review=self.review();original=self.native
+        def changed(request):
+            response=original(request)
+            if request.url.host=="tutor" and request.method=="POST" and request.url.path.endswith("/provider"):
+                self.classroom["slots"][0]["assignment"]="new-native:choice";self.classroom["revision"]+=1
+            return response
+        self.service.transport=httpx.MockTransport(changed)
+        result=self.post("/connections/activate",{"review":review})
+        self.assertEqual(result.status_code,409,result.text)
+        self.assertEqual(self.classroom["slots"][0]["assignment"],"new-native:choice")
+        self.assertEqual(self.tutor["services"]["llm"]["active_profile_id"],"old")
+
+    def test_old_review_cannot_restore_over_a_new_review_of_the_same_model(self):
+        first=self.review();self.assertEqual(self.post("/connections/activate",{"review":first}).status_code,200)
+        second=self.review();self.assertEqual(self.post("/connections/activate",{"review":second}).status_code,200)
+        before=copy.deepcopy((self.tutor,self.classroom))
+        result=self.post("/connections/restore",{"review":first})
+        self.assertEqual(result.status_code,409,result.text);self.assertEqual((self.tutor,self.classroom),before)
+        self.assertEqual(self.shell.get("/gateway/connections").json()["learning"]["review"],second)
+
+    def test_single_engine_apply_preserves_other_engine_and_repeated_apply_ignores_unrelated_settings(self):
+        before=copy.deepcopy(self.classroom);review=self.review(["tutor"])
+        self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,200)
+        self.assertEqual(self.classroom,before)
+        self.tutor["services"]["embedding"]["customSetting"]="native edit"
+        self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,200)
+        self.assertEqual(self.post("/connections/restore",{"review":review}).status_code,200)
+        self.assertEqual(self.classroom,before);self.assertEqual(self.tutor["services"]["embedding"]["customSetting"],"native edit")
+
+    def test_restore_history_checks_intervening_overlapping_choice(self):
+        first=self.review(["tutor"]);self.assertEqual(self.post("/connections/activate",{"review":first}).status_code,200)
+        second=self.review(["tutor"]);self.assertEqual(self.post("/connections/activate",{"review":second}).status_code,200)
+        third=self.review(["classroom"]);self.assertEqual(self.post("/connections/activate",{"review":third}).status_code,200)
+        changes={v["id"]:v for v in self.shell.get("/gateway/connections").json()["changes"]}
+        self.assertFalse(changes[first]["canRestore"]);self.assertTrue(changes[second]["canRestore"]);self.assertTrue(changes[third]["canRestore"])
+        before=copy.deepcopy((self.tutor,self.classroom))
+        self.assertEqual(self.post("/connections/restore",{"review":first}).status_code,409)
+        self.assertEqual((self.tutor,self.classroom),before)
+        self.assertEqual(self.post("/connections/restore",{"review":second}).status_code,200)
+        self.assertEqual(self.post("/connections/restore",{"review":first}).status_code,200)
+        self.assertEqual(self.post("/connections/restore",{"review":third}).status_code,200)
+        self.assertIsNone(self.shell.get("/gateway/connections").json()["learning"])
+        self.assertEqual(self.tutor["services"]["llm"]["active_profile_id"],"old")
+        self.assertEqual(self.classroom["slots"][0]["assignment"],"old:model")
+
+    def test_edited_managed_route_is_never_overwritten_by_reselection(self):
+        first=self.review(["tutor"]);self.assertEqual(self.post("/connections/activate",{"review":first}).status_code,200)
+        profile=self.tutor["services"]["llm"]["profiles"][-1];profile["base_url"]="https://native-edited.example/v1"
+        self.tutor["services"]["llm"].update(active_profile_id="old",active_model_id="old-model")
+        second=self.review(["tutor"]);before=copy.deepcopy((self.tutor,self.classroom));writes=len([c for c in self.calls if c[0]!="GET"])
+        self.assertEqual(self.post("/connections/activate",{"review":second}).status_code,409)
+        self.assertEqual((self.tutor,self.classroom),before);self.assertEqual(len([c for c in self.calls if c[0]!="GET"]),writes)

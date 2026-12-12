@@ -1,5 +1,6 @@
 """Direct local desktop access with the unchanged native owner boundary."""
 from dataclasses import replace
+import asyncio
 import os
 import sys
 from pathlib import Path
@@ -56,6 +57,26 @@ class WorkspaceTests(unittest.TestCase):
         self.app.state.local_workspace.transport=httpx.MockTransport(lambda r:httpx.Response(503))
         self.assertEqual(self.open().status_code,503)
         self.assertFalse(self.shell.get("/gateway/auth/session").json()["authenticated"])
+    def test_verified_cached_native_session_survives_an_orphaned_mint_lease(self):
+        self.assertEqual(self.open().status_code,200)
+        vault=self.app.state.connection_vault
+        saved=vault.get(self.config.local_subject,"runtime","native-workspace")
+        self.assertTrue(vault.acquire(self.config.local_subject,"workspace-native","synthetic-crashed-worker",seconds=45))
+        restarted=create_app(self.config)
+        restarted.state.local_workspace.transport=httpx.MockTransport(self.native)
+        value=asyncio.run(asyncio.wait_for(restarted.state.local_workspace.native_session(),timeout=.3))
+        self.assertEqual(value,saved)
+        self.assertEqual(self.mints,1)
+        self.assertFalse(vault.acquire(self.config.local_subject,"workspace-native","another-worker"))
+    def test_invalid_cached_session_still_needs_the_original_mint_lease(self):
+        self.assertEqual(self.open().status_code,200)
+        vault=self.app.state.connection_vault
+        self.assertTrue(vault.acquire(self.config.local_subject,"workspace-native","synthetic-live-issuer",seconds=45))
+        self.app.state.local_workspace.transport=httpx.MockTransport(lambda r:httpx.Response(401))
+        with self.assertRaises(TimeoutError):
+            asyncio.run(asyncio.wait_for(self.app.state.local_workspace.native_session(),timeout=.3))
+        self.assertEqual(self.mints,1)
+        self.assertFalse(vault.acquire(self.config.local_subject,"workspace-native","another-worker"))
     def test_password_and_chatgpt_workspace_signin_not_used_in_direct_mode(self):
         self.assertEqual(self.shell.post("/gateway/auth/login",json={}).status_code,409)
         self.assertEqual(self.shell.post("/gateway/auth/logout",json={}).status_code,409)

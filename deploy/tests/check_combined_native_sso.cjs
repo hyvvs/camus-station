@@ -27,8 +27,12 @@ async function main() {
   try {
     const context = await browser.newContext({
       viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
-      serviceWorkers: 'block',
+      // Playwright's built-in blocker dereferences serviceWorker in opaque frames.
+      // The guarded equivalent below preserves blocking without a sandbox error.
+      serviceWorkers: (['classroom','reading'].includes(process.env.UI_BRANDING_AUDIT) || process.env.UI_CLASSROOM_CHECKS === '1') ? 'allow' : 'block',
     });
+    if (['classroom','reading'].includes(process.env.UI_BRANDING_AUDIT) || process.env.UI_CLASSROOM_CHECKS === '1')
+      await context.addInitScript(require('./sandbox-worker-block.cjs'));
     // No unrelated network traffic from the test browser. Local requests use
     // the actual Caddy and upstream services, with no response substitution.
     await context.route('**/*', route => {
@@ -96,6 +100,25 @@ async function main() {
     await checkStatus(tutor + '/chat', 401);
     await checkStatus(classroom + '/api/stages', 401);
     console.log('PASS shell session with real native credential; host-specific sessions absent before SSO');
+
+    if(process.env.SKILL_LIBRARY_API_ONLY==='1'){
+      assert.equal(process.env.SKILL_LIBRARY_CHECKS,'1');stage='native skill library';
+      await require('../../apps/shell/scripts/check-skill-library.cjs').exerciseSkillLibrary({page,out});
+      await context.close();return;
+    }
+
+    if(process.env.CONTINUOUS_FRONTEND_CHECKS==='1'){
+      stage='continuous native frontend';
+      await require('../../apps/shell/scripts/check-continuous-frontend.cjs').exerciseContinuousFrontend(page,{shell,tutor,classroom},out).catch(async error=>{
+        await save('continuous-failure.png');
+        fs.writeFileSync(path.join(out,'continuous-failure-text.private.txt'),await page.locator('body').innerText());
+        const uiLine=String(error.stack).match(/check-ui-coherence\.cjs:(\d+:\d+)/);if(uiLine){console.error('UI coherence location: '+uiLine[1]);fs.writeFileSync(path.join(out,'coherence-failure.private.txt'),String(error.stack));}
+        console.error('Continuous check location: '+(String(error.stack).match(/check-continuous-frontend\.cjs:(\d+:\d+)/)||[])[1]);
+        console.error('Continuous state: '+JSON.stringify(await page.evaluate(()=>({engine:document.documentElement.dataset.mergeNative,home:!!document.querySelector('[data-chats-loaded]'),headers:document.querySelectorAll('.desktop-header').length,main:document.querySelector('main')?.getAttribute('class'),inert:document.body.inert}))));
+        throw error;
+      });
+      await context.close();return;
+    }
 
     async function navigate(target, destination, link) {
       const callback = page.waitForResponse(r => {
@@ -167,6 +190,11 @@ async function main() {
     await checkStatus(tutor + '/api/auth/status', 200);
     await checkStatus(classroom + '/api/stages', 200);
     console.log('PASS both native upstream sessions work in the same browser context');
+    if(process.env.DIRECT_WORKSPACE_UI_CHECKS==='1'){
+      stage='foundation routes and warm navigation';
+      await require('../../apps/shell/scripts/check-foundation-navigation.cjs').exerciseFoundationNavigation(page,{shell,tutor,classroom},out);
+    }
+
 
     if (process.env.HOME_UI_CHECKS === '1') {
       stage = 'glass Home interaction acceptance';
