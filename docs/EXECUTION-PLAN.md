@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-12 · [Native assignment review and recovery](execution/SETTINGS-ROUTING-02.md) installed in Shell `88ec2c7a` and Gateway `418ed0df`. The existing Settings surface now covers 8 services, 10 task kinds and 21 Classroom roles with native permissions and scoped edits. Desktop and mobile production runs passed against an isolated responder. Live provider and broader native execution acceptance remain open.
+
 - 2026-12-12 · Installed Shell ecd1a6f9 with API b0efe3b6. The [conditional recovery pass](execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12) closes the reproduced failures for inaccessible links in the 21 dynamic route families, including missing children in a real Reading collection and book. The 95-destination inventory, preserved native controls, theme checks and restored-data rehearsal are recorded separately. Existing-screen engineering is complete for the reported and reproduced defects. Owner visual acceptance remains open. This leaves service-dependent and additional workflow variants explicitly unverified in the [coverage ledger](execution/UI-COH-01.md#dynamic-state-coverage-ledger--updated-2026-12-12).
 - 2026-12-12 · Installed Shell e7d22a28 and API b0efe3b6. The [learning UI audit](execution/UI-COH-01.md#populated-learning-controls-and-recovery--2026-12-12) covers shared navigation, Knowledge confirmations, Books navigation and assessment, Reading keyboard controls, Classroom editing and Memory interruption. All 220 instrumented entry and related states passed on the broad run. A separate final comparison covers the Home, Chat and Classroom entry views and the affected labels. The [21-family ledger](execution/UI-COH-01.md#dynamic-state-coverage-ledger--updated-2026-12-12) retains the outstanding conditional paths. Earlier pins below are historical.
 
@@ -63,7 +65,7 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 - Continuous frame/navigation, many native draft/history/stream/expiry states, native file transports and selected-context/reference contracts are installed. One real ChatGPT reply and bounded Socratic/read_skill acceptance have saved/reopened evidence. Preserve the existing account and gpt-6.2-sol selection; no new real model turn is required for this Settings increment.
 - All118 whole parity rows remain open. Package readiness is not configured execution; metadata lookup/persistence is not a shared picker/index or native material delivery; a common Settings sidebar is not complete canonical configuration; one skill turn is not a complete Skills system. Private source/data backups and rollback records remain separate from public source.
 
-**Current work-order position: step1 remains active.** The owner rejected moving ahead while the product-wide UI/branding audit was unfinished. SETTINGS-SYNC-01 is retained as a tested increment; it does not close step1 or authorize calling the whole UI complete. Finish and record this audit before resuming the next functional ticket.
+**Current work order · 2.** On 2026-12-12 the owner directed work to unified Settings, providers and native execution. Keep the existing UI engineering evidence, open visual review and G2 decision. Preserve the controls, data and engine-specific capabilities on every change.
 
 Stage1 foundations are complete within their recorded scope. Stages2/3/4 and Skills inventory preparation remain active; Stage7 coherence/accessibility work is active across those increments. Whole journeys and final operational acceptance remain pending. No percentage is inferred from test counts.
 
@@ -205,7 +207,11 @@ Completed means the task's recorded bounded acceptance passed, not all features 
 7. Complete applicable visual review and off-owner upgrade/restart/rollback before installing exact tested images. Preflight running work, preserve account/model/settings/conversation IDs/volumes/browser data, retain new private snapshots and rollback. No direct desktop control; use isolated headless tests/read-only diagnostics.
 8. Record measured coverage, source/image/results/limitations, update task/requirement status only to proven scope, commit/push a green source checkpoint, verify CI and offline source recovery. Keep private captures/logs/data local under current publication restrictions.
 
-## Current next ticket: UI-COH-01 — review existing-screen UI and branding
+## Current next ticket: SETTINGS-ROUTING-02 — native execution and provider continuity
+
+Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Trace the configured provider through each consuming workflow, preserve explicit overrides and stop before sending material to an unavailable or unintended destination. Prioritize native execution and recovery for non-text services, provider changes and long-running work. Keep live provider acceptance separate from isolated adapter checks.
+
+## UI-COH-01 — review existing-screen UI and branding
 
 The existing-screen engineering pass is complete for the reproduced defects. UI-COH-01 awaits visual review of the private comparisons in `docs/qa/2026-12-12-conditional-ui/REVIEW.md` and `docs/qa/2026-12-12-learning-ui/REVIEW.md`. Retain the current layout and preserve native behavior unless review identifies a specific correction. Reopen this pass for a reproduced visual or control regression. Keep the visual gate before any new screen. The remaining service and interaction variants stay in the 21-family ledger and follow their owning work orders. The next functional order covers shared Settings, providers and native execution. The Library and personal teacher remain required in orders 2–8.
 

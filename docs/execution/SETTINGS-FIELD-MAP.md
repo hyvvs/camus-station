@@ -30,3 +30,26 @@ Current exact-image personal runtime25/25 is installed and backed up (NATIVE-RUN
 ## Scoped default safety increment — 2026-12-03
 
 [SETTINGS-SYNC-01](SETTINGS-SYNC-01.md) records explicit Chat/Classroom targets, fresh native routing/default verification, generated-profile option preservation and review-history conflict/restore handling. These learning-default writes preserve all other services and role overrides. They do not close the full canonical service/role/lifecycle map above; the unrevisioned Tutor final-check/POST window and redacted secret-only edits remain explicit limitations.
+
+## Assignment scope and learning controls · 2026-12-12
+
+[SETTINGS-ROUTING-02](SETTINGS-ROUTING-02.md) covers the common editor on Connections & models. The assignment, its resolved value and actual provider performance are three separate facts. Retain the native advanced control alongside each assignment.
+
+| Field | Authority and scope | Save, inheritance and recovery |
+|---|---|---|
+| Chat, embeddings, speech, transcription, images, video | The active profile and model in each distinct native service catalog | Select the saved pair in that service only. Preserve the other profiles, credentials and options. A missing provider requires configuration. |
+| Web search | Native search service | Select the service profile. No invented model ID. |
+| Background tasks | Native task service and the ten task kinds returned by the engine | Follow the conversation, reference a Chat pair or choose a separate task model. Each task can also follow the global task choice. Returning to global removes only that override. |
+| Classroom | Native provider catalog and role forest, including all 21 roles | Show the resolved provider separately from the assignment. Respect operator locks and configuration-only roles. Clear an override to follow the parent or deployment default. Explicit Off differs from clearing. Retain transport, window and fallback on applicable model changes. Warn when model-specific thinking resets. |
+| Provider credentials | Per-owner vault, with native providers under their original authorities | A blank key field on the same connection keeps the key. An endpoint or provider-kind change requires an explicit replacement or removal. Never populate the editor with the previous secret. |
+
+### Learning controls reserved for implementation
+
+The following scopes implement the design contract of [Library and personal teacher](LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md). They remain planned. Model assignments confer no consent to send learning data.
+
+| Control and surface | Authority and effective value | Enforcement and recovery |
+|---|---|---|
+| Learner profile in Settings → Learning | Owner and workspace. Global Off overrides all local choices. Track permission to use prior observations separately from permission to write new ones. Simple Off disables both. | Confirm clearing separately. Pausing preserves evidence. Re-read consent and revision before model calls, writes, delayed jobs and retries in both engines. |
+| Personalization in Chat and Classroom | Conversation or lesson override inherits global limits. Show the effective state. Retain materials and selected skills when disabled. | A local Off blocks both reads and new observations for that scope. Corrections invalidate both engines’ cached context. Recheck on resume and handoff. |
+| General and subject preferences, evidence and pending suggestions | Existing educational memory and its audit history. Preserve explicit corrections above inferred advice, source, time, scope and status. | Review, correct, reject or forget from the profile. A stale revision must prompt fresh review. Rejected observations cannot be reintroduced by an old job. |
+| Materials, provider access and privacy | Actor, workspace, selected source versions, ranges, source mode, destination permissions and enabled tools | Display what each destination can use. Revalidate at execution. A missing grant or unavailable capability must never widen source scope, route data silently to another provider or alter saved defaults. |

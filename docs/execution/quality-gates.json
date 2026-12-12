@@ -3,7 +3,7 @@
   "plan": "docs/EXECUTION-PLAN.md",
   "requirements": 118,
   "tasks": 32,
-  "nextTicket": "UI-COH-01",
+  "nextTicket": "SETTINGS-ROUTING-02",
   "mandatoryChangeGates": [
     "native_functionality",
     "state_and_permissions",
@@ -112,7 +112,8 @@
         "docs/execution/UI-COH-01.md#saved-cowriter-partners-and-memory-coherence-verified--2026-12-10",
         "docs/execution/UI-COH-01.md#cowriter-import-notebook-insertion-and-conflict-recovery-verified--2026-12-10",
         "docs/execution/UI-COH-01.md#populated-learning-controls-and-recovery--2026-12-12",
-        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12"
+        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12",
+        "docs/execution/SETTINGS-ROUTING-02.md"
       ]
     },
     {
@@ -175,7 +176,8 @@
         "docs/execution/UI-COH-01.md#saved-cowriter-partners-and-memory-coherence-verified--2026-12-10",
         "docs/execution/UI-COH-01.md#cowriter-import-notebook-insertion-and-conflict-recovery-verified--2026-12-10",
         "docs/execution/UI-COH-01.md#populated-learning-controls-and-recovery--2026-12-12",
-        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12"
+        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12",
+        "docs/execution/SETTINGS-ROUTING-02.md"
       ]
     },
     {
@@ -288,7 +290,8 @@
       "evidence": [
         "docs/execution/SETTINGS-SYNC-01.md",
         "docs/execution/UI-COH-01.md#populated-learning-controls-and-recovery--2026-12-12",
-        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12"
+        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12",
+        "docs/execution/SETTINGS-ROUTING-02.md"
       ]
     },
     {
@@ -318,7 +321,8 @@
         "docs/execution/SETTINGS-SYNC-01.md",
         "docs/execution/UI-COH-01.md#native-chat-interruption-loading-recovery-and-truthful-status-verified--2026-12-04",
         "docs/execution/UI-COH-01.md#populated-learning-controls-and-recovery--2026-12-12",
-        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12"
+        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12",
+        "docs/execution/SETTINGS-ROUTING-02.md"
       ]
     },
     {
@@ -343,7 +347,8 @@
         "Real supported configured operations, limit/expiry/switch/local/API paths tested"
       ],
       "evidence": [
-        "docs/execution/SETTINGS-SYNC-01.md"
+        "docs/execution/SETTINGS-SYNC-01.md",
+        "docs/execution/SETTINGS-ROUTING-02.md"
       ]
     },
     {
@@ -375,7 +380,8 @@
         "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04",
         "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04",
         "docs/execution/UI-COH-01.md#populated-learning-controls-and-recovery--2026-12-12",
-        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12"
+        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12",
+        "docs/execution/SETTINGS-ROUTING-02.md"
       ]
     },
     {
@@ -457,7 +463,8 @@
         "docs/execution/UI-COH-01.md#saved-learning-maps-and-contained-module-editor-verified--2026-12-04",
         "docs/execution/UI-COH-01.md#adaptive-original-backgrounds-and-concurrent-settings-saves-verified--2026-12-04",
         "docs/execution/UI-COH-01.md#populated-learning-controls-and-recovery--2026-12-12",
-        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12"
+        "docs/execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12",
+        "docs/execution/SETTINGS-ROUTING-02.md"
       ]
     }
   ]

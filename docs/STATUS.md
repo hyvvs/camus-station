@@ -1,3 +1,15 @@
+## 2026-12-12 · SETTINGS-ROUTING-02 · HANDOFF — scoped native model assignments installed
+
+The owner directed work to order 2, unified Settings, providers and native execution. Branch `integration/seamless-foundation`, product commit `101a13b`. Installed Shell `88ec2c7a` and Gateway `418ed0df`. The current API, native web and Classroom images remain `b0efe3b6`, `618ce8eb` and `2f6a2a4c`. See [execution and limits](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). G2 visual review remains open before any new screen. Prior approvals and distribution boundaries remain unchanged.
+
+**Scope** · Connections & models exposes the original eight services, ten task kinds and 21 Classroom roles. Review and assign a saved model, respect locks and inheritance, verify readback and offer scoped undo when recoverable. An endpoint change requires an explicit key decision. No migration or new account. No changes inside either engine source tree.
+
+**Verification** · Production `10cff6ccf6` passed Settings and 95 routes / 220 states. Focused `3dca369a31` passed scoped defaults, duplicate model IDs, quiz role writes and undo, Classroom native verification, Chat streaming and interruption/reopen. Both used isolated test accounts and a synthetic local responder. Check `deploy/tests/check_ui_release.py --settings-only` with the five pinned local image IDs. Offline checks passed actual native task resolution, error typing, parsers, OCR and video output. Gateway 280 passed / 3 skipped, Shell 129 passed and rollout 3 passed. Production captures remain private under `docs/qa/2026-12-12-routing/REVIEW.md`.
+
+**Preservation** · Private eight-volume backup `routing-preinstall-6f9dea5d90` on G, rollback override and receipt `routing-ui-48abf862` inside it. Exact two-image upgrade, restart and rollback passed on the isolated restored stack. Protected previous images `ecd1a6f9` and `f28114be`. The installation retained the other eight services, all volumes, account and learning defaults, native settings, conversation IDs, CoWriter, Partners, Memory, appearance and backgrounds. Local HTTP 200, 25 packages ready. No live model or channel traffic. Keep at least 12 GiB free on C.
+
+**Next** · Trace native provider and non-text service execution, configuration changes and recoverable failures across both consuming workflows. Expand the execution matrix for retrieval, media, agents and channels. Respect consent and cost before live calls. Retain the UI review and learner-design gates. Recheck installed state, idle work, backup and rollback before another deployment.
+
 ## 2026-12-12 · UI-COH-01 · HANDOFF — conditional recovery and final reader checks
 
 Branch `integration/seamless-foundation`. Verified product commits `26cd593` and `5b0987c`. Shell `ecd1a6f9` installed locally. API `b0efe3b6`, Classroom `2f6a2a4c`, Gateway `f28114be` and Tutor Web `618ce8eb` retained. [UI evidence and open cases](execution/UI-COH-01.md#conditional-recovery-and-review--2026-12-12) and [0026 reproduction notes](../patches/ui/0026-conditional-recovery.md).
