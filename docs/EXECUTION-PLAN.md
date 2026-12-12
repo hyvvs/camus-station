@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-12 · Installed Shell e7d22a28 and API b0efe3b6. The [learning UI audit](execution/UI-COH-01.md#populated-learning-controls-and-recovery--2026-12-12) covers shared navigation, Knowledge confirmations, Books navigation and assessment, Reading keyboard controls, Classroom editing and Memory interruption. All 220 instrumented entry and related states passed on the broad run. A separate final comparison covers the Home, Chat and Classroom entry views and the affected labels. The [21-family ledger](execution/UI-COH-01.md#dynamic-state-coverage-ledger--updated-2026-12-12) retains the outstanding conditional paths. Earlier pins below are historical.
+
 - Populated group continuity and scoped Memory Reset are installed: live native parallel replies/history/export/thread/Stop, transient refresh retention and authoritative denial, all 16 channel schema forms, and document-scoped confirmation/error/retry/double-activation checks pass. Final four profiles pass 10/22, 9/48, 18/53 and 9/18 checks/captures with zero contrast failures; 117 Shell / 59 original Python / 45 original Node tests pass. [Exact evidence, corrections and limits](execution/UI-COH-01.md#populated-partner-rounds-and-scoped-memory-confirmation-verified--2026-12-10). Fresh data backup/clone/upgrade/restart/rollback/installation and disk compaction preserve owner data/account/model and runtime resources; C: retains about 16.8 GiB. Work-order 1 remains active at the remaining populated native and conditional states; real channel delivery, all invocation variants, AI quality/API-restart job durability and full journeys remain open.
 
 - Partner groups/channels and actual native Memory job coherence are installed: final five native profiles pass (6/17, 6/13, 9/18, 18/53, 10/24 checks/captures), each with 11 setup/recovery checks. Strict replay 871d1e4760 passes the 95-route/220-state inventory and 304 contrast captures/9,827 runs/zero failures; all 18 async-affected older verifiers are re-executed within their bounded scopes. [Evidence, corrections and limitations](execution/UI-COH-01.md#partner-groupschannels-and-memory-job-coherence-verified--2026-12-10). Fresh eight-volume backup/upgrade/restart/rollback and Shell-only installation preserve native data/account/model/settings/conversations/appearance/materials and other services. Work-order 1 remains active at the remaining populated native and conditional control/branding/error states; real Partner delivery/discussion, Memory quality/API-restart jobs and full journeys remain open.
@@ -185,7 +187,7 @@ Completed means the task's recorded bounded acceptance passed, not all features 
 | S7-01 | 7 | Camus branding/materials/typography/controls and every loading/empty/error/overlay state | active |
 | S7-02 | 7 | Real shared search/history/outputs/commands; shortcut editing/conflicts; coherent vocabulary/language | pending |
 | S7-03 | 7 | All-state responsive/zoom/keyboard/contrast/theme/performance and restrained motion acceptance | active |
-| S7-04 | 7 | Production visual evidence/rubric and applicable owner review, preserving advanced access | pending |
+| S7-04 | 7 | Production visual evidence/rubric and applicable owner review, preserving advanced access | active |
 | S8-01 | 8 | One-action startup, readiness, durable jobs, cancellation/retry/idempotency and recovery | pending |
 | S8-02 | 8 | Full restore/upgrade rehearsal plus advisory/license/auth/SSRF/CSP/hostile-skill/secrets checks | pending |
 | S8-03 | 8 | Current native baselines and all118 merged-build requirements plus all3 real journeys pass | pending |
@@ -203,6 +205,8 @@ Completed means the task's recorded bounded acceptance passed, not all features 
 8. Record measured coverage, source/image/results/limitations, update task/requirement status only to proven scope, commit/push a green source checkpoint, verify CI and offline source recovery. Keep private captures/logs/data local under current publication restrictions.
 
 ## Current next ticket: UI-COH-01 — complete the product-wide UI/branding audit
+
+The December 12 production review is available privately in `docs/qa/2026-12-12-learning-ui/REVIEW.md`. Preserve the working glass treatment, original editor and saved settings. Use the existing batched route inventory for shared changes, then select only the affected populated, access-denied and interrupted states from the ledger. Record each action and persisted effect separately. Defer any new screen until the visual gate is satisfied. The material and teacher design remains required in work orders 2–8.
 
 Verified UI increment2026-12-02: the Shell9d0252d5 Chat refinements are retained in the current Shell8d12f00d; the original bounded drawer/selection/General-branding defects plus native header Skills, phone menus/errors, notes/resize/side-chat/files and three-palette contrast pass in production b63ab9e11a with preservation/rollback. See [coverage and remaining states](execution/UI-COH-01.md#production-refinement-verified--2026-12-02). The ticket remains active for the remaining native states/product-wide audit and owner visual review; no whole stage or parity row is promoted.
 

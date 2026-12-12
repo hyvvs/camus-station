@@ -39,3 +39,5 @@ Run `node --test` inside `apps/shell` and `node apps/shell/scripts/audit-native-
 
 
 The broad offline regression command is `python deploy/tests/check_ui_release.py --shell <id> --classroom <id> --gateway <id> --tutor-api <id> --tutor-web <id>` using the gateway development interpreter and full local sha256 IDs. This uses the API with the local bridge mount. Only the disposable proxy has loopback ingress. The two application networks must be internal. The runner reuses the combined browser checks and writes private results under the generated test project. The installed owner stack is excluded.
+
+For a quick repeat of only the rendered route checks, append `--inventory-only` to that command with the same five IDs. This retains the real isolated native services and checks the frame, system branding, layout and 16 control roles for empty accessible names on entry, narrow, modal and palette states. It skips the broader workflow and full contrast passes. The default still runs all 33 original switches. A route count is not a count of successful operations.

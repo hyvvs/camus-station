@@ -8,10 +8,13 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from check_combined_native_sso import main as exercise
 
-CHECKS = """
+INVENTORY_CHECKS = """
 DIRECT_WORKSPACE_UI_CHECKS CONTINUOUS_NATIVE_CHECKS CONTINUOUS_OWNER_ADMIN_CHECKS
 CONTINUOUS_FRONTEND_CHECKS CAPABILITY_READINESS_CHECKS MATERIAL_RESOLUTION_CHECKS
 MATERIAL_SELECTION_CHECKS MATERIAL_CATALOG_CHECKS NATIVE_IDENTITY_CHECKS
+"""
+
+CHECKS = INVENTORY_CHECKS + """
 NATIVE_SYSTEM_COPY_CHECKS CLASSROOM_IDENTITY_CHECKS SAVED_MASTERY_UI_CHECKS
 SAVED_VIDEO_UI_CHECKS KNOWLEDGE_UI_CHECKS SAVED_BOOK_UI_CHECKS
 CHAT_RECOVERY_CHECKS SETTINGS_SYNC_CHECKS CONTEXT_RESOLUTION_CHECKS
@@ -27,13 +30,18 @@ def main():
     roles = ("shell", "classroom", "gateway", "tutor-api", "tutor-web")
     for role in roles:
         parser.add_argument("--" + role, required=True, help="Local sha256: image ID")
-    images = {"COMBINED_" + role.upper() + "_IMAGE": image
-              for role, image in vars(parser.parse_args()).items()}
+    parser.add_argument("--inventory-only", action="store_true",
+                        help="Check routes, branding, layout and accessible names without the full workflow suite")
+    opts = parser.parse_args()
+    images = {"COMBINED_" + key.upper() + "_IMAGE": value
+              for key, value in vars(opts).items() if key != "inventory_only"}
     if shutil.disk_usage(Path(os.environ.get("SystemDrive", "C:") + "/") if os.name == "nt" else "/").free < 12 * 2**30:
         raise RuntimeError("Keep at least 12 GiB free before starting the UI batch")
-    os.environ.update(dict.fromkeys(CHECKS.split(), "1"))
-    os.environ.update(UI_BRANDING_AUDIT="acceptance", UI_COHERENCE_CHECKS="acceptance",
-                      UI_TOOL_PERMISSION_CHECKS="acceptance")
+    checks = INVENTORY_CHECKS if opts.inventory_only else CHECKS
+    os.environ.update(dict.fromkeys(checks.split(), "1"))
+    os.environ["UI_BRANDING_AUDIT"] = "acceptance"
+    if not opts.inventory_only:
+        os.environ.update(UI_COHERENCE_CHECKS="acceptance", UI_TOOL_PERMISSION_CHECKS="acceptance")
     exercise(ui_images=images)
 
 

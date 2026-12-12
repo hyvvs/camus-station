@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+2026-12-12 · [Production learning controls and installed recovery](execution/UI-COH-01.md#populated-learning-controls-and-recovery--2026-12-12), source `4922009`. A7 covers Reading annotation keyboard activation and complete tab labels. A13 covers retained chapter navigation, visit and bookmark readback, rich saved blocks, quiz persistence and bank insertion without a prior chat. A14 covers the populated Markdown preview, byte-preserving download, scoped cancellation, failed deletion and confirmed retry. B18 covers native editor access, title autosave, return to playback and short-window input access. These bounded results leave generation, indexing, permissions, other formats and full parity open.
+
 The local foundation in [shell](../apps/shell/README.md), [contracts](../packages/contracts/README.md) and [gateway](../services/gateway/README.md) has runnable component tests; see [STATUS.md](STATUS.md) for actual counts, commands, limits and license gates. Whole-row status is unchanged until qualifying evidence exists.
 
 - C1: actual Caddy HTTP/WS/SSE, native SSO and shared desktop production evidence now exist; complete navigation/native-screen acceptance remains.
