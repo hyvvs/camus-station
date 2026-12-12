@@ -16,7 +16,7 @@ async function exerciseHome(page, origin, out) {
   const goHome = async () => {
     await page.goto(origin + "/", { waitUntil: "networkidle" });
     await page
-      .getByRole("heading", { name: "Good evening", exact: true })
+      .getByRole("heading", { name: /^(Good (morning|afternoon|evening)|Welcome back)(, |$)/ })
       .waitFor();
     await page
       .getByRole("textbox", { name: "Add a task", exact: true })

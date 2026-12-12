@@ -50,6 +50,8 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
 
     def compose(*args: str, timeout: int = 90, check: bool = True):
         files = ["-f", str(COMPOSE)]
+        if env.get("CAMUS_UI_CONTAINED") == "1":
+            files.extend(["-f", str(env_file.parent / "isolated-ui.json")])
         if env.get("NATIVE_MODULE_CHECKS") == "1":
             files.extend(["-f", str(ROOT / "deploy/compose.native-module-smoke.yaml")])
         if env.get("NATIVE_MANIM_WORKER_CHECKS") == "1":
@@ -88,6 +90,15 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
     started = False
     try:
         compose("config", "--quiet")
+        if env.get("CAMUS_UI_CONTAINED") == "1":
+            import json
+            cfg = json.loads(compose("config", "--format", "json").stdout)
+            for service, spec in cfg["services"].items():
+                networks = set(spec["networks"])
+                if service == "caddy":
+                    networks.remove("test-ingress")
+                if not networks or not all(cfg["networks"][n].get("internal") for n in networks):
+                    raise RuntimeError("UI fixture network must be isolated")
         print("PASS combined Compose schema; explicit empty env-file and allowlisted process environment", flush=True)
         started = True
         compose("up", "-d", "--no-build", "--pull", "never", timeout=150)
@@ -289,7 +300,7 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
         print("PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed", flush=True)
 
 
-def main() -> None:
+def main(*, ui_images: dict[str, str] | None = None) -> None:
     free_port()
     ARTIFACTS.mkdir(exist_ok=True)
     project = "merge-kit-combined-" + secrets.token_hex(5)
@@ -495,6 +506,21 @@ def main() -> None:
                 env["PACKAGED_PROXY_SHA256"]=proxy_hash
                 env["PORTABLE_RUNTIME_CHECKS"]="1"
 
+            if ui_images is not None:
+                import re
+                expected = {"COMBINED_" + key + "_IMAGE" for key in
+                            ("SHELL", "CLASSROOM", "GATEWAY", "TUTOR_API", "TUTOR_WEB")}
+                if (env.get("UI_BRANDING_AUDIT") != "acceptance" or set(ui_images) != expected
+                        or not all(re.fullmatch(r"sha256:[0-9a-f]{64}", v) for v in ui_images.values())):
+                    raise ValueError("Full UI acceptance requires five immutable local image IDs")
+                env.update(ui_images)
+                env["CAMUS_UI_CONTAINED"] = "1"
+                # Only Caddy needs loopback ingress. Keep the two application networks internal.
+                (folder / "isolated-ui.json").write_text(json.dumps({
+                    "networks": {"edge": {"internal": True}, "test-ingress": {}},
+                    "services": {"caddy": {"networks": ["test-ingress"]}},
+                }), encoding="utf-8")
+                (out / "ui-images.json").write_text(json.dumps(ui_images, indent=2), encoding="utf-8")
             # Freeze every mutable fixture tag before metadata probes and up.
             # Another build cannot change the image under a running acceptance.
             for image_key in ["COMBINED_SHELL_IMAGE","COMBINED_CLASSROOM_IMAGE","COMBINED_GATEWAY_IMAGE","COMBINED_TUTOR_API_IMAGE","COMBINED_TUTOR_WEB_IMAGE"]:

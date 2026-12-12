@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 const require=createRequire(import.meta.url),{brandMessages,brandText}=require('../continuous/brand-messages.cjs');
 test('system labels rebrand before interpolation without changing lookup keys',()=>{
  const raw={'DeepTutor setting':'Configure DeepTutor for {{filename}}',nested:{brand:'OpenMAIC'},items:['DEEPTUTOR',17,null]};
@@ -147,4 +147,23 @@ test('Classroom overlay validates every stock fingerprint and output boundary be
  assert.deepEqual(receipt.assetAliases,[]);
  const assetEscape=structuredClone(manifest);assetEscape.assets=[{path:'../private.txt',canonical:'icon.svg'}];const another=nodePath.join(nodeOs.tmpdir(),'camus-classroom-identity-'+randomUUID());assert.throws(()=>prepare(another,assetEscape),/escapes the context/);assert.equal(fsSync.existsSync(another),false);
  assert.equal(nodePath.dirname(out),nodePath.resolve(nodeOs.tmpdir()));assert.ok(nodePath.basename(out).startsWith('camus-classroom-identity-'));fsSync.rmSync(out,{recursive:true,force:true});
+});
+
+test('Classroom narration prompts use Camus in each bundled locale before interpolation',async()=>{
+ const folder=new URL('../../../upstream/openmaic/lib/i18n/locales/',import.meta.url);
+ let tested=0;
+ for(const file of await readdir(folder)){
+  if(!file.endsWith('.json'))continue;
+  const raw=await readFile(new URL(file,folder),'utf8');
+  const original=JSON.parse(raw);
+  const translated=brandMessages(original);
+  assert.doesNotMatch(translated.edit.timeline.emptyHint,/\bMAIC\b/i,file);
+  assert.match(translated.edit.timeline.emptyHint,/Camus Station/,file);
+  if(file==='fr-FR.json')assert.match(translated.edit.timeline.emptyHint,/laissez Camus Station générer/);
+  assert.equal((JSON.stringify(translated).match(/\.maic\.zip/g)||[]).length,(raw.match(/\.maic\.zip/g)||[]).length);
+  tested++;
+ }
+ assert.ok(tested>=12);
+ assert.equal(brandText('MAIC Agent: `MAIC Agent` {{name}}').replace('{{name}}','MAIC Agent'),'Camus Station: `MAIC Agent` MAIC Agent');
+ assert.equal(brandText('MAIC AgentKit and NEXT_PUBLIC_MAIC_EDITOR_ENABLED'),'MAIC AgentKit and NEXT_PUBLIC_MAIC_EDITOR_ENABLED');
 });

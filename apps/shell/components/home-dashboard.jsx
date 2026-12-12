@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { gatewayGet } from "../lib/gateway.mjs";
 import { readPlan } from "../lib/desktop.mjs";
+import { homeGreeting } from "../lib/home-greeting.mjs";
 
 function Count({ value }) {
   const reduce = useReducedMotion();
@@ -56,14 +57,27 @@ export function HomeDashboard({
   const reduce = useReducedMotion();
   const owner = session?.authenticated ? session.ownerId : null;
   useEffect(() => {
-    setDate(
-      new Intl.DateTimeFormat(undefined, {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      }).format(new Date()),
-    );
-    setNow(Date.now());
+    const calendar = new Intl.DateTimeFormat(undefined, {
+      weekday: "long", day: "numeric", month: "long",
+    });
+    let timer;
+    function refreshClock() {
+      clearTimeout(timer);
+      const current = new Date();
+      setNow(current.getTime());
+      setDate(calendar.format(current));
+      const next = new Date(current);
+      next.setMinutes(60, 0, 0);
+      timer = setTimeout(refreshClock, Math.max(1000, next - current));
+    }
+    refreshClock();
+    document.addEventListener("visibilitychange", refreshClock);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refreshClock);
+    };
+  }, []);
+  useEffect(() => {
     let alive = true;
     gatewayGet("/auth/session")
       .then(async (account) => {
@@ -199,7 +213,7 @@ export function HomeDashboard({
         <div>
           <p className="eyebrow">{date || "YOUR WORKSPACE"}</p>
           <h1>
-            Good evening{session?.displayName ? ", " + session.displayName : ""}
+            {homeGreeting(now)}{session?.displayName ? ", " + session.displayName : ""}
           </h1>
           <p className="greeting-detail">
             Chats, classrooms, and your study plan

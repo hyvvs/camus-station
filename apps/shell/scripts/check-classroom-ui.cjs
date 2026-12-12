@@ -1,7 +1,7 @@
 const {waitForNativeState} = require('./native-state-wait.cjs');
 // Saved native course UI; original owner-scoped persistence and renderers.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-module.exports.exerciseClassroomUi=async({page,out,conversationPath})=>{
+module.exports.exerciseClassroomUi=async({page,out,conversationPath,extend})=>{
  const api=(route,method='GET',body)=>page.evaluate(async({route,method,body})=>{const r=await fetch(route,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});return {status:r.status,value:await r.json()};},{route,method,body});
  const made=await api('/api/stages','POST',{name:'Camus layout course'});assert.equal(made.status,201);const id=made.value.stage.id;
  const original=await api('/api/stages/'+id);assert.equal(original.status,200);
@@ -30,7 +30,17 @@ module.exports.exerciseClassroomUi=async({page,out,conversationPath})=>{
   if(process.env.CLASSROOM_EXPORT_FORMATS_ONLY==='1'){await require('./check-classroom-export-formats.cjs').exerciseOtherExportFormats({page,out,id,capture});assert.deepEqual(errors,[]);assert.deepEqual(findings,[]);fs.writeFileSync(path.join(out,'classroom-ui-acceptance.json'),JSON.stringify({states:rows.length,findings,scope:'Seven actual native export downloads/menu states only. Saved-course playback and standalone HTML have separate acceptance evidence.'},null,2));return;}
   await page.setViewportSize({width:1440,height:900});await navigate('/classroom/'+id);await page.waitForTimeout(1200);await capture('initial-native-course');
   if(process.env.CLASSROOM_PANE_COHERENCE_CHECKS==='1')await require('./check-classroom-pane.cjs').exerciseClassroomPane({page,out,id,capture,navigate});
-  for(const size of [{width:1440,height:900},{width:2560,height:1440},{width:1024,height:768},{width:768,height:1024},{width:390,height:844},{width:320,height:640},{width:1440,height:500},{width:390,height:400},{width:640,height:360}]){await page.setViewportSize(size);await page.waitForTimeout(250);await capture('saved-course-entry');}
+  for(const size of [{width:1440,height:900},{width:2560,height:1440},{width:1024,height:768},{width:768,height:1024},{width:390,height:844},{width:320,height:640},{width:1440,height:500},{width:390,height:400},{width:640,height:360}]){await page.setViewportSize(size);await page.waitForTimeout(250);await capture('saved-course-entry');
+   if(size.width===390&&size.height===400){
+    const stage=page.locator('[data-classroom-stage][data-mobile="true"]');
+    const canvas=stage.getByTestId('classroom-canvas-region');
+    assert.ok((await canvas.boundingBox()).height>=140,'Short portrait player must fit playback and navigation controls');
+    const input=stage.locator('.mobile-roundtable-input textarea');
+    await input.scrollIntoViewIfNeeded();
+    assert.ok(await input.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),'Short portrait question field is reachable');
+    await stage.evaluate(e=>{e.scrollTop=0;});
+   }
+  }
   await page.setViewportSize({width:1440,height:900});await page.waitForTimeout(300);
   const expand=page.getByRole('button',{name:'Expand rail',exact:true});if(await expand.isVisible())await expand.click();
   const items=page.getByTestId('scene-item');assert.equal(await items.count(),3);
@@ -64,7 +74,7 @@ module.exports.exerciseClassroomUi=async({page,out,conversationPath})=>{
   const themes=require('../lib/themes.json'),theme=(await api('/gateway/desktop')).value.appearance?.theme||'graphite';
   const pick=async key=>{step='palette-'+key;await page.setViewportSize({width:1440,height:900});await navigate('/settings/appearance');const option=themes.find(t=>t.id===key);await page.locator('[data-appearance-panel]').getByRole('button',{name:option.name+' '+option.detail,exact:true}).click();await waitForNativeState(page,async key=>((await(await fetch('/gateway/desktop')).json()).appearance?.theme||'graphite')===key,key);await navigate('/classroom/'+id);};
   for(const key of ['snow','cream']){await pick(key);if(await expand.isVisible())await expand.click();for(const index of [0,1]){await select(index);await capture('palette-'+key+'-scene-'+index);}if(process.env.CLASSROOM_PANE_COHERENCE_CHECKS==='1')await require('./check-classroom-pane.cjs').exerciseDockTooltip({page,out,label:key});await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);await capture('palette-'+key+'-phone');}
-  await pick(theme);if(process.env.CLASSROOM_EXPORT_CHECKS==='1')await require('./check-classroom-export.cjs').exerciseClassroomExport({page,out,id,capture,pick,theme});assert.deepEqual(errors,[]);
+  await pick(theme);if(extend)await extend({id,navigate,capture,api,pick,theme});if(process.env.CLASSROOM_EXPORT_CHECKS==='1')await require('./check-classroom-export.cjs').exerciseClassroomExport({page,out,id,capture,pick,theme});assert.deepEqual(errors,[]);
   fs.writeFileSync(path.join(out,'classroom-ui-acceptance.json'),JSON.stringify({id,states:rows.length,findings,scope:'Saved original slide/quiz/interactive UI, native choice submission/report/reopen, responsive question drafts, presentation/return and light palettes. No generation, AI grading, editor or provider call is implied.'},null,2));assert.deepEqual(findings,[]);
  }catch(error){fs.writeFileSync(path.join(out,'classroom-ui-failure.private.json'),JSON.stringify({step,error:String(error.stack),fullscreen:await page.evaluate(()=>({element:document.fullscreenElement?.tagName,presenting:document.querySelector('[data-playback-stage]')?.getAttribute('data-camus-presenting')})),responses,text:await page.locator('body').innerText(),url:new URL(page.url()).pathname,location:String(error.stack).match(/check-classroom-ui.cjs:\\d+:\\d+/)?.[0]},null,2));await page.screenshot({path:path.join(out,'classroom-ui-failure.png'),animations:'disabled'});throw error;}finally{await navigate(conversationPath);assert.equal((await api('/api/stages/'+id,'DELETE')).status,200);}
 };

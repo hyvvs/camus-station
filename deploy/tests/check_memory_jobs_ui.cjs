@@ -36,9 +36,87 @@ const {waitForNativeState}=require('../../apps/shell/scripts/native-state-wait.c
   await reset.click();await dialog.waitFor();await page.evaluate(()=>{const a=document.createElement('a');a.href='/memory/l2/chat';document.body.appendChild(a);a.click();a.remove();});await page.waitForURL(u=>u.pathname==='/memory/l2/chat');await dialog.waitFor({state:'hidden'});assert.equal((await api('GET',profilePath)).content,profileBefore);await goto('/memory/l3/profile');await reset.waitFor();checks.push('Changing the memory document cancels a pending confirmation without resetting the previous target');
   let resetFail=true;const rejectReset=route=>route.request().method()==='POST'&&resetFail?(resetFail=false,route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Controlled reset failure; saved records remain unchanged.'})})):route.continue();await page.route(t.base+profilePath+'/reset**',rejectReset);await reset.click();await dialog.waitFor();await dialog.getByRole('button',{name:'Reset',exact:true}).click();await dialog.getByRole('alert').waitFor();assert((await dialog.getByRole('alert').innerText()).includes('Controlled reset failure'));await capture('memory-reset-error');await dialog.getByRole('button',{name:'Close',exact:true}).click();await dialog.waitFor({state:'hidden'});assert.equal((await api('GET',profilePath)).content,profileBefore);await page.unroute(t.base+profilePath+'/reset**',rejectReset);
   let resetRequests=0;const countReset=r=>{if(new URL(r.url()).pathname===profilePath+'/reset'&&r.method()==='POST')resetRequests++;};page.on('request',countReset);await reset.evaluate(button=>{button.click();button.click();});await dialog.waitFor();const response=page.waitForResponse(r=>new URL(r.url()).pathname===profilePath+'/reset'&&r.request().method()==='POST');await dialog.getByRole('button',{name:'Reset',exact:true}).click();const resetResult=await response;assert.equal(resetResult.status(),200);const resetSaved=await resetResult.json();assert.equal(resetSaved.removed_doc,true);await waitForNativeState(page,async endpoint=>(await(await fetch(endpoint)).json()).content==='',profilePath);assert.equal((await api('GET',docPath)).content,otherMemoryBeforeReset);assert.equal(resetRequests,1);page.off('request',countReset);checks.push('Reset failure preserves data; double activation requires only one confirmation/request and the confirmed original reset removes only its selected document and seen-id state, retaining the separate L2 memory');
-  for(const [theme,label]of [['snow','Daylight'],['cream','Cream'],['graphite','Graphite']]){await palette(theme,label);await panel.getByRole('button',{name:'Run',exact:true}).scrollIntoViewIfNeeded();await capture('memory-job-'+theme);await reset.click();await dialog.waitFor();await capture('memory-reset-'+theme);await page.setViewportSize({width:320,height:640});await capture('memory-reset-'+theme+'-320');await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});await page.setViewportSize({width:1440,height:900});for(const size of [{width:320,height:640},{width:640,height:360}]){await page.setViewportSize(size);await panel.getByRole('button',{name:'Run',exact:true}).scrollIntoViewIfNeeded();await capture('memory-job-'+theme+'-'+size.width);}await page.setViewportSize({width:1440,height:900});}
+  const inspectModes=async name=>{
+    const sizes=await panel.locator('.grid-cols-3 > button > .truncate').evaluateAll(items=>items.map(el=>({
+      label:el.textContent,visible:el.clientWidth>0&&el.clientHeight>0,
+      fits:el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1,
+    })));
+    assert.equal(sizes.length,3);
+    assert.ok(sizes.every(x=>x.visible&&x.fits),JSON.stringify(sizes));
+    await capture(name);
+  };
+  for(const [theme,label]of [['snow','Daylight'],['cream','Cream'],['graphite','Graphite']]){await palette(theme,label);await panel.getByRole('button',{name:'Run',exact:true}).scrollIntoViewIfNeeded();await inspectModes('memory-job-'+theme);await reset.click();await dialog.waitFor();await capture('memory-reset-'+theme);await page.setViewportSize({width:320,height:640});await capture('memory-reset-'+theme+'-320');await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});await page.setViewportSize({width:1440,height:900});for(const size of [{width:320,height:640},{width:640,height:360}]){await page.setViewportSize(size);await panel.getByRole('button',{name:'Run',exact:true}).scrollIntoViewIfNeeded();await inspectModes('memory-job-'+theme+'-'+size.width);}await page.setViewportSize({width:1440,height:900});}
   checks.push('Native job controls and traces are captured in all three Camus palettes on desktop, phone and short windows');
-  t.report({syntheticProtocolProvider:true,actualNativeConsolidator:true,serverRestartRecovery:false});
+  // Runs are in-memory by design. Only interrupt the disposable app's own API.
+  // Never identify a restart target by a public port, image tag or service name alone.
+  const project=path.basename(t.fixture),id=process.env.CAMUS_MEMORY_FIXTURE_API;
+  assert.match(project,/^camus-native-setup-check-[a-f0-9]{10}$/);
+  assert.match(id,/^[a-f0-9]{64}$/);
+  function docker(...args){
+    const r=spawnSync('docker',args,{encoding:'utf8',timeout:45000});
+    assert.equal(r.status,0,r.stderr);
+    return r.stdout.trim();
+  }
+  const labels=ref=>JSON.parse(docker('inspect','--format','{{json .Config.Labels}}',ref));
+  const service=labels(id),fixture=labels(container);
+  assert.equal(service['com.docker.compose.project'],project);
+  assert.equal(service['com.docker.compose.service'],'tutor-core-api');
+  assert.equal(fixture['app.camus.station.fixture'],project);
+  assert.ok(fixture['app.camus.station.installation']);
+  assert.equal(service['app.camus.station.installation'],fixture['app.camus.station.installation']);
+  await goto('/memory/l2/chat');
+  const saved=(await api('GET',docPath)).content;
+  assert.equal(saved,otherMemoryBeforeReset);
+  assert.equal((saved.match(/CAMUS_MEMORY_DUPLICATE/g)||[]).length,2);
+  control('slow');
+  const initialCalls=control().calls;
+  const interrupted=await start('Dedup');
+  await panel.getByRole('button',{name:'Cancel',exact:true}).waitFor();
+  await terminal(interrupted.id,'running');
+  for(let i=0;i<20&&control().calls===initialCalls;i++)await page.waitForTimeout(150);
+  assert.ok(control().calls>initialCalls);
+  assert.equal((await api('GET',runs+'/'+interrupted.id)).status,'running');
+  docker('restart','--time','2',id);
+  await waitForNativeState(page,async endpoint=>{
+    try {
+      const r=await fetch(endpoint,{cache:'no-store'});
+      return r.ok && Array.isArray((await r.json()).runs);
+    } catch {return false;}
+  },runs,{timeout:90000,interval:500});
+  assert.equal(await page.evaluate(async url=>(await fetch(url)).status,runs+'/'+interrupted.id),404);
+  assert.equal((await api('GET',docPath)).content,saved);
+  assert.equal((await api('GET',profilePath)).content,'');
+  await panel.getByRole('button',{name:'Run',exact:true}).waitFor();
+  await panel.getByText(/no longer available/i).first().waitFor();
+  await page.mouse.move(10,10);
+  await capture('memory-job-interrupted');
+  const recovery=page.locator('.workspace-recovery');
+  const retry=recovery.getByRole('button',{name:'Try again',exact:true});
+  const manualRecovery=await retry.isVisible();
+  if(manualRecovery){
+    await retry.focus();
+    await page.keyboard.press('Enter');
+    await recovery.getByText(/^Connected\./).waitFor();
+    await recovery.waitFor({state:'hidden',timeout:12000});
+  }
+  assert.equal(await recovery.getByRole('button').count(),0);
+  assert.equal(await page.evaluate(()=>location.pathname),'/memory/l2/chat');
+  assert.equal((await api('GET',runs+'?layer=L2&key=chat')).runs.length,0);
+  control('empty');
+  const before=control().calls;
+  const resumed=await start('Audit memory');
+  assert.notEqual(resumed.id,interrupted.id);
+  await terminal(resumed.id,'done');
+  assert.ok(control().calls>before);
+  assert.equal((await api('GET',docPath)).content,saved);
+  await panel.getByRole('button',{name:'Run',exact:true}).waitFor();
+  await capture('memory-after-api-restart');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await panel.getByRole('button',{name:'Run',exact:true}).waitFor();
+  assert.equal((await api('GET',docPath)).content,saved);
+  assert.equal((await api('GET',profilePath)).content,'');
+  checks.push('API restart during active work clears the busy state, reports the lost run, retains saved L2 content and L3 reset, and allows a fresh audit without reload');
+  t.report({syntheticProtocolProvider:true,actualNativeConsolidator:true,serverRestartRecovery:true,manualRecovery,inFlightJobResumed:false});
  }catch(error){await page.screenshot({path:path.join(t.out,'failure.png')}).catch(()=>{});fs.writeFileSync(path.join(t.out,'failure.private.txt'),String(error));throw error;
  }finally{await t.browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

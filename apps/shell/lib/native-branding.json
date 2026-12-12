@@ -1550,9 +1550,21 @@
     {
       "file": "upstream/openmaic/app/classic-home.tsx",
       "sha256": "9721cafc3d1a0aaaa4af75ecf8a9748a436b5f25ee1aec3fbc2fb437e87478f8",
-      "import": "import {useFolderDraft} from '@camus/continuous/classroom-folder-state';",
-      "reason": "Keep the original nested folder dialog and entered name mounted across desktop/phone resize; retain the native drawer, creation, validation and dismissal handlers",
+      "import": "import {useFolderDraft} from '@camus/continuous/classroom-folder-state';\nimport {slideUnit} from '@camus/lib/slide-unit.mjs';",
+      "reason": "Keep the original nested folder dialog and entered name mounted across desktop/phone resize; retain the native drawer, creation, validation and dismissal handlers. Reuse the localized topic question on desktop and inflect the slide count.",
       "changes": [
+        {
+          "before": "t(mobile ? 'home.mobileSubtitle' : 'home.slogan')",
+          "after": "t(mobile ? 'home.mobileSubtitle' : 'home.mobileTitle')"
+        },
+        {
+          "before": "  const { t } = useI18n();\n  const thumbRef",
+          "after": "  const { t, locale } = useI18n();\n  const thumbRef"
+        },
+        {
+          "before": "{classroom.sceneCount} {t('classroom.slides')}",
+          "after": "{classroom.sceneCount} {slideUnit(locale, classroom.sceneCount, t('classroom.slides'))}"
+        },
         {
           "before": "open={historyOpen}",
           "after": "open={historyOpen || newFolderOpen}"
@@ -1873,9 +1885,13 @@
     {
       "file": "upstream/deeptutor/web/app/(workspace)/learning/books/BooksRoute.tsx",
       "sha256": "2d2cc30d884715eaa0b8ca406255c2a443a3782c1b62385d4d0c85d8e9ab9050",
-      "import": "import { PageBarSlot } from '@/components/layout/PageChrome';\nimport { ListTree } from 'lucide-react';",
+      "import": "import { PageBarSlot } from '@/components/layout/PageChrome';\nimport { ListTree } from 'lucide-react';\nimport { moveWithinBook } from '@camus/continuous/book-navigation.mjs';\nimport { scopedUrl as scopeBookPage } from '@/lib/workspace-scope';",
       "reason": "Contain original Book controls in the shared Camus layout; preserve handlers, grants, state, content, storage and native feature options.",
       "changes": [
+        {
+          "before": "        router.push(bookRoute(selectedBookId, pageId))",
+          "after": "        const targetPage = scopeBookPage(bookRoute(selectedBookId, pageId))\n        if (!moveWithinBook(targetPage)) router.push(targetPage)"
+        },
         {
           "before": "  const [chatOpen, setChatOpen] = useState(Boolean(requestedChatId))",
           "after": "  const [chatOpen, setChatOpen] = useState(Boolean(requestedChatId))\n  const camusBookChatTrigger = useRef<HTMLButtonElement>(null)"
@@ -2442,6 +2458,65 @@
         {
           "before": "    throw new Error(body.detail || `Request failed: ${response.status}`);",
           "after": "    throw Object.assign(new Error(body.detail || `Request failed: ${response.status}`), {status: response.status});"
+        }
+      ]
+    },
+    {
+      "file": "upstream/deeptutor/web/components/knowledge/KnowledgePage.tsx",
+      "sha256": "ce0b264923b7d6463a814981e67757f5b2a5594368450fc94a0f6cacff2df0dd",
+      "reason": "Retain the native usage-impact lookup and deletion operation in a scoped Camus confirmation; navigation cancels unconfirmed work",
+      "changes": [
+        {
+          "before": "  // Saved links may still contain the original qualified ID after a move.",
+          "after": "  const confirmation = useWorkbenchConfirmation(`${view}/${selectedKbName}`);\n\n  // Saved links may still contain the original qualified ID after a move."
+        },
+        {
+          "before": "        const workspaces = await resourceUsage(\"knowledge_bases\", name);",
+          "after": "        const isCurrent = confirmation.guard();\n        const workspaces = await resourceUsage(\"knowledge_bases\", name);\n        if (!isCurrent()) return;"
+        },
+        {
+          "before": "!window.confirm(\n            t('Delete knowledge base \"{{name}}\"?', { name }) + impact,\n          )",
+          "after": "!(await confirmation.ask({title: t(\"Delete knowledge base\"), confirmLabel: t(\"Delete knowledge base\"), cancelLabel: t(\"Cancel\"), message:\n            t('Delete knowledge base \"{{name}}\"?', { name }) + impact,\n          }))"
+        },
+        {
+          "before": "    [deleteKb, explicitSelection, setError, t],",
+          "after": "    [deleteKb, explicitSelection, setError, t, confirmation.ask],"
+        },
+        {
+          "before": "    <div className=\"flex h-full flex-col bg-[var(--background)]\">\n      {error && (",
+          "after": "    <div className=\"flex h-full flex-col bg-[var(--background)]\">\n      {confirmation.dialog}\n      {error && ("
+        },
+        {
+          "before": "import { useCallback, useEffect, useMemo, useState } from \"react\";",
+          "after": "import { useCallback, useEffect, useMemo, useRef, useState } from \"react\";"
+        },
+        {
+          "before": "  // Saved links may still contain the original qualified ID after a move.",
+          "after": "  const catalogueRefresh = useRef<string | null>(null);\n  // Saved links may still contain the original qualified ID after a move."
+        },
+        {
+          "before": "        if (!cancelled && detail?.id && kbs.some((kb) => knowledgeBaseRef(kb) === detail.id)) {\n          setExplicitSelection(detail.id);\n        }",
+          "after": "        if (!cancelled && detail?.id) {\n          if (kbs.some((kb) => knowledgeBaseRef(kb) === detail.id)) setExplicitSelection(detail.id);\n          else if (catalogueRefresh.current !== explicitSelection) {\n            catalogueRefresh.current = explicitSelection;\n            void refresh({ force: true, showSpinner: false });\n          }\n        }"
+        },
+        {
+          "before": "    return () => { cancelled = true; };\n  }, [explicitSelection, kbs, loading]);",
+          "after": "    return () => { cancelled = true; };\n  }, [explicitSelection, kbs, loading, refresh]);"
+        },
+        {
+          "before": "    ) return;\n    let cancelled = false;\n    void apiFetch(",
+          "after": "    ) { catalogueRefresh.current = null; return; }\n    let cancelled = false;\n    void apiFetch("
+        }
+      ],
+      "import": "import {useWorkbenchConfirmation} from \"@camus/continuous/workbench-confirmation.jsx\";"
+    },
+    {
+      "file": "upstream/deeptutor/web/components/reading/AnnotationList.tsx",
+      "sha256": "3e9f500df13bf54620cf6ebca64735aa9754494e90f9aa16b7114b6a4794edbb",
+      "reason": "Retain native annotation row activation and deletion; allow nested buttons to handle their own Enter/Space activation",
+      "changes": [
+        {
+          "before": "                      onKeyDown={(event) => {\n                        if (event.key === \"Enter\" || event.key === \" \") {",
+          "after": "                      onKeyDown={(event) => {\n                        if (event.target !== event.currentTarget) return;\n                        if (event.key === \"Enter\" || event.key === \" \") {"
         }
       ]
     }

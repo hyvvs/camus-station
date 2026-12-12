@@ -19,10 +19,15 @@ COPY --from=classroom /app/packages /repo/upstream/openmaic/packages
 COPY apps/shell /repo/apps/shell
 COPY .phase0-artifacts/native-assets /repo/.phase0-artifacts/native-assets
 RUN node apps/shell/scripts/prepare-continuous.mjs --out .phase0-artifacts/continuous-app --assets .phase0-artifacts/native-assets
+# Preserve the original native course editor as an available Camus action.
+ARG NEXT_PUBLIC_MAIC_EDITOR_ENABLED=true
+ENV NEXT_PUBLIC_MAIC_EDITOR_ENABLED=${NEXT_PUBLIC_MAIC_EDITOR_ENABLED}
 RUN --mount=type=cache,id=camus-continuous-next-cache,target=/repo/.phase0-artifacts/continuous-app/.next/cache node upstream/deeptutor/web/node_modules/next/dist/bin/next build .phase0-artifacts/continuous-app --webpack
 COPY THIRD_PARTY_LICENSES.md /repo/THIRD_PARTY_LICENSES.md
 COPY upstream/deeptutor/LICENSE /repo/upstream/deeptutor/LICENSE
 ENV NODE_ENV=production
+# Keep optimized assets writable by the runtime user without granting access to the build.
+RUN install -d -o node -g node /repo/.phase0-artifacts/continuous-app/.next/cache
 USER node
 EXPOSE 4100
 CMD ["node", "/repo/upstream/deeptutor/web/node_modules/next/dist/bin/next", "start", "/repo/.phase0-artifacts/continuous-app", "--hostname", "0.0.0.0", "--port", "4100"]

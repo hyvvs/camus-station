@@ -7,12 +7,13 @@ module.exports.exerciseSavedBookUi=async({page,shell,out,dock,at,conversationPat
  const native=page.locator('#merge-native-content'),reader=page.getByTestId('chapter-scroll-container');
  const navigationAudit=[];const documentRequest=r=>{if(r.isNavigationRequest()&&r.frame()===page.mainFrame())navigationAudit.push({kind:'document',step,path:new URL(r.url()).pathname});};page.on('request',documentRequest);
  const audit=async label=>{step=label;navigationAudit.push({kind:'history',step,...await page.evaluate(()=>({path:location.pathname,query:location.search,historyLength:history.length,keys:Object.keys(history.state||{}),nextEntry:history.state?.__NA===true,framePresent:!!window.__continuousFrame}))});};
+ const consoleJournal=message=>{if(message.type()==='error')navigationAudit.push({kind:'console-error',step,text:message.text().slice(0,4000)});};const failedJournal=request=>navigationAudit.push({kind:'request-failed',step,path:new URL(request.url()).pathname,error:request.failure()?.errorText});const flightJournal=response=>{const request=response.request();if(request.headers().rsc==='1')navigationAudit.push({kind:'flight',step,path:new URL(response.url()).pathname,status:response.status(),type:response.headers()['content-type']});};page.on('console',consoleJournal);page.on('requestfailed',failedJournal);page.on('response',flightJournal);
  const states=[],findings=[],errors=[];let step='entry';const note=e=>errors.push(e.message);page.on('pageerror',note);
  const api=(url,method='GET')=>page.evaluate(async({url,method})=>{const r=await fetch(url,{method});return {status:r.status,value:await r.json()};},{url:'/native/tutor/api'+url,method});
  const navigate=async href=>{await page.evaluate(href=>{const a=document.createElement('a');a.href=href;document.body.appendChild(a);a.click();a.remove();},href);if(href==='/settings/appearance'){await page.waitForURL(u=>u.pathname===href);await page.locator('[data-appearance-panel]').waitFor();assert.equal(await page.evaluate(()=>window.__continuousFrame===document.getElementById('merge-desktop-root')),true);}else await at(href,'tutor');};
  const showReader=async()=>{const collapse=native.getByRole('button',{name:w('Collapse chapters'),exact:true});if(await collapse.isVisible())await collapse.click();await reader.waitFor();};
  const capture=async name=>{
-  step=name;assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Saved Book overflows the window');
+  step=name;assert.equal(await page.evaluate(()=>window.__continuousFrame===document.getElementById('merge-desktop-root')),true,'Book reading replaced the continuous frame');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Saved Book overflows the window');
   const geometry=await reader.evaluate(el=>{
    const issues=[],root=el.parentElement,header=root.querySelector(':scope > header'),footer=root.querySelector(':scope > footer');
    const overlap=(a,b)=>a&&b&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
@@ -34,7 +35,14 @@ module.exports.exerciseSavedBookUi=async({page,shell,out,dock,at,conversationPat
   await native.getByRole('button',{name:w('Bookmark this chapter'),exact:true}).click();await native.getByRole('button',{name:w('Remove bookmark'),exact:true}).waitFor();
   await waitForNativeState(page,async({id,pid})=>{const r=await fetch('/native/tutor/api/books/'+id+'?dt_workspace=');return r.ok&&(await r.json()).progress.bookmarked_page_ids.includes(pid);},{id,pid:pageId(2)});await capture('bookmarked');
   await reader.evaluate(e=>{e.scrollTop=0;});await reader.click({position:{x:50,y:50}});const before=await reader.evaluate(e=>e.scrollTop);await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('[data-testid="chapter-scroll-container"]').scrollTop>0);assert.equal(new URL(page.url()).pathname,route(2));assert.ok(await reader.evaluate(e=>e.scrollTop)>before);await capture('keyboard-reading');
+  await audit('keyboard-reading');
   await reader.evaluate(e=>{e.scrollTop=e.scrollHeight;});await page.waitForTimeout(100);await page.keyboard.press('ArrowRight');await page.waitForURL(u=>u.pathname===route(3));await native.getByRole('heading',{name:'Next chapter',exact:true}).waitFor();await capture('next-chapter');
+  assert.equal(navigationAudit.some(r=>r.step==='keyboard-reading'&&(r.kind==='document'||(r.kind==='flight'&&(r.path===route(3)||r.path.startsWith('/knowledge-bases/'))))),false,'A chapter turn must stay in the reader');
+  for(const [number,label] of [[2,'Current chapter'],[3,'Next chapter']]){
+   if(number===2)await page.goBack();else await page.goForward();
+   await page.waitForURL(u=>u.pathname===route(number));await native.getByRole('heading',{name:label,exact:true}).waitFor();
+   assert.ok(await page.evaluate(()=>window.__continuousFrame===document.getElementById('merge-desktop-root')));
+  }
   for(let cycle=0;cycle<10;cycle++){await audit('cycle-'+cycle+'-before-home');await dock('Home').click();await page.waitForURL(u=>u.pathname==='/');await page.locator('.home-dashboard[data-chats-loaded="true"]').waitFor();await page.waitForFunction(()=>document.documentElement.dataset.camusRoute==='/');await audit('cycle-'+cycle+'-before-back');await page.goBack();await page.waitForURL(u=>u.pathname===route(3));await reader.waitFor();await page.waitForFunction(path=>document.documentElement.dataset.camusRoute===path,route(3));await native.getByRole('heading',{name:'Next chapter',exact:true}).waitFor();await audit('cycle-'+cycle+'-after-back');await navigate(route(2));await audit('cycle-'+cycle+'-page-two');await navigate(route(3));}
   await navigate(route(2));await showReader();await native.getByRole('button',{name:w('Remove bookmark'),exact:true}).waitFor();await capture('reopened');
   for(const [width,height] of [[2560,1440],[1024,768],[768,1024],[390,844],[320,640],[640,360]]){await page.setViewportSize({width,height});await showReader();await page.waitForTimeout(200);await capture(width+'x'+height);}
@@ -49,12 +57,42 @@ module.exports.exerciseSavedBookUi=async({page,shell,out,dock,at,conversationPat
   }
   await page.setViewportSize({width:390,height:844});await showReader();const expandHeader=native.getByRole('button',{name:w('Expand header'),exact:true});if(await expandHeader.isVisible())await expandHeader.click();await capture('phone-expanded-header');
   const outline=native.locator('[data-camus-book-outline]');await outline.getByRole('button',{name:w('Show outline'),exact:true}).click();await page.waitForTimeout(350);await capture('phone-outline-expanded');await outline.getByRole('button',{name:/Section 2/}).click();await page.waitForFunction(()=>document.querySelector('[data-testid="chapter-scroll-container"]').scrollTop>100);await outline.getByRole('button',{name:w('Hide outline'),exact:true}).click();await page.mouse.move(20,40);await page.waitForFunction(()=>{const e=document.querySelector('[data-camus-book-outline][data-collapsed="true"]');return e&&e.firstElementChild.getBoundingClientRect().width<26;});await capture('phone-outline-collapsed');
-  for(const key of ['snow','cream']){await palette(key);await capture(key+'-desktop');await page.setViewportSize({width:390,height:844});await showReader();await capture(key+'-phone');}
+  for(const key of ['snow','cream']){
+   // Make the fleeting chapter status measurable, then let the real request finish.
+   // Delay delivery of the unmodified native fetch response in this disposable
+   // page only. No replacement data or interception of framework requests.
+   await page.evaluate(path=>{
+    const original=window.fetch;
+    let resume;
+    const pending=new Promise(resolve=>{resume=resolve;});
+    const timeout=setTimeout(resume,12000);
+    window.__releaseBookFetch=()=>{
+     window.fetch=original;
+     clearTimeout(timeout);
+     resume();
+     delete window.__releaseBookFetch;
+    };
+    window.fetch=async function(input,...args){
+     const result=await original.call(this,input,...args);
+     if(new URL(result.url,location.href).pathname.endsWith(path))await pending;
+     return result;
+    };
+   },'/api/books/'+id+'/pages/'+pageId(2));
+   try{
+    await palette(key);
+    const loading=reader.getByText(w('Loading this chapter…'),{exact:true});
+    await loading.waitFor({timeout:12000});
+    assert.equal(await loading.evaluate(el=>getComputedStyle(el).opacity),'1');
+    await capture(key+'-loading');
+   }finally{await page.evaluate(()=>window.__releaseBookFetch());}
+   await reader.locator('[data-block-id]').first().waitFor();
+   await capture(key+'-desktop');await page.setViewportSize({width:390,height:844});await showReader();await capture(key+'-phone');
+  }
   await palette(original);const expand=native.getByRole('button',{name:w('Expand chapters'),exact:true});if(await expand.isVisible())await expand.click();
   const exportLink=native.getByRole('link',{name:w('Export Markdown'),exact:true});await exportLink.waitFor();await capture('export-controls');const pending=page.waitForEvent('download');await exportLink.click();const download=await pending;await download.saveAs(path.join(out,'saved-book-export.private.md'));const content=fs.readFileSync(path.join(out,'saved-book-export.private.md'),'utf8');assert.ok(content.includes('Current chapter')&&content.includes('Compare an explanation with its evidence'));
   const stored=await api('/books/'+id+'?dt_workspace=');assert.equal(stored.status,200);assert.ok(stored.value.progress.bookmarked_page_ids.includes(pageId(2)));assert.ok(stored.value.progress.visited_page_ids.includes(pageId(3)));assert.deepEqual(errors,[]);assert.deepEqual(findings,[],'Book controls overlap or clip');
   fs.writeFileSync(path.join(out,'saved-book-ui-acceptance.private.json'),JSON.stringify({states,originalNativeStorage:true,keyboardChapterReading:true,bookmarkedAndReopened:true,sharedHomeAndBack:true,progressNativeReadback:true,markdownExport:true,nativeChatHeaderTrigger:true,nativeChatInputAndKeyboardResize:true,nativeChatWorkspaceBounds:true,escapeCloseAndFocusReturn:true,pageErrors:errors,modelRequests:false,limit:'Saved text chapters, bookmark/visit progress and native Markdown only; compilation, quizzes, actual chat turns/draft persistence, source anchors, other block types and complete recovery remain open.'},null,2));
   console.log('PASS saved native Book: scoped original text pages, keyboard chapter reading, bookmark/visit readback/reopen, responsive palettes and actual Markdown export');
  }catch(error){fs.writeFileSync(path.join(out,'saved-book-ui-failure.private.json'),JSON.stringify({step,navigationAudit,error:String(error.stack),route:new URL(page.url()).pathname,text:await native.innerText(),states},null,2));await page.screenshot({path:path.join(out,'saved-book-ui-failure.png'),animations:'disabled'});throw error;
- }finally{page.off('request',documentRequest);fs.writeFileSync(path.join(out,'book-navigation-audit.private.json'),JSON.stringify(navigationAudit,null,2));page.off('pageerror',note);await page.setViewportSize({width:1440,height:900});await navigate(conversationPath);const removed=await api('/books/'+id+'?dt_workspace=','DELETE');assert.equal(removed.status,200);}
+ }finally{page.off('console',consoleJournal);page.off('requestfailed',failedJournal);page.off('response',flightJournal);page.off('request',documentRequest);fs.writeFileSync(path.join(out,'book-navigation-audit.private.json'),JSON.stringify(navigationAudit,null,2));page.off('pageerror',note);await page.setViewportSize({width:1440,height:900});await navigate(conversationPath);const removed=await api('/books/'+id+'?dt_workspace=','DELETE');assert.equal(removed.status,200);}
 };

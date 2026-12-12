@@ -5,6 +5,7 @@ import {ChatExtensionsContext} from './chat-extensions.jsx';
 import {ChatLayout} from './chat-layout.jsx';
 import {Desktop} from '../components/desktop.jsx';
 import {ContinuousFrameContext} from '../components/frame-boundary.jsx';
+import {moveWithinBook} from './book-navigation.mjs';
 import {routeSnapshot} from './route-snapshot.mjs';
 import {NativeProviders} from './native-providers.jsx';
 import {NativeFieldLabels} from './native-field-labels.jsx';
@@ -84,7 +85,9 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
    event.preventDefault();
    if(document.documentElement.dataset.mergeNative==='classroom'&&document.querySelector('[data-settings-engine="classroom"][data-settings-busy="true"]'))return;
    window.dispatchEvent(new CustomEvent('camus:route-intent',{detail:{href:url.pathname+url.search+url.hash}}));
-   router.push(localHref(url.pathname+url.search+url.hash));window.dispatchEvent(new Event('merge-desktop:navigated'));
+   const destination=localHref(url.pathname+url.search+url.hash);
+   if(!moveWithinBook(destination))router.push(destination);
+   window.dispatchEvent(new Event('merge-desktop:navigated'));
   };
   document.addEventListener('click',navigate);return()=>document.removeEventListener('click',navigate);
  },[router,routeOwners,localHref]);

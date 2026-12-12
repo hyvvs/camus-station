@@ -1,7 +1,7 @@
 // Build-time presentation adapter. Native source, identities and user data stay native.
 const path=require('node:path'),crypto=require('node:crypto'),{createRequire}=require('node:module');
 const root=path.resolve(__dirname,'../../..'),ts=createRequire(path.join(root,'upstream/deeptutor/web/package.json'))('typescript');
-const BRAND=/\b(?:Deep[ \t]*Tutor|DEEPTUTOR|OpenMAIC|Dito)\b/,canonical=value=>value.replace(/\r\n/g,'\n'),hash=value=>crypto.createHash('sha256').update(canonical(value)).digest('hex');
+const BRAND=/\b(?:Deep[ \t]*Tutor|DEEPTUTOR|OpenMAIC|MAIC[ \t]+Agent|agent[ \t]+MAIC|Dito)\b/,canonical=value=>value.replace(/\r\n/g,'\n'),hash=value=>crypto.createHash('sha256').update(canonical(value)).digest('hex');
 function literals(source,filename){
  source=canonical(source);const tree=ts.createSourceFile(filename,source,ts.ScriptTarget.Latest,true,/x$/.test(filename)?ts.ScriptKind.TSX:ts.ScriptKind.TS),rows=[];
  const visit=node=>{if((ts.isStringLiteral(node)||ts.isNoSubstitutionTemplateLiteral(node)||ts.isJsxText(node)||ts.isTemplateHead(node)||ts.isTemplateMiddle(node)||ts.isTemplateTail(node))&&BRAND.test(node.text)){

@@ -29,10 +29,16 @@ def command(args,*,input=None,timeout=120):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--workbench-ui',action='store_true');p.add_argument('--cowriter-ui',action='store_true');p.add_argument('--partner-ui',action='store_true');p.add_argument('--memory-ui',action='store_true');p.add_argument('--partner-rounds-ui',action='store_true');p.add_argument('--notebook-shell-image','--ui-shell-image',dest='notebook_shell_image');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--workbench-ui',action='store_true');p.add_argument('--cowriter-ui',action='store_true');p.add_argument('--partner-ui',action='store_true');p.add_argument('--memory-ui',action='store_true');p.add_argument('--partner-rounds-ui',action='store_true');p.add_argument('--learning-ui',action='store_true');p.add_argument('--notebook-shell-image','--ui-shell-image',dest='notebook_shell_image');p.add_argument('--ui-tutor-image');args=p.parse_args()
+    ui_images={}
+    if args.ui_tutor_image:
+        assert (args.learning_ui or args.memory_ui) and args.notebook_shell_image and re.fullmatch(r'sha256:[0-9a-f]{64}',args.ui_tutor_image)
+        command(['docker','image','inspect',args.ui_tutor_image])
+        ui_images['tutor-core-api']=args.ui_tutor_image
     if args.notebook_shell_image:
-        assert (args.notebook_ui or args.workbench_ui or args.cowriter_ui or args.partner_ui or args.memory_ui or args.partner_rounds_ui) and re.fullmatch(r'sha256:[0-9a-f]{64}',args.notebook_shell_image)
+        assert (args.notebook_ui or args.workbench_ui or args.cowriter_ui or args.partner_ui or args.memory_ui or args.partner_rounds_ui or args.learning_ui) and re.fullmatch(r'sha256:[0-9a-f]{64}',args.notebook_shell_image)
         command(['docker','image','inspect',args.notebook_shell_image])
+        ui_images['shell']=args.notebook_shell_image
     binary=args.binary.resolve();assert binary.is_file()
     owner=inventory()
     pointer=json.loads((ROOT/'.phase0-artifacts/desktop-private-bundle.private.json').read_text(encoding='utf-8'))
@@ -67,7 +73,7 @@ def main():
         ids=command(['docker','ps','-aq','--filter',f'label=com.docker.compose.project={project}']).decode().split()
         return json.loads(command(['docker','inspect',*ids])) if ids else []
     try:
-        print('Exercising actual native first-time provisioning…',flush=True)
+        print('Exercising actual native first-time provisioningâ€¦',flush=True)
         interrupted=native(False);assert 'interruption after bootstrap' in interrupted['error']
         assert json.loads((state/'installation.json').read_text(encoding='utf-8'))['stage']=='bootstrapped'
         identity_files={n:hashlib.sha256((state/n).read_bytes()).hexdigest() for n in ['runtime.env','native-auth.json','compose.json']}
@@ -102,15 +108,16 @@ def main():
         checks.append('The fresh direct workspace opens both actual native transports without separate sign-in')
         status,data=request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf,'Origin':'https://example.test'});assert status==403
         checks.append('Original host, origin and CSRF protections remain effective')
-        if args.notebook_ui or args.workbench_ui or args.cowriter_ui or args.partner_ui or args.memory_ui or args.partner_rounds_ui:
+        if args.notebook_ui or args.workbench_ui or args.cowriter_ui or args.partner_ui or args.memory_ui or args.partner_rounds_ui or args.learning_ui:
             # Native provisioning and its exact original image profile stay unchanged.
-            # Only this disposable project's Shell is temporarily replaced for UI acceptance.
+            # Only selected services in this disposable project are replaced for UI acceptance.
             overlay=out/'notebook-shell.private.json'
             def wait_shell():
                 for attempt in range(90):
                     try:
                         status,data=request('GET','/')
-                        if status==200 and b'Camus Station' in data:return
+                        if status==200 and b'Camus Station' in data:
+                            if not args.ui_tutor_image or request('GET','/native/tutor/api/auth/status')[0]==200:return
                     except (OSError,TimeoutError):pass
                     time.sleep(1)
                 raise RuntimeError('Isolated Notebook Shell did not become ready')
@@ -128,26 +135,36 @@ def main():
                     installation=native_api['Config']['Labels']['app.camus.station.installation']
                     command(['docker','run','-d','--name',model_container,'--network',network,'--network-alias','model-fixture','--label','app.camus.station.installation='+installation,'--label','app.camus.station.fixture='+project,'--read-only','--tmpfs','/tmp','--cap-drop','ALL','--security-opt','no-new-privileges:true','--memory','128m','--pids-limit','32','--mount',f'type=bind,source={frozen},target=/fixture.py,readonly','--entrypoint','python',manifest['images']['gateway'],'-B','/fixture.py'])
                 if args.notebook_shell_image:
-                    overlay.write_text(json.dumps({'services':{'shell':{'image':args.notebook_shell_image}}}),encoding='utf-8')
-                    compose('up','-d','--no-deps','--no-build','--pull','never','shell',overlay=overlay)
+                    overlay.write_text(json.dumps({'services':{key:{'image':image} for key,image in ui_images.items()}}),encoding='utf-8')
+                    compose('up','-d','--no-deps','--no-build','--pull','never',*ui_images,overlay=overlay)
                     wait_shell()
-                    assert next(v for v in inspect() if v['Config']['Labels']['com.docker.compose.service']=='shell')['Image']==json.loads(command(['docker','image','inspect',args.notebook_shell_image]))[0]['Id']
+                    running={v['Config']['Labels']['com.docker.compose.service']:v['Image'] for v in inspect()}
+                    for key,image in ui_images.items():
+                        assert running[key]==json.loads(command(['docker','image','inspect',image]))[0]['Id']
+                if args.learning_ui:
+                    seed=(ROOT/'deploy/tests/seed_saved_book_ui.py').read_text(encoding='utf-8')+'\n'+(ROOT/'deploy/tests/seed_learning_surfaces_ui.py').read_text(encoding='utf-8-sig')
+                    compose('exec','-T','-e','CAMUS_SAVED_BOOK_FIXTURE=isolated-native-ui','tutor-core-api','python','-c',seed)
                 test_env=os.environ.copy();test_env.pop('NOTEBOOK_PREVIEW_CSS',None)
                 if model_container:test_env['CAMUS_MEMORY_MODEL_CONTAINER']=model_container
-                script='check_partner_rounds_ui.cjs' if args.partner_rounds_ui else 'check_memory_jobs_ui.cjs' if args.memory_ui else 'check_partner_groups_ui.cjs' if args.partner_ui else 'check_cowriter_recovery_ui.cjs' if args.cowriter_ui else 'check_saved_workbenches_ui.cjs' if args.workbench_ui else 'check_saved_notebook_ui.cjs'
+                if args.memory_ui:
+                    isolated_api=next(v for v in inspect() if v['Config']['Labels']['com.docker.compose.service']=='tutor-core-api')
+                    assert isolated_api['Config']['Labels']['app.camus.station.installation']==installation
+                    test_env['CAMUS_MEMORY_FIXTURE_API']=isolated_api['Id']
+                script='check_learning_surfaces_ui.cjs' if args.learning_ui else 'check_partner_rounds_ui.cjs' if args.partner_rounds_ui else 'check_memory_jobs_ui.cjs' if args.memory_ui else 'check_partner_groups_ui.cjs' if args.partner_ui else 'check_cowriter_recovery_ui.cjs' if args.cowriter_ui else 'check_saved_workbenches_ui.cjs' if args.workbench_ui else 'check_saved_notebook_ui.cjs'
                 subprocess.run(['node',str(ROOT/'deploy/tests'/script),str(out),host],cwd=ROOT,env=test_env,check=True,timeout=600)
             finally:
                 if model_container:
                     info=json.loads(command(['docker','inspect',model_container]))[0];assert info['Config']['Labels']['app.camus.station.fixture']==project
                     command(['docker','rm','--force',model_container])
                 if args.notebook_shell_image:
-                    compose('up','-d','--no-deps','--no-build','--pull','never','shell')
+                    compose('up','-d','--no-deps','--no-build','--pull','never',*ui_images)
                     wait_shell()
                     current=inspect()
-                    assert next(v for v in current if v['Config']['Labels']['com.docker.compose.service']=='shell')['Image']==manifest['images']['shell']
-                    assert {v['Id'] for v in current if v['Config']['Labels']['com.docker.compose.service']!='shell'}=={v['Id'] for v in containers if v['Config']['Labels']['com.docker.compose.service']!='shell'}
+                    for key in ui_images:
+                        assert next(v for v in current if v['Config']['Labels']['com.docker.compose.service']==key)['Image']==manifest['images'][key]
+                    assert {v['Id'] for v in current if v['Config']['Labels']['com.docker.compose.service'] not in ui_images}=={v['Id'] for v in containers if v['Config']['Labels']['com.docker.compose.service'] not in ui_images}
                     containers=current
-            checks.append('Saved native UI production-image controls and persisted records exercised; only the disposable Shell changed and was restored')
+            checks.append('Saved native UI production-image controls and persisted records exercised; the disposable candidate services were restored')
         marker=secrets.token_hex(32).encode()
         compose('exec','-T','tutor-core-api','python','-c',"import json,sys; from pathlib import Path; Path('/app/data/.camus-native-setup-marker').write_bytes(sys.stdin.buffer.read()); p=Path('/app/data/user/settings/auth.json'); a=json.loads(p.read_text()); a['token_expire_hours']=72; p.write_text(json.dumps(a))",input=marker)
         probe="import hashlib,json; from pathlib import Path; print(json.dumps({n:hashlib.sha256(Path(n).read_bytes()).hexdigest() for n in ['/app/data/.camus-native-setup-marker','/app/data/user/settings/auth.json']}))"

@@ -1,6 +1,6 @@
 // System-owned templates only. Never apply to interpolated or learner data.
 const brand=require('../lib/brand.json');
-const names=/\b(?:Deep[ \t]*Tutor|OpenMAIC|DEEPTUTOR)\b/g;
+const names=/\b(?:Deep[ \t]*Tutor|OpenMAIC|MAIC[ \t]+Agent|(?:l['’])?agent[ \t]+MAIC|DEEPTUTOR)\b/g;
 function brandText(value){
  // Preserve URLs, repository identifiers, inline code and literal package paths.
  return value.split(/(https?:\/\/[^\s<>"`]+|`[^`]*`|(?:[A-Za-z0-9_.-]+\/)+(?:DeepTutor|OpenMAIC)[A-Za-z0-9_.\/-]*)/g).map((part,i)=>i%2?part:part.replace(names,brand.name).replace(/\bDito\b/g,'Camus')).join('');

@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'deploy'))
 from prepare_continuous_context import guard_local_desktop_storage
 
-BASE='sha256:e73624c4cd3b796d04954b0d5d2100ca08477899d14f040febfd32ab5ef1f4b4'
+BASE='sha256:b0efe3b6eff780eb75c9ea6aa75c50b5cf50ac1ec176aecfd7583a34b5192d54'
 PROXY='caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d'
 
 

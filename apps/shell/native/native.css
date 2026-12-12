@@ -428,6 +428,29 @@ html[data-merge-native="classroom"] [data-mobile="true"][data-landscape="true"] 
 }
 
 /* Selected Reading index text keeps the Camus hue with sufficient ink on its tinted row. */
+/* Preserve fully readable controls inside the resizable reader and job panel. */
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator > div:first-child:has(> [role="tablist"]) {
+  height:auto;
+  min-height:44px;
+  padding-block:4px;
+}
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator > div:first-child > [role="tablist"] {
+  flex-wrap:wrap;
+}
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator [role="tablist"] > [role="tab"] {
+  flex:1 0 max-content;
+  max-width:100%;
+  justify-content:center;
+  height:auto;
+  min-height:28px;
+  padding-block:4px;
+}
+html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator [role="tab"] > .truncate,
+html[data-merge-native="tutor"] [data-camus-memory="workbench"] aside .grid-cols-3 > button > .truncate {
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.3;
+}
 html[data-merge-native="tutor"] [data-reading-workspace] .dt-reading-navigator { --primary:color-mix(in srgb,var(--desktop-accent) 75%,var(--text)); }
 
 /* Native export menus share the same readable secondary ink as other Camus menus. */
@@ -442,7 +465,10 @@ html[data-merge-native="tutor"] .camus-activity-status { color:var(--foreground)
 html[data-merge-native="tutor"] .camus-activity-status > span { color:var(--muted-foreground); }
 html[data-merge-native="tutor"] .camus-activity-status > span:first-of-type { color:var(--foreground); }
 /* Phase motion belongs to the native orb; the status words stay legible. */
-html[data-merge-native="tutor"] .camus-activity-status .dt-breathing-text { animation:none; opacity:1; }
+/* Keep progress in the native animated orb instead of fading the words to 45%. */
+html[data-merge-native="tutor"] :is(.camus-activity-status, [data-camus-book-reader]) .dt-breathing-text {
+  animation:none; opacity:1; color:var(--foreground);
+}
 
 /* A scroll-edge fade must never obscure a live approval's controls or focus. */
 html[data-merge-native="tutor"] [data-chat-scroll-root]:has(.camus-awaiting-input) {
@@ -667,3 +693,71 @@ html[data-merge-native="tutor"] #merge-native-content .camus-workbench-confirm >
 html[data-merge-native="tutor"] #merge-native-content [data-camus-workbench-confirm] { background:var(--surface-raised); backdrop-filter:blur(var(--dialog-blur)); max-height:calc(100dvh - var(--native-top) - var(--native-bottom) - 24px); overflow:auto; overflow-wrap:anywhere; }
 html[data-merge-native="tutor"] #merge-native-content [data-camus-partner-group] > [role="alert"] { color:color-mix(in srgb,var(--foreground) 80%,#e3434d); }
 html[data-merge-native="tutor"] #merge-native-content [data-camus-group-unavailable] a { color:color-mix(in srgb,var(--foreground) 75%,var(--primary)); }
+
+/* Native book controls use accessible ink even on hover. Keep authored content intact. */
+html[data-merge-native="tutor"] [data-camus-book-reader] [data-block-id] :is(.uppercase[class~="text-[var(--primary)]"],button[class~="hover:text-[var(--primary)]"]:hover) {
+  color:color-mix(in srgb,var(--foreground) 75%,var(--desktop-accent));
+}
+html[data-merge-native="tutor"] [data-camus-book-reader] [data-block-id] [class~="text-[var(--destructive)]"] {
+  color:color-mix(in srgb,var(--foreground) 75%,#e3434d);
+}
+
+/* Scope editor chrome to the native stage, outside slides and interactive material. */
+html[data-merge-native="classroom"] [data-classroom-stage] :is(div:has(> div > [data-maic-edit-chrome]),div:has(> [data-maic-studio-frame])) {
+  background:transparent;
+}
+html[data-merge-native="classroom"] [data-classroom-stage] [data-maic-studio-frame] {
+  background:rgb(var(--text-rgb) / .04);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] label > [role="switch"][class*="bg-violet-"] > span {
+  background:var(--foreground);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] label > [role="switch"][class*="bg-violet-"][aria-checked="true"] > span {
+  background:var(--accent-text);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] :is([data-maic-edit-chrome],[data-testid="edit-dock"],[data-testid="edit-bar-pill"]) {
+  background:var(--card); border-color:var(--rim); color:var(--foreground);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] label:has(> [role="switch"][class*="bg-violet-"]) {
+  background:rgb(var(--surface-rgb) / .84); border-color:var(--rim);
+}
+html[data-merge-native="classroom"] [data-classroom-stage] label:has(> [role="switch"][class*="bg-violet-"][aria-checked="true"]) { border-color:var(--desktop-accent); }
+html[data-merge-native="classroom"] [data-classroom-stage] label > [role="switch"][class*="bg-violet-"][aria-checked="true"] { background:var(--desktop-accent); }
+html[data-merge-native="classroom"] [data-classroom-stage] label:has(> [role="switch"][class*="bg-violet-"]) > span,
+html[data-merge-native="classroom"] [data-testid="edit-dock-timeline"] [class~="text-muted-foreground/60"] { color:var(--foreground); }
+html[data-merge-native="classroom"] [data-testid="edit-page-indicator"] { color:var(--foreground); }
+html[data-merge-native="classroom"] [data-testid="edit-page-indicator"] > span { opacity:1; color:var(--muted-foreground); }
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active] > div:first-child > div:first-child > span:first-child {
+  background:rgb(var(--surface-rgb)); color:var(--foreground); box-shadow:inset 0 0 0 1px var(--rim);
+}
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active="true"] {
+  background:rgb(var(--accent-rgb) / .13); box-shadow:inset 0 0 0 1px var(--desktop-accent);
+}
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active="true"] > div:first-child > div:first-child > span:first-child {
+  background:var(--desktop-accent); color:var(--accent-text);
+}
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active] [data-testid="scene-title"] { color:var(--foreground); }
+html[data-merge-native="classroom"] [data-testid="scene-item"][data-active]:focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+html[data-merge-native="classroom"] .mobile-canvas-chrome .mobile-canvas-header {
+  background:linear-gradient(to bottom,rgb(var(--surface-rgb) / .97) 0%,rgb(var(--surface-rgb) / .94) 67%,transparent);
+  color:var(--foreground);
+}
+html[data-merge-native="classroom"] .mobile-canvas-chrome .mobile-canvas-header button:not([aria-pressed="true"]) { color:inherit; }
+
+/* Keep the original token palette. Darken only the two low-contrast inline
+   Prism colors on its light code theme, independent of the app palette. */
+html[data-merge-native="tutor"] [data-camus-book-reader] .md-code-block__code span[style*="color: rgb(64, 120, 242)"] { color:#2955b6 !important; }
+html[data-merge-native="tutor"] [data-camus-book-reader] .md-code-block__code span[style*="color: rgb(183, 107, 1)"] { color:#894d00 !important; }
+html[data-merge-native="tutor"] [data-camus-book-reader] > footer button .opacity-70 { opacity:1; }
+html[data-merge-native="tutor"] [data-camus-kb-detail] section [class~="text-red-700/80"] { color:color-mix(in srgb,var(--foreground) 70%,#df4848); }
+
+/* Keep the player and its controls at usable height in short portrait
+   workspaces. Scroll the stage, keeping navigation and the dock in place. */
+@container (height < 480px) {
+  html[data-merge-native="classroom"] #merge-native-content [data-classroom-stage][data-mobile="true"]:not(:fullscreen):not(:has(:fullscreen)):not(:has([data-camus-presenting="true"])):has(.classroom-playback:not([data-landscape="true"])) {
+    overflow-y:auto; overscroll-behavior:contain;
+  }
+  html[data-merge-native="classroom"] #merge-native-content .classroom-playback[data-mobile="true"]:not(:fullscreen):not([data-camus-presenting="true"]):not([data-landscape="true"]) {
+    min-height:480px; --classroom-visible-height:480px !important;
+  }
+}
