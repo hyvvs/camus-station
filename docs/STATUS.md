@@ -1,3 +1,9 @@
+## 2026-12-12 · Home evolution · planning checkpoint
+
+The owner wants Home to evolve with Camus. [The per-feature review](EXECUTION-PLAN.md#how-home-evolves-with-each-feature) now covers orders 2–8 under UX14 and UX15. Check whether each feature gives learners something useful to resume, find or act on. Keep the sparse workspace regression alongside fresh and populated cases. This planning change leaves the installed app, approval status and parity evidence unchanged.
+
+**Next** · Continue SETTINGS-ROUTING-02 with file ingestion, indexing, retrieval and a cited answer. Verify the source opens at the cited passage and test recovery when indexing fails.
+
 ## 2026-12-12 · Home layout · HANDOFF — owner correction
 
 Owner rejected the distribution with an empty Library, recent history and one task. The [Home correction](execution/UI-COH-01.md#home-layout-correction--2026-12-12) supersedes the earlier self-review. Branch `integration/seamless-foundation`, product `0fd3eb5`, installed Shell `58746562`. Only the Shell changed. Private screenshots in `docs/qa/2026-12-12-home-layout/REVIEW.md`. G2 owner review remains open. Prior licensing and distribution restrictions are unchanged.

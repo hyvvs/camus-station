@@ -427,7 +427,8 @@
       "state": "open",
       "acceptance": [
         "Source grants/versions/citations/input delivery/output return are real",
-        "All3 equal journeys save/reopen native outputs and learning state"
+        "All3 equal journeys save/reopen native outputs and learning state",
+        "Home resumes the authorized source, session or next action once and reflects progress, recovery and access changes"
       ],
       "evidence": []
     },
@@ -449,7 +450,8 @@
       "acceptance": [
         "Functionality plus Camus appearance/interaction required in each increment",
         "Measured state/control coverage and real versus synthetic results recorded",
-        "Exact-image install/backup/rollback/CI; all118 requirements remain open until proven"
+        "Exact-image install/backup/rollback/CI; all118 requirements remain open until proven",
+        "Each feature records its Home impact or why no change is useful. Visible changes include fresh, sparse and populated layout checks."
       ],
       "evidence": [
         "docs/execution/UI-COH-01.md#executed-baseline--2026-12-02",

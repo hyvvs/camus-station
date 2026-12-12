@@ -206,10 +206,26 @@ Completed means the task's recorded bounded acceptance passed, not all features 
 2. Reproduce the actual failure or missing path; use isolated real production components/APIs and synthetic data for repeatable tests. Inspect screenshots and layout/contrast/focus measurements. Identify what is untested; do not infer whole-screen correctness from a few samples.
 3. Fix the root integration/presentation problem in the smallest first-party adapter/shared component. Preserve native state/advanced functionality; record unavoidable native patches and existing budget/gates. No hiding a capability to make a test pass.
 4. Exercise each relevant control to its real effect, including open/close/selection/validation/save/readback/cancel/retry and conditional empty/loading/error states. A click handler, HTTP200, imported module or visually present button is insufficient.
-5. Verify Camus materials/branding/vocabulary, no duplicate competing controls, responsive geometry, keyboard/focus and readable light/dark/inverse/portal states. Exclude learner content, teaching canvases and required attribution from branding replacement. All modified controls remain discoverable and operable.
+5. Check [how this feature affects Home](#how-home-evolves-with-each-feature). Verify Camus materials/branding/vocabulary, no duplicate competing controls, responsive geometry, keyboard/focus and readable light/dark/inverse/portal states. Exclude learner content, teaching canvases and required attribution from branding replacement. All modified controls remain discoverable and operable.
 6. Run appropriate focused/contract/production/native regression checks; record synthetic versus real provider evidence honestly. Test source/version/grant loss, stale conflicts, navigation/reload/restart/cancel where relevant. Recheck after changes; do not repeatedly run unrelated suites without reason.
 7. Complete applicable visual review and off-owner upgrade/restart/rollback before installing exact tested images. Preflight running work, preserve account/model/settings/conversation IDs/volumes/browser data, retain new private snapshots and rollback. No direct desktop control; use isolated headless tests/read-only diagnostics.
 8. Record measured coverage, source/image/results/limitations, update task/requirement status only to proven scope, commit/push a green source checkpoint, verify CI and offline source recovery. Keep private captures/logs/data local under current publication restrictions.
+
+### How Home evolves with each feature
+
+Home should answer three questions. What can I continue? Which materials am I using? What needs my attention next? The current layout can change as those answers change. For each feature, record the useful action it adds or improves on Home, or why the existing surface already covers it. Prefer updating an existing entry over adding a permanent panel.
+
+| Work order | Home behavior to verify as capabilities become available |
+| --- | --- |
+| 2 · Execution and providers | Surface an actionable state on the affected material or session when processing blocks study. Open the real job or recovery control. Verify that success clears the state and a failed job never appears ready. |
+| 3 · Library and learner profile | Resume the authorized book, passage or collection at its saved position. Restore the selected sources for that session. Keep profile details private and respect corrections and opt-out. |
+| 4 · Skills | Reopen the original conversation or classroom with its saved teaching choices. Each session appears once even when several skills apply. |
+| 5 · Learning journeys | Connect a saved result to the next useful action, such as revisiting a passage or resuming an exercise. Explain a suggested review and let the learner accept or dismiss it. Reuse an existing task or calendar entry when one is already linked. |
+| 6–8 · Discovery and acceptance | Recheck the whole composition as features accumulate. Consolidate duplicate routes, keep specialist controls reachable in their tools and verify that the displayed work survives reload and recovery. |
+
+Use the authorized native record for every entry. Verify the destination, return path and refresh after progress, deletion, permission loss and workspace switches. Keep unavailable or empty sections compact. Opening Home must not start paid work or send learner material to a provider.
+
+For visible changes, exercise a fresh workspace, an empty Library with many sessions and one task, and a populated Library with long titles and active work. Check wide and narrow layouts, keyboard access, bright backgrounds and both theme modes. Record what changed, what was tested and what remains open under UX14 and UX15. These are acceptance criteria for future work.
 
 ## Current next ticket: SETTINGS-ROUTING-02 — native execution and provider continuity
 
