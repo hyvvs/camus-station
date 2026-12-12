@@ -1,6 +1,6 @@
 # UI-COH-01 — product-wide UI, controls and branding audit
 
-The installed local build uses Shell e7d22a28, Classroom 2f6a2a4c, API b0efe3b6 and Gateway f28114be. See [December 12 evidence](#populated-learning-controls-and-recovery--2026-12-12) and the [conditional coverage ledger](#dynamic-state-coverage-ledger--updated-2026-12-12). Earlier IDs and preparation notes are historical. The [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json) retain all 118 requirements. Owner visual review is open.
+The installed local build uses Shell ecd1a6f9, Classroom 2f6a2a4c, API b0efe3b6 and Gateway f28114be. See [conditional recovery](#conditional-recovery-and-review--2026-12-12), [saved learning controls](#populated-learning-controls-and-recovery--2026-12-12) and the [conditional coverage ledger](#dynamic-state-coverage-ledger--updated-2026-12-12). Earlier IDs and preparation notes are historical. The [execution plan](../EXECUTION-PLAN.md) and [quality ledger](quality-gates.json) retain all 118 requirements. Owner visual review is open.
 
 ## Observed owner defects
 
@@ -113,7 +113,9 @@ Build using the existing immutable continuous assets/action manifest and deploy/
 
 ## Dynamic state coverage ledger · updated 2026-12-12
 
-The generated production route ownership contains21 parameterized route families. The95 default destinations do not replace these checks. A row is complete only for its named saved-data, interaction, error and recovery states; route entry, package import or source branding coverage does not close it.
+The generated production route ownership contains 21 parameterized route families. The 95 default destinations do not replace these checks. A row is complete only for its named saved-data, interaction, error and recovery states; route entry, package import or source branding coverage does not close it.
+
+The [invalid-link checks](#conditional-recovery-and-review--2026-12-12) apply to all rows in addition to the populated evidence below. The outstanding column covers further variants of each operation.
 
 | Route family | Current UI acceptance scope | Still required |
 |---|---|---|
@@ -123,21 +125,21 @@ The generated production route ownership contains21 parameterized route families
 | /project-workspace/[workspaceId] | Source and assets audited. The native availability endpoint disables this workspace in the tested personal profile | Enabled project/PBL interactions, permissions and recovery require the configured runtime. Keep its original gate |
 | /learning/reading/[workspaceId] | Saved PDF, collection, source selection, annotation note and keyboard deletion in the original viewer | Rich references, annotation conflict recovery and other source formats |
 | /learning/reading/[workspaceId]/sessions | Original ReadingWorkspace entry below (this route is not a distinct list screen) | Complete native session operations, scoped navigation and recovery |
-| /learning/reading/[workspaceId]/sessions/[sessionId] | Saved PDF companion draft/reopen, real PDF annotation, local-video transcript and notes | Native tool execution and full progress/error recovery |
+| /learning/reading/[workspaceId]/sessions/[sessionId] | Saved PDF companion draft/reopen, real PDF annotation, local-video transcript, notes, missing conversation and retry with the same PDF | Native tool execution and full progress/error recovery |
 | /learning/reading/folders/[folderId] | Saved collection-folder entry at desktop/phone below | Folder operations and complete navigation/state preservation |
 | /learning/books/[bookId] | Text, code, flash cards, saved quiz, recorded answer, question bank and Markdown export | Compilation, search, source regeneration, other blocks and export variants |
-| /learning/books/[bookId]/pages/[pageId] | Keyboard paging, same-book history, no document reload, chapter loading, bookmark and visit readback, outline, Chat pane, rich blocks and quiz after reopen | References, other actions, scoped errors and live generation recovery |
+| /learning/books/[bookId]/pages/[pageId] | Keyboard paging, same-book history, no document reload, chapter loading, bookmark and visit readback, outline, Chat pane, rich blocks, quiz after reopen, missing page fallback, URL correction and keyboard card flip | References, other actions, scoped errors and live generation recovery |
 | /learning/watching/[sessionId] | Native compatibility route to Reading; current local-video UI below | Original explicit legacy migration, missing media, retry and provenance preservation |
 | /learning/mastery/[pathId] | Bounded saved path rename/Outline/Board/objective/learner override/editor opening and containment below | Complete module edits, teaching/assessment/progress/source/recovery |
 | /learning/mastery/[pathId]/sessions | Bounded native new-study draft entry below | Complete scoped study/session operations |
 | /learning/mastery/[pathId]/sessions/[sessionId] | Bounded saved-study draft/Home/Back/reopen/resize below | Actual teaching/practice/assessment/outcomes and full recovery |
 | /knowledge-bases/[kbName] | Creation, folder, seven sections, scoped refresh, saved Markdown, fullscreen, exact download, cancel, delayed usage lookup, denial of stale confirmation, injected failure and real retry | Indexing/retrieval, remaining rich formats, jobs, grants and advanced controls |
 | /notebooks/[notebookId] | Saved record/filter/edit/copy/move/export/cancel/reopen and popup checks; strict awaited-state replay below | Tool-save/attachments/annotations/concurrency/destructive/error and full accessibility paths |
-| /co-writer/[docId] | Rich page autosave/export, Word import, source-qualified Notebook clips, hierarchy, revision/draft recovery and synthetic proposal acceptance below | Real companion generation, attachments, complete learning/review blocks, grants and remaining recovery |
+| /co-writer/[docId] | Rich page autosave/export, Word import, source-qualified Notebook clips, hierarchy, revision/draft recovery, synthetic proposal acceptance and failed read retry without a write | Real companion generation, attachments, complete learning/review blocks, grants and remaining recovery |
 | /partners/[partnerId] | Saved identity/Soul and phone tabs; disabled channel schema save/retry/secret masking below | Real channel delivery/onboarding, conversation/tool handoff, permissions and full running/error recovery |
 | /partners/groups/[groupId] | Creation, save/retry, cancellation, thread and Details. Parallel native round, Stop, history, export and metadata failure exercised with isolated participants | Live messaging, other invocation modes, summary quality, grants and remaining recovery |
-| /memory/l2/[surface] | Raw save/retry, mirror, native dedup and audit, undo, cancel, reconnect, service interruption, retained document and new audit with isolated model protocol | Other surfaces, real-model quality, scoped conflicts and populated graph. Jobs are process-local |
-| /memory/l3/[slot] | Profile editor, update with empty-facts response, scoped reset, double activation, failure/retry and readback after API restart | Real synthesis, other slots, scoped conflicts and remaining recovery |
+| /memory/l2/[surface] | Raw save/retry, mirror, native dedup and audit, undo, cancel, reconnect, service interruption, retained document and new audit with isolated model protocol | Populated edits on other surfaces, real-model quality, scoped conflicts and populated graph. Jobs are process-local |
+| /memory/l3/[slot] | Profile editor, update with empty-facts response, scoped reset, double activation, failure/retry and readback after API restart | Real synthesis, edits in other slots, scoped conflicts and remaining recovery |
 
 Additional conditional states remain across static routes: imports/uploads/previews, resource permissions, generated artifacts, pending/cancelled/failed jobs, first-run/offline/expired authorization, disabled prerequisites, maintenance/admin operations and all native dialogs/popovers. Check palettes, bounds, keyboard/focus, reduction preferences, draft/history/Back/Forward/restart and semantic labels while exercising each state. Keep learner-authored/generated content and legal/technical identifiers intact. This is coverage detail under work-order1, not a new plan or a claim that the rest of the execution plan is complete.
 
@@ -838,3 +840,42 @@ Before installation all eight volumes were archived on G: after a clean shutdown
 The final route replay **c9ca2ffc76** on installed Shell e7d22a28 and API b0efe3b6 passed all 95 destinations and 220 states with the same frame and zero findings. Get the same profile with `--inventory-only`. It extends accessible-name checks to 16 control roles. All 35 calendar grid buttons also had explicit date labels in the broad inventory. This final sample contained 7,795 control appearances including 169 disabled. Differences from the broad sample reflect synthetic chat history, the suggestion action, migration choices and shared navigation visibility during dialog opening. The narrower fixture also passed the real folder create/readback/delete sequence, pending resize and duplicate Enter protection, source metadata and selection checks, draft preservation and Back/Forward. It did not repeat the broad contrast scan.
 
 All suites removed only their own isolated resources. No existing images, data volumes, private snapshots or browser data were pruned. The published desktop release is unchanged.
+
+## Conditional recovery and review — 2026-12-12
+
+The [reproduction notes](../../patches/ui/0026-conditional-recovery.md) cover the changes to existing Camus screens. Two requests that fail the same way at the API boundary can require different exits in the UI. A missing collection returns to the library. A missing conversation in a real collection leaves that collection accessible. Test both.
+
+### Existing screens
+
+| Scope | Checks against the built app |
+|---|---|
+| Chat and Settings | Stale chat, Cancel and Retry visibility, one explanation above the composer, keyboard return to new Chat, unknown Settings section to General |
+| Classroom and projects | Missing classroom to Home, disabled project to Classroom with the native availability decision intact |
+| Reading and legacy video | Collection, folder and both session URLs, old watch URL, slow retry, missing conversation within an available PDF collection |
+| Books and Mastery | Both book URLs, missing chapter in a saved book, dismissal above the dock, path and both study URLs |
+| Knowledge and Notebook | Unavailable collection, re-resolution after creation, native Settings controls in the resolved collection, missing notebook with a single exit |
+| CoWriter and Partners | Failed document read, two permissions/service responses, same-revision retry, unavailable Partner and group |
+| Memory | Invalid L2 and L3 keys, followed by entry checks for all seven and three valid keys respectively |
+
+The first 21 checks exercise invalid or unavailable links in every parameterized family at 1440 × 900 and 360 × 640. Nineteen keyboard exits keep the same desktop frame. Two original Book redirects retain an operable dismiss action. Five additional checks of the appearance use Cream. A nested URL with an absent parent counts only as a parent failure. The separate real-parent cases above use a saved PDF and a real book with synthetic contents.
+
+### Findings and evidence
+
+- The initial reproduction `bac3443417` exposed empty destinations, raw internal messages, duplicate notices and a misleading Saved state. Subsequent runs found insufficient contrast and phone controls covering the explanation. The first passing batch `0e7de65e97` recorded 27 checks and 49 captures on Shell `6a43e39e`. Chat keeps its original controls and context. Only an unavailable conversation gets the extra in-place way out.
+- In the extended reproduction `c11621ea55`, a missing Reading conversation looked like a new one. A stale page URL could display a different chapter without saying which page had opened. A flash-card hint measured 4.43 against a required 4.5. The corrected build preserves native resume semantics, uses the selected page in the URL, announces the fallback and gives failed Reading sessions explicit retry and collection exits.
+- Reading busy state, refusal and CoWriter failures use controlled browser responses. A second Enter during the pending retry produced no duplicate request. Recovery reads use the real local API. The PDF, conversation list, blocks and document revision are compared before and after. No external account or learner data is used.
+- Isolated production replay `d3df19b92c` on Shell `6a43e39e` and API `b0efe3b6` passed the 95-destination, 220-state inventory with 7,906 control appearances including repeats, 168 disabled, no recorded findings and 16 role categories checked for accessible names. Its focused workflows included the original Chat cases, Back/Forward, material selections, saved video, Mastery, Books, Knowledge and interruption. It measured 116 captures and 3,073 text runs. CoWriter recovery `a3db9d91c4` passed nine checks with 18 captures and 266 text runs. An earlier overlapping fixture could not claim its test port. Only the serialized rerun counts.
+- Saved learning profile `40b9464aae` on Shell `5f6030c1` passed 15 workflow checks, 137 captures and 2,630 text runs. It covered the original Knowledge, Reading annotations, rich Book and Classroom workflows. The following candidate changed only the three Book copy adapters for the reader, count labels and fallback notice. The zero, singular and plural expressions are evaluated directly for the sidebar and outline, with the one-chapter reader verified in production.
+- Final `--conditional-ui` run `a4d65e4c68` on Shell `ecd1a6f9` passed 32 checks, 57 captures and 759 sampled text runs with no failures. Minimum ratio 4.53. The same hint measured 9.54 in Graphite and 11.18 in Cream. Enter flips and returns on the native button. The missing chapter replaces the URL, identifies the resumed page and reloads without repeating the notice. The Reading tests include a reduced-motion 640 × 360 retry and 360 × 640 return. All three desktop profiles also passed 11 setup, restart and recovery checks each. The two learning and recovery desktop profiles use the isolated desktop API with the test bridge. The local runtime API is unchanged.
+- Totals across these four passing suites are 328 captures and 6,728 sampled text runs, including repeated screens. This is cross-build evidence. Only two of 166 non-test files under the Shell build context changed between the broad replay and the final candidate. The guarded adapters affect only Reading and Books, and the style targets the flash-card button. The final targeted runs do not constitute a second full inventory or an exhaustive exercise of every control.
+- After the Shell change the deployment checks compare settings, account and selected model, saved workbench and learning metadata, conversation IDs, backgrounds, all eight volumes and all nine unchanged service IDs. The second fresh backup on G was verified and rehearsed against the final image in isolation through an upgrade, restart and rollback. The previous working Shell `6a43e39e` and earlier `e7d22a28` remain available. No provider request, browser control of the owner desktop, migration, remote release or deletion of app data occurred. Only four unreferenced single-use test builds from this batch were removed by exact digest verification.
+
+The existing-screen engineering pass covers the reported defects and these measured states. The owner review remains open in the local `docs/qa/2026-12-12-conditional-ui/REVIEW.md` and `docs/qa/2026-12-12-learning-ui/REVIEW.md`. Both internal reviews scored 17/20. The user-facing screenshots, logs and synthetic records remain private. A sample is not a guarantee for every document, language, authorization or display.
+
+### Remaining acceptance
+
+Keep all of the [dynamic ledger](#dynamic-state-coverage-ledger--updated-2026-12-12). Use each operation's owning work order for regression checks as its dependencies become available.
+
+- Order 2 covers real provider and advanced Settings lifecycles, tool grants and interrupted service work. The disabled project test retains the availability gate. It cannot certify an enabled project or PBL.
+- Orders 3–5 cover materials, linked conversations, access changes, generation, media, editing, long-running work, delivery and the three complete learning journeys. Keep learner profile and source-scoped teaching design checks separate from UI entry tests.
+- Orders 6–8 cover further language, forced-dark, zoom, keyboard, performance, native maintenance, recovery and release checks. Keep newly reproduced defects open until the same state is retested. No whole parity row or broader gate changes on this evidence.
