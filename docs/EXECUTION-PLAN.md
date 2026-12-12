@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-12 · [Home layout correction](execution/UI-COH-01.md#home-layout-correction--2026-12-12) · Shell `58746562` replaces `7a00618c` following owner feedback. Empty-library distribution, header clearance, weekly activity and bright-background readability checked. G2 review open. Continue order 2, SETTINGS-ROUTING-02.
+
 - 2026-12-12 · [Existing Home](execution/UI-COH-01.md#library-and-recent-work-on-home--2026-12-12) · Installed Shell `7a00618c` supersedes `88ec2c7a`. Native links resume the saved chapter, Reading collection, notebook, Knowledge, Chat and Classroom. The device plan remains local. This supports S3-03 while order 2 continues with indexing, retrieval and a cited answer under SETTINGS-ROUTING-02. Order 3 still owns shared source identity, chat scope and editable learner controls.
 
 - 2026-12-12 · [Native assignment review and recovery](execution/SETTINGS-ROUTING-02.md) installed in Shell `88ec2c7a` and Gateway `418ed0df`. The existing Settings surface now covers 8 services, 10 task kinds and 21 Classroom roles with native permissions and scoped edits. Desktop and mobile production runs passed against an isolated responder. Live provider and broader native execution acceptance remain open.

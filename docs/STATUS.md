@@ -1,3 +1,13 @@
+## 2026-12-12 · Home layout · HANDOFF — owner correction
+
+Owner rejected the distribution with an empty Library, recent history and one task. The [Home correction](execution/UI-COH-01.md#home-layout-correction--2026-12-12) supersedes the earlier self-review. Branch `integration/seamless-foundation`, product `0fd3eb5`, installed Shell `58746562`. Only the Shell changed. Private screenshots in `docs/qa/2026-12-12-home-layout/REVIEW.md`. G2 owner review remains open. Prior licensing and distribution restrictions are unchanged.
+
+**Checks** · Production `b58dd2a44d` passed the sparse workspace regression at eight widths, bright-background text sampling, the populated Library and saved native links, plan and retry checks. Shell tests 135/135. Original upstream trees unchanged. No live model or channel traffic.
+
+**Preservation** · Private eight-volume backup `layout-preinstall-0ecc43a321`, receipt and rollback override `layout-home-ac174b7b` on G. Restored copy verified upgrade, restart and rollback before local installation. Previous Shell `7a00618c` protected. Nine other services unchanged. Checked saved account, conversations, appearance, materials, 25 module packages and 8 services, 10 task assignments and 21 Classroom roles. HTTP 200. Keep 12 GiB free on C.
+
+**Next** · Resume order 2, [SETTINGS-ROUTING-02](execution/SETTINGS-ROUTING-02.md). Verify ingestion, indexing, retrieval and a traceable answer before closing any provider or material capability. Shared material identity and editable learner profile remain order 3.
+
 ## 2026-12-12 · Home · HANDOFF — saved materials and recent study
 
 Owner-requested change to existing Home during order 2. Branch `integration/seamless-foundation`, product commit `67d6e50`. [Scope and checks](execution/UI-COH-01.md#library-and-recent-work-on-home--2026-12-12). Installed Shell `7a00618c`. Gateway `418ed0df`, Tutor API `b0efe3b6`, native web `618ce8eb` and Classroom `2f6a2a4c` retained. No engine tree changes. Prior dependency, license and distribution decisions remain in force. G2 owner visual review remains open before any new screen.
