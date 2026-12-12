@@ -11,6 +11,7 @@ export default function Home() {
         tutorUrl={tutorLink(config, "chat")}
         classroomUrl={classroomLink(config)}
         libraryUrl={tutorLink(config, "learning")}
+        destinations={Object.fromEntries(["books","reading","knowledge","practice","notebook"].map(key=>[key,tutorLink(config,key)]))}
         settingsUrl="/settings/connections"
       />
     </Frame>

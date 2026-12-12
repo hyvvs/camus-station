@@ -4,7 +4,7 @@ import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {ChatExtensionsContext} from './chat-extensions.jsx';
 import {ChatLayout} from './chat-layout.jsx';
 import {Desktop} from '../components/desktop.jsx';
-import {ContinuousFrameContext} from '../components/frame-boundary.jsx';
+import {ContinuousFrameContext,StudyHomeContext} from '../components/frame-boundary.jsx';
 import {moveWithinBook} from './book-navigation.mjs';
 import {routeSnapshot} from './route-snapshot.mjs';
 import {NativeProviders} from './native-providers.jsx';
@@ -37,6 +37,15 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  const chatRoutes=useRef(new Map());
  useLayoutEffect(()=>{if(ready&&owner==='tutor'&&/^\/chat(?:\/|$)/.test(pathname))chatRoutes.current.set(activeWorkspaceId(),pathname+(search.size?'?'+search.toString():''));},[ready,owner,pathname,search]);
  const [workspace,setWorkspace]=useState(null);
+ // Keep one route in memory in this tab, never persist browsing history.
+ const lastStudy=useRef(null);
+ useLayoutEffect(()=>{
+  if(!ready||owner==='shell')return;
+  if(/^\/(?:learning\/(?:books|reading)|chat|notebooks|knowledge-bases|classroom)\/[^/]+/.test(pathname)){
+   lastStudy.current={scope:activeWorkspaceId(),path:pathname};
+  }
+ },[ready,owner,pathname,search]);
+ const homeContext={workspace:ready?workspace:null,lastPath:lastStudy.current?.scope===workspace?lastStudy.current?.path:null};
  useEffect(()=>{if(ready&&owner==='tutor')setWorkspace(activeWorkspaceId());},[ready,owner,pathname,search]);
  const localHref=useCallback(href=>{const url=new URL(href,'http://workspace.local');return routeOwners.find(row=>new RegExp(row.pattern).test(url.pathname))?.engine==='tutor'&&workspace!==null?scopedUrl(href,workspace):href;},[routeOwners,workspace]);
  const rejected=contextError.unavailable;
@@ -114,7 +123,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  return <ContinuousFrameContext.Provider value={true}>
   <NativeViewport engine={owner}/><NativeFieldLabels engine={owner}/><NativeModalInteractions engine={owner}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
   <div id="merge-desktop-root"><SessionContinuity contextError={rejected&&!chatUnavailable?'':contextError.message} newChat={chatUnavailable?localHref('/chat'):null} onRetryContext={()=>contextClient.retry()}/><NativeStyles engine={owner} onReady={styleReady}/>
-   <Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?children:null}</Desktop>
+   <Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={homeContext}>{children}</StudyHomeContext.Provider>:null}</Desktop>
    {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}
    {ready&&owner!=='shell'&&styled!==owner&&styled!=='failed'&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
   </div>

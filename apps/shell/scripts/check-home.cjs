@@ -73,7 +73,7 @@ async function exerciseHome(page, origin, out) {
     "blur(3px)",
   );
   assert.equal(await page.locator(".plan-item").count(), 0);
-  assert.equal(await page.locator(".stat-number").nth(0).innerText(), "0");
+  assert.equal(await page.locator(".study-sessions .study-row").count(), 0);
   await save("home-empty-1440x900.png");
   console.log(
     "PASS Home actual authenticated empty state; no invented chats or progress",
@@ -252,28 +252,15 @@ async function exerciseHome(page, origin, out) {
     "PASS command search/actions/empty state; quick open; shortcuts; dock toggle; all-tools search; Escape",
   );
 
-  // Existing native skill-chat flow creates a real saved binding; no model request.
-  await page.getByRole("link", { name: "Start a chat", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Start Socratic chat", exact: true })
-    .click();
-  await Promise.race([
-    page.getByText("Skill active", { exact: true }).waitFor({ timeout: 45000 }),
-    page
-      .locator(".chat-error")
-      .waitFor()
-      .then(() => {
-        throw new Error("The real starter install failed");
-      }),
-  ]);
+  // The standalone Home launches the existing native chat and binding.
+  const active = page.locator("[data-camus-chat-skills]").getByText("Kept active", {exact:true});
+  await page.locator(".launch-socratic").click();
+  await active.waitFor({timeout:45000});
   await goHome();
-  await page
-    .locator(".stat-number")
-    .nth(0)
-    .filter({ hasText: /^1$/ })
-    .waitFor();
-  await page.locator(".recent-chat").click();
-  await page.getByText("Skill active", { exact: true }).waitFor();
+  const saved = page.locator(".study-sessions .recent-chat");
+  assert.equal(await saved.count(),1);
+  await saved.click();
+  await active.waitFor({timeout:45000});
   await goHome();
   const links = await page.locator("a").evaluateAll((els) =>
     els.map((e, index) => ({
@@ -315,11 +302,8 @@ async function exerciseHome(page, origin, out) {
   }
   await goHome();
   assert.deepEqual(errors, []);
-  await page
-    .locator(".stat-number")
-    .nth(1)
-    .filter({ hasText: /^2$/ })
-    .waitFor();
+  await page.getByRole("group", {name:"Filter your plan"})
+    .getByRole("button", {name:/^To do 2$/}).waitFor();
   await save("home-1440x900.png");
   await sampleTextBackground(page, out);
   assert.ok(

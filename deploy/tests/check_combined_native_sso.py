@@ -195,7 +195,7 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
             actual=compose("exec","-T","-e","CAMUS_SAVED_VIDEO_FIXTURE=isolated-native-ui","tutor","python","-c",seed)
             (out/"saved-video-fixture.private.json").write_text(actual.stdout,encoding="utf-8")
 
-        if env.get("SAVED_BOOK_UI_CHECKS")=="1":
+        if env.get("SAVED_BOOK_UI_CHECKS")=="1" or env.get("STUDY_HOME_CHECKS")=="1":
             seed=(ROOT/"deploy/tests/seed_saved_book_ui.py").read_text(encoding="utf-8-sig")
             actual=compose("exec","-T","-e","CAMUS_SAVED_BOOK_FIXTURE=isolated-native-ui","tutor","python","-c",seed)
             (out/"saved-book-fixture.private.json").write_text(actual.stdout,encoding="utf-8")
@@ -252,6 +252,8 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
         print(sanitize(result.stdout + result.stderr), flush=True)
         if result.returncode:
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
+        if env.get("STUDY_HOME_CHECKS") == "1" and not (out / "study-home-acceptance.json").is_file():
+            raise RuntimeError("The study home checks did not finish")
         if env.get("CAMUS_UI_CONTAINED") == "1" and env.get("SETTINGS_SYNC_CHECKS") == "1":
             proof = json.loads((out / "routing-acceptance.json").read_text(encoding="utf-8"))
             if proof.get("classroomReply") is not True:
@@ -304,8 +306,8 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
         print("PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed", flush=True)
 
 
-def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False) -> None:
-    if settings_only and not ui_images:
+def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False, home_only: bool = False) -> None:
+    if (settings_only or home_only) and not ui_images:
         raise ValueError("The Settings suite requires the isolated five-image production profile")
     free_port()
     ARTIFACTS.mkdir(exist_ok=True)
@@ -521,6 +523,9 @@ def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False
                     raise ValueError("Full UI acceptance requires five immutable local image IDs")
                 env.update(ui_images)
                 env["CAMUS_UI_CONTAINED"] = "1"
+                if home_only:
+                    env.pop("UI_BRANDING_AUDIT")
+                    env["STUDY_HOME_CHECKS"] = "1"
                 if settings_only:
                     if not all(env.get(key) == "1" for key in ("SETTINGS_SYNC_CHECKS", "CHAT_RECOVERY_CHECKS")):
                         raise ValueError("The Settings suite requires assignment and chat recovery checks")
