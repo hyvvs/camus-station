@@ -7,7 +7,6 @@ import {
   Check,
   Clock3,
   Circle,
-  ChevronRight,
 } from "lucide-react";
 import { gatewayGet } from "../lib/gateway.mjs";
 import { StudyHomeContext } from "./frame-boundary.jsx";
@@ -188,8 +187,7 @@ export function HomeDashboard({
       </div>}
       {!offline && <div className="study-grid">
         <StudyLibrary study={study} libraryUrl={libraryUrl} destinations={destinations}/>
-        <div className="study-side">
-        <StudySessions study={study} classroomUrl={classroomUrl} destinations={destinations}/>
+        <StudySessions study={study} classroomUrl={classroomUrl} settingsUrl={settingsUrl} destinations={destinations}/>
         <div className="study-plan">
           <section
             className="plan-panel glass"
@@ -240,6 +238,7 @@ export function HomeDashboard({
               </button>
             </div>}
             <div className="plan-list">
+              {taskReady && !tasks.length && <p className="study-placeholder">Add a task to plan your next study session.</p>}
               {tasks
                 .filter(
                   (t) =>
@@ -248,7 +247,7 @@ export function HomeDashboard({
                       ? t.completedAt !== null
                       : t.completedAt === null),
                 )
-                .map((task, i) => (
+                .map((task) => (
                   <div
                     className={
                       "plan-item " +
@@ -285,10 +284,6 @@ export function HomeDashboard({
                     </button>
                     <div>
                       <span>
-                        <i
-                          aria-hidden="true"
-                          className={"category-marker marker-" + (i % 3)}
-                        />
                         {task.text}
                       </span>
                     </div>
@@ -345,8 +340,13 @@ export function HomeDashboard({
               {taskReady ? "Saved on this device" : "Your personal study plan"}
             </p>
             {taskReady && tasks.length>=100 && <p className="quiet-text">Your plan has 100 tasks. Remove one before adding another.</p>}
-            {tasks.length>0 && <details className="study-week">
-              <summary>Weekly activity · {weeklyDone} completed</summary>
+            {tasks.length>0 && <details className="study-week" open={study.sessions.length>=4 && tasks.length<=2}>
+              <summary>
+                <span>Weekly activity · {weeklyDone} completed</span>
+                <span className="study-week-preview" aria-hidden="true">
+                  {week.map((day,index)=><i key={index} data-today={day.today} style={{height:day.count?8+14*day.count/Math.max(1,...week.map(d=>d.count)):3}}/>)}
+                </span>
+              </summary>
           <section
             className="activity-panel"
             id="weekly-activity"
@@ -402,20 +402,12 @@ export function HomeDashboard({
             </details>}
           </section>
         </div>
-        </div>
       </div>}
       {error && (
         <div className="home-notice" role="alert">
           {error}
         </div>
       )}
-      <div className="home-footnote">
-        <a href={destinations.notebook}>CoWriter <ChevronRight size={14}/></a>
-        <a href={settingsUrl}>
-          Connections & models
-          <ChevronRight size={14} />
-        </a>
-      </div>
     </div>
   );
 }

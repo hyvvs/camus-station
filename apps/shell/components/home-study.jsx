@@ -2,7 +2,7 @@
 import {useEffect, useState} from "react";
 import {
   ArrowRight, BookOpen, BookMarked, Brain, ChevronRight, Files, LibraryBig,
-  MessageCircle, NotebookPen, Presentation, Search, Shapes, SquareCheckBig,
+  MessageCircle, NotebookPen, Presentation, Search, Shapes, SquareCheckBig, PenLine, Settings2,
 } from "lucide-react";
 import {catalogs, catalogUrl, projectCatalog, studyLists} from "../lib/home-study.mjs";
 
@@ -72,7 +72,7 @@ function Notice({study, groups}) {
   </div> : null;
 }
 
-function Row({item}) {
+function Row({item, showDate=false}) {
   const Icon=icons[item.group];
   return <a className={"study-row"+(item.group==="skills"?" recent-chat":"")} href={item.href}>
     <span className="study-symbol"><Icon size={18}/></span>
@@ -80,6 +80,10 @@ function Row({item}) {
       <strong title={item.title}>{item.title}</strong>
       <small>{[item.kind,item.detail].filter(Boolean).join(" · ")}</small>
     </span>
+    {showDate && item.updated>0 && <time dateTime={new Date(item.updated).toISOString()}
+      title={new Date(item.updated).toLocaleString()}>
+      {new Date(item.updated).toLocaleDateString(undefined,{month:"short",day:"numeric"})}
+    </time>}
     <ChevronRight size={15}/>
   </a>;
 }
@@ -106,40 +110,43 @@ export function StudyLibrary({study, libraryUrl, destinations}) {
   const lead=q?null:matches[0];
   const rest=lead?matches.slice(1):matches;
   const shortcuts=[
-    ["Books",destinations.books,BookOpen],["Reading",destinations.reading,Files],
-    ["Knowledge",destinations.knowledge,LibraryBig],
-    ["Notebooks",study.hosted?"/notebooks":destinations.notebook,NotebookPen],
+    ["Books",destinations.books,BookOpen,"Study by chapter"],
+    ["Reading",destinations.reading,Files,"Start with a document"],
+    ["Knowledge",destinations.knowledge,LibraryBig,"Explore sources"],
+    ["Notebooks",study.hosted?"/notebooks":destinations.notebook,NotebookPen,"Review notes"],
   ];
+  const shelf=!!(term || study.materials.length);
   return <section className="study-library learning-launcher glass" aria-labelledby="library-title">
-    <div className="panel-heading">
-      <h2 id="library-title">Your library</h2>
-      <a className="text-link" href={libraryUrl}>Open library <ChevronRight size={14}/></a>
+    <div className={shelf?"study-catalog":"study-catalog is-compact"}>
+      <h2 id="library-title"><a href={libraryUrl} aria-label="Open library">Your library <ChevronRight size={16}/></a></h2>
+      <div className="study-destinations">
+        {shortcuts.map(([name,href,Icon,hint])=><a href={href} key={href}>
+          <span className="study-glyph"><Icon size={18}/></span>
+          <span>{name}{!shelf && <small>{hint}</small>}</span>
+        </a>)}
+      </div>
+      {(term||study.materials.length>4) && <label className="study-search"><Search size={16}/>
+        <input type="search" aria-label="Find a material" placeholder="Find by title or type" value={term}
+          onChange={e=>{search(e.target.value);expand(false);}}/>
+      </label>}
     </div>
-    {(term||study.materials.length>4) && <label className="study-search"><Search size={16}/>
-      <input type="search" aria-label="Find a material" placeholder="Find by title or type" value={term}
-        onChange={e=>{search(e.target.value);expand(false);}}/>
-    </label>}
     {!study.libraryReady ? <p className="study-placeholder" role="status">Opening your library…</p> :
-      lead ? <Lead item={lead}/> : !matches.length && q ? <p className="study-placeholder">No matching materials.</p> :
-      !study.materials.length && <a className="study-lead" href={destinations.reading}>
-        <span className="bookplate" aria-hidden="true"><BookOpen strokeWidth={1.4} size={27}/></span>
-        <span className="study-label"><strong>Start with a document</strong>
-          <small>Open Reading to add a file, annotate it and ask questions.</small></span>
-        <span className="study-open"><ArrowRight size={17}/></span>
-      </a>}
-    {rest.length>0 && <div className="study-items">
-      {rest.slice(0,expanded ? rest.length : 3).map(item=><Row key={item.key} item={item}/>)}
-    </div>}
-    {rest.length>3 && <button className="text-button study-toggle" aria-expanded={expanded}
-      onClick={()=>expand(!expanded)}>{expanded?"Show less":"Show "+(rest.length-3)+" more"}</button>}
+      shelf && <div className="study-shelf">
+        {lead && <Lead item={lead}/>}
+        {!matches.length && q && <p className="study-placeholder">No matching materials.</p>}
+        {rest.length>0 && <div className="study-results">
+          <div className="study-items">
+            {rest.slice(0,expanded ? rest.length : 3).map(item=><Row key={item.key} item={item}/>)}
+          </div>
+          {rest.length>3 && <button className="text-button study-toggle" aria-expanded={expanded}
+            onClick={()=>expand(!expanded)}>{expanded?"Show less":"Show "+(rest.length-3)+" more"}</button>}
+        </div>}
+      </div>}
     <Notice groups={materialKeys} study={study}/>
-    <div className="study-places">
-      {shortcuts.map(([name,href,Icon])=><a href={href} key={href}><Icon size={16}/>{name}</a>)}
-    </div>
   </section>;
 }
 
-export function StudySessions({study, classroomUrl, destinations}) {
+export function StudySessions({study, classroomUrl, destinations, settingsUrl}) {
   const [filter,select]=useState("all");
   const list=filter==="skills"?study.skillChats:study.sessions.filter(item=>filter==="all" || (filter==="lessons" ? item.group==="lessons" : item.group!=="lessons"));
   const [expanded,expand]=useState(false);
@@ -155,15 +162,17 @@ export function StudySessions({study, classroomUrl, destinations}) {
     {!study.sessionsReady?<p role="status" className="study-placeholder">Loading sessions…</p>:
       !list.length ? <p className="study-placeholder">{study.failures.some(key=>sessionKeys.includes(key)) ? "Some sessions are unavailable." : filter==="lessons" ? "Saved lessons will appear here." :
         filter==="chats" ? "Saved chats will appear here." : study.hosted ? "Return here to pick up a chat or lesson." : "Your saved skill chats will appear here."}</p>:
-      <div className="study-items">{list.slice(0,expanded?list.length:4).map(item=><Row key={item.key} item={item}/>)}</div>}
+      <div className="study-items">{list.slice(0,expanded?list.length:4).map(item=><Row key={item.key} item={item} showDate/>)}</div>}
     {list.length>4 && <button className="text-button study-toggle" aria-expanded={expanded}
       onClick={()=>expand(!expanded)}>{expanded ? "Show less" : "Show more sessions"}</button>}
     <Notice study={study} groups={sessionKeys}/>
-    <div className="study-places">
+    <div className="study-places home-footnote">
       <a href={classroomUrl}><Presentation size={16}/>Classroom</a>
       <a className="launch-socratic" href="/skill-chat?start=socratic"><Brain size={16}/>Socratic tutor</a>
       <a href={destinations.practice}><SquareCheckBig size={16}/>Practice</a>
+      <a href={destinations.notebook}><PenLine size={16}/>CoWriter</a>
       <a href="/skills"><Shapes size={16}/>Skills</a>
+      {!study.hosted && <a href={settingsUrl}><Settings2 size={16}/>Connections &amp; models</a>}
     </div>
   </section>;
 }

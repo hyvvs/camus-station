@@ -83,6 +83,63 @@ module.exports.exercise=async({page,out,dock,shell})=>{
   await home.getByText('Start with a document').waitFor();
   await save('empty');
   await page.unroute(pattern,empty);
+  // Sparse workspace regression. Empty Library, a long session list and a
+  // single plan item used to put the entire lower half of Home in one column.
+  const sparse=async route=>{
+    const key=new URL(route.request().url()).pathname.split('/').pop();
+    const titles=['Light and perspective in a landscape','Why Mars appears to move backwards',
+      'The first paragraph of The Myth of Sisyphus','Questions for the next discussion',
+      'Reasoning about a long mathematical proof with several different approaches'];
+    if(key==='sessions') return route.fulfill({json:{sessions:titles.map((title,i)=>({
+      id:'test-'+i,title,message_count:2+i,updated_at:Date.now()-i*86400000
+    }))}});
+    if(key==='skill-chats')return route.fulfill({json:{chats:[{chatId:'1',nativeSessionId:'test-2'}]}});
+    return empty(route);
+  };
+  await page.route(pattern,sparse);
+  await page.reload({waitUntil:'domcontentloaded'});await ready();
+  await home.getByRole('button',{name:'Reopen Compare the two readings'}).click();
+  await home.getByRole('button',{name:'Complete Compare the two readings'}).waitFor();
+  assert.equal(await home.locator('.study-sessions .study-row').count(),4);
+  assert.equal(await home.locator('.study-library .study-lead').count(),0);
+  assert.equal(await home.locator('.activity-chart').isVisible(),true);
+  await home.locator('.study-week summary').click();
+  assert.equal(await home.locator('.activity-chart').isVisible(),false);
+  await home.locator('.study-week summary').click();
+  assert.equal(await home.locator('.study-destinations a').count(),4);
+  await home.getByRole('button',{name:'Show more sessions'}).click();
+  assert.equal(await home.locator('.study-sessions .study-row').count(),5);
+  await home.getByRole('button',{name:'Show less',exact:true}).click();
+  for(const [width,height] of [[1440,900],[2040,1004],[2548,1254],[1280,720],[1024,768],[768,1024],[390,844],[320,760]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    await save('sparse-'+width);
+    const geometry=await home.evaluate(root=>{
+      const bounds=selector=>document.querySelector(selector).getBoundingClientRect().toJSON();
+      return {heading:bounds('.home-heading'),header:bounds('.desktop-header'),library:bounds('.study-library'),
+        plan:bounds('.plan-panel'),sessions:bounds('.study-sessions'),button:bounds('.home-heading .primary-action'),
+        overflow:document.documentElement.scrollWidth>innerWidth};
+    });
+    const {heading,header,library,plan,sessions,button,overflow}=geometry;
+    assert.ok(!overflow && heading.top>=header.bottom-1 && button.top>=header.bottom-1,'Header clearance at '+width);
+    if(width>=1024){
+      assert.ok(Math.abs(plan.top-sessions.top)<2 && Math.abs(plan.bottom-sessions.bottom)<2,'Aligned panels at '+width);
+      assert.ok(library.height<150 && library.width>=plan.width+sessions.width,'Compact empty library at '+width);
+    }
+    if(width>=1440)assert.ok(plan.bottom<=height && sessions.bottom<=height,'First viewport at '+width);
+    if(width===2040){
+      const bright=await page.addStyleTag({content:'.desktop-backdrop{background-image:radial-gradient(ellipse at 34% 82%, #fffefa 12%,#f8cb8f 29%,#875336 51%,#462820 69%,#211925 90%)!important}'});
+      await save('bright-2040');
+      await require('./check-home.cjs').sampleTextBackground(page,out,'study-bright');
+      await bright.evaluate(e=>e.remove());
+    }
+  }
+  await page.setViewportSize({width:1440,height:900});
+  await home.getByRole('button',{name:'Complete Compare the two readings'}).click();
+  await home.getByRole('button',{name:'Reopen Compare the two readings'}).waitFor();
+  await page.unroute(pattern,sparse);
+  await page.reload({waitUntil:'domcontentloaded'});await ready();
+  console.log('HOME sparse layout, plan alignment, expansion, header clearance and bright wallpaper');
   // A real native conversation with the isolated model must appear once on
   // Home and open the same saved conversation, without changing its workspace.
   await require('./configure-synthetic-provider.cjs').configureSyntheticProvider({page,at:async path=>page.waitForURL(u=>u.pathname===path)});
@@ -181,7 +238,7 @@ module.exports.exercise=async({page,out,dock,shell})=>{
     await back();
   }
   fs.writeFileSync(path.join(out,'study-home-acceptance.json'),JSON.stringify({
-    savedChapter:true,lesson:true,chatReopen:true,themes:["default","snow","cream"],planRetained:true,twoTabs:true,notebook:true,readingCollection:true,knowledge:true,search:true,retry:true,simulatedEmpty:true,widths:[1440,1024,768,390,320]
+    savedChapter:true,lesson:true,chatReopen:true,themes:["default","snow","cream"],planRetained:true,twoTabs:true,notebook:true,readingCollection:true,knowledge:true,search:true,retry:true,simulatedEmpty:true,sparseWidths:[1440,2040,2548,1280,1024,768,390,320],brightWallpaper:true,widths:[1440,1024,768,390,320]
   }));
   console.log('PASS production Home saved chapter, lessons, search, plan, partial failure, retry and empty state');
 };
