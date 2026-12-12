@@ -252,6 +252,10 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
         print(sanitize(result.stdout + result.stderr), flush=True)
         if result.returncode:
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
+        if env.get("CAMUS_UI_CONTAINED") == "1" and env.get("SETTINGS_SYNC_CHECKS") == "1":
+            proof = json.loads((out / "routing-acceptance.json").read_text(encoding="utf-8"))
+            if proof.get("classroomReply") is not True:
+                raise RuntimeError("Missing native Classroom reply through the selected test provider")
         if env.get("UI_TOOL_PERMISSION_CHECKS"):
             probe = "import json;from deeptutor.services.workspace import get_content_workspace_service;s=get_content_workspace_service();b=s.general_binding();r={n:(b.root/('lesson/camus-permission-'+n+'.txt')).read_text(encoding='utf-8') if (b.root/('lesson/camus-permission-'+n+'.txt')).exists() else None for n in ['deny','allow','overwrite','skip']};assert r=={'deny':None,'allow':'CAMUS_PERMISSION_SOURCE_CONTENT','overwrite':'CAMUS_PERMISSION_SOURCE_CONTENT','skip':None},r;print(json.dumps({'actualFileEffects':r}))"
             actual = compose("exec", "-T", "tutor", "python", "-c", probe)
@@ -300,7 +304,9 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
         print("PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed", flush=True)
 
 
-def main(*, ui_images: dict[str, str] | None = None) -> None:
+def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False) -> None:
+    if settings_only and not ui_images:
+        raise ValueError("The Settings suite requires the isolated five-image production profile")
     free_port()
     ARTIFACTS.mkdir(exist_ok=True)
     project = "merge-kit-combined-" + secrets.token_hex(5)
@@ -515,6 +521,10 @@ def main(*, ui_images: dict[str, str] | None = None) -> None:
                     raise ValueError("Full UI acceptance requires five immutable local image IDs")
                 env.update(ui_images)
                 env["CAMUS_UI_CONTAINED"] = "1"
+                if settings_only:
+                    if not all(env.get(key) == "1" for key in ("SETTINGS_SYNC_CHECKS", "CHAT_RECOVERY_CHECKS")):
+                        raise ValueError("The Settings suite requires assignment and chat recovery checks")
+                    env.pop("UI_BRANDING_AUDIT")  # Dedicated workflow run, no route inventory.
                 # Only Caddy needs loopback ingress. Keep the two application networks internal.
                 (folder / "isolated-ui.json").write_text(json.dumps({
                     "networks": {"edge": {"internal": True}, "test-ingress": {}},

@@ -46,6 +46,7 @@ module.exports.exerciseSettingsSync=async({page,out,call,dock,at,conversationPat
   const third=await apply(engine);assert.deepEqual(profileOf(await native(engine)),retained);await restore(third);await restore(second);await restore(first);
   assert.deepEqual(defaults(await native(engine),engine),defaults(before,engine));assert.deepEqual(await native(other),untouched);
  }
+ await require('./check-routing.cjs').exerciseRouting({page,out,native,call,generated});
  const learningValue=({revision,...value})=>value;assert.deepEqual(learningValue((await get()).learning),learningValue(baseline.learning));
  await select(['tutor','classroom']);
  for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,760]]){

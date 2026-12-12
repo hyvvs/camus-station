@@ -30,16 +30,24 @@ def main():
     roles = ("shell", "classroom", "gateway", "tutor-api", "tutor-web")
     for role in roles:
         parser.add_argument("--" + role, required=True, help="Local sha256: image ID")
-    parser.add_argument("--inventory-only", action="store_true",
+    subset = parser.add_mutually_exclusive_group()
+    subset.add_argument("--settings-only", action="store_true",
+                        help="Exercise shared Settings, native assignments, provider execution and chat recovery")
+    subset.add_argument("--inventory-only", action="store_true",
                         help="Check routes, branding, layout and accessible names without the full workflow suite")
     opts = parser.parse_args()
     images = {"COMBINED_" + key.upper() + "_IMAGE": value
-              for key, value in vars(opts).items() if key != "inventory_only"}
+              for key, value in vars(opts).items() if key.replace("_", "-") in roles}
     if shutil.disk_usage(Path(os.environ.get("SystemDrive", "C:") + "/") if os.name == "nt" else "/").free < 12 * 2**30:
         raise RuntimeError("Keep at least 12 GiB free before starting the UI batch")
     checks = INVENTORY_CHECKS if opts.inventory_only else CHECKS
+    if opts.settings_only:
+        checks = INVENTORY_CHECKS + " CLASSROOM_IDENTITY_CHECKS SETTINGS_SYNC_CHECKS CHAT_RECOVERY_CHECKS"
     os.environ.update(dict.fromkeys(checks.split(), "1"))
     os.environ["UI_BRANDING_AUDIT"] = "acceptance"
+    if opts.settings_only:
+        exercise(ui_images=images, settings_only=True)
+        return
     if not opts.inventory_only:
         os.environ.update(UI_COHERENCE_CHECKS="acceptance", UI_TOOL_PERMISSION_CHECKS="acceptance")
     exercise(ui_images=images)

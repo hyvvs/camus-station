@@ -112,18 +112,23 @@ class CapabilityReadiness:
     def __init__(self, app):self.app = app
     async def read(self, principal):
         native = self.app.state.native_settings
+        routing = self.app.state.model_routing
         connections = managed_connections(self.app.state.connection_vault, principal.owner_id)
         async def tutor():
-            snapshot, catalog = await asyncio.gather(native.request(principal,'tutor','GET','/api/settings/readiness'), native.view(principal,'tutor'))
-            return tutor_rows(snapshot,catalog,connections)
-        async def classroom():return classroom_rows(await native.view(principal,'classroom'),connections)
+            snapshot, (catalog, routes, version) = await asyncio.gather(
+                native.request(principal,'tutor','GET','/api/settings/readiness'),
+                routing.snapshot(principal, 'tutor'))
+            return tutor_rows(snapshot,catalog,connections), routing.project(routes, version)
+        async def classroom():
+            view, routes, version = await routing.snapshot(principal, 'classroom')
+            return classroom_rows(view,connections), routing.project(routes, version)
         results = await asyncio.gather(tutor(),classroom(),return_exceptions=True)
         engines = []
         for name, result in zip(('tutor','classroom'),results):
             if isinstance(result, BaseException):
                 status = 'forbidden' if isinstance(result,ConnectionError) and result.status in {401,403} else 'unavailable'
                 engines.append({'engine': name,'status': status,'rows': []})
-            else:engines.append({'engine': name,'status': 'available','rows': result})
+            else:engines.append({'engine': name,'status': 'available','rows': result[0], 'routing': result[1]})
         return {'schemaVersion': 1,'modelRequestsMade': False,'engines': engines}
 
 

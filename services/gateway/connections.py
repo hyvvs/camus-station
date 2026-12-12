@@ -39,6 +39,8 @@ def validate_provider(raw, old=None):
         raise ValueError('Model IDs must be a list of up to 128 names')
     if not isinstance(capabilities,list) or not capabilities or any(not isinstance(c,str) for c in capabilities) or set(capabilities)-set(CAPABILITIES):
         raise ValueError('Choose supported capabilities')
+    if old and old.get("apiKey") and "apiKey" not in raw and (endpoint!=old["endpoint"] or kind!=old["kind"]):
+        raise ValueError("Enter a key for this endpoint or choose to remove the saved key.")
     key=raw.get('apiKey',(old or {}).get('apiKey'))
     if key is not None and (not isinstance(key,str) or len(key)>16384 or any(ord(c)<32 or ord(c)>126 for c in key)):
         raise ValueError('Invalid API key')

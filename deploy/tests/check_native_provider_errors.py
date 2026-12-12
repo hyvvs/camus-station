@@ -3,6 +3,8 @@ import json, subprocess, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'services/gateway'),str(ROOT/'services/gateway/tests'),str(ROOT/'packages/contracts/python')]
+sys.path.insert(0,str(ROOT/'deploy'))
+from native_rollout import API_IMAGE
 from test_connections import BridgeTests
 fixture=BridgeTests();fixture.setUp()
 try:
@@ -40,7 +42,7 @@ async def main():
  print('PASS real bridge 401 through original native SDK/agent: old error reproduces false transport; corrected 401 is permanent; real 503 remains retryable; no model contacted')
 asyncio.run(main())
 """
-result=subprocess.run(['docker','run','--rm','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges:true','--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--tmpfs','/app/data:rw,noexec,nosuid,size=32m,mode=1777','-i','--entrypoint','python','sha256:0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40','-B','-c',code],input=json.dumps(body).encode(),capture_output=True,timeout=60)
+result=subprocess.run(['docker','run','--rm','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges:true','--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--tmpfs','/app/data:rw,noexec,nosuid,size=32m,mode=1777','-i','--entrypoint','python',API_IMAGE,'-B','-c',code],input=json.dumps(body).encode(),capture_output=True,timeout=60)
 if result.returncode:
  print(result.stderr.decode(errors='replace')[-2500:]);raise SystemExit(result.returncode)
 print(result.stdout.decode().strip())
