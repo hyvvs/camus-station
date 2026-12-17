@@ -1,6 +1,8 @@
 """Run inside the disposable Tutor API only. No account data or external services."""
 import asyncio
 import hashlib
+import json
+import time
 from pathlib import Path
 import sys
 
@@ -14,7 +16,7 @@ from deeptutor.services.voice.config import TTSConfig, STTConfig
 from deeptutor.tools.rag_tool import rag_search
 
 
-async def run(digest):
+async def run(digest,edition,keys):
     root = Path('/app/data/knowledge_bases')
     for kb in ('optics', 'recovery'):
         path = root / kb / 'raw' / 'observations.pdf'
@@ -26,6 +28,17 @@ async def run(digest):
             assert hit['source_digest'] == digest and hit['document_key'] == path.name
             assert hit['page_index'] == index and query.split()[0] in hit['evidence_text']
     print('PASS both exact uploads, primary and recovered indexes, independent top-one page ranking',flush=True)
+    path = root / 'register' / 'raw' / 'observations.pdf'
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == edition
+    assert [row['number'] for row in keys] == [3, 750, 1498]
+    for row in keys:
+        start = time.monotonic()
+        result = await rag_search(row['term']+' beacon reference', 'register', kb_base_dir=str(root),
+                                  provider='llamaindex', top_k=1)
+        [hit] = result['sources']
+        assert hit['source_digest'] == edition and hit['document_key'] == path.name
+        assert hit['page_index'] == row['number']-1 and row['value'] in hit['evidence_text']
+        print('PASS 1500-page register, first hit page', row['number'], 'in', round(1000*(time.monotonic()-start)), 'ms')
     endpoint = 'http://model-fixture:9001'
     options = dict(base_url=endpoint+'/v1', api_key='synthetic-fixture-key')
     audio, kind = await OpenAICompatTTSAdapter().synthesize(
@@ -48,4 +61,4 @@ async def run(digest):
 
 
 if __name__ == '__main__':
-    asyncio.run(run(sys.argv[1]))
+    asyncio.run(run(sys.argv[1],sys.argv[2],json.loads(sys.argv[3])))

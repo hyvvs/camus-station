@@ -4,19 +4,27 @@ const fs=require('node:fs'),path=require('node:path');
 const {randomBytes,createHash}=require('node:crypto');
 const {setTimeout:delay}=require('node:timers/promises');
 
-function evidencePdf(code){
-  const events=['The Indigo beacon has reference LX00000000.','The Saffron beacon code is '+code+'.'];
-  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+function evidencePdf(events){
+  const kids=events.map((_,i)=>(4+2*i)+' 0 R').join(' ');
+  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids ['+kids+'] /Count '+events.length+' >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
   events.forEach((value,i)=>{
     const text='BT /F1 14 Tf 55 720 Td (Observatory notes - observation '+(i+1)+') Tj 0 -35 Td ('+value+') Tj ET';
     objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(5+2*i)+' 0 R >>',
       '<< /Length '+Buffer.byteLength(text)+' >>\nstream\n'+text+'\nendstream');
   });
-  let pdf='%PDF-1.4\n',offsets=[];
-  objects.forEach((v,i)=>{offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\n'+v+'\nendobj\n';});
-  const start=Buffer.byteLength(pdf);
-  pdf+='xref\n0 8\n0000000000 65535 f \n'+offsets.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';
-  return Buffer.from(pdf);
+  const parts=['%PDF-1.4\n'], offsets=[];
+  let bytes=Buffer.byteLength(parts[0]);
+  objects.forEach((value,i)=>{
+    const object=(i+1)+' 0 obj\n'+value+'\nendobj\n';
+    offsets.push(bytes);
+    bytes+=Buffer.byteLength(object);
+    parts.push(object);
+  });
+  const count=objects.length+1;
+  parts.push('xref\n0 '+count+'\n0000000000 65535 f \n',
+    offsets.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join(''),
+    'trailer\n<< /Size '+count+' /Root 1 0 R >>\nstartxref\n'+bytes+'\n%%EOF\n');
+  return Buffer.from(parts.join(''));
 }
 
 module.exports.exercise=async({page,out,dock})=>{
@@ -54,13 +62,13 @@ module.exports.exercise=async({page,out,dock})=>{
   assert.equal((await get()).services.embedding.active_model_id,'notes-vector');
   trace('Configured isolated Chat and embeddings');
   const code='LX'+randomBytes(4).toString('hex').toUpperCase();
-  const pdf=evidencePdf(code);
+  const pdf=evidencePdf(['The Indigo beacon has reference LX00000000.','The Saffron beacon code is '+code+'.']);
   const kb=await api('/knowledge-bases','POST',{form:{name:'optics',rag_provider:'llamaindex'},pdf:pdf.toString('base64')});
   assert.ok(kb.id);
   trace('Submitted PDF to '+kb.id);
   const base='/knowledge-bases/optics';
-  async function waitForIndex(route,expected){
-    const deadline=Date.now()+95000;
+  async function waitForIndex(route,expected,timeout=95000){
+    const deadline=Date.now()+timeout;
     let status='';
     while(Date.now()<deadline){
       const progress=await api(route+'/progress');
@@ -194,8 +202,29 @@ module.exports.exercise=async({page,out,dock})=>{
   },digest);
   assert.equal(resumed,true);
   trace('Embedding rejection then native retry from the same raw file');
+  // Page-count stress check, independent of the two-page citation example.
+  // Similar text throws up distractors throughout this synthetic edition.
+  const keys=[[3,'Cobalt'],[750,'Jasper'],[1498,'Ochre']].map(([number,term])=>
+    ({number,term,value:randomBytes(6).toString('hex')}));
+  const pages=Array.from({length:1500},(_,i)=>'Station '+(i+1)+': beacon reference unavailable. Check the register.');
+  for(const {number,term,value} of keys)pages[number-1]=term+' beacon reference '+value+'.';
+  const register=evidencePdf(pages);
+  const edition=createHash('sha256').update(register).digest('hex');
+  const started=Date.now();
+  await api('/knowledge-bases','POST',{form:{name:'register',rag_provider:'llamaindex'},pdf:register.toString('base64')});
+  await waitForIndex('/knowledge-bases/register','completed',300000);
+  const indexMs=Date.now()-started;
+  trace('Indexed 1500 synthetic pages in '+indexMs+' ms');
+  for(const {number} of keys){
+    const verified=await page.evaluate(async({edition,number})=>{
+      const params=new URLSearchParams({dt_workspace:'',page:String(number),source_path:'observations.pdf',source_hash:edition});
+      const response=await fetch('/native/tutor/api/knowledge-bases/register/source-page?'+params);
+      return response.ok && response.headers.get('X-Source-Document-ID')===edition && (await response.blob()).size>500;
+    },{edition,number});
+    assert.equal(verified,true,'Page '+number);
+  }
   fs.writeFileSync(path.join(out,'source-provider-acceptance.json'),JSON.stringify({
-    digest, page:2, ranked:[2,1], recovered:true, embedded:true, answered:true, restored:true, staleRefused:true
+    digest, edition, keys, indexMs, page:2, ranked:[2,1], recovered:true, embedded:true, answered:true, restored:true, staleRefused:true
   }));
   await require('./check-classroom-services.cjs').checkClassroomServices({page,trace});
   console.log('PASS isolated PDF to native index, ranked retrieval, Chat, scoped page previews, reopen and stale-source refusal');

@@ -61,7 +61,8 @@ class Handler(BaseHTTPRequestHandler):
             def vector(item):
                 # Stable orthogonal directions, independent of the random answer.
                 text=str(item).casefold()
-                dim=0 if "saffron" in text else 1 if "indigo" in text else 2
+                terms=("saffron","indigo","cobalt","jasper","ochre")
+                dim=next((i for i,t in enumerate(terms) if t in text),len(terms))
                 return [float(i==dim) for i in range(32)]
             return self.send({"object":"list","model":data['model'],"data":[
                 {"object":"embedding","index":i,"embedding":vector(v)}

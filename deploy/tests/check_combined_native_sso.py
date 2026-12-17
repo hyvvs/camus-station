@@ -253,7 +253,8 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
         if env.get("SOURCE_PROVIDER_CHECKS") == "1" and (out / "source-provider-acceptance.json").is_file():
             assert env.get("CAMUS_UI_CONTAINED") == "1"
             receipt = json.loads((out / "source-provider-acceptance.json").read_text(encoding="utf-8"))
-            probe = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_source_services.py", receipt["digest"])
+            probe = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_source_services.py",
+                            receipt["digest"], receipt["edition"], json.dumps(receipt["keys"]), timeout=120)
             print(sanitize(probe.stdout), flush=True)
         if result.returncode:
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
