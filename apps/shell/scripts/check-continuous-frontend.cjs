@@ -14,6 +14,11 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  // Server-rendered links can precede client startup. Anchor the continuity
  // assertion to the actual initialized application, not an absent frame.
  await page.locator('#merge-desktop-root').waitFor();await page.locator('html[data-merge-continuous="true"]').waitFor();await page.locator('.workspace-opening').waitFor({state:'hidden'});
+ if(process.env.SOURCE_PROVIDER_CHECKS==='1'){
+  await require('./check-source-provider.cjs').exercise({page,out,dock,shell,call});
+  assert.deepEqual(errors,[]);
+  return;
+ }
  if(process.env.STUDY_HOME_CHECKS==='1'){
   await require('./check-study-home.cjs').exercise({page,out,dock,shell});
   assert.deepEqual(errors,[]);

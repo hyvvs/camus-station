@@ -1,0 +1,31 @@
+.sources {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  margin-block:10px 4px;
+  font-size:13px;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.sources > span { margin-inline-end:4px; }
+.sources > button {
+  max-width:100%;
+  scroll-margin-block-start:18px;
+  color:inherit;
+  font:inherit;
+  text-align:start;
+  white-space:normal;
+  border:1px solid color-mix(in srgb,currentColor 20%,transparent);
+  background:color-mix(in srgb,currentColor 5%,transparent);
+  border-radius:12px;
+  padding:4px 10px;
+}
+.sources > button:hover, .sources > button[aria-expanded=true] {
+  background:color-mix(in srgb,currentColor 13%,transparent);
+}
+.sources :focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.preview { flex:1 0 100%; min-width:0; display:grid; gap:8px; padding-block:8px; }
+.preview p { margin:0; white-space:normal; }
+.scroll { max-height:min(52dvh,580px); overflow:auto; border-radius:10px; }
+.scroll img { display:block; width:100%; height:auto; }

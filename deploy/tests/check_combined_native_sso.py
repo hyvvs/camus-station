@@ -250,8 +250,15 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
             text=True, capture_output=True, timeout=1800 if env.get("UI_BRANDING_AUDIT")=="acceptance" else 600,
         )
         print(sanitize(result.stdout + result.stderr), flush=True)
+        if env.get("SOURCE_PROVIDER_CHECKS") == "1" and (out / "source-provider-acceptance.json").is_file():
+            assert env.get("CAMUS_UI_CONTAINED") == "1"
+            receipt = json.loads((out / "source-provider-acceptance.json").read_text(encoding="utf-8"))
+            probe = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_source_services.py", receipt["digest"])
+            print(sanitize(probe.stdout), flush=True)
         if result.returncode:
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
+        if env.get("SOURCE_PROVIDER_CHECKS") == "1" and not (out / "source-provider-acceptance.json").is_file():
+            raise RuntimeError("The source and provider checks did not finish")
         if env.get("STUDY_HOME_CHECKS") == "1" and not (out / "study-home-acceptance.json").is_file():
             raise RuntimeError("The study home checks did not finish")
         if env.get("CAMUS_UI_CONTAINED") == "1" and env.get("SETTINGS_SYNC_CHECKS") == "1":
@@ -306,8 +313,8 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
         print("PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed", flush=True)
 
 
-def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False, home_only: bool = False) -> None:
-    if (settings_only or home_only) and not ui_images:
+def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False, home_only: bool = False, source_only: bool = False) -> None:
+    if (settings_only or home_only or source_only) and not ui_images:
         raise ValueError("The Settings suite requires the isolated five-image production profile")
     free_port()
     ARTIFACTS.mkdir(exist_ok=True)
@@ -523,6 +530,9 @@ def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False
                     raise ValueError("Full UI acceptance requires five immutable local image IDs")
                 env.update(ui_images)
                 env["CAMUS_UI_CONTAINED"] = "1"
+                if source_only:
+                    env.pop("UI_BRANDING_AUDIT")
+                    env["SOURCE_PROVIDER_CHECKS"] = "1"
                 if home_only:
                     env.pop("UI_BRANDING_AUDIT")
                     env["STUDY_HOME_CHECKS"] = "1"
@@ -531,9 +541,21 @@ def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False
                         raise ValueError("The Settings suite requires assignment and chat recovery checks")
                     env.pop("UI_BRANDING_AUDIT")  # Dedicated workflow run, no route inventory.
                 # Only Caddy needs loopback ingress. Keep the two application networks internal.
+                overrides = {"caddy": {"networks": ["test-ingress"]}}
+                if source_only:
+                    # Native media presets support operator-defined endpoints.
+                    # Never relax workspace URL validation or change owner settings.
+                    media = {}
+                    for prefix in ("TTS_OPENAI", "ASR_OPENAI", "IMAGE_OPENAI", "VIDEO_SEEDANCE", "SEARXNG"):
+                        media[prefix + "_BASE_URL"] = "http://model-fixture:9001" + (
+                            "" if prefix in ("VIDEO_SEEDANCE", "SEARXNG") else "/v1"
+                        )
+                        if prefix != "SEARXNG":
+                            media[prefix + "_API_KEY"] = "synthetic-fixture-key"
+                    overrides["classroom"] = {"environment": media}
                 (folder / "isolated-ui.json").write_text(json.dumps({
                     "networks": {"edge": {"internal": True}, "test-ingress": {}},
-                    "services": {"caddy": {"networks": ["test-ingress"]}},
+                    "services": overrides,
                 }), encoding="utf-8")
                 (out / "ui-images.json").write_text(json.dumps(ui_images, indent=2), encoding="utf-8")
             # Freeze every mutable fixture tag before metadata probes and up.

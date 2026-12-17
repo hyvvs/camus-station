@@ -1,18 +1,71 @@
 """Synthetic OpenAI-compatible model ONLY for the disposable acceptance stack."""
 from http.server import BaseHTTPRequestHandler,HTTPServer
-import json,time
+import io,json,time,wave
+from urllib.parse import parse_qs,urlsplit
+
+def audio_sample():
+    buf=io.BytesIO()
+    with wave.open(buf,'wb') as sound:
+        sound.setnchannels(1)
+        sound.setsampwidth(2)
+        sound.setframerate(16000)
+        sound.writeframes(bytes(3200))
+    return buf.getvalue()
+
+PNG="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+VIDEO_URL="http://model-fixture:9001/result.mp4"
+VIDEO_PATHS=("/v1/contents/generations/tasks","/api/v3/contents/generations/tasks")
+
 class Handler(BaseHTTPRequestHandler):
     permission_requests = set()
     def log_message(self,*args):pass
     def send(self,value,status=200,kind="application/json"):
-        raw=value.encode() if isinstance(value,str) else json.dumps(value).encode()
+        raw=value if isinstance(value,bytes) else (value.encode() if isinstance(value,str) else json.dumps(value).encode())
         self.send_response(status);self.send_header("Content-Type",kind);self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw)
     def do_GET(self):
+        if self.path=="/result.mp4":
+            # Byte transport sentinel only. Video decoding has a separate test.
+            return self.send(b"camus-test-video-result",kind="video/mp4")
+        url=urlsplit(self.path)
+        if url.path=="/search" and parse_qs(url.query).get("q")==["optics"]:
+            return self.send({"results":[{"title":"Optics","url":"https://example.test/optics","content":"Saffron beacon","engine":"local"}]})
+        if self.path.removesuffix("/local-render") in VIDEO_PATHS and self.path.endswith("/local-render"):
+            if self.headers.get("Authorization")!="Bearer synthetic-fixture-key":
+                return self.send({"error":"Unauthorized"},401)
+            return self.send({"id":"local-render","status":"succeeded","content":{"video_url":VIDEO_URL}})
         if self.headers.get("Authorization")!="Bearer synthetic-fixture-key":return self.send({"error":"Unauthorized"},401)
         if self.path=="/v1/models":self.send({"object":"list","data":[{"id":"study-model","object":"model","owned_by":"synthetic"}]})
         else:self.send({"error":"Not found"},404)
     def do_POST(self):
         if self.headers.get("Authorization")!="Bearer synthetic-fixture-key":return self.send({"error":"Unauthorized"},401)
+        if self.path=="/v1/audio/transcriptions":
+            raw=self.rfile.read(int(self.headers['Content-Length']))
+            if b"RIFF" not in raw or b'name="file"' not in raw:
+                return self.send({"error":"Missing audio"},400)
+            return self.send({"text":"Saffron beacon","duration":0.1,"language":"en","segments":[]})
+        if self.path in (*VIDEO_PATHS,"/v1/audio/speech","/v1/images/generations"):
+            data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            if not data.get("model") or "Saffron" not in json.dumps(data):
+                return self.send({"error":"Missing model or test input"},400)
+            if self.path in VIDEO_PATHS:
+                return self.send({"id":"local-render"})
+            if self.path.endswith("/speech"):
+                return self.send(audio_sample(),kind="audio/wav")
+            return self.send({"data":[{"b64_json":PNG}]})
+        if self.path=="/v1/embeddings":
+            data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            if data.get('model')!='notes-embedding':
+                return self.send({"error":{"message":"Unknown embedding model"}},400)
+            items=data['input']
+            if isinstance(items,str):items=[items]
+            def vector(item):
+                # Stable orthogonal directions, independent of the random answer.
+                text=str(item).casefold()
+                dim=0 if "saffron" in text else 1 if "indigo" in text else 2
+                return [float(i==dim) for i in range(32)]
+            return self.send({"object":"list","model":data['model'],"data":[
+                {"object":"embedding","index":i,"embedding":vector(v)}
+                for i,v in enumerate(items)],"usage":{"prompt_tokens":4,"total_tokens":4}})
         if self.path!="/v1/chat/completions":return self.send({"error":"Not found"},404)
         length=int(self.headers.get("Content-Length",0))
         if length>2*1024*1024:return self.send({"error":"Too large"},413)
@@ -26,7 +79,18 @@ class Handler(BaseHTTPRequestHandler):
         permission = next((str(m.get("content", "")) for m in reversed(raw.get("messages", [])) if m.get("role")=="user" and "CAMUS_NATIVE_PERMISSION_" in str(m.get("content", ""))), "")
         exported = any(m.get("role")=="tool" and "camus-permission-export" in str(m.get("tool_call_id", "")) for m in raw.get("messages", []))
         tool = None
-        if permission and permission not in self.permission_requests and not exported and any(t.get("function", {}).get("name")=="workspace_export" for t in raw.get("tools", [])):
+        if "CAMUS_SOURCE_CHECK" in last_user:
+            # The native agent may retrieve selected material before tool calling.
+            # Only quote a value actually delivered in context, never a fixture key.
+            import re
+            match=re.search(r"Saffron beacon code is (LX[0-9A-F]{8})",inspected,flags=re.I)
+            if match:
+                text="The Saffron beacon code is "+match[1]+"."
+            elif not any(m.get("role")=="tool" or m.get("tool_calls") for m in raw["messages"]) and any(t.get("function",{}).get("name")=="rag" for t in raw.get("tools",[])):
+                tool={"index":0,"id":"camus-source","type":"function","function":{"name":"rag","arguments":json.dumps({"query":"Saffron beacon code","kb_name":"optics","source_path":"observations.pdf"})}}
+            else:
+                text="No matching passage."
+        elif permission and permission not in self.permission_requests and not exported and any(t.get("function", {}).get("name")=="workspace_export" for t in raw.get("tools", [])):
             verb = next((v for v in ["overwrite", "deny", "skip"] if v.upper() in permission), "allow")
             args = {"source_path":"outputs/camus-permission-source.txt","destination_path":"lesson/camus-permission-"+verb+".txt","reason":"Save this generated learning note to the requested workspace path.","overwrite":verb=="overwrite"}
             self.permission_requests.add(permission)

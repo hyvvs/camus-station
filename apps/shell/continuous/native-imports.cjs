@@ -6,6 +6,7 @@ module.exports.nativeImports = function nativeImports(config, {webpack}, root) {
   config.resolve.alias={...config.resolve.alias,'@tutor':tutor,'@classroom':classroom,'@native-tutor-workspace-scope':path.join(tutor,'lib/workspace-scope.ts'),'@native-tutor-page-chrome':path.join(tutor,'components/layout/PageChrome.tsx'),'@native-tutor-starter-template':path.join(tutor,'app/(workspace)/co-writer/sampleTemplate.ts'),'@native-tutor-tooltip':path.join(tutor,'shared/ui/Tooltip.tsx'),'@native-tutor-settings-shared':path.join(tutor,'components/settings/shared.tsx')};
   config.module.rules.unshift({test:/\.json$/,include:[path.join(tutor,'locales'),path.join(classroom,'lib/i18n/locales'),path.join(classroom,'lib/i18n/workbench-locales')],type:'json',use:[path.join(root,'apps/shell/continuous/brand-messages-loader.cjs')]});
   config.module.rules.unshift({test:/\.[jt]sx?$/,include:[tutor,classroom],enforce:'pre',use:[path.join(root,'apps/shell/continuous/brand-source-loader.cjs')]});
+  config.module.rules.unshift({test:/[\\/]features[\\/]chat[\\/]messages[\\/]ChatMessageList\.tsx$/,include:[tutor],enforce:'pre',use:[path.join(root,'apps/shell/continuous/chat-sources-loader.cjs')]});
   const normalize=value=>value.replaceAll('\\','/').toLowerCase();
   config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^(?:@\/|\.{1,2}\/)/,resource=>{
     const context=normalize(resource.context),t=normalize(tutor),c=normalize(classroom);
