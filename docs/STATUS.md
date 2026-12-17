@@ -1,3 +1,13 @@
+## 2026-12-18 · Chat sources and provider execution
+
+**Order 2 remains active.** The installed Camus Shell `7611226c` now shows verified source pages below native Chat replies when Knowledge supplies PDF evidence. Reopened turns can load their saved sources. The original engine trees remain unchanged. No new screen or Home card was added.
+
+**Evidence** · [SETTINGS-ROUTING-02](execution/SETTINGS-ROUTING-02.md#document-sources-and-service-execution--18-december-2026) records browser batches `56e5c75a1e`, `3559f83e13`, `f14d65f046` and `b2f60bca4c`. The two-page example passed ingestion, a failed index and retry, ranked retrieval, Chat, page preview, session reopen and stale digest refusal. Three queries in the 1,500-page synthetic fixture each returned the right page first. Settings, scoped provider assignments and selected voice, search and media paths passed against isolated responders.
+
+**Preservation** · The eight-volume backup and isolated upgrade, restart and rollback passed. Only the Shell changed on the installed stack. All ten services returned and Home served HTTP 200. No live model or channel traffic was used. Recovered space through selective build cache cleanup and Docker disk compaction. Existing image IDs, volumes and containers were retained during maintenance.
+
+**Next** · Continue provider recovery across saved agent and channel settings. Keep the four optional package gaps, opt-in live tests, dense long-book evaluation, deployment variants and private visual review open. No whole parity row was promoted.
+
 ## 2026-12-12 · Home evolution · planning checkpoint
 
 The owner wants Home to evolve with Camus. [The per-feature review](EXECUTION-PLAN.md#how-home-evolves-with-each-feature) now covers orders 2–8 under UX14 and UX15. Check whether each feature gives learners something useful to resume, find or act on. Keep the sparse workspace regression alongside fresh and populated cases. This planning change leaves the installed app, approval status and parity evidence unchanged.

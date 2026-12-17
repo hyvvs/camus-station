@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 2026-12-18 · [Scoped document evidence and provider execution](execution/SETTINGS-ROUTING-02.md#document-sources-and-service-execution--18-december-2026). Production browser batches `56e5c75a1e` and `f14d65f046` used disposable data and controlled providers. Two physical PDF pages, native indexing and credential recovery, top-one retrieval for both queries, saved Chat page previews with hash refusal, scoped assignments, undo and individual media adapters passed. Whole-document coverage, all vendors and full learning journeys stay open.
+
 - 2026-12-12 · [Home distribution](execution/UI-COH-01.md#home-layout-correction--2026-12-12) · Production `b58dd2a44d` verified the reported history-heavy, empty-library case at eight widths, 237 text samples across four background/theme cases and retained native resume links. No new capability or parity claim.
 
 - 2026-12-12 · [Home material and session links](execution/UI-COH-01.md#library-and-recent-work-on-home--2026-12-12) · S3-03 partial. Production `3f00b87275` reopened saved native items and verified local task sync, empty lists and recovery after a failed Classroom list. Evidence covers navigation and display only. Document indexing, citation quality, cross-engine consumption and learner personalization remain open.

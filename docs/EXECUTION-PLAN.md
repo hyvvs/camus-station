@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-18 · [Chat sources and provider execution](execution/SETTINGS-ROUTING-02.md#document-sources-and-service-execution--18-december-2026) · Installed Shell `7611226c`. PDF source previews, saved-turn recovery, native indexing retry and three exact page lookups in a 1,500-page synthetic register passed. Tested provider assignments and selected native media workflows under isolated transport. Order 2 remains active. Optional providers, live calls and the full L2 book evaluation remain open.
+
 - 2026-12-12 · [Home layout correction](execution/UI-COH-01.md#home-layout-correction--2026-12-12) · Shell `58746562` replaces `7a00618c` following owner feedback. Empty-library distribution, header clearance, weekly activity and bright-background readability checked. G2 review open. Continue order 2, SETTINGS-ROUTING-02.
 
 - 2026-12-12 · [Existing Home](execution/UI-COH-01.md#library-and-recent-work-on-home--2026-12-12) · Installed Shell `7a00618c` supersedes `88ec2c7a`. Native links resume the saved chapter, Reading collection, notebook, Knowledge, Chat and Classroom. The device plan remains local. This supports S3-03 while order 2 continues with indexing, retrieval and a cited answer under SETTINGS-ROUTING-02. Order 3 still owns shared source identity, chat scope and editable learner controls.
@@ -229,7 +231,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: SETTINGS-ROUTING-02 — native execution and provider continuity
 
-Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Trace the configured provider through each consuming workflow, preserve explicit overrides and stop before sending material to an unavailable or unintended destination. Prioritize native execution and recovery for non-text services, provider changes and long-running work. Keep live provider acceptance separate from isolated adapter checks.
+Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Follow provider changes through saved agent and channel settings, cross-editor conflicts, interrupted work and recovery. Verify explicit overrides and prevent sending material to unintended destinations. Check live services only within agreed data and cost limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
 
 ## UI-COH-01 — review existing-screen UI and branding
 
