@@ -63,7 +63,7 @@ def check(folder, variant, files, expected, *, profile=None, overrides=None):
 RELEASE_INDEX = "sha256:368dac975e38956f46fe26e5e594a4420e43ca676293f0e9f347232742c18947"
 
 
-def registry_index(directory):
+def registry_index(directory, inventory=False):
     """Check release manifests only, never pull layers or use an owner registry login."""
     repo = "ghcr.io/hkuds/deeptutor"
     def fetch(reference, digest):
@@ -85,11 +85,64 @@ def registry_index(directory):
         assert size > 0
         print("PASS registry release", arch, digest, size, "compressed bytes, manifests only")
 
+    if inventory:
+        attestations = {m["annotations"]["vnd.docker.reference.digest"]:m["digest"]
+                        for m in index["manifests"]
+                        if m.get("annotations", {}).get("vnd.docker.reference.type") == "attestation-manifest"}
+        for arch in ("amd64", "arm64"):
+            proof = fetch("@" + attestations[platforms[arch]], attestations[platforms[arch]])
+            if not any(layer.get("annotations", {}).get("in-toto.io/predicate-type")
+                       == "https://spdx.dev/Document" for layer in proof["layers"]):
+                raise ValueError(f"No SPDX attestation for {arch}")
+        raw = subprocess.check_output([
+            "docker", "--config", str(directory), "buildx", "imagetools", "inspect",
+            "--format", "{{json .SBOM}}", repo + "@" + RELEASE_INDEX,
+        ], timeout=150)
+        from report_provider_requirements import image_packages
+        import sys
+        sys.path.insert(0, str(ROOT / "deploy"))
+        from build_provider_runtime import verified_receipt, GROUPS, verify_sdk
+        receipt = verified_receipt(inventory)
+        if set(receipt["profiles"]) != set(GROUPS):
+            raise ValueError("Compare the complete private candidate")
+        verify_sdk(inventory, set(GROUPS))
+        _, _, base = image_packages(inventory)
+        documents = json.loads(raw)
+        for arch in ("amd64", "arm64"):
+            summary = compare_packages(documents["linux/" + arch]["SPDX"]["packages"], base)
+            print("SPDX", arch, json.dumps(summary, sort_keys=True))
+
+
+def compare_packages(rows, base):
+    """Report metadata differences. SPDX can include bundled Python components."""
+    import re
+    versions = set()
+    for package in rows:
+        if any(ref.get("referenceType") == "purl" and ref.get("referenceLocator", "").startswith("pkg:pypi/")
+               for ref in package.get("externalRefs", [])):
+            name = re.sub(r"[-_.]+", "-", package["name"]).lower()
+            versions.add((name, package.get("versionInfo", "")))
+    if not versions:
+        raise ValueError("No Python inventory")
+    known = {name for name, _ in versions}
+    return {
+        "records": len(rows),
+        "pythonNameVersions": len(versions),
+        "otherComponents": sum(name not in base for name, _ in versions),
+        "otherVersions": sum(name in base and base[name][0] != v for name, v in versions),
+        "unlistedWorkers": sorted({"graphrag", "lightrag-hku", "matrix-nio"} - known),
+        "declaredWithGPL": sum("GPL" in str(p.get("licenseDeclared", "")) for p in rows),
+        "declaredNoAssertion": sum(p.get("licenseDeclared") == "NOASSERTION" for p in rows),
+    }
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registry", action="store_true", help="Also verify public OCI manifests without pulling layers")
+    parser.add_argument("--compare-providers", metavar="IMAGE", help="Compare SPDX to the private API without running registry code")
     options = parser.parse_args()
+    if options.compare_providers and not options.registry:
+        parser.error("--compare-providers requires --registry")
     with tempfile.TemporaryDirectory(prefix="native-profiles-") as tmp:
         base = Path(tmp)
         for engine in ("deeptutor", "openmaic"):
@@ -101,7 +154,7 @@ def main():
         if options.registry:
             client = base / "registry"
             client.mkdir()
-            registry_index(client)
+            registry_index(client, options.compare_providers)
         tutor = base / "deeptutor"
         room = base / "openmaic"
         shutil.copyfile(ROOT / "upstream/openmaic/docker-compose.defaults.env", room / "docker-compose.defaults.env")

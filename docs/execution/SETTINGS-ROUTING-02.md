@@ -381,6 +381,21 @@ All nine retrieval modes returned a result with a source containing Oran from th
 
 **Storage.** A repeat stopped at the 15 GiB reserve and cleaned up its own project. 63 old pip download entries totaling 3,506 MiB were copied to private storage on G, checked by SHA-256 and verified again before removing their C copies. Lossless filesystem compression retained 12,060 Cargo and 3,188 npx cache files with matching hashes. No Docker pruning or live service replacement. The installed gateway, API, owner volumes and account configuration remain unchanged.
 
+### Pinned registry inventory · 18 December 2026
+
+**Decision for the next operator test.** The private profile has passed the restored-data rehearsal. The public upstream image is a separate build. Before executing it, review the [dependency boundary](../../THIRD_PARTY_LICENSES.md#pinned-registry-inventory-18-december-2026) under AGENTS.md §2.1. The original exact personal approvals do not cover every component of these two images. No permission is implied for changing the personal runtime or distributing an image.
+
+Run `python -B deploy/tests/check_native_profiles.py --registry --compare-providers $providerImage` using the full private image ID above. This passed all six configurations with an empty registry client directory. It checks the SHA-256 of the release index, both Linux platform manifests and both linked attestation manifests. Buildx reads the SPDX metadata by immutable index digest. The local comparison reads Python distribution metadata from the verified optional image's base interpreter in an offline container. No public image layers are executed. Registry digest matching does not authenticate a publisher signature.
+
+| Linux target | Package records | Python name/version pairs | Different versions | Other components | Declared field contains GPL | Declared NOASSERTION |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| amd64 | 1,085 | 236 | 44 | 34 | 277 | 182 |
+| arm64 | 1,081 | 236 | 44 | 34 | 277 | 179 |
+
+Python pairs are normalized and deduplicated. A different version means that the same name exists at a different version in the private base. Other components include bundled libraries and scanner entries with no distribution by that name in the base. The last two columns count records across the entire inventory. They are review signals only.
+
+Both attestations list OpenAI 3.57.0 and LiteLLM 1.110.2. The private base has 3.60.0 and 1.111.1 respectively. Neither public inventory lists matrix-nio, lightrag-hku or graphrag. Absence from the inventory does not rule out a separately installed extension. Do not silently substitute the public image for Camus. After the separate decision, use an isolated runner, internal networking, synthetic data and fake endpoints for startup, provider changes and recreation. Keep real accounts, runtime volumes and the private worker image out of that test.
+
 ### Remaining configured checks
 
 | Capability | Prerequisite and recovery check |

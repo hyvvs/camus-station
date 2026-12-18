@@ -87,6 +87,24 @@ class Packaging(unittest.TestCase):
             self.assertEqual(service["command"][-2:], ["--workers","1"])
             self.assertIn("camus_providers:app", service["command"])
 
+    def test_registry_components_are_distinct_from_installed_distributions(self):
+        from check_native_profiles import compare_packages
+        package = {"name":"Matrix_Nio", "versionInfo":"1", "licenseDeclared":"NOASSERTION",
+                   "externalRefs":[{"referenceType":"purl", "referenceLocator":"pkg:pypi/matrix-nio@1"}]}
+        npm = {"name":"other", "licenseDeclared":"LGPL-3.0-only", "externalRefs":[
+               {"referenceType":"purl", "referenceLocator":"pkg:npm/other"}]}
+        with self.assertRaisesRegex(ValueError, "No Python inventory"):
+            compare_packages([npm], {})
+        stats = compare_packages([npm,package,package,dict(package,versionInfo="2")],
+                                 {"matrix-nio":("1",[])})
+        self.assertEqual(stats["records"], 4)
+        self.assertEqual(stats["pythonNameVersions"], 2)
+        self.assertEqual(stats["otherComponents"], 0)
+        self.assertEqual(stats["otherVersions"], 1)
+        self.assertEqual(stats["unlistedWorkers"], ["graphrag","lightrag-hku"])
+        self.assertEqual(stats["declaredWithGPL"], 1)
+        self.assertEqual(stats["declaredNoAssertion"], 3)
+
     def test_pipe_is_bounded_and_rejects_non_json(self):
         with patch.object(worker, "LIMIT", 20):
             with self.assertRaises(ValueError):

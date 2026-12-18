@@ -4,7 +4,7 @@
 
 **Installed** · Gateway `7b8ade47ca58` and standard owner API `ba1f214b` unchanged. The private candidate `031d5ec41d0a` was enabled only in isolated tests. No external model usage, messages, registry layer pulls, public distribution, schema changes or data migrations. The private copy of old pip HTTP downloads on G is under `merge-kit-backups/camus-cache-20261218-restore29`. Keep that archive and the existing cold backup.
 
-**Next** · Follow the [configured checks](execution/SETTINGS-ROUTING-02.md#remaining-configured-checks). Continue with the pinned registry runtime, applicable operator environments and explicitly scoped service checks. Keep the two spent live ChatGPT calls, room permission, storage and distribution limits, G2, and ADRs 0007, 0013 and 0020 in force. No new UI was added.
+**Next** · Follow the [configured checks](execution/SETTINGS-ROUTING-02.md#remaining-configured-checks). The [pinned registry inventories](execution/SETTINGS-ROUTING-02.md#pinned-registry-inventory--18-december-2026) differ from the approved private profile. Review the separate dependency decision before runtime execution. Continue with applicable operator environments and explicitly scoped service checks. Keep the two spent live ChatGPT calls, room permission, storage and distribution limits, G2, and ADRs 0007, 0013 and 0020 in force. No new UI was added.
 
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · optional API rollback
 

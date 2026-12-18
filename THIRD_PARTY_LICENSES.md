@@ -81,6 +81,17 @@ Direct dependencies pinned in apps/shell/package-lock.json: motion 14.14.0 (MIT)
 
 The moonlit-city JPEG is copied unchanged from the owner-authorized Wallpapers collection. Source, original hash and the owner's explicit permission are in apps/shell/public/backgrounds/NOTICE.md. No third-party author/title or independent license was inferred. The owner approved local use; asset provenance remains part of the existing human public-release review. Four Clack screenshots are design references only.
 
+## Pinned registry inventory (18 December 2026)
+
+**Metadata only.** [Operator comparison](docs/execution/SETTINGS-ROUTING-02.md#pinned-registry-inventory--18-december-2026) against `ghcr.io/hkuds/deeptutor:1.7.4`, index `sha256:368dac975e38956f46fe26e5e594a4420e43ca676293f0e9f347232742c18947`. No new package, image installation, activation, distribution or change to approved dependencies.
+
+| Platform | Image manifest | Attestation manifest |
+| --- | --- | --- |
+| linux/amd64 | `sha256:58511db0cda062c1e90c3098d1def38dab32a556010afc6753376d119e87bea2` | `sha256:5358c3a0b7314590466ea39424eaa00a9a0a1f5467ba610381ae8e0f7156c1e5` |
+| linux/arm64 | `sha256:1d406f0055838c022b8b14aa6903a1453fe4917897b70d003905d1568370dd83` | `sha256:f20c834c4fbd4fd88657d226ec026b38126e151bbdb56347551d2ec20eea5eab` |
+
+Both published SPDX inventories flag autocommand 2.2.2 with `LicenseRef-LGPLv3`, PyMuPDF 2.1 with an AGPL/commercial license reference and python-telegram-bot 22.8 with `LGPL-3.0-only`. Other entries omit license assertions. These are publisher inventory fields and may include vendored components. The checked-in exact dependency approvals remain in place. Before running these separate upstream artifacts, obtain a local test decision for this pinned scope under AGENTS.md §2.1. Keep all notices and retain the distribution gate.
+
 ## Isolated provider tests (18 December 2026)
 
 The [test inventory](deploy/tests/optional-provider-wheels.json) records 66 exact PyPI wheel names, SHA-256 digests and declared licenses. The runner mounts verified wheels read-only and unpacks selected dependencies to disposable, offline test containers. Keep original notices with the private cache. These files are excluded from the standard application images, installers and source distribution. The [private provider variant](docs/execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) installs only the selected locked sets into separate directories in a local test image. It preserves wheel notices. Keep the supplemental notices, tokenizer and source archive described here with the private cache. No public SDK distribution is authorized. The nano-vectordb 0.0.4.3 archives omit the MIT license text. A copy of the [project notice](https://github.com/gusye1234/nano-vectordb/blob/main/LICENSE) is retained privately. The test cache also includes the SDK's public o200k_base tokenizer data. Its source and digest are recorded in the [test instructions](docs/execution/SETTINGS-ROUTING-02.md#optional-provider-coverage) and [runner](deploy/tests/check_optional_providers.py). Review runtime compatibility and redistribution separately before shipping any of this test profile.
