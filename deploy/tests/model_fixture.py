@@ -33,11 +33,15 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Authorization")!="Bearer synthetic-fixture-key":
                 return self.send({"error":"Unauthorized"},401)
             return self.send({"id":"local-render","status":"succeeded","content":{"video_url":VIDEO_URL}})
-        if self.headers.get("Authorization")!="Bearer synthetic-fixture-key":return self.send({"error":"Unauthorized"},401)
+        if self.headers.get("Authorization") not in {"Bearer synthetic-fixture-key", "Bearer synthetic-alternate-key"}:
+            return self.send({"error":"Unauthorized"},401)
         if self.path=="/v1/models":self.send({"object":"list","data":[{"id":"study-model","object":"model","owned_by":"synthetic"}]})
         else:self.send({"error":"Not found"},404)
     def do_POST(self):
-        if self.headers.get("Authorization")!="Bearer synthetic-fixture-key":return self.send({"error":"Unauthorized"},401)
+        alternate = (self.path == "/v1/chat/completions" and
+                     self.headers.get("Authorization") == "Bearer synthetic-alternate-key")
+        if not alternate and self.headers.get("Authorization")!="Bearer synthetic-fixture-key":
+            return self.send({"error":"Unauthorized"},401)
         if self.path=="/v1/audio/transcriptions":
             raw=self.rfile.read(int(self.headers['Content-Length']))
             if b"RIFF" not in raw or b'name="file"' not in raw:
@@ -75,6 +79,13 @@ class Handler(BaseHTTPRequestHandler):
         if "[Conversation skill selection]" in inspected:
             text="What do you already know about fractions?" if "<conversation_skill name=" in inspected else "Fractions describe equal parts of a whole."
         last_user=json.dumps(next((m.get("content","") for m in reversed(raw.get("messages",[])) if m.get("role")=="user"),""))
+        if "CAMUS_PROVIDER_TURN" in last_user or "CAMUS_PROVIDER_GRADE" in last_user:
+            label = "alternate" if alternate else "primary"
+            if raw.get("model") != "study-model":
+                return self.send({"error":"Unexpected lifecycle model"},400)
+            text = "Selected " + label
+            if "CAMUS_PROVIDER_GRADE" in last_user:
+                text = json.dumps({"score": 3, "comment": text})
         if "CONTINUOUS_SCROLL_ACCEPTANCE" in last_user:
             text="\n\n".join(f"Reading section {i+1}. A careful explanation builds understanding from evidence, examples, and questions before moving on to the next idea." for i in range(60))
         permission = next((str(m.get("content", "")) for m in reversed(raw.get("messages", [])) if m.get("role")=="user" and "CAMUS_NATIVE_PERMISSION_" in str(m.get("content", ""))), "")

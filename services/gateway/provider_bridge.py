@@ -119,6 +119,24 @@ class ProviderBridge:
             if record['expires']<time.time() or index<len(records)-5000:
                 self.vault.delete(cap['owner'],'reasoning',record['id'],record['revision'])
 
+    def check_model(self, cap, provider, model):
+        """An engine may retain an explicit choice after defaults are restored."""
+        if 'chat' not in provider.get('capabilities', ['chat']):
+            raise ConnectionError('unsupported_capability',
+                                  'Enable chat for this provider in Settings > Connections & models.', 422)
+        if not isinstance(model, str) or not model.strip():
+            raise ConnectionError('invalid_request', 'Choose a model for this request.', 400)
+        if model in provider.get('models', []):
+            return
+        # The advanced editors can add their own models. A central removal
+        # applies only to models actually projected to this engine.
+        for review in self.vault.list(cap['owner'], 'review'):
+            if (review.get('connection') == cap['connection'] and review.get('kind') == 'provider'
+                    and review.get('model') == model and cap['engine'] in review.get('targets', [])
+                    and review.get('phase') in {'applying', 'partial', 'applied', 'restored'}):
+                raise ConnectionError('model_unavailable',
+                                      'This model was removed. Restore it or choose another in Settings > Connections & models.', 422)
+
     async def handle(self,request,path):
         cap=self.authenticate(request);record=self.live(cap)
         if not path or any(part in {'.','..'} for part in path.split('/')) or '\\' in path or ':' in path:
@@ -129,11 +147,16 @@ class ProviderBridge:
             if len(chunks)>64*1024*1024:raise ConnectionError('request_too_large','The model request exceeds 64 MB.',413)
         content_type=request.headers.get('content-type','application/json')
         raw=None
-        if chunks and content_type.split(';')[0]=='application/json':
+        if chunks and content_type.split(';')[0].strip().lower()=='application/json':
             try:raw=json.loads(chunks)
             except (ValueError,UnicodeError):raise ConnectionError('invalid_request','Invalid model request.') from None
             if not isinstance(raw,dict):raise ConnectionError('invalid_request','Expected a model request object.')
         if cap['kind']=='provider':
+            # The request body may have been uploading while an editor saved a change.
+            if self.live(cap)['revision'] != record['revision']:
+                raise ConnectionError('connection_changed', 'This provider changed. Review it before retrying.', 409)
+            if request.method == 'POST' and path.rstrip('/') in {'chat/completions', 'responses', 'completions'}:
+                self.check_model(cap, record, (raw or {}).get('model'))
             return await self.proxy(request,path,cap,record,bytes(chunks),content_type)
         if request.method=='GET' and path=='models':
             models=await self.allowed_models(cap['owner'],cap['connection'])

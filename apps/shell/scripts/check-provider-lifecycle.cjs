@@ -1,0 +1,135 @@
+// Runs only against the ephemeral, internal combined acceptance stack.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+exports.exercise = async ({page, out, call}) => {
+  assert.equal(process.env.CAMUS_UI_CONTAINED, '1');
+  assert.match(process.env.OWNER_SMOKE_USERNAME, /^synthetic-combined-/);
+  const proof = [];
+  function pass(message) {
+    console.log('PASS ' + message);
+    proof.push(message);
+  }
+  async function api(route, method = 'GET', body, expected = 200) {
+    const result = await page.evaluate(async ({route,method,body}) => {
+      const r = await fetch(route, {method, headers: body && {'Content-Type': 'application/json'},
+                                    body: JSON.stringify(body)});
+      return {status:r.status, value:await r.json().catch(() => null)};
+    }, {route,method,body});
+    assert.equal(result.status, expected, method + ' ' + route.split('?')[0] + ' returned ' + result.status);
+    return result.value;
+  }
+  async function edit(route, data, expected = 200) {
+    const result = await call('/connections/' + route, data);
+    if (result.status !== expected) console.log('Unexpected result',route,result.status,result.value.code);
+    assert.equal(result.status, expected, route + ' returned ' + result.status + ' ' + result.value.code);
+    return result.value;
+  }
+  const register = (name,apiKey) => edit('providers', {
+    revision:0,name,apiKey,kind:'ollama',endpoint:'http://model-fixture:9001/v1',
+    models:['study-model'],capabilities:['chat']
+  });
+  const primary = await register('Primary','synthetic-fixture-key');
+  const alternate = await register('Alternate','synthetic-alternate-key');
+  const preview = p => edit('preview', {provider:p.id,model:'study-model',targets:['tutor','classroom']});
+  const apply = async p => {
+    const {review} = await preview(p);
+    await edit('activate',{review});
+    return review;
+  };
+  const tutor = '/native/tutor/api';
+  const active = async () => (await api(tutor + '/settings/llm-options')).active;
+  const config = () => api('/api/model-config');
+  const route = async engine => (await api('/gateway/connections/readiness')).engines
+    .find(item => item.engine === engine).routing;
+  const pin = async (engine,id,provider) => {
+    const {version,rows} = await route(engine);
+    const choice = rows.find(row=>row.id === id).choices.find(c=>c.label.includes(provider+' · study-model'));
+    assert(choice, 'Missing role choice for ' + id);
+    return {engine,id,version,choice:choice.id};
+  };
+  const first = await apply(primary);
+  const a = await active();
+  const base = (await config()).slots.find(s=>s.slot==='llm').assignment;
+  const channel = {enabled:false,token:'123456:synthetic-local-channel-token'};
+  const partner = await api(tutor+'/partners','POST',{
+    name:'Lifecycle companion',description:'Isolated provider checks',
+    soul:{source:'custom',content:'# Synthetic companion\n\nExplain with examples.'},
+    start:false,llm_selection:a,channels:{telegram:channel},enabled_tools:[],builtin_tools:[],mcp_tools:[]
+  });
+  const url = tutor+'/partners/'+partner.partner_id;
+  const saved = () => api(url+'?include_secrets=true');
+  const before = await saved();
+  assert.equal(before.channels.telegram.token, channel.token);
+  const turn = async label => {
+    const reply = await api(url+'/chat','POST',{content:'CAMUS_PROVIDER_TURN '+proof.length});
+    assert.equal(reply.content,'Selected '+label);
+  };
+  const grade = async label => {
+    const r = await api('/api/quiz-grade','POST',{
+      question:'CAMUS_PROVIDER_GRADE',userAnswer:'Synthetic answer',points:3,language:'en'
+    });
+    assert.equal(r.score,3);
+    assert.equal(r.comment,'Selected '+label);
+  };
+  await turn('primary');
+  await grade('primary');
+  pass('Saved Partner and Classroom quiz reach primary through the native adapters');
+  const second = await apply(alternate);
+  const b = await active();
+  assert.notDeepEqual(a,b);
+  await turn('primary');
+  await grade('alternate');
+  pass('Switching both defaults preserves the explicit Partner and changes inherited Classroom grading');
+
+  const staleTask = await pin('tutor','task.reading_quiz','Primary');
+  const staleRole = await pin('classroom','classroom','Primary');
+  const assigned = await edit('routing', staleRole);
+  await grade('primary');
+  assert.equal((await config()).slots.find(s=>s.slot==='classroom').assignment,base);
+  await edit('routing', staleRole,409);
+  const original = await config();
+  const other = await api('/api/model-config','PUT',{revision:original.revision,
+    change:{kind:'slots',set:{'course.content.quiz':base}}});
+  await edit('routing',{engine:'classroom',id:'classroom',version:assigned.version,undo:assigned.undo},409);
+  assert.deepEqual((await config()).slots,other.slots);
+  await grade('primary');
+  pass('Classroom override controls real grading and a stale editor and undo cannot overwrite a newer slot');
+  const {hasKey, ...editable} = primary;
+  const pending = await preview(primary);
+  const changed = await edit('providers',{...editable,models:['new-model']});
+  await edit('providers',editable,409);
+  const rejected = await edit('activate',{review:pending.review},400);
+  assert.equal(rejected.code,'model_unavailable');
+  await edit('routing',staleTask,409);
+  await edit('providers/delete',{id:primary.id,revision:changed.revision},409);
+  await api(url,'PATCH',{backup_llm_selection:b});
+  await turn('alternate');
+  pass('Stale connection and task edits refused, explicitly saved Partner backup used after removal');
+  const restored = await edit('providers',{...editable,revision:changed.revision});
+  assert.equal(restored.hasKey,true);
+  await turn('primary');
+  await grade('primary');
+  await api(url+'/stop','POST',{});
+  await api(url,'PATCH',{llm_selection:b,backup_llm_selection:a});
+  await turn('alternate');
+  const current = await saved();
+  assert.deepEqual(current.llm_selection,b);
+  assert.deepEqual(current.backup_llm_selection,a);
+  for (const key of ['channels','enabled_tools','builtin_tools','mcp_tools','workspace_id','soul'])
+    assert.deepEqual(current[key],before[key],key);
+  pass('Restored primary, saved model switch, stop and restart preserve disabled channel, tools and workspace');
+  await edit('restore',{review:second});
+  assert.deepEqual(await active(),a);
+  await turn('alternate');
+  await grade('primary');
+  const previous = await config();
+  const blocked = await edit('restore',{review:first},409);
+  assert.equal(blocked.code,'native_conflict');
+  assert.deepEqual((await config()).slots,previous.slots);
+  assert.deepEqual(await active(),a);
+  await turn('alternate');
+  pass('Restoring a previous model works and unsafe empty restore keeps both engines unchanged');
+  fs.writeFileSync(path.join(out,'provider-lifecycle.json'), JSON.stringify({proof,liveDelivery:false},null,2),{flag:'wx'});
+};

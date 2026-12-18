@@ -1,5 +1,6 @@
 """Canonical connection records and official account API. No provider secrets in views."""
 from __future__ import annotations
+from contextlib import contextmanager
 import json
 import re
 import secrets
@@ -89,30 +90,46 @@ def register_connections(app, config, session_dependency, write_dependency):
                 'learning':vault.get(principal.owner_id,'preferences','learning'),
                 'changes':[{'id':r['id'],'model':r['model'],'phase':r['phase'],'targets':r['applied'],'canRestore':not app.state.native_settings.superseded(principal.owner_id,r['id'],r)} for r in vault.list(principal.owner_id,'review') if r.get('phase') in {'applied','partial','applying'}]}
 
+    @contextmanager
+    def provider_edit(owner):
+        # Share the lease with native apply, restore and role changes. A
+        # reviewed route must not be redirected halfway through a save.
+        holder = secrets.token_hex(16)
+        if not vault.acquire(owner, 'native-settings', holder):
+            raise ConnectionError('settings_busy','Another model change is in progress. Try again.',409)
+        try:
+            yield
+        finally:
+            vault.release(owner, 'native-settings', holder)
+
     @app.post('/gateway/connections/providers')
     async def save_provider(request:Request,principal=Depends(write_dependency)):
         raw=await connection_body(request)
         id=raw.get('id') or 'provider-'+secrets.token_hex(16)
         if not isinstance(id,str) or not re.fullmatch(r'provider-[a-f0-9]{32}',id):
             raise HTTPException(400,'Invalid provider ID')
-        old=vault.get(principal.owner_id,'provider',id)
-        if type(raw.get('revision')) is not int or raw['revision']<0:
-            raise HTTPException(400,'A connection revision is required')
-        try:
-            value=validate_provider(raw,old)
-        except ValueError as error:
-            raise HTTPException(400,str(error)) from None
-        return public_provider(vault.put(principal.owner_id,'provider',id,value,raw['revision']))
+        with provider_edit(principal.owner_id):
+            old=vault.get(principal.owner_id,'provider',id)
+            if raw.get('id') and not old:
+                raise ConnectionError('connection_changed','This provider was removed. Refresh before adding a new one.',409)
+            if type(raw.get('revision')) is not int or raw['revision']<0:
+                raise HTTPException(400,'A connection revision is required')
+            try:
+                value=validate_provider(raw,old)
+            except ValueError as error:
+                raise HTTPException(400,str(error)) from None
+            return public_provider(vault.put(principal.owner_id,'provider',id,value,raw['revision']))
 
     @app.post('/gateway/connections/providers/delete')
     async def delete_provider(request:Request,principal=Depends(write_dependency)):
         raw=await connection_body(request)
         if set(raw)!={'id','revision'} or not isinstance(raw['id'],str) or type(raw['revision']) is not int:
             raise HTTPException(400,'Expected a provider and revision')
-        if any(r.get('connection')==raw['id'] and r.get('phase') in {'applied','partial','applying'} for r in vault.list(principal.owner_id,'review')):
-            raise HTTPException(409,"Restore this connection's learning defaults before removing it.")
-        vault.delete(principal.owner_id,'provider',raw['id'],raw['revision'])
-        return {'deleted':True}
+        with provider_edit(principal.owner_id):
+            if any(r.get('connection')==raw['id'] and r.get('phase') in {'applied','partial','applying'} for r in vault.list(principal.owner_id,'review')):
+                raise HTTPException(409,"Restore this connection's learning defaults before removing it.")
+            vault.delete(principal.owner_id,'provider',raw['id'],raw['revision'])
+            return {'deleted':True}
 
     @app.post('/gateway/chatgpt/start')
     async def start(request:Request,principal=Depends(write_dependency)):

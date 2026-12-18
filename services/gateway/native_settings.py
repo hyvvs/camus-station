@@ -186,6 +186,31 @@ class NativeSettings:
         if default(view,engine)!=expected or not managed_profile_matches(view,engine,review):
             raise ConnectionError("native_verification",f"The {engine} did not retain the selected model.",502)
 
+    async def check_empty_restore(self, principal, review, view):
+        """A blank default requires deleting a profile. Refuse an unsafe reset."""
+        identifier = review["generated"]
+        current = default(view, "tutor")
+        if current == review["before"]["tutor"]:
+            return
+        if current != expected_default(review,"tutor") or not managed_profile_matches(view,"tutor",review):
+            raise ConnectionError("native_drift", "The Chat default changed. Review it before restoring.",409)
+        services = view["services"]
+        profiles = services["llm"]["profiles"]
+        # The native service auto-selects the next profile if one remains.
+        if len(profiles) != 1:
+            raise ConnectionError("native_conflict", "Other Chat models are saved. Choose a default in Connections & models to keep them.",409)
+        if len(profiles[0].get("models", [])) != 1 or profiles[0].get("extra_headers"):
+            raise ConnectionError("native_conflict", "The Chat profile has additional settings. Review it in model controls.",409)
+        if identifier in json.dumps({k:v for k,v in services.items() if k != "llm"}):
+            raise ConnectionError("native_conflict", "A task uses this model. Change its assignment before restoring.",409)
+        partners = await self.request(principal, "tutor", "GET", "/api/partners")
+        if not isinstance(partners,list) or not all(isinstance(p,dict) for p in partners):
+            raise ConnectionError("native_contract", "Partner settings could not be verified. Try again.",503)
+        for partner in partners:
+            for field in ("llm_selection", "backup_llm_selection"):
+                if identifier in json.dumps(partner.get(field)):
+                    raise ConnectionError("native_conflict", "A Partner uses this model. Change its primary or backup model before restoring.",409)
+
     async def restore_engine(self,principal,engine,review):
         view=await self.view(principal,engine);id=review["generated"];previous=review["before"][engine]
         expected={"profile":id,"model":id} if engine=="tutor" else {"set":True,"assignment":id+":"+review["model"]}
@@ -201,8 +226,7 @@ class NativeSettings:
         else:
             # Native normalization chooses the first remaining model when the
             # old catalogue had no default: remove only our newly added profile.
-            if id in json.dumps({k:v for k,v in view["services"].items() if k!="llm"}):
-                raise ConnectionError("native_drift","This model is now used by a native task. Restore it in Tutor model controls.",409)
+            await self.check_empty_restore(principal, review, view)
             bucket=copy.deepcopy(view["services"]["llm"])
             bucket["profiles"]=[p for p in bucket["profiles"] if p.get("id")!=id]
             bucket["active_profile_id"]=None;bucket["active_model_id"]=None
@@ -220,6 +244,9 @@ class NativeSettings:
             if restore:
                 if value["phase"] not in {"applied","partial","applying"}:raise ConnectionError("invalid_review","This model change has no defaults to restore.",409)
                 if self.superseded(owner,id,value):raise ConnectionError("superseded_review","A newer learning choice covers these sections. Restore that newer choice first.",409)
+                if "tutor" in value["applied"] and not value["before"]["tutor"]["profile"]:
+                    # Preflight before Classroom changes. Recheck at the point of deletion too.
+                    await self.check_empty_restore(principal, value, await self.view(principal, "tutor"))
                 failures=[]
                 for engine in reversed(value["applied"]):
                     try:await self.restore_engine(principal,engine,value)

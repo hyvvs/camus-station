@@ -35,6 +35,37 @@ class ConnectionApiTests(unittest.TestCase):
         private=self.app.state.connection_vault.get(self.config.local_subject,'provider',public['id'])
         self.assertEqual(private['apiKey'],'synthetic-provider-private-key')
 
+    def test_provider_edits_wait_for_the_native_assignment_lease(self):
+        self.login()
+        provider = dict(name='Local', kind='ollama', endpoint='http://localhost:9001/v1',
+                        models=['test'], capabilities=['chat'], revision=0)
+        created = self.post('/connections/providers',provider).json()
+        previous = dict(id=created['id'], revision=created['revision'])
+        owner = self.config.local_subject
+        vault = self.app.state.connection_vault
+        self.assertTrue(vault.acquire(owner,'native-settings','other-editor'))
+        try:
+            for path, body in [('providers', {**provider,**previous}), ('providers/delete', previous)]:
+                result = self.post('/connections/'+path,body)
+                self.assertEqual(result.status_code,409)
+                self.assertEqual(result.json()['code'],'settings_busy')
+        finally:
+            vault.release(owner,'native-settings','other-editor')
+        self.assertEqual(self.post('/connections/providers/delete',previous).status_code,200)
+
+    def test_deleted_provider_handle_cannot_be_reassigned_by_stale_editor(self):
+        self.login()
+        provider = dict(name='Local', kind='ollama', endpoint='http://localhost:9001/v1',
+                        models=['test'], capabilities=['chat'], revision=0)
+        created = self.post('/connections/providers', provider).json()
+        previous = dict(id=created['id'], revision=created['revision'])
+        self.assertEqual(self.post('/connections/providers/delete', previous).status_code, 200)
+        for revision in (0, previous['revision']):
+            edit = dict(provider, id=created['id'], revision=revision)
+            self.assertEqual(self.post('/connections/providers', edit).status_code, 409)
+        self.assertEqual(self.shell.get('/gateway/connections').json()['providers'], [])
+        self.assertNotEqual(self.post('/connections/providers', provider).json()['id'], created['id'])
+
     def test_official_start_and_callback_host_rules(self):
         self.login()
         result=self.post('/chatgpt/start',{})
@@ -141,6 +172,69 @@ class BridgeTests(unittest.TestCase):
         response=self.shell.post('/internal/providers/v1/responses',json={'model':'account-model','input':'x','tools':[{'type':'image_generation'}]},headers={'Authorization':'Bearer '+self.key})
         self.assertEqual(response.status_code,400)
         self.assertTrue(all(r.method=='GET' for r in self.requests))
+
+    def test_managed_model_removal_stops_both_engines_and_readd_recovers(self):
+        vault = self.app.state.connection_vault
+        key = 'managed-synthetic'
+        engines = ('tutor', 'classroom')
+        provider = dict(kind='ollama', endpoint='http://localhost:9001/v1',
+                        capabilities=['chat'], models=['study'])
+        vault.put(self.owner, 'provider', key, provider, 0)
+        vault.put(self.owner, 'review', 'old', dict(kind='provider', connection=key,
+                  phase='restored', applied=[], targets=list(engines), model='study'), 0)
+        handles = [self.bridge.capability(self.owner, key, 'provider', e) for e in engines]
+        seen = []
+
+        def send(request):
+            seen.append(json.loads(request.content)['model'])
+            return httpx.Response(200, json={'ok': True})
+
+        def ask(handle, model, route):
+            return self.shell.post('/internal/providers/v1/' + route,
+                    json={'model': model, 'input': 'synthetic'},
+                    headers={'Authorization': 'Bearer ' + handle})
+
+        self.bridge.transport = httpx.MockTransport(send)
+        routes = ('chat/completions', 'responses')
+        vault.put(self.owner, 'provider', key, dict(provider, models=['other']), 1)
+        for handle, route in zip(handles, routes):
+            response = ask(handle, 'study', route)
+            self.assertEqual(response.status_code, 422)
+            self.assertEqual(response.json()['error']['code'], 'model_unavailable')
+        self.assertEqual(seen, [])
+        # An extra native model added in the advanced editor still works.
+        self.assertEqual(ask(handles[0], 'native-extra', routes[0]).status_code, 200)
+        vault.put(self.owner, 'provider', key, dict(provider, capabilities=['tts']), 2)
+        for handle, route in zip(handles, routes):
+            self.assertEqual(ask(handle, 'study', route).status_code, 422)
+        self.assertEqual(seen, ['native-extra'])
+        vault.put(self.owner, 'provider', key, provider, 3)
+        for handle, route in zip(handles, routes):
+            self.assertEqual(ask(handle, 'study', route).status_code, 200)
+        self.assertEqual(seen, ['native-extra', 'study', 'study'])
+
+    def test_provider_change_during_request_upload_stops_before_transport(self):
+        import asyncio
+        from starlette.requests import Request
+        from chatgpt import ConnectionError
+        vault = self.app.state.connection_vault
+        key = 'editing-provider'
+        provider = dict(kind='ollama', endpoint='http://localhost:9001/v1',
+                        capabilities=['chat'], models=['study'])
+        vault.put(self.owner, 'provider', key, provider, 0)
+        handle = self.bridge.capability(self.owner, key, 'provider', 'tutor')
+        self.bridge.transport = httpx.MockTransport(lambda _: self.fail('unexpected transport'))
+
+        async def receive():
+            vault.put(self.owner,'provider',key,dict(provider,endpoint='http://localhost:9002/v1'),1)
+            return {'type':'http.request','body':b'{"model":"study"}','more_body':False}
+
+        request = Request({'type':'http','method':'POST','headers':[
+            (b'authorization',('Bearer '+handle).encode()),(b'content-type',b'application/json')
+        ]},receive)
+        with self.assertRaises(ConnectionError) as failed:
+            asyncio.run(self.bridge.handle(request,'chat/completions'))
+        self.assertEqual(failed.exception.code,'connection_changed')
 
     def test_api_key_relay_binary_payload_and_redirect_refusal(self):
         provider=self.app.state.connection_vault.put(self.owner,'provider','test-provider',{'kind':'openai-compatible','endpoint':'https://provider.example/v1','apiKey':'synthetic-api-secret'},0)

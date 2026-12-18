@@ -31,6 +31,7 @@ class NativeSettingsTests(unittest.TestCase):
         path=request.url.path
         if self.reject==path and not self.reject_after_write:return httpx.Response(503,json={"secret":"must never reach browser"})
         if request.url.host=="tutor":
+            if path=="/api/partners":return httpx.Response(200,json=getattr(self,"partners",[]))
             if request.method=="POST":
                 if path.endswith("/provider"):
                     bucket=self.tutor["services"]["llm"];profile=body["profile"]
@@ -107,6 +108,33 @@ class NativeSettingsTests(unittest.TestCase):
         review=self.review();self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,200)
         self.assertEqual(self.post("/connections/restore",{"review":review}).status_code,200)
         self.assertNotIn("assignment",self.classroom["slots"][0]);self.assertEqual(self.tutor["services"]["llm"]["profiles"],[])
+    def test_empty_restore_keeps_partner_pins_and_additional_models_before_any_write(self):
+        self.tutor["services"]["llm"] = {"profiles":[],"active_profile_id":None,"active_model_id":None}
+        review = self.review()
+        self.assertEqual(self.post("/connections/activate", {"review":review}).status_code,200)
+        profiles = self.tutor["services"]["llm"]["profiles"]
+        selected = profiles[0]["id"]
+        for field in ("llm_selection","backup_llm_selection", "second_profile", "extra_model","headers"):
+            with self.subTest(field=field):
+                self.partners = []
+                if field == "second_profile":
+                    profiles.append({"id":"advanced","models":[]})
+                elif field == "extra_model":
+                    profiles[0]["models"].append({"id":"extra"})
+                elif field == "headers":
+                    profiles[0]["extra_headers"] = {"X-Course":"saved"}
+                else:
+                    self.partners = [{field:{"profile_id":selected,"model_id":selected}}]
+                self.calls.clear()
+                response = self.post("/connections/restore", {"review":review})
+                self.assertEqual(response.status_code,409)
+                self.assertEqual(response.json()["code"],"native_conflict")
+                self.assertTrue(all(call[0]=="GET" for call in self.calls))
+                del profiles[1:]
+                del profiles[0]["models"][1:]
+                profiles[0]["extra_headers"] = {}
+        self.assertEqual(self.post("/connections/restore", {"review":review}).status_code,200)
+
     def test_expired_review_and_cross_owner_review_denied(self):
         review=self.review();vault=self.app.state.connection_vault;owner=self.config.local_subject
         value=vault.get(owner,"review",review);value["expires"]=0;vault.put(owner,"review",review,value,value["revision"])

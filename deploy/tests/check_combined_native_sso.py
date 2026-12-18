@@ -260,6 +260,13 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
         if env.get("SOURCE_PROVIDER_CHECKS") == "1" and not (out / "source-provider-acceptance.json").is_file():
             raise RuntimeError("The source and provider checks did not finish")
+        if env.get("PROVIDER_LIFECYCLE_CHECKS") == "1" and not (out / "provider-lifecycle.json").is_file():
+            raise RuntimeError("Missing provider lifecycle evidence")
+        if env.get("PROVIDER_LIFECYCLE_CHECKS") == "1":
+            assert env.get("CAMUS_UI_CONTAINED") == "1"
+            probe = compose("exec", "-T", "-e", "CAMUS_DISPOSABLE_CHANNEL=provider-lifecycle",
+                            "tutor", "python", "-B", "/tests/check_provider_channel.py", timeout=115)
+            print(sanitize(probe.stdout), flush=True)
         if env.get("STUDY_HOME_CHECKS") == "1" and not (out / "study-home-acceptance.json").is_file():
             raise RuntimeError("The study home checks did not finish")
         if env.get("CAMUS_UI_CONTAINED") == "1" and env.get("SETTINGS_SYNC_CHECKS") == "1":
@@ -314,8 +321,11 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
         print("PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed", flush=True)
 
 
-def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False, home_only: bool = False, source_only: bool = False) -> None:
-    if (settings_only or home_only or source_only) and not ui_images:
+def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False, home_only: bool = False, source_only: bool = False,
+         provider_only: bool = False, packaged_provider: bool = False) -> None:
+    if packaged_provider and not provider_only:
+        raise ValueError("The packaged provider suite requires the isolated provider workflow")
+    if (settings_only or home_only or source_only or provider_only) and not ui_images:
         raise ValueError("The Settings suite requires the isolated five-image production profile")
     free_port()
     ARTIFACTS.mkdir(exist_ok=True)
@@ -499,8 +509,8 @@ def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False
                 env["COMBINED_SHELL_IMAGE"]="camus-ui-full-frontend:probe"
                 env["BACKGROUND_LIMIT_CHECKS"]="1"
 
-            if os.environ.get("PORTABLE_RUNTIME_CHECKS") == "1":
-                if os.environ.get("NATIVE_DESKTOP_UI_ONLY") != "1" or env.get("BACKGROUND_LIMIT_CHECKS") != "1":
+            if packaged_provider or os.environ.get("PORTABLE_RUNTIME_CHECKS") == "1":
+                if not packaged_provider and (os.environ.get("NATIVE_DESKTOP_UI_ONLY") != "1" or env.get("BACKGROUND_LIMIT_CHECKS") != "1"):
                     raise RuntimeError("Portable runtime acceptance requires the full isolated native desktop profile")
                 import hashlib
                 receipt=json.loads((ARTIFACTS/"desktop-runtime-candidate.private.json").read_text(encoding="utf-8"))
@@ -529,8 +539,13 @@ def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False
                 if (env.get("UI_BRANDING_AUDIT") != "acceptance" or set(ui_images) != expected
                         or not all(re.fullmatch(r"sha256:[0-9a-f]{64}", v) for v in ui_images.values())):
                     raise ValueError("Full UI acceptance requires five immutable local image IDs")
+                if packaged_provider and env["COMBINED_TUTOR_API_IMAGE"] != ui_images["COMBINED_TUTOR_API_IMAGE"]:
+                    raise ValueError("Pass the exact packaged Tutor image from the private runtime receipt")
                 env.update(ui_images)
                 env["CAMUS_UI_CONTAINED"] = "1"
+                if provider_only:
+                    env.pop("UI_BRANDING_AUDIT")
+                    env["PROVIDER_LIFECYCLE_CHECKS"] = "1"
                 if source_only:
                     env.pop("UI_BRANDING_AUDIT")
                     env["SOURCE_PROVIDER_CHECKS"] = "1"

@@ -31,6 +31,8 @@ def main():
     for role in roles:
         parser.add_argument("--" + role, required=True, help="Local sha256: image ID")
     subset = parser.add_mutually_exclusive_group()
+    subset.add_argument("--packaged-provider-only", action="store_true", help="Repeat the provider checks with the private packaged proxy and API")
+    subset.add_argument("--provider-only", action="store_true", help="Exercise saved Partners, channel settings and Classroom role changes offline")
     subset.add_argument("--source-only", action="store_true", help="Exercise native ingestion, retrieval and citations with an offline provider")
     subset.add_argument("--home-only", action="store_true", help="Exercise library, saved work and plan recovery in the production Home")
     subset.add_argument("--settings-only", action="store_true",
@@ -43,12 +45,16 @@ def main():
     if shutil.disk_usage(Path(os.environ.get("SystemDrive", "C:") + "/") if os.name == "nt" else "/").free < 12 * 2**30:
         raise RuntimeError("Keep at least 12 GiB free before starting the UI batch")
     checks = INVENTORY_CHECKS if opts.inventory_only else CHECKS
-    if opts.home_only or opts.source_only:
+    providers = opts.provider_only or opts.packaged_provider_only
+    if opts.home_only or opts.source_only or providers:
         checks = INVENTORY_CHECKS + " CLASSROOM_IDENTITY_CHECKS"
     if opts.settings_only:
         checks = INVENTORY_CHECKS + " CLASSROOM_IDENTITY_CHECKS SETTINGS_SYNC_CHECKS CHAT_RECOVERY_CHECKS"
     os.environ.update(dict.fromkeys(checks.split(), "1"))
     os.environ["UI_BRANDING_AUDIT"] = "acceptance"
+    if providers:
+        exercise(ui_images=images, provider_only=True, packaged_provider=opts.packaged_provider_only)
+        return
     if opts.source_only:
         exercise(ui_images=images, source_only=True)
         return
