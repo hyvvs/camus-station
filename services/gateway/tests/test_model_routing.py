@@ -101,6 +101,18 @@ class RoutingTests(unittest.TestCase):
     def undo(self,c,r,status=200):
         return self.change(dict(engine=c["engine"],id=c["id"],version=r["version"],undo=r["undo"]),status)
 
+    def test_credential_only_change_invalidates_route_and_undo(self):
+        self.tutor["_camus_revision"] = "synthetic-first"
+        choice = self.choice("tutor","embedding","beta")
+        written = self.change(choice)
+        next_choice = self.choice("tutor","embedding","alpha")
+        self.tutor["_camus_revision"] = "synthetic-rotated"
+        self.writes.clear()
+        self.change(next_choice,409)
+        self.undo(choice,written,409)
+        self.assertFalse(self.writes)
+        self.assertNotIn("synthetic-rotated",json.dumps(self.routing("tutor")))
+
     def test_direct_write_between_snapshot_and_commit_wins(self):
         from native_settings import fingerprint
 

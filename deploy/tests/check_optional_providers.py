@@ -25,7 +25,7 @@ CASES = {
 TOKENIZER = "fb374d419588a4632f3f557e76b4b70aebbca790"
 TOKENIZER_SHA256 = "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d"
 
-CHECK = r"""
+CHECK = r'''
 import glob
 import hashlib
 import os
@@ -33,6 +33,17 @@ from pathlib import Path
 import subprocess
 import sys
 
+# Record the unmodified interpreter view before exposing the profile. A
+# second, independent interpreter must still see it after the adapter tests.
+inventory = """
+import importlib.metadata as md, json
+print(json.dumps(sorted((d.name, d.version, str(d.locate_file(''))) for d in md.distributions())))
+"""
+clean_env = os.environ.copy()
+def original_packages():
+    return subprocess.check_output([sys.executable, "-B", "-c", inventory], env=clean_env)
+
+baseline = original_packages()
 wheels = []
 for name, digest in hashes.items():
     path = Path("/inputs") / name
@@ -47,6 +58,21 @@ subprocess.run([
 sys.path.insert(0, "/sdk/deps")
 # Upstream also checks imports in a fresh Python process.
 os.environ["PYTHONPATH"] = os.pathsep.join(["/sdk/deps", "/native-tests", os.environ.get("PYTHONPATH", "")])
+# Prove the conflicting packages actually resolve to this profile's wheels.
+# Merely mounting a wheel does not establish which client is exercised.
+probe = """
+from importlib import import_module, metadata
+from pathlib import Path
+import sys
+for wheel in sys.argv[1:]:
+    name, version = Path(wheel).name.split("-")[:2]
+    dist = metadata.distribution(name)
+    assert dist.version == version and Path(dist.locate_file("")).resolve() == Path("/sdk/deps"), name
+for name in %r:
+    assert Path(import_module(name).__file__).resolve().is_relative_to("/sdk/deps"), name
+""" % {"matrix": ["Crypto", "aiofiles"], "light": ["tenacity"], "graph": ["aiofiles", "pyarrow"]}[profile]
+subprocess.run([sys.executable, "-B", "-c", probe, *wheels], check=True)
+
 from deeptutor.services.setup.init import init_user_directories
 init_user_directories()
 import pytest
@@ -64,8 +90,11 @@ for pattern in patterns:
     matches = sorted(glob.glob(pattern))
     assert matches, pattern
     files.extend(matches)
-sys.exit(pytest.main(["-q", "-rs", "-p", "no:cacheprovider", *files], plugins=[RequireExecution()]))
-"""
+status = pytest.main(["-q", "-rs", "-p", "no:cacheprovider", *files], plugins=[RequireExecution()])
+assert original_packages() == baseline, "Original interpreter package set changed"
+print("PASS", profile, "profile resolution and unchanged base interpreter")
+sys.exit(status)
+'''
 
 
 def run(cache, groups, profile):
@@ -86,7 +115,7 @@ def run(cache, groups, profile):
         hashes[name] = digest
         mounts.extend(["--mount", f"type=bind,source={path},target=/inputs/{name},readonly"])
     print(f"Testing {profile} with {len(files)} verified inputs", flush=True)
-    config = f"hashes = {hashes!r}\npatterns = {CASES[profile]!r}\n"
+    config = f"profile = {profile!r}\nhashes = {hashes!r}\npatterns = {CASES[profile]!r}\n"
     subprocess.run([
         "docker", "run", "--rm", "--pull=never", "--read-only", "--network=none",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",

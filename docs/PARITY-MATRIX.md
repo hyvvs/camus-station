@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 2026-12-18 · A14, A18, A19, B6, B7, B11, B13 · [Credential changes and active services](execution/SETTINGS-ROUTING-02.md#credential-changes-and-active-services--18-december-2026). Both native catalogs rejected stale choices after a credential-only edit. Active provider switches preserved media output and search citations. Isolated browser runs retained uploads and assignments after failure and retry. Tested service logs excluded the seeded private markers. These are local fixtures. Live external variants remain open.
+
 - 2026-12-18 · A10, A14, A18, A19, B6, B11, B13 · [Conditional saves and service recovery](execution/SETTINGS-ROUTING-02.md#conditional-saves-and-service-recovery--18-december-2026). Native commit conflict, Partner reference and pending draft checks passed. Both personal and private packaged profiles passed the provider and source workflows. Classroom voice failure bodies are bounded at the browser boundary. Optional SDK installation, external service and full journey acceptance remain open.
 
 - 2026-12-18 · B1, B8, B11, B13, B19 · [Saved Classroom jobs](execution/SETTINGS-ROUTING-02.md#saved-classroom-jobs--18-december-2026). The native lesson engine resumed only unfinished scenes after worker exit and reopened the completed document exactly once per scene. Seven original database suites also passed 102 cases. Provider responses were synthetic. Full installed journey acceptance remains open.

@@ -174,6 +174,39 @@ class NativeSettingsTests(unittest.TestCase):
         self.assertEqual(self.tutor["services"]["llm"]["profiles"][-1],before_profile)
         self.assertEqual(self.classroom["providers"][-1],before_provider)
 
+    def test_secret_only_review_change_blocks_both_defaults(self):
+        self.tutor["_camus_revision"] = "synthetic-old"
+        review = self.review()
+        self.tutor["_camus_revision"] = "synthetic-new"
+        self.calls.clear()
+        res = self.post("/connections/activate", {"review": review})
+        self.assertEqual(res.status_code,409)
+        self.assertEqual(res.json()["code"], "native_conflict")
+        self.assertNotIn("synthetic-new", res.text)
+        self.assertTrue(all(method == "GET" for method, _, _ in self.calls))
+
+    def test_replaced_bridge_key_blocks_empty_restore_before_classroom_write(self):
+        import hashlib
+        self.tutor["services"]["llm"] = {"profiles":[],"active_profile_id":None,"active_model_id":None}
+        review = self.review()
+        self.assertEqual(self.post("/connections/activate", {"review":review}).status_code,200)
+        saved = self.tutor["services"]["llm"]["profiles"][0]
+        expected = hashlib.sha256(saved["api_key"].encode()).hexdigest()
+        saved["api_key"] = "independent-rotation"
+        before = copy.deepcopy((self.classroom, self.tutor))
+        def rotated(request):
+            if "x-camus-managed" in request.headers:
+                self.assertEqual(request.method, "GET")
+                self.assertEqual(request.headers["x-camus-managed"], expected)
+                return httpx.Response(412)
+            return self.native(request)
+        self.service.transport = httpx.MockTransport(rotated)
+        self.calls.clear()
+        result = self.post("/connections/restore", {"review":review})
+        self.assertEqual(result.status_code,409)
+        self.assertEqual((self.classroom,self.tutor),before)
+        self.assertTrue(all(method == "GET" for method, _, _ in self.calls))
+
     def test_conflict_at_chat_commit_never_undoes_a_concurrent_default(self):
         from native_settings import fingerprint
 

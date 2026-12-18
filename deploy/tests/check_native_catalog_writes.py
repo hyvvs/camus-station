@@ -20,7 +20,7 @@ from unittest.mock import patch
 from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 
-from catalog_writes import install_catalog_writes, settings
+from catalog_writes import install_catalog_writes, reviewed_catalog, settings
 from deeptutor.api.routers import partners
 
 for handler in (settings.apply_catalog_service, settings.apply_registry_edit, settings.apply_provider_edit):
@@ -39,7 +39,7 @@ app = FastAPI()
 install_catalog_writes(app, admin, lambda: enabled)
 
 def review():
-    public = settings.redact_catalog_secrets(service.load())
+    public = reviewed_catalog(service.load())
     payload = json.dumps(public, sort_keys=True, separators=(",", ":")).encode()
     return {"If-Match": '"' + hashlib.sha256(payload).hexdigest() + '"'}
 
@@ -53,14 +53,19 @@ async def run():
                    "api_key":"synthetic-only","base_url":"https://example.invalid/v1",
                    "models":[{"id":"one","model":"test-model"}]}
         body = {"service":"llm","profile":profile,"activate":True,"active_model_id":"one"}
+        managed = {"X-Camus-Managed": hashlib.sha256(b"synthetic-only").hexdigest()}
         async def submit(action, data, expected, token=headers):
-            response = await client.post(base + action, json=data, headers=token)
+            extra = managed if action == "service" else {}
+            response = await client.post(base + action, json=data, headers={**token, **extra})
             assert response.status_code == expected, (action, response.status_code, expected)
             assert "synthetic-only" not in response.text
 
+        url = "/api/settings/camus/review"
         enabled = False
+        assert (await client.get(url)).status_code == 404
         await submit("provider",body,404)
         enabled, allowed = True, False
+        assert (await client.get(url)).status_code == 403
         await submit("provider",body,403)
         allowed = True
         assert service.load() == before
@@ -85,6 +90,25 @@ async def run():
             for action, data in [("registry",registry), ("provider",body), ("service",clear)]:
                 await submit(action,data,412)
                 assert service.load() == updated
+            original = await client.get(url, headers=managed)
+            assert original.status_code == 200 and "synthetic-only" not in original.text
+            assert original.json()["catalog"] == reviewed_catalog(updated)
+            rotated = deepcopy(body)
+            rotated["profile"]["api_key"] = "synthetic-next"
+            await submit("provider",rotated,200,current)
+            changed = service.load()
+            assert changed != updated
+            refreshed = await client.get(url)
+            assert refreshed.status_code == 200 and "synthetic-next" not in refreshed.text
+            assert original.json()["catalog"]["_camus_revision"] != refreshed.json()["catalog"]["_camus_revision"]
+            assert (await client.get(url, headers=managed)).status_code == 412
+            await submit("service",clear,412,review())
+            assert settings.redact_catalog_secrets(changed) == settings.redact_catalog_secrets(updated)
+            for action, data in [("registry",registry), ("provider",body), ("service",clear)]:
+                await submit(action,data,412,current)
+                assert service.load() == changed
+            await submit("provider",body,200,review())
+            assert service.load() == updated
             await submit("registry",registry,200,current)
             for field in ("llm_selection","backup_llm_selection"):
                 with patch.object(partners,"visible_partners",return_value=[{field:{"profile_id":"test-source"}}]):

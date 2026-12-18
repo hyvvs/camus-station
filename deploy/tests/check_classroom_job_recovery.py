@@ -45,6 +45,15 @@ def exercise(app, work, url, contracts):
         config.write_text("import config from '../../vitest.config';\n"
                           "export default { ...config, envDir: false };\n", encoding="utf-8")
         runs = [(phase, [path.relative_to(app).as_posix()]) for phase in ("start", "resume", "reopen")]
+        for name in ("lib/server/agent-runtime/web-search.ts", "lib/server/web-search-config.ts",
+                     "lib/web-search/searxng.ts", "lib/server/model-config/runtime.ts",
+                     "lib/persistence/workspace-model-config.ts"):
+            if (ROOT / "upstream/openmaic" / name).read_bytes() != (app / name).read_bytes():
+                raise RuntimeError(f"Refresh the isolated Classroom test copy of {name}")
+        search = Path(suite) / "search.pg.test.ts"
+        search.write_text(fixture + Path(__file__).with_name("classroom_search_switch.ts").read_text(
+            encoding="utf-8"), encoding="utf-8")
+        runs.append(("search", [search.relative_to(app).as_posix()]))
         if contracts:
             cases = [SUITE.as_posix(), "tests/server/generation-run-hooks.pg.test.ts",
                      "tests/persistence/workspace-model-config.pg.test.ts"]

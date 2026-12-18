@@ -20,6 +20,17 @@ function prepare(destination,manifest=require('../lib/native-branding.json')) {
   prepared.set(relative,result);sourceHashes[relative]=row.sha256;overlayHashes[relative]=hash(result);
  }
  if(!prepared.size)throw new Error('No reviewed server modules');
+ // Run before formatLine serializes error stacks or arbitrary provider JSON.
+ const logger='lib/logger.ts',diagnostics='lib/classroom-diagnostics.mjs';
+ const original=canonical(fs.readFileSync(path.join(root,'upstream/openmaic',logger),'utf8'));
+ if(hash(original)!=='77421ddc1d9014cb971cf99659438f5289d8041f3d7139aaa3136a5b232c4e68'||prepared.has(logger))
+  throw new Error('Review changed Classroom logger');
+ const patched="import { diagnosticArgs } from './classroom-diagnostics.mjs';\n"+original.replace(
+  'const line = formatLine(level, tag, args);','const line = formatLine(level, tag, diagnosticArgs(tag, level, args));');
+ prepared.set(logger,patched);
+ prepared.set(diagnostics,canonical(fs.readFileSync(path.join(root,'apps/shell/continuous/classroom-diagnostics.mjs'),'utf8')));
+ sourceHashes[logger]=hash(original);
+ for(const name of [logger,diagnostics])overlayHashes[name]=hash(prepared.get(name));
  const assets=[];
  for(const row of manifest.assets) {
   const source=path.resolve(root,'apps/shell/public/desktop/brand',row.canonical),dest=path.resolve(out,'public',row.path);
@@ -30,7 +41,7 @@ function prepare(destination,manifest=require('../lib/native-branding.json')) {
  fs.mkdirSync(out,{recursive:true});
  for(const [name,text] of prepared){const p=path.join(out,'overlay',name);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,text);}
  for(const {source,dest} of assets){fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(source,dest);}
- const receipt={schema:1,name:require('../lib/brand.json').name,stockFiles:prepared.size,sourceHashes,overlayHashes,assetAliases:manifest.assets};
+ const receipt={schema:1,name:require('../lib/brand.json').name,stockFiles:manifest.classroomServerModules.length,sourceHashes,overlayHashes,assetAliases:manifest.assets};
  fs.writeFileSync(path.join(out,'identity-receipt.json'),JSON.stringify(receipt,null,2)+'\n');
  return receipt;
 }

@@ -53,7 +53,7 @@ For Reading quiz assignments, the native editor can supersede an earlier shared 
 
 ### Shared changes at commit · 2026-12-18
 
-Chat checks the reviewed redacted catalog inside the native service lock on saves and reversals. The screen must refresh its choices after a conflict. Removing a generated default also rechecks visible Partner references and pending model drafts. Classroom retains revision checks on its own assignments. Never replay a refused write. Keep credentials inside the original store. For scope and the remaining redaction limitation see [conditional saves](SETTINGS-ROUTING-02.md#conditional-saves-and-service-recovery--18-december-2026).
+Chat checks both the reviewed redacted catalog and an opaque revision covering its credentials under the native service lock on saves and reversals. The screen must refresh its choices after a conflict. Removing a generated default also rechecks visible Partner references and pending model drafts. Classroom retains revision checks on its own assignments. Never replay a refused write. Keep credentials inside the original store. A generated connection can be removed on undo only after the native service verifies its managed credential. Existing media and search jobs retain their selected service. New jobs resolve the saved selection. See [conflicts and in-flight work](SETTINGS-ROUTING-02.md#credential-changes-and-active-services--18-december-2026).
 
 ### Learning controls reserved for implementation
 

@@ -5,8 +5,8 @@ const assert=require('node:assert/strict');
 module.exports.checkClassroomServices=async({page,trace})=>{
   assert.equal(process.env.CAMUS_UI_CONTAINED,'1');
   assert.match(process.env.OWNER_SMOKE_USERNAME,/^synthetic-combined-/);
-  const api=async(route,method='GET',body,expected=200)=>{
-    const {status,value}=await page.evaluate(async({route,method,body})=>{
+  const api=async(route,method='GET',body,expected=200,client=page)=>{
+    const {status,value}=await client.evaluate(async({route,method,body})=>{
       const headers={};
       let data;
       if(route==='/transcription'){
@@ -22,7 +22,7 @@ module.exports.checkClassroomServices=async({page,trace})=>{
     },{route,method,body});
     if(status!==expected)trace(route+' '+status+' '+JSON.stringify(value.error||value.message||'').slice(0,200));
     assert.equal(status,expected,route);
-    assert.ok(!JSON.stringify(value).includes('synthetic-fixture-key'));
+    assert.doesNotMatch(JSON.stringify(value),/synthetic-(?:fixture|alternate)-key/);
     return value;
   };
   const initial=await api('/model-config');
@@ -30,9 +30,18 @@ module.exports.checkClassroomServices=async({page,trace})=>{
   const change=async change=>{
     view=await api('/model-config','PUT',{revision:view.revision,change});
   };
-  const set={};
+  const queued=process.env.CAMUS_MEDIA_SWITCH==='queued';
+  const switching=queued||process.env.CAMUS_MEDIA_SWITCH==='1';
+  const set={},alternate={};
   for(const [cap,registry] of [['tts','openai-tts'],['asr','openai-whisper'],['image','openai-image'],['video','seedance']]){
-    const provider=view.providers.find(p=>p.source==='deployment' && p.capabilities[cap]?.registryId===registry);
+    const matches=view.providers.filter(p=>p.source==='deployment' && p.capabilities[cap]?.registryId===registry);
+    const provider=switching?matches.find(p=>p.id.startsWith('primary-')):matches[0];
+    if(switching){
+      const other=matches.find(p=>p.id.startsWith('alternate-'));
+      assert.ok(other,'Second deployment provider for '+cap);
+      const model=other.capabilities[cap].models[0]?.id;
+      alternate[cap]=model?other.id+':'+model:other.id;
+    }
     if(!provider)trace('Missing '+registry+' in '+view.providers.map(p=>p.id).join(','));
     assert.ok(provider,'Expected configured '+registry);
     const id=provider.id,model=provider.capabilities[cap].models[0]?.id;
@@ -78,6 +87,78 @@ module.exports.checkClassroomServices=async({page,trace})=>{
   const video=await api('/generate/video','POST',{prompt});
   assert.equal(video.result.url,'http://model-fixture:9001/result.mp4');
   trace('Classroom video task reached the result URL');
+  if(switching){
+    // With four held jobs and the app's event streams a browser may queue
+    // Settings. Exercise both an independent client and a same-tab save.
+    const origin=new URL(page.url()).origin;
+    const context=await page.context().browser().newContext({
+      storageState:{cookies:await page.context().cookies(origin),origins:[]}
+    });
+    try{
+      const peer=await context.newPage();
+      const entry=origin+'/camus-media-check';
+      await peer.route(entry,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+      await peer.goto(entry);
+      const status=async action=>JSON.parse((await api('/quiz-grade','POST',{
+        question:'CAMUS_PROVIDER_GRADE MEDIA '+action,userAnswer:'Synthetic answer',points:3,language:'en'
+      },200,queued?peer:page)).comment);
+      const submit=(route,body)=>api(route,'POST',body,200,queued?page:peer);
+      const requests={
+        tts:async marker=>{
+          const reply=await submit('/generate/tts',{text:prompt+' '+marker,audioId:marker});
+          assert.equal(Buffer.from(reply.base64,'base64').subarray(0,4).toString(),'RIFF');
+        },
+        asr:async marker=>{
+          const wav=Buffer.from(audio.base64,'base64');
+          wav.write(marker,44);
+          assert.equal((await submit('/transcription',{audio:wav.toString('base64')})).text,prompt);
+        },
+        image:async marker=>{
+          const reply=await submit('/generate/image',{prompt:prompt+' '+marker});
+          assert.equal(Buffer.from(reply.result.base64,'base64').subarray(1,4).toString(),'PNG');
+        },
+        video:async marker=>{
+          const reply=await submit('/generate/video',{prompt:prompt+' '+marker});
+          assert.equal(reply.result.url,video.result.url);
+        },
+      };
+      const keys=Object.keys(requests);
+      const run=marker=>Promise.all(keys.map(key=>requests[key](marker)));
+      const held=run('TESTHOLD').then(()=>null,error=>error);
+      const seen=keys.map(k=>k+':primary');
+      try{
+        const deadline=Date.now()+15000;
+        let arrived;
+        do{
+          arrived=await status('STATUS');
+          if(arrived.length===seen.length)break;
+          await new Promise(resolve=>setTimeout(resolve,150));
+        }while(Date.now()<deadline);
+        trace('Held Classroom requests '+arrived.join(','));
+        assert.deepEqual(arrived,seen.sort());
+        const started=queued && page.waitForRequest(req=>req.method()==='PUT' &&
+          new URL(req.url()).pathname==='/api/model-config',{timeout:5000});
+        const save=change({kind:'slots',set:Object.fromEntries(keys.map(k=>[k,alternate[k]]))});
+        if(queued){
+          // Release exactly one job once the tab has issued its write. The
+          // remaining three must still be held when the write completes.
+          await Promise.all([save,started.then(()=>status('FINISH ASR'))]);
+        }else await save;
+        trace(queued?'Same-tab save with three jobs held':'Saved with four jobs held');
+        for(const key of keys)assert.equal(view.slots.find(s=>s.slot===key).assignment,alternate[key]);
+      }finally{
+        await status('RELEASE');
+        const error=await held;
+        if(error)throw error;
+      }
+      await run('TESTNEXT');
+      seen.push(...keys.map(k=>k+':alternate'));
+      assert.deepEqual(await status('STATUS'),seen.sort());
+    }finally{
+      await context.close();
+    }
+    trace('Four active Classroom jobs finished on the original provider and fresh jobs switched exactly once');
+  }
   const clear=[],restore={};
   for (const key of Object.keys(set)){
     const slot=initial.slots.find(s=>s.slot===key);

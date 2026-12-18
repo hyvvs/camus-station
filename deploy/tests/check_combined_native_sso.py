@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from http.client import HTTPConnection
 import os
+import re
 from pathlib import Path
 import secrets
 import socket
@@ -74,6 +75,8 @@ def run(project: str, env: dict[str, str], env_file: Path, out: Path) -> None:
                      "OWNER_SMOKE_INTERNAL_SECRET", "OWNER_SMOKE_VERIFIER",
                      "OWNER_SMOKE_RSA_FILE", "NATIVE_TEST_PASSWORD"):
             message = message.replace(env[name], "<redacted-synthetic-secret>")
+        message = re.sub(r"synthetic-(fixture|alternate)-key", "<redacted-synthetic-key>", message)
+        message = re.sub(r"fixture-private-[a-z]+-detail", "<redacted-provider-error>", message)
         return message[-3500:]
 
     def docker(*args: str) -> str:
@@ -260,6 +263,16 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
                                "tutor", "python", "-B", "/tests/check_index_recovery.py",
                                receipt["digest"], timeout=400)
             print(sanitize(recovery.stdout), flush=True)
+            # Inspect only this disposable project's logs. Report categories
+            # and counts, never copy service logs or credentials to a receipt.
+            for service in ("gateway", "tutor", "classroom", "caddy"):
+                logs = compose("logs", "--no-color", service)
+                output = logs.stdout + logs.stderr
+                keys = sum(output.count(key) for key in ("synthetic-fixture-key", "synthetic-alternate-key"))
+                details = sorted(set(re.findall(r"fixture-private-([a-z]+)-detail", output)))
+                print(f"Diagnostics {service} · key matches {keys}, provider detail categories {details}", flush=True)
+                if keys or (details and env.get("CAMUS_MEDIA_SWITCH")):
+                    raise RuntimeError(f"Sensitive provider diagnostics in {service}")
         if result.returncode:
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
         if env.get("SOURCE_PROVIDER_CHECKS") == "1" and not (out / "source-provider-acceptance.json").is_file():
@@ -537,7 +550,6 @@ def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False
                 env["PORTABLE_RUNTIME_CHECKS"]="1"
 
             if ui_images is not None:
-                import re
                 expected = {"COMBINED_" + key + "_IMAGE" for key in
                             ("SHELL", "CLASSROOM", "GATEWAY", "TUTOR_API", "TUTOR_WEB")}
                 if (env.get("UI_BRANDING_AUDIT") != "acceptance" or set(ui_images) != expected
@@ -573,6 +585,28 @@ def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False
                         if prefix != "SEARXNG":
                             media[prefix + "_API_KEY"] = "synthetic-fixture-key"
                     overrides["classroom"] = {"environment": media}
+                    if os.environ.get("CAMUS_MEDIA_SWITCH") in ("1", "queued"):
+                        # Only deployment-owned test URLs can address the private fixture.
+                        # Exercise the actual slot resolver without loosening URL validation.
+                        providers = {}
+                        for label, key in (("primary", "synthetic-fixture-key"), ("alternate", "synthetic-alternate-key")):
+                            for preset, model in (("openai-tts", "gpt-4o-mini-tts"),
+                                                  ("openai-whisper", "gpt-4o-mini-transcribe"),
+                                                  ("openai-image", "gpt-image-2"),
+                                                  ("seedance", "doubao-seedance-2-0-260128")):
+                                url = "http://model-fixture:9001" + ("" if preset == "seedance" else "/v1")
+                                providers[label + "-" + preset] = {
+                                    "preset":preset, "apiKey":key, "baseUrl":url, "models":[model],
+                                }
+                        providers["local-search"] = {"preset":"searxng","baseUrl":"http://model-fixture:9001"}
+                        config_file = folder / "media-test.yml"
+                        config_file.write_text(json.dumps({"providers":providers, "slots":{}}), encoding="utf-8")
+                        overrides["classroom"] = {
+                            "environment":{"OPENMAIC_CONFIG":"/tmp/media-test.yml"},
+                            "volumes":[{"type":"bind", "source":str(config_file.resolve()),
+                                        "target":"/tmp/media-test.yml", "read_only":True}],
+                        }
+                        env["CAMUS_MEDIA_SWITCH"] = os.environ["CAMUS_MEDIA_SWITCH"]
                 (folder / "isolated-ui.json").write_text(json.dumps({
                     "networks": {"edge": {"internal": True}, "test-ingress": {}},
                     "services": overrides,

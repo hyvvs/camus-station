@@ -15,6 +15,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  // assertion to the actual initialized application, not an absent frame.
  await page.locator('#merge-desktop-root').waitFor();await page.locator('html[data-merge-continuous="true"]').waitFor();await page.locator('.workspace-opening').waitFor({state:'hidden'});
  if(process.env.PROVIDER_LIFECYCLE_CHECKS==='1'){
+  await verifyNativeAction(page);
   await require('./check-provider-lifecycle.cjs').exercise({page,out,call});
   assert.deepEqual(errors,[]);
   return;
@@ -119,7 +120,7 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
   fs.writeFileSync(path.join(out,'continuous-work-acceptance.json'),JSON.stringify({partialNativeStream:true,completedWhileOtherEngineVisible:true,originalTranscriptResumed:true,singleUserTurn:true,limit:'Synthetic delayed native Chat turn only; full Classroom generation/jobs and account provider limits remain.'},null,2),{flag:'wx'});
   console.log('PASS native running work: partial streamed Chat turn completes across Classroom and resumes once');
  }
- const nativeAction=await page.evaluate(async()=>{const c=await(await fetch('/gateway/auth/csrf')).json();const r=await fetch('/gateway/engines/classroom/actions/delete-workspace',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':c.csrfToken},body:JSON.stringify({id:'missing-synthetic-session'})});return {status:r.status,type:r.headers.get('content-type'),body:await r.text()};});assert.equal(nativeAction.status,200);assert.ok(nativeAction.type.startsWith('text/x-component'));assert.ok(nativeAction.body.includes('deleted'));
+ await verifyNativeAction(page);
  assert.deepEqual(documents,[]);assert.deepEqual(handoffs,[]);assert.deepEqual(errors,[]);
  const boundaryFailure=error=>{const location=String(error.stack).match(/(check-(?:native-context|context-navigation|native-modules|material-resolution|material-selection)\.cjs:\d+:\d+)/);if(location)console.error('Native boundary assertion: '+location[1]);if(['number','boolean'].includes(typeof error.actual))console.error('Native boundary actual='+error.actual+', expected='+error.expected);throw error;};
  if(process.env.SAVED_MASTERY_UI_CHECKS==='1')await require('./check-saved-mastery-ui.cjs').exerciseSavedMasteryUi({page,shell,out,dock,at,conversationPath});
@@ -161,3 +162,18 @@ module.exports.exerciseContinuousFrontend=async(page,{shell,tutor,classroom},out
  fs.writeFileSync(path.join(out,'continuous-frontend-acceptance.json'),JSON.stringify({visits,documentRequests:documents,ssoHandoffs:handoffs,pageErrors:errors,sharedFrameRetained:true,tutorDraftRetained:true,classroomDraftRetained:true,backForward:true,originalSettingsGuard:true,nativeStreamedSyntheticReply:true,replyAcrossEnginesAndReload:true,nativeActionOriginalResponse:true,limit:'Bounded current personal-workspace profile; expanded checks have separate receipts. Full optional runtime/parity, old-origin browser data and owner visual approval remain.'},null,2),{flag:'wx'});
  console.log('PASS joined native UI: persistent frame, both drafts, Back/Forward, Settings guard, streamed native reply/reload, original native action; zero cross-engine document requests or SSO');
 };
+
+async function verifyNativeAction(page) {
+ const result=await page.evaluate(async()=>{
+  const {csrfToken}=await (await fetch('/gateway/auth/csrf')).json();
+  const response=await fetch('/gateway/engines/classroom/actions/delete-workspace',{
+   method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
+   body:JSON.stringify({id:'missing-synthetic-session'})
+  });
+  return {status:response.status,type:response.headers.get('content-type'),body:await response.text()};
+ });
+ assert.equal(result.status,200);
+ assert.ok(result.type.startsWith('text/x-component'));
+ assert.ok(result.body.includes('deleted'));
+ console.log('PASS Classroom action manifest and original response for absent synthetic session');
+}

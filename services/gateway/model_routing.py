@@ -197,7 +197,7 @@ class ModelRouting:
             raise ConnectionError("invalid_engine", "Choose Chat or Classroom.")
         try:
             if engine == "tutor":
-                data = await self.native.request(principal, engine, "GET", "/api/settings")
+                data = await self.native.request(principal, engine, "GET", "/api/settings/camus/review")
                 if "catalog" not in data:
                     raise ConnectionError("native_permission", "Your workspace cannot edit these models.", 403)
                 view, routes = data["catalog"], tutor_routes(data)

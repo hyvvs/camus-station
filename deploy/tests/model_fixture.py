@@ -27,8 +27,27 @@ class ProviderSwitch:
         self.arrivals = []
         self.lock = Lock()
         self.release = Event()
+        self.media_release = Event()
+        self.asr_release = Event()
+        self.media = []
+
+    def record_media(self, kind, payload, alternate):
+        if b"TESTHOLD" not in payload and b"TESTNEXT" not in payload:
+            return
+        with self.lock:
+            self.media.append(kind + (":alternate" if alternate else ":primary"))
+        gate = self.asr_release if kind == "asr" else self.media_release
+        if b"TESTHOLD" in payload and not gate.wait(20):
+            raise TimeoutError("Media switch was not released")
 
     def reply(self, prompt, provider):
+        if "CAMUS_PROVIDER_GRADE MEDIA" in prompt:
+            if "MEDIA FINISH ASR" in prompt or "MEDIA RELEASE" in prompt:
+                self.asr_release.set()
+            if "MEDIA RELEASE" in prompt:
+                self.media_release.set()
+            with self.lock:
+                return json.dumps(sorted(self.media))
         if "CAMUS_PROVIDER_GRADE STATUS" in prompt or "CAMUS_PROVIDER_GRADE RELEASE" in prompt:
             if "CAMUS_PROVIDER_GRADE RELEASE" in prompt:
                 self.release.set()
@@ -60,6 +79,11 @@ class Handler(BaseHTTPRequestHandler):
         if url.path=="/search" and parse_qs(url.query).get("q")==["optics"]:
             return self.send({"results":[{"title":"Optics","url":"https://example.test/optics","content":"Saffron beacon","engine":"local"}]})
         prefix, _, task = self.path.rpartition("/")
+        if prefix in VIDEO_PATHS and task in {"switch-primary", "switch-alternate"}:
+            expected = "synthetic-fixture-key" if task == "switch-primary" else "synthetic-alternate-key"
+            if self.headers.get("Authorization") != "Bearer " + expected:
+                return self.send({"error":"Polling provider changed"},401)
+            return self.send({"id":task,"status":"succeeded","content":{"video_url":VIDEO_URL}})
         if prefix in VIDEO_PATHS and task in {"local-render", "local-failed", "local-cancelled", "local-pending"}:
             if self.headers.get("Authorization")!="Bearer synthetic-fixture-key":
                 return self.send({"error":"Unauthorized"},401)
@@ -74,7 +98,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=="/v1/models":self.send({"object":"list","data":[{"id":"study-model","object":"model","owned_by":"synthetic"}]})
         else:self.send({"error":"Not found"},404)
     def do_POST(self):
-        alternate = (self.path == "/v1/chat/completions" and
+        alternate = (self.path in ("/v1/chat/completions", "/v1/audio/transcriptions",
+                                  "/v1/audio/speech", "/v1/images/generations", *VIDEO_PATHS) and
                      self.headers.get("Authorization") == "Bearer synthetic-alternate-key")
         if not alternate and self.headers.get("Authorization")!="Bearer synthetic-fixture-key":
             return self.send({"error":"Unauthorized"},401)
@@ -82,6 +107,7 @@ class Handler(BaseHTTPRequestHandler):
             raw=self.rfile.read(int(self.headers['Content-Length']))
             if b"RIFF" not in raw or b'name="file"' not in raw:
                 return self.send({"error":"Missing audio"},400)
+            self.switch.record_media("asr", raw, alternate)
             if b"TEST_DENIED" in raw:
                 return self.send({"error":{"message":"fixture-private-transcription-detail"}},401)
             return self.send({"text":"Saffron beacon","duration":0.1,"language":"en","segments":[]})
@@ -89,6 +115,11 @@ class Handler(BaseHTTPRequestHandler):
             data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             if not data.get("model") or "Saffron" not in json.dumps(data):
                 return self.send({"error":"Missing model or test input"},400)
+            payload = json.dumps(data).encode()
+            kind = "video" if self.path in VIDEO_PATHS else "tts" if self.path.endswith("/speech") else "image"
+            self.switch.record_media(kind, payload, alternate)
+            if kind == "video" and (b"TESTHOLD" in payload or b"TESTNEXT" in payload):
+                return self.send({"id":"switch-alternate" if alternate else "switch-primary"})
             if "TEST_DENIED" in json.dumps(data):
                 return self.send({"error":{"message":"fixture-private-generation-detail"}},401)
             if self.path in VIDEO_PATHS:

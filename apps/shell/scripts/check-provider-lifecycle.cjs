@@ -238,5 +238,41 @@ exports.exercise = async ({page, out, call}) => {
   assert.deepEqual(await active(),a);
   await turn('alternate');
   pass('Restoring a previous model works and unsafe empty restore keeps both engines unchanged');
+  // Change only a provider secret. The native public catalog must remain
+  // identical while a review, saved choice and undo all become stale.
+  const keyChange = key => api(tutor+'/settings/apply/provider','POST',{
+    service:'embedding',activate:true,active_model_id:'notes-vector',
+    profile:{id:'notes-provider',name:'Offline embedding',binding:'openai',api_key:key,
+      base_url:'http://model-fixture:9001/v1/embeddings',
+      models:[{id:'notes-vector',name:'Notes vector',model:'notes-embedding',dimension:32}]}
+  });
+  await keyChange('synthetic-fixture-key');
+  const heldTask = await edit('routing',await pin('tutor',quizTask,'Primary'));
+  assert.ok(heldTask.undo);
+  const oldTask = await pin('tutor',quizTask,'Alternate');
+  const heldDefault = await preview(alternate);
+  const catalogBefore = await api(tutor+'/settings/catalog');
+  await keyChange('synthetic-alternate-key');
+  assert.deepEqual(await api(tutor+'/settings/catalog'),catalogBefore);
+  assert.equal((await edit('activate',{review:heldDefault.review},409)).code,'native_conflict');
+  await edit('routing',oldTask,409);
+  await edit('routing',{engine:'tutor',id:quizTask,version:heldTask.version,undo:heldTask.undo},409);
+  assert.deepEqual(await api(tutor+'/settings/catalog'),catalogBefore);
+  await edit('routing',await pin('tutor',quizTask,'Alternate'));
+  await taskChoice({mode:'global'});
+  pass('Chat key rotation invalidates pending defaults, choices and undo without disclosing the key');
+
+  const setKey = async key => api('/api/model-config','PUT',{revision:(await config()).revision,
+    change:{kind:'provider',id:'offline-review',preset:'openai-compatible',
+      baseUrl:'http://model-fixture:9001/v1',apiKey:key,models:['study-model']}});
+  const firstKey = await setKey('synthetic-fixture-key');
+  const oldRole = await pin('classroom','classroom','Alternate');
+  const newKey = await setKey('synthetic-alternate-key');
+  assert.notEqual(newKey.revision,firstKey.revision);
+  await edit('routing',oldRole,409);
+  assert.deepEqual((await config()).slots,firstKey.slots);
+  await api('/api/model-config','PUT',{revision:newKey.revision,
+    change:{kind:'remove-provider',id:'offline-review'}});
+  pass('Classroom key rotation invalidates a reviewed role without changing any slot');
   fs.writeFileSync(path.join(out,'provider-lifecycle.json'), JSON.stringify({proof,liveDelivery:false},null,2),{flag:'wx'});
 };

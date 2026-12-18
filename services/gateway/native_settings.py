@@ -60,7 +60,7 @@ class NativeSettings:
         self.vault=app.state.connection_vault
         self.transport=None
 
-    async def request(self,principal,engine,method,path,body=None,*,catalog=None):
+    async def request(self,principal,engine,method,path,body=None,*,catalog=None,managed=None):
         origin=self.config.deeptutor_api_origin if engine=="tutor" else self.config.openmaic_api_origin
         if not origin:
             raise ConnectionError("engine_unavailable",f"The {engine} settings connection is not configured.",503)
@@ -70,6 +70,10 @@ class NativeSettings:
         else:
             token=self.app.state.gateway_assertions.sign(principal)
         headers = {"Authorization": "Bearer " + token}
+        if managed is not None:
+            if engine != "tutor" or path not in ("/api/settings/camus/review", "/api/settings/apply/service"):
+                raise RuntimeError("Unexpected destination for Chat verification")
+            headers["X-Camus-Managed"] = managed
         if engine == "tutor" and method == "POST" and path.startswith("/api/settings/apply/"):
             if catalog is None:
                 raise RuntimeError("Chat writes require a reviewed catalog")
@@ -79,9 +83,9 @@ class NativeSettings:
         try:
             async with httpx.AsyncClient(timeout=35,trust_env=False,follow_redirects=False,transport=self.transport) as client:
                 response=await client.request(method,origin+path,headers=headers,json=body)
-            if "If-Match" in headers and response.status_code == 412:
+            if ("If-Match" in headers or managed is not None) and response.status_code == 412:
                 raise CatalogConflict("native_conflict", "Chat settings changed. Refresh and review your choice again.", 409)
-            if "If-Match" in headers and response.status_code == 404:
+            if ("If-Match" in headers or path == "/api/settings/camus/review") and response.status_code == 404:
                 raise CatalogConflict("native_unavailable", "Update the Chat service before saving model settings.", 503)
             if response.status_code==409:
                 raise ConnectionError("native_conflict",f"The {engine} settings changed. Review the model again.",409)
@@ -94,8 +98,8 @@ class NativeSettings:
             if isinstance(error,ConnectionError):raise
             raise ConnectionError("engine_unavailable",f"The {engine} settings connection is unavailable.",503) from None
 
-    async def view(self,principal,engine):
-        value=await self.request(principal,engine,"GET","/api/settings/catalog" if engine=="tutor" else "/api/model-config")
+    async def view(self,principal,engine,*,managed=None):
+        value=await self.request(principal,engine,"GET","/api/settings/camus/review" if engine=="tutor" else "/api/model-config",managed=managed)
         try:
             value=value["catalog"] if engine=="tutor" else value
             if engine=="tutor":value["services"]["llm"]["profiles"]
@@ -218,6 +222,14 @@ class NativeSettings:
             raise ConnectionError("native_conflict", "The Chat profile has additional settings. Review it in model controls.",409)
         if identifier in json.dumps({k:v for k,v in services.items() if k != "llm"}):
             raise ConnectionError("native_conflict", "A task uses this model. Change its assignment before restoring.",409)
+        # A restore to empty removes this profile. Prove that the stored
+        # credential is still our bridge key, even after a fresh review.
+        record = self.vault.get(principal.owner_id, "native-capability", review["connection"] + ".tutor")
+        if not record or not record.get("key"):
+            raise CatalogConflict("native_conflict", "Check the Chat connection before restoring.", 409)
+        proof = hashlib.sha256(record["key"].encode()).hexdigest()
+        if await self.view(principal, "tutor", managed=proof) != view:
+            raise CatalogConflict("native_conflict", "Chat settings changed. Refresh and review your choice again.", 409)
         partners = await self.request(principal, "tutor", "GET", "/api/partners")
         if not isinstance(partners,list) or not all(isinstance(p,dict) for p in partners):
             raise ConnectionError("native_contract", "Partner settings could not be verified. Try again.",503)
@@ -225,6 +237,8 @@ class NativeSettings:
             for field in ("llm_selection", "backup_llm_selection"):
                 if identifier in json.dumps(partner.get(field)):
                     raise ConnectionError("native_conflict", "A Partner uses this model. Change its primary or backup model before restoring.",409)
+
+        return proof
 
     async def restore_engine(self,principal,engine,review):
         view=await self.view(principal,engine);id=review["generated"];previous=review["before"][engine]
@@ -241,11 +255,11 @@ class NativeSettings:
         else:
             # Native normalization chooses the first remaining model when the
             # old catalogue had no default: remove only our newly added profile.
-            await self.check_empty_restore(principal, review, view)
+            proof = await self.check_empty_restore(principal, review, view)
             bucket=copy.deepcopy(view["services"]["llm"])
             bucket["profiles"]=[p for p in bucket["profiles"] if p.get("id")!=id]
             bucket["active_profile_id"]=None;bucket["active_model_id"]=None
-            await self.request(principal,engine,"POST","/api/settings/apply/service",{"service":"llm","config":bucket},catalog=view)
+            await self.request(principal,engine,"POST","/api/settings/apply/service",{"service":"llm","config":bucket},catalog=view,managed=proof)
         fresh=await self.view(principal,engine)
         if default(fresh,engine)!=previous:raise ConnectionError("native_verification",f"Check the restored {engine} default in native controls.",502)
 

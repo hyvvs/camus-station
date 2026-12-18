@@ -3,18 +3,18 @@
 # No optional native engine profile or packaged distribution is enabled here.
 services:
   shell:
-    image: sha256:7611226c9437a6b0fdc4736786c144efc4532d6b6e7b3bd370370f1194fca4ce
+    image: sha256:635072d0ace4e21446b32c570c1642d37b236cf37089d76af3b4c1008e253e30
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"
   gateway:
-    image: sha256:a726e45f5a99c6df9635368a9a535fc62d9bb9d0dc9a73ca3a9db1b78694f840
+    image: sha256:6c37e887a91df88702e10a7e8a81c3d9c65feee80bf4271f4484345dc9bc5e53
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"
-      CLASSROOM_DELETE_WORKSPACE_ACTION: "40bf100f2e3e30202ac431e82379f6b1ca7371717c"
+      CLASSROOM_DELETE_WORKSPACE_ACTION: "405ebb9b87ff0bf4bc3c626caad6125d047b269396"
   classroom:
-    image: sha256:2f6a2a4ca9592512ffe5b5bdcf7d9accbbb71f603d23098cc52b0bae51f79543
+    image: sha256:1d62ae9daced5d86f543ec1d005e6e0634e896fd9ad1722ab699fca90344031e
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"

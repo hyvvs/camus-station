@@ -136,13 +136,28 @@ test('Classroom attribution uses canonical app URL while preserving target polic
  const output=m.withAppAttributionInit('https://API.TOKENDANCE.space/v1',init);assert.equal(new Headers(output.headers).get('Authorization'),init.headers.Authorization);assert.equal(new Headers(output.headers).get('X-Caller'),'retained');assert.equal(new Headers(output.headers).get('X-App-URL'),BRAND.homepage);assert.equal(output.method,init.method);
 });
 
+test('Classroom keeps provider failures useful without logging response text or credentials',async()=>{
+ const {diagnosticArgs}=await import('../continuous/classroom-diagnostics.mjs');
+ const args=['sensitive input',Object.assign(new Error('private upstream text'),{statusCode:429,headers:{authorization:'secret'}})];
+ for(const tag of ['TTS API','Transcription','ImageGeneration API','VideoGeneration API','SearXNG','LLM'])
+  assert.deepEqual(diagnosticArgs(tag,'error',args),['Provider request failed (HTTP 429)']);
+ assert.deepEqual(diagnosticArgs('TTS','warn',[{status:'unsafe'}]),['Provider warning']);
+ assert.deepEqual(diagnosticArgs('TTS','error',[Object.assign(new Error('private'),{name:'TimeoutError'})]),['Provider request failed (timeout)']);
+ assert.equal(diagnosticArgs('Persistence','error',args),args);
+ assert.equal(diagnosticArgs('TTS','info',args),args);
+ assert.equal(args[1].message,'private upstream text');
+});
+
 test('Classroom overlay validates every stock fingerprint and output boundary before writing',async()=>{
  const {prepare}=require('../scripts/prepare-classroom-identity.cjs'),manifest={...require('../lib/native-branding.json'),assets:[]},{hash}=require('../continuous/brand-source.cjs'),{fileURLToPath}=await import('node:url'),root=fileURLToPath(new URL('../../../',import.meta.url)),out=nodePath.join(nodeOs.tmpdir(),'camus-classroom-identity-'+randomUUID());
  const before=manifest.classroomServerModules.map(r=>hash(fsSync.readFileSync(nodePath.join(root,r.file),'utf8')));
  const changed=structuredClone(manifest);changed.classroomServerModules.at(-1).sha256='0'.repeat(64);assert.throws(()=>prepare(out,changed),/Review changed/);assert.equal(fsSync.existsSync(out),false);
  for(const target of [root,nodePath.join(root,'upstream/openmaic'),nodePath.join(root,'.phase0-artifacts')])assert.throws(()=>prepare(target),/fresh isolated/);
  const escaped=structuredClone(manifest);escaped.classroomServerModules[0].file='upstream/openmaic/lib/../next.config.ts';assert.throws(()=>prepare(out,escaped),/escapes the native library/);assert.equal(fsSync.existsSync(out),false);
- const receipt=prepare(out,manifest);assert.equal(receipt.stockFiles,12);assert.equal(receipt.name,BRAND.name);assert.equal(Object.keys(receipt.sourceHashes).length,12);assert.throws(()=>prepare(out),/fresh isolated/);
+ const receipt=prepare(out,manifest);assert.equal(receipt.stockFiles,12);assert.equal(receipt.name,BRAND.name);assert.equal(Object.keys(receipt.sourceHashes).length,13);
+ assert.match(fsSync.readFileSync(nodePath.join(out,'overlay/lib/logger.ts'),'utf8'),/formatLine\(level, tag, diagnosticArgs\(tag, level, args\)\)/);
+ assert.equal(hash(fsSync.readFileSync(nodePath.join(out,'overlay/lib/classroom-diagnostics.mjs'),'utf8')),receipt.overlayHashes['lib/classroom-diagnostics.mjs']);
+ assert.throws(()=>prepare(out),/fresh isolated/);
  assert.deepEqual(manifest.classroomServerModules.map(r=>hash(fsSync.readFileSync(nodePath.join(root,r.file),'utf8'))),before);
  assert.deepEqual(receipt.assetAliases,[]);
  const assetEscape=structuredClone(manifest);assetEscape.assets=[{path:'../private.txt',canonical:'icon.svg'}];const another=nodePath.join(nodeOs.tmpdir(),'camus-classroom-identity-'+randomUUID());assert.throws(()=>prepare(another,assetEscape),/escapes the context/);assert.equal(fsSync.existsSync(another),false);

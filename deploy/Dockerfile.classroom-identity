@@ -15,4 +15,13 @@ COPY --from=builder --chown=1001:1001 /app/.next/standalone /app/
 COPY --from=builder /app/.next/static /app/.next/static
 COPY public/ /app/public/
 COPY identity-receipt.json /usr/share/camus/classroom-identity.json
+# The runtime base already ships compiled middleware. A changed chunk name
+# leaves the earlier stock module behind when standalone files are overlaid.
+RUN --network=none node -e 'const fs=require("fs"),dir="/app/.next/",m=JSON.parse(fs.readFileSync(dir+"server/middleware-manifest.json")); \
+ const files=[...Object.values(m.middleware),...Object.values(m.functions)].flatMap(x=>x.files); \
+ const prior="server/edge/chunks/[root-of-the-server]__1zw0j-e._.js"; \
+ if(files.some(x=>x.startsWith("server/edge/chunks/")) && !files.includes(prior) && fs.existsSync(dir+prior)) { \
+   if(require("crypto").createHash("sha256").update(fs.readFileSync(dir+prior)).digest("hex") !== "1827eda76d915529d8146aec06d212898d1ef92616d76847cee28410c95973fd") throw Error("Review changed base middleware"); \
+   fs.unlinkSync(dir+prior); \
+ }'
 USER nextjs
