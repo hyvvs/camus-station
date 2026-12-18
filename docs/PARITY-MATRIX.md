@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 2026-12-18 · [Provider changes and recovery](execution/SETTINGS-ROUTING-02.md#provider-changes-and-recovery--18-december-2026). Partial evidence for A10, A18, A19, A22 and B13. Scoped provider switching, pinned Partner primary and backup, native channel bus delivery to the same thread, Classroom grading and slot conflict protection passed in local and packaged-service profiles with synthetic credentials. The original CLI launched and stopped twice in an isolated Linux container. No external messages or live provider inference. Whole rows remain open.
+
 - 2026-12-18 · [Scoped document evidence and provider execution](execution/SETTINGS-ROUTING-02.md#document-sources-and-service-execution--18-december-2026). Production browser batches `56e5c75a1e` and `f14d65f046` used disposable data and controlled providers. Two physical PDF pages, native indexing and credential recovery, top-one retrieval for both queries, saved Chat page previews with hash refusal, scoped assignments, undo and individual media adapters passed. Whole-document coverage, all vendors and full learning journeys stay open.
 
 - 2026-12-12 · [Home distribution](execution/UI-COH-01.md#home-layout-correction--2026-12-12) · Production `b58dd2a44d` verified the reported history-heavy, empty-library case at eight widths, 237 text samples across four background/theme cases and retained native resume links. No new capability or parity claim.

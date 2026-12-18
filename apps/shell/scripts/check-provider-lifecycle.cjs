@@ -49,9 +49,20 @@ exports.exercise = async ({page, out, call}) => {
     assert(choice, 'Missing role choice for ' + id);
     return {engine,id,version,choice:choice.id};
   };
+  async function checkClassroomDefaults() {
+    const {slots} = await config();
+    const root = slots.find(s=>s.slot==='llm');
+    const text = slots.filter(s=>s.capability==='chat');
+    assert.equal(text.length,14);
+    for (const slot of text) {
+      assert.equal(slot.effective.providerId,root.effective.providerId,slot.slot);
+      assert.equal(slot.effective.modelId,'study-model',slot.slot);
+    }
+    return root.assignment;
+  }
   const first = await apply(primary);
   const a = await active();
-  const base = (await config()).slots.find(s=>s.slot==='llm').assignment;
+  const base = await checkClassroomDefaults();
   const channel = {enabled:false,token:'123456:synthetic-local-channel-token'};
   const partner = await api(tutor+'/partners','POST',{
     name:'Lifecycle companion',description:'Isolated provider checks',
@@ -79,6 +90,8 @@ exports.exercise = async ({page, out, call}) => {
   const second = await apply(alternate);
   const b = await active();
   assert.notDeepEqual(a,b);
+  assert.notEqual(await checkClassroomDefaults(),base);
+  pass('All 14 Classroom text roles follow the shared default with identical model names');
   await turn('primary');
   await grade('alternate');
   pass('Switching both defaults preserves the explicit Partner and changes inherited Classroom grading');
@@ -104,6 +117,16 @@ exports.exercise = async ({page, out, call}) => {
   assert.equal(rejected.code,'model_unavailable');
   await edit('routing',staleTask,409);
   await edit('providers/delete',{id:primary.id,revision:changed.revision},409);
+  const disconnected = await api('/gateway/connections/readiness');
+  const role = disconnected.engines.find(e=>e.engine==='classroom').rows.find(r=>r.id==='classroom');
+  assert.equal(role.status,'needs_setup');
+  await api('/api/quiz-grade','POST',{
+    question:'CAMUS_PROVIDER_GRADE',userAnswer:'Synthetic answer',points:3,language:'en'
+  },500);
+  const stopped = await api(url+'/chat','POST',{content:'CAMUS_PROVIDER_TURN removed'});
+  assert(!stopped.content.includes('Selected '));
+  assert.match(stopped.content,/failed|removed|unavailable/i);
+  pass('Removed model stops pinned grading and Partner turns without silent fallback');
   await api(url,'PATCH',{backup_llm_selection:b});
   await turn('alternate');
   pass('Stale connection and task edits refused, explicitly saved Partner backup used after removal');

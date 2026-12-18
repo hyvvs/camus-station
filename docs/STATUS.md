@@ -1,3 +1,15 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF
+
+**Branch** · `integration/seamless-foundation`, product `713733c`, installed gateway `44b3ea33`. Work order 2 remains active. The shared provider can change without rewriting saved Partner pins, backup, disabled channel settings or Classroom overrides. The gateway rejects removed models, conflicting provider changes and an unsafe restore to an empty setup.
+
+**Evidence** · [Provider changes and recovery](execution/SETTINGS-ROUTING-02.md#provider-changes-and-recovery--18-december-2026). Exit 0 for local and packaged provider workflows, Settings and source regression, standalone CLI, Windows and Linux gateway suites, Shell, deployment checks and plan coverage. Browser evidence uses disposable accounts, internal responders and no real messages. Existing original trees remain pinned.
+
+**Data** · All eight volumes backed up on G and read back. The initial isolated readiness check returned 502 because the gateway was still starting. With a gateway readiness probe, the ten-service clone passed upgrade, restart and rollback. Gateway-only installation preserved the other nine services, account and learning default, native settings, conversations, workbenches, materials and appearance.
+
+**Next** · Verify live providers within explicit data and usage limits. Check remaining optional runtime dependencies and provider-specific job recovery. Maintain the [field map](execution/SETTINGS-FIELD-MAP.md) and G2 review without advancing to order 3.
+
+**Limits** · No live quota used or connections added. The installed setup has one saved ChatGPT account and no other shared AI connection. Embeddings, voice, search and media need their own service choices for live tests. The earlier LightRAG, GraphRAG, PyArrow, Matrix and live RAG gaps remain. No release or merge. ADRs [0007](adr/0007-official-chatgpt-access-and-glass-desktop.md) and [0013](adr/0013-one-settings-experience.md) still apply.
+
 ## 2026-12-18 · Chat sources and provider execution
 
 **Order 2 remains active.** The installed Camus Shell `7611226c` now shows verified source pages below native Chat replies when Knowledge supplies PDF evidence. Reopened turns can load their saved sources. The original engine trees remain unchanged. No new screen or Home card was added.

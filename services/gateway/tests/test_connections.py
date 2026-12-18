@@ -139,6 +139,37 @@ class BridgeTests(unittest.TestCase):
         result=self.infer(True)
         self.assertEqual(result.status_code,200);self.assertIn('Ready',result.text);self.assertIn('[DONE]',result.text)
 
+    def test_one_account_recovery_keeps_both_original_engine_handles(self):
+        vault = self.app.state.connection_vault
+        account = vault.get(self.owner, 'chatgpt', self.account)
+        classroom = self.bridge.capability(self.owner, self.account, 'chatgpt', 'classroom')
+        self.assertNotEqual(self.key, classroom)
+
+        def chat():
+            return self.shell.post('/internal/providers/v1/responses',
+                headers={'Authorization':'Bearer ' + self.key},
+                json={'model':'account-model', 'input':'Say ready', 'stream':True})
+
+        def quiz():
+            return self.shell.post('/internal/providers/v1/chat/completions',
+                headers={'Authorization':'Bearer ' + classroom},
+                json={'model':'account-model','messages':[{'role':'user','content':'Grade this example'}]})
+
+        for attempt in range(2):
+            self.assertIn('response.completed', chat().text)
+            self.assertEqual(quiz().json()['choices'][0]['message']['content'], 'Ready')
+            if attempt == 0:
+                stored = vault.put(self.owner,'chatgpt',self.account,
+                    {**account,'access_token':None,'refresh_token':None},account['revision'])
+                count = len(self.requests)
+                for request in (chat, quiz):
+                    denied = request()
+                    self.assertEqual(denied.status_code,401)
+                    self.assertEqual(denied.json()['error']['code'],'disconnected')
+                self.assertEqual(len(self.requests),count)
+                vault.put(self.owner,'chatgpt',self.account,account,stored['revision'])
+        self.assertEqual(sum(r.url.path == '/v1/responses' for r in self.requests),4)
+
     def test_inference_bad_request_preserves_status_and_redacts_provider_diagnostics(self):
         self.inference_failure={'code':'invalid_request_error','param':'input[2].id','message':'synthetic-private-diagnostic'}
         with self.assertLogs('provider_bridge',level='WARNING') as logs:result=self.infer(True)

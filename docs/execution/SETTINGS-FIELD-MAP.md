@@ -43,6 +43,10 @@ Current exact-image personal runtime25/25 is installed and backed up (NATIVE-RUN
 | Classroom | Native provider catalog and role forest, including all 21 roles | Show the resolved provider separately from the assignment. Respect operator locks and configuration-only roles. Clear an override to follow the parent or deployment default. Explicit Off differs from clearing. Retain transport, window and fallback on applicable model changes. Warn when model-specific thinking resets. |
 | Provider credentials | Per-owner vault, with native providers under their original authorities | A blank key field on the same connection keeps the key. An endpoint or provider-kind change requires an explicit replacement or removal. Never populate the editor with the previous secret. |
 
+### Provider changes · 2026-12-18
+
+Provider edits share the assignment lease. A stale change, deleted provider, removed managed model or upload interrupted by an endpoint revision requires a new review. Extra models configured only in the native editor remain available. Existing task and Classroom pins take priority over inherited settings. A Partner retains its explicit primary and optional backup through a default switch. No new channel listener or automatic backup is added. Reverting the first Chat default checks for later saved profiles, extended options and task or Partner references before clearing the generated profile. See [runtime evidence and limits](SETTINGS-ROUTING-02.md#provider-changes-and-recovery--18-december-2026).
+
 ### Learning controls reserved for implementation
 
 The following scopes implement the design contract of [Library and personal teacher](LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md). They remain planned. Model assignments confer no consent to send learning data.
