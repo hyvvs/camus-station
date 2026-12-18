@@ -256,6 +256,10 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
             probe = compose("exec", "-T", "tutor", "python", "-B", "/tests/check_source_services.py",
                             receipt["digest"], receipt["edition"], json.dumps(receipt["keys"]), timeout=120)
             print(sanitize(probe.stdout), flush=True)
+            recovery = compose("exec", "-T", "-e", "CAMUS_DISPOSABLE_INDEX=source-provider",
+                               "tutor", "python", "-B", "/tests/check_index_recovery.py",
+                               receipt["digest"], timeout=400)
+            print(sanitize(recovery.stdout), flush=True)
         if result.returncode:
             raise RuntimeError(f"Real Chromium acceptance exit {result.returncode}")
         if env.get("SOURCE_PROVIDER_CHECKS") == "1" and not (out / "source-provider-acceptance.json").is_file():

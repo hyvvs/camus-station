@@ -57,10 +57,16 @@ class Handler(BaseHTTPRequestHandler):
         url=urlsplit(self.path)
         if url.path=="/search" and parse_qs(url.query).get("q")==["optics"]:
             return self.send({"results":[{"title":"Optics","url":"https://example.test/optics","content":"Saffron beacon","engine":"local"}]})
-        if self.path.removesuffix("/local-render") in VIDEO_PATHS and self.path.endswith("/local-render"):
+        prefix, _, task = self.path.rpartition("/")
+        if prefix in VIDEO_PATHS and task in {"local-render", "local-failed", "local-cancelled", "local-pending"}:
             if self.headers.get("Authorization")!="Bearer synthetic-fixture-key":
                 return self.send({"error":"Unauthorized"},401)
-            return self.send({"id":"local-render","status":"succeeded","content":{"video_url":VIDEO_URL}})
+            if task == "local-pending":
+                return self.send({"id":task,"status":"running"})
+            if task != "local-render":
+                return self.send({"id":task,"status":task.removeprefix("local-"),
+                                  "error":{"message":"fixture-private-render-detail"}})
+            return self.send({"id":task,"status":"succeeded","content":{"video_url":VIDEO_URL}})
         if self.headers.get("Authorization") not in {"Bearer synthetic-fixture-key", "Bearer synthetic-alternate-key"}:
             return self.send({"error":"Unauthorized"},401)
         if self.path=="/v1/models":self.send({"object":"list","data":[{"id":"study-model","object":"model","owned_by":"synthetic"}]})
@@ -80,6 +86,9 @@ class Handler(BaseHTTPRequestHandler):
             if not data.get("model") or "Saffron" not in json.dumps(data):
                 return self.send({"error":"Missing model or test input"},400)
             if self.path in VIDEO_PATHS:
+                for state in ("failed", "cancelled", "pending"):
+                    if "TEST_" + state.upper() in json.dumps(data):
+                        return self.send({"id":"local-" + state})
                 return self.send({"id":"local-render"})
             if self.path.endswith("/speech"):
                 return self.send(audio_sample(),kind="audio/wav")

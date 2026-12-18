@@ -119,6 +119,32 @@ The personal API is `sha256:ba1f214b5a8805f2c5cd52ca9e576fe6811bb7a2b4e7a28dc56c
 
 All eight archives in private backup `inflight20-preinstall-a6c5decaf2` passed digest and full-read verification on G. The isolated restore passed upgrade, restart and rollback. Receipt `inflight20-f221c1f8` records replacement of only the Chat API. The other nine services, volumes, saved connection, model settings, conversation identifiers, materials, CoWriter, Partners, Memory, appearance and backgrounds passed preservation checks. All 25 modules were ready. The eight Tutor services, ten task assignments and 21 Classroom slots were readable. Home and the study data model were unchanged.
 
+## Editor conflicts and job recovery · 18 December 2026
+
+All checks below used isolated test data. No additional live calls were made. No production code, account settings or Home behavior changed during this batch.
+
+### Concurrent settings
+
+The browser workflow `--provider-only` (`300b3f2328`) and private packaged equivalent `--packaged-provider-only` (`0cafd65169`) repeated the Partner and Classroom checks above.
+
+- The advanced Chat editor pinned the Reading quiz to another model. A stale shared save returned HTTP 409 and left that choice intact. A newly reviewed shared choice applied. The advanced editor then switched to inheritance. An older shared undo returned 409 and preserved the newer value. Returning the quiz to its original state preserved the rest of the task catalog, active Chat selection and Classroom slots.
+- Two shared changes using one initial revision raced for the quiz assignment. Exactly one succeeded. The winner matched the native selection, the other returned 409 and undo restored the original catalog. The corresponding Classroom test still refused a stale save and undo after an edit to another slot.
+- This covers shared writers and out-of-date reviews. The original advanced Chat API still lacks a conditional write between a gateway read and the actual native mutation. These tests do not establish atomicity for a direct native writer entering that interval.
+
+### Document recovery and video
+
+`--source-only` (`72202fe12d`) uses the same five personal image pins. [The recovery check](../../deploy/tests/check_index_recovery.py) runs after the original PDF ingestion, failed embedding and retry, repeated citation lookup and 1,500-page ranking checks.
+
+- Rebuild the recovered knowledge base against a real local index and synthetic embeddings. At the final verification boundary, request cancellation through the native handler. A second rebuild and a cancellation using the previous task ID both return 409. Verify the journal reports cancellation. Repeat with a new test worker that exits at the same boundary. A reader reports an interruption. Only that worker exits. The application service stays up.
+- After each event, start a separate reader process. The raw file digest, first-ranked result, evidence text and source page match the original PDF. An explicit rebuild in a new worker uses the same source. The journal links the two task IDs, clears the previous cancellation, and reports a usable version. Repeat the fresh-process lookup. This covers explicit recovery, with no automatic resubmission or re-upload.
+- A local video responder returns terminal failure, provider cancellation or a running job. The original Chat video adapter propagates failure, respects its poll timeout and accepts local cancellation after three polls. A fresh request returns the expected test bytes. The compiled Classroom video route returns its fixed failure message without including the provider's error body. Retrying reaches the result URL and the original Classroom assignments are restored. Stopping local polling gives no guarantee that a remote provider stops rendering.
+
+### Original Classroom regression
+
+The existing dependency links referenced the old A drive. Used a separate G-drive test copy, pnpm 10.28.0 from the existing cache with `install --frozen-lockfile --offline --ignore-scripts`, and the repository's DSL, geometry, generation and storage TypeScript builds including schema generation. The first copy lacked built packages and the MDX examples. Restored these prerequisites in the test copy and left all original expectations intact.
+
+Vitest 4.1.8 passed 1,015 tests in 67 files with two workers, `envDir: false`, `TEST_LOAD_LOCAL_ENV=0` and an environment without credentials. Select the non-Postgres suites under `tests/server/model-config` and `tests/settings` plus non-sandbox unit filenames containing any of `polled`, `video-manifest`, `workbench-video`, `generate-video`, `interrupt`, `cancel`, `resume`, `abort`, `quota-retry`, `model-fetch-timeout`, `generation-retry`, `sdk-retry-gate`, `retry-boundary`, `recovery`, `media-retry`, `tts-retry` or `tool-timeout`. This is unit evidence for the original logic. Long-running, saved production lessons across a full process restart still need workflow evidence.
+
 ## Remaining work
 
 Verify lifecycle, cross-editor conflicts and recovery through consuming workflows for each service, including embeddings/indexing and retrieval, speech, search, generation, media, agents and channels. Exercise supported live providers separately from the isolated transport checks, with explicit prerequisites, data-sharing scope and cost controls. Confirm standalone, desktop and deployment variants and maintain the prior visual review gate. No whole capability or requirement passes from an assignment count or a synthetic reply alone.

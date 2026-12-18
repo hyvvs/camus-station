@@ -49,6 +49,8 @@ A shared model change takes effect for new requests. A Partner turn that has bor
 
 Provider edits share the assignment lease. A stale change, deleted provider, removed managed model or upload interrupted by an endpoint revision requires a new review. Extra models configured only in the native editor remain available. Existing task and Classroom pins take priority over inherited settings. A Partner retains its explicit primary and optional backup through a default switch. No new channel listener or automatic backup is added. Reverting the first Chat default checks for later saved profiles, extended options and task or Partner references before clearing the generated profile. See [runtime evidence and limits](SETTINGS-ROUTING-02.md#provider-changes-and-recovery--18-december-2026).
 
+For Reading quiz assignments, the native editor can supersede an earlier shared review or undo. Both stale operations return a conflict and retain the new choice. Simultaneous shared saves allow one writer and require the other to review the latest assignment. See [conflicts and remaining direct-write scope](SETTINGS-ROUTING-02.md#editor-conflicts-and-job-recovery--18-december-2026).
+
 ### Learning controls reserved for implementation
 
 The following scopes implement the design contract of [Library and personal teacher](LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md). They remain planned. Model assignments confer no consent to send learning data.

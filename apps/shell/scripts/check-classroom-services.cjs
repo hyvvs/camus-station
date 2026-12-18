@@ -54,6 +54,10 @@ module.exports.checkClassroomServices=async({page,trace})=>{
   const image=await api('/generate/image','POST',{prompt});
   assert.equal(Buffer.from(image.result.base64,'base64').subarray(1,4).toString(),'PNG');
   trace('Classroom image bytes received');
+  const failed=await api('/generate/video','POST',{prompt:prompt+' TEST_FAILED'},500);
+  assert.ok(!JSON.stringify(failed).includes('fixture-private-render-detail'));
+  assert.ok(JSON.stringify(failed).includes('Video generation failed'));
+  trace('Classroom failed video withheld provider detail');
   const video=await api('/generate/video','POST',{prompt});
   assert.equal(video.result.url,'http://model-fixture:9001/result.mp4');
   trace('Classroom video task reached the result URL');

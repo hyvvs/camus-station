@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 import sys
 
+from deeptutor.services.generation_http import GenerationProviderError
 from deeptutor.services.imagegen.adapters.openai_compat import OpenAICompatImagegenAdapter
 from deeptutor.services.imagegen.config import ImagegenConfig
 from deeptutor.services.search.providers.searxng import SearxngProvider
@@ -14,6 +15,44 @@ from deeptutor.services.videogen.config import VideogenConfig
 from deeptutor.services.voice.adapters.openai_compat import OpenAICompatTTSAdapter, OpenAICompatSTTAdapter
 from deeptutor.services.voice.config import TTSConfig, STTConfig
 from deeptutor.tools.rag_tool import rag_search
+
+
+async def check_render_recovery(text, options):
+    adapter = AsyncTaskVideogenAdapter()
+    config = VideogenConfig(model='seedance', poll_interval=.1, poll_timeout=8, **options)
+    for status in ('failed', 'cancelled'):
+        try:
+            await adapter.generate(text + ' TEST_' + status.upper(), config)
+        except GenerationProviderError as exc:
+            assert f'local-{status} {status}:' in str(exc)
+        else:
+            raise AssertionError('A failed job must not produce an artifact')
+
+    pending = text + ' TEST_PENDING'
+    budget = VideogenConfig(model='seedance', poll_interval=.1, poll_timeout=1, **options)
+    try:
+        await asyncio.wait_for(adapter.generate(pending, budget), timeout=5)
+    except GenerationProviderError as exc:
+        assert 'local-pending timed out' in str(exc)
+    else:
+        raise AssertionError('Polling did not stop at the provider budget')
+
+    polling = asyncio.Event()
+
+    async def progress(message):
+        if 'status: running' in message:
+            polling.set()
+
+    job = asyncio.create_task(adapter.generate(pending, config, progress=progress))
+    try:
+        await asyncio.wait_for(polling.wait(), timeout=6)
+    finally:
+        job.cancel()
+        result, = await asyncio.gather(job, return_exceptions=True)
+    assert isinstance(result, asyncio.CancelledError)
+    payload, kind = await adapter.generate(text, config)
+    assert payload == b'camus-test-video-result' and kind == 'video/mp4'
+    print('PASS native video failure, provider cancellation, timeout, local stop and fresh submit', flush=True)
 
 
 async def run(digest,edition,keys):
@@ -54,10 +93,8 @@ async def run(digest,edition,keys):
     print('PASS native SearXNG query and result with citation',flush=True)
     [(png, kind)] = await OpenAICompatImagegenAdapter().generate(text, ImagegenConfig(model='gpt-image-1', **options))
     assert png.startswith(b'\x89PNG') and kind == 'image/png'
-    payload, kind = await AsyncTaskVideogenAdapter().generate(
-        text, VideogenConfig(model='seedance', poll_interval=.1, poll_timeout=8, **options))
-    assert payload == b'camus-test-video-result' and kind == 'video/mp4'
-    print('PASS native image bytes and video submit, poll and result transport',flush=True)
+    print('PASS native image bytes',flush=True)
+    await check_render_recovery(text, options)
 
 
 if __name__ == '__main__':

@@ -128,6 +128,52 @@ exports.exercise = async ({page, out, call}) => {
   await grade('alternate');
   pass('Switching both defaults preserves the explicit Partner and changes inherited Classroom grading');
 
+  // The advanced Chat editor saves to the native registry while the shared
+  // Settings view is open. An old choice or undo must not replace its work.
+  const classroomBefore = (await config()).slots;
+  const quizTask = 'task.reading_quiz';
+  const taskChoice = async task => api(tutor+'/settings/apply/registry','POST',{
+    kind:'task_choice', task:{task_kind:'reading_quiz', ...task}
+  });
+  const taskSettings = async () => (await api(tutor+'/settings/catalog')).catalog.services.task;
+  const initialTask = await taskSettings();
+  assert.ok(!initialTask.overrides?.reading_quiz);
+  const oldChoice = await pin('tutor',quizTask,'Primary');
+  await taskChoice({mode:'reference',selection:b});
+  const nativeTask = await taskSettings();
+  assert.deepEqual(nativeTask.overrides.reading_quiz.selection,b);
+  assert.equal((await edit('routing',oldChoice,409)).code,'native_conflict');
+  assert.deepEqual(await taskSettings(),nativeTask);
+  const savedChoice = await edit('routing',await pin('tutor',quizTask,'Primary'));
+  assert.ok(savedChoice.undo);
+  assert.deepEqual((await taskSettings()).overrides.reading_quiz.selection,a);
+  await taskChoice({mode:'inherit'});
+  const inherited = await taskSettings();
+  assert.equal(inherited.overrides.reading_quiz.mode,'inherit');
+  const staleUndo = await edit('routing',{engine:'tutor',id:quizTask,
+    version:savedChoice.version,undo:savedChoice.undo},409);
+  assert.equal(staleUndo.code,'native_conflict');
+  assert.deepEqual(await taskSettings(),inherited);
+  await taskChoice({mode:'global'});
+  assert.deepEqual(await taskSettings(),initialTask);
+  assert.deepEqual(await active(),b);
+  assert.deepEqual((await config()).slots,classroomBefore);
+  pass('Advanced Chat task edits survive stale shared save and undo and restore cleanly');
+
+  const choices = await Promise.all(['Primary','Alternate'].map(name=>pin('tutor',quizTask,name)));
+  assert.equal(choices[0].version,choices[1].version);
+  const attempts = await Promise.all(choices.map(change=>call('/connections/routing',change)));
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
+  const conflict = attempts.find(r=>r.status===409);
+  assert.ok(['settings_busy','native_conflict'].includes(conflict.value.code));
+  const winner = attempts.findIndex(r=>r.status===200);
+  assert.deepEqual((await taskSettings()).overrides.reading_quiz.selection,[a,b][winner]);
+  const {version,undo} = attempts[winner].value;
+  await edit('routing',{engine:'tutor',id:quizTask,version,undo});
+  assert.deepEqual(await taskSettings(),initialTask);
+  assert.deepEqual((await config()).slots,classroomBefore);
+  pass('Concurrent shared task saves accept one choice, reject the other and undo the winner');
+
   const staleTask = await pin('tutor','task.reading_quiz','Primary');
   const staleRole = await pin('classroom','classroom','Primary');
   const assigned = await edit('routing', staleRole);
