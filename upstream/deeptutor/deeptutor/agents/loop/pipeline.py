@@ -70,6 +70,7 @@ from deeptutor.runtime.agentic import (
     can_use_native_tool_calling,
     dispatch_tool_calls,
 )
+from deeptutor.runtime.agentic.client import acquire_turn_client
 from deeptutor.runtime.agentic.tool_dispatch import (
     MAX_PARALLEL_TOOL_CALLS,
     tool_error_message_factory,
@@ -456,15 +457,16 @@ class AgenticLoopPipeline:
 
         from deeptutor.agents.loop.agent_loop import AgentLoop
 
-        loop = AgentLoop(
-            pipeline=self,
-            context=context,
-            stream=stream,
-            client=self._build_openai_client(),
-            enabled_tools=enabled_tools if use_native_tools else [],
-            tool_schemas=tool_schemas,
-        )
-        self.last_result = await loop.run()
+        with acquire_turn_client(self._build_openai_client) as client:
+            loop = AgentLoop(
+                pipeline=self,
+                context=context,
+                stream=stream,
+                client=client,
+                enabled_tools=enabled_tools if use_native_tools else [],
+                tool_schemas=tool_schemas,
+            )
+            self.last_result = await loop.run()
         return self.last_result
 
     def _native_compatibility_reason(self) -> str:
