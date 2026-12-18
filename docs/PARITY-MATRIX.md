@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 2026-12-18 · B1, B8, B11, B13, B19 · [Saved Classroom jobs](execution/SETTINGS-ROUTING-02.md#saved-classroom-jobs--18-december-2026). The native lesson engine resumed only unfinished scenes after worker exit and reopened the completed document exactly once per scene. Seven original database suites also passed 102 cases. Provider responses were synthetic. Full installed journey acceptance remains open.
+
 - 2026-12-18 · A14, A18, A19, B11, B13 · [Editor conflicts and job recovery](execution/SETTINGS-ROUTING-02.md#editor-conflicts-and-job-recovery--18-december-2026). Stale and competing settings changes, cancelled and interrupted local reindexing with fresh readers, and video rejection and recovery passed in isolated services. Separate Classroom unit checks covered 1,015 cases. Full service restart, direct native concurrent writes and real media generation remain open.
 
 - 2026-12-18 · A3, A10, A14, A18, A19, B13 · [Live text, active requests and offline adapters](execution/SETTINGS-ROUTING-02.md#live-text-and-active-requests--18-december-2026). One actual ChatGPT text request per engine passed. Personal and private packaged profiles passed provider rejection recovery and model switching while real Partner and grading operations were in flight with local responders. Original LlamaIndex indexing and tool retrieval ran against a loopback embedding service. Matrix retry, LightRAG and GraphRAG adapter tests ran with isolated libraries. Real channel delivery, other live providers and production compatibility of optional libraries remain open.

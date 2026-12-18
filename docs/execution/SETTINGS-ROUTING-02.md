@@ -145,6 +145,20 @@ The existing dependency links referenced the old A drive. Used a separate G-driv
 
 Vitest 4.1.8 passed 1,015 tests in 67 files with two workers, `envDir: false`, `TEST_LOAD_LOCAL_ENV=0` and an environment without credentials. Select the non-Postgres suites under `tests/server/model-config` and `tests/settings` plus non-sandbox unit filenames containing any of `polled`, `video-manifest`, `workbench-video`, `generate-video`, `interrupt`, `cancel`, `resume`, `abort`, `quota-retry`, `model-fetch-timeout`, `generation-retry`, `sdk-retry-gate`, `retry-boundary`, `recovery`, `media-retry`, `tts-retry` or `tool-timeout`. This is unit evidence for the original logic. Long-running, saved production lessons across a full process restart still need workflow evidence.
 
+## Saved Classroom jobs · 18 December 2026
+
+[Recovery runner](../../deploy/tests/check_classroom_job_recovery.py) and [three-process test](../../deploy/tests/classroom_job_recovery.ts). The test exercises the original generation engine, PostgreSQL run records, worker leases, checkpoints and owner-bound lesson documents. It uses synthetic step responses from the original generation test suite. No live model or existing app database is involved.
+
+1. Process A starts an automatic three-scene lesson. It verifies the first scene in the saved document and its narration checkpoint. A synthetic step remains pending during scene two. The worker exits without finishing the job.
+2. Process B reads the saved identifier from the temporary database. It takes over the expired lease with an incremented generation. Only scenes two and three request content. The outline and agents are reused. The completed document contains each expected scene once and in order.
+3. Process C checks that a completed job cannot be claimed again and reopens the document. The scene IDs and successful completion state still match.
+
+The three processes each passed their assertions. The seven original database suites also passed 102 tests, including takeover of an already-submitted video job, stale-worker rejection, quota recovery, session events and workspace model settings. These cover the original engine with local step responses. Installed desktop restart during a live model or media request and provider-side billing behavior remain outside this check.
+
+### Reproduce
+
+Use the prebuilt private Classroom copy described above under `.phase0-artifacts`. The copy needs the original generation tests and repository assets with the four built workspace packages. The runner checks the source fixture against the checkout and appends the new test to its helper definitions in a temporary directory. It excludes local environment files and inherited credentials. Run `python deploy/tests/check_classroom_job_recovery.py .phase0-artifacts/classroom-recovery21/app --contracts` to include the original database suites. The runner uses the existing pinned PostgreSQL image with a random password, loopback-only random port and in-memory data. It stops only the test container on exit.
+
 ## Remaining work
 
 Verify lifecycle, cross-editor conflicts and recovery through consuming workflows for each service, including embeddings/indexing and retrieval, speech, search, generation, media, agents and channels. Exercise supported live providers separately from the isolated transport checks, with explicit prerequisites, data-sharing scope and cost controls. Confirm standalone, desktop and deployment variants and maintain the prior visual review gate. No whole capability or requirement passes from an assignment count or a synthetic reply alone.

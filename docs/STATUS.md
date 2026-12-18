@@ -8,7 +8,9 @@
 
 **Follow-up** · [Editor conflicts and job recovery](execution/SETTINGS-ROUTING-02.md#editor-conflicts-and-job-recovery--18-december-2026). Both test profiles rejected an old task choice and undo, accepted exactly one competing shared save and restored the initial configuration. Reindex cancellation and interrupted workers preserved the source and page lookup across fresh readers. Both video adapters recovered from a failed render using local responses. The original Classroom selection passed 1,015 tests in 67 files.
 
-**Next** · Continue S3-02 and S4-01/02/03 in order 2. Verify saved Classroom jobs through restart and check the remaining race with independent native writes. Resolve optional runtime constraints separately. Live speech, embedding, media, search and channel checks need their own service configuration and agreed usage. Maintain G2 and [the field map](execution/SETTINGS-FIELD-MAP.md). ADRs [0007](adr/0007-official-chatgpt-access-and-glass-desktop.md) and [0013](adr/0013-one-settings-experience.md) still apply. No merge or release.
+**Persistence** · [Saved Classroom jobs](execution/SETTINGS-ROUTING-02.md#saved-classroom-jobs--18-december-2026). Three independent test processes started, resumed and reopened the same lesson in temporary PostgreSQL. Only the unfinished scenes ran after takeover. The seven original database suites passed 102 tests. The test database was removed.
+
+**Next** · Continue S3-02 and S4-01/02/03 in order 2. Check the remaining race with independent native writes and service-specific recovery in the installed variants. Resolve optional runtime constraints separately. Live speech, embedding, media, search and channel checks need their own service configuration and agreed usage. Maintain G2 and [the field map](execution/SETTINGS-FIELD-MAP.md). ADRs [0007](adr/0007-official-chatgpt-access-and-glass-desktop.md) and [0013](adr/0013-one-settings-experience.md) still apply. No merge or release.
 
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF
 
