@@ -22,6 +22,9 @@ print(f"PASS {len(requirements)} requirements mapped to {len(tasks)} tasks; all 
 
 quality = json.loads((root / "docs/execution/quality-gates.json").read_text(encoding="utf-8"))
 assert quality["plan"] == "docs/EXECUTION-PLAN.md"
+next_tickets = re.findall(r"^## Current next ticket: ([A-Z0-9-]+)\b", plan, re.M)
+assert next_tickets == [quality["nextTicket"]], "Roadmap and quality gates disagree on the active ticket"
+
 assert quality["requirements"] == len(requirements) and quality["tasks"] == len(tasks)
 critiques = quality["critiques"]
 assert len(critiques) == len({row["id"] for row in critiques})

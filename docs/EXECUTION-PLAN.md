@@ -261,9 +261,13 @@ Use the authorized native record for every entry. Verify the destination, return
 
 For visible changes, exercise a fresh workspace, an empty Library with many sessions and one task, and a populated Library with long titles and active work. Check wide and narrow layouts, keyboard access, bright backgrounds and both theme modes. Record what changed, what was tested and what remains open under UX14 and UX15. These are acceptance criteria for future work.
 
-## Current next ticket: SETTINGS-ROUTING-02 — native execution and provider continuity
+## Current next ticket: S3-01 — bounded native ingestion
 
-Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). The disconnected optional-profile restore, four-service operator upgrade and native installer replacement checks have passed. [Isolated registry execution](execution/SETTINGS-ROUTING-02.md#isolated-registry-execution--18-december-2026) passed on both approved manifests. The private Matrix, graph and storage recovery checks passed. Follow the [live test approvals](execution/SETTINGS-ROUTING-02.md#live-test-approvals) before any external test. Continue target operator deployment with dedicated environments. Verify a separate release pair when available and the full private runtime on native hosts. Retain the four-job browser, embedding, relay, storage and restart regressions. Confirm terminal IUTF8 where exposed. Keep incompatible optional packages isolated and preserve the original advanced controls. Both allowances for short text tests have been used. Keep the Chat telemetry gap explicit. The next live scope is a separately capped synthetic saved learning workflow. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
+Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) with durable per-edition and per-unit checkpoints. Reuse original native uploads. Revalidate source grants and versions before processing, on retry and before delivery. Verify duplicate imports, partial progress, cancellation, changed editions, low disk and restart. Preserve the existing controls and all completed work. Advance to long-book retrieval only after the ingestion path has evidence.
+
+### Separate Work 2 acceptance
+
+The owner directed local development to proceed while [external checks](execution/SETTINGS-ROUTING-02.md#remaining-configured-checks) are tracked independently. Retain the [field map](execution/SETTINGS-FIELD-MAP.md), four-job browser, embedding, relay, storage and restart regressions. Keep the Chat telemetry gap explicit. Both short ChatGPT allowances are spent. Scope B is a separately capped synthetic saved learning workflow. See [live test approvals](execution/SETTINGS-ROUTING-02.md#live-test-approvals) before any new external use. Actual host setup with missing images, a distinct release pair and conditional terminal coverage remain open.
 
 ## UI-COH-01 — review existing-screen UI and branding
 

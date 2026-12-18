@@ -3,7 +3,7 @@
   "plan": "docs/EXECUTION-PLAN.md",
   "requirements": 118,
   "tasks": 32,
-  "nextTicket": "SETTINGS-ROUTING-02",
+  "nextTicket": "S3-01",
   "mandatoryChangeGates": [
     "native_functionality",
     "state_and_permissions",
@@ -424,13 +424,15 @@
         "C5",
         "C6"
       ],
-      "state": "open",
+      "state": "active",
       "acceptance": [
         "Source grants/versions/citations/input delivery/output return are real",
         "All3 equal journeys save/reopen native outputs and learning state",
         "Home resumes the authorized source, session or next action once and reflects progress, recovery and access changes"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#first-source-capture--18-december-2026"
+      ]
     },
     {
       "id": "UX15",
