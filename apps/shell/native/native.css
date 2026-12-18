@@ -262,7 +262,7 @@ html[data-merge-native="tutor"] [role="toolbar"] [class~="bg-[var(--foreground)]
 .camus-skill-icon { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:0; border-radius:8px; background:transparent; color:var(--text); cursor:pointer; }
 .camus-skill-icon:hover { background:var(--accent); }
 .camus-chat-skills-compact :is(button,a,summary):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }
-.camus-skill-popover { position:absolute; z-index:65; right:0; top:calc(100% + 8px); width:min(270px,calc(100vw - 40px)); max-height:60dvh; overflow:auto; padding:10px; border:1px solid var(--rim); border-radius:13px; background:var(--popover); color:var(--text); box-shadow:0 12px 32px #0004; }
+.camus-skill-popover { position:absolute; z-index:65; left:auto; right:0; top:calc(100% + 8px); width:min(270px,calc(100vw - 40px)); max-height:60dvh; overflow:auto; padding:10px; border:1px solid var(--rim); border-radius:13px; background:var(--popover); color:var(--text); box-shadow:0 12px 32px #0004; }
 .camus-skill-popover :is(button,a,summary) { display:flex; align-items:center; width:100%; padding:8px; border:0; border-radius:7px; background:transparent; color:inherit; text-align:left; text-decoration:none; cursor:pointer; }
 .camus-skill-popover :is(button,a,summary):hover { background:var(--accent); }
 .camus-skill-popover strong { display:block; padding:4px 8px 8px; font-size:12px; }
@@ -829,4 +829,22 @@ html[data-merge-native="tutor"] #merge-native-content button[data-camus-flash-fa
 }
 html[data-merge-native="tutor"] #merge-native-content button[data-camus-flash-face]:hover {
   background-color:rgb(var(--surface-rgb) / .68) !important;
+}
+
+/* Keep the native attachment picker and the selected files in the composer. */
+[data-camus-materials] .camus-material-label { margin-inline-start:5px; font-size:12px; }
+[data-camus-materials] .camus-material-count { margin-inline-start:4px; font-variant-numeric:tabular-nums; }
+.camus-skill-popover:has(.camus-native-picker:not(:empty)) { width:min(350px,calc(100vw - 40px)); }
+.camus-skill-popover > :is(button,a), .camus-skill-popover > details > summary { justify-content:flex-start; }
+.camus-native-picker .dt-tray-foot a { width:auto; }
+.camus-native-picker:not(:empty) { border-top:1px solid var(--rim); margin-top:6px; padding-top:8px; }
+.camus-native-picker .dt-tray-list { max-height:min(28dvh,250px); overflow:auto; }
+.camus-native-picker [role="option"][aria-selected="true"] { background:var(--accent); }
+.camus-native-picker :is(input,button,a) { min-width:0; max-width:100%; }
+.camus-native-picker [role="option"] { overflow-wrap:anywhere; }
+.camus-native-picker input { width:100%; color:inherit; }
+.camus-skill-menu>summary .camus-skill-count:empty { display:none; }
+@media(max-width:650px){
+ [data-camus-materials] .camus-material-label { display:none; }
+ .camus-skill-popover:has(.camus-native-picker:not(:empty)) { width:auto; }
 }

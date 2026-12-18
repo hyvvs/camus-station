@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-18 · **Active · Work 3A.** [The Work 2 implementation checkpoint](execution/SETTINGS-ROUTING-02.md#implementation-checkpoint--18-december-2026) covers the Chat controls, permission checks, optional workers and private desktop setup. [External and target-host acceptance](execution/SETTINGS-ROUTING-02.md#separate-acceptance-queue) stays separate. [Source identity](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#first-source-capture--18-december-2026) passed the mixed native upload and restart check. Next connect bounded extraction and indexing units. Keep the existing personal installation until that path has passed recovery checks.
+
 - 2026-12-18 · [Text routes and stream recovery](execution/SETTINGS-ROUTING-02.md#text-routes-and-stream-recovery--18-december-2026) covers the two newly authorized ChatGPT probes and installed gateway `d5d306a48c2b`. Both answers matched. Only Classroom verified the exact request count. Chat consumed its allowance despite a missed counter. Synthetic checks now cover both protocols on both engines, including terminal failures after partial output. No live allowance remains.
 
 - 2026-12-18 · [Local provider recovery](execution/SETTINGS-ROUTING-02.md#local-provider-recovery-and-live-test-scope--18-december-2026) fixed misleading Matrix sync status in the private candidate, prevented unencrypted fallback and verified both graph cancellation paths. Six object storage tests passed locally. The restored clone and both 22-check upgrade recipes passed again. Keep the [live test approvals](execution/SETTINGS-ROUTING-02.md#live-test-approvals) separate from local test permissions.

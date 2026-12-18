@@ -7,6 +7,7 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+import re
 import secrets
 import shutil
 import subprocess
@@ -18,45 +19,119 @@ sys.path.insert(0,str(ROOT/'deploy'))
 from prepare_continuous_context import guard_local_desktop_storage
 
 
-def main():
-    guard_local_desktop_storage()
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--verify-existing',type=Path);options=parser.parse_args()
-    runtime=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-candidate.private.json').read_text(encoding='utf-8'))
-    assert runtime['scope']=='private-local-personal-only' and runtime['publicRedistributionCleared'] is False
+SCRATCH=ROOT/'.phase0-artifacts'
+HOSTS={'windows':'shell.localhost','macos':'localhost'}
+
+
+def require(ok):
+    if not ok:
+        raise ValueError('Unverified or incompatible desktop profiles. Run both fresh runtime checks again.')
+
+
+def private(folder,prefix):
+    path=folder.resolve(strict=True)
+    require(path.parent==SCRATCH.resolve() and path.name.startswith(prefix))
+    return path
+
+
+def check_scope(record):
+    require(record['scope']=='private-local-personal-only' and record['publicRedistributionCleared'] is False)
+
+
+def verify_config(source,digest,images):
+    data=source.read_bytes()
+    require(hashlib.sha256(data).hexdigest()==digest)
+    services=json.loads(data)['services']
+    require(len(images)==10 and {name:s['image'] for name,s in services.items()}==images)
+    require(all(re.fullmatch(r'sha256:[a-f0-9]{64}',v) for v in images.values()))
+    return data
+
+
+def checked_pair(windows=None,macos=None):
+    if bool(windows)!=bool(macos):
+        raise ValueError('Choose both test folders or neither.')
+    runtime=json.loads((SCRATCH/'desktop-runtime-candidate.private.json').read_bytes())
+    check_scope(runtime)
     recipes={}
-    for platform in ['windows','macos']:
-        test=json.loads((ROOT/f'.phase0-artifacts/desktop-fresh-runtime-{platform}-check.private.json').read_text(encoding='utf-8'))
-        assert test['ok'] and test['freshComposeBootstrapVerified'] and not test['publicRedistributionCleared']
-        candidates=[]
-        for path in (ROOT/'.phase0-artifacts').glob('desktop-runtime-recipe-*/manifest.private.json'):
-            record=json.loads(path.read_text(encoding='utf-8'))
-            if record.get('platform')==platform and record.get('packagedProxySha256')==runtime['packagedProxySha256']:
-                candidates.append((path,record))
-        path,record=max(candidates,key=lambda row:row[0].stat().st_mtime)
-        recipes[platform]=(path.parent/'compose.runtime.json',record)
-    images=recipes['windows'][1]['images']
-    assert images==recipes['macos'][1]['images'] and len(images)==10
+    for platform,folder in [('windows',windows),('macos',macos)]:
+        if not folder:
+            pinned=json.loads((SCRATCH/f'desktop-fresh-runtime-{platform}-check.private.json').read_bytes())
+            folder=Path(pinned['folder'])
+        test=json.loads((private(folder,'camus-runtime-smoke-')/'report.private.json').read_bytes())
+        check_scope(test)
+        require(test['runtimeProfilePlatform']==platform and test['runtimeHostname']==HOSTS[platform])
+        require(all(test.get(field) is True for field in ('ok','freshComposeBootstrapVerified','cleanupVerified')))
+        recipe=private(SCRATCH/test['recipe'],'desktop-runtime-recipe-')
+        raw=(recipe/'manifest.private.json').read_bytes()
+        require(hashlib.sha256(raw).hexdigest()==test['recipeSha256'])
+        record=json.loads(raw)
+        check_scope(record)
+        require(record['platform']==platform and record['runtimeHostname']==HOSTS[platform])
+        require(record['packagedProxySha256']==runtime['packagedProxySha256'])
+        require(record['images']==test['images'] and record['composeSha256']==test['composeSha256'])
+        require(record['hostSourceBindMounts']==0)
+        if 'optionalProviders' in record:
+            from build_provider_runtime import verified_receipt
+            require(windows and test['upgradeVerified'] is True)
+            require(record['optionalProviders']==verified_receipt(record['images']['tutor-core-api']))
+        source=recipe/'compose.runtime.json'
+        verify_config(source,record['composeSha256'],record['images'])
+        recipes[platform]=(source,record)
+    for field in ('images','optionalProviders','standardApi','firstPartyInputs'):
+        require(recipes['windows'][1].get(field)==recipes['macos'][1].get(field))
+    return recipes
+
+
+def read_bundle(folder):
+    saved=json.loads((folder/'manifest.private.json').read_bytes())
+    check_scope(saved)
+    require(set(saved['recipes'])==set(HOSTS))
+    for platform,record in saved['recipes'].items():
+        require(record['runtimeHostname']==HOSTS[platform] and record['file']==f'runtime-{platform}.compose.json')
+        verify_config(folder/record['file'],record['sha256'],saved['images'])
+    return saved
+
+
+def main():
+    if not __debug__:
+        raise RuntimeError('Image validation requires Python assertions')
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--verify-existing',type=Path)
+    parser.add_argument('--windows-check',type=Path)
+    parser.add_argument('--macos-check',type=Path)
+    parser.add_argument('--check-only',action='store_true',help='Validate paired recipes and installed image IDs without exporting')
+    options=parser.parse_args()
+    if options.verify_existing:
+        if options.windows_check or options.macos_check or options.check_only:
+            parser.error('--verify-existing checks the saved bundle alone')
+        out=private(options.verify_existing,'desktop-private-bundle-')
+        manifest=read_bundle(out)
+        images=manifest['images']
+    else:
+        recipes=checked_pair(options.windows_check,options.macos_check)
+        images=recipes['windows'][1]['images']
     ids=sorted(set(images.values()))
     details=json.loads(subprocess.check_output(['docker','image','inspect',*ids],cwd=ROOT,timeout=60))
     assert {v['Id'] for v in details}==set(ids)
-    # Conservative reserve even though shared image layers are exported once.
+    if options.check_only:
+        print('Verified both tested recipes and all ten service images. No export or promotion.')
+        return
     estimated=sum(v['Size'] for v in details)
-    if shutil.disk_usage(ROOT).free<estimated+10*1024**3:raise RuntimeError('Project drive lacks a safe offline-bundle reserve')
-    if options.verify_existing:
-        out=options.verify_existing.resolve()
-        assert out.is_relative_to((ROOT/'.phase0-artifacts').resolve()) and out.name.startswith('desktop-private-bundle-')
-        saved=json.loads((out/'manifest.private.json').read_text(encoding='utf-8'))
-        assert saved['scope']=='private-local-personal-only' and saved['images']==images and saved['publicRedistributionCleared'] is False
-    else:
-        out=ROOT/'.phase0-artifacts'/('desktop-private-bundle-'+secrets.token_hex(5));out.mkdir(parents=True)
+    if not options.verify_existing:
+        guard_local_desktop_storage()
+        if shutil.disk_usage(ROOT).free<estimated+10*1024**3:
+            raise RuntimeError('Project drive lacks a safe offline-bundle reserve')
+        out=SCRATCH/('desktop-private-bundle-'+secrets.token_hex(5));out.mkdir()
+        manifest={'version':'0.1.0','scope':'private-local-personal-only','publicRedistributionCleared':False,'images':images,'recipes':{}}
+        for platform,(source,record) in recipes.items():
+            data=verify_config(source,record['composeSha256'],images)
+            name=f'runtime-{platform}.compose.json';(out/name).write_bytes(data)
+            manifest['recipes'][platform]={'file':name,'sha256':record['composeSha256'],'runtimeHostname':record['runtimeHostname']}
+        if 'optionalProviders' in recipes['windows'][1]:
+            manifest['optionalProfiles']=recipes['windows'][1]['optionalProviders']['profiles']
+        (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+        print(json.dumps({'exportingPrivateImageCount':len(ids),'conservativeGiB':round(estimated/1024**3,1),'outputOnProjectDrive':True}),flush=True)
     archive=out/'camus-runtime-images.tar'
-    manifest={'version':'0.1.0','scope':'private-local-personal-only','publicRedistributionCleared':False,'images':images,'recipes':{}}
-    for platform,(source,record) in recipes.items():
-        data=source.read_bytes();assert hashlib.sha256(data).hexdigest()==record['composeSha256']
-        name=f'runtime-{platform}.compose.json';(out/name).write_bytes(data)
-        manifest['recipes'][platform]={'file':name,'sha256':record['composeSha256'],'runtimeHostname':record['runtimeHostname']}
-    (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
-    print(json.dumps({'exportingPrivateImageCount':len(ids),'conservativeGiB':round(estimated/1024**3,1),'outputOnProjectDrive':True}),flush=True)
     result=None if options.verify_existing else subprocess.run(['docker','image','save','--output',str(archive),*ids],cwd=ROOT,capture_output=True,timeout=1800)
     if result is not None:(out/'export.private.log').write_bytes(result.stdout+b'\n'+result.stderr)
     if result is not None and result.returncode:raise RuntimeError('Private image export failed; no data/images were removed')
@@ -119,9 +194,17 @@ def main():
     whole=hashlib.sha256()
     with archive.open('rb') as source:
         for part in iter(lambda:source.read(4*1024**2),b''):whole.update(part)
-    manifest['archive']={'file':archive.name,'bytes':archive.stat().st_size,'sha256':whole.hexdigest(),'allImageConfigsAndOciBlobsVerified':True}
-    (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
-    (ROOT/'.phase0-artifacts/desktop-private-bundle.private.json').write_text(json.dumps({'folder':str(out),**manifest},indent=2),encoding='utf-8')
+    result={'file':archive.name,'bytes':archive.stat().st_size,'sha256':whole.hexdigest(),'allImageConfigsAndOciBlobsVerified':True}
+    if options.verify_existing:
+        if 'archive' in manifest:
+            require(manifest['archive']==result)
+    else:
+        manifest['archive']=result
+        (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+        pointer='desktop-private-bundle-providers' if 'optionalProfiles' in manifest else 'desktop-private-bundle'
+        pending=out/'pointer.tmp'
+        pending.write_text(json.dumps({'folder':str(out),**manifest},indent=2),encoding='utf-8')
+        pending.replace(SCRATCH/(pointer+'.private.json'))
     print(json.dumps({'privateRuntimeBundleVerified':True,'imageCount':len(ids),'GiB':round(archive.stat().st_size/1024**3,2),'ownerDataIncluded':False,'publicRedistributionCleared':False,'evidence':str(out.relative_to(ROOT))}),flush=True)
 
 

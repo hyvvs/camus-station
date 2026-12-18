@@ -19,7 +19,9 @@ sys.path.insert(0,str(ROOT))
 SERVICES={'caddy','shell','gateway','tutor-core-api','tutor-core-web','classroom','postgres','redis','sandbox-runner-core','manim-worker'}
 
 
-def generate(platform, *, gateway_image=None, provider_image=None):
+def generate(platform, *, gateway_image=None, provider_image=None, shell_image=None):
+    if platform not in ('windows','macos'):
+        raise ValueError('Unknown desktop platform')
     hostname='localhost' if platform=='macos' else 'shell.localhost'
     receipt=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-candidate.private.json').read_text(encoding='utf-8'))
     assert receipt['scope']=='private-local-personal-only' and receipt['publicRedistributionCleared'] is False
@@ -50,6 +52,10 @@ def generate(platform, *, gateway_image=None, provider_image=None):
     original={v['Config']['Labels']['com.docker.compose.service']:v['Image'] for v in inventory}
     assert set(original)==SERVICES
     images={**original,'caddy':receipt['images']['proxy']['image'],'tutor-core-api':receipt['images']['tutor']['image']}
+    if shell_image is not None:
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}",shell_image):
+            raise ValueError('Expected an immutable local shell image ID')
+        images['shell']=shell_image
     if gateway_image is not None:
         if not re.fullmatch(r"sha256:[0-9a-f]{64}", gateway_image):
             raise ValueError('Expected an immutable local test image ID')

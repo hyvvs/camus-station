@@ -179,6 +179,9 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 18 December · S3-02 and S4-01/02/03 · [Local Work 2 implementation](execution/SETTINGS-ROUTING-02.md#implementation-checkpoint--18-december-2026) verified both native configurations on Windows Docker, with provider checks and separate opt-in installation. External delivery, target devices and full journeys remain open.
+- 18 December · S3-01 and S6-01 · [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#first-source-capture--18-december-2026) proved reference separation on real synthetic uploads and refusal after deletion in a fresh runtime. No indexing, prompt consumption or cross-engine delivery claimed.
+
 - 18 December · S3-02 and S4-01/02/03 · [Text routes and stream recovery](execution/SETTINGS-ROUTING-02.md#text-routes-and-stream-recovery--18-december-2026) records both short ChatGPT matches with a count caveat for Chat, 224 synthetic provider failures per build and 32 partial-output cases. Both engines recovered on valid replies. Saved live learning workflows and hosted services remain open.
 
 - 18 December · S3-02 and S4-01/02/03 · [Local provider recovery](execution/SETTINGS-ROUTING-02.md#local-provider-recovery-and-live-test-scope--18-december-2026) verifies Matrix status changes on first sync, authorization loss, transient failure, restart and unavailable encryption. Both graph clients recovered after cancellation. All nine modes produced sources on synthetic input. Six S3 tests passed including an interrupted response and a signed download. Full hosted-policy, real account and native-host acceptance remain open.

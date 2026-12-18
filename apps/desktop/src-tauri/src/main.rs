@@ -170,7 +170,7 @@ async fn connect_runtime(
         } else if setup_state.join("installation.json").exists() && !runtime::ready() {
             let cli = docker().ok_or("Start Docker Desktop, then retry.")?;
             let manifest = setup::saved_manifest(&setup_state)?;
-            setup::Setup::production(cli, setup_state, manifest)
+            setup::Setup::production(cli, setup_state, manifest)?
                 .install(|message| startup_progress(&setup_window, message))
                 .map(|_| ())
         } else {
@@ -225,7 +225,7 @@ async fn setup_runtime(
         } else {
             setup::select_manifest()?.ok_or("Setup cancelled. Your existing data is unchanged.")?
         };
-        setup::Setup::production(cli, state, manifest)
+        setup::Setup::production(cli, state, manifest)?
             .install(|message| startup_progress(&progress, message))?;
         Ok::<(), String>(())
     })

@@ -119,6 +119,27 @@ class ProviderBridge:
             if record['expires']<time.time() or index<len(records)-5000:
                 self.vault.delete(cap['owner'],'reasoning',record['id'],record['revision'])
 
+    @staticmethod
+    def check_operation(provider, path):
+        # Apply explicit Settings choices at dispatch, including multipart
+        # input. Older native profiles without a capability list retain their
+        # own policy. Status, cancellation and result downloads remain usable.
+        allowed = provider.get('capabilities')
+        if allowed is None:
+            return
+        operation = path.strip('/').lower()
+        required = {
+            'embeddings': 'embedding', 'audio/speech': 'speech',
+            'audio/transcriptions': 'transcription', 'audio/translations': 'transcription',
+            'images/generations': 'image', 'images/edits': 'image', 'images/variations': 'image',
+            'videos': 'video', 'videos/generations': 'video', 'search': 'search',
+        }.get(operation)
+        if re.fullmatch(r'videos/[^/]+/remix', operation):
+            required = 'video'
+        if required and required not in allowed:
+            raise ConnectionError('unsupported_capability',
+                                  f'Enable {required} for this provider in Settings > Connections & models.', 422)
+
     def check_model(self, cap, provider, model):
         """An engine may retain an explicit choice after defaults are restored."""
         if 'chat' not in provider.get('capabilities', ['chat']):
@@ -141,6 +162,8 @@ class ProviderBridge:
         cap=self.authenticate(request);record=self.live(cap)
         if not path or any(part in {'.','..'} for part in path.split('/')) or '\\' in path or ':' in path:
             raise ConnectionError('invalid_path','Unsupported provider route.',404)
+        if cap['kind'] == 'provider' and request.method == 'POST':
+            self.check_operation(record, path)
         chunks=bytearray()
         async for chunk in request.stream():
             chunks.extend(chunk)

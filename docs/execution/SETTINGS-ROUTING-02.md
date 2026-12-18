@@ -522,6 +522,52 @@ Use only the selected Settings connections or operator-managed test credentials.
 | Optional channels and graph services | Use an explicitly authorized test room or tenant with the private workers. Confirm homeserver sync recovery, attachment policy, cancellation and graph build and query against approved model endpoints. The local responder covered rejected and revoked authorization, recovery, attachment policy and both graph cancellations. Live room and encrypted-room compatibility still require separate evidence. Never send a message or upload learner material as part of the default regression. |
 | Operator and native platform installs | Same-version wrapper replacement and private four-service rollback passed. Both approved registry images passed isolated provider recovery. Verify full private engine setup on target platforms, a separate release pair when available and real bucket policy only in a dedicated empty test namespace. Keep the optional terminal case conditional on an interpreter exposing IUTF8. |
 
-## Remaining work
+## Original acceptance scope
 
 Verify lifecycle, cross-editor conflicts and recovery through consuming workflows for each service, including embeddings/indexing and retrieval, speech, search, generation, media, agents and channels. Exercise supported live providers separately from the isolated transport checks, with explicit prerequisites, data-sharing scope and cost controls. Follow up with target operator deployments beyond the isolated registry and private Compose checks, full original desktop learning workflows on native hosts, any additional approved remote storage and the terminal case on a host exposing IUTF8. Keep the previous visual review gate. No whole capability or requirement passes from an assignment count or a synthetic reply alone.
+
+## Implementation checkpoint · 18 December 2026
+
+The remaining local Work 2 changes are installed or available as an opt-in private build. The separate [external checks](#remaining-configured-checks) remain open. No live login, AI inference, message, remote storage write or new public release was used for this checkpoint.
+
+1. **Chat controls.** In the main Chat, Materials preserves the native file, book, reading, history and Knowledge picker. The Skills menu combines the original per-turn selector and reuse policy with saved chats and the existing Socratic binding. Personalization opens the original response and persona controls. The native fallback remains in secondary composers. This does not turn on the proposed learner model. Source transforms reject unexpected upstream changes.
+2. **Provider permissions.** Both engine routes now check explicit capabilities before forwarding uploads for embeddings, speech, transcription, images, video or search. Each denied submission initially returned 200. All 20 denial and re-enable cases now pass without changing native configurations that lack a capability list. Existing results and cancellation remain available.
+3. **Opt-in installation.** The desktop exporter accepts only a matching Windows and macOS proof pair after successful fixture cleanup. It checks recipe bytes, service identities, current worker receipts and the optional upgrade path. It no longer selects recipes by file date or rewrites a bundle during verification. The optional profile has a separate pointer and its own pinned [manifest](../../apps/desktop/runtime/profile-providers.json). The original [manifest](../../apps/desktop/runtime/profile.json) is unchanged. Existing installations use their saved identity even without the archive. Selecting the new bundle on a fresh install makes GraphRAG, LightRAG and Matrix available without enabling channels, migrating content or choosing providers for the learner.
+4. **Encrypted messaging.** The isolated worker has [four locked additions](../../deploy/build_matrix_encryption.py) and [notices](../../deploy/notices/matrix-encryption.txt). Missing support, a missing device ID or an unavailable device store stops encrypted startup. Verified a real local device store across reopen, a synthetic encrypted attachment round trip and native sync restart against loopback. A real encrypted room and delivery require scope E.
+5. **Deployment.** The private profile uses shell `3797c1398b78`, gateway `187131c47974` and worker API `27f42ba23aab`. The personal workspace received only the first two, after idle checks and a verified cold backup on G in `camus-controls-bc15d92fb8`. Original API, other containers, volumes, settings, material catalog and conversation IDs matched. All 25 modules remained available. The production browser check initially failed with a clipped Skills panel. The fixed version clears the panel edge and reserves space for the dock. Temporary screenshots are in the private proof folders below.
+
+### Reproduce the local checkpoint
+
+From the repository root with the approved SDK and exact input cache on the development drive. Use the existing offline asset build for Shell and the approved gateway build. Keep personal-only images and full reports out of Git. The archive is 6,083,226,112 bytes, SHA-256 `d2bc34423c37717a57c75c845f197d18dae93c2596b1c6d4514c733c92020dc3`. Rebuilding may change image and archive identities. Review a new manifest before pinning it, never relax the equality check.
+
+```powershell
+$profileImages = (Get-Content apps/desktop/runtime/profile-providers.json -Raw | ConvertFrom-Json).images
+$api = $profileImages.'tutor-core-api'
+python -B deploy/build_provider_runtime.py --reuse-sdk $sdk --profile graph --profile light --profile matrix
+python -B deploy/build_matrix_encryption.py --providers $baseProviderImage --cache $matrixCache
+python -B deploy/tests/check_provider_runtime.py $baseProviderImage --matrix-only
+python -B deploy/tests/check_provider_runtime.py $api
+python -B deploy/tests/check_native_provider_errors.py --providers $api
+foreach ($platform in 'windows','macos') {
+  python -B deploy/desktop/check_fresh_runtime.py --candidate $platform --shell $profileImages.shell --gateway $profileImages.gateway --providers $api --upgrade --chat-controls
+}
+python -B deploy/desktop/export_private_bundle.py --windows-check $windowsProof --macos-check $macProof --check-only
+python -B deploy/desktop/export_private_bundle.py --windows-check $windowsProof --macos-check $macProof
+foreach ($platform in 'windows','macos') {
+  python -B deploy/desktop/check_native_setup.py $privateLauncher --platform $platform --providers
+}
+```
+
+All final commands exited 0. Use the exact IDs in the matching private receipts, set `CAMUS_HEADLESS_BROWSER` to an installed Playwright Chromium headless binary if needed, and keep scratch output on G. The locally built Windows executable ran both platform configurations. This exercises the installer logic on one host. It cannot certify native macOS behavior.
+
+| Evidence | Result |
+| --- | --- |
+| Shell unit suite and actual Chromium | 148 tests passed. 1440 and 390 px, PDF skill toggled via keyboard with count and reset, original attach action, Materials clear of dock, Personalization list and Escape. |
+| Provider and worker isolation | 224 synthetic failure routes passed. Both graph engines indexed, cancelled, reopened and returned sources. Provider SDK modules stayed out of the parent process. |
+| Desktop fresh profiles | 23 checks per platform, including provider assignments after restarts, four-service rollback and forward upgrade. Private reports `camus-runtime-smoke-74001e3ab5` and `camus-runtime-smoke-6c04b4e70b`. |
+| Private export | 10 exact service images, both recipes and selected Linux amd64 OCI graphs verified in `desktop-private-bundle-6cab0b606d`. ARM hosts require emulation. |
+| Desktop launcher | 10 Rust tests, then 10 setup checks per platform, including bootstrap interruption and restart with the same identity. Private reports `camus-native-setup-check-3a73e568bb` and `camus-native-setup-check-151d9b2b8e`. |
+
+### Separate acceptance queue
+
+Keep scopes B–F in [live test approvals](#live-test-approvals) and the [target-host checks](#remaining-configured-checks) pending, independent of local Work 3. Both previously approved text requests are spent. Full learner journeys, live delivery, native host and release-pair acceptance remain open. No paid or external operation follows automatically from verification of a private image.

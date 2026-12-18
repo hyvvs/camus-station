@@ -59,7 +59,8 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  const hostNavigation={links:Object.fromEntries(Object.entries(navigation.links).map(([id,href])=>[id,id==='chat'&&resumeChat?resumeChat:localHref(href)])),tools:navigation.tools.map(row=>({...row,href:row.label==='Chat'&&resumeChat?resumeChat:localHref(row.href)}))};
  const styleReady=useCallback(value=>setStyled(value),[]);
  const chatMatch=owner==='tutor'&&pathname.match(/^\/chat(?:\/([A-Za-z0-9_-]+))?$/);
- const chatExtension=useMemo(()=>chatMatch?{unavailable:chatUnavailable?localHref('/chat'):null,retryContext:()=>contextClient.retry(),key:pathname+'?'+search.toString(),sessionId:chatMatch[1]||null,shell:'',onNavigate:href=>router.push(href)}:null,[owner,pathname,search,router,chatUnavailable,localHref,contextClient]);
+ const [skillSlot,setSkillSlot]=useState(null);
+ const chatExtension=useMemo(()=>chatMatch?{skillSlot,setSkillSlot,unavailable:chatUnavailable?localHref('/chat'):null,retryContext:()=>contextClient.retry(),key:pathname+'?'+search.toString(),sessionId:chatMatch[1]||null,shell:'',onNavigate:href=>router.push(href)}:null,[owner,pathname,search,router,chatUnavailable,localHref,contextClient,skillSlot]);
  const [classroomSettings,setClassroomSettings]=useState(false);
  const route=owner==='shell'?{active:pathname.startsWith('/settings')?'settings':pathname==='/skills'?'skills':'home',title:undefined}:nativeRoute(owner,pathname,owner==='classroom'&&classroomSettings);
  useEffect(()=>{

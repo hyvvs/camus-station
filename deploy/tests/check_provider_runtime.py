@@ -103,6 +103,10 @@ class Server(BaseHTTPRequestHandler):
             self.server.uploads.append((self.headers.get("Content-Type"), data))
             return self.reply({"content_uri":"mxc://localhost/reply"})
         item = json.loads(data)
+        if path.endswith("/keys/upload"):
+            return self.reply({"one_time_key_counts": {"signed_curve25519": 50}})
+        if path.endswith("/keys/query"):
+            return self.reply({"device_keys": {}, "failures": {}})
         if path == "/v1/embeddings":
             inputs = item["input"]
             n = len(inputs) if isinstance(inputs, list) and not isinstance(inputs[0], int) else 1
@@ -281,7 +285,7 @@ print(json.dumps(channel_schema_payload(MatrixChannel)))
         await channel.stop()
         server.reject.clear()
         print("PASS Matrix transient sync recovers in place and account revocation stops polling", flush=True)
-        # This exact private profile ships without an encryption store.
+        # Neither an unavailable SDK nor a missing device may silently degrade.
         attempts = server.count
         owned = manager(dict(config, e2ee_enabled=True))
         channel = owned.channels["matrix"]
@@ -289,6 +293,36 @@ print(json.dumps(channel_schema_payload(MatrixChannel)))
         needs_crypto = await state("action_required")
         assert not needs_crypto["running"] and "encryption" in needs_crypto["setup"]["message"]
         assert channel.config.e2ee_enabled and channel.worker is None and server.count == attempts
+        if Path("/opt/camus-workers/matrix/matrix-encryption.txt").is_file():
+            assert "device ID" in needs_crypto["setup"]["message"]
+            script = '''
+import tempfile
+from nio import Client, ClientConfig
+from nio.crypto.attachments import encrypt_attachment, decrypt_attachment
+with tempfile.TemporaryDirectory() as folder:
+    def reopen():
+        client = Client("@camus:localhost", "TEST", store_path=folder,
+                        config=ClientConfig(encryption_enabled=True, store_sync_tokens=True))
+        client.restore_login("@camus:localhost", "TEST", "fixture-only")
+        assert client.olm is not None
+        return client.olm.account.identity_keys
+    assert reopen() == reopen()
+data = b"study fixture"
+encrypted, info = encrypt_attachment(data)
+assert encrypted != data
+assert decrypt_attachment(encrypted, info["key"]["k"], info["hashes"]["sha256"], info["iv"]) == data
+'''
+            __import__("subprocess").run([sys.executable, "-B", "-c", script], env=env, check=True, timeout=15)
+            owned = manager(dict(config, e2ee_enabled=True, device_id="TEST"))
+            channel = owned.channels["matrix"]
+            for _ in range(2):
+                await owned._start_channel("matrix", channel)
+                assert (await state("running"))["running"] and channel.config.e2ee_enabled
+                await channel.stop()
+            assert server.count > attempts
+            print("PASS Matrix encryption store reopen, attachment round trip and native sync restart", flush=True)
+        else:
+            assert "compatible worker" in needs_crypto["setup"]["message"]
         print("PASS Matrix encryption remains enabled and prevents any unencrypted fallback", flush=True)
     finally:
         await channel.stop()

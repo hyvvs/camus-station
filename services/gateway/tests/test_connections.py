@@ -399,6 +399,40 @@ class BridgeTests(unittest.TestCase):
             self.assertEqual(calls, ['Bearer synthetic-old', 'Bearer synthetic-new'])
             self.assertFalse(self.bridge.active[owner])
 
+    def test_explicit_capability_choice_applies_to_non_chat_payloads_on_both_engines(self):
+        vault = self.app.state.connection_vault
+        key = 'multimodal-provider'
+        provider = dict(kind='openai-compatible', endpoint='https://provider.example/v1',
+                        capabilities=['chat'], models=['study'])
+        record = vault.put(self.owner, 'provider', key, provider, 0)
+        seen = []
+        def accept(request):
+            seen.append((request.url.path, request.content))
+            return httpx.Response(200, json={'ok': True})
+        self.bridge.transport = httpx.MockTransport(accept)
+        routes = {'embeddings': 'embedding', 'audio/speech': 'speech',
+                  'audio/transcriptions': 'transcription', 'audio/translations': 'transcription',
+                  'images/generations': 'image', 'images/edits': 'image',
+                  'images/variations': 'image', 'videos': 'video', 'videos/job/remix': 'video',
+                  'search': 'search'}
+        for engine in ('tutor', 'classroom'):
+            handle = self.bridge.capability(self.owner, key, 'provider', engine)
+            for path, purpose in routes.items():
+                with self.subTest(engine=engine, path=path):
+                    def submit():
+                        return self.shell.post('/internal/providers/v1/' + path,
+                            headers={'Authorization': 'Bearer ' + handle, 'Content-Type': 'application/octet-stream'},
+                            content=b'synthetic')
+                    denied = submit()
+                    self.assertEqual(denied.status_code, 422)
+                    self.assertEqual(denied.json()['error']['code'], 'unsupported_capability')
+                    self.assertFalse(seen)
+                    record = vault.put(self.owner, 'provider', key, dict(provider, capabilities=[purpose]), record['revision'])
+                    self.assertEqual(submit().status_code, 200)
+                    self.assertEqual(seen, [('/v1/' + path, b'synthetic')])
+                    seen.clear()
+                    record = vault.put(self.owner, 'provider', key, provider, record['revision'])
+
     def test_api_key_relay_binary_payload_and_redirect_refusal(self):
         provider=self.app.state.connection_vault.put(self.owner,'provider','test-provider',{'kind':'openai-compatible','endpoint':'https://provider.example/v1','apiKey':'synthetic-api-secret'},0)
         cap=self.bridge.capability(self.owner,provider['id'],'provider','classroom')

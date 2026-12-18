@@ -34,6 +34,76 @@ class MaterialSelectionTests(unittest.TestCase):
     def record(self):
         return self.app.state.connection_vault.get(self.config.local_subject,'study-context','current')
 
+    def capture(self, saved, **updates):
+        row = saved['materials']
+        body = dict(context=row['context'], selection=row['selection'], revision=saved['revision'])
+        body.update(updates)
+        response = self.client.post('/gateway/study-context/materials/capture', json=body, headers=self.headers)
+        self.assertNotIn('synthetic-private',response.text)
+        return response
+
+    def test_capture_is_ordered_scope_bound_and_read_only(self):
+        refs = [self.pointer('classroom','material','material-1',None), self.pointer(), self.pointer(scope='study')]
+        saved = self.select(refs).json()
+        original = self.record()
+        response = self.capture(saved)
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertEqual(response.json(), self.capture(saved).json())
+        rows = response.json()['sources']
+        self.assertEqual([row['reference'] for row in rows],[r['reference'] for r in refs])
+        self.assertEqual([row['version']['kind'] for row in rows],['native-metadata','sha256','sha256'])
+        self.assertEqual([row['workspace']['id'] for row in rows[1:]],['native-general','study'])
+        self.assertEqual(len(set(row['sourceId'] for row in rows)),3)
+        self.assertEqual(rows[0]['versionStrength'],'metadata-only')
+        self.assertFalse(response.json()['contentTransferred'])
+        self.assertNotIn('metadata":',response.text)
+        self.assertEqual(self.record(),original)
+
+    def test_capture_rechecks_grants_version_and_reselection(self):
+        saved = self.select([self.pointer()]).json()
+        before = self.capture(saved).json()['sources'][0]
+        self.denied['/files/library/file-1']=403
+        self.assertEqual(self.capture(saved).status_code,403)
+        self.denied.clear()
+        def changed(request):
+            result = self.native_material(request)
+            if request.url.path=='/files/library/file-1':
+                return httpx.Response(200,json=dict(result.json(),sha256='d'*64))
+            return result
+        self.service.transport=httpx.MockTransport(changed)
+        self.assertEqual(self.capture(saved).status_code,409)
+        updated = self.select([self.pointer()],revision=saved['revision']).json()
+        after = self.capture(updated).json()['sources'][0]
+        self.assertEqual(before['sourceId'],after['sourceId'])
+        self.assertNotEqual(before['versionId'],after['versionId'])
+        self.assertEqual(self.capture(saved).status_code,409)
+
+    def test_capture_never_expands_a_selection_or_applies_it_to_another_view(self):
+        saved = self.select([self.pointer()]).json()
+        self.assertEqual(self.capture(saved,selection={'mode':'inherit','references':[]}).status_code,409)
+        self.assertEqual(self.capture(saved,context=None).status_code,409)
+        self.assertEqual(self.capture(saved,owner='other').status_code,400)
+        scoped = self.pointer('tutor','workspace','study',None)
+        self.assertEqual(self.capture(saved,context=scoped).status_code,409)
+        moved=self.client.post('/gateway/study-context/select',json={'revision':saved['revision'],**scoped},headers=self.headers)
+        self.assertEqual(self.capture(saved,revision=moved.json()['revision']).status_code,409)
+
+    def test_capture_preserves_none_and_inherit_without_claiming_engine_delivery(self):
+        for mode,policy in [('none','none'),('inherit','native')]:
+            saved = self.select(mode=mode).json()
+            self.revision = saved['revision']
+            result = self.capture(saved).json()
+            self.assertEqual((result['policy'],result['sources']),(policy,[]))
+            self.assertFalse(result['contentTransferred'])
+
+    def test_capture_rejects_expired_session_and_missing_csrf(self):
+        saved = self.select([self.pointer()]).json()
+        self.headers = {}
+        self.assertEqual(self.capture(saved).status_code,403)
+        self.headers = {'Origin':self.config.authority_origin,'X-CSRF-Token':self.csrf}
+        self.expire=True
+        self.assertEqual(self.capture(saved).status_code,401)
+
     def test_explicit_mixed_selection_is_ordered_durable_and_in_same_record(self):
         refs=[self.pointer('classroom','material','material-1',None),self.pointer()]
         r=self.select(refs);self.assertEqual(r.status_code,200,r.text)

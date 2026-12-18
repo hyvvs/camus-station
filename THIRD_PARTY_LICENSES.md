@@ -176,3 +176,16 @@ The desktop notice/source package is the complete reviewed 241-package union, no
 
 
 The cross-host source union includes the exact existing Mac build helpers base64 0.21.7 and swift-rs 1.0.9, both MIT OR Apache-2.0. Their original archive checksums match Cargo.lock and their full MIT/Apache texts are present. They were already built by the Mac compiler graph; this corrects the notice union rather than adding a feature or enabling a new engine dependency. The complete reviewed union is 241 packages; actual host graph counts remain separately reported.
+
+## Matrix device encryption · private Linux worker · 2026-12-18
+
+Local development and personal use only. The optional Matrix worker uses the existing matrix-nio 0.25.2 and CFFI runtime. The [offline builder](deploy/build_matrix_encryption.py) pins every additional input by SHA-256, keeps the packages separate from the API environment and installs the [license texts and attribution](deploy/notices/matrix-encryption.txt) in the worker.
+
+| Component | Input | Terms |
+| --- | --- | --- |
+| atomicwrites 1.4.1 | Source distribution | MIT |
+| cachetools 5.5.2 | Python wheel | MIT |
+| peewee 3.18.3 | Source distribution, Python implementation | MIT |
+| python-olm 3.2.16 | CPython 3.11 Linux amd64 wheel, bundled libolm | Apache-2.0 plus component notices |
+
+The python-olm wheel omits the full notice set. The corresponding publisher source archive `python-olm-3.2.16.tar.gz` (SHA-256 `a1c47fce2505b7a16841e17694cbed4ed484519646ede96ee9e89545a49643c9`) provided attribution for the bindings and libolm, including the Curve BSD and doctest MIT notices. Binary-to-source correspondence and redistribution remain subject to review. No worker images or user data belong in the repository or public installers.

@@ -7,7 +7,7 @@ selection but cannot silently attach it to a different conversation/workspace.
 import json
 from fastapi import Depends, HTTPException, Request
 from credential_vault import RevisionConflict
-from material_resolution import material_body
+from material_resolution import digest, material_body
 from merge_contracts.study_context import ContextError, NativePointer, ScopedResourceSelection
 from study_context import KIND, RECORD
 
@@ -74,6 +74,47 @@ class MaterialSelection:
             raise HTTPException(409, "Study context changed. Reload before continuing")
         return result
 
+    async def capture(self, principal, expected, context, selection):
+        """Revalidate the exact tab intent before a consumer schedules a unit.
+
+        The result identifies the source. It is neither a grant nor evidence of
+        retrieval. Consumers must repeat the check before retry or delivery.
+        """
+        self.context.begin(principal, expected)
+        current, record = await self.current(principal)
+        if current["revision"] != expected:
+            raise HTTPException(409, "The study view changed. Review materials before continuing")
+        stored = self.stored(record)
+        if not stored or not current["selection"] or context is None:
+            raise HTTPException(409, "Choose materials for the current study view first")
+        saved_context, saved_selection, snapshot = stored
+        if context != saved_context or selection != saved_selection:
+            raise HTTPException(409, "Review the selected materials for this study view")
+        proof = await self.resolver.resolve(principal, context, selection)
+        self.context.begin(principal, expected)
+        if identity_of(proof["context"]) != identity_of(current["selection"]):
+            raise HTTPException(409, "The materials belong to a different study view")
+        if not equivalent(proof, snapshot):
+            raise HTTPException(409, "A selected source changed. Review this edition before continuing")
+        sources = []
+        for source in proof["references"]:
+            # Partition by the authenticated owner and the resolved native
+            # identity. A name or byte digest alone must never join two grants.
+            reference, workspace = identity_of(source)
+            source_id = digest(["source-v1", principal.subject, record["nativeActor"], reference, workspace])
+            version = source["version"]
+            sources.append({
+                "sourceId": source_id,
+                "reference": reference,
+                "workspace": workspace,
+                "version": version,
+                "versionId": digest(["edition-v1", source_id, version]),
+                "versionStrength": {"native-metadata": "metadata-only", "native-revision": "revision",
+                                    "sha256": "content-hash"}[version["kind"]],
+            })
+        return {"revision": expected, "context": context.to_payload(), "policy": proof["policy"],
+                "sources": sources, "contentTransferred": False}
+
     async def prepare(self, principal, expected, context, selection):
         self.context.begin(principal, expected)
         current, record = await self.current(principal)
@@ -112,6 +153,14 @@ def register_material_selection(app, read_dependency, write_dependency, enabled,
     async def read_materials(request: Request, principal=Depends(read_dependency)):
         enabled(principal)
         result = await service.read(principal)
+        still_current(request, principal)
+        return result
+
+    @app.post("/gateway/study-context/materials/capture")
+    async def capture_materials(request: Request, principal=Depends(write_dependency)):
+        enabled(principal)
+        context, selection, revision = await material_body(request, with_revision=True)
+        result = await service.capture(principal, revision, context, selection)
         still_current(request, principal)
         return result
 

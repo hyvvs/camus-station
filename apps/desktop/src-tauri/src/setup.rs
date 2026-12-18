@@ -14,6 +14,35 @@ use std::{
 };
 
 const PROFILE: &str = include_str!("../../runtime/profile.json");
+const PROVIDER_PROFILE: &str = include_str!("../../runtime/profile-providers.json");
+
+fn reviewed_profiles() -> [Value; 2] {
+    [PROFILE, PROVIDER_PROFILE].map(|json| serde_json::from_str(json).unwrap())
+}
+
+// Existing installs are pinned by the original receipt even when the offline
+// archive was moved. A fresh install must match an entire embedded manifest.
+fn reviewed_profile(state: &Path, manifest: &Path) -> Result<Value, String> {
+    let receipt = state.join("installation.json");
+    if receipt.exists() {
+        let saved = read_json(&receipt)?;
+        return reviewed_profiles()
+            .into_iter()
+            .find(|profile| {
+                saved["images"] == profile["images"]
+                    && saved["profileSha256"] == sha(&serde_json::to_vec(profile).unwrap())
+            })
+            .ok_or_else(|| {
+                error("Saved setup belongs to another runtime and was not overwritten.")
+            });
+    }
+    let selected = read_json(manifest)?;
+    reviewed_profiles()
+        .into_iter()
+        .find(|profile| *profile == selected)
+        .ok_or_else(|| error("Choose a reviewed Camus runtime bundle manifest."))
+}
+
 const LABEL: &str = "app.camus.station.installation";
 const FILES: [&str; 3] = ["compose.json", "runtime.env", "native-auth.json"];
 const SERVICES: [&str; 10] = [
@@ -276,12 +305,13 @@ pub struct Setup {
     pub diagnostic_stop_after_bootstrap: bool,
 }
 impl Setup {
-    pub fn production(cli: PathBuf, state: PathBuf, manifest: PathBuf) -> Self {
-        Self {
+    pub fn production(cli: PathBuf, state: PathBuf, manifest: PathBuf) -> Result<Self, String> {
+        let profile = reviewed_profile(&state, &manifest)?;
+        Ok(Self {
             cli,
             state,
             manifest,
-            profile: serde_json::from_str(PROFILE).unwrap(),
+            profile,
             platform: if cfg!(target_os = "macos") {
                 "macos"
             } else {
@@ -291,7 +321,7 @@ impl Setup {
             project: crate::runtime::PROJECT.into(),
             port: 8081,
             diagnostic_stop_after_bootstrap: false,
-        }
+        })
     }
     fn docker(
         &self,
@@ -950,6 +980,36 @@ mod tests {
             .is_some_and(|v| v.starts_with("sha256:") && v.len() == 71)));
     }
     #[test]
+    fn existing_receipt_wins_over_bundle_selection() {
+        let dir = std::env::temp_dir().join(secret_id().unwrap());
+        fs::create_dir(&dir).unwrap();
+        let file = dir.join("manifest.private.json");
+        let receipt = dir.join("installation.json");
+        let [original, providers] = reviewed_profiles();
+        assert_ne!(original["images"], providers["images"]);
+        assert_eq!(providers["publicRedistributionCleared"], false);
+        for expected in [original, providers] {
+            fs::write(&file, serde_json::to_vec(&expected).unwrap()).unwrap();
+            assert_eq!(reviewed_profile(&dir, &file).unwrap(), expected);
+            let mut altered = expected.clone();
+            altered["archive"]["sha256"] = json!("invalid");
+            fs::write(&file, serde_json::to_vec(&altered).unwrap()).unwrap();
+            assert!(reviewed_profile(&dir, &file).is_err());
+            let mut saved = json!({
+                "images": expected["images"],
+                "profileSha256": sha(&serde_json::to_vec(&expected).unwrap())
+            });
+            fs::write(&receipt, serde_json::to_vec(&saved).unwrap()).unwrap();
+            assert_eq!(reviewed_profile(&dir, &file).unwrap(), expected);
+            saved["profileSha256"] = json!("invalid");
+            fs::write(&receipt, serde_json::to_vec(&saved).unwrap()).unwrap();
+            assert!(reviewed_profile(&dir, &file).is_err());
+            fs::remove_file(&receipt).unwrap();
+        }
+        fs::remove_file(&file).unwrap();
+        fs::remove_dir(&dir).unwrap();
+    }
+    #[test]
     fn hashes_and_random_installation_ids_are_real() {
         assert_eq!(
             sha(b"abc"),
@@ -990,10 +1050,11 @@ pub fn diagnostic_cli() -> Option<i32> {
         if !matches!(platform, "windows" | "macos") {
             return Err("Invalid isolated platform.".into());
         }
-        let original: Value = serde_json::from_str(PROFILE).unwrap();
         let manifest = root.join("bundle/manifest.private.json");
         let profile = read_json(&manifest)?;
-        if profile["images"] != original["images"] || profile["archive"] != original["archive"] {
+        if !reviewed_profiles().iter().any(|original| {
+            profile["images"] == original["images"] && profile["archive"] == original["archive"]
+        }) {
             return Err("Isolated setup must retain the exact approved original images.".into());
         }
         let cli = crate::docker().ok_or("Docker unavailable for isolated setup.")?;

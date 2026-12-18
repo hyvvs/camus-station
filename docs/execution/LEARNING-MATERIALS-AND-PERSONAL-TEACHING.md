@@ -73,6 +73,16 @@ Keep each change small, reversible and covered by both engines' real paths. Work
 4. Preserve reading order, page labels, heading paths, paragraphs, tables, figure captions, footnotes, formulas and lecture times where the source permits. Use original OCR and transcription when required. Warn when extraction is unreliable. Preserve links back to image pages or media for verification. Keep user annotations and generated explanations distinguishable from the text they reference.
 5. Allocate token, memory and disk budgets before indexing. Stream or batch large jobs and apply backpressure. Clean up only owned temporary derivatives on cancellation. Invalidate outdated dependent indexes on edits. Keep the last known source revision clear, prompt about conflicting editions and recheck access on reopen. Removal of one collection reference cannot remove the document. Revocation must prevent further retrieval even from cached results.
 
+#### First source capture · 18 December 2026
+
+**Implemented in a separate gateway build.** Before scheduling work, post the current study revision, context and exact ordered selection to `/gateway/study-context/materials/capture`. The selection uses the same payload as `materials/select`. This read-only operation uses the authenticated write guard, checks the current actor, re-resolves all native references and rechecks the context revision and session after resolution. It refuses to inherit or silently substitute another selection when a source changes, disappears or loses its grant.
+
+A source ID partitions the native reference and resolved workspace by authenticated owner and native actor. A distinct version ID also includes the native revision, verified byte hash or metadata fingerprint. Metadata-only versions cannot prove byte equality or complete extraction. These IDs give no authority to read content. The response carries no titles, source bytes or credentials. No record format, stored selection or existing engine was changed.
+
+**Evidence.** The five new gateway tests failed before implementation. The 31 material tests now pass on Windows and Linux. `python -B deploy/desktop/check_fresh_runtime.py --candidate windows --gateway $sourceCandidate --source-capture` exited 0 with 13 checks in `camus-runtime-smoke-7fb86b27ee` on image `222d71c39332`. The same synthetic PDF went into two original Chat workspaces and Classroom. Three distinct ordered identities survived restart. Removing one temporary upload blocked capture and preserved the original intent. The gateway did not send content to a model.
+
+**Next.** Connect the version check to bounded, restartable extraction and indexing units. Recheck grants before each retry, lookup and delivery. Keep native metadata freshness separate from proof of indexed coverage. L1–L12 remain open. No learner profiling was enabled.
+
 ### Work 3B — Long books, retrieval and citations
 
 The native Knowledge pipeline is the shared educational retrieval authority. Preserve the learner's selected native retrieval backend and Classroom-specific processing. Adapt these five levels to available capabilities without installing a parallel knowledge store.

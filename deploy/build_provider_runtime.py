@@ -160,6 +160,19 @@ def verified_receipt(image):
         raise ValueError("Rebuild the private providers for the current checkout")
     if not receipt["profiles"] or not set(receipt["profiles"]) <= GROUPS.keys():
         raise ValueError("Unexpected provider profile")
+    extra = receipt.get("matrixEncryption")
+    if extra is not None:
+        if __package__:
+            from .build_matrix_encryption import fingerprints
+        else:
+            from build_matrix_encryption import fingerprints
+        parent = extra["parent"]
+        if (not re.fullmatch("sha256:[a-f0-9]{64}", parent) or parent == image
+                or extra["inputs"] != fingerprints() or "matrix" not in receipt["profiles"]):
+            raise ValueError("Unexpected Matrix encryption inputs")
+        original = json.loads((filename.parent / ("providers-" + parent.split(":")[1] + ".json")).read_bytes())
+        if "matrixEncryption" in original or receipt != dict(original, image=image, matrixEncryption=extra) or original["image"] != parent:
+            raise ValueError("Different Matrix base image")
     return receipt
 
 

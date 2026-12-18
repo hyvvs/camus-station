@@ -30,3 +30,4 @@ docs/qa/2026-12-02-native-final-engines/** -text -whitespace
 docs/qa/2026-12-02-contained-animation/** -text -whitespace
 
 docs/qa/2026-12-02-browser-preservation/** -text -whitespace
+deploy/notices/matrix-encryption.txt -text

@@ -92,6 +92,12 @@ class MatrixChannel(BaseChannel):
                 restrict=self.restrict, workspace=self.workspace, progress=self.send_progress,
                 hints=self.send_tool_hints, transcription=self.transcription_api_key,
             ), 45)
+            if result == "encryption_store":
+                self.set_setup_state("action_required", message=(
+                    "Matrix encryption needs a device ID and a writable device store. Check both and restart the channel."
+                ))
+                await self.stop()
+                return
             if result == "encryption_unavailable":
                 self.set_setup_state("action_required", message=(
                     "This Matrix channel requires encryption support. Install a compatible worker before connecting."
@@ -168,6 +174,9 @@ class Session:
 
             if args["config"].get("e2ee_enabled") and not (ENCRYPTION_ENABLED and MATRIX_E2EE_AVAILABLE):
                 return "encryption_unavailable"
+            encrypted = args["config"].get("e2ee_enabled")
+            if encrypted and not args["config"].get("device_id", "").strip():
+                return "encryption_store"
             with constructing_for(args["partner"]):
                 self.channel = Native(args["config"], self, restrict_to_workspace=args["restrict"],
                                       workspace=args["workspace"])
@@ -175,6 +184,13 @@ class Session:
             self.channel.send_tool_hints = args["hints"]
             self.channel.transcription_api_key = args["transcription"]
             await self.channel.start()
+            # Native start schedules its first sync even when load_store fails.
+            # Cancel before yielding to the event loop in that case.
+            if encrypted and self.channel.client.olm is None:
+                self.channel._sync_task.cancel()
+                await self.channel.stop()
+                self.channel = None
+                return "encryption_store"
             self.channel.client.add_response_callback(self._sync_status, (SyncError, SyncResponse))
         elif method == "send" and self.channel:
             await self.channel.send(OutboundMessage(**args["message"]))

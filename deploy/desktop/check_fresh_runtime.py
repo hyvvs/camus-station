@@ -28,11 +28,16 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate', choices=['windows','macos'],
                         help='Generate and check a private candidate without replacing desktop setup receipts')
+    parser.add_argument('--shell', help='Local candidate shell ID for isolated deployment checks')
     parser.add_argument('--gateway', help='Local candidate gateway ID, only for isolated deployment checks')
     parser.add_argument('--providers', help='Full private API image ID for optional provider checks')
     parser.add_argument('--upgrade', action='store_true',
                         help='Rehearse a four-service rollback and forward upgrade in a synthetic workspace')
+    parser.add_argument('--chat-controls', action='store_true', help='Check the synthetic Chat with headless Playwright')
+    parser.add_argument('--source-capture',action='store_true',help='Test original material grants in a fresh project')
     args=parser.parse_args()
+    source_capture=args.source_capture
+    chat_controls=args.chat_controls
     upgrade=args.upgrade
     if upgrade and not args.providers:
         parser.error('--upgrade requires the optional provider candidate')
@@ -45,6 +50,8 @@ def main():
         subprocess.run(['docker','image','inspect',*previous.values()],check=True,capture_output=True,timeout=25)
     if args.providers and not args.candidate:
         parser.error('--providers requires --candidate')
+    if args.shell and not args.candidate:
+        parser.error('--shell requires --candidate')
     if args.gateway and not args.candidate:
         parser.error('--gateway requires --candidate')
     verify_message=bool(args.gateway)
@@ -52,7 +59,7 @@ def main():
     guard_local_desktop_storage()
     if candidate:
         from generate_recipe import generate
-        pointer=generate(candidate,gateway_image=args.gateway,provider_image=args.providers)
+        pointer=generate(candidate,gateway_image=args.gateway,provider_image=args.providers,shell_image=args.shell)
     else:
         pointer=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').read_text(encoding='utf-8'))
     assert pointer['scope']=='private-local-personal-only' and pointer['publicRedistributionCleared'] is False
@@ -125,12 +132,16 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
         guard_local_desktop_storage()
         compose('up','-d','--no-build','--pull','never',timeout=180)
         health();checks.append('Actual shell/gateway/both native engines are ready on the isolated loopback port')
+        if chat_controls:
+            subprocess.run(['node',str(ROOT/'deploy/tests/check_chat_controls.cjs'),
+                            f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=110,check=True)
+            checks.append('Chat controls on desktop and compact displays in a fresh browser')
         jar=SimpleCookie()
         def browser_request(method,path,body=None,extra=None,host=runtime_host):
             headers={'Host':f'{host}:{PORT}','Origin':f'http://{host}:{PORT}'}
             if jar:headers['Cookie']='; '.join(f'{k}={v.value}' for k,v in jar.items())
             if extra:headers.update(extra)
-            if body is not None:headers['Content-Type']='application/json'
+            if body is not None:headers.setdefault('Content-Type','application/json')
             c=HTTPConnection('127.0.0.1',PORT,timeout=15);c.request(method,path,body=body,headers=headers)
             response=c.getresponse();data=response.read()
             for key,value in response.getheaders():
@@ -261,6 +272,9 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         result=compose('exec','-T','tutor-core-api','python','-c',module_probe)
         assert json.loads(result.stdout)['moduleCount']==25
         checks.append('All 25 original native packages remain catalogue-ready in the fresh runtime')
+        if source_capture:
+            from check_source_capture import prepare
+            verify_sources=prepare(browser_request,csrf)
         marker=secrets.token_hex(32)
         compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; import sys; Path('/app/data/.camus-packaging-marker').write_text(sys.stdin.read())",input=marker.encode())
         volumes={m['Name'] for v in details for m in v['Mounts'] if m['Type']=='volume'}
@@ -270,6 +284,9 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         result=compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
         assert result.stdout.decode().strip()==marker
         checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
+        if source_capture:
+            verify_sources()
+            checks.append('Independent file and Classroom sources survive restart and reject removed material')
         if candidate:
             assert provider_state()==initial, 'Service choices drifted during restart'
             status,body=browser_request('GET','/gateway/connections')
@@ -331,11 +348,6 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         assert inventory()==owner
         checks.append('Existing owner containers, images and mounts are unchanged')
         report={'runtimeProfilePlatform':pointer['platform'],'testHostPlatform':sys.platform,'runtimeHostname':runtime_host,'ok':True,'checks':checks,'scope':'private-local-personal-only','freshComposeBootstrapVerified':True,'freshDesktopSetupVerified':False,'publicRedistributionCleared':False,'realModelOrLoginCalls':False,'ownerDesktopInput':False}
-        (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-        if not candidate:
-            (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
-            (ROOT/f".phase0-artifacts/desktop-fresh-runtime-{pointer['platform']}-check.private.json").write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
-        print(json.dumps({'freshRuntimeChecks':len(checks),'services':10,'catalogueReadyPackages':25,'passed':True,'evidence':str(out.relative_to(ROOT))}),flush=True)
     finally:
         if started:
             compose('down','--volumes','--remove-orphans',timeout=120)
@@ -344,6 +356,16 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             assert inventory()==owner
         env_file.unlink(missing_ok=True)
         print('Private fixture cleanup complete; original owner profile retained',flush=True)
+    # Successful teardown and an unchanged owner profile are part of the proof.
+    report.update(recipe=folder.name, composeSha256=pointer['composeSha256'],
+                  images=pointer['images'], upgradeVerified=upgrade, cleanupVerified=True,
+                  recipeSha256=hashlib.sha256((folder/'manifest.private.json').read_bytes()).hexdigest())
+    (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    if not candidate:
+        (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+        (ROOT/f".phase0-artifacts/desktop-fresh-runtime-{pointer['platform']}-check.private.json").write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+    print(json.dumps({'freshRuntimeChecks':len(checks),'services':10,'catalogueReadyPackages':25,'passed':True,'evidence':str(out.relative_to(ROOT))}),flush=True)
+
 
 
 if __name__=='__main__':main()

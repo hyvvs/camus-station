@@ -29,7 +29,7 @@ def command(args,*,input=None,timeout=120):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--workbench-ui',action='store_true');p.add_argument('--cowriter-ui',action='store_true');p.add_argument('--partner-ui',action='store_true');p.add_argument('--memory-ui',action='store_true');p.add_argument('--partner-rounds-ui',action='store_true');p.add_argument('--learning-ui',action='store_true');p.add_argument('--conditional-ui',action='store_true');p.add_argument('--notebook-shell-image','--ui-shell-image',dest='notebook_shell_image');p.add_argument('--ui-tutor-image');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--workbench-ui',action='store_true');p.add_argument('--cowriter-ui',action='store_true');p.add_argument('--partner-ui',action='store_true');p.add_argument('--memory-ui',action='store_true');p.add_argument('--partner-rounds-ui',action='store_true');p.add_argument('--learning-ui',action='store_true');p.add_argument('--conditional-ui',action='store_true');p.add_argument('--notebook-shell-image','--ui-shell-image',dest='notebook_shell_image');p.add_argument('--ui-tutor-image');p.add_argument('--providers',action='store_true',help='Use only the separately verified private provider bundle');args=p.parse_args()
     ui_images={}
     if args.ui_tutor_image:
         assert (args.conditional_ui or args.learning_ui or args.memory_ui) and args.notebook_shell_image and re.fullmatch(r'sha256:[0-9a-f]{64}',args.ui_tutor_image)
@@ -41,13 +41,17 @@ def main():
         ui_images['shell']=args.notebook_shell_image
     binary=args.binary.resolve();assert binary.is_file()
     owner=inventory()
-    pointer=json.loads((ROOT/'.phase0-artifacts/desktop-private-bundle.private.json').read_text(encoding='utf-8'))
+    filename='desktop-private-bundle-providers.private.json' if args.providers else 'desktop-private-bundle.private.json'
+    pointer=json.loads((ROOT/'.phase0-artifacts'/filename).read_text(encoding='utf-8'))
+    assert bool(pointer.get('optionalProfiles'))==args.providers
+    assert pointer['publicRedistributionCleared'] is False
     original=Path(pointer['folder'])
     project='camus-native-setup-check-'+secrets.token_hex(5)
     out=ROOT/'.phase0-artifacts'/project;out.mkdir()
     bundle=out/'bundle';bundle.mkdir()
     os.link(original/'camus-runtime-images.tar',bundle/'camus-runtime-images.tar')
     manifest=json.loads((original/'manifest.private.json').read_text(encoding='utf-8'))
+    assert dict(manifest, folder=str(original))==pointer
     for platform,recipe in manifest['recipes'].items():
         config=json.loads((original/recipe['file']).read_text(encoding='utf-8'))
         for value in config['networks'].values():value['internal']=True
@@ -196,7 +200,8 @@ def main():
         report={'ok':True,'checks':checks,'nativeProvisioningFunctionVerified':True,'allImagesAlreadyPresent':True,'archiveImportVerified':False,
                 'runtimeProfilePlatform':args.platform,'testHostPlatform':sys.platform,'realModelOrLoginCalls':False,'ownerDesktopInput':False,'publicEngineImagesIncluded':False}
         (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-        (ROOT/f'.phase0-artifacts/native-first-setup-{args.platform}-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+        suffix='-providers' if args.providers else ''
+        (ROOT/f'.phase0-artifacts/native-first-setup-{args.platform}{suffix}-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
         print(json.dumps({'nativeSetupChecks':len(checks),'passed':True,'evidence':str(out.relative_to(ROOT))}),flush=True)
     finally:
         if (state/'installation.json').exists() and (state/'runtime.env').exists():
