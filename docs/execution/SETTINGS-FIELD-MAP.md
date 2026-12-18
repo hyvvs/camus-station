@@ -59,6 +59,8 @@ Chat checks both the reviewed redacted catalog and an opaque revision covering i
 
 **Settings during active media.** An in-progress job finishes with its original selection. A confirmed change applies to new requests. A stale editor must refresh its review. Keep the same request pending until the server confirms the revision. In the continuous shell, a local Settings request still waiting after 250 ms with media active may briefly reconnect the calendar subscription on HTTP/1.1. Preserve board updates, reminder listeners and the latest calendar revision. Never resubmit the write or media to free a connection. See [concurrent media and saves](SETTINGS-ROUTING-02.md#native-deployment-and-simultaneous-saves--18-december-2026).
 
+**Unavailable model catalogue.** Loading the provider’s model list is part of the shared Classroom check. A failed preflight leaves both defaults as they were. Check the endpoint, connection and model access in Connections & models. Retry the current review if still valid. Refresh it after edits or expiry. The isolated [deployment checks](SETTINGS-ROUTING-02.md#fresh-deployments-and-recovery) confirm both the rejection and subsequent application, restart and Undo.
+
 ### Learning controls reserved for implementation
 
 The following scopes implement the design contract of [Library and personal teacher](LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md). They remain planned. Model assignments confer no consent to send learning data.

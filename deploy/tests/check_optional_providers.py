@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import subprocess
 
+from report_provider_requirements import groups_for
 from check_native_rag_pipeline import IMAGE
 
 
@@ -54,7 +55,7 @@ subprocess.run([
     sys.executable, "-B", "-m", "pip", "install", "--no-index", "--only-binary=:all:",
     "--no-deps", "--no-cache-dir", "--no-compile", "--disable-pip-version-check",
     "--target", "/sdk/deps", *wheels,
-], check=True, stdout=subprocess.DEVNULL)
+], check=True, stdout=subprocess.DEVNULL, env={**os.environ, "TMPDIR": "/sdk"})
 sys.path.insert(0, "/sdk/deps")
 # Upstream also checks imports in a fresh Python process.
 os.environ["PYTHONPATH"] = os.pathsep.join(["/sdk/deps", "/native-tests", os.environ.get("PYTHONPATH", "")])
@@ -72,6 +73,42 @@ for name in %r:
     assert Path(import_module(name).__file__).resolve().is_relative_to("/sdk/deps"), name
 """ % {"matrix": ["Crypto", "aiofiles"], "light": ["tenacity"], "graph": ["aiofiles", "pyarrow"]}[profile]
 subprocess.run([sys.executable, "-B", "-c", probe, *wheels], check=True)
+
+if complete:
+    subprocess.run([sys.executable, "-B", "-m", "pip", "check"], check=True)
+    if profile == "graph":
+        operation = """
+from pathlib import Path
+import tempfile
+import graphrag.api
+import graphrag_llm
+import graspologic_native
+import spacy
+from graphrag_vectors.lancedb import LanceDBVectorStore
+from graphrag_vectors.vector_store import VectorStoreDocument
+
+with tempfile.TemporaryDirectory() as directory:
+    def connect():
+        store = LanceDBVectorStore(db_uri=directory, index_name="excerpts", vector_size=3)
+        store.connect()
+        return store
+    store = connect()
+    store.create_index()
+    store.load_documents([
+        VectorStoreDocument("p3", [1., 0., 0.]),
+        VectorStoreDocument("p750", [0., 1., 0.]),
+        VectorStoreDocument("p1498", [0., 0., 1.]),
+    ])
+    reopened = connect()
+    assert reopened.count() == 3
+    for i, key in enumerate(("p3", "p750", "p1498")):
+        result = reopened.similarity_search_by_vector([float(i == j) for j in range(3)], k=1)
+        assert len(result) == 1 and result[0].document.id == key
+    reopened.remove(["p750"])
+    assert connect().count() == 2
+    print("PASS GraphRAG native LanceDB save, reopen, three ranked queries and removal")
+"""
+        subprocess.run([sys.executable, "-B", "-c", operation], check=True)
 
 from deeptutor.services.setup.init import init_user_directories
 init_user_directories()
@@ -97,9 +134,9 @@ sys.exit(status)
 '''
 
 
-def run(cache, groups, profile):
+def run(cache, groups, profile, complete=False):
     files = {}
-    for group in (["graph", "arrow"] if profile == "graph" else [profile]):
+    for group in groups_for(profile, complete):
         for name, (digest, _) in groups[group].items():
             if Path(name).name != name or not name.endswith(".whl"):
                 raise ValueError("Unexpected provider wheel name")
@@ -115,14 +152,15 @@ def run(cache, groups, profile):
         hashes[name] = digest
         mounts.extend(["--mount", f"type=bind,source={path},target=/inputs/{name},readonly"])
     print(f"Testing {profile} with {len(files)} verified inputs", flush=True)
-    config = f"profile = {profile!r}\nhashes = {hashes!r}\npatterns = {CASES[profile]!r}\n"
+    config = f"complete = {complete!r}\nprofile = {profile!r}\nhashes = {hashes!r}\npatterns = {CASES[profile]!r}\n"
     subprocess.run([
         "docker", "run", "--rm", "--pull=never", "--read-only", "--network=none",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=448m",
-        "--tmpfs", "/sdk:rw,exec,nosuid,nodev,size=448m,mode=1777",
+        "--tmpfs", "/sdk:rw,exec,nosuid,nodev,size=768m,mode=1777",
         "--tmpfs", "/native-tests/data:rw,noexec,nosuid,size=128m,mode=1777",
         "-e", "HOME=/tmp", "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "PIP_NO_INDEX=1",
+        "-e", "LITELLM_LOCAL_MODEL_COST_MAP=True", "-e", "RAYON_NUM_THREADS=2",
         "-e", "HF_HUB_OFFLINE=1", "-e", "TIKTOKEN_CACHE_DIR=/inputs",
         *mounts, "-i", "--entrypoint", "python", IMAGE, "-B", "-",
     ], input=(config + CHECK).encode(), timeout=180, check=True)
@@ -131,8 +169,10 @@ def run(cache, groups, profile):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
+    parser.add_argument("--complete", action="store_true", help="Test each full isolated worker including GraphRAG storage")
+    parser.add_argument("--profile", choices=CASES, help="Run one worker only")
     args = parser.parse_args()
     lock = Path(__file__).with_name("optional-provider-wheels.json")
     groups = json.loads(lock.read_text(encoding="utf-8"))
-    for profile in CASES:
-        run(args.cache.resolve(strict=True), groups, profile)
+    for profile in ([args.profile] if args.profile else CASES):
+        run(args.cache.resolve(strict=True), groups, profile, args.complete)

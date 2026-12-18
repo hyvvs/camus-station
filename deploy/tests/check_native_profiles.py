@@ -1,4 +1,6 @@
 """Validate the vendors' Compose variants without loading owner files or pulling images."""
+import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -58,7 +60,36 @@ def check(folder, variant, files, expected, *, profile=None, overrides=None):
     print("PASS", variant, sorted(services), flush=True)
 
 
+RELEASE_INDEX = "sha256:368dac975e38956f46fe26e5e594a4420e43ca676293f0e9f347232742c18947"
+
+
+def registry_index(directory):
+    """Check release manifests only, never pull layers or use an owner registry login."""
+    repo = "ghcr.io/hkuds/deeptutor"
+    def fetch(reference, digest):
+        raw = subprocess.check_output([
+            "docker", "--config", str(directory), "buildx", "imagetools", "inspect",
+            "--raw", repo + reference,
+        ], timeout=60)
+        if "sha256:" + hashlib.sha256(raw).hexdigest() != digest:
+            raise RuntimeError("Review updated Chat registry metadata")
+        return json.loads(raw)
+
+    index = fetch(":1.7.4", RELEASE_INDEX)
+    platforms = {m["platform"]["architecture"]: m["digest"] for m in index["manifests"]
+                 if m["platform"]["os"] == "linux"}
+    for arch in ("amd64", "arm64"):
+        digest = platforms[arch]
+        manifest = fetch("@" + digest, digest)
+        size = sum(layer["size"] for layer in manifest["layers"])
+        assert size > 0
+        print("PASS registry release", arch, digest, size, "compressed bytes, manifests only")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--registry", action="store_true", help="Also verify public OCI manifests without pulling layers")
+    options = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="native-profiles-") as tmp:
         base = Path(tmp)
         for engine in ("deeptutor", "openmaic"):
@@ -67,6 +98,10 @@ def main():
             for src in (ROOT / "upstream" / engine).glob("docker-compose*.yml"):
                 shutil.copyfile(src, folder / src.name)
             (folder / "empty.env").touch()
+        if options.registry:
+            client = base / "registry"
+            client.mkdir()
+            registry_index(client)
         tutor = base / "deeptutor"
         room = base / "openmaic"
         shutil.copyfile(ROOT / "upstream/openmaic/docker-compose.defaults.env", room / "docker-compose.defaults.env")

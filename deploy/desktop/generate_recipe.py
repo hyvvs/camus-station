@@ -17,9 +17,8 @@ ROOT=Path(__file__).resolve().parents[2]
 SERVICES={'caddy','shell','gateway','tutor-core-api','tutor-core-web','classroom','postgres','redis','sandbox-runner-core','manim-worker'}
 
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--platform',choices=['windows','macos'],default='windows');options=parser.parse_args()
-    hostname='localhost' if options.platform=='macos' else 'shell.localhost'
+def generate(platform, *, gateway_image=None):
+    hostname='localhost' if platform=='macos' else 'shell.localhost'
     receipt=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-candidate.private.json').read_text(encoding='utf-8'))
     assert receipt['scope']=='private-local-personal-only' and receipt['publicRedistributionCleared'] is False
     for name,value in receipt['firstPartyInputs'].items():
@@ -49,6 +48,10 @@ def main():
     original={v['Config']['Labels']['com.docker.compose.service']:v['Image'] for v in inventory}
     assert set(original)==SERVICES
     images={**original,'caddy':receipt['images']['proxy']['image'],'tutor-core-api':receipt['images']['tutor']['image']}
+    if gateway_image is not None:
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", gateway_image):
+            raise ValueError('Expected an immutable local test image ID')
+        images['gateway']=gateway_image
     for name,service in config['services'].items():
         service['image']=images[name];service['platform']='linux/amd64';service.pop('build',None)
         if service.get('env_file'):raise RuntimeError('An unresolved environment-file dependency remains')
@@ -94,13 +97,20 @@ def main():
         for published in service.get('ports',[]):
             if published.get('host_ip')!='127.0.0.1':raise RuntimeError('Only loopback publication is permitted')
     output=out/'compose.runtime.json';output.write_text(json.dumps(config,indent=2)+'\n',encoding='utf-8')
-    manifest={'platform':options.platform,'runtimeHostname':hostname,'scope':'private-local-personal-only','publicRedistributionCleared':False,'freshSetupVerified':False,
+    manifest={'platform':platform,'runtimeHostname':hostname,'scope':'private-local-personal-only','publicRedistributionCleared':False,'freshSetupVerified':False,
               'images':images,'composeSha256':hashlib.sha256(output.read_bytes()).hexdigest(),
               'firstPartyInputs':receipt['firstPartyInputs'],'packagedProxySha256':receipt['packagedProxySha256'],
               'loopbackHosts':receipt['loopbackHosts'],'hostSourceBindMounts':0,'serviceCount':len(images)}
     (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
-    (ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').write_text(json.dumps({'folder':str(out),**manifest},indent=2),encoding='utf-8')
-    print(json.dumps({'pinnedServices':len(images),'hostSourceBindMounts':0,'ownerStackChanged':False,'freshSetupVerified':False,'evidence':str(out.relative_to(ROOT))}))
+    return {'folder':str(out),**manifest}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--platform',choices=['windows','macos'],default='windows');options=parser.parse_args()
+    pointer=generate(options.platform)
+    (ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').write_text(json.dumps(pointer,indent=2),encoding='utf-8')
+    print(json.dumps({'pinnedServices':pointer['serviceCount'],'hostSourceBindMounts':0,'ownerStackChanged':False,
+                      'freshSetupVerified':False,'evidence':str(Path(pointer['folder']).relative_to(ROOT))}))
 
 
 if __name__=='__main__':main()

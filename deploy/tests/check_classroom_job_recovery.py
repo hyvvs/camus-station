@@ -22,6 +22,17 @@ def docker(*args, env=None):
     ).stdout.strip()
 
 
+def isolated_environment(work, url):
+    keep = {"PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "PROGRAMFILES",
+            "PROGRAMFILES(X86)", "NUMBER_OF_PROCESSORS"}
+    env = {k: v for k, v in os.environ.items() if k.upper() in keep}
+    env.update(TEMP=str(work), TMP=str(work), HOME=str(work), USERPROFILE=str(work),
+               LOCALAPPDATA=str(work / "local"), APPDATA=str(work / "appdata"),
+               TEST_LOAD_LOCAL_ENV="0", CI="true", NEXT_TELEMETRY_DISABLED="1",
+               COREPACK_ENABLE_NETWORK="0", PG_CONTRACT_URL=url)
+    return env
+
+
 def exercise(app, work, url, contracts):
     node = shutil.which("node")
     if not node or not (app / "node_modules/vitest/vitest.mjs").is_file():
@@ -31,13 +42,7 @@ def exercise(app, work, url, contracts):
         raise RuntimeError("Review updated native generation fixtures")
     fixture = template.split(MARKER)[0]
     test = Path(__file__).with_name("classroom_job_recovery.ts").read_text(encoding="utf-8")
-    keep = {"PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "PROGRAMFILES",
-            "PROGRAMFILES(X86)", "NUMBER_OF_PROCESSORS"}
-    env = {k: v for k, v in os.environ.items() if k.upper() in keep}
-    env.update(TEMP=str(work), TMP=str(work), HOME=str(work), USERPROFILE=str(work),
-               LOCALAPPDATA=str(work / "local"), APPDATA=str(work / "appdata"),
-               TEST_LOAD_LOCAL_ENV="0", CI="true", NEXT_TELEMETRY_DISABLED="1",
-               COREPACK_ENABLE_NETWORK="0", PG_CONTRACT_URL=url)
+    env = isolated_environment(work, url)
     with tempfile.TemporaryDirectory(dir=app / "tests", prefix="camus-recovery-") as suite:
         path = Path(suite) / "restart.pg.test.ts"
         path.write_text(fixture + test, encoding="utf-8")
@@ -84,18 +89,57 @@ def exercise(app, work, url, contracts):
             print(f"PASS Classroom job {phase} ({passed} tests)", flush=True)
 
 
-def main(app, contracts):
+def storage_contracts(app, work, url):
+    """Run the original SDK contracts in the same disposable database after recovery."""
+    relative = Path("packages/@openmaic/storage")
+    workspace = (app / relative).resolve(strict=True)
+    if not workspace.is_relative_to(app) or any(workspace.glob(".env*")):
+        raise ValueError("Use a private storage workspace without local settings")
+    source = ROOT / "upstream/openmaic" / relative
+    cases = sorted(file.relative_to(source).as_posix() for file in (source / "test").glob("*.pg.test.ts"))
+    if len(cases) != 7:
+        raise RuntimeError("Review updated storage contract inventory")
+    for case in cases:
+        target = (workspace / case).resolve(strict=True)
+        if not target.is_relative_to(workspace) or target.read_bytes() != (source / case).read_bytes():
+            raise ValueError(f"Refresh the isolated Classroom test copy of {case}")
+    env = isolated_environment(work, url)
+    env["STORAGE_PG_CONTRACT_REQUIRED"] = "1"
+    result = subprocess.run([
+        shutil.which("node"), str(app / "node_modules/vitest/vitest.mjs"), "run",
+        "--maxWorkers=1", "--reporter=json", "--testTimeout=60000", *cases,
+    ], env=env, cwd=workspace, capture_output=True, timeout=600)
+    report = json.loads(result.stdout)
+    count = report.get("numPassedTests", 0)
+    if (result.returncode or not report.get("success") or count < 276
+            or report.get("numTotalTests") != count or len(report.get("testResults", [])) != len(cases)):
+        raise RuntimeError(f"PostgreSQL storage contracts failed ({count} passed)")
+    print(f"PASS Classroom storage ({count} tests)", flush=True)
+
+
+def main(app, contracts, *, storage=False, ram_only=False):
     app = app.resolve(strict=True)
     if not app.is_relative_to((ROOT / ".phase0-artifacts").resolve(strict=True)):
         raise ValueError("Use a private Classroom test copy")
     if not (app / "tests").resolve(strict=True).is_relative_to(app):
         raise ValueError("The test directory must be in the private copy")
-    if os.name == "nt" and shutil.disk_usage("C:/").free < 17 * 2**30:
+    # Ordinary runs retain the existing headroom for writable Docker layers.
+    # A separate bounded mode permits only RAM writes and off-system-drive scratch.
+    flags = []
+    reserve = 17
+    if ram_only:
+        if os.name == "nt" and app.drive.upper() == "C:":
+            raise ValueError("RAM-only mode needs the test workspace off C:")
+        flags = ["--read-only", "--memory=1g", "--memory-swap=1g", "--log-driver=none",
+                 "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=24m,mode=1777",
+                 "--tmpfs", "/run/postgresql:rw,noexec,nosuid,nodev,size=8m,mode=1777"]
+        reserve = 15
+    if os.name == "nt" and shutil.disk_usage("C:/").free < reserve * 2**30:
         raise RuntimeError("Reserve C drive space before running Docker")
     password = secrets.token_hex(27)
     cid = docker(
         "run", "--rm", "-d", "--pull=never", "--name", "camus-recovery-" + secrets.token_hex(6),
-        "--tmpfs", "/var/lib/postgresql/data:rw,nosuid,nodev,size=640m",
+        *flags, "--tmpfs", "/var/lib/postgresql/data:rw,nosuid,nodev,size=640m",
         "-p", "127.0.0.1::5432", "-e", "POSTGRES_PASSWORD", "-e", "POSTGRES_DB=camus_test",
         IMAGE, env={**os.environ, "POSTGRES_PASSWORD": password},
     )
@@ -114,7 +158,10 @@ def main(app, contracts):
         else:
             raise RuntimeError("Isolated database unavailable")
         with tempfile.TemporaryDirectory(dir=app.parent) as folder:
-            exercise(app, Path(folder), f"postgres://postgres:{password}@{port}/camus_test", contracts)
+            url = f"postgres://postgres:{password}@{port}/camus_test"
+            exercise(app, Path(folder), url, contracts)
+            if storage:
+                storage_contracts(app, Path(folder), url)
     finally:
         docker("stop", "-t", "10", cid)
 
@@ -123,5 +170,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("app", type=Path)
     parser.add_argument("--contracts", action="store_true", help="Also run seven original database suites")
+    parser.add_argument("--storage", action="store_true", help="Include the seven native storage SDK suites")
+    parser.add_argument("--ram-only", action="store_true", help="Cap PostgreSQL memory, no swap, logs or writable root")
     args = parser.parse_args()
-    main(args.app, args.contracts)
+    main(args.app, args.contracts, storage=args.storage, ram_only=args.ram_only)

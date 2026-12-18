@@ -1,3 +1,13 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · provider compatibility and deployment
+
+**Order 2 remains active** · `integration/seamless-foundation` based on `7589526`. [Isolated providers, storage and deployment](execution/SETTINGS-ROUTING-02.md#isolated-providers-storage-and-deployment--18-december-2026) records commands and test boundaries. The full isolated dependency sets resolved against both API images. 298 original adapter tests, real LanceDB operations, four job and search checks, 102 PostgreSQL contracts, 276 PostgreSQL storage cases and three S3 cases passed. Both deployment configurations passed 12 checks each including restart and shared provider Undo. All 297 gateway and 79 deployment tests covered across environments. All listed final commands exited 0.
+
+**Preservation** · Source backup `source-2026-12-18-75895265c` was verified before this work. No personal data, engine pins, accounts, provider choices or public installer receipts were changed. The single-file gateway candidate `7b8ade47ca58` improves missing model-list guidance. It passed both fresh deployments. The personal gateway remains `6c37e887`. C: was below the previous owner rollout reserve of 16 GiB. Keep optional overlays isolated and out of runtime bundles.
+
+**Next** · Follow the [execution plan](EXECUTION-PLAN.md) and [configured checks](execution/SETTINGS-ROUTING-02.md#remaining-configured-checks). Verify the next idle gateway rollout against a fresh backup with disk headroom. Resolve optional runtime integration, configured service prerequisites and actual OS installation and upgrade checks. No extra live usage or external messages approved.
+
+**Decisions** · [ADR 0007](adr/0007-official-chatgpt-access-and-glass-desktop.md), [ADR 0013](adr/0013-one-settings-experience.md) and [ADR 0020](adr/0020-learning-state-authorities.md) still apply. Keep G2 and distribution review open.
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · standalone and busy Settings
 
 **Order 2 remains active** · `integration/seamless-foundation`, based on `17b60cf`. [Standalone, media and recovery checks](execution/SETTINGS-ROUTING-02.md#native-deployment-and-simultaneous-saves--18-december-2026) includes reproduction, receipts and limitations. Six Compose profiles resolved. Both Linux CLI/Web profiles completed two detached cycles with all 25 modules. Native macOS lifecycle and parser CI passed. Classroom SDK passed 3,342 tests including 276 PostgreSQL cases, plus 332 root tests.

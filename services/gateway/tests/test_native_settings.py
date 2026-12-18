@@ -92,6 +92,12 @@ class NativeSettingsTests(unittest.TestCase):
         response=self.post("/connections/activate",{"review":review});self.assertEqual(response.status_code,502)
         self.assertFalse(any(method=="PUT" or path.endswith("/provider") for method,path,_ in self.calls))
         self.assertNotIn("secret",response.text)
+        self.assertNotIn("must never reach browser",response.text)
+        self.assertEqual(response.json()["code"],"native_rejected")
+        self.assertIn("model list",response.json()["detail"])
+        self.assertIn("Connections & models",response.json()["detail"])
+        self.reject=None
+        self.assertEqual(self.post("/connections/activate",{"review":review}).status_code,200)
     def test_lost_write_response_rolls_back_defaults(self):
         review=self.review();self.reject="/api/settings/camus/apply/provider";self.reject_after_write=True
         result=self.post("/connections/activate",{"review":review});self.assertEqual(result.status_code,502,result.text)

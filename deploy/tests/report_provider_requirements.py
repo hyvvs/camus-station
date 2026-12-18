@@ -65,9 +65,15 @@ def compare(base, additions, environment, feature):
     return additive, replaced, changes
 
 
-def overlay(cache, lock, profile, tags, environment):
+def groups_for(profile, complete=False):
+    if profile != "graph":
+        return (profile,)
+    return ("graph", "arrow", "graph-runtime") if complete else ("graph", "arrow")
+
+
+def overlay(cache, lock, profile, tags, environment, *, complete=False):
     packages = {}
-    for group in ([profile, "arrow"] if profile == "graph" else [profile]):
+    for group in groups_for(profile, complete):
         for filename, (digest, _) in lock[group].items():
             file = (cache / group / filename).resolve(strict=True)
             if file.name != filename or not file.is_relative_to(cache):
@@ -88,31 +94,38 @@ def overlay(cache, lock, profile, tags, environment):
     return packages
 
 
-def main(cache):
+def image_packages(image=API_IMAGE):
     raw = subprocess.check_output([
         "docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
-        "--entrypoint", "python", API_IMAGE, "-B", "-c", SNAPSHOT,
+        "--entrypoint", "python", image, "-B", "-c", SNAPSHOT,
     ], timeout=45)
     environment, tags, rows = json.loads(raw)
     base = {canonicalize_name(k): (v, reqs) for k, v, reqs in rows}
     if len(base) != len(rows):
         raise ValueError("Ambiguous distributions in API image")
+    return environment, set(tags), base
+
+
+def main(cache, complete=False, image=API_IMAGE):
+    environment, tags, base = image_packages(image)
     lock = json.loads(Path(__file__).with_name("optional-provider-wheels.json").read_text())
     config = tomllib.loads((ROOT / "upstream/deeptutor/pyproject.toml").read_text(encoding="utf-8"))
     features = config["tool"]["deeptutor"]["optional-dependencies"]
     base["camus-core"] = ("0", config["project"]["dependencies"])
     existing = requirements(base, environment)
-    print(f"Base {API_IMAGE[:15]} · {len(rows)} distributions · {len(existing)} existing gaps")
+    print(f"Base {image[:15]} · {len(base)-1} distributions · {len(existing)} existing gaps")
     versions = {}
+    failed = bool(existing)
     for profile, feature in PROFILES.items():
-        additions = overlay(cache, lock, profile, set(tags), environment)
+        additions = overlay(cache, lock, profile, tags, environment, complete=complete)
         for key, (version, _) in additions.items():
             versions.setdefault(key, set()).add(version)
         additive, replaced, changes = compare(base, additions, environment, features[feature])
         print(f"{profile} · {len(additions)} wheels · gaps keeping installed versions = {len(additive)}")
         for issue in sorted(additive):
             print("  " + issue)
+        failed |= bool(replaced)
         if changes:
             print(f"  Isolated test replacements {changes} · {len(replaced)} gaps")
             for issue in sorted(replaced):
@@ -121,8 +134,21 @@ def main(cache):
         if len(choices) > 1:
             print(f"Conflicting fixtures for {name} · {', '.join(sorted(choices))}")
 
+    if complete and failed:
+        raise SystemExit("Required dependencies are unresolved in a worker profile")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
-    main(parser.parse_args().cache.resolve(strict=True))
+    parser.add_argument("--complete", action="store_true", help="Require all isolated dependency sets to resolve")
+    parser.add_argument("--packaged", action="store_true", help="Check the packaged private API image")
+    args = parser.parse_args()
+    image = API_IMAGE
+    if args.packaged:
+        receipt = json.loads((ROOT / ".phase0-artifacts/desktop-runtime-candidate.private.json").read_bytes())
+        image = receipt["images"]["tutor"]["image"]
+        if (receipt["scope"] != "private-local-personal-only" or
+                image != "sha256:4d597efe5f78f8dac4a9c07923efd62f2f885ad42a87385963248adb90d89b32"):
+            raise ValueError("Review updated packaged runtime before exercising it")
+    main(args.cache.resolve(strict=True), args.complete, image)

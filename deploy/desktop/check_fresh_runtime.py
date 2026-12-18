@@ -4,6 +4,7 @@ Uses the recorded approved local image recipe on an isolated project and port.
 No external network, real provider/login, copied account or owner volume.
 """
 from pathlib import Path
+import argparse
 import ast
 import hashlib
 from http.client import HTTPConnection
@@ -24,8 +25,21 @@ PORT=18107
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--candidate', choices=['windows','macos'],
+                        help='Generate and check a private candidate without replacing desktop setup receipts')
+    parser.add_argument('--gateway', help='Local candidate gateway ID, only for isolated deployment checks')
+    args=parser.parse_args()
+    if args.gateway and not args.candidate:
+        parser.error('--gateway requires --candidate')
+    verify_message=bool(args.gateway)
+    candidate=args.candidate
     guard_local_desktop_storage()
-    pointer=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').read_text(encoding='utf-8'))
+    if candidate:
+        from generate_recipe import generate
+        pointer=generate(candidate,gateway_image=args.gateway)
+    else:
+        pointer=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').read_text(encoding='utf-8'))
     assert pointer['scope']=='private-local-personal-only' and pointer['publicRedistributionCleared'] is False
     folder=Path(pointer['folder']).resolve()
     assert folder.is_relative_to((ROOT/'.phase0-artifacts').resolve())
@@ -57,7 +71,7 @@ def main():
             raise RuntimeError(f'Isolated fresh-runtime command failed (exit {result.returncode})')
         return result
     gateway_image=config['services']['gateway']['image']
-    verifier=command(['docker','run','--rm','-i','--network','none','--read-only','--tmpfs','/tmp','--entrypoint','python',gateway_image,'-c','from identity import hash_password; import sys; print(hash_password(sys.stdin.read()))'],input=password.encode()).stdout.decode().strip()
+    verifier=command(['docker','run','--rm','--pull','never','-i','--network','none','--read-only','--tmpfs','/tmp','--entrypoint','python',gateway_image,'-c','from identity import hash_password; import sys; print(hash_password(sys.stdin.read()))'],input=password.encode()).stdout.decode().strip()
     assert verifier.startswith('scrypt$16384$8$1$')
     values['GATEWAY_LOCAL_PASSWORD_SCRYPT']=verifier
     env_file=out/'synthetic.env';env_file.write_text(''.join(f'{key}=\'{value}\'\n' for key,value in values.items()),encoding='utf-8')
@@ -84,14 +98,14 @@ def main():
         tree=ast.parse((ROOT/'deploy/provision_local_owner.py').read_text(encoding='utf-8'))
         key_bootstrap=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='KEY_BOOTSTRAP' for t in n.targets))
         started=True
-        compose('run','--rm','--no-deps','-T','--entrypoint','python','gateway','-c',key_bootstrap)
+        compose('run','--rm','--no-deps','--pull','never','-T','--entrypoint','python','gateway','-c',key_bootstrap)
         auth_bootstrap="""import bcrypt,json,os,sys
 from pathlib import Path
 p=Path('/app/data/user/settings/auth.json');p.parent.mkdir(parents=True,exist_ok=True)
 auth={'version':1,'enabled':True,'username':'workspace-owner','password_hash':bcrypt.hashpw(sys.stdin.buffer.read(),bcrypt.gensalt()).decode(),'token_expire_hours':24,'cookie_secure':False,'private_login_hosts':[]}
 with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.dump(auth,f)
 """
-        compose('run','--rm','--no-deps','-T','--entrypoint','python','tutor-core-api','-c',auth_bootstrap,input=password.encode())
+        compose('run','--rm','--no-deps','--pull','never','-T','--entrypoint','python','tutor-core-api','-c',auth_bootstrap,input=password.encode())
         checks.append('Fresh gateway signing key and internal native authentication bootstrap')
         guard_local_desktop_storage()
         compose('up','-d','--no-build','--pull','never',timeout=180)
@@ -114,6 +128,11 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
         csrf=json.loads(body)['csrfToken']
         status,body=browser_request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf})
         assert status==200 and json.loads(body)['authenticated'] is True
+        # Opening the workspace issues a session-specific CSRF value.
+        # Subsequent actions must use it, including the origin rejection check.
+        status,body=browser_request('GET','/gateway/auth/csrf')
+        assert status==200 and json.loads(body)['authenticated'] is True
+        csrf=json.loads(body)['csrfToken']
         status,body=browser_request('GET','/gateway/auth/session');session=json.loads(body)
         assert status==200 and session['authenticated'] is True and session['nativeDeeptutorCredentialProvisioned'] is True
         status,body=browser_request('GET','/native/tutor/api/auth/status')
@@ -123,6 +142,79 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
         status,body=browser_request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf,'Origin':'https://example.test'})
         assert status==403
         checks.append('The added loopback route retains strict origin and CSRF rejection')
+        def provider_state():
+            status,body=browser_request('GET','/gateway/connections/readiness')
+            assert status==200, f'Provider readback HTTP {status}'
+            view=json.loads(body)
+            assert view['modelRequestsMade'] is False
+            assert len(view['engines'])==2
+            result={}
+            for engine in view['engines']:
+                assert engine['status']=='available', (engine['engine'],engine['status'])
+                rows=engine['rows']
+                assert len(rows)==len({row['id'] for row in rows})
+                result[engine['engine']]=sorted(rows,key=lambda row:row['id'])
+            counts={name:len(rows) for name,rows in result.items()}
+            assert counts=={'tutor':8,'classroom':21}, counts
+            return result
+        if candidate:
+            # Exercise real default assignment and rollback on this fresh stack.
+            # An isolated loopback catalogue will be started after the first rejection.
+            def write_setting(action, payload, expected=200):
+                status,body=browser_request('POST','/gateway/connections/'+action,
+                                            json.dumps(payload).encode(),{'X-CSRF-Token':csrf})
+                if status!=expected:
+                    error=json.loads(body)
+                    if error.get('code','').startswith('native_'):
+                        print('Fixture', action, status, error['code'], str(error.get('detail',''))[:180],flush=True)
+                    raise AssertionError((action,status))
+                return json.loads(body)
+            original_settings=provider_state()
+            provider=write_setting('providers', {
+                'revision':0,'name':'Temporary study model','kind':'ollama',
+                'endpoint':'http://127.0.0.1:18947/v1','models':['study-a'],'capabilities':['chat']
+            })
+            review=write_setting('preview', {
+                'provider':provider['id'],'model':'study-a','targets':['tutor','classroom']
+            })['review']
+            assert provider_state()==original_settings, 'Preview modified native settings'
+            error=write_setting('activate',{'review':review},502)
+            assert error['code']=='native_rejected'
+            if verify_message:
+                assert 'model list' in error['detail'] and 'Connections & models' in error['detail']
+                assert '127.0.0.1' not in error['detail']
+            assert provider_state()==original_settings, 'Unavailable catalogue changed native defaults'
+            # The private model server is inside the throwaway gateway. It cannot
+            # reach the host and stops automatically with this container.
+            catalogue='''from http.server import BaseHTTPRequestHandler, HTTPServer
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_GET(self):
+        if self.path != "/v1/models":
+            self.send_error(404)
+            return
+        body=b'{"object":"list","data":[{"id":"study-a","object":"model","owned_by":"fixture"}]}'
+        self.send_response(200)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
+'''
+            compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
+            ready="import http.client as h; c=h.HTTPConnection('127.0.0.1',18947,timeout=2); c.request('GET','/v1/models'); assert c.getresponse().status==200"
+            for attempt in range(10):
+                if not compose('exec','-T','gateway','python','-B','-c',ready,check=False).returncode:
+                    break
+                time.sleep(.25)
+            else:
+                raise RuntimeError('Temporary catalogue unavailable')
+            write_setting('activate',{'review':review})
+            initial=provider_state()
+            for name,rows in initial.items():
+                assert any(row['source']=='learning_default' for row in rows), name
+            checks.append('Shared model preview stayed read-only, activation reached both native engines')
         container_ids=compose('ps','-q').stdout.decode().split()
         details=json.loads(command(['docker','inspect',*container_ids]).stdout)
         assert len(details)==10 and {v['Image'] for v in details}==set(pointer['images'].values())
@@ -141,12 +233,21 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
         result=compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
         assert result.stdout.decode().strip()==marker
         checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
+        if candidate:
+            assert provider_state()==initial, 'Service choices drifted during restart'
+            status,body=browser_request('GET','/gateway/connections')
+            assert status==200 and json.loads(body)['learning']['model']=='study-a'
+            checks.append('Same session, model, 8 Chat services and 21 Classroom roles after restart, zero model calls')
+            write_setting('restore',{'review':review})
+            assert provider_state()==original_settings, 'Native settings failed to restore'
+            checks.append('Explicit undo after restart returned both engines to their original service choices')
         assert inventory()==owner
         checks.append('Existing owner containers, images and mounts are unchanged')
         report={'runtimeProfilePlatform':pointer['platform'],'testHostPlatform':sys.platform,'runtimeHostname':runtime_host,'ok':True,'checks':checks,'scope':'private-local-personal-only','freshComposeBootstrapVerified':True,'freshDesktopSetupVerified':False,'publicRedistributionCleared':False,'realModelOrLoginCalls':False,'ownerDesktopInput':False}
         (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-        (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
-        (ROOT/f".phase0-artifacts/desktop-fresh-runtime-{pointer['platform']}-check.private.json").write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+        if not candidate:
+            (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+            (ROOT/f".phase0-artifacts/desktop-fresh-runtime-{pointer['platform']}-check.private.json").write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
         print(json.dumps({'freshRuntimeChecks':len(checks),'services':10,'catalogueReadyPackages':25,'passed':True,'evidence':str(out.relative_to(ROOT))}),flush=True)
     finally:
         if started:

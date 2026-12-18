@@ -1,11 +1,12 @@
 """Contract tests for the offline provider compatibility report."""
 import hashlib
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from report_provider_requirements import compare, overlay, requirements
+from report_provider_requirements import compare, groups_for, overlay, requirements
 
 
 class ProviderRequirementsTests(unittest.TestCase):
@@ -23,6 +24,28 @@ class ProviderRequirementsTests(unittest.TestCase):
         self.assertEqual(kept, {"sdk requires retry<3 (3)", "camus-feature requires feature>=2 (missing)"})
         self.assertEqual(replaced, {"app requires retry>=3 (2)", "camus-feature requires feature>=2 (missing)"})
         self.assertEqual(changes, {"retry": ("3", "2")})
+
+    def test_complete_graph_profile_is_opt_in_and_never_merged_with_matrix(self):
+        lock = json.loads(Path(__file__).with_name("optional-provider-wheels.json").read_bytes())
+        self.assertEqual(groups_for("graph"), ("graph", "arrow"))
+        self.assertEqual(groups_for("graph", True), ("graph", "arrow", "graph-runtime"))
+        for profile in ("matrix", "light"):
+            self.assertEqual(groups_for(profile, True), (profile,))
+        self.assertEqual(len(lock["graph-runtime"]), 31)
+        self.assertTrue(any(f.startswith("aiofiles-24.") for f in lock["matrix"]))
+        self.assertTrue(any(f.startswith("aiofiles-25.") for f in lock["graph"]))
+        self.assertNotEqual(requirements({"matrix": ("1", ["aiofiles~=24.1"]),
+                                          "graph": ("1", ["aiofiles~=25.1"]),
+                                          "aiofiles": ("25.1.0", [])}, {}), set())
+
+    def test_graph_sdk_change_needs_compatible_agent_and_openai_together(self):
+        base = {"agent": ("2", ["openai>=3"]), "openai": ("3", [])}
+        sdk = {"sdk": ("1", ["openai<3"]), "openai": ("2", [])}
+        keep, change, _ = compare(base, sdk, {}, ["sdk"])
+        self.assertEqual(keep, {"sdk requires openai<3 (3)"})
+        self.assertEqual(change, {"agent requires openai>=3 (2)"})
+        sdk["agent"] = ("1", ["openai>=2,<3"])
+        self.assertEqual(compare(base, sdk, {}, ["sdk"])[1], set())
 
     def test_verify_digest_and_target_before_reporting(self):
         with TemporaryDirectory() as tmp:

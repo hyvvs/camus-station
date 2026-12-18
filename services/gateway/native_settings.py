@@ -92,6 +92,12 @@ class NativeSettings:
             if response.status_code in {401,403}:
                 raise ConnectionError("native_permission",f"The {engine} did not authorize this settings change. Check your native model controls.",403)
             if not 200<=response.status_code<300:
+                if engine=="classroom" and path=="/api/provider/probe-models":
+                    raise ConnectionError(
+                        "native_rejected",
+                        "Classroom couldn’t load the provider’s model list. Check the connection and model access "
+                        "in Settings → Connections & models, then try again.", 502,
+                    )
                 raise ConnectionError("native_rejected",f"The {engine} could not apply this model setting. Check its native controls.",502)
             return response.json()
         except (httpx.HTTPError,ValueError) as error:
