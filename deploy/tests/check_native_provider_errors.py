@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / folder) for folder in (
     'deploy', 'services/gateway', 'services/gateway/tests', 'packages/contracts/python',
 )]
-from native_rollout import API_IMAGE
+from provider_test_image import isolated_python
 from test_connections import BridgeTests
 
 REJECTIONS = (400, 401, 403, 404, 409, 413, 422, 429, 500, 502, 503, 504)
@@ -170,13 +170,11 @@ async def main():
 
 asyncio.run(main())
 """
-result = subprocess.run([
-    'docker', 'run', '--rm', '--label', 'com.docker.compose.project=camus-provider-fixture',
-    '--pull=never', '--network=none', '--read-only', '--cap-drop=ALL',
-    '--security-opt=no-new-privileges:true', '--tmpfs', '/tmp:rw,noexec,nosuid,size=32m',
-    '--tmpfs', '/app/data:rw,noexec,nosuid,size=32m,mode=1777', '-i', '--entrypoint', 'python',
-    API_IMAGE, '-B', '-c', code,
-], input=json.dumps([body, failures]).encode(), capture_output=True, timeout=60)
+result = subprocess.run(
+    isolated_python(code),
+    input=json.dumps([body, failures]).encode(),
+    capture_output=True, timeout=60,
+)
 if result.returncode:
     print(result.stderr.decode(errors='replace')[-2500:])
     raise SystemExit(result.returncode)

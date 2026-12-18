@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def runtime():
+def runtime(*, bridge=True):
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--packaged", action="store_true", help="Use the standard packaged API")
@@ -33,5 +33,23 @@ def runtime():
         if image != "sha256:4d597efe5f78f8dac4a9c07923efd62f2f885ad42a87385963248adb90d89b32":
             raise ValueError("Review updated packaged runtime before exercising it")
         return image, env
+    if not bridge:
+        return API_IMAGE, []
     return API_IMAGE, [*env, "--mount",
                        f"type=bind,source={ROOT / 'services/native-engine'},target=/bridge,readonly"]
+
+
+def isolated_python(source, *, bridge=False):
+    """Run a small contract against the selected API. Leave stdin for fixture data."""
+    image, options = runtime(bridge=bridge)
+    # The optional image activates its real worker adapters before importing the API.
+    if "CAMUS_TEST_PROVIDERS=1" in options:
+        source = "import camus_providers\n" + source
+    return [
+        "docker", "run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
+        "--pull=never", "--network=none", "--read-only", "--cap-drop=ALL",
+        "--security-opt=no-new-privileges:true",
+        "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m,mode=1777",
+        "--tmpfs", "/app/data:rw,noexec,nosuid,size=64m,mode=1777",
+        *options, "-i", "--entrypoint", "python", image, "-B", "-c", source,
+    ]

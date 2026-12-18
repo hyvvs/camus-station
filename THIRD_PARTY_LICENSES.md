@@ -83,14 +83,14 @@ The moonlit-city JPEG is copied unchanged from the owner-authorized Wallpapers c
 
 ## Pinned registry inventory (18 December 2026)
 
-**Metadata only.** [Operator comparison](docs/execution/SETTINGS-ROUTING-02.md#pinned-registry-inventory--18-december-2026) against `ghcr.io/hkuds/deeptutor:1.7.4`, index `sha256:368dac975e38956f46fe26e5e594a4420e43ca676293f0e9f347232742c18947`. No new package, image installation, activation, distribution or change to approved dependencies.
+**Pinned test images.** [Operator comparison](docs/execution/SETTINGS-ROUTING-02.md#pinned-registry-inventory--18-december-2026) against `ghcr.io/hkuds/deeptutor:1.7.4`, index `sha256:368dac975e38956f46fe26e5e594a4420e43ca676293f0e9f347232742c18947`. Only the digest-specific local test runs below are approved. No installation in the personal runtime or redistribution.
 
 | Platform | Image manifest | Attestation manifest |
 | --- | --- | --- |
 | linux/amd64 | `sha256:58511db0cda062c1e90c3098d1def38dab32a556010afc6753376d119e87bea2` | `sha256:5358c3a0b7314590466ea39424eaa00a9a0a1f5467ba610381ae8e0f7156c1e5` |
 | linux/arm64 | `sha256:1d406f0055838c022b8b14aa6903a1453fe4917897b70d003905d1568370dd83` | `sha256:f20c834c4fbd4fd88657d226ec026b38126e151bbdb56347551d2ec20eea5eab` |
 
-Both published SPDX inventories flag autocommand 2.2.2 with `LicenseRef-LGPLv3`, PyMuPDF 2.1 with an AGPL/commercial license reference and python-telegram-bot 22.8 with `LGPL-3.0-only`. Other entries omit license assertions. These are publisher inventory fields and may include vendored components. The checked-in exact dependency approvals remain in place. Before running these separate upstream artifacts, obtain a local test decision for this pinned scope under AGENTS.md §2.1. Keep all notices and retain the distribution gate.
+Both published SPDX inventories flag autocommand 2.2.2 with `LicenseRef-LGPLv3`, PyMuPDF 2.1 with an AGPL/commercial license reference and python-telegram-bot 22.8 with `LGPL-3.0-only`. Other entries omit license assertions. These are publisher inventory fields and may include vendored components. The checked-in exact dependency approvals remain in place. The owner explicitly approved these two pinned manifests for isolated local testing only on 18 December 2026 under AGENTS.md §2.1. Keep all notices and retain the distribution gate. Existing installation and personal data are outside this approval.
 
 ## Isolated provider tests (18 December 2026)
 

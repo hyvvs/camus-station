@@ -383,7 +383,7 @@ All nine retrieval modes returned a result with a source containing Oran from th
 
 ### Pinned registry inventory · 18 December 2026
 
-**Decision for the next operator test.** The private profile has passed the restored-data rehearsal. The public upstream image is a separate build. Before executing it, review the [dependency boundary](../../THIRD_PARTY_LICENSES.md#pinned-registry-inventory-18-december-2026) under AGENTS.md §2.1. The original exact personal approvals do not cover every component of these two images. No permission is implied for changing the personal runtime or distributing an image.
+**Scope.** The owner approved the [two exact registry manifests](../../THIRD_PARTY_LICENSES.md#pinned-registry-inventory-18-december-2026) for isolated local testing only on 18 December. The private Camus runtime has its own dependency profile. Preserve all notices and keep personal installation, live accounts and distribution outside this comparison.
 
 Run `python -B deploy/tests/check_native_profiles.py --registry --compare-providers $providerImage` using the full private image ID above. This passed all six configurations with an empty registry client directory. It checks the SHA-256 of the release index, both Linux platform manifests and both linked attestation manifests. Buildx reads the SPDX metadata by immutable index digest. The local comparison reads Python distribution metadata from the verified optional image's base interpreter in an offline container. No public image layers are executed. Registry digest matching does not authenticate a publisher signature.
 
@@ -394,7 +394,43 @@ Run `python -B deploy/tests/check_native_profiles.py --registry --compare-provid
 
 Python pairs are normalized and deduplicated. A different version means that the same name exists at a different version in the private base. Other components include bundled libraries and scanner entries with no distribution by that name in the base. The last two columns count records across the entire inventory. They are review signals only.
 
-Both attestations list OpenAI 3.57.0 and LiteLLM 1.110.2. The private base has 3.60.0 and 1.111.1 respectively. Neither public inventory lists matrix-nio, lightrag-hku or graphrag. Absence from the inventory does not rule out a separately installed extension. Do not silently substitute the public image for Camus. After the separate decision, use an isolated runner, internal networking, synthetic data and fake endpoints for startup, provider changes and recreation. Keep real accounts, runtime volumes and the private worker image out of that test.
+Both attestations list OpenAI 3.57.0 and LiteLLM 1.110.2. The private base has 3.60.0 and 1.111.1 respectively. Neither public inventory lists matrix-nio, lightrag-hku or graphrag. Absence from the inventory does not rule out a separately installed extension. Do not silently substitute the public image for Camus. Use the isolated runtime check below for each reviewed digest. Keep real accounts, runtime volumes and the private worker image out of the test.
+
+### Isolated registry execution · 18 December 2026
+
+**Reproduction.** Use Docker Desktop with the exact [reviewed manifests](../../THIRD_PARTY_LICENSES.md#pinned-registry-inventory-18-december-2026) preloaded one at a time. The test uses the local desktop engine and refuses to pull any images. Use the existing Redis and Python fixture images by their full IDs in [check_registry_runtime.py](../../deploy/tests/check_registry_runtime.py). On Windows run the checkout and scratch directory off the system drive. Run each command only while its reviewed image is available.
+
+```powershell
+python -B deploy/tests/check_registry_runtime.py amd64
+python -B deploy/tests/check_registry_runtime.py arm64
+```
+
+The registry entrypoint runs as UID 1000 with a read-only root filesystem. A unique internal network connects it to Redis and a synthetic provider. There are no published ports, external accounts, host mounts or personal services on that network. Two memory-backed volumes stay mounted in the fixture during container replacement. Each run compares the owner container IDs and checks for leftover containers, networks and volumes bearing its run label.
+
+**Acceptance sequence per architecture**
+
+1. Load the real `/chat` page, check the API readiness endpoint and ping Redis. The root route redirects to Chat.
+2. Save provider A using the settings API. Check the returned catalog for unmasked keys and execute the original Python completion client inside the running image.
+3. Restart the service, compare the catalog and run A again. Select B and run it. Reject an invalid edit with HTTP 400 and verify the previous catalog survives.
+4. Save a rejected credential on B. The local endpoint returns HTTP 401 exactly once. The native adapter exposes `invalid_api_key` via `LLMAPIError` without carrying the numeric HTTP status in the message. Require the exact provider code and no visible credential. Correct only the key and verify success on B with the same public settings.
+5. Recreate the service over the same temporary storage, recheck B and return to A. Check all six successful responses and one rejection in order, the unrelated service settings and both file markers. Each model call starts a fresh client process. This tests persistent selection across process boundaries. Concurrent in-flight jobs have their own tests above.
+
+**Results.** The Linux amd64 and arm64 manifests each passed all six checkpoints on Docker Desktop. The arm64 process reported `aarch64` under emulation on x64. Its Python 3.11.18 does not expose `termios.IUTF8`. Neither result establishes native Mac integration or eligibility to distribute the images. Each temporary digest was absent before the test and removed individually afterward. The original image inventory was retained. No Docker-wide cleanup, service replacement or live account request was performed.
+
+### Camus provider regressions across builds
+
+Use the full verified optional image ID above for `$providerImage`. Run each script from the project root without arguments, then with `--packaged`, then with `--providers $providerImage`. The first run uses a separate instance of the same image as the installed API. The second uses the packaged API's own files. The third verifies the private build receipt and loads `camus_providers`, including all three worker groups. All model and media endpoints are synthetic.
+
+| Script in `deploy/tests` | Behavior checked |
+| --- | --- |
+| `check_native_catalog_writes.py` | Admin checks, stale editor conflicts, locking, Partner references, draft retention and restore |
+| `check_native_provider_errors.py` | 14 failures per connection kind and engine, 112 cases per run, error redaction, retry handling and recovery |
+| `check_native_task_inheritance.py` | Native task overrides and inheritance with identical model names on different providers |
+| `check_native_turn_clients.py` | Concurrent turns, cancellation, reset, eviction and releasing retired clients after errors and shutdown |
+| `check_embedding_switch.py` | Indexing, retrieval, incomplete rebuilds and credential changes |
+| `check_media_switch.py` | Speech, transcription, images, video and cited search on either side of a settings change |
+
+All 18 runs passed. The Windows deployment suite ran 95 tests with seven platform skips. The isolated Linux API passed all 15 filesystem and render tests including those seven. Keep these tests separate from genuine credential acceptance, model quality, client installations and production service limits.
 
 ### Remaining configured checks
 
@@ -402,8 +438,8 @@ Both attestations list OpenAI 3.57.0 and LiteLLM 1.110.2. The private base has 3
 | --- | --- |
 | External text, embeddings, search, voice, image and video | For each real endpoint agree the account, permitted synthetic material, model and usage limit first. Exercise a native operation, interrupt or reject it, restore the provider and confirm the next saved choice. Verify citations after retrieval and media reopening after completion. The previous two ChatGPT calls are spent. |
 | Optional channels and graph services | Use an explicitly authorized test room or tenant with the private workers. Confirm homeserver sync recovery, attachment policy, cancellation and graph build and query against approved model endpoints. The disconnected restore passed. Live room and encrypted-room compatibility still require separate evidence. Never send a message or upload learner material as part of the default regression. |
-| Operator and native platform installs | Same-version wrapper replacement and private four-service rollback passed. Verify the pinned upstream registry runtime, full private engine setup on target platforms, a separate release pair when available and real bucket policy only in a dedicated empty test namespace. Keep the optional terminal case conditional on an interpreter exposing IUTF8. |
+| Operator and native platform installs | Same-version wrapper replacement and private four-service rollback passed. Both approved registry images passed isolated provider recovery. Verify full private engine setup on target platforms, a separate release pair when available and real bucket policy only in a dedicated empty test namespace. Keep the optional terminal case conditional on an interpreter exposing IUTF8. |
 
 ## Remaining work
 
-Verify lifecycle, cross-editor conflicts and recovery through consuming workflows for each service, including embeddings/indexing and retrieval, speech, search, generation, media, agents and channels. Exercise supported live providers separately from the isolated transport checks, with explicit prerequisites, data-sharing scope and cost controls. Follow up with actual registry and operator deployments beyond the tested private Compose profiles, full original desktop learning workflows on native hosts, any additional approved remote storage and the terminal case on a host exposing IUTF8. Keep the previous visual review gate. No whole capability or requirement passes from an assignment count or a synthetic reply alone.
+Verify lifecycle, cross-editor conflicts and recovery through consuming workflows for each service, including embeddings/indexing and retrieval, speech, search, generation, media, agents and channels. Exercise supported live providers separately from the isolated transport checks, with explicit prerequisites, data-sharing scope and cost controls. Follow up with target operator deployments beyond the isolated registry and private Compose checks, full original desktop learning workflows on native hosts, any additional approved remote storage and the terminal case on a host exposing IUTF8. Keep the previous visual review gate. No whole capability or requirement passes from an assignment count or a synthetic reply alone.

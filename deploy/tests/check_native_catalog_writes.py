@@ -1,11 +1,6 @@
 """Native compare-and-save tests. Disposable Chat data, no network or user credentials."""
 import subprocess
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "deploy"))
-from native_rollout import API_IMAGE
+from provider_test_image import isolated_python
 
 CHECK = r"""
 import ast
@@ -128,12 +123,4 @@ asyncio.run(run())
 
 
 if __name__ == "__main__":
-    subprocess.run([
-        "docker", "run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
-        "--pull=never", "--network=none", "--read-only",
-        "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
-        "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m,mode=1777",
-        "--tmpfs", "/app/data:rw,noexec,nosuid,size=64m,mode=1777",
-        "--mount", f"type=bind,source={ROOT / 'services/native-engine'},target=/bridge,readonly",
-        "-e", "PYTHONPATH=/bridge:/app", "-i", "--entrypoint", "python", API_IMAGE, "-B", "-",
-    ], input=CHECK.encode(), check=True, timeout=70)
+    subprocess.run(isolated_python(CHECK, bridge=True), check=True, timeout=70)

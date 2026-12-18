@@ -86,14 +86,9 @@ if __name__ == "__main__":
         asyncio.run(exercise())
     else:
         root = Path(__file__).resolve().parents[2]
-        sys.path.insert(0, str(root / "deploy"))
-        from native_rollout import API_IMAGE
+        from provider_test_image import isolated_python
 
         subprocess.run([
-            "docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
-            "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
-            "--tmpfs", "/tmp:rw,noexec,nosuid,size=32m",
-            "--tmpfs", "/app/data:rw,noexec,nosuid,size=32m,mode=1777",
-            "-i", "--entrypoint", "python", API_IMAGE, "-B", "-", "--inside",
+            *isolated_python(Path(__file__).read_text(encoding="utf-8")), "--inside",
             *source_hashes(root / "upstream/deeptutor/deeptutor"),
-        ], input=Path(__file__).read_bytes(), check=True, timeout=60)
+        ], check=True, timeout=60)

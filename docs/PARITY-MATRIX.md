@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 18 December · S3-02 and S4-01/02/03 · [Isolated registry execution](execution/SETTINGS-ROUTING-02.md#isolated-registry-execution--18-december-2026) covered both pinned Linux platforms with synthetic endpoints, including provider selection, a rejected edit, credential recovery and replacement. The three Camus API variants each passed six regression scripts. ARM was emulated. Native installation and real external account behavior remain separate checks.
+
 - 18 December · S3-02 and S4-01/02/03 · [Restored installation and provider upgrades](execution/SETTINGS-ROUTING-02.md#restored-installation-and-provider-upgrades--18-december-2026) covers five checkpoints on temporary copies of eight archives, nine graph query modes with sources, Matrix media and sync recovery, and active settings changes on three API configurations. Each platform recipe passed 22 checks. The Windows package passed 14 installer checks, and Intel and Apple Silicon Mac packages passed 18 each. No live endpoint or whole-row acceptance is inferred.
 
 - 18 December · S3-02 and S4-01/02/03 · [Private optional providers](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) verified a Partner conversation on local Matrix, LightRAG and GraphRAG indexing, retrieval with sources, cancellation and invalid-dimension recovery. Both isolated platform configurations retained access after restart and preserved the selected provider during API rollback and reactivation. Live service acceptance remains open.

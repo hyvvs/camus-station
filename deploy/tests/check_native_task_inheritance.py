@@ -1,9 +1,8 @@
 """Verify native task inheritance without changing source or contacting a model."""
-import hashlib,json,subprocess,sys
+import hashlib,json,subprocess
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
-sys.path.insert(0,str(ROOT/'deploy'))
-from native_rollout import API_IMAGE
+from provider_test_image import isolated_python
 code=r'''
 from copy import deepcopy
 from types import SimpleNamespace
@@ -49,7 +48,7 @@ for spec in tasks.TASK_KINDS:
 assert len(tasks.TASK_KINDS)>=10
 print(json.dumps({'nativeTaskSourceHash':hashlib.sha256(Path(tasks.__file__).read_bytes().replace(b'\r\n',b'\n')).hexdigest(),'originalInheritedScopeIsNoOp':True,'perTaskReferenceStillConfigured':True,'catalogUnchanged':True,'modelRequestsMade':False}))
 '''
-r=subprocess.run(['docker','run','--rm','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges:true','--tmpfs','/tmp:rw,noexec,nosuid,size=32m','--tmpfs','/app/data:rw,noexec,nosuid,size=32m,mode=1777','--entrypoint','python',API_IMAGE,'-B','-c',code],capture_output=True,timeout=60)
+r = subprocess.run(isolated_python(code), capture_output=True, timeout=60)
 if r.returncode:raise RuntimeError('Isolated original task contract failed: '+r.stderr.decode(errors='replace')[-1800:])
 proof=json.loads(r.stdout.decode().strip().splitlines()[-1]);expected=hashlib.sha256((ROOT/'upstream/deeptutor/deeptutor/services/model_selection/tasks.py').read_bytes().replace(b'\r\n',b'\n')).hexdigest();assert proof.pop('nativeTaskSourceHash')==expected
 print('PASS unchanged pinned native task implementation: inherited scope remains a no-op, all native task scopes resolve the right provider with duplicate model IDs and restore, catalog retained; no network/model/owner data')

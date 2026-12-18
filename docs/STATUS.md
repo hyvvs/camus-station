@@ -1,3 +1,13 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · registry recovery and three Camus builds
+
+**Order 2 remains active** · [Isolated registry execution](execution/SETTINGS-ROUTING-02.md#isolated-registry-execution--18-december-2026) passed on both reviewed Linux digests, including ARM under emulation. The settings API and native completion client retained the selected provider through restart, a rejected save, credential failure, correction and recreation. All [18 Camus regression runs](execution/SETTINGS-ROUTING-02.md#camus-provider-regressions-across-builds) passed on the installed-image fixture, packaged image and private optional build. Windows ran 95 deployment tests with seven platform skips covered by the 15 Linux passes.
+
+**Installed** · Gateway `7b8ade47ca58`, owner API `ba1f214b` and both source trees are unchanged. Ten owner services running, shell HTTP 200. No user storage was mounted for the registry checks. The two temporary registry images were removed individually after checking the initial inventory and active references. No new external model usage. No release or distribution permission is implied.
+
+**Storage** · Docker's internal usage returned to within 1 MiB of baseline. C had 18.95 GiB free after cleanup. Windows lossless compression retained 3,436 Playwright, uv and npx cache files and 48 older NVIDIA shader cache files in place. Every SHA-256 matched. No volume pruning or Docker restart.
+
+**Next** · Follow the [configured checks](execution/SETTINGS-ROUTING-02.md#remaining-configured-checks) for dedicated live targets, actual platform deployment, a distinct upgrade pair when available and IUTF8 when exposed. The two previously approved live ChatGPT requests are spent. Preserve G2, the distribution limits and ADRs 0007, 0013 and 0020.
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · restored installation and operator upgrades
 
 **Order 2 remains active** · [Restored installation and provider upgrades](execution/SETTINGS-ROUTING-02.md#restored-installation-and-provider-upgrades--18-december-2026). Five restored checkpoints preserved twelve categories across eight cold archives. The optional profile passed nine retrieval modes and Matrix media recovery offline. Embedding and active media changes passed on the personal-image fixture, packaged image and private optional image. Two disposable ten-service configurations retained the original session, assignment and data through a four-service downgrade, upgrade and Undo. The [native desktop builds](https://github.com/hyvvs/camus-station/actions/runs/50339478402) passed Windows, Intel Mac and Apple Silicon installer preservation and reopening checks.

@@ -52,6 +52,8 @@ Build ONE product, in one place, that does everything both upstream projects do:
 
 22. **Owner native desktop distribution approval 2026-12-10.** The owner explicitly approved the exact 241-package native desktop distribution profile in docs/execution/desktop-client-candidate.json, including original publisher notices, all five unmodified MPL-2.0 source archives and the disclosed objc2 Apple-SDK-derived-work notice caveat. This resolves that exact public native-client profile review; do not ask again. Preserve notices/sources and honest unsigned/not-notarized scope. Personal-only engine image profiles remain private under their existing approvals. The owner reaffirmed: finish automatic first-time setup, publish verified Windows/Mac installers, then resume UI coherence, preserving all functionality/data and C: reserve.
 
+23. **Owner registry comparison approval 2026-12-18.** The owner approved both exact [registry manifests](THIRD_PARTY_LICENSES.md#pinned-registry-inventory-18-december-2026) for isolated local testing only. Scope is Linux amd64 `58511db0cda0` and arm64 `1d406f005583` under the recorded 1.7.4 index. Retain all notices. This does not authorize changing the installed runtime, using personal data, contacting live providers or redistributing either image.
+
 ## 3. Upstream instruction files
 Each upstream ships its own `AGENTS.md`. Inside `upstream/*`, follow it for code conventions (it applies to files in that directory), but this root file wins on strategy, licensing, and workflow.
 

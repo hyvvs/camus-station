@@ -87,6 +87,38 @@ class Packaging(unittest.TestCase):
             self.assertEqual(service["command"][-2:], ["--workers","1"])
             self.assertIn("camus_providers:app", service["command"])
 
+    def test_isolated_checks_preserve_runtime_boundaries(self):
+        import provider_test_image as runner
+
+        def command(*args, bridge=False):
+            with patch.object(sys, "argv", ["check", *args]):
+                cmd = runner.isolated_python("pass", bridge=bridge)
+            for flag in ("--pull=never", "--network=none", "--read-only", "--cap-drop=ALL", "--rm"):
+                self.assertIn(flag, cmd)
+            return cmd
+
+        self.assertNotIn("--mount", command())
+        source = command(bridge=True)
+        self.assertIn("target=/bridge,readonly", source[source.index("--mount") + 1])
+        with patch.object(runner, "ROOT", self.root):
+            candidate = self.root / ".phase0-artifacts/desktop-runtime-candidate.private.json"
+            candidate.write_text(json.dumps({
+                "scope": "private-local-personal-only", "images": {"tutor": {"image": "latest"}}
+            }))
+            with self.assertRaisesRegex(ValueError, "Review updated"):
+                command("--packaged")
+
+        image = "sha256:" + "a" * 64
+        receipt = {"image": image, "profiles": ["matrix"]}
+        with patch.object(runtime, "verified_receipt", return_value=receipt):
+            with self.assertRaisesRegex(ValueError, "all three"):
+                command("--providers", image)
+            receipt["profiles"] = ["graph", "light", "matrix"]
+            optional = command("--providers", image, bridge=True)
+            self.assertNotIn("--mount", optional)
+            self.assertIn(image, optional)
+            self.assertEqual(optional[-1], "import camus_providers\npass")
+
     def test_registry_components_are_distinct_from_installed_distributions(self):
         from check_native_profiles import compare_packages
         package = {"name":"Matrix_Nio", "versionInfo":"1", "licenseDeclared":"NOASSERTION",
