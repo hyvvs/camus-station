@@ -24,7 +24,9 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
-- 2026-12-18 · **Active · Work 3A, S3-01.** [Generated lessons and edition recovery](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#generated-lessons-and-edition-recovery--18-december-2026) covers Classroom generation, saved scenes after restart, Word and PDF structure, interrupted edition replacement, selection changes and damaged index refusal. [ADR 0027](adr/0027-generated-lessons-and-editions.md) records compatibility and verification limits. These are private candidates.
+- 2026-12-18 · **Active · Work 3A, S3-01.** [Native collections and direct reuse](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#native-collections-and-direct-reuse--18-december-2026) covers the picker, assignment withdrawal, large stream checks, timed transcripts, physical slide numbering and a generated stage reused from its original test store. [ADR 0028](adr/0028-collections-and-direct-lessons.md) records how membership and authorization remain independent. Live stack acceptance remains open.
+
+- 2026-12-18 · **Work 3A, S3-01.** [Generated lessons and edition recovery](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#generated-lessons-and-edition-recovery--18-december-2026) covers Classroom generation, saved scenes after restart, Word and PDF structure, interrupted edition replacement, selection changes and damaged index refusal. [ADR 0027](adr/0027-generated-lessons-and-editions.md) records compatibility and verification limits. These are private candidates.
 
 - 2026-12-18 · **Active · Work 3A, S3-01.** [Notes, lessons and verified passages](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#notes-lessons-and-verified-passages--18-december-2026) covers native notebook and lesson search, storage recovery, distributed retrieval and rechecked pairs. [ADR 0026](adr/0026-verified-study-passages.md) defines the limits of verified text and original source access. This remains a private candidate.
 
@@ -269,7 +271,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: S3-01 — bounded native ingestion
 
-Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) with native collection membership and revocation during active work, media and difficult extraction cases, and in-place generation through reuse in one connected installation. Verify links to originals and coverage warnings. Then extend the configured Knowledge path to whole-work synthesis with claim-level evidence. Apply strict and supplemented source rules to actual Chat and Classroom turns and tools. Keep L1–L4 open until both engines and the negative cases pass.
+Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) by running the new code in the isolated connected services. Recheck membership and grant changes during active work and after restart, exercise remaining recording, slide and scan cases, and follow a freshly generated lesson through the actual API and Library. Check original playback and partial coverage. Then extend the configured Knowledge path to whole-work synthesis with claim-level evidence. Apply strict and supplemented source rules to actual Chat and Classroom turns and tools. Keep L1–L4 open until both engines and the negative cases pass.
 
 ### Separate Work 2 acceptance
 

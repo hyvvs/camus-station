@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {pdfOption,originalHref,evidenceOptions,documentSession,searchTogether,verifyPair,evidenceHref,fileOption} from "../lib/document-study.mjs";
+import {organizeSources,sourceCollections,sourceMatches,pdfOption,originalHref,evidenceOptions,documentSession,searchTogether,verifyPair,evidenceHref,fileOption} from "../lib/document-study.mjs";
 import {nativePointer} from "../continuous/shared-context.mjs";
 
 test("identical names from Library, Reading and Classroom retain distinct return paths",()=>{
@@ -16,6 +16,71 @@ test("identical names from Library, Reading and Classroom retain distinct return
   assert.equal(originalHref(reading,7),null);
   assert.equal(pdfOption({kind:"image",materialId:"123",originalName:"Study.pdf"},"",true),null);
   assert.equal(pdfOption({id:"456",filename:"Study.docx"},""),null);
+});
+
+test("native groups filter authorized items only and never grant or remove a document",async t=>{
+  const reading={key:"reading-1",name:"Light",pointer:{reference:{kind:"reading-material",id:"1"}}};
+  const lesson={key:"lesson-1",name:"Light",type:"lesson",folderId:"f",pointer:{reference:{kind:"stage",id:"1"}}};
+  const file=pdfOption({kind:"source",materialId:"1",originalName:"Light.pdf"},"",true);
+  const items=[reading,lesson,file];
+  const before=structuredClone(items);
+  let filed=true;
+  const requests=[];
+  t.mock.method(globalThis,"fetch",async (path,options)=>{
+    assert.equal(options.cache,"no-store");
+    requests.push(path);
+    if (path==="/api/folders") return Response.json({folders:[{id:"f",name:"Optics"}]});
+    if (path.startsWith("/api/materials/library")) {
+      return Response.json(path.includes("before=cursor%2B1")?
+        {materials:[{materialId:"1",folderId:"f",folderName:"Optics"}]}:
+        {materials:[{materialId:"other",folderName:"Private",folderId:"secret"}],nextBefore:"cursor+1"});
+    }
+    assert.equal(path,"/native/tutor/api/reading/workspaces?dt_workspace=A%26B");
+    const tabs=[{material:{material_id:"1"}}];
+    return Response.json({workspaces:filed?[
+      {workspace_id:"f",title:"Optics",tabs},{workspace_id:"g",title:"Motion",tabs},
+      {workspace_id:"other",title:"Private",tabs:[{material:{material_id:"other"}}]}]:[]});
+  });
+  const result=await sourceCollections(items,"A&B");
+  assert.equal(result.partial,false);
+  assert.deepEqual(items,before);
+  assert.equal(requests.length,4);
+  assert.equal(sourceMatches(result.rows,"optics light","").length,3);
+  assert.deepEqual(sourceMatches(result.rows,"","Reading-f").map(r=>r.key),["reading-1"]);
+  assert.deepEqual(sourceMatches(result.rows,"","Files-f").map(r=>r.key),["classroom-1"]);
+  assert.deepEqual(sourceMatches(result.rows,"","Lessons-f").map(r=>r.key),["lesson-1"]);
+  assert.deepEqual(sourceMatches(result.rows,"motion","","reading-1"),[]);
+  assert.equal(JSON.stringify(result).includes("Private"),false);
+  filed=false;
+  const moved=await sourceCollections(items,"A&B");
+  assert.deepEqual(sourceMatches(moved.rows,"","Reading-f"),[]);
+  assert.deepEqual(moved.rows.map(r=>r.pointer),before.map(r=>r.pointer));
+});
+
+test("same-title collections keep distinct labels and renamed files match either title",()=>{
+  const file=pdfOption({kind:"source",materialId:"1",originalName:"Old.pdf"},"",true);
+  const items=[file,{key:"reading-2",name:"Intro"}];
+  const groups=["west","east","other"].map(workspace_id=>({workspace_id,title:"Light",
+    tabs:[{material:{material_id:workspace_id==="other"?"3":"2"}}]}));
+  for (const workspaces of [groups,[...groups].reverse()]) {
+    const rows=organizeSources(items,{workspaces},null,[{materialId:"1",name:"Renamed file"}]);
+    assert.deepEqual(Object.fromEntries(rows[1].collections.map(c=>[c.key,c.label])),
+      {"Reading-east":"Light (1)","Reading-west":"Light (2)"});
+    for (const title of ["Old.pdf","renamed"]) {
+      const match=sourceMatches(rows,title,"");
+      assert.deepEqual(match.map(row=>row.name),["Renamed file"]);
+      assert.deepEqual(match[0].pointer,file.pointer);
+    }
+  }
+});
+
+test("an unavailable collection catalogue preserves originals and stops repeated cursors",async t=>{
+  const file=pdfOption({kind:"source",materialId:"1",originalName:"Light.pdf"},"",true);
+  const fetch=t.mock.method(globalThis,"fetch",async()=>Response.json({materials:[{materialId:"x"}],nextBefore:"loop"}));
+  const result=await sourceCollections([file],"");
+  assert.equal(fetch.mock.callCount(),2);
+  assert.equal(result.partial,true);
+  assert.deepEqual(result.rows[0].pointer,file.pointer);
 });
 
 test("reopening a quotation preserves page limits without passing paths or unrelated content",()=>{

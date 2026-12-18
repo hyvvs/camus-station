@@ -1,9 +1,14 @@
 "use client";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
-import {documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
+import {sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
 
 export default function DocumentStudy({study}) {
+  // A workspace switch must also drop in-flight pickers and titles.
+  return <WorkspaceStudy study={study} key={study.workspace}/>;
+}
+
+function WorkspaceStudy({study}) {
   const [open,setOpen] = useState(false);
   const [item,choose] = useState(null);
   return <details className="document-study" onToggle={event=>setOpen(event.currentTarget.open)}>
@@ -16,30 +21,55 @@ export default function DocumentStudy({study}) {
 
 function Sources({scope,choose,exclude}) {
   const [rows,setRows] = useState([]);
+  const [filter,filterBy] = useState("");
+  const [group,groupBy] = useState("");
+  const groups = new Map();
+  for (const row of rows) {
+    if (row.key!==exclude) for (const entry of row.collections||[]) groups.set(entry.key,entry);
+  }
+  const matches = sourceMatches(rows,filter,group,exclude);
   const [message,setMessage] = useState("Loading sources…");
   const [more,setMore] = useState(null);
   const [busy,setBusy] = useState(false);
   const picker = useRef(null);
-  const active = useRef(0);
+  const active = useRef(0), uploading = useRef(false);
 
   useEffect(()=>{
-    const id = ++active.current;
-    const formats=supportedDocuments(scope).catch(()=>[]);
-    Promise.allSettled([listDocuments(scope,false,formats),listDocuments(scope,true,formats),readingDocuments(scope),
-      books(scope),notebooks(scope),lessons()]).then(results=>{
-      if (id!==active.current) return;
-      const items = results.flatMap(result=>result.value?.rows||[]);
-      setRows(items);
-      setMore(results[0].value?.next);
-      setMessage(results.some(result=>result.status==="rejected") ?
-        "Some sources couldn’t load. Close and reopen to retry." :
-        items.length ? "" : "Add a book or document to start.");
-    });
-    return ()=>{++active.current;};
-  },[scope]);
+    function refresh() {
+      if (uploading.current) return;
+      setRows([]);setMore(null);setBusy(false);setMessage("Loading sources…");
+      if (document.hidden) {++active.current; return;}
+      const id = ++active.current;
+      const formats=supportedDocuments(scope).catch(()=>[]);
+      Promise.allSettled([listDocuments(scope,false,formats),listDocuments(scope,true,formats),readingDocuments(scope),
+        books(scope),notebooks(scope),lessons()]).then(async results=>{
+        if (id!==active.current) return;
+        const items = results.flatMap(result=>result.value?.rows||[]);
+        const failed=results.some(result=>result.status==="rejected");
+        setRows(items);
+        setMessage(failed ? "Some sources couldn’t load. Close and reopen to retry." :
+          items.length ? "" : "Add a book or document to start.");
+        try {
+          const organized=await sourceCollections(items,scope);
+          if (id!==active.current) return;
+          setRows(organized.rows);
+          groupBy(key=>organized.rows.some(row=>row.key!==exclude &&
+            row.collections?.some(entry=>entry.key===key)) ? key : "");
+          if (!failed && organized.partial) setMessage("Some collection names couldn’t load. Reopen to retry.");
+        } catch {
+          if (id===active.current) {groupBy("");setMessage("Collection names unavailable. Reopen to retry.");}
+        }
+        if (id===active.current) setMore(results[0].value?.next);
+      });
+    }
+    refresh();
+    document.addEventListener("visibilitychange",refresh);
+    return ()=>{++active.current;document.removeEventListener("visibilitychange",refresh);};
+  },[scope,exclude]);
 
   async function load(file) {
     const id = ++active.current;
+    uploading.current=!!file;
     setBusy(true);
     setMessage(file ? "Saving in your library…" : "Loading sources…");
     try {
@@ -55,8 +85,8 @@ function Sources({scope,choose,exclude}) {
         setMessage("");
       }
     } catch (e) {
-      setMessage(e.message);
-    } finally {setBusy(false);}
+      if (id===active.current) setMessage(e.message);
+    } finally {uploading.current=false;if (id===active.current) setBusy(false);}
   }
 
   return <div className="pdf-work">
@@ -66,9 +96,21 @@ function Sources({scope,choose,exclude}) {
       <button disabled={busy} onClick={()=>picker.current.click()}><Upload size={15}/>Add document</button>
     </div>
     {message && <small role="status">{message}</small>}
-    <div className="pdf-list">{rows.filter(row=>row.key!==exclude).map(row=>
-      <button key={row.key} disabled={busy} onClick={()=>choose(row)}>
-        <span>{row.name}</span><small>{["book","notebook","lesson"].includes(row.type)?titleCase(row.type):row.pointer.reference.kind==="reading-material"?"Reading":row.pointer.workspace?"Library":"Classroom"}</small>
+    {(rows.length>0 || more!=null) && <div className="pdf-line source-filters">
+      <label className="study-search"><Search size={16}/><input aria-label="Filter sources" type="search"
+        placeholder="Title or collection" value={filter} onChange={event=>filterBy(event.target.value)}/></label>
+      {groups.size>0 && <select aria-label="Collection" value={group} onChange={event=>groupBy(event.target.value)}>
+        <option value="">All collections</option>
+        {[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(entry=>
+          <option value={entry.key} key={entry.key}>{entry.label||entry.name} · {entry.kind}</option>)}
+      </select>}
+    </div>}
+    {!busy && rows.length>0 && !matches.length && (filter || group) && <small role="status">
+      {more!=null?"No matches in loaded sources. Load more or change the filter.":"No matching sources."}
+    </small>}
+    <div className="pdf-list">{matches.map(row=>
+      <button key={row.key} disabled={busy || !!row.unavailable} onClick={()=>choose(row)}>
+        <span>{row.name}{row.unavailable && <small>{row.unavailable}</small>}{row.collections?.length>0 && <small>{row.collections.map(entry=>entry.label||entry.name).join(" · ")}</small>}</span><small>{row.recording?"Transcript":row.markers?"Chapter markers":["book","notebook","lesson"].includes(row.type)?titleCase(row.type):row.pointer.reference.kind==="reading-material"?"Reading":row.pointer.workspace?"Library":"Classroom"}</small>
       </button>)}</div>
     {more!=null && <button disabled={busy} onClick={()=>load(null)}>Load more</button>}
   </div>;
@@ -228,7 +270,8 @@ function StudySearch({study,item,back}) {
     </div>}
     {link && <a className="study-toggle" href={link} target="_blank" rel="noopener noreferrer">
       {page.location?.recordId?"Open saved note":page.location?.sceneId?"Open lesson":
-        page.location?.pageId?"Open in Books":items[page.index].type==="document"?"Open original":"Open original PDF · page "+page.page}</a>}
+        page.location?.pageId?"Open in Books":items[page.index].recording?
+          (link.includes("#t=")?"Play from "+page.location.label:"Open recording"):items[page.index].type==="document"?"Open original":"Open original PDF · page "+page.page}</a>}
     <div className="pdf-page" tabIndex={0} key={page.page}>{mark?<>{Array.from(page.text).slice(0,mark.start).join("")}
       <mark ref={node=>{if(node)node.parentNode.scrollTop=Math.max(0,node.offsetTop-56);}}>{mark.quote}</mark>
       {Array.from(page.text).slice(mark.end).join("")}</>:page.text}</div></>}
@@ -255,7 +298,7 @@ function SourceRange({study,item,index,report,clear,semantic}) {
     report(index,!busy && job?.searchable && valid && run.current ?
       {item,job,range,run:run.current,sha256:job.sha256,semantic:info}:null);
   },[index,item,job,valid,range.first,range.last,info,report,busy]);
-  useEffect(()=>{warn("");},[semantic]);
+  useEffect(()=>{if (run.current) warn("");},[semantic]);
   useEffect(()=>{
     let current=true;
     if (!semantic) pause.current=busy==="Embedding…" || pause.current;
@@ -271,7 +314,7 @@ function SourceRange({study,item,index,report,clear,semantic}) {
   function failed(e) {
     if (!alive.current) return;
     if ([401,403,404,409].includes(e.status)) {
-      clearEvidence();update(null);run.current=null;
+      clearEvidence();update(null);setReview(null);run.current=null;
     }
     warn(e.status===404 && item.type==="lesson" ? "Reopen Classroom to check this lesson’s access." :
       e.status===404 && item.pointer.reference.engine==="classroom" ?
@@ -283,13 +326,31 @@ function SourceRange({study,item,index,report,clear,semantic}) {
     async function open() {
       const session = await documentSession(study.client,study.workspace,item.pointer,()=>current);
       if (!current) return;
-      run.current=session;
-      const status = await session("status");
+      const guarded=async (...args)=>{
+        try {
+          const value=await session(...args);
+          if (!current || run.current!==guarded) throw new Error("Reopen the source.");
+          return value;
+        } catch(e) {
+          if (current && run.current===guarded && [401,403,404,409].includes(e.status)) failed(e);
+          throw e;
+        }
+      };
+      guarded.revalidate=session.revalidate;
+      run.current=guarded;
+      const status = await guarded("status");
       if (current) update(status);
     }
     open().catch(e=>{if(current)failed(e);});
     function hidden() {
-      if (document.hidden) {pause.current=true;}
+      if (document.hidden) {
+        pause.current=true;
+        setReview(null);
+      } else if (current && run.current) {
+        // A grant can change while the native reader is open elsewhere.
+        const session=run.current;
+        session.revalidate().catch(e=>{if(current && session===run.current)failed(e);});
+      }
     }
     document.addEventListener("visibilitychange",hidden);
     return ()=>{current=false;alive.current=false;pause.current=true;document.removeEventListener("visibilitychange",hidden);};
@@ -359,7 +420,7 @@ function SourceRange({study,item,index,report,clear,semantic}) {
   const ranged=!!(first||last);
   return <div className="pdf-work">
     <div className="pdf-line">
-      <strong>{item.name}</strong>
+      <strong>{error && !run.current?"Source unavailable":item.name}</strong>
       {!busy && !review && run.current && (ready||error) &&
         <button onClick={()=>manage()}>Manage index</button>}
       <small role="status">{busy || (ready ?
@@ -373,6 +434,8 @@ function SourceRange({study,item,index,report,clear,semantic}) {
         <button onClick={()=>setReview(null)}>Keep index</button>
       </> : <><small>No local index for this edition.</small><button onClick={()=>setReview(null)}>Close</button></>}
     </div>}
+    {item.markers && <small>Chapter titles only. This recording has no spoken transcript.</small>}
+    {item.recording && <small>Transcribed audio · Check the recording for exact wording.</small>}
     {item.type==="notebook" && <small>Saved notes may include AI responses. They are separate from the original documents.</small>}
     {item.type==="lesson" && <small>Searchable lesson text includes slides, spoken lines and questions. Open the lesson for interactive content.</small>}
     {ready && job.total>1 && <div className="study-track"><span style={{width:100*job.searchable/job.total+"%"}}/></div>}

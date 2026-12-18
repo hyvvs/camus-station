@@ -2730,6 +2730,8 @@ fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 .pdf-work .study-track { display:block; height:4px; width:100%; max-width:none; }
 .pdf-list { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; max-height:305px; overflow:auto; }
 .pdf-list:empty { display:none; }
+.pdf-work .source-filters select { flex:1 1 152px; min-width:0; max-width:100%; text-overflow:ellipsis; }
+.pdf-work .pdf-list button > span { min-width:0; overflow-wrap:anywhere; }
 .study-evidence { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; }
 .study-evidence section { display:grid; gap:8px; align-content:start; min-width:0; }
 .pdf-work > .pdf-work { border-block-start:1px solid var(--rim); padding-inline:0; }

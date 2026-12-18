@@ -28,6 +28,99 @@ export function fileOption(row, scope, classroom, extensions) {
     pointer:{reference,workspace:classroom?null:workspace(scope)}};
 }
 
+// Collections describe existing, authorized rows. Their IDs and labels never
+// enter a source pointer, cache partition, or the user's saved selection.
+export function organizeSources(rows, reading, lessons, materials) {
+  const members=new Map(), labels=new Map(), titles=new Map();
+  const keys=new Set(rows.map(row=>row.key));
+  function link(key, kind, id, label) {
+    if (!keys.has(key) || !id || typeof label!=="string" || !label.trim()) return;
+    if (!members.has(key)) members.set(key,new Map());
+    const group=kind+"-"+id;
+    const name=label.trim();
+    const labelKey=kind+"-"+name;
+    if (!labels.has(labelKey)) labels.set(labelKey,new Map());
+    const names=labels.get(labelKey);
+    if (!names.has(group)) names.set(group,{key:group,name,kind});
+    members.get(key).set(group,names.get(group));
+  }
+  for (const group of reading?.workspaces||[]) {
+    for (const tab of group.tabs||[]) {
+      const id=tab.material?.material_id;
+      if (id) link("reading-"+id,"Reading",group.workspace_id,group.title);
+    }
+  }
+  const folders=new Map((lessons?.folders||[]).map(row=>[row.id,row.name]));
+  for (const item of rows) {
+    if (item.type==="lesson") link(item.key,"Lessons",item.folderId,folders.get(item.folderId));
+  }
+  for (const row of materials||[]) {
+    const key="classroom-"+row.materialId;
+    link(key,"Files",row.folderId,row.folderName);
+    if (keys.has(key) && typeof row.name==="string" && row.name.trim()) titles.set(key,row.name.trim());
+  }
+  // Two collections in the same service can have identical titles. Keep
+  // their labels stable across a reordered catalogue without exposing IDs.
+  for (const names of labels.values()) {
+    if (names.size<2) continue;
+    [...names.keys()].sort().forEach((key,i)=>{
+      const item=names.get(key);
+      item.label=item.name+" ("+(i+1)+")";
+    });
+  }
+  return rows.map(row=>{
+    const alias=titles.get(row.key);
+    return {...row,...(alias && alias!==row.name?{name:alias,originalName:row.name}:{}),
+      collections:[...(members.get(row.key)?.values()||[])]};
+  });
+}
+
+export function sourceMatches(rows, query, collection, exclude) {
+  const terms=query.trim().toLowerCase().split(/\s+/);
+  return rows.filter(row=>{
+    if (row.key===exclude) return false;
+    const groups=row.collections||[];
+    if (collection && !groups.some(group=>group.key===collection)) return false;
+    const fields=[row.name,row.originalName,...groups.map(g=>g.label||g.name)].join(" ").toLowerCase();
+    return terms.every(term=>fields.includes(term));
+  });
+}
+
+async function classroomMetadata(path) {
+  const res=await fetch(path,{cache:"no-store",credentials:"same-origin"});
+  if (res.status===404) return null; // Optional in standalone deployments.
+  if (!res.ok) throw new Error("Couldn’t load Classroom folders.");
+  return res.json();
+}
+
+async function materialMembership(ids) {
+  const result=[], seen=new Set();
+  let before="";
+  while (ids.size) {
+    const data=await classroomMetadata("/api/materials/library?limits=0&sources=1&limit=200"+
+      (before?"&before="+encodeURIComponent(before):""));
+    for (const row of data?.materials||[]) {
+      if (ids.delete(row.materialId)) result.push(row);
+    }
+    before=data?.nextBefore;
+    if (!before) break;
+    if (seen.has(before) || !data.materials.length) throw new Error("Classroom files changed.");
+    seen.add(before);
+  }
+  return result;
+}
+
+export async function sourceCollections(rows, scope) {
+  const files=new Set(rows.filter(r=>r.pointer.reference.kind==="material").map(r=>r.pointer.reference.id));
+  const results=await Promise.allSettled([
+    rows.some(r=>r.pointer.reference.kind==="reading-material") ? catalog("reading/workspaces",scope) : null,
+    rows.some(r=>r.folderId) ? classroomMetadata("/api/folders") : null,
+    materialMembership(files),
+  ]);
+  const [reading,folders,materials]=results.map(r=>r.value);
+  return {rows:organizeSources(rows,reading,folders,materials),partial:results.some(r=>r.status==="rejected")};
+}
+
 export async function listDocuments(scope, classroom, formats, offset=0) {
   const response = await fetch(classroom?"/api/materials":files(scope)+"&limit=100&offset="+offset,
     {cache:"no-store",credentials:"same-origin"});
@@ -39,10 +132,15 @@ export async function listDocuments(scope, classroom, formats, offset=0) {
     next:!classroom && items.length===100 ? offset+100 : null};
 }
 
-function readingOption(row,scope) {
+export function readingOption(row,scope) {
   const pdf = row.render_mode==="pdf";
   if (!row.material_id || (pdf && !row.has_raw_view) || (!pdf && !row.unit_count)) return null;
-  return {raw:row.has_raw_view,key:"reading-"+row.material_id, name:row.title||row.filename, type:pdf?"PDF":"document",
+  const recording=["video","audio"].includes(row.render_mode) && row.extractor==="configured-stt";
+  const unavailable=row.extractor==="media-pending" ? "Transcript pending · Check Reading" :
+    ["media-no-speech","youtube-no-captions","bilibili-no-subtitles"].includes(row.extractor) ? "No transcript · Check Reading" : "";
+  return {raw:row.has_raw_view || recording,recording,unavailable,
+    markers:row.extractor==="bilibili-chapters-only",key:"reading-"+row.material_id,
+    name:row.title||row.filename, type:pdf?"PDF":"document",
     pointer:{reference:{engine:"tutor",kind:"reading-material",id:row.material_id}, workspace:workspace(scope)}};
 }
 
@@ -76,7 +174,7 @@ export async function lessons() {
   if (!response.ok) throw new Error("Couldn’t open Classroom.");
   const {stages} = await response.json();
   return {rows:stages.filter(row=>row.id && row.sceneCount>0).map(row=>({
-    key:"lesson-"+row.id, name:row.name || row.title || "Untitled lesson", type:"lesson",
+    key:"lesson-"+row.id, folderId:row.folderId, name:row.name || row.title || "Untitled lesson", type:"lesson",
     pointer:{reference:{engine:"classroom",kind:"stage",id:row.id},workspace:null},
   }))};
 }
@@ -166,8 +264,16 @@ export async function documentSession(client, scope, pointer, active) {
   const captured = await gatewayPost(base+"/capture",intent);
   if (!active()) return null;
   const {sourceId,versionId} = captured.sources[0];
-  return (action,options={})=>gatewayPost(base+"/documents/"+action,
+  const run=(action,options={})=>gatewayPost(base+"/documents/"+action,
     {...intent,document:{sourceId,versionId,options}});
+  run.revalidate=async()=>{
+    // Reopening a tab must not redownload a large original just to check
+    // permissions. Every actual read still passes through the gateway.
+    const current=await gatewayPost(base+"/capture",intent);
+    if (current.sources[0]?.sourceId!==sourceId || current.sources[0]?.versionId!==versionId)
+      throw Object.assign(new Error("This edition changed. Select the source again."),{status:409});
+  };
+  return run;
 }
 
 export function evidenceOptions({first,last,page,start,quote,citationId}) {

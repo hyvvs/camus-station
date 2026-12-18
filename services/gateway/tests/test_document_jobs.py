@@ -74,6 +74,8 @@ class DocumentJobs(unittest.TestCase):
                 self.assertNotIn("x-gateway-internal-secret", request.headers)
                 self.assertNotEqual(request.headers["authorization"], "Bearer synthetic.native.session")
                 if path.endswith("/manifest"):
+                    if fault == "unshared" and fetched:
+                        return httpx.Response(403)
                     if fault == "revoked" and committed:
                         return httpx.Response(403)
                     return httpx.Response(200, json=dict(rev=rev, scenes=[
@@ -103,7 +105,7 @@ class DocumentJobs(unittest.TestCase):
         self.assertEqual(response.status_code,200,response.text)
         row=response.json()["sources"][0]
         body["document"]=dict(sourceId=row["sourceId"],versionId=row["versionId"],options={"cursor":0})
-        for fault, status in [("",200),("invalid",409),("foreign",409),("revoked",403),("edit",409)]:
+        for fault, status in [("",200),("invalid",409),("foreign",409),("unshared",403),("revoked",403),("edit",409)]:
             fetched.clear()
             committed.clear()
             result=self.client.post(base+"documents/step",json=body,headers=self.headers)
@@ -221,6 +223,52 @@ class DocumentJobs(unittest.TestCase):
         self.save(mode="inherit")
         self.post(status=409)
         self.assertFalse(self.downloads or self.jobs)
+
+    def test_source_removed_during_download_cannot_finish_import_or_start_embeddings(self):
+        self.save(self.pointer("classroom", "material", "material-1", "session-1"))
+        sha = hashlib.sha256(self.content).hexdigest()
+
+        def during_read(request):
+            result = self.handle(request)
+            if request.url.path.endswith("/original"):
+                self.denied["/api/materials/material-1"] = 404
+            return result
+
+        self.service.transport = httpx.MockTransport(during_read)
+        self.post("prepare", status=404)
+        self.denied.clear()
+        self.post("vectors", sha256=sha, profile="c"*64, nextPassage=12, status=404)
+        self.assertEqual(len(self.downloads), 2)
+        self.assertFalse(self.jobs)
+        self.assertEqual(self.record(), self.before)
+
+    def test_long_read_stops_before_spooling_rest_of_withdrawn_source(self):
+        import asyncio
+        from fastapi import HTTPException
+        from document_jobs import authorized_bytes
+
+        class Original:
+            chunks = 0
+
+            async def aiter_bytes(self, size):
+                for _ in range(160):
+                    self.chunks += 1
+                    yield b"x" * size
+
+        async def withdraw():
+            raise HTTPException(403)
+
+        async def exercise():
+            source = Original()
+            released = 0
+            with self.assertRaises(HTTPException) as error:
+                async for chunk in authorized_bytes(source, 20 * 1024**2, withdraw):
+                    released += len(chunk)
+            self.assertEqual(error.exception.status_code, 403)
+            self.assertLessEqual(source.chunks, 64)
+            self.assertLess(released, 8 * 1024**2)
+
+        asyncio.run(exercise())
 
     def test_revoked_after_search_withholds_text(self):
         self.save(self.pointer())

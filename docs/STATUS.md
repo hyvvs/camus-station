@@ -1,3 +1,18 @@
+## 2026-12-18 · Work 3A · HANDOFF · Native collections and direct reuse
+
+**State** · S3-01 in progress on `integration/seamless-foundation`, parent `ad3a77af8`. [Evidence and reproduction](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#native-collections-and-direct-reuse--18-december-2026) and [ADR 0028](adr/0028-collections-and-direct-lessons.md). The parent backup was independently restored. No changes to either engine source tree, personal installation or unrelated animation, branding and QA work. Keep external acceptance separate.
+
+**Verified** · The following offline checks exited 0 with scratch storage on G. The first generation harness accidentally selected the local test database URL. Removing the contract URL from the in-memory run fixed it. The picker fixture now supplies the full verified citation range and asserts exact text.
+
+- `deploy/tests/check_native_collections.py` passed native membership, assignment withdrawal during indexing, resumption, citation refusal and restoration, local recording and presentation tests. Native media processing used timed test responses. Windows used one isolated writer without Linux locks.
+- `deploy/tests/check_direct_lesson.py .phase0-artifacts/classroom-recovery21/app --collections` passed 49 tests across five suites with an in-memory database. The generator and Library used the same saved lesson. Changing the native reader mid-batch withheld the scenes and preserved the cursor. This test connected in-process gateway transports to Classroom using pipes. No external model requests.
+- `node deploy/tests/check_collection_ui.cjs` passed at 390 and 1440 pixels in Graphite and Snow. `npm run build` passed in an offline temporary copy of apps/shell with its installed dependencies. Both temporary build copies cleaned up.
+- With contracts, gateway and tests on PYTHONPATH, `python -B -m unittest discover -s services/gateway/tests` ran 322 with 319 passes and three skips. With deploy and deploy/tests also on the path, `python -B -m unittest discover -s deploy/tests` ran 99 with 92 passes and seven skips. From apps/shell, `node --test tests/*.test.mjs` passed 157. `python -B deploy/check_execution_plan.py` checks the 118 requirements, 15 critiques and 12 learning checks.
+
+**Next** · Rebuild private candidates once the engine responds and disk guards allow. Exercise real service restarts and in-flight tool revocation, including new lesson reuse. Check original recording playback and remaining layout and scan cases, then continue to configured retrieval and evidence in both engines.
+
+**Blocker and decision** · Docker inventory timed out even though installed Home answered HTTP 200. C had 16.42 GiB free at the last precommit check. Keep personal services running unless the owner confirms a brief Docker interruption. No volume changes, cache pruning, distribution or merge. G2 and platform acceptance remain open.
+
 ## 2026-12-18 · Work 3A · HANDOFF · Generated lessons and edition recovery
 
 **Branch and state** · `integration/seamless-foundation`, parent `9fd8f39e2`. S3-01 in progress. [Evidence, reproduction and limits](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#generated-lessons-and-edition-recovery--18-december-2026) and [ADR 0027](adr/0027-generated-lessons-and-editions.md) cover the private candidates. The parent backup was independently restored. Preserve the unrelated animation notes and local branding and QA artifacts. Neither engine source tree nor the installed profile changed.

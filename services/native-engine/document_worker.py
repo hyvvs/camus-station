@@ -3,7 +3,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import resource
 import sys
 import time
 
@@ -194,6 +193,7 @@ def extract_units(folder, ext):
 
 
 def main():
+    import resource
     resource.setrlimit(resource.RLIMIT_AS, (768 * 1024**2,)*2)
     resource.setrlimit(resource.RLIMIT_CPU, (25, 30))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))

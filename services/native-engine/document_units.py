@@ -216,6 +216,10 @@ def native_reading(key, revision):
         raise index.Refused(404) from None
     if manifest.material_id != key or manifest.revision != revision or manifest.render_mode == "pdf":
         raise index.Refused(409)
+    # Native placeholders remain playable in Reading but cannot serve
+    # as transcript evidence, including via an older saved selection.
+    if manifest.extractor in {"media-pending", "media-no-speech", "youtube-no-captions", "bilibili-no-subtitles"}:
+        raise index.Refused(409)
     total = manifest.unit_count
     if not 0 < total <= index.PAGE_LIMIT:
         raise index.Refused(409)
@@ -243,12 +247,16 @@ def native_reading(key, revision):
         return dict(locator=number, label=label, heading=heading)
 
     def read(number):
+        assert_learning_material(key)
         try:
             return store.unit_text(key, number)
         except ReadingError:
             raise index.Refused(409) from None
 
     def recheck():
+        # Assignment is independent of the edition. Check it again before
+        # committing a passage, dispatching embeddings or returning evidence.
+        assert_learning_material(key)
         # A refreshed web snapshot can keep both its ID and source hash.
         if store.manifest(key) != manifest:
             raise index.Refused(409)
@@ -269,7 +277,10 @@ def from_spool(folder, job, pages, db):
     path = folder / "source.units"
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as spool:
         def read(number):
-            return spool.execute("SELECT body FROM units WHERE number=?", (number,)).fetchone()[0]
+            row = spool.execute("SELECT body FROM units WHERE number=?", (number,)).fetchone()
+            if not row or not isinstance(row[0], str):
+                raise index.Refused(410)
+            return row[0]
 
         source = Source(job["stamp"].split(":")[1], job["total"], job["sha"], [], read, locate)
         for number in pages:

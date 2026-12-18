@@ -1,0 +1,142 @@
+"""Run a generated course against one isolated original Classroom store on G:."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from check_classroom_job_recovery import ROOT, SUITE, MARKER, isolated_environment
+
+
+def main(app, collections=False):
+    app = app.resolve(strict=True)
+    tests = (app / "tests").resolve(strict=True)
+    if not app.is_relative_to((ROOT / ".phase0-artifacts").resolve(strict=True)) or not tests.is_relative_to(app):
+        raise ValueError("Use a private Classroom test copy")
+    template = (ROOT / "upstream/openmaic" / SUITE).read_text(encoding="utf-8")
+    if template.count(MARKER) != 1 or (app / SUITE).read_text(encoding="utf-8") != template:
+        raise RuntimeError("Review updated native generation fixtures")
+    for module in ("lib/server/generation/run/engine.ts", "lib/server/generation/run/document.ts",
+                   "lib/persistence/owner-bound-document-store.ts", "lib/persistence/server-provider.ts",
+                   "packages/@openmaic/storage/src/document/pg.ts"):
+        if (app / module).read_text(encoding="utf-8") != (ROOT / "upstream/openmaic" / module).read_text(encoding="utf-8"):
+            raise RuntimeError(f"Refresh the private Classroom copy before testing {module}")
+    fixture = template.split(MARKER)[0]
+    with tempfile.TemporaryDirectory(dir=tests, prefix="camus-direct-") as suite:
+        directory = Path(suite)
+        config = directory / "vitest.config.ts"
+        config.write_text("import config from '../../vitest.config';\n"
+                          "export default { ...config, envDir: false };\n", encoding="utf-8")
+        case = directory / "direct.test.ts"
+        case.write_text(fixture + Path(__file__).with_name("classroom_direct_lesson.ts").read_text(
+            encoding="utf-8"), encoding="utf-8")
+        env = isolated_environment(directory, "postgres://localhost:1/camus_offline")
+        env.pop("PG_CONTRACT_URL", None)
+        env.update(CAMUS_TEST_PYTHON=sys.executable, CAMUS_TEST_READER=str(Path(__file__).resolve()),
+                   PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1",
+                   PYTHONPATH=os.pathsep.join(str(ROOT / p) for p in [
+                       "services/gateway", "services/gateway/tests", "packages/contracts/python",
+                       "services/native-engine", "upstream/deeptutor", "deploy/tests"]))
+        files = [case.relative_to(app).as_posix()]
+        if collections:
+            for name in ("material-library", "material-library-schema-upgrade", "stage-access-fidelity",
+                         "stage-meta-tenancy"):
+                path = f"tests/persistence/{name}.test.ts"
+                if (app / path).read_text(encoding="utf-8") != (ROOT / "upstream/openmaic" / path).read_text(encoding="utf-8"):
+                    raise RuntimeError(f"Refresh the private Classroom copy before testing {name}")
+                files.append(path)
+        subprocess.run([shutil.which("node"), "node_modules/vitest/vitest.mjs", "run", "--config",
+                        config.relative_to(app).as_posix(), "--maxWorkers=1", *files],
+                       env=env, cwd=app, timeout=360 if collections else 115, check=True)
+
+
+def read_generated(key):
+    """Use the gateway test principal with two in-process test transports."""
+    import json
+    import httpx
+    from test_document_jobs import DocumentJobs
+    from check_native_collections import single_writer
+    from document_routes import validate
+    from document_units import operate_units
+
+    fixture = DocumentJobs()
+    try:
+        fixture.setUp()
+        with tempfile.TemporaryDirectory() as scratch, single_writer():
+            root = Path(scratch)
+
+            deliveries = []
+
+            def handle(request):
+                path = request.url.path
+                if path.startswith("/api/stages/"):
+                    assert path in (f"/api/stages/{key}/manifest", f"/api/stages/{key}/scenes")
+                    print("READ " + json.dumps([path.split("/")[-1], request.url.params.get("ids")]), flush=True)
+                    data = json.loads(input())
+                    return httpx.Response(200, json=data) if data else httpx.Response(404)
+                if path.startswith("/internal/camus/documents/"):
+                    assert request.headers["x-document-kind"] == "stage"
+                    payload = json.loads(request.content)
+                    if "scenes" in payload:
+                        deliveries.append(path.split("/")[-1])
+                    result = operate_units(root, request.headers, path.split("/")[-1], payload, validate)
+                    return httpx.Response(200, json=result)
+                return fixture.handle(request)
+
+            fixture.service.transport = httpx.MockTransport(handle)
+            pointer = fixture.pointer("classroom", "stage", key, None)
+            body = dict(revision=fixture.revision, context=fixture.context,
+                        selection=dict(mode="selected", references=[pointer]))
+            base = "/gateway/study-context/materials/library/"
+            before = fixture.record()
+
+            def post(action, code=200):
+                r = fixture.client.post(base+action, json=body, headers=fixture.headers)
+                assert r.status_code == code, (action, r.status_code)
+                if code != 200:
+                    assert b"quote" not in r.content and b"Say Body" not in r.content
+                return r.json()
+
+            source, = post("capture")["sources"]
+            assert source["reference"]["id"] == key
+            def run(action, code=200, **options):
+                body["document"] = dict(sourceId=source["sourceId"], versionId=source["versionId"], options=options)
+                return post("documents/"+action, code)
+
+            def signal(name):
+                print("READ " + json.dumps([name, None]), flush=True)
+                assert json.loads(input()) is True
+
+            job = run("prepare")
+            sha = job["sha256"]
+            signal("switch-after-read")
+            run("step", 404, sha256=sha, cursor=job["cursor"])
+            assert not deliveries
+            signal("restore")
+            status = run("status", sha256=sha)
+            assert status["cursor"] == job["cursor"] and status["searchable"] == 0
+            assert run("step", sha256=sha, cursor=job["cursor"])["searchable"] == 3
+            assert deliveries == ["step"]
+            hit, = run("search", sha256=sha, query="Body", first=2, last=2)["hits"]
+            assert hit["location"]["sceneId"] == "scene-o2"
+            proof = {k: hit[k] for k in ("citationId", "first", "last", "page", "start", "quote")}
+            assert run("verify", sha256=sha, **proof)["text"] == "Say Body"
+            assert not run("search", sha256=sha, query="Intro", first=2, last=2)["hits"]
+            signal("other-owner")
+            run("verify", 404, sha256=sha, **proof)
+            assert before == fixture.record()
+            print("VERIFIED", flush=True)
+    finally:
+        fixture.doCleanups()
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["--reader"]:
+    read_generated(sys.argv[2])
+elif __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("app", type=Path)
+    parser.add_argument("--collections", action="store_true", help="Include native in-memory folder and access checks")
+    args = parser.parse_args()
+    main(args.app, args.collections)

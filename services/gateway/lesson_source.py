@@ -122,17 +122,17 @@ def project(scene):
     return {"id": scene["id"], "heading": title, "body": body}
 
 
-async def fetch_units(client, key, ids, requested):
+async def fetch_units(client, key, ids, requested, *, revalidate=None):
     if (not isinstance(requested, list) or not 1 <= len(requested) <= 12 or
             any(type(n) is not int or not 1 <= n <= len(ids) for n in requested)):
         raise HTTPException(409, "Reopen the selected lesson")
     wanted = [ids[n-1] for n in requested]
     if len(set(wanted)) != len(wanted):
         raise HTTPException(409, "Reopen the selected lesson")
-    return await _read_batch(client, key, wanted, 4 * 1024**2)
+    return await _read_batch(client, key, wanted, 4 * 1024**2, revalidate)
 
 
-async def _read_batch(client, key, wanted, remaining):
+async def _read_batch(client, key, wanted, remaining, revalidate):
     # A generated lesson can carry large embedded diagrams. Split only a
     # size refusal, never an authorization error or a change of edition.
     try:
@@ -141,8 +141,12 @@ async def _read_batch(client, key, wanted, remaining):
         if len(wanted) == 1:
             raise HTTPException(413, "This scene exceeds the local indexing budget") from None
         cut = len(wanted)//2
-        left = await _read_batch(client, key, wanted[:cut], remaining)
-        return left + await _read_batch(client, key, wanted[cut:], remaining - _size(left))
+        if revalidate:
+            await revalidate()
+        left = await _read_batch(client, key, wanted[:cut], remaining, revalidate)
+        if revalidate:
+            await revalidate()
+        return left + await _read_batch(client, key, wanted[cut:], remaining - _size(left), revalidate)
     rows = objects(value.get("scenes"))
     if (len(rows) != len(wanted) or any(row.get("stageId") != key or row.get("id") not in wanted for row in rows)
             or len({row["id"] for row in rows}) != len(wanted)):

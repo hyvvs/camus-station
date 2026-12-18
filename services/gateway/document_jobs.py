@@ -1,5 +1,7 @@
 """Run one native Knowledge operation against the exact saved study selection."""
 import hashlib
+from time import monotonic
+
 import httpx
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -31,7 +33,31 @@ def check(response):
                             ERRORS.get(status, "Document service unavailable. Retry this batch"))
 
 
-async def dispatch(service, principal, row, pointer, action, options):
+async def authorized_bytes(stream, size, revalidate):
+    """Bound stale access during long reads and hold the final chunk until checked."""
+    total = since_check = 0
+    deadline = monotonic() + 5
+    last = None
+    async for chunk in stream.aiter_bytes(128 * 1024):
+        total += len(chunk)
+        if total > size:
+            raise HTTPException(409, ERRORS[409])
+        since_check += len(chunk)
+        if since_check >= 8 * 1024**2 or monotonic() >= deadline:
+            await revalidate()
+            since_check = 0
+            deadline = monotonic() + 5
+        if last is not None:
+            yield last
+        last = chunk
+    if total != size:
+        raise HTTPException(409, ERRORS[409])
+    await revalidate()
+    if last is not None:
+        yield last
+
+
+async def dispatch(service, principal, row, pointer, action, options, revalidate):
     ref = row["reference"]
     pair = ref["engine"], ref["kind"]
     resolver = service.resolver
@@ -65,9 +91,12 @@ async def dispatch(service, principal, row, pointer, action, options):
                     return result
                 if attempt:
                     raise HTTPException(409, ERRORS[409])
-                payload["scenes"] = await fetch_units(classroom, ref["id"], ids, result["requestUnits"])
-                if (await manifest(classroom, ref["id"]))[0] != revision:
-                    raise HTTPException(409, ERRORS[409])
+                await revalidate()
+                payload["scenes"] = await fetch_units(classroom, ref["id"], ids, result["requestUnits"],
+                                                      revalidate=revalidate)
+                # Reconfirm the whole selection and session after fetching
+                # scenes, before giving the worker any text for embedding.
+                await revalidate()
     if pair in {("tutor", "book"), ("tutor", "notebook")} or (pair == ("tutor", "reading-material") and
                                      row["metadata"]["mediaType"].split(";")[0].lower() != "application/pdf"):
         headers = {"X-Source-Id": row["sourceId"], "X-Version-Id": row["versionId"],
@@ -111,20 +140,16 @@ async def dispatch(service, principal, row, pointer, action, options):
             async with original(principal) as source, source.stream("GET", path, params=params, timeout=60) as stream:
                 check(stream)
                 response = await native.post(endpoint, headers=headers,
-                                             content=stream.aiter_bytes(128*1024), timeout=90)
+                                             content=authorized_bytes(stream, size, revalidate), timeout=90)
         else:
             if not expected or action == "verify":
                 # Neither a Reading revision nor Classroom metadata proves bytes.
                 digest = hashlib.sha256()
-                count = 0
                 async with original(principal) as source, source.stream("GET", path, params=params, timeout=60) as stream:
                     check(stream)
-                    async for chunk in stream.aiter_bytes(128*1024):
-                        count += len(chunk)
-                        if count > size:
-                            raise HTTPException(409, ERRORS[409])
+                    async for chunk in authorized_bytes(stream, size, revalidate):
                         digest.update(chunk)
-                if count != size or (expected and expected != digest.hexdigest()):
+                if expected and expected != digest.hexdigest():
                     raise HTTPException(409, ERRORS[409])
                 expected = digest.hexdigest()
             if options.get("sha256", expected) != expected or (action != "status" and "sha256" not in options):
@@ -178,13 +203,19 @@ def register_documents(app, service, write_dependency, enabled, still_current):
                 (ref["engine"] == "classroom" and ref["kind"] == "stage") or
                 (ref["engine"] == "classroom" and ref["kind"] == "material" and row["metadata"]["kind"] == "source")):
             raise HTTPException(422, ERRORS[422])
+
+        async def revalidate():
+            still_current(request, principal)
+            if await capture(*args, metadata=True) != snapshot:
+                raise HTTPException(409, ERRORS[409])
+            still_current(request, principal)
+
         try:
-            result = await dispatch(service, principal, row, selection.references[index], action, doc["options"])
+            result = await dispatch(service, principal, row, selection.references[index], action,
+                                    doc["options"], revalidate)
         except (httpx.HTTPError, ValueError, UnicodeError, RecursionError):
             raise HTTPException(503, "Document service unavailable. Retry this batch") from None
         # Never deliver text, counts or locators after a grant/revision change.
-        if await capture(*args, metadata=True) != snapshot:
-            raise HTTPException(409, ERRORS[409])
-        still_current(request, principal)
+        await revalidate()
         return JSONResponse({**result, "sourceId": row["sourceId"], "versionId": row["versionId"],
                              "revision": revision}, headers={"Cache-Control": "private, no-store"})
