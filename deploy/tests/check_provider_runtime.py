@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECK = r"""
 import asyncio, json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from urllib.parse import urlsplit, parse_qs
 from pathlib import Path
 import base64
@@ -64,6 +64,14 @@ class Server(BaseHTTPRequestHandler):
             return
         if not path.endswith("/sync"):
             return self.reply({}, 404)
+        if self.server.transient.is_set():
+            time.sleep(.15)
+            return self.reply({"errcode":"M_UNKNOWN","error":"private-detail"},400)
+        if self.server.reject.is_set():
+            self.server.denials += 1
+            self.server.rejected.set()
+            time.sleep(.1)
+            return self.reply({"errcode":"M_UNKNOWN_TOKEN","error":"private-detail fixture-only"},401)
         count = self.server.count = self.server.count + 1
         events = []
         if count == 1:
@@ -98,7 +106,9 @@ class Server(BaseHTTPRequestHandler):
         if path == "/v1/embeddings":
             inputs = item["input"]
             n = len(inputs) if isinstance(inputs, list) and not isinstance(inputs[0], int) else 1
-            self.server.vectors += n
+            with self.server.count_lock:
+                self.server.embedding_calls += 1
+                self.server.vectors += n
             if self.server.pause:
                 self.server.held.set()
                 self.server.release.wait(15)
@@ -130,7 +140,8 @@ class Server(BaseHTTPRequestHandler):
             answer = ('("entity"<|>"CAMUS"<|>"PERSON"<|>"Camus is a writer.")##'
                       '("entity"<|>"ORAN"<|>"GEO"<|>"Oran is a city.")##'
                       '("relationship"<|>"CAMUS"<|>"ORAN"<|>"Camus studies Oran."<|>9)<|COMPLETE|>')
-        self.server.chats += 1
+        with self.server.count_lock:
+            self.server.chats += 1
         if item.get("stream"):
             base = {"id":"chatcmpl-fixture","object":"chat.completion.chunk","created":1000,"model":item["model"]}
             events = [{**base, "choices":[{"index":0,"delta":change,"finish_reason":reason}]}
@@ -228,12 +239,74 @@ print(json.dumps(channel_schema_payload(MatrixChannel)))
         assert not channel.is_running and channel.setup_state["status"] == "error"
         await channel.start()
         assert channel.is_running
+        # A listener can start before the homeserver accepts the account.
+        await channel.stop()
+        server.reject.set()
+        owned = manager(config)
+        channel = owned.channels["matrix"]
+        await owned._start_channel("matrix", channel)
+        assert await asyncio.to_thread(server.rejected.wait, 6)
+        async def state(status):
+            for _ in range(80):
+                current = owned.get_status()["matrix"]
+                if current["setup"].get("status") == status:
+                    return current
+                await asyncio.sleep(.05)
+            raise AssertionError(("unexpected Matrix state", current["running"], current["setup"].get("status")))
+        rejected = await state("action_required")
+        assert not rejected["running"] and "access token" in rejected["setup"]["message"]
+        assert "fixture-only" not in repr(rejected) and "private-detail" not in repr(rejected)
+        await asyncio.wait_for(channel.worker.process.wait(), 6)
+        assert server.denials == 1
+        server.reject.clear()
+        await owned._start_channel("matrix", channel)
+        recovered = await state("running")
+        assert recovered["running"] and "message" not in recovered["setup"]
+        await channel.send(OutboundMessage("matrix", room, "after correction"))
+        assert len(server.messages) == 5 and server.messages[-1]["body"] == "after correction"
+        assert bus.inbound.empty()
+        print("PASS Matrix rejected sync, redacted action, corrected account and delivery", flush=True)
+        recovered_worker = channel.worker
+        server.transient.set()
+        retry = await state("connecting")
+        assert retry["running"] and "private-detail" not in repr(retry)
+        server.transient.clear()
+        assert (await state("running"))["setup"] == {"status": "running"}
+        assert channel.worker is recovered_worker
+        server.reject.set()
+        revoked = await state("action_required")
+        assert not revoked["running"] and "fixture-only" not in repr(revoked)
+        await asyncio.wait_for(recovered_worker.process.wait(), 6)
+        assert server.denials == 2
+        await channel.stop()
+        server.reject.clear()
+        print("PASS Matrix transient sync recovers in place and account revocation stops polling", flush=True)
+        # This exact private profile ships without an encryption store.
+        attempts = server.count
+        owned = manager(dict(config, e2ee_enabled=True))
+        channel = owned.channels["matrix"]
+        await owned._start_channel("matrix", channel)
+        needs_crypto = await state("action_required")
+        assert not needs_crypto["running"] and "encryption" in needs_crypto["setup"]["message"]
+        assert channel.config.e2ee_enabled and channel.worker is None and server.count == attempts
+        print("PASS Matrix encryption remains enabled and prevents any unencrypted fallback", flush=True)
     finally:
         await channel.stop()
     print("PASS Matrix schema, Partner isolation, allow list, inbound, retry, single threaded reply, stop, process loss and restart")
 
 
 async def graphs(server):
+    last = (0, 0, 0)
+
+    def usage(phase):
+        # Record only aggregate HTTP counts. A batch may embed several inputs.
+        nonlocal last
+        with server.count_lock:
+            counts = (server.chats, server.embedding_calls, server.vectors)
+        text, batches, inputs = (a-b for a,b in zip(counts, last))
+        print(f"LOCAL {phase} text={text} embedding_calls={batches} vector_inputs={inputs}", flush=True)
+        last = counts
+
     from pathlib import Path
     from deeptutor.services.config import get_model_catalog_service
     from deeptutor.services.rag.factory import list_pipelines
@@ -266,6 +339,7 @@ async def graphs(server):
         assert engine_preflight(name)["ok"]
     probe = await probe_active_completion_model()
     assert probe["compatible"], probe
+    usage("preflight")
     print("PASS GraphRAG structured model check via the saved catalog",flush=True)
     source = Path("/tmp/coast.txt")
     source.write_text("Camus is a writer. Camus studies a lighthouse in Oran. Oran is a port city.")
@@ -282,6 +356,7 @@ async def graphs(server):
         assert ok and indexed and Path(indexed[0]).name == source.name, (ok,indexed)
         if name == "lightrag":
             assert (1,1) in progress, progress
+        usage(name + "/index")
         print("PASS",name,"document indexed with receipt",flush=True)
         saved = bindings.get_kb_config("coast")
         assert saved["embedding_selection"]["model_id"] == "text-embedding-3-small"
@@ -297,27 +372,32 @@ async def graphs(server):
                 raise AssertionError("Wrong embedding dimensions were accepted")
             finally:
                 server.mismatch = False
-        else:
-            server.pause = True
-            request = asyncio.create_task(pipeline.search("Cancel this lookup", "coast", mode=mode, rewrite=False))
+            usage(name + "/incompatible-append")
+        # Each worker must cancel its own pending call without damaging the published KB.
+        server.held, server.release = Event(), Event()
+        server.pause = True
+        request = asyncio.create_task(pipeline.search("Cancel this lookup", "coast", mode=mode, rewrite=False))
+        try:
+            assert await asyncio.to_thread(server.held.wait, 30)
+            request.cancel()
             try:
-                assert await asyncio.to_thread(server.held.wait, 30)
-                request.cancel()
-                try:
-                    await asyncio.wait_for(request, 8)
-                except asyncio.CancelledError:
-                    print("PASS cancelled LightRAG lookup during an embedding request",flush=True)
-                else:
-                    raise AssertionError("Retrieval ignored cancellation")
-            finally:
-                server.pause = False
-                server.release.set()
+                await asyncio.wait_for(request, 8)
+            except asyncio.CancelledError:
+                print("PASS cancelled",name,"lookup during an embedding request",flush=True)
+            else:
+                raise AssertionError("Retrieval ignored cancellation")
+        finally:
+            server.pause = False
+            server.release.set()
+        usage(name + "/cancel")
+        pipeline = RAGService(kb_base_dir=str(root))
         result = await pipeline.search("What did Camus study?", "coast", mode=mode, rewrite=False)
         assert result["provider"] == name
         assert bindings.get_kb_config("coast")["embedding_selection"] == saved["embedding_selection"]
         assert not result.get("error_type") and result["answer"] and result.get("sources"),result
         assert "Oran" in json.dumps(result["sources"]), result
         assert result["mode"] == mode
+        usage(name + "/" + mode)
         print("PASS",name,"reopen and retrieval with sources",flush=True)
         for variant in (("local","global","hybrid","mix") if name == "lightrag" else ("local","global","drift")):
             reply = await pipeline.search("What did Camus study?", "coast", mode=variant, rewrite=False)
@@ -325,20 +405,25 @@ async def graphs(server):
             assert not reply.get("error_type") and reply["answer"] and reply.get("sources"), reply
             assert "Oran" in json.dumps(reply["sources"]), reply
             assert bindings.get_kb_config("coast")["embedding_selection"] == saved["embedding_selection"]
+            usage(name + "/" + variant)
             print("PASS",name,variant,"query with sources",flush=True)
     assert service.load() == before and server.chats > 1 and server.vectors > 1
 
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Server) as server:
-    server.chats = server.vectors = 0
+    server.count_lock = Lock()
+    server.chats = server.embedding_calls = server.vectors = 0
     server.held, server.release, server.pause = Event(), Event(), False
+    server.reject, server.rejected, server.transient = Event(), Event(), Event()
+    server.denials = 0
     server.count = server.attempts = 0
     server.messages, server.uploads, server.downloads = [], [], []
     server.mismatch = False
     Thread(target=server.serve_forever, daemon=True).start()
     try:
         asyncio.run(asyncio.wait_for(matrix(server), 90))
-        asyncio.run(asyncio.wait_for(graphs(server), 425))
+        if os.environ.get("CAMUS_MATRIX_ONLY") != "1":
+            asyncio.run(asyncio.wait_for(graphs(server), 425))
     finally:
         server.shutdown()
 assert not set(sys.modules).intersection({"nio","lightrag","graphrag"})
@@ -346,8 +431,8 @@ print("PASS API imports stayed isolated")
 """
 
 
-def run(image, development=False):
-    mounts = []
+def run(image, development=False, matrix_only=False):
+    mounts = ["-e", "CAMUS_MATRIX_ONLY=1"] if matrix_only else []
     if development:
         mounts.extend(["-v", f"{ROOT / 'services/native-engine'}:/bridge:ro"])
         for path in (ROOT / "services/provider-workers").glob("*.py"):
@@ -369,5 +454,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image")
     parser.add_argument("--development", action="store_true", help="Mount the current first-party adapters")
+    parser.add_argument("--matrix-only", action="store_true", help="Run the local channel checks separately")
     args = parser.parse_args()
-    run(args.image, args.development)
+    run(args.image, args.development, args.matrix_only)

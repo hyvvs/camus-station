@@ -56,8 +56,29 @@ class MatrixChannel(BaseChannel):
             if self.is_running:
                 return
             await self.stop()
-        worker = self.worker = Worker(self.name, self._inbound)
+        async def receive(packet):
+            if self.worker is not worker:
+                return
+            if packet["event"] == "sync":
+                # Never forward a homeserver response, account ID or token to the UI.
+                if packet["state"] == "rejected":
+                    self._running = False
+                    self.set_setup_state("action_required", message=(
+                        "Matrix sign-in failed. Check the homeserver and access token, then restart the channel."
+                    ))
+                    # EOF lets the worker close the native client outside its sync callback.
+                    worker.process.stdin.close()
+                elif packet["state"] == "ready":
+                    self.set_setup_state("running")
+                elif packet["state"] == "retrying":
+                    self.set_setup_state("connecting", message="Retrying Matrix sync.")
+                return
+            await self._inbound(packet)
+
+        worker = self.worker = Worker(self.name, receive)
         self._running = False
+        # The manager otherwise assumes a started listener has already synced.
+        self.set_setup_state("connecting")
 
         def disconnected(task):
             if self.worker is worker and self._running:
@@ -66,13 +87,20 @@ class MatrixChannel(BaseChannel):
 
         try:
             await worker.open()
-            await asyncio.wait_for(worker.request(
+            result = await asyncio.wait_for(worker.request(
                 "start", config=self.config.model_dump(mode="json"), partner=self.partner_id,
                 restrict=self.restrict, workspace=self.workspace, progress=self.send_progress,
                 hints=self.send_tool_hints, transcription=self.transcription_api_key,
             ), 45)
-            self._running = True
-            worker.receiver.add_done_callback(disconnected)
+            if result == "encryption_unavailable":
+                self.set_setup_state("action_required", message=(
+                    "This Matrix channel requires encryption support. Install a compatible worker before connecting."
+                ))
+                await self.stop()
+                return
+            if self.worker is worker and self.setup_state.get("status") != "action_required":
+                self._running = True
+                worker.receiver.add_done_callback(disconnected)
         except BaseException:
             await self.stop()
             raise
@@ -108,6 +136,22 @@ class Session:
     def __init__(self, profile, emit):
         self.emit = emit
         self.channel = None
+        self.sync_state = None
+        self.closing = asyncio.Event()
+
+    async def _sync_status(self, response):
+        from nio import SyncError
+
+        state = "ready"
+        if isinstance(response, SyncError):
+            denied = response.status_code in {"M_UNKNOWN_TOKEN", "M_FORBIDDEN", "M_UNAUTHORIZED"}
+            state = "rejected" if denied or getattr(response, "soft_logout", False) else "retrying"
+        if self.sync_state != state:
+            self.sync_state = state
+            self.emit({"event": "sync", "state": state})
+        if state == "rejected":
+            # Never keep submitting rejected credentials while waiting for a restart.
+            await self.closing.wait()
 
     async def publish_inbound(self, message):
         data = asdict(message)
@@ -118,6 +162,12 @@ class Session:
         from deeptutor.partners.channels.base import constructing_for
         from deeptutor.partners.channels.matrix import MatrixChannel as Native
         if method == "start" and self.channel is None:
+            from nio import SyncError, SyncResponse
+            from nio.crypto import ENCRYPTION_ENABLED
+            from deeptutor.partners.channels.matrix import MATRIX_E2EE_AVAILABLE
+
+            if args["config"].get("e2ee_enabled") and not (ENCRYPTION_ENABLED and MATRIX_E2EE_AVAILABLE):
+                return "encryption_unavailable"
             with constructing_for(args["partner"]):
                 self.channel = Native(args["config"], self, restrict_to_workspace=args["restrict"],
                                       workspace=args["workspace"])
@@ -125,6 +175,7 @@ class Session:
             self.channel.send_tool_hints = args["hints"]
             self.channel.transcription_api_key = args["transcription"]
             await self.channel.start()
+            self.channel.client.add_response_callback(self._sync_status, (SyncError, SyncResponse))
         elif method == "send" and self.channel:
             await self.channel.send(OutboundMessage(**args["message"]))
         else:
@@ -134,5 +185,6 @@ class Session:
         return None
 
     async def close(self):
+        self.closing.set()
         if self.channel:
             await self.channel.stop()

@@ -1,6 +1,6 @@
 """Run Classroom's S3 contract against a disposable local object server.
 
-The only mounted input is an exact release binary. The server and SDK share
+An exact release binary and the recovery test are read-only. The server and SDK share
 one network-disabled container. No user endpoints, cloud keys or persistent
 storage are passed through. See SETTINGS-ROUTING-02 for the archive digest.
 """
@@ -63,19 +63,21 @@ async function run(){
     await empty();
     const res = spawnSync(process.execPath, [
       '/app/node_modules/vitest/vitest.mjs','run','--maxWorkers=1','--reporter=json',
-      '--testTimeout=30000','test/s3-asset-bytes.s3.test.ts'
+      '--testTimeout=30000','test/s3-asset-bytes.s3.test.ts','test/camus-s3-recovery.test.ts'
     ], {encoding:'utf8',timeout:85000,env:{
       ...process.env, STORAGE_S3_CONTRACT_REQUIRED:'1', S3_CONTRACT_ENDPOINT:endpoint,
       S3_CONTRACT_BUCKET:bucket, S3_CONTRACT_ACCESS_KEY:accessKeyId, S3_CONTRACT_SECRET_KEY:secretAccessKey
     }});
     const report = JSON.parse(res.stdout || '{}');
-    if(res.status!==0 || !report.success || report.numPassedTests!==3 || report.numTotalTests!==3){
-      const reason = report.testResults?.[0]?.message || res.stderr || 'missing test report';
+    if(res.status!==0 || !report.success || report.numPassedTests!==6 || report.numTotalTests!==6){
+      const failed = report.testResults?.find(s => s.status==='failed');
+      const reason = failed?.assertionResults?.find(a => a.status==='failed')?.failureMessages?.[0]
+          || failed?.message || res.stderr || 'missing test report';
       console.error(String(reason).replaceAll(accessKeyId,'omitted').replaceAll(secretAccessKey,'omitted').slice(0,350));
       throw Error('Classroom S3 contract failed: '+res.status+' with '+report.numPassedTests+' passes');
     }
     await empty();
-    console.log("PASS S3 storage, 3 original contracts and empty bucket after cleanup");
+    console.log("PASS S3 storage, 3 original contracts, 3 recovery checks and empty bucket after cleanup");
   } finally {
     client.destroy();
     server.kill('SIGTERM');
@@ -99,12 +101,16 @@ def main(binary):
         raise RuntimeError("Reserve C drive space before running Docker")
     storage = Path("packages/@openmaic/storage")
     inputs = {path: digest(ROOT / "upstream/openmaic" / storage / path) for path in FILES}
+    recovery = Path(__file__).with_name("classroom_s3_recovery.ts").resolve(strict=True)
+    target = "test/camus-s3-recovery.test.ts"
+    inputs[target] = digest(recovery)
     inputs["/opt/weed"] = WEED_DIGEST
     subprocess.run([
         "docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true", "--user=1000:1000",
         "--memory=1536m", "--memory-swap=1536m", "--pids-limit=256", "--log-driver=none",
         "--mount", f"type=bind,source={binary},target=/opt/weed,readonly",
+        "--mount", f"type=bind,source={recovery},target=/app/{storage.as_posix()}/{target},readonly",
         "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=384m,mode=1777",
         "--tmpfs", "/app/packages/@openmaic/storage/node_modules/.vite:rw,noexec,nosuid,size=32m,mode=1777",
         "--tmpfs", "/app/packages/@openmaic/storage/node_modules/.vite-temp:rw,noexec,nosuid,size=32m,mode=1777",

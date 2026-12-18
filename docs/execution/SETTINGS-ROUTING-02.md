@@ -432,12 +432,63 @@ Use the full verified optional image ID above for `$providerImage`. Run each scr
 
 All 18 runs passed. The Windows deployment suite ran 95 tests with seven platform skips. The isolated Linux API passed all 15 filesystem and render tests including those seven. Keep these tests separate from genuine credential acceptance, model quality, client installations and production service limits.
 
+## Local provider recovery and live test scope · 18 December 2026
+
+**Partner channels.** A synthetic Matrix server returned `M_UNKNOWN_TOKEN` to the current channel manager. The manager still reported `running`. The [Camus bridge](../../services/provider-workers/matrix_bridge.py) now waits for a successful sync before showing the running status. It reports temporary sync failures as reconnecting and clears that message on recovery. Rejected credentials stop the worker after one denial and present an action in the existing Partner settings. Only a fixed state crosses the status pipe. No raw server error, account ID or access token is shown. Sender restrictions, channel events, thread metadata, attachments and native retries are preserved.
+
+The optional Matrix profile lacks the encryption store. Starting a channel configured for encryption now keeps that requirement, reports the missing capability and makes no connection. The installed seven-wheel profile is unchanged. The additional `matrix-nio[e2e]` requirements include atomicwrites, cachetools, peewee, python-olm and the native libolm runtime. A compatible build with reviewed dependencies and a dedicated encrypted test room is needed before encrypted delivery can be verified.
+
+**Classroom storage.** [Six S3 checks](../../deploy/tests/check_classroom_s3.py) ran with a local object server and the original Classroom SDK. The [three additional tests](../../deploy/tests/classroom_s3_recovery.ts) cover a lost upload acknowledgement after a real write, reopening with another client, idempotent retry, independent copies in two namespaces, cancellation, interrupted reads, a missing bucket, and a 30-second signed link. Reads that could otherwise look like deletion raised an error. Reopened bytes matched and the temporary bucket was empty at cleanup. All requests stayed on container loopback. Hosted policies are still unverified.
+
+**Reproduction.** The previous image is retained as a rollback artifact. Its receipt belongs to the preceding source revision. Use the new candidate for this revision, with the original SDK, no layer downloads and a private workspace on G. The backup variable refers only to the operator's verified cold backup directory. These tests do not activate the candidate in the installed application.
+
+```powershell
+$providerImage = 'sha256:c1407ab0a0e1cf72437e1aa6a779ced7537c4cb57fc9807269e68e1f45b3d72d'
+$gatewayImage = 'sha256:7b8ade47ca58de15e2a62195f44b467c225ce0d62a3cf0bc85c8d02cf71d5fc7'
+python -B deploy/tests/check_provider_runtime.py $providerImage
+python -B deploy/tests/check_classroom_s3.py .phase0-artifacts/metadata27/weed-4.58-linux
+python -B deploy/desktop/check_restored_providers.py --backup $verifiedColdBackupFolder --providers $providerImage
+python -B deploy/desktop/check_fresh_runtime.py --candidate windows --providers $providerImage --gateway $gatewayImage --upgrade
+python -B deploy/desktop/check_fresh_runtime.py --candidate macos --providers $providerImage --gateway $gatewayImage --upgrade
+```
+
+All six [Camus provider regressions](#camus-provider-regressions-across-builds) passed again with `--providers $providerImage`. All eight archives verified on the memory-backed clone. Each of five checkpoints retained the 12 tracked categories, 25 modules and 29 readiness rows. Windows recipe `52e3f34aeb` and macOS recipe `900464c64e` passed 22 checks each on Windows Docker Desktop. The Windows deployment suite ran 95 tests with seven platform skips covered by 15 Linux passes. The personal installation stayed on its standard API. No new screen, navigation route, Home action or database change.
+
+**Knowledge.** Both graph engines cancelled a lookup during a held embedding operation. New readers reopened the published indexes with their saved embedding choices. All nine modes returned sources containing the expected location. The [isolated runner](../../deploy/tests/check_provider_runtime.py) now reports aggregate HTTP calls separately from the number of embedded inputs.
+
+The table records one offline run on a three-sentence fixture. The nine modes reused their respective indexes. The diagnostic includes intentional failures. Real model responses, batching, retries and graph complexity can change these counts. There was no live usage.
+
+| Local operation | Text requests | Embedding requests | Embedded inputs requested |
+| --- | ---: | ---: | ---: |
+| Model compatibility check | 1 | 0 | 0 |
+| LightRAG index and naive query | 3 | 4 | 5 |
+| LightRAG local, global, hybrid and mix | 8 | 4 | 10 |
+| GraphRAG index and basic query | 4 | 5 | 6 |
+| GraphRAG local, global and DRIFT | 11 | 3 | 3 |
+| Two cancellations and one incompatible append | 0 | 3 | 3 |
+| Entire local rehearsal | 27 | 19 | 27 |
+
+### Live test approvals
+
+No live allowance is outstanding. The earlier ChatGPT allowance was consumed on older images. Approval for a test image or local dependency does not cover API usage, delivery to people, cloud storage or installing workers in a personal workspace.
+
+| Proposed scope | Permission and limit | Acceptance |
+| --- | --- | --- |
+| A · Current ChatGPT text routes | Two short requests total using the existing selected ChatGPT account and `gpt-6.2-sol` if still selected. One per engine, synthetic `Reply only OK`, no tools, chat history, learner files, saved conversation, retries or paid API fallback. Stop if the model or account selection differs. | Verify native Chat and Classroom responses separately with the installed gateway. Keep only status and a boolean match. This covers connectivity, not a lesson. |
+| B · Real learning workflow | Separate approval of provider, model, input scope, request and spend limits before a new synthetic saved chat, follow-up, or minimal generated lesson. Keep results in a disposable workspace. | Save, interrupt, resume and reopen. Allow for title generation, planning and multiple native model calls. |
+| C · Documents and graphs | Identify text and embedding models, choose ordinary indexing or a named graph mode, and agree request limits and a total budget. One short synthetic passage and one question. Include provider checks and batch counts. | Verify cited retrieval after reopening. Do not retry failed paid submissions without budget. |
+| D · Search and media | Specify allowed endpoints, models and total budget. Proposed per selected capability, one search, one short text-to-speech clip, one synthetic transcription, one small image or one shortest supported video. Agree polling and result downloads for asynchronous jobs. | Verify citations and reopen saved outputs. Ensure a failed or stopped job does not duplicate a submission. |
+| E · Partner channel | Specify a dedicated test room and account. Explicit permission is needed to read the test room and send one synthetic thread reply and one tiny image. Use only a room containing test data. | Check sync, thread, attachment and restart on an actual homeserver. Encrypted rooms also require a compatible reviewed worker. |
+| F · Hosted object store | A dedicated empty test bucket with temporary narrowly scoped listing, upload, read, signing and deletion permissions for test objects only. Agree request and storage limits. | Confirm policy, private signed access, reopen, deletion and no test objects left. Stop if the bucket is nonempty or cleanup cannot be verified. |
+
+Use only the selected Settings connections or operator-managed test credentials. Never include a key, token, signed URL or personal data in a test report. Before any live run, verify the agreed request ceiling can be enforced. Count failed attempts against it. Stop at the agreed limit and document incomplete steps. Use local faults for retry checks unless real interruption is authorized. Do not change the personal default or disconnect an account to simulate failure.
+
 ### Remaining configured checks
 
 | Capability | Prerequisite and recovery check |
 | --- | --- |
 | External text, embeddings, search, voice, image and video | For each real endpoint agree the account, permitted synthetic material, model and usage limit first. Exercise a native operation, interrupt or reject it, restore the provider and confirm the next saved choice. Verify citations after retrieval and media reopening after completion. The previous two ChatGPT calls are spent. |
-| Optional channels and graph services | Use an explicitly authorized test room or tenant with the private workers. Confirm homeserver sync recovery, attachment policy, cancellation and graph build and query against approved model endpoints. The disconnected restore passed. Live room and encrypted-room compatibility still require separate evidence. Never send a message or upload learner material as part of the default regression. |
+| Optional channels and graph services | Use an explicitly authorized test room or tenant with the private workers. Confirm homeserver sync recovery, attachment policy, cancellation and graph build and query against approved model endpoints. The local responder covered rejected and revoked authorization, recovery, attachment policy and both graph cancellations. Live room and encrypted-room compatibility still require separate evidence. Never send a message or upload learner material as part of the default regression. |
 | Operator and native platform installs | Same-version wrapper replacement and private four-service rollback passed. Both approved registry images passed isolated provider recovery. Verify full private engine setup on target platforms, a separate release pair when available and real bucket policy only in a dedicated empty test namespace. Keep the optional terminal case conditional on an interpreter exposing IUTF8. |
 
 ## Remaining work
