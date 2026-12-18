@@ -9,7 +9,9 @@ CHECK = r"""
 import asyncio, json, os, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Event, Thread
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
+from pathlib import Path
+import base64
 
 from deeptutor.services.setup.init import init_user_directories
 init_user_directories()
@@ -22,6 +24,9 @@ from deeptutor.partners.config.schema import ChannelsConfig
 
 room = "!study:localhost"
 sender = "@reader:localhost"
+# A one-pixel image, unrelated to the learner's files.
+png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+maximum = len(png)
 allowed = {"enabled": True, "access_token": "fixture-only", "user_id": "@camus:localhost",
            "allow_from": [sender], "sync_stop_grace_seconds": 1}
 
@@ -45,7 +50,19 @@ class Server(BaseHTTPRequestHandler):
                 raise
 
     def do_GET(self):
-        if not urlsplit(self.path).path.endswith("/sync"):
+        path = urlsplit(self.path).path
+        if path.endswith("/config") and "/media/" in path:
+            return self.reply({"m.upload.size": maximum})
+        if "/download/" in path:
+            self.server.downloads.append(path.rsplit("/", 1)[-1])
+            data = png + (b"!" if path.endswith("/long") else b"")
+            self.send_response(200)
+            self.send_header("Content-Type","image/png")
+            self.send_header("Content-Length",str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if not path.endswith("/sync"):
             return self.reply({}, 404)
         count = self.server.count = self.server.count + 1
         events = []
@@ -53,6 +70,18 @@ class Server(BaseHTTPRequestHandler):
             for n, user in enumerate(("@other:localhost", sender)):
                 events.append({"type": "m.room.message", "event_id": f"$message{n}", "sender": user,
                                "origin_server_ts": 1000, "content": {"body": "chapter", "msgtype": "m.text"}})
+        elif count == 2:
+            # Drop an in-flight long poll and require the *same* cursor on retry.
+            self.server.cursor = parse_qs(urlsplit(self.path).query).get("since")
+            self.close_connection = True
+            return
+        elif count == 3:
+            self.server.resumed = parse_qs(urlsplit(self.path).query).get("since")
+            for key, size in (("scan", maximum), ("blocked", maximum+1), ("long", maximum)):
+                events.append({"type": "m.room.message", "event_id": "$"+key, "sender": sender,
+                               "origin_server_ts": 1001, "content": {
+                               "body": key+".png", "msgtype":"m.image", "url":"mxc://localhost/"+key,
+                               "info":{"mimetype":"image/png","size":size}}})
         else:
             time.sleep(.15)
         self.reply({"next_batch": "b" + str(count),
@@ -60,8 +89,12 @@ class Server(BaseHTTPRequestHandler):
                                               "state": {"events": []}}}}})
 
     def do_POST(self):
-        item = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         path = urlsplit(self.path).path
+        data = self.rfile.read(int(self.headers["Content-Length"]))
+        if path.endswith("/upload") and "/media/" in path:
+            self.server.uploads.append((self.headers.get("Content-Type"), data))
+            return self.reply({"content_uri":"mxc://localhost/reply"})
+        item = json.loads(data)
         if path == "/v1/embeddings":
             inputs = item["input"]
             n = len(inputs) if isinstance(inputs, list) and not isinstance(inputs[0], int) else 1
@@ -144,17 +177,41 @@ print(json.dumps(channel_schema_payload(MatrixChannel)))
         msg = OutboundMessage("matrix", room, "**summary**",
                               metadata={"thread_root_event_id":"$thread", **incoming.metadata})
         await send_with_retry(channel, msg, retry_delays=(.1,))
-        assert server.attempts == 2 and len(server.messages) == 1 and bus.inbound.empty()
+        assert server.attempts == 2 and len(server.messages) == 1
         result = server.messages[0]
         assert result["body"] == msg.content and "summary" in result["formatted_body"]
         assert result["m.relates_to"]["event_id"] == "$thread"
+        received = {}
+        for _ in range(3):
+            photo = await asyncio.wait_for(bus.consume_inbound(), 18)
+            received[photo.metadata["event_id"]] = photo
+        assert server.cursor == server.resumed == ["b1"]
+        assert server.downloads == ["scan","long"] and bus.inbound.empty()
+        for key in ["$blocked","$long"]:
+            assert not received[key].media and "too large" in received[key].content
+        scan = received["$scan"]
+        assert len(scan.media) == 1 and len(scan.metadata["attachments"]) == 1
+        path = Path(scan.media[0])
+        assert path.parent == channel.media_dir() and path.read_bytes() == png
+        large = path.with_name("oversize.png")
+        large.write_bytes(png + b"!")
+        await channel.send(OutboundMessage("matrix", room, "", media=[str(path),str(path),str(large)],
+                                           metadata={"thread_root_event_id":"$thread", **scan.metadata}))
+        assert server.uploads == [("image/png", png)], server.uploads
+        assert len(server.messages) == 3
+        image, warning = server.messages[1:]
+        assert image["msgtype"] == "m.image" and image["url"] == "mxc://localhost/reply"
+        assert image["info"]["size"] == maximum and image["m.relates_to"]["event_id"] == "$thread"
+        assert image["m.relates_to"]["m.in_reply_to"]["event_id"] == "$scan"
+        assert "oversize.png" in warning["body"] and "too large" in warning["body"]
+        print("PASS Matrix sync cursor recovery, Partner media, size caps, duplicate paths and threaded image", flush=True)
         original = channel.worker.process
         await channel.stop()
         assert original.returncode == 0 and not channel.is_running
         await channel.start()
         assert channel.is_running and channel.worker.process is not original
         await channel.send(OutboundMessage("matrix", room, "after restart"))
-        assert [msg["body"] for msg in server.messages] == ["**summary**", "after restart"]
+        assert len(server.messages) == 4 and server.messages[-1]["body"] == "after restart"
         assert bus.inbound.empty()
         channel.worker.process.kill()
         await asyncio.wait_for(channel.worker.receiver, 4)
@@ -259,7 +316,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Server) as server:
     server.chats = server.vectors = 0
     server.held, server.release, server.pause = Event(), Event(), False
     server.count = server.attempts = 0
-    server.messages = []
+    server.messages, server.uploads, server.downloads = [], [], []
     server.mismatch = False
     Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -280,6 +337,8 @@ def run(image, development=False):
             mounts.extend(["-v", f"{path}:/opt/camus-workers/{path.name}:ro"])
     subprocess.run([
         "docker", "run", "--rm", "-i", "--network=none", "--pull=never", "--read-only",
+        # The base image can carry a Compose project label from the original build.
+        "--label", "com.docker.compose.project=camus-provider-fixture",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true", "--init",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=384m",
         "--tmpfs", "/app/data:rw,noexec,nosuid,size=192m,uid=1000,gid=1000,mode=0700",

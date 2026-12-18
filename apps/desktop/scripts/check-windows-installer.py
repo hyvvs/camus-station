@@ -100,7 +100,7 @@ def main():
         for name in ('THIRD-PARTY-NOTICES.txt', 'INDEX.json', 'ORIGINAL-NOTICES.zip', 'MPL-CORRESPONDING-SOURCE.zip'):
             check(sha(legal / name) == sha(ROOT / 'apps/desktop/src-tauri/generated-licenses' / name),
                   'Installed resource bytes match: ' + name)
-        # A unique marker is the only file this test writes in the app data tree.
+        # Also check a marker outside the hosted runner's synthetic runtime.
         sentinel = Path(os.environ['LOCALAPPDATA']) / 'app.camus.station' / ('installer-test-' + secrets.token_hex(8) + '.txt')
         sentinel.parent.mkdir(parents=True, exist_ok=True)
         sentinel.write_bytes(b'CAMUS_INSTALLER_PRESERVE_USER_DATA')
@@ -109,6 +109,8 @@ def main():
         run([candidate, '/S', '/NS', '/UPDATE', '/D=' + str(install)])
         check(sha(binary) == expected_hash and sentinel.read_bytes() == b'CAMUS_INSTALLER_PRESERVE_USER_DATA' and before == user_files(),
               'Reinstallation/update preserves app data and executable identity')
+        run([sys.executable, ROOT / 'apps/desktop/scripts/check-platform.py', binary])
+        check(before == user_files(), 'Updated Windows WebView reopens with existing data preserved')
         # NSIS _?= keeps this synchronous and confined to the verified test dir.
         run([install / 'uninstall.exe', '/S', '_?=' + str(install)])
         deadline = time.monotonic() + 10
@@ -148,4 +150,6 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    from installed_runtime_fixture import hosted_runtime
+    with hosted_runtime():
+        main()

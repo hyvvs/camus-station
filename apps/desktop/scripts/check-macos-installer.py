@@ -70,6 +70,8 @@ def main():
         assert installed.resolve().is_relative_to(out.resolve()) and not installed.is_symlink()
         shutil.rmtree(installed);shutil.copytree(source,installed,symlinks=True)
         check(before==app_data() and sha(installed/'Contents/MacOS'/info['CFBundleExecutable'])==sha(source/'Contents/MacOS'/info['CFBundleExecutable']),'App replacement preserves executable identity and existing data')
+        updated=run([sys.executable,ROOT/'apps/desktop/scripts/check-platform.py',binary])
+        check(b'"passed": true' in updated.stdout and before==app_data(),'Replaced Mac WebView reopens with existing data preserved')
         shutil.rmtree(installed)
         check(before==app_data(),'Removing the application preserves existing app data')
         report={'ok':True,'checks':checks,'dmgSha256':sha(dmg),'realModelOrLoginCalls':False,'ownerDesktopInput':False,'signedDistributionAccepted':False}
@@ -79,4 +81,7 @@ def main():
         if attached:run(['hdiutil','detach',mount])
 
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    from installed_runtime_fixture import hosted_runtime
+    with hosted_runtime():
+        main()
