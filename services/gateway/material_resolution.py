@@ -16,6 +16,19 @@ from deeptutor_client import DeepTutorClient, TutorUnavailable
 from merge_contracts.study_context import ContextError, NativePointer, ScopedResourceSelection
 
 
+def document_format(row):
+    # The parser gets just an extension, never a path or learner-supplied
+    # filename. Only native Reading's supported types can be extracted.
+    name = row.get("filename") or row.get("originalName")
+    mime = row.get("mime_type") or row.get("mime")
+    if not isinstance(name, str) or mime == "application/pdf":
+        return {}
+    suffix = re.search(r"\.([a-z0-9]{1,16})$", name.lower())
+    if not suffix or suffix[1] == "pdf":
+        return {}
+    return {"documentFormat": suffix[1]}
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 
@@ -103,7 +116,7 @@ class MaterialResolution:
             version=row.get('sha256');size=row.get('size_bytes');mime=row.get('mime_type')
             if not isinstance(version,str) or not re.fullmatch('[a-f0-9]{64}',version) or type(size) is not int or size<0 or not isinstance(mime,str) or len(mime)>256:
                 raise HTTPException(502,'The native file metadata was incomplete')
-            return {**pointer.to_payload(),'resolvedReference':ref.to_payload(),'resolvedWorkspace':workspace,'version':{'kind':'sha256','value':version},'metadata':{'bytes':size,'mediaType':mime},'availability':'registered'}
+            return {**pointer.to_payload(),'resolvedReference':ref.to_payload(),'resolvedWorkspace':workspace,'version':{'kind':'sha256','value':version},'metadata':{'bytes':size,'mediaType':mime,**document_format(row)},'availability':'registered'}
         if ref.engine=='tutor' and ref.kind in ('reading-material','book','knowledge-base'):
             from tutor_material_catalog import resolve_catalog_material
             return await resolve_catalog_material(self,principal,pointer,cache)
@@ -127,7 +140,7 @@ class MaterialResolution:
             # not return extraction diagnostics, paths, URLs or content.
             version={key:row.get(key) for key in ('materialId','kind','derivedFrom','bytes','createdAt')}
             version['extraction']={key:extraction.get(key) for key in ('status','updatedAt')}
-            return {**pointer.to_payload(),'resolvedReference':ref.to_payload(),'resolvedWorkspace':pointer.workspace.to_payload() if pointer.workspace else None,'version':{'kind':'native-metadata','value':digest(version)},'metadata':{'bytes':row['bytes'],'kind':row['kind'],'processingState':state},'availability':'registered'}
+            return {**pointer.to_payload(),'resolvedReference':ref.to_payload(),'resolvedWorkspace':pointer.workspace.to_payload() if pointer.workspace else None,'version':{'kind':'native-metadata','value':digest(version)},'metadata':{'bytes':row['bytes'],'kind':row['kind'],'processingState':state,**document_format(row)},'availability':'registered'}
         raise HTTPException(409,'This original material kind has no shared resolver yet')
 
     async def resolve(self,principal,context,selection):

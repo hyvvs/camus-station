@@ -81,12 +81,42 @@ def index(folder, pdf, pages, retry):
                 db.execute("UPDATE job SET cursor=cursor+1")
 
 
+def extract_units(folder, ext):
+    """Use Reading's parser without adding the file to another collection."""
+    import sqlite3
+    from contextlib import closing
+    from deeptutor.reading.extract import extract_material
+    from deeptutor.utils.document_extractor import SUPPORTED_DOC_EXTENSIONS
+    if "."+ext not in SUPPORTED_DOC_EXTENSIONS or ext == "pdf":
+        raise ValueError()
+    path = folder / ("extract."+ext)
+    # No extra copy of a potentially large source. Only parser-owned files
+    # exist in this grant-specific directory.
+    os.link(folder/"incoming", path)
+    try:
+        result = extract_material(path)
+        if not 1 <= len(result.units) <= PAGE_LIMIT:
+            raise ValueError()
+        if sum(len(text.encode()) for text in result.units) > 48 * 1024**2:
+            raise ValueError()
+        outline = [(entry.locator, entry.title[:400]) for entry in result.outline[:4096]
+                   if 1 <= entry.locator <= len(result.units)]
+        with closing(sqlite3.connect(folder/"incoming.units")) as db, db:
+            db.execute("CREATE TABLE units (number INTEGER PRIMARY KEY, body TEXT)")
+            db.executemany("INSERT INTO units VALUES(?,?)", enumerate(result.units, 1))
+        print(json.dumps([len(result.units), outline]))
+    finally:
+        path.unlink(missing_ok=True)
+
+
 def main():
     resource.setrlimit(resource.RLIMIT_AS, (768 * 1024**2,)*2)
     resource.setrlimit(resource.RLIMIT_CPU, (25, 30))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     import pymupdf
     folder, action = Path(sys.argv[1]), sys.argv[2]
+    if action == "extract":
+        return extract_units(folder, sys.argv[3])
     inspect = action == "inspect"
     with pymupdf.open(folder / ("incoming" if inspect else "source.pdf"), filetype="pdf") as pdf:
         if not pdf.is_pdf or pdf.needs_pass or not 1 <= pdf.page_count <= PAGE_LIMIT:

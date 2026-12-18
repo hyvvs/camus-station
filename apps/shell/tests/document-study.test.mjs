@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {pdfOption,originalHref,evidenceOptions,documentSession} from "../lib/document-study.mjs";
+import {pdfOption,originalHref,evidenceOptions,documentSession,searchTogether,evidenceHref,fileOption} from "../lib/document-study.mjs";
 import {nativePointer} from "../continuous/shared-context.mjs";
 
 test("identical names from Library, Reading and Classroom retain distinct return paths",()=>{
@@ -21,6 +21,47 @@ test("identical names from Library, Reading and Classroom retain distinct return
 test("reopening a quotation preserves page limits without passing paths or unrelated content",()=>{
   const fields={first:101,last:140,page:124,start:88,quote:"line",citationId:"quote-id"};
   assert.deepEqual(evidenceOptions({...fields,session:"stale",path:"other",sha256:"x"}),fields);
+});
+
+
+test("existing documents retain original grants and media never starts a transcription",()=>{
+  const doc=fileOption({filename:"lab.DOCX",id:"a"},"course",false,[".docx"]);
+  assert.equal(evidenceHref(doc,{}),"/native/tutor/files/library/a/download?dt_workspace=course");
+  const source=fileOption({originalName:"lab.txt",materialId:"a",kind:"source"},"",true,[".txt"]);
+  assert.equal(evidenceHref(source,{}),"/api/materials/a/original");
+  assert.notEqual(doc.key,source.key);
+  assert.equal(fileOption({filename:"talk.mp3",id:"b"},"",false,[".mp3"]),null);
+  const book={pointer:{reference:{kind:"book",id:"b"},workspace:{id:"A & B"}}};
+  assert.equal(evidenceHref(book,{location:{pageId:"pg1"}}),"/learning/books/b/pages/pg1?dt_workspace=A%20%26%20B");
+  assert.equal(evidenceHref(book,{location:{pageId:"../outside"}}),null);
+});
+
+test("comparison preserves independent ranges and withholds the pair after a grant change",async()=>{
+  let revoked=false;
+  const calls=[];
+  const sides=["left","right"].map((key,i)=>({
+    item:{key},sha256:key,range:{first:3+i,last:5+i},semantic:{profile:"model-"+i},
+    run:async(action,args)=>{
+      if (action==="status") {
+        if (revoked && i===1) throw new Error("grant revoked");
+        return {revision:3,sha256:key};
+      }
+      calls.push([action,args]);
+      return {hits:[key]};
+    }
+  }));
+  const results=await searchTogether(sides,"topic",true,()=>true);
+  assert.deepEqual(results.map(r=>r.hits[0]),["left","right"]);
+  assert.deepEqual(calls.map(([action,args])=>[action,args.first,args.last,args.profile]),
+    [["semantic",3,5,"model-0"],["semantic",4,6,"model-1"]]);
+  await assert.rejects(searchTogether([sides[0],sides[0]],"topic",false,()=>true),/different/);
+  const run=sides[0].run;
+  sides[0].run=(action,args)=>{
+    const value=run(action,args);
+    if (action==="search") revoked=true;
+    return value;
+  };
+  await assert.rejects(searchTogether(sides,"topic",false,()=>true),/grant revoked/);
 });
 
 test("a missing or different workspace refuses before any document dispatch",async()=>{

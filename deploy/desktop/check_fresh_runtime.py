@@ -225,6 +225,52 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
                         print('Fixture', action, status, error['code'], str(error.get('detail',''))[:180],flush=True)
                     raise AssertionError((action,status))
                 return json.loads(body)
+            # Pre-existing embedding choice is part of the baseline for
+            # chat activation, restart and rollback assertions.
+            if document_ui and documents:
+                # The disposable native container is the only process that
+                # can reach this loopback server. Never set up a live model.
+                offline = """
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_POST(self):
+        value = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        assert self.path == '/v1/embeddings' and value['model'] == 'book-vector'
+        rows = []
+        for i, text in enumerate(value['input']):
+            # Fail if the UI sent any excluded chapter.
+            if text != 'stargazing':
+                if 'Optical instruments' not in text and 'Modern observatories' not in text:
+                    self.send_error(400)
+                    return
+            rows.append(dict(object='embedding',index=i,embedding=[1.0]+[0.0]*31))
+        body=json.dumps(dict(object='list',data=rows,model='book-vector',
+                             usage={'total_tokens':1,'prompt_tokens':1})).encode()
+        self.send_response(200)
+        self.send_header('Content-Type','application/json')
+        self.send_header('Content-Length',str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+ThreadingHTTPServer(('127.0.0.1',18949),Handler).serve_forever()
+"""
+                compose('exec','-T','-d','tutor-core-api','python','-B','-c',offline)
+                compose('exec','-T','tutor-core-api','python','-B','-',input=b"""
+from deeptutor.services.config import get_model_catalog_service
+import socket
+service = get_model_catalog_service()
+catalog = service.load()
+bucket = catalog['services']['embedding']
+with socket.create_connection(('127.0.0.1',18949),timeout=2):
+    pass
+bucket['profiles'].append(dict(id='test-embedding', name='Offline fixture',binding='openai',
+    base_url='http://127.0.0.1:18949/v1/embeddings',api_key='synthetic-fixture-key',
+    models=[dict(id='book-vector',name='book-vector',model='book-vector',dimension=32)]))
+bucket.update(active_profile_id='test-embedding',active_model_id='book-vector')
+service.save(catalog)
+""")
             original_settings=provider_state()
             provider=write_setting('providers', {
                 'revision':0,'name':'Temporary study model','kind':'ollama',
@@ -281,13 +327,23 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         assert json.loads(result.stdout)['moduleCount']==25
         checks.append('All 25 original native packages remain catalogue-ready in the fresh runtime')
         if document_ui:
+            # Only seed the isolated Compose project. Never open generation
+            # or send an authoring request to create test Books.
+            seed = (ROOT/'deploy/tests/seed_saved_book_ui.py').read_text(encoding="utf-8")
+            for number, name in (("4", "Optical instruments"), ("5", "Modern observatories")):
+                script = (seed.replace("bk_"+"1"*32, "bk_"+number*32)
+                         .replace("A saved study book with a long title for responsive navigation", name)
+                         .replace("Compare an explanation", name+" telescope. Compare an explanation"))
+                compose("exec","-T","-e","CAMUS_SAVED_BOOK_FIXTURE=isolated-native-ui",
+                        "tutor-core-api","python","-B","-",input=script.encode())
             from check_document_jobs import book
             # Distinct bytes from the API fixture, which deliberately starts
             # without a checkpoint in General. Native deduplication is by hash.
             (out/'synthetic.pdf').write_bytes(book().replace(b'celestial', b'planetary'))
             subprocess.run(['node',str(ROOT/'deploy/tests/check_document_ui.cjs'),
-                            f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=140,check=True)
-            checks.append('Library upload, indexing, search, verified page and reopen at two widths')
+                            f'http://{runtime_host}:{PORT}',str(out),*(['--vectors'] if candidate and documents else [])],
+                           cwd=ROOT,timeout=180,check=True)
+            checks.append('Library PDF and Markdown, two Book ranges, verified citations and comparisons at two widths')
         if source_capture:
             from check_source_capture import prepare
             verify_sources=prepare(browser_request,csrf,documents=documents,standard_documents=document_ui and not documents)
@@ -309,7 +365,7 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             assert provider_state()==initial, 'Service choices drifted during restart'
             status,body=browser_request('GET','/gateway/connections')
             assert status==200 and json.loads(body)['learning']['model']=='study-a'
-            checks.append('Same session, model, 8 Chat services and 21 Classroom roles after restart, zero model calls')
+            checks.append('Same session, model, 8 Chat services and 21 Classroom roles after restart, zero external calls')
             if 'optionalProviders' in pointer:
                 # Save once, first change just the API, then optionally change
                 # all four versions together. Keep the same session through Undo.

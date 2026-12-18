@@ -56,9 +56,13 @@ def writer(root):
             if not HEX.fullmatch(child.name) or child.is_symlink() or not child.is_dir():
                 continue
             (child / "incoming").unlink(missing_ok=True)
-            spool = child / "source.pdf"
-            if spool.exists() and spool.stat().st_mtime < cutoff:
-                spool.unlink()
+            (child / "incoming.units").unlink(missing_ok=True)
+            for path in child.glob("extract.*"):
+                if path.is_file():
+                    path.unlink()
+            for spool in (child / "source.pdf", child / "source.units"):
+                if spool.exists() and spool.stat().st_mtime < cutoff:
+                    spool.unlink()
         yield lock
 
 
@@ -101,13 +105,15 @@ def run_worker(lock, folder, action, pages=()):
     try:
         # No shell, service credentials or inherited request bodies in the child.
         env = {k: os.environ[k] for k in ("PATH", "TESSDATA_PREFIX", "LANG", "LD_LIBRARY_PATH") if k in os.environ}
+        if action == "extract":
+            env.update(PYTHONPATH="/app", OPENBLAS_NUM_THREADS="1")
         result = subprocess.run(
             [sys.executable, "-B", str(WORKER), str(folder), action, *map(str, pages)],
             env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             pass_fds=(lock.fileno(),), timeout=35,
         )
         if result.returncode:
-            raise Refused(422 if action == "inspect" else 503)
+            raise Refused(422 if action in {"inspect","extract"} else 503)
         return json.loads(result.stdout)
     except (subprocess.TimeoutExpired, ValueError):
         raise Refused(503) from None
@@ -155,6 +161,53 @@ def prepare(lock, folder, sha):
         return {**coverage(db, folder, job), "chapters": chapters(job)}
 
 
+def prepare_units(lock, folder, sha, ext, unit):
+    fresh = not (folder / "pages.sqlite").exists()
+    if not fresh:
+        with database(folder) as db:
+            saved = db.execute("SELECT * FROM job").fetchone()
+            if saved:
+                current(db, sha)
+                if not needs_spool(db, saved):
+                    return {**coverage(db, folder, saved), "chapters": chapters(saved)}
+    # Budget the uncompressed text and SQLite overhead independently of
+    # the archive size. The worker has separate address and CPU limits.
+    reserve(folder.parent, 96 * 1024**2)
+    incoming = folder / "incoming.units"
+    incoming.unlink(missing_ok=True)
+    try:
+        total, outline = run_worker(lock, folder, "extract", [ext])
+        with database(folder, create=True) as db, db:
+            old = db.execute("SELECT * FROM job").fetchone()
+            if old and (old["sha"] != sha or old["total"] != total or old["outline"] != json.dumps(outline)):
+                raise Refused(409)
+            spool = folder / "source.units"
+            incoming.replace(spool)
+            identity = "units:" + unit + ":" + stamp(spool)
+            if old:
+                db.execute("UPDATE job SET stamp=?", (identity,))
+            else:
+                db.execute("INSERT INTO job VALUES(1,?,?,0,0,?,?)",
+                           (sha, total, identity, json.dumps(outline)))
+                db.executemany("INSERT INTO pages(page,state) VALUES(?,'queued')",
+                               ((i,) for i in range(1, total+1)))
+            job = current(db, sha)
+            return {**coverage(db, folder, job), "chapters": chapters(job)}
+    finally:
+        incoming.unlink(missing_ok=True)
+
+
+def spool_path(folder, job):
+    return folder / ("source.units" if job["stamp"].startswith("units:") else "source.pdf")
+
+
+def matching_spool(path, job):
+    expected = job["stamp"]
+    if expected.startswith("units:"):
+        expected = expected.split(":", 2)[2]
+    return stamp(path) == expected
+
+
 def needs_spool(db, job):
     return db.execute("SELECT count(*) FROM pages WHERE state='ready'").fetchone()[0] != job["total"]
 
@@ -185,9 +238,9 @@ def coverage(db, folder, job):
         state = "indexing" if seen else "queued"
     gaps = [dict(row) for row in db.execute(
         "SELECT page,state FROM pages WHERE state IN ('needs_ocr','failed') ORDER BY page LIMIT 32")]
-    spool = folder / "source.pdf"
+    spool = spool_path(folder, job)
     try:
-        missing = ready < total and stamp(spool) != job["stamp"]
+        missing = job["stamp"] != "native" and ready < total and not matching_spool(spool, job)
     except FileNotFoundError:
         missing = ready < total
     return dict(state=state, cursor=job["cursor"], sha256=job["sha"], total=total,
@@ -210,14 +263,14 @@ def bounds(job, options):
     return first, last
 
 
-def advance(lock, folder, db, job, action, options):
+def advance(lock, folder, db, job, action, options, source=None):
     # A retried HTTP delivery with the previous cursor cannot do more work.
     if options["cursor"] != job["cursor"]:
         return
     if action == "cancel":
         with db:
             db.execute("UPDATE job SET stopped=1, cursor=cursor+1 WHERE stopped=0")
-        (folder / "source.pdf").unlink(missing_ok=True)
+        spool_path(folder, job).unlink(missing_ok=True)
         return
     if job["stopped"] and action != "resume":
         raise Refused(409)
@@ -227,30 +280,47 @@ def advance(lock, folder, db, job, action, options):
     pages = [row[0] for row in db.execute(
         f"SELECT page FROM pages WHERE {condition} AND page BETWEEN ? AND ? ORDER BY page LIMIT ?",
         (first, last, 1 if retry else SLICE))]
-    if pages:
-        spool = folder / "source.pdf"
-        if not spool.exists() or stamp(spool) != job["stamp"]:
+    if pages and source:
+        for number in pages:
+            reserve(folder.parent, 16 * 1024**2)
+            source.commit(db, number)
+    elif pages:
+        spool = spool_path(folder, job)
+        if not spool.exists() or not matching_spool(spool, job):
             raise Refused(409)
-        reserve(folder.parent, 16 * 1024**2)
-        run_worker(lock, folder, "retry" if retry else "index", pages)
+        if job["stamp"].startswith("units:"):
+            from document_units import from_spool
+            from_spool(folder, job, pages, db)
+        else:
+            reserve(folder.parent, 16 * 1024**2)
+            run_worker(lock, folder, "retry" if retry else "index", pages)
     if action == "resume" and job["stopped"]:
         with db:
             db.execute("UPDATE job SET stopped=0, cursor=cursor+1")
     if next_page(db, 1, job["total"]) is None:
-        (folder / "source.pdf").unlink(missing_ok=True)
+        spool_path(folder, job).unlink(missing_ok=True)
 
 
-def operate(root, folder, action, options):
+def operate(root, folder, action, options, source=None):
     if not (folder / "pages.sqlite").is_file():
         if action == "status":
             return {"state": "unprepared"}
         raise Refused(409)
     with database(folder) as db:
         expected = options.get("sha256")
+        if source:
+            if expected and expected != source.signature:
+                raise Refused(409)
+            expected = source.signature
         if action in {"step", "cancel", "resume", "retry"}:
             with writer(root) as lock:
                 job = current(db, expected)
-                advance(lock, folder, db, job, action, options)
+                advance(lock, folder, db, job, action, options, source)
+        if action in {"semantic-info", "vectors", "semantic"}:
+            from document_semantic import semantic
+            job = current(db, expected)
+            details = semantic(db, job, folder, action, options, source)
+            return {**coverage(db, folder, current(db, expected)), **details}
         with db:
             db.execute("BEGIN")
             if action == "status" and not db.execute("SELECT 1 FROM job").fetchone():
@@ -262,4 +332,7 @@ def operate(root, folder, action, options):
             if action in {"search", "page", "verify"}:
                 from document_evidence import evidence
                 result.update(evidence(db, job, folder.name, action, options))
+                if source:
+                    for hit in result.get("hits", [result]):
+                        hit["location"] = source.confirm(db, hit["page"])
             return result

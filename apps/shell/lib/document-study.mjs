@@ -15,26 +15,96 @@ export function pdfOption(row, scope, classroom=false) {
     pointer:{reference,workspace:classroom?null:workspace(scope)}};
 }
 
-export async function listPdfs(scope, classroom, offset=0) {
+const media = /\.(mp4|mov|mkv|webm|m4v|mp3|m4a|wav|aac|ogg|flac)$/i;
+export function fileOption(row, scope, classroom, extensions) {
+  const pdf = pdfOption(row,scope,classroom);
+  if (pdf) return pdf;
+  const name = classroom ? row.originalName : row.filename;
+  const id = classroom ? row.materialId : row.id;
+  const ext = name?.toLowerCase().match(/\.[^.]+$/)?.[0];
+  if (!id || (classroom && row.kind!=="source") || !extensions.includes(ext) || media.test(name)) return null;
+  const reference = classroom ? {engine:"classroom",kind:"material",id} : {engine:"tutor",kind:"file",id};
+  return {name,key:reference.engine+"-"+id,type:"document",raw:true,
+    pointer:{reference,workspace:classroom?null:workspace(scope)}};
+}
+
+export async function listDocuments(scope, classroom, formats, offset=0) {
   const response = await fetch(classroom?"/api/materials":files(scope)+"&limit=100&offset="+offset,
     {cache:"no-store",credentials:"same-origin"});
-  if (!response.ok) throw new Error("Couldn’t load the PDF list.");
+  if (!response.ok) throw new Error("Couldn’t load the document list.");
   const data = await response.json();
   const items = classroom ? data.materials : data;
-  return {rows:items.map(item=>pdfOption(item,scope,classroom)).filter(Boolean),
+  const extensions = await formats;
+  return {rows:items.map(item=>fileOption(item,scope,classroom,extensions)).filter(Boolean),
     next:!classroom && items.length===100 ? offset+100 : null};
 }
 
-export async function readingPdfs(scope) {
-  const response = await fetch("/native/tutor/api/reading/materials?dt_workspace="+encodeURIComponent(scope),
-    {cache:"no-store",credentials:"same-origin"});
-  if (!response.ok) throw new Error("Couldn’t load Reading.");
-  const items = await response.json();
-  return {rows:items.filter(row=>row.has_raw_view && row.render_mode==="pdf").map(row=>({
-    key:"reading-"+row.material_id, name:row.title||row.filename,
-    pointer:{reference:{engine:"tutor",kind:"reading-material",id:row.material_id}, workspace:workspace(scope)},
+function readingOption(row,scope) {
+  const pdf = row.render_mode==="pdf";
+  if (!row.material_id || (pdf && !row.has_raw_view) || (!pdf && !row.unit_count)) return null;
+  return {raw:row.has_raw_view,key:"reading-"+row.material_id, name:row.title||row.filename, type:pdf?"PDF":"document",
+    pointer:{reference:{engine:"tutor",kind:"reading-material",id:row.material_id}, workspace:workspace(scope)}};
+}
+
+const native = (path, scope) => "/native/tutor/api/"+path+"?dt_workspace="+encodeURIComponent(scope);
+async function catalog(path,scope) {
+  const response = await fetch(native(path,scope),{cache:"no-store",credentials:"same-origin"});
+  if (!response.ok) throw new Error("Couldn’t open the library.");
+  return response.json();
+}
+
+export async function supportedDocuments(scope) {
+  const response = await catalog("reading/supported-formats",scope);
+  return response.extensions;
+}
+
+export async function readingDocuments(scope) {
+  const items = await catalog("reading/materials",scope);
+  return {rows:items.map(row=>readingOption(row,scope)).filter(Boolean)};
+}
+
+export async function books(scope) {
+  const {books} = await catalog("books",scope);
+  return {rows:books.filter(row=>row.id && row.page_count>0).map(row=>({
+    key:"book-"+row.id, name:row.title || "Untitled book", type:"book",
+    pointer:{reference:{engine:"tutor",kind:"book",id:row.id}, workspace:workspace(scope)},
   }))};
 }
+
+// Only allow document imports. Media upload may start a billable transcription.
+// Existing transcripts remain selectable in Reading.
+export async function uploadDocument(file,scope) {
+  if (/\.pdf$/i.test(file.name) || file.type==="application/pdf") return uploadPdf(file,scope);
+  const ext = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+  const extensions = await supportedDocuments(scope);
+  if (!file.size || !extensions.includes(ext) || media.test(file.name))
+    throw new Error("Choose a supported document. For audio or video, import a transcript in Reading first.");
+  const body = new FormData();
+  body.append("file",file);
+  const response = await fetch(native("reading/materials",scope),{method:"POST",body,credentials:"same-origin"});
+  if (!response.ok) throw new Error(response.status===413?"Document too large for Reading.":"Couldn’t import this document in Reading.");
+  const item = readingOption(await response.json(),scope);
+  if (!item) throw new Error("Reopen the library to check this document.");
+  return item;
+}
+
+export function evidenceHref(item,page) {
+  const {reference,workspace} = item.pointer;
+  if (reference.kind==="book") {
+    const id = page.location?.pageId;
+    if (![reference.id,id].every(value=>typeof value==="string" && /^[\w-]+$/.test(value))) return null;
+    return "/learning/books/"+reference.id+"/pages/"+id+"?dt_workspace="+encodeURIComponent(workspace.id);
+  }
+  if (item.type==="document") {
+    if (!item.raw) return null;
+    const url=originalHref(item.pointer,page.page)?.split("#")[0];
+    const stamp=page.location?.label?.match(/^(\d+):(\d\d)$/);
+    return url && stamp ? url+"#t="+(Number(stamp[1])*60+Number(stamp[2])) : url;
+  }
+  return originalHref(item.pointer,page.page);
+}
+
+export const unitName = job=>({chapter:"chapter",section:"section",slide:"slide",segment:"segment"})[job?.unit]||"page";
 
 export function originalHref(pointer,page) {
   const {reference:ref} = pointer;
@@ -61,9 +131,9 @@ export async function uploadPdf(file, scope) {
 
 export async function documentSession(client, scope, pointer, active) {
   const snapshot = await client.load();
-  if (!snapshot || !active()) throw new Error("Refresh your workspace before selecting a PDF.");
+  if (!snapshot || !active()) throw new Error("Refresh your workspace before selecting a source.");
   if (snapshot.selection && contextScope(snapshot.selection)!==scope)
-    throw new Error("Return to your active workspace to select a PDF.");
+    throw new Error("Return to your active workspace to select a source.");
   const intent = {revision:snapshot.revision, context:nativePointer("/",scope),
     selection:{mode:"selected",references:[pointer]}};
   const captured = await gatewayPost(base+"/capture",intent);
@@ -75,4 +145,22 @@ export async function documentSession(client, scope, pointer, active) {
 
 export function evidenceOptions({first,last,page,start,quote,citationId}) {
   return {first,last,page,start,quote,citationId};
+}
+
+// Independently authorize both editions before dispatch and again before
+// presenting a pair. A partial failure must never look like a comparison.
+export async function searchTogether(scopes,query,semantic,active) {
+  if (scopes.length<1 || scopes.length>2 || new Set(scopes.map(s=>s.item.key)).size!==scopes.length)
+    throw new Error("Choose two different sources.");
+  const check = async () => {
+    const statuses = await Promise.all(scopes.map(s=>s.run("status",{sha256:s.sha256})));
+    if (!active() || statuses.some((state,i)=>state.sha256!==scopes[i].sha256 || state.revision!==statuses[0].revision))
+      throw new Error("Your sources changed. Select them again.");
+  };
+  if (scopes.length===2) await check();
+  const results = await Promise.all(scopes.map(s=>s.run(semantic?"semantic":"search",{
+    sha256:s.sha256,...s.range,query,...(semantic?{profile:s.semantic.profile}:{})
+  })));
+  if (scopes.length===2) await check();
+  return results;
 }

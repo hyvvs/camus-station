@@ -94,6 +94,26 @@ class DocumentJobs(unittest.TestCase):
         self.assertEqual(len(self.jobs),1)
         self.assertEqual(self.record(),self.before)
 
+
+    def test_semantic_grant_is_checked_before_and_after_private_work(self):
+        self.save(self.pointer())
+        args=dict(sha256="a"*64,first=5,last=8)
+        self.post("semantic-info",headers={},status=403,**args)
+        self.assertFalse(self.jobs)
+        self.post("semantic-info",**args)
+        self.post("vectors",profile="c"*64,nextPassage=12,**args)
+        self.after=lambda:setattr(self,"deleted",True)
+        self.post("semantic",profile="c"*64,query="evidence",status=404,**args)
+        self.assertEqual(len(self.jobs),3)
+        self.assertEqual(self.record(),self.before)
+
+    def test_semantic_failures_never_forward_provider_errors(self):
+        self.save(self.pointer())
+        for status in (412,424,502):
+            self.response=httpx.Response(status,json=dict(detail="synthetic-private"))
+            self.post("semantic",sha256="a"*64,profile="b"*64,query="evidence",status=status)
+        self.assertEqual(self.record(),self.before)
+
     def test_old_context_or_expired_session_withholds_result(self):
         self.save(self.pointer())
         self.after=lambda:self.app.state.gateway_sessions.revoke_all(self.config.local_subject)

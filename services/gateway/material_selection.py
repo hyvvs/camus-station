@@ -107,10 +107,10 @@ class MaterialSelection:
         if (context is None or context.workspace is not None or
                 (context.reference.engine, context.reference.kind) != ("tutor", "workspace") or
                 selection.mode != "selected" or len(selection.references) != 1):
-            raise HTTPException(400, "Choose one PDF within a library workspace")
+            raise HTTPException(400, "Choose one source within a library workspace")
         pointer = selection.references[0]
         pair = pointer.reference.engine, pointer.reference.kind
-        if not ((pair in {("tutor", "file"), ("tutor", "reading-material")} and pointer.workspace == context.reference)
+        if not ((pair in {("tutor", "file"), ("tutor", "reading-material"), ("tutor", "book")} and pointer.workspace == context.reference)
                 or (pair == ("classroom", "material") and pointer.workspace is None)):
             raise HTTPException(400, "The original must be available in this library")
         self.context.begin(principal, expected)

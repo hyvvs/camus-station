@@ -12,9 +12,12 @@ ERRORS = {
     403: "Access to this source changed",
     404: "This document or its indexing service is unavailable",
     409: "Review the original edition and refresh its indexing status",
-    413: "This PDF exceeds the local indexing budget",
-    416: "Choose pages within this edition",
-    422: "Choose a readable, unlocked PDF",
+    412: "Recheck the embedding model and the selected range before semantic search",
+    424: "Choose an embedding model in Settings or use keyword search",
+    502: "Embedding failed. Check the embedding model or use keyword search",
+    413: "This document exceeds the local indexing budget",
+    416: "Choose a range within this edition",
+    422: "Choose a readable, supported document without password protection",
     429: "Another document batch is running. Retry shortly",
     507: "Local storage is low. Free space before continuing",
 }
@@ -31,6 +34,17 @@ async def dispatch(service, principal, row, pointer, action, options):
     ref = row["reference"]
     pair = ref["engine"], ref["kind"]
     resolver = service.resolver
+    if pair == ("tutor", "book") or (pair == ("tutor", "reading-material") and
+                                     row["metadata"]["mediaType"].split(";")[0].lower() != "application/pdf"):
+        headers = {"X-Source-Id": row["sourceId"], "X-Version-Id": row["versionId"],
+                   "X-Document-Kind": ref["kind"], "X-Gateway-Internal-Secret": resolver.config.internal_secret}
+        async with resolver.tutor_client(principal) as native:
+            response = await native.post("/internal/camus/documents/"+action,
+                                         params={"dt_workspace": pointer.workspace.id}, headers=headers,
+                                         json={"id": ref["id"], "revision": row["version"]["value"],
+                                               "options": options}, timeout=55)
+            check(response)
+            return response.json()
     size = row["metadata"]["bytes"]
     if not 0 < size <= 256 * 1024**2:
         raise HTTPException(413, ERRORS[413])
@@ -48,6 +62,8 @@ async def dispatch(service, principal, row, pointer, action, options):
         expected = None
     headers = {"X-Source-Id": row["sourceId"], "X-Version-Id": row["versionId"],
                "X-Gateway-Internal-Secret": resolver.config.internal_secret}
+    if row["metadata"].get("documentFormat"):
+        headers["X-Document-Format"] = row["metadata"]["documentFormat"]
     endpoint = "/internal/camus/documents/" + action
     async with resolver.tutor_client(principal) as native:
         # Only the internal request carries the gateway secret. The original
@@ -106,7 +122,8 @@ def register_documents(app, service, write_dependency, enabled, still_current):
 
     async def operate(request, action, principal, capture):
         enabled(principal)
-        if action not in {"prepare", "status", "step", "cancel", "resume", "retry", "page", "search", "verify"}:
+        if action not in {"prepare", "status", "step", "cancel", "resume", "retry", "page", "search", "verify",
+                           "semantic-info", "vectors", "semantic"}:
             raise HTTPException(404, "Unknown document operation")
         context, selection, revision, doc = await material_body(request, with_revision=True, with_document=True)
         if not isinstance(doc, dict) or set(doc) != {"sourceId", "versionId", "options"} or not isinstance(doc["options"], dict):
@@ -121,7 +138,7 @@ def register_documents(app, service, write_dependency, enabled, still_current):
             raise HTTPException(409, "Select this exact source and edition first")
         row = rows[index]
         ref = row["reference"]
-        if not ((ref["engine"] == "tutor" and ref["kind"] in {"file", "reading-material"}) or
+        if not ((ref["engine"] == "tutor" and ref["kind"] in {"file", "reading-material", "book"}) or
                 (ref["engine"] == "classroom" and ref["kind"] == "material" and row["metadata"]["kind"] == "source")):
             raise HTTPException(422, ERRORS[422])
         try:

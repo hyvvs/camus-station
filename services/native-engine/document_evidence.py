@@ -9,6 +9,15 @@ from document_index import Refused, bounds
 
 STRIDE = 256  # At most 141 passages per page under the page/segment budgets.
 
+# An EPUB chapter may be much longer than one page. Leave existing
+# PDF row ids untouched. At 2 MiB and a minimum 700-character split
+# this leaves headroom even for an unbroken chapter of ASCII text.
+UNIT_STRIDE = 4096
+
+
+def stride(job):
+    return UNIT_STRIDE if job["stamp"] == "native" or job["stamp"].startswith("units:") else STRIDE
+
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
@@ -30,7 +39,7 @@ def read_page(db, job, scope, first, last, options):
     if not first <= number <= last:
         raise Refused(416)
     parts = db.execute("SELECT body FROM passages WHERE rowid BETWEEN ? AND ? ORDER BY rowid",
-                       (number * STRIDE, (number+1) * STRIDE-1))
+                       (number * stride(job), (number+1) * stride(job)-1))
     text = "".join(row[0] for row in parts)
     row = db.execute("SELECT * FROM pages WHERE page=?", (number,)).fetchone()
     if not row or row["state"] != "ready" or not text or hashlib.sha256(text.encode()).hexdigest() != row["fingerprint"]:
@@ -66,7 +75,7 @@ def search(db, job, scope, first, last, query):
             SELECT body, page, offset FROM passages
             WHERE passages MATCH ? AND rowid BETWEEN ? AND ?
             ORDER BY bm25(passages), rowid LIMIT 96
-        """, (match, first * STRIDE, (last+1) * STRIDE-1))
+        """, (match, first * stride(job), (last+1) * stride(job)-1))
         for row in candidates:
             number = row["page"]
             if number in used:

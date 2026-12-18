@@ -3,6 +3,7 @@ import hashlib
 import hmac
 from importlib.metadata import version
 import os
+import re
 from pathlib import Path
 import sqlite3
 
@@ -12,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 import document_index as index
 
 ROOT = Path("/app/data/.camus-knowledge-pages")
-ACTIONS = {"status", "step", "cancel", "resume", "retry", "search", "page", "verify"}
+ACTIONS = {"status", "step", "cancel", "resume", "retry", "search", "page", "verify", "semantic-info", "vectors", "semantic"}
 
 
 def validate(action, opts):
@@ -20,9 +21,13 @@ def validate(action, opts):
     required = set()
     if action in {"step", "retry", "resume", "cancel"}:
         required.add("cursor")
-    if action in {"step", "retry", "resume", "page", "verify", "search"}:
+    if action in {"step", "retry", "resume", "page", "verify", "search", "semantic-info", "vectors", "semantic"}:
         allowed.update(("first", "last"))
-    if action == "search":
+    if action in {"vectors", "semantic"}:
+        required.add("profile")
+    if action == "vectors":
+        required.add("nextPassage")
+    if action in {"search", "semantic"}:
         required.add("query")
     if action in {"page", "verify"}:
         required.add("page")
@@ -33,7 +38,7 @@ def validate(action, opts):
     if action not in ACTIONS or not isinstance(opts, dict) or not required <= opts.keys() <= allowed | required:
         raise index.Refused(400)
     for k, v in opts.items():
-        if k in {"sha256", "citationId"}:
+        if k in {"sha256", "citationId", "profile"}:
             if not isinstance(v, str) or not index.HEX.fullmatch(v):
                 raise index.Refused(400)
         elif k in {"query", "quote"}:
@@ -43,7 +48,7 @@ def validate(action, opts):
             raise index.Refused(400)
 
 
-async def stage(request, folder, expected):
+async def stage(request, folder, expected, ext, unit):
     size = int(request.headers["x-expected-bytes"])
     if not 0 < size <= index.MAX_BYTES:
         raise index.Refused(413)
@@ -66,6 +71,8 @@ async def stage(request, folder, expected):
                 await run_in_threadpool(os.fsync, sink.fileno())
             if count != size or (expected and expected != digest.hexdigest()):
                 raise index.Refused(409)
+            if ext:
+                return await run_in_threadpool(index.prepare_units, lock, folder, digest.hexdigest(), ext, unit)
             return await run_in_threadpool(index.prepare, lock, folder, digest.hexdigest())
         finally:
             incoming.unlink(missing_ok=True)
@@ -84,14 +91,24 @@ def install_document_routes(app, require_learning, auth_enabled):
         from deeptutor.services.rag.source_pages import SOURCE_SCHEMA_VERSION
         parser = f"native-pdf-{version('PyMuPDF')}/pages-{SOURCE_SCHEMA_VERSION}/passages-1"
         try:
+            if request.headers.get("x-document-kind"):
+                from document_units import operate_units
+                return await run_in_threadpool(operate_units, ROOT, dict(request.headers), action,
+                                               await request.json(), validate)
+            ext = request.headers.get("x-document-format", "")
+            unit = {"pptx":"slide", "epub":"chapter"}.get(ext, "section")
+            if ext:
+                if not re.fullmatch("[a-z0-9]{1,16}", ext):
+                    raise index.Refused(422)
+                parser = f"native-reading-file-{ext}-1"
             folder = index.location(ROOT, request.headers["x-source-id"], request.headers["x-version-id"], parser)
             if action == "prepare":
-                result = await stage(request, folder, request.headers.get("x-content-sha256"))
+                result = await stage(request, folder, request.headers.get("x-content-sha256"), ext, unit)
             else:
                 opts = await request.json()
                 validate(action, opts)
                 result = await run_in_threadpool(index.operate, ROOT, folder, action, opts)
-            return {**result, "parser": parser}
+            return {**result, "parser": parser, **({"unit": unit} if ext else {})}
         except index.Refused as error:
             raise HTTPException(error.status, "Document operation unavailable") from None
         except (KeyError, ValueError, UnicodeError):

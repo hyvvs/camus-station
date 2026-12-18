@@ -21,18 +21,18 @@ def prepare(request, csrf, documents=False, standard_documents=False):
         assert status == 200, (path, status)
         return json.loads(body)
 
-    def upload(workspace):
+    def upload(workspace, data=pdf, filename="source.pdf", mime="application/pdf"):
         boundary = 'camus-source-35'
-        content = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="source.pdf"\r\n'
-                   'Content-Type: application/pdf\r\n\r\n').encode() + pdf
-        for field, value in [('filename','source.pdf'), ('mime_type','application/pdf')]:
+        content = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+                   f'Content-Type: {mime}\r\n\r\n').encode() + data
+        for field, value in [('filename',filename), ('mime_type',mime)]:
             content += f'\r\n--{boundary}\r\nContent-Disposition: form-data; name="{field}"\r\n\r\n{value}'.encode()
         content += f'\r\n--{boundary}--\r\n'.encode()
         status, body = request('POST', '/native/tutor/files/library/?dt_workspace='+quote(workspace,safe=''),
                                content, {'Content-Type':'multipart/form-data; boundary='+boundary})
         assert status == 200, ('library upload',status)
         file = json.loads(body)
-        assert file['sha256'] == expected
+        assert file['sha256'] == hashlib.sha256(data).hexdigest()
         return dict(reference=dict(engine='tutor',kind='file',id=file['id']),
                     workspace=dict(engine='tutor',kind='workspace',id=workspace))
 
@@ -49,6 +49,36 @@ def prepare(request, csrf, documents=False, standard_documents=False):
     status, data = request('GET',base)
     assert status == 200
     selected = post(base+'/select', dict(context,revision=json.loads(data)['revision']))
+    # Search existing originals from both stores without creating a Reading
+    # copy. Equal file names and bytes still have independent grants.
+    if documents:
+        data = b"Spectroscope calibration for laboratory instruments."
+        library = upload('', data, "lab.txt", "text/plain")
+        status, response = request('POST','/api/materials?extract=false',data,
+                                   {'Content-Type':'text/plain','X-Material-Filename':'lab.txt'})
+        assert status == 201, ('Classroom text upload',status)
+        classroom = dict(reference=dict(engine='classroom',kind='material',id=json.loads(response)['materialId']),
+                         workspace=None)
+        library_path = base+'/materials/library/'
+        citations = set()
+        for pointer in [library, classroom]:
+            target = dict(context=context, revision=selected['revision'],
+                          selection=dict(mode='selected',references=[pointer]))
+            captured = post(library_path+'capture',target)['sources'][0]
+
+            def read(action, **options):
+                doc = dict(sourceId=captured['sourceId'],versionId=captured['versionId'],options=options)
+                return post(library_path+'documents/'+action,dict(target,document=doc))
+
+            queued = read("prepare")
+            sha = hashlib.sha256(data).hexdigest()
+            assert queued["unit"] == "section" and queued["sha256"] == sha
+            assert read("step",sha256=sha,cursor=queued["cursor"])["state"] == "ready"
+            hit = read("search",sha256=sha,query="calibration")["hits"][0]
+            proof = {k:hit[k] for k in ("first","last","page","start","quote","citationId")}
+            assert read("verify",sha256=sha,**proof)["text"].strip() == data.decode()
+            citations.add(hit["citationId"])
+        assert len(citations) == 2
     references = [scoped,lesson,general]
     if documents:
         parts = (b'--reading-pdf\r\nContent-Disposition: form-data; name="file"; filename="source.pdf"\r\n'
