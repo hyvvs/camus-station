@@ -129,7 +129,8 @@ asyncio.run(run())
 
 if __name__ == "__main__":
     subprocess.run([
-        "docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
+        "docker", "run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
+        "--pull=never", "--network=none", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m,mode=1777",
         "--tmpfs", "/app/data:rw,noexec,nosuid,size=64m,mode=1777",

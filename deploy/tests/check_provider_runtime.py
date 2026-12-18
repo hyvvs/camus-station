@@ -109,7 +109,16 @@ class Server(BaseHTTPRequestHandler):
             return self.reply({"error": "Unsupported fixture route"}, 404)
         text = str(item["messages"]).lower()
         answer = "Camus studies a lighthouse in Oran."
-        if item.get("response_format") or "community report" in text:
+        if "high_level_keywords" in text:
+            answer = json.dumps({"high_level_keywords":["study"],"low_level_keywords":["Camus","Oran"]})
+        elif "follow_up_queries" in text:
+            # DRIFT validates its primer and its follow-up against distinct schemas.
+            key = "intermediate_answer" if "intermediate_answer" in text else "response"
+            answer = json.dumps({key:answer,"score":95,
+                                 "follow_up_queries":["Where is the lighthouse in Oran?"]})
+        elif "points" in text and "score" in text and "description" in text and "rating_explanation" not in text:
+            answer = json.dumps({"points":[{"description":answer,"score":95}]})
+        elif item.get("response_format") or "community report" in text:
             answer = json.dumps({"title": "Coast", "summary": "Camus studies Oran.", "rating": 3.0,
                       "rating_explanation": "A coastal city.", "findings": [
                       {"summary": "Lighthouse", "explanation": "A lighthouse stands near Oran."}]})
@@ -308,7 +317,15 @@ async def graphs(server):
         assert bindings.get_kb_config("coast")["embedding_selection"] == saved["embedding_selection"]
         assert not result.get("error_type") and result["answer"] and result.get("sources"),result
         assert "Oran" in json.dumps(result["sources"]), result
+        assert result["mode"] == mode
         print("PASS",name,"reopen and retrieval with sources",flush=True)
+        for variant in (("local","global","hybrid","mix") if name == "lightrag" else ("local","global","drift")):
+            reply = await pipeline.search("What did Camus study?", "coast", mode=variant, rewrite=False)
+            assert reply.get("mode") == variant and reply["provider"] == name, reply
+            assert not reply.get("error_type") and reply["answer"] and reply.get("sources"), reply
+            assert "Oran" in json.dumps(reply["sources"]), reply
+            assert bindings.get_kb_config("coast")["embedding_selection"] == saved["embedding_selection"]
+            print("PASS",name,variant,"query with sources",flush=True)
     assert service.load() == before and server.chats > 1 and server.vectors > 1
 
 
@@ -321,7 +338,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Server) as server:
     Thread(target=server.serve_forever, daemon=True).start()
     try:
         asyncio.run(asyncio.wait_for(matrix(server), 90))
-        asyncio.run(asyncio.wait_for(graphs(server), 200))
+        asyncio.run(asyncio.wait_for(graphs(server), 425))
     finally:
         server.shutdown()
 assert not set(sys.modules).intersection({"nio","lightrag","graphrag"})
@@ -345,7 +362,7 @@ def run(image, development=False):
         "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "HOME=/tmp", "-e", "CAMUS_LOCAL_WORKSPACE=1",
         "-e", "PYTHONPATH=/opt/camus-workers:/bridge:/app", *mounts,
         "--entrypoint", "python", image, "-B", "-",
-    ], input=CHECK.encode(), timeout=325, check=True)
+    ], input=CHECK.encode(), timeout=550, check=True)
 
 
 if __name__ == "__main__":

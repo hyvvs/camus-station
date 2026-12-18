@@ -3,6 +3,7 @@
 Only the test image's loopback and temporary catalog are used. No live providers.
 """
 from pathlib import Path
+import os
 import subprocess
 import sys
 
@@ -10,18 +11,19 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def isolated():
-    sys.path.insert(0, str(ROOT / "deploy"))
-    from native_rollout import API_IMAGE
+    from provider_test_image import runtime
 
+    image, mounts = runtime()
     subprocess.run([
-        "docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
+        "docker", "run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
+        "--pull=never", "--network=none", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m,mode=1777",
         "--tmpfs", "/app/data:rw,noexec,nosuid,size=64m,mode=1777",
-        "--mount", f"type=bind,source={ROOT / 'services/native-engine'},target=/bridge,readonly",
+        *mounts,
         "--mount", f"type=bind,source={ROOT / 'deploy/tests'},target=/tests,readonly",
-        "-e", "PYTHONPATH=/bridge:/app", "-e", "CAMUS_TEST_MEDIA=ephemeral",
-        "--entrypoint", "python", API_IMAGE, "-B", "/tests/check_media_switch.py", "--inside",
+        "-e", "CAMUS_TEST_MEDIA=ephemeral",
+        "--entrypoint", "python", image, "-B", "/tests/check_media_switch.py", "--inside",
     ], check=True, timeout=100)
 
 
@@ -36,6 +38,8 @@ async def exercise():
 
     from fastapi import FastAPI
     from httpx import ASGITransport, AsyncClient
+    if os.environ.get("CAMUS_TEST_PROVIDERS") == "1":
+        import camus_providers  # Load the same adapters as the optional API.
     from catalog_writes import install_catalog_writes, settings
     from deeptutor.services.imagegen import generate_image
     from deeptutor.services.search import web_search
@@ -164,11 +168,10 @@ async def exercise():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 1:
+    if sys.argv[1:] != ["--inside"]:
         isolated()
     else:
         import asyncio
-        import os
-        if sys.argv[1:] != ["--inside"] or os.environ.get("CAMUS_TEST_MEDIA") != "ephemeral" or ROOT != Path("/"):
+        if os.environ.get("CAMUS_TEST_MEDIA") != "ephemeral" or ROOT != Path("/"):
             raise SystemExit("Use the disposable runner")
         asyncio.run(exercise())

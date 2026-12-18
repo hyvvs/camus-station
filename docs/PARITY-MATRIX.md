@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 18 December · S3-02 and S4-01/02/03 · [Restored installation and provider upgrades](execution/SETTINGS-ROUTING-02.md#restored-installation-and-provider-upgrades--18-december-2026) covers five checkpoints on temporary copies of eight archives, nine graph query modes with sources, Matrix media and sync recovery, and active settings changes on three API configurations. Each platform recipe passed 22 checks. The Windows package passed 14 installer checks, and Intel and Apple Silicon Mac packages passed 18 each. No live endpoint or whole-row acceptance is inferred.
+
 - 18 December · S3-02 and S4-01/02/03 · [Private optional providers](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) verified a Partner conversation on local Matrix, LightRAG and GraphRAG indexing, retrieval with sources, cancellation and invalid-dimension recovery. Both isolated platform configurations retained access after restart and preserved the selected provider during API rollback and reactivation. Live service acceptance remains open.
 
 - 18 December · S3-02 and S4-01/02/03 · [Personal gateway rollout](execution/SETTINGS-ROUTING-02.md#personal-gateway-rollout--18-december-2026) retained 29 readiness rows, 39 routing rows, 25 ready modules and native settings. This covers local activation recovery guidance and configuration continuity. Configured service execution remains open.

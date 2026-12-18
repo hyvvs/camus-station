@@ -30,7 +30,19 @@ def main():
                         help='Generate and check a private candidate without replacing desktop setup receipts')
     parser.add_argument('--gateway', help='Local candidate gateway ID, only for isolated deployment checks')
     parser.add_argument('--providers', help='Full private API image ID for optional provider checks')
+    parser.add_argument('--upgrade', action='store_true',
+                        help='Rehearse a four-service rollback and forward upgrade in a synthetic workspace')
     args=parser.parse_args()
+    upgrade=args.upgrade
+    if upgrade and not args.providers:
+        parser.error('--upgrade requires the optional provider candidate')
+    if upgrade:
+        previous={
+            'gateway':'sha256:a726e45f5a99c6df9635368a9a535fc62d9bb9d0dc9a73ca3a9db1b78694f840',
+            'shell':'sha256:7611226c9437a6b0fdc4736786c144efc4532d6b6e7b3bd370370f1194fca4ce',
+            'classroom':'sha256:2f6a2a4ca9592512ffe5b5bdcf7d9accbbb71f603d23098cc52b0bae51f79543',
+        }
+        subprocess.run(['docker','image','inspect',*previous.values()],check=True,capture_output=True,timeout=25)
     if args.providers and not args.candidate:
         parser.error('--providers requires --candidate')
     if args.gateway and not args.candidate:
@@ -264,34 +276,54 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             assert status==200 and json.loads(body)['learning']['model']=='study-a'
             checks.append('Same session, model, 8 Chat services and 21 Classroom roles after restart, zero model calls')
             if 'optionalProviders' in pointer:
-                # Swap exactly the API in this disposable project. Keep the saved
-                # provider active through both transitions, then exercise Undo.
+                # Save once, first change just the API, then optionally change
+                # all four versions together. Keep the same session through Undo.
                 api=config['services']['tutor-core-api']
                 selected={key:api[key] for key in ('command','image')}
-                unchanged={v['Id'] for v in recovered
-                           if v['Config']['Labels']['com.docker.compose.service']!='tutor-core-api'}
-                assert len(unchanged)==9
-                for optional,settings in [(False,pointer['standardApi']),(True,selected)]:
+                rows=recovered
+                def identities(records):
+                    return {v['Config']['Labels']['com.docker.compose.service']:v['Id'] for v in records}
+                transitions=[(False,False),(False,True)]
+                if upgrade:
+                    transitions.extend([(True,False),(True,True)])
+                for grouped,optional in transitions:
+                    guard_local_desktop_storage()
+                    group={'tutor-core-api'}
+                    if grouped:
+                        group.update(previous)
+                        for name in previous:
+                            config['services'][name]['image']=pointer['images'][name] if optional else previous[name]
+                    settings=selected if optional else pointer['standardApi']
                     assert set(settings)=={'image','command'} and settings['image'].startswith('sha256:')
                     api.update(settings)
+                    before_change=identities(rows)
                     compose_file.write_text(json.dumps(config),encoding='utf-8')
-                    compose('up','-d','--no-deps','--no-build','--pull','never','tutor-core-api',timeout=120)
+                    compose('up','-d','--no-deps','--no-build','--pull','never',*sorted(group),timeout=150)
                     health()
                     now=compose('ps','-q').stdout.decode().split()
                     rows=json.loads(command(['docker','inspect',*now]).stdout)
-                    assert len(rows)==10 and unchanged < {v['Id'] for v in rows}
-                    changed,=[v for v in rows if v['Id'] not in unchanged]
-                    assert changed['Image']==settings['image']
+                    after_change=identities(rows)
+                    assert len(rows)==10 and before_change.keys()==after_change.keys()
+                    assert {k for k in before_change if before_change[k]!=after_change[k]}==group
+                    actual={v['Config']['Labels']['com.docker.compose.service']:v['Image'] for v in rows}
+                    assert actual=={k:v['image'] for k,v in config['services'].items()}
                     assert {m['Name'] for v in rows for m in v['Mounts'] if m['Type']=='volume'}==volumes
                     result=compose('exec','-T','tutor-core-api','python','-c',
                         "from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
                     assert result.stdout.decode().strip()==marker
-                    assert provider_state()==initial
-                    status,body=browser_request('GET','/gateway/connections')
-                    assert status==200 and json.loads(body)['learning']['model']=='study-a'
+                    assert provider_state()==initial, 'Saved service assignments changed across versions'
+                    for path in ('/', '/api/health', '/native/tutor/api/auth/status', '/gateway/connections'):
+                        status,body=browser_request('GET',path)
+                        assert status==200, (path,status)
+                        if path=='/':
+                            assert b'Camus Station' in body
+                        elif path.endswith('status'):
+                            assert json.loads(body)['authenticated'] is True
+                        elif path.endswith('connections'):
+                            assert json.loads(body)['learning']['model']=='study-a'
                     check_optional(optional)
-                    checks.append(('Re-enabled optional API' if optional else 'Restored standard API')+
-                                  ' with the same session, saved provider, data and nine other containers')
+                    checks.append(('Upgraded ' if optional else 'Rolled back ')+', '.join(sorted(group))+
+                                  ' with the same session, saved provider, data and remaining containers')
             write_setting('restore',{'review':review})
             assert provider_state()==original_settings, 'Native settings failed to restore'
             checks.append('Explicit undo after restart returned both engines to their original service choices')

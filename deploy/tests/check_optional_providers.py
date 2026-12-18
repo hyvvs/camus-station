@@ -154,7 +154,8 @@ def run(cache, groups, profile, complete=False):
     print(f"Testing {profile} with {len(files)} verified inputs", flush=True)
     config = f"complete = {complete!r}\nprofile = {profile!r}\nhashes = {hashes!r}\npatterns = {CASES[profile]!r}\n"
     subprocess.run([
-        "docker", "run", "--rm", "--pull=never", "--read-only", "--network=none",
+        "docker", "run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
+        "--pull=never", "--read-only", "--network=none",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=448m",
         "--tmpfs", "/sdk:rw,exec,nosuid,nodev,size=768m,mode=1777",

@@ -75,6 +75,12 @@ class Packaging(unittest.TestCase):
             self.assertEqual(service, original)
             receipt["inputs"] = {"source":"hash"}
             filename.write_text(json.dumps(receipt))
+            for profiles in ([], ["unreviewed"]):
+                filename.write_text(json.dumps({**receipt, "profiles": profiles}))
+                with self.assertRaisesRegex(ValueError, "provider profile"):
+                    runtime.configure(service, image)
+                self.assertEqual(service, original)
+            filename.write_text(json.dumps(receipt))
             runtime.configure(service, image)
             self.assertEqual(service["volumes"], original["volumes"])
             self.assertEqual(service["environment"], original["environment"])

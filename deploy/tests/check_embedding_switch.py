@@ -14,29 +14,18 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent.parent
 
 
-def isolated(packaged):
-    sys.path.insert(0, str(ROOT / "deploy"))
-    from native_rollout import API_IMAGE
+def isolated():
+    from provider_test_image import runtime
 
-    image = API_IMAGE
-    mounts = []
-    if packaged:
-        receipt = ROOT / ".phase0-artifacts/desktop-runtime-candidate.private.json"
-        candidate = json.loads(receipt.read_text(encoding="utf-8"))
-        if candidate["scope"] != "private-local-personal-only":
-            raise ValueError("Expected private packaged runtime")
-        image = candidate["images"]["tutor"]["image"]
-        if image != "sha256:4d597efe5f78f8dac4a9c07923efd62f2f885ad42a87385963248adb90d89b32":
-            raise ValueError("Review updated packaged runtime before exercising it")
-    else:
-        mounts = ["--mount", f"type=bind,source={ROOT / 'services/native-engine'},target=/bridge,readonly"]
+    image, mounts = runtime()
     subprocess.run([
-        "docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
+        "docker", "run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
+        "--pull=never", "--network=none", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=192m,mode=1777",
         "--tmpfs", "/app/data:rw,noexec,nosuid,size=128m,mode=1777",
         *mounts, "--mount", f"type=bind,source={Path(__file__).resolve()},target=/check.py,readonly",
-        "-e", "HOME=/tmp", "-e", "PYTHONPATH=/bridge:/app", "-e", "CAMUS_TEST_EMBEDDING=ephemeral",
+        "-e", "HOME=/tmp", "-e", "CAMUS_TEST_EMBEDDING=ephemeral",
         "--entrypoint", "python", image, "-B", "/check.py", "--inside",
     ], check=True, timeout=160)
 
@@ -50,6 +39,8 @@ async def exercise(cold=None):
     from fastapi import BackgroundTasks, FastAPI, UploadFile
     from httpx import ASGITransport, AsyncClient
     from reportlab.pdfgen.canvas import Canvas
+    if os.environ.get("CAMUS_TEST_PROVIDERS") == "1":
+        import camus_providers  # Load the same adapters as the optional API.
     from catalog_writes import install_catalog_writes, settings
     from deeptutor.services.setup.init import init_user_directories
     init_user_directories()
@@ -343,7 +334,5 @@ if __name__ == "__main__":
     if os.getenv("CAMUS_TEST_EMBEDDING") == "ephemeral" and Path(__file__) == Path("/check.py"):
         assert sys.argv[1:] in (["--inside"], ["--read", "first"], ["--read", "second"], ["--read", "local"])
         asyncio.run(exercise(sys.argv[2] if sys.argv[1] == "--read" else None))
-    elif sys.argv[1:] in ([], ["--packaged"]):
-        isolated(bool(sys.argv[1:]))
     else:
-        raise SystemExit("Use the disposable runner")
+        isolated()

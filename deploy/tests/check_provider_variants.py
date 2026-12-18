@@ -74,7 +74,8 @@ def chat():
         scratch = (["--tmpfs", "/parser-check:rw,exec,nosuid,nodev,size=160m,mode=1777"]
                    if group == "knowledge" else [])
         result = subprocess.run([
-            "docker", "run", "--rm", "--pull=never", "--read-only", "--network=none",
+            "docker", "run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
+            "--pull=never", "--read-only", "--network=none",
             "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
             "--tmpfs", "/tmp:rw,noexec,nosuid,size=448m,mode=1777",
             "--tmpfs", "/native-tests/data:rw,noexec,nosuid,size=128m,mode=1777",
@@ -149,7 +150,8 @@ def classroom():
     hashes = {f: hashlib.sha256((root / f).read_text(encoding="utf-8").encode()).hexdigest()
               for f in sorted(files)}
     result = subprocess.run([
-        "docker", "run", "--rm", "--pull=never", "--read-only", "--network=none",
+        "docker", "run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
+        "--pull=never", "--read-only", "--network=none",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true", "--user", "1001:1001",
         # Only the test container can see this static DNS fixture. Use
         # the same public address as the native validator's own tests.

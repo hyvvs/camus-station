@@ -1,3 +1,11 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · restored installation and operator upgrades
+
+**Order 2 remains active** · [Restored installation and provider upgrades](execution/SETTINGS-ROUTING-02.md#restored-installation-and-provider-upgrades--18-december-2026). Five restored checkpoints preserved twelve categories across eight cold archives. The optional profile passed nine retrieval modes and Matrix media recovery offline. Embedding and active media changes passed on the personal-image fixture, packaged image and private optional image. Two disposable ten-service configurations retained the original session, assignment and data through a four-service downgrade, upgrade and Undo. The [native desktop builds](https://github.com/hyvvs/camus-station/actions/runs/50339478402) passed Windows, Intel Mac and Apple Silicon installer preservation and reopening checks.
+
+**Installed** · Gateway `7b8ade47ca58` and standard owner API `ba1f214b` unchanged. The private candidate `031d5ec41d0a` was enabled only in isolated tests. No external model usage, messages, registry layer pulls, public distribution, schema changes or data migrations. The private copy of old pip HTTP downloads on G is under `merge-kit-backups/camus-cache-20261218-restore29`. Keep that archive and the existing cold backup.
+
+**Next** · Follow the [configured checks](execution/SETTINGS-ROUTING-02.md#remaining-configured-checks). Continue with the pinned registry runtime, applicable operator environments and explicitly scoped service checks. Keep the two spent live ChatGPT calls, room permission, storage and distribution limits, G2, and ADRs 0007, 0013 and 0020 in force. No new UI was added.
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · optional API rollback
 
 **Order 2 remains active** · Based on `977384c`. Both [private provider deployments](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) passed 18 checks each, including API-only rollback and reactivation on disposable volumes. The provider selection, authenticated workspace, native storage marker, nine other service IDs and volume names persisted. The final Undo restored both engines. All three archived download sets passed independent verification on G.

@@ -171,7 +171,8 @@ async def main():
 asyncio.run(main())
 """
 result = subprocess.run([
-    'docker', 'run', '--rm', '--pull=never', '--network=none', '--read-only', '--cap-drop=ALL',
+    'docker', 'run', '--rm', '--label', 'com.docker.compose.project=camus-provider-fixture',
+    '--pull=never', '--network=none', '--read-only', '--cap-drop=ALL',
     '--security-opt=no-new-privileges:true', '--tmpfs', '/tmp:rw,noexec,nosuid,size=32m',
     '--tmpfs', '/app/data:rw,noexec,nosuid,size=32m,mode=1777', '-i', '--entrypoint', 'python',
     API_IMAGE, '-B', '-c', code,

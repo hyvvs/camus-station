@@ -96,7 +96,8 @@ def overlay(cache, lock, profile, tags, environment, *, complete=False):
 
 def image_packages(image=API_IMAGE):
     raw = subprocess.check_output([
-        "docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
+        "docker", "run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
+        "--pull=never", "--network=none", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
         "--entrypoint", "python", image, "-B", "-c", SNAPSHOT,
     ], timeout=45)

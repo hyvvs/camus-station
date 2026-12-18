@@ -106,7 +106,8 @@ root = pathlib.Path('/opt/camus-workers')
 print(json.dumps([{f.parent.name:json.loads(f.read_bytes()) for f in root.glob('*/camus-profile.json')},
                   hashlib.sha256((root/'install.py').read_bytes()).hexdigest()]))
 """
-    actual = json.loads(docker("run", "--rm", "--network=none", "--pull=never", "--read-only",
+    actual = json.loads(docker("run", "--rm", "--label", "com.docker.compose.project=camus-provider-fixture",
+                               "--network=none", "--pull=never", "--read-only",
                                "--cap-drop=ALL", "--entrypoint", "python", image, "-IB", "-c", code))
     if actual != [expected, hashlib.sha256((WORKERS / "install.py").read_bytes()).hexdigest()]:
         raise ValueError("Local worker set differs from requested SDKs or lock")
@@ -148,8 +149,8 @@ def assemble(sdk, profiles):
     return image
 
 
-def configure(service, image):
-    """Apply a verified private image without replacing any other API arguments or mounts."""
+def verified_receipt(image):
+    """Read the immutable private API candidate for this checkout."""
     if not re.fullmatch("sha256:[a-f0-9]{64}", image):
         raise ValueError("Expected immutable API image ID")
     filename = ROOT / ".phase0-artifacts" / ("providers-" + image.split(":")[1] + ".json")
@@ -157,6 +158,14 @@ def configure(service, image):
     if (receipt["base"] != API_IMAGE or receipt["scope"] != "private-local-personal-only"
             or receipt["image"] != image or receipt["inputs"] != inputs()):
         raise ValueError("Rebuild the private providers for the current checkout")
+    if not receipt["profiles"] or not set(receipt["profiles"]) <= GROUPS.keys():
+        raise ValueError("Unexpected provider profile")
+    return receipt
+
+
+def configure(service, image):
+    """Apply a verified private image without replacing any other API arguments or mounts."""
+    receipt = verified_receipt(image)
     command = service["command"]
     if command[:4] != ["python", "-m", "uvicorn", "camus_tutor:app"]:
         raise ValueError("Unexpected API entry point")

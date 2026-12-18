@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-18 · [Restored installation and provider upgrades](execution/SETTINGS-ROUTING-02.md#restored-installation-and-provider-upgrades--18-december-2026) passed the disconnected eight-volume restore, activation, restart, rollback and reactivation. Both private operator configurations passed 22 checks. All three native packages preserved existing runtime files through same-version replacement, reopening and removal. Live service and out-of-host deployment evidence still has separate prerequisites.
+
 - 2026-12-18 · [Private optional providers](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) reached the original channel and graph implementations in a separate production API image. Each ten-service platform configuration passed 18 checks including API-only downgrade and reactivation. Live endpoints, actual operator rollout and platform-specific acceptance are open.
 
 **18 December · Order 2** · Installed the [tested gateway](execution/SETTINGS-ROUTING-02.md#personal-gateway-rollout--18-december-2026) after an idle check and a verified state backup. Both engines retained their settings and service bindings.
@@ -253,7 +255,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: SETTINGS-ROUTING-02 — native execution and provider continuity
 
-Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Continue with a disconnected, restored-data rehearsal of the private optional profile, configured services, actual operator and native desktop installation and upgrade checks. Retain the four-job browser, embedding, relay, storage and restart regressions. Confirm terminal IUTF8 where exposed. Keep incompatible optional packages isolated and preserve the original advanced controls. Both approved live text tests were used. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
+Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). The disconnected optional-profile restore, four-service operator upgrade and native installer replacement checks have passed. Continue with the pinned registry runtime, target operator environments and explicitly scoped live services. Verify a separate release pair when available and the full private runtime on native hosts. Retain the four-job browser, embedding, relay, storage and restart regressions. Confirm terminal IUTF8 where exposed. Keep incompatible optional packages isolated and preserve the original advanced controls. Both approved live text tests were used. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
 
 ## UI-COH-01 — review existing-screen UI and branding
 
