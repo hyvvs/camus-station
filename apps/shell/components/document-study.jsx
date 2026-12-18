@@ -1,7 +1,7 @@
 "use client";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
-import {documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, evidenceHref, unitName, searchTogether} from "../lib/document-study.mjs";
+import {documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
 
 export default function DocumentStudy({study}) {
   const [open,setOpen] = useState(false);
@@ -25,12 +25,13 @@ function Sources({scope,choose,exclude}) {
   useEffect(()=>{
     const id = ++active.current;
     const formats=supportedDocuments(scope).catch(()=>[]);
-    Promise.allSettled([listDocuments(scope,false,formats),listDocuments(scope,true,formats),readingDocuments(scope),books(scope)]).then(([files,lessons,reading,saved])=>{
+    Promise.allSettled([listDocuments(scope,false,formats),listDocuments(scope,true,formats),readingDocuments(scope),
+      books(scope),notebooks(scope),lessons()]).then(results=>{
       if (id!==active.current) return;
-      const items = [...(files.value?.rows||[]),...(lessons.value?.rows||[]),...(reading.value?.rows||[]),...(saved.value?.rows||[])];
+      const items = results.flatMap(result=>result.value?.rows||[]);
       setRows(items);
-      setMore(files.value?.next);
-      setMessage(files.status==="rejected" || lessons.status==="rejected" || reading.status==="rejected" || saved.status==="rejected" ?
+      setMore(results[0].value?.next);
+      setMessage(results.some(result=>result.status==="rejected") ?
         "Some sources couldn’t load. Close and reopen to retry." :
         items.length ? "" : "Add a book or document to start.");
     });
@@ -67,7 +68,7 @@ function Sources({scope,choose,exclude}) {
     {message && <small role="status">{message}</small>}
     <div className="pdf-list">{rows.filter(row=>row.key!==exclude).map(row=>
       <button key={row.key} disabled={busy} onClick={()=>choose(row)}>
-        <span>{row.name}</span><small>{row.type==="book"?"Book":row.pointer.reference.kind==="reading-material"?"Reading":row.pointer.workspace?"Library":"Classroom"}</small>
+        <span>{row.name}</span><small>{["book","notebook","lesson"].includes(row.type)?titleCase(row.type):row.pointer.reference.kind==="reading-material"?"Reading":row.pointer.workspace?"Library":"Classroom"}</small>
       </button>)}</div>
     {more!=null && <button disabled={busy} onClick={()=>load(null)}>Load more</button>}
   </div>;
@@ -81,15 +82,24 @@ function StudySearch({study,item,back}) {
   const [scopes,update] = useState([]);
   const [query,change] = useState("");
   const [results,show] = useState(null);
+  const [chosen,select] = useState([]);
+  const [proofs,compare] = useState(null);
   const [page,read] = useState(null);
   const [error,warn] = useState("");
   const [looking,searching] = useState(false);
   const [semantic,toggle] = useState(false);
   const sequence = useRef(0);
+  const proofHeading=useRef(null);
+  useEffect(()=>{
+    if (proofs || page) {
+      proofHeading.current?.focus({preventScroll:true});
+      proofHeading.current?.scrollIntoView({block:"start",behavior:"instant"});
+    }
+  },[proofs,page]);
   const items = partner?[item,partner]:[item];
   const clear = useCallback(()=>{
     sequence.current++;
-    read(null);show(null);searching(false);warn("");
+    read(null);show(null);compare(null);select([]);searching(false);warn("");
   },[]);
   const report = useCallback((index,value)=>{
     update(prev=>{const next=prev.slice();next[index]=value;return next;});
@@ -103,22 +113,37 @@ function StudySearch({study,item,back}) {
   const ready = items.every((row,i)=>scopes[i]?.item===row &&
     (!semantic || scopes[i].semantic?.embedded>0));
 
-  async function find(index, hit) {
+  async function find(index, hit, verifyBoth=false) {
     const id=++sequence.current;
     const active=()=>id===sequence.current;
     searching(true);warn("");read(null);
-    if (!hit) show(null);
+    compare(null);
+    if (!hit && !verifyBoth) show(null);
     try {
-      if (hit) {
+      if (verifyBoth) {
+        const pair=await verifyPair(scopes.slice(0,2),results,chosen,active);
+        if (active()) compare(pair);
+      } else if (hit) {
         const scope=scopes[index];
         const proof=await scope.run("verify",{sha256:scope.sha256,...evidenceOptions(hit)});
         if (active()) read({...proof,index});
       } else {
         const rows=await searchTogether(scopes.slice(0,items.length),query,semantic,active);
-        if (active()) show(rows);
+        if (active()) {show(rows);select(rows.map(row=>row.hits[0]));}
       }
     } catch(e) {if (active()) {show(null);warn(e.message);}}
     finally {if (active()) searching(false);}
+  }
+  async function context(number) {
+    const index=page.index;
+    const scope=scopes[index];
+    const id=++sequence.current;
+    searching(true);warn("");
+    try {
+      const next=await scope.run("page",{sha256:scope.sha256,...scope.range,page:number});
+      if (id===sequence.current) read({...next,index,origin:page.origin||page.citation});
+    } catch(e) {if (id===sequence.current) {read(null);show(null);warn(e.message);}}
+    finally {if (id===sequence.current) searching(false);}
   }
   const link=page && evidenceHref(items[page.index],page);
   const mark=page?.citation;
@@ -132,7 +157,7 @@ function StudySearch({study,item,back}) {
       <label><input type="checkbox" checked={semantic} disabled={looking}
         onChange={event=>{clear();toggle(event.target.checked);}}/>Semantic search</label>
     </div>
-    {semantic && <small>Preparing semantic search sends indexed passages in each selected range to your embedding provider. Searching sends your query. Provider charges may apply.</small>}
+    {semantic && <small>Preparing semantic search sends indexed passages in each selected range to your embedding provider. Searching by meaning sends your query. Quoted phrases use local text search. Provider charges may apply.</small>}
     {items.map((row,i)=><SourceRange key={row.key} item={row} index={i} study={study}
       report={report} clear={clear} semantic={semantic}/>)}
     {picking && <Sources scope={study.workspace} exclude={item.key}
@@ -144,14 +169,41 @@ function StudySearch({study,item,back}) {
         onChange={e=>{clear();change(e.target.value);}}/></label>
       <button disabled={!query.trim()||looking} type="submit">{looking?"Checking…":partner?"Compare":"Search"}</button>
     </form>}
-    {results && !page && <div className="study-evidence">{results.map((response,i)=>{
+    {results && !page && partner && <div className="pdf-line">
+      {proofs ? <>
+        <button onClick={()=>compare(null)}><ArrowLeft size={14}/>Back to matches</button>
+        <strong className="proof-heading" ref={proofHeading} tabIndex={-1}>Verified passages</strong>
+        <small>Checked against each selected edition. These excerpts are a sample of the indexed text.</small>
+      </> : chosen.every(Boolean) ?
+        <button disabled={looking} onClick={()=>find(null,null,true)}>Verify comparison</button> :
+        <small>To compare passages, find a match in both sources. A missing match doesn’t rule out the idea.</small>}
+    </div>}
+    {proofs && <div className="study-evidence">{proofs.map((proof,i)=>
+      <section key={items[i].key}>
+        <strong>{items[i].name}</strong>
+        <small>{titleCase(unitName(proof))} {proof.page}{proof.label && proof.label!==String(proof.page)?" · "+proof.label:""}{proof.heading?" · "+proof.heading:""}</small>
+        {!results[i].coverage.complete && <small>Partial index · Only available text was searched.</small>}
+        {proof.method==="ocr" && <small>OCR text · Check the scan</small>}
+        <blockquote className="pdf-page" tabIndex={0}>{proof.citation.quote}</blockquote>
+        <button disabled={looking} onClick={()=>find(i,chosen[i])}>Read in context<ChevronRight size={14}/></button>
+      </section>
+    )}</div>}
+    {results && !page && !proofs && <div className="study-evidence">{results.map((response,i)=>{
       const unit=unitName(scopes[i].job);
       const {coverage,hits}=response;
       return <section key={items[i].key}>
         {partner && <strong>{items[i].name}</strong>}
         {!coverage.complete && <small>At search time, {coverage.searchable} of {coverage.last-coverage.first+1} {unit}s in this range were searchable.</small>}
-        {semantic && <small>{response.embedded} of {response.passages} passages searched by meaning. Keyword search covers all indexed text in range.</small>}
+        {coverage.complete && coverage.last-coverage.first>=8 && <small>Searched all {coverage.last-coverage.first+1} {unit}s in range · Up to 8 excerpts</small>}
+        {semantic && response.retrieval==="hybrid" && <small>{response.embedded} of {response.passages} passages searched by meaning. Keyword search covers all indexed text in range.</small>}
         {!hits.length && <small>No matches in the searchable {unit}s.</small>}
+        {partner && hits.length>1 && <select aria-label={"Passage to compare from "+items[i].name}
+          disabled={looking} value={chosen[i].citationId}
+          onChange={event=>{const next=chosen.slice();next[i]=hits.find(h=>h.citationId===event.target.value);select(next);}}>
+          {hits.map(hit=><option key={hit.citationId} value={hit.citationId}>
+            Compare {unit} {hit.page}{hit.heading?" · "+hit.heading:""}
+          </option>)}
+        </select>}
         <div className="pdf-list">{hits.map(hit=>
           <button key={hit.citationId} disabled={looking} onClick={()=>find(i,hit)}>
             <span><strong>{titleCase(unit)} {hit.page}{hit.label && hit.label!==String(hit.page)?" · "+hit.label:""}</strong>
@@ -162,19 +214,30 @@ function StudySearch({study,item,back}) {
     })}</div>}
     {page && <><div className="pdf-line">
       <button onClick={()=>read(null)}><ArrowLeft size={14}/>Results</button>
-      <strong>{items[page.index].name} · {titleCase(unitName(page))} {page.page} {page.heading}</strong>
-      <small>{page.method==="ocr"?"OCR text · Check the scan":"Matched to this edition"}</small>
+      <strong className="proof-heading" ref={proofHeading} tabIndex={-1}>{items[page.index].name} · {titleCase(unitName(page))} {page.page} {page.heading}</strong>
+      <small>{page.method==="ocr"?"OCR text · Check the scan":mark?"Matched to this edition":"Surrounding text"}</small>
     </div>
+    {(page.adjacent?.length>0 || page.mentions?.length>0 || page.origin) && <div className="pdf-line">
+      {page.origin && <button disabled={looking} onClick={()=>find(page.index,page.origin)}>Return to passage</button>}
+      {page.adjacent?.map(n=><button key={n} disabled={looking} onClick={()=>context(n)}>
+        {n<page.page?"Previous":"Next"} {unitName(page)}
+      </button>)}
+      {page.mentions?.map(({page:n,label})=><button key={label} disabled={looking} onClick={()=>context(n)}>
+        Page mention · {label}
+      </button>)}
+    </div>}
     {link && <a className="study-toggle" href={link} target="_blank" rel="noopener noreferrer">
-      {page.location?.pageId?"Open in Books":items[page.index].type==="document"?"Open original":"Open original PDF · page "+page.page}</a>}
-    <div className="pdf-page" tabIndex={0}>{Array.from(page.text).slice(0,mark.start).join("")}
+      {page.location?.recordId?"Open saved note":page.location?.sceneId?"Open lesson":
+        page.location?.pageId?"Open in Books":items[page.index].type==="document"?"Open original":"Open original PDF · page "+page.page}</a>}
+    <div className="pdf-page" tabIndex={0} key={page.page}>{mark?<>{Array.from(page.text).slice(0,mark.start).join("")}
       <mark ref={node=>{if(node)node.parentNode.scrollTop=Math.max(0,node.offsetTop-56);}}>{mark.quote}</mark>
-      {Array.from(page.text).slice(mark.end).join("")}</div></>}
+      {Array.from(page.text).slice(mark.end).join("")}</>:page.text}</div></>}
   </div>;
 }
 
 function SourceRange({study,item,index,report,clear,semantic}) {
   const [job,update] = useState(null);
+  const [review,setReview] = useState(null);
   const [busy,working] = useState("");
   const [error,warn] = useState("");
   const [info,model] = useState(null);
@@ -189,9 +252,9 @@ function SourceRange({study,item,index,report,clear,semantic}) {
     pause.current=true; model(null); clear();
   }
   useEffect(()=>{
-    report(index,job?.searchable && valid && run.current ?
+    report(index,!busy && job?.searchable && valid && run.current ?
       {item,job,range,run:run.current,sha256:job.sha256,semantic:info}:null);
-  },[index,item,job,valid,range.first,range.last,info,report]);
+  },[index,item,job,valid,range.first,range.last,info,report,busy]);
   useEffect(()=>{warn("");},[semantic]);
   useEffect(()=>{
     let current=true;
@@ -210,7 +273,8 @@ function SourceRange({study,item,index,report,clear,semantic}) {
     if ([401,403,404,409].includes(e.status)) {
       clearEvidence();update(null);run.current=null;
     }
-    warn(e.status===404 && item.pointer.reference.engine==="classroom" ?
+    warn(e.status===404 && item.type==="lesson" ? "Reopen Classroom to check this lesson’s access." :
+      e.status===404 && item.pointer.reference.engine==="classroom" ?
       "Classroom can’t open the original here. Check access or add the original PDF to your library." : e.message);
   }
   useEffect(()=>{
@@ -231,7 +295,27 @@ function SourceRange({study,item,index,report,clear,semantic}) {
     return ()=>{current=false;alive.current=false;pause.current=true;document.removeEventListener("visibilitychange",hidden);};
   },[item,study.client,study.workspace]);
 
+  async function manage(token) {
+    working(token?"Clearing index…":"Checking index…");
+    setReview(null);
+    try {
+      if (!token) {
+        const cache=await run.current("storage");
+        if (alive.current) setReview(cache);
+        return;
+      }
+      clearEvidence();report(index,null);
+      await run.current("clear-cache",{cacheToken:token});
+      if (!alive.current) return;
+      update(null);from("");to("");warn("");
+      const status=await run.current("status");
+      if (alive.current) update(status);
+    } catch(e) {failed(e);}
+    finally {if (alive.current) working("");}
+  }
+
   async function process(action,priority) {
+    clear();setReview(null);
     pause.current=false;warn("");working("Preparing source…");
     try {
       let next=job;
@@ -254,6 +338,7 @@ function SourceRange({study,item,index,report,clear,semantic}) {
   }
 
   async function vectors() {
+    clear();setReview(null);
     pause.current=false;warn("");working("Embedding…");
     try {
       let next=info;
@@ -275,14 +360,25 @@ function SourceRange({study,item,index,report,clear,semantic}) {
   return <div className="pdf-work">
     <div className="pdf-line">
       <strong>{item.name}</strong>
+      {!busy && !review && run.current && (ready||error) &&
+        <button onClick={()=>manage()}>Manage index</button>}
       <small role="status">{busy || (ready ?
         (job.state==="canceled"?"Canceled · ":"")+job.searchable+" of "+job.total+" "+unit+(job.total===1?"":"s")+" searchable" :
         job?"Ready to index":error?"":"Checking source…")}</small>
     </div>
-    {ready && <div className="study-track"><span style={{width:100*job.searchable/job.total+"%"}}/></div>}
+    {review && <div className="pdf-line" role="group" aria-label={"Local search index for "+item.name}>
+      {review.cacheBytes ? <>
+        <small>{Math.ceil(review.cacheBytes/1024).toLocaleString()} KiB · Clear only this edition’s search index and embeddings. The original, notes and reading progress stay in place. Preparing embeddings again may cost money.</small>
+        <button onClick={()=>manage(review.cacheToken)}>Clear local index</button>
+        <button onClick={()=>setReview(null)}>Keep index</button>
+      </> : <><small>No local index for this edition.</small><button onClick={()=>setReview(null)}>Close</button></>}
+    </div>}
+    {item.type==="notebook" && <small>Saved notes may include AI responses. They are separate from the original documents.</small>}
+    {item.type==="lesson" && <small>Searchable lesson text includes slides, spoken lines and questions. Open the lesson for interactive content.</small>}
+    {ready && job.total>1 && <div className="study-track"><span style={{width:100*job.searchable/job.total+"%"}}/></div>}
     {error && <span role="alert">{error}</span>}
     {job && <div className="pdf-line">
-      {job.chapters?.length>0 && <select aria-label="Section from contents" disabled={!!busy}
+      {job.total>1 && job.chapters?.length>0 && <select aria-label="Section from contents" disabled={!!busy}
         value={job.chapters.find(section=>section.first===range.first && section.last===range.last)?.first||""}
         onChange={event=>{
           const section=job.chapters.find(value=>value.first===Number(event.target.value));
@@ -291,7 +387,7 @@ function SourceRange({study,item,index,report,clear,semantic}) {
         <option value="">All sections</option>
         {job.chapters.map(section=><option key={section.first} value={section.first}>{section.heading}</option>)}
       </select>}
-      {ready && <div className="study-range"><label>{title}s <input aria-label={"First "+unit} type="number" min="1" max={job.total}
+      {ready && job.total>1 && <div className="study-range"><label>{title}s <input aria-label={"First "+unit} type="number" min="1" max={job.total}
         value={first} placeholder="1" disabled={!!busy} onChange={e=>{clearEvidence();from(e.target.value);}}/></label>
         <label>to <input aria-label={"Last "+unit} type="number" min="1" max={job.total}
           value={last} placeholder={String(job.total)} disabled={!!busy} onChange={e=>{clearEvidence();to(e.target.value);}}/></label></div>}

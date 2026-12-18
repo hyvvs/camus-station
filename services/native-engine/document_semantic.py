@@ -4,6 +4,7 @@ The page job remains authoritative. Its disposable vectors cannot be used to
 read text independently or change the learner's configured KB backend.
 """
 import asyncio
+from bisect import bisect_right
 from array import array
 import hashlib
 import hmac
@@ -11,7 +12,7 @@ import math
 import os
 import time
 
-from document_evidence import stride, citation, digest, search
+from document_evidence import stride, citation, digest, search, bands, spread
 from document_index import Refused, bounds, reserve, writer
 
 # Short-lived confirmation for one provider configuration, including credentials.
@@ -88,7 +89,9 @@ def checkpoint(db, folder, config, key, token, low, high, options, source):
         if not rows or rows[0]["id"] != options["nextPassage"]:
             return
         if source:
-            for number in {row["page"] for row in rows}:
+            numbers = sorted({row["page"] for row in rows})
+            source.require(numbers)
+            for number in numbers:
                 source.confirm(db, number)
         reserve(folder.parent, 8 * 1024**2)
         values = embed(config, [r["body"] for r in rows], "search_document", token)
@@ -108,7 +111,8 @@ def ranked(db, job, scope, first, last, key, query):
     deadline = time.monotonic() + 8
     rows = db.execute("SELECT id,data FROM vectors WHERE space=? AND id BETWEEN ? AND ? ORDER BY id",
                       (key, first*stride(job), (last+1)*stride(job)-1))
-    top = {}
+    starts = bands(job, first, last)
+    leaders, top = {}, {}
     while batch := rows.fetchmany(128):
         if time.monotonic() > deadline:
             raise Refused(503)
@@ -121,13 +125,17 @@ def ranked(db, job, scope, first, last, key, query):
             number = pid // stride(job)
             if math.isfinite(score) and score > top.get(number, (0,))[0]:
                 top[number] = (float(score), pid)
+                group = bisect_right(starts, number)
+                if group not in leaders or score > leaders[group][1][0]:
+                    leaders[group] = number, top[number]
         top = dict(sorted(top.items(), key=lambda item: -item[1][0])[:16])
-    for number, (_, pid) in top.items():
+    top.update(leaders.values())
+    for number, (_, pid) in sorted(top.items(), key=lambda item: -item[1][0]):
         row = db.execute("SELECT body,offset FROM passages WHERE rowid=?", (pid,)).fetchone()
         yield citation(db, job, scope, first, last, number, row["offset"], row["body"])
 
 
-def combine(terms, similar):
+def combine(terms, similar, starts):
     # Reciprocal rank fusion. Reward agreement on the same passage, then
     # keep distinct pages. Quotes remain exact and are never synthesized.
     ranks, evidence = {}, {}
@@ -140,7 +148,7 @@ def combine(terms, similar):
     for cid in sorted(ranks, key=ranks.get, reverse=True):
         hit = evidence[cid]
         pages.setdefault(hit["page"], hit)
-    return list(pages.values())[:8]
+    return spread(pages.values(), starts)
 
 
 def semantic(db, job, folder, action, options, source):
@@ -179,11 +187,15 @@ def semantic(db, job, folder, action, options, source):
             raise Refused(412)
         text = options["query"].strip()
         lexical = search(db, job, folder.name, first, last, text)
-        query, = embed(config, [text], "search_query", token)
-        similar = ranked(db, job, folder.name, first, last, key, query)
-        hits = combine(lexical["hits"], similar)
+        exact = text.startswith('"') and text.endswith('"')
+        if exact:
+            hits = lexical["hits"]
+        else:
+            query, = embed(config, [text], "search_query", token)
+            similar = ranked(db, job, folder.name, first, last, key, query)
+            hits = combine(lexical["hits"], similar, bands(job, first, last))
         if source:
             for hit in hits:
                 hit["location"] = source.confirm(db, hit["page"])
-        result.update(hits=hits, coverage=lexical["coverage"], retrieval="hybrid")
+        result.update(hits=hits, coverage=lexical["coverage"], retrieval="page-keywords" if exact else "hybrid")
     return result

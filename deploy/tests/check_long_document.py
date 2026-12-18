@@ -141,6 +141,11 @@ def long_book(root):
     assert call("step",cursor=1500)==saved
     assert call("search",query="reflection",first=1101,last=1200)["hits"][0]["heading"]=="Part 12"
     assert not call("search",query="Coral",first=1101,last=1200)["hits"]
+    distributed = call("search",query="reflection")
+    pages = [hit["page"] for hit in distributed["hits"]]
+    assert len(set(pages)) == 8 and min(pages) <= 100 and max(pages) > 1250, pages
+    assert any(600 <= n <= 900 for n in pages)
+    assert all(1101 <= h["page"] <= 1200 for h in call("search",query="reflection",first=1101,last=1200)["hits"])
     durations = []
     for page, term in [(2,"Jasper"),(748,'"182 days"'),(750,"Crater"),(1499,"Coral"),(1300,'"Shadow marker"')]:
         before=time.monotonic()
@@ -157,6 +162,13 @@ def long_book(root):
             assert keys[page].split() == hit["quote"].split()[-len(keys[page].split()):], (page,hit["quote"])
         opts={k:hit[k] for k in ("citationId","page","start","quote","first","last")}
         opened=call("verify",**opts)
+        if page in (2,1499):
+            target = 1499 if page==2 else 2
+            assert opened["mentions"] == [{"page":target,"label":str(target)}], opened
+            assert opened["adjacent"] == [page-1,page+1]
+            limited = call("page",page=page,first=page,last=page)
+            assert not limited["mentions"] and not limited["adjacent"]
+            assert call("page",page=target)["text"].endswith(keys[target])
         with pymupdf.open(stream=raw,filetype="pdf") as source:
             original = source[page-1].get_text(sort=True).strip()
         assert opened["text"]==original

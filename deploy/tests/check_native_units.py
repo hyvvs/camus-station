@@ -63,6 +63,8 @@ def book_test():
                     status=PageStatus.READY, order=n)
         page.blocks = [Block(type=BlockType.TEXT, status=BlockStatus.READY, payload={"body": f"Mass example{n}"}),
                        Block(type=BlockType.TEXT, status=BlockStatus.HIDDEN, payload={"body":"private"})]
+        page.blocks.append(Block(type=BlockType.CODE, status=BlockStatus.READY,
+                                 payload={"code":"print(0)\n"*300 + "finalsymbol" + "\n" + "x "*665 + "prism\nrefraction " + "y "*280}))
         pages[page.id] = page
     missing = pages.pop(page.id)
     engine = SimpleNamespace(load_page=lambda key, pid: pages.get(pid), load_book=lambda key: book,
@@ -70,6 +72,11 @@ def book_test():
     with patch("deeptutor.api.routers.book._resolve_book_or_404", return_value=SimpleNamespace(engine=engine)):
         run = session(book.id, book.revision, "book")
         sha, proof = check(run, "example3", "pageId")
+        assert run("search", sha256=sha, query="finalsymbol")["hits"]
+        crossing = run("search", sha256=sha, query='"prism refraction"')["hits"][0]
+        assert "prism\nrefraction" in crossing["quote"]
+        args = {k:crossing[k] for k in ("citationId","page","start","quote","first","last")}
+        assert run("verify", sha256=sha, **args)["citation"]["quote"] == crossing["quote"]
         assert run("status")["failed"] == 1
         assert run("search", sha256=sha, query="private")["hits"] == []
         pages[page.id] = missing
@@ -93,6 +100,18 @@ def reader_test():
         run = session(m.material_id, m.revision)
         sha, _ = check(run, "Two", "locator", 2)
         assert run("page", sha256=sha, page=2)["location"]["label"] == "1:11"
+        # Force a known split and demonstrate that only a single unit
+        # can supply both sides of the quotation. Include a Unicode prefix.
+        from document_worker import passages
+        body = "🌈 " + "x "*665 + "prism\nrefraction " + "y "*280
+        unit_chunks = list(passages(body))
+        assert unit_chunks[0][0].endswith("prism\n") and unit_chunks[1][0].startswith("refraction")
+        m = store.ingest_units("9"*64, filename="Optics", unit="chapter", units=[
+            body, "A prism", "refraction occurs"])
+        run = session(m.material_id, m.revision)
+        sha, proof = check(run, '"prism refraction"', "locator")
+        assert proof["start"] > 0 and "prism\nrefraction" in proof["quote"]
+        assert not run("search", sha256=sha, first=2, query='"prism refraction"')["hits"]
         # A long EPUB chapter overlaps the next unit with a PDF-sized stride.
         m = store.ingest_units("8"*64, filename="Long chapter", unit="chapter", units=[
             "seed " * 92000 + "endofchapter", "nextchapter"])
@@ -100,9 +119,50 @@ def reader_test():
         sha, proof = check(run, "endofchapter", "locator")
         assert proof["start"] > 400000
         assert not run("search", sha256=sha, first=2, query="endofchapter")["hits"]
+        assert run("page", sha256=sha, first=2, page=2)["adjacent"] == []
         assert run("page", sha256=sha, page=2)["text"] == "nextchapter"
         grant.side_effect = PermissionError()
         refused(404, lambda: run("status"))
+
+
+def notes_and_lessons():
+    from deeptutor.services.notebook import NotebookManager
+    from document_evidence import digest
+
+    manager = NotebookManager(base_dir="/tmp/notebooks")
+    with patch("deeptutor.services.notebook.service.get_notebook_manager", return_value=manager):
+        notebook = manager.create_notebook(name="Lab notes")
+        key = notebook["id"]
+        record = manager.add_record([key], "chat", "Trial", "private", "Refraction through glass",
+                                    summary="private", metadata={"secret":"private"})["record"]
+        path = manager._get_notebook_file(key)
+        original = path.read_bytes()
+        meta = manager.list_notebooks()[0]
+        run = session(key, digest([key,meta["updated_at"],1]), "notebook")
+        sha, proof = check(run, "refraction", "recordId")
+        assert run("verify", **proof)["location"]["recordId"] == record["id"]
+        assert not run("search", sha256=sha, query="private")["hits"]
+        assert original == path.read_bytes()
+        manager.add_record([key], "reading", "Second", "new", "Second note")
+        refused(409, lambda: run("verify", **proof))
+
+    headers = {"x-document-kind":"stage", "x-source-id":"e"*64, "x-version-id":"8"*64}
+    ids = ["opening","experiment","conclusion"]
+    def lesson(action, scenes=None, **options):
+        return units.operate_units(root, headers, action, dict(id="lab", revision="f"*64,
+                                   ids=ids, scenes=scenes or [], options=options), validate)
+    sha = lesson("prepare")["sha256"]
+    args = dict(sha256=sha, first=2, last=2)
+    assert lesson("step",cursor=0, **args) == {"requestUnits":[2]}
+    scene = dict(id=ids[1], heading="Example", body="The rainbow experiment")
+    assert lesson("step",[scene],cursor=0, **args)["searchable"] == 1
+    hit = lesson("search",query="rainbow", **args)["hits"][0]
+    assert hit["location"]["sceneId"] == ids[1] and hit["heading"] == "Example"
+    args.update({k:hit[k] for k in ["page","start","quote","citationId"]})
+    assert lesson("verify", **args) == {"requestUnits":[2]}
+    assert lesson("verify",[scene], **args)["text"] == scene["body"]
+    refused(409,lambda: lesson("verify",[{**scene,"body":"edited"}], **args))
+    print("Read-only notes, edit invalidation, scoped lesson slices and scene recheck passed",flush=True)
 
 
 def samples():
@@ -116,6 +176,8 @@ def samples():
     doc = Document()
     doc.add_heading("Processes", 1)
     doc.add_paragraph("Diffusion in liquids.")
+    doc.add_table(rows=1,cols=2).cell(0,1).text = "TabularMarker"
+    doc.add_paragraph("Figure 1. Diffusion gradient", style="Caption")
     doc.save(folder / "study.docx")
     slides = Presentation()
     slides.slides.add_slide(slides.slide_layouts[0]).shapes.title.text = "Diffusion on slides"
@@ -152,8 +214,43 @@ def original_test():
         assert result["state"] == "ready" and not (folder/"source.units").exists()
         hit = index.operate(root, folder, "search", dict(sha256=sha, query="diffusion"))["hits"][0]
         assert hit["method"] == unit and "diffusion" in hit["quote"].lower()
+        if ext == "docx":
+            assert "TabularMarker" in hit["quote"] and "Figure 1" in hit["quote"]
         assert prepare()["cursor"] == result["cursor"]
         print("Original worker", ext, flush=True)
+
+
+def recovery_test():
+    from document_worker import heading_paths
+    entries=[{"locator":n,"level":level,"title":name} for n,level,name in
+             [(1,1,"Physics"),(1,2,"Light"),(3,3,"Prisms"),(4,2,"Waves")]]
+    assert heading_paths(entries, 4) == {1:"Physics / Light",3:"Physics / Light / Prisms",4:"Physics / Waves"}
+    content = Path("/tmp/samples/study.docx").read_bytes()
+    sha = hashlib.sha256(content).hexdigest()
+    folder = root / sha
+    before = index.storage(root, folder)
+    assert before["cacheBytes"] > 0
+    with index.lease(folder):
+        refused(429, lambda: index.storage(root, folder, before["cacheToken"]))
+    with patch.object(index, "CACHE_BUDGET", 1):
+        refused(507, lambda: index.reserve(root, 1))
+        assert index.operate(root, folder,"search",dict(sha256=sha,query="gradient"))["hits"]
+    # A damaged derivative has a new review identity. A stale request
+    # cannot remove the replacement. No learner file is part of this fixture.
+    (folder/"pages.sqlite").write_bytes(b"synthetic-damage")
+    refused(409, lambda: index.storage(root, folder, before["cacheToken"]))
+    current = index.storage(root, folder)
+    unrelated = folder/"unrelated"
+    unrelated.write_bytes(b"preserve")
+    index.storage(root, folder, current["cacheToken"])
+    assert unrelated.read_bytes() == b"preserve"
+    assert index.operate(root, folder, "status", {})["state"] == "unprepared"
+    with index.writer(root) as lock:
+        (folder/"incoming").write_bytes(content)
+        index.prepare_units(lock,folder,sha,"docx","section")
+    assert index.operate(root, folder,"step",dict(sha256=sha,cursor=0))["state"] == "ready"
+    assert Path("/tmp/samples/study.docx").read_bytes() == content
+    print("Structured paths, quota pressure, busy and stale cleanup, damaged cache rebuild passed",flush=True)
 
 
 def semantic_test():
@@ -231,6 +328,8 @@ def semantic_test():
             assert [h["page"] for h in result["hits"]] == [2]
             assert result["hits"][0]["quote"] == "locomotive"
             assert run("search", sha256=sha, query="train")["hits"] == []
+            count = len(calls)
+            assert not run("semantic", query='"train"', **args)["hits"] and len(calls)==count
             selection["model_id"] = "other"
             refused(412, lambda: run("semantic", query="train", **args))
             assert run("semantic-info", sha256=sha)["embedded"] == 0
@@ -239,9 +338,11 @@ def semantic_test():
 
 
 if __name__ == "__main__":
+    notes_and_lessons()
     samples()
     book_test()
     reader_test()
     original_test()
+    recovery_test()
     semantic_test()
     print("Native evidence checks passed")

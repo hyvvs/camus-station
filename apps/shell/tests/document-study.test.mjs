@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {pdfOption,originalHref,evidenceOptions,documentSession,searchTogether,evidenceHref,fileOption} from "../lib/document-study.mjs";
+import {pdfOption,originalHref,evidenceOptions,documentSession,searchTogether,verifyPair,evidenceHref,fileOption} from "../lib/document-study.mjs";
 import {nativePointer} from "../continuous/shared-context.mjs";
 
 test("identical names from Library, Reading and Classroom retain distinct return paths",()=>{
@@ -62,6 +62,41 @@ test("comparison preserves independent ranges and withholds the pair after a gra
     return value;
   };
   await assert.rejects(searchTogether(sides,"topic",false,()=>true),/grant revoked/);
+});
+
+test("pair verification requires both current editions, exact offsets and continuing access", async()=>{
+  const results=["notes","lesson"].map((key,i)=>({
+    sourceId:key, versionId:"edition"+i, revision:2, sha256:key,
+    hits:[{first:1,last:3,page:1+i,start:1,end:6,quote:"prism",citationId:"citation-"+key}]
+  }));
+  const chosen=results.map(r=>r.hits[0]);
+  let fault="";let verified=false;
+  const scopes=results.map(({sourceId:key,sha256,versionId,revision},i)=>({
+    item:{key},sha256,range:{first:1,last:3},
+    run:async(action,args)=>{
+      if (action==="status") {
+        if (fault==="revoked" && i===1 && verified) throw new Error("Access revoked");
+        return {revision,sha256};
+      }
+      if (action==="search") return results[i];
+      assert.equal(action,"verify");
+      assert.equal(args.citationId,chosen[i].citationId);
+      verified=true;
+      return {page:i+1,sourceId:key,versionId:i && fault==="edition"?"other":versionId,
+        revision,sha256,citation:chosen[i],text:i && fault==="offset"?"prism":"🌈prism!"};
+    }
+  }));
+  const run=()=>verifyPair(scopes,results,chosen,()=>true);
+  assert.deepEqual((await run()).map(row=>row.citation),chosen);
+  assert.equal((await run())[0].text,undefined);
+  for(fault of ["edition","offset","revoked"]) {
+    verified=false;
+    await assert.rejects(run(),/changed|revoked/);
+  }
+  fault="";
+  await assert.rejects(verifyPair(scopes,results,chosen.slice().reverse(),()=>true),/changed/);
+  await assert.rejects(verifyPair(scopes,results,chosen,()=>false),/changed/);
+  assert.deepEqual(await searchTogether(scopes,' "prism" ',true,()=>true),results);
 });
 
 test("a missing or different workspace refuses before any document dispatch",async()=>{

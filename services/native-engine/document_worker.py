@@ -81,6 +81,30 @@ def index(folder, pdf, pages, retry):
                 db.execute("UPDATE job SET cursor=cursor+1")
 
 
+def heading_paths(entries, count):
+    # Keep nested EPUB/Markdown ancestry, even if several headings start
+    # at the same locator. Do not treat generated first lines as ancestors.
+    tree, paths = {}, {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        page = entry.get("locator")
+        if type(page) is not int or not 1 <= page <= count:
+            continue
+        title = str(entry.get("title") or "").strip()[:400]
+        if not title:
+            continue
+        if entry.get("synthesised"):
+            paths.setdefault(page, title)
+            continue
+        level = entry.get("level")
+        level = level if type(level) is int and 1 <= level <= 12 else 1
+        tree = {n:part for n,part in tree.items() if n < level}
+        tree[level] = title
+        paths[page] = " / ".join(tree.values())[-400:]
+    return paths
+
+
 def extract_units(folder, ext):
     """Use Reading's parser without adding the file to another collection."""
     import sqlite3
@@ -99,8 +123,8 @@ def extract_units(folder, ext):
             raise ValueError()
         if sum(len(text.encode()) for text in result.units) > 48 * 1024**2:
             raise ValueError()
-        outline = [(entry.locator, entry.title[:400]) for entry in result.outline[:4096]
-                   if 1 <= entry.locator <= len(result.units)]
+        outline = sorted(heading_paths((entry.to_dict() for entry in result.outline[:4096]),
+                                       len(result.units)).items())
         with closing(sqlite3.connect(folder/"incoming.units")) as db, db:
             db.execute("CREATE TABLE units (number INTEGER PRIMARY KEY, body TEXT)")
             db.executemany("INSERT INTO units VALUES(?,?)", enumerate(result.units, 1))

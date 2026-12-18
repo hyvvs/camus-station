@@ -60,6 +60,84 @@ class DocumentJobs(unittest.TestCase):
             self.assertIn('no-store', result.headers['cache-control'])
         return result
 
+    def test_lesson_handshake_is_bounded_and_rechecks_stage_and_grant(self):
+        base = "/gateway/study-context/materials/library/"
+        before = self.record()
+        fetched, committed = [], []
+        fault = ""
+        rev = 4
+
+        def handle(request):
+            nonlocal rev
+            path = request.url.path
+            if path.startswith("/api/stages/"):
+                self.assertNotIn("x-gateway-internal-secret", request.headers)
+                self.assertNotEqual(request.headers["authorization"], "Bearer synthetic.native.session")
+                if path.endswith("/manifest"):
+                    if fault == "revoked" and committed:
+                        return httpx.Response(403)
+                    return httpx.Response(200, json=dict(rev=rev, scenes=[
+                        dict(id="second", order=1, rev=3), dict(id="first", order=0, rev=2)]))
+                self.assertEqual(path, "/api/stages/test/scenes")
+                fetched.append(request.url.params["ids"])
+                if fault == "edit":
+                    rev += 1
+                return httpx.Response(200, json=dict(scenes=[dict(id="second",
+                    stageId="other" if fault=="foreign" else "test", title="Light",
+                    content=dict(type="quiz", questions=[dict(question="Prism",answer="hidden")]))]))
+            if path.startswith("/internal/camus/documents/"):
+                self.assertTrue(request.headers.get("x-gateway-internal-secret"))
+                self.assertEqual(request.headers["authorization"], "Bearer synthetic.native.session")
+                payload=json.loads(request.content)
+                self.assertEqual(payload["ids"], ["first", "second"])
+                if "scenes" not in payload:
+                    return httpx.Response(200,json=dict(requestUnits=[3 if fault=="invalid" else 2]))
+                committed.extend(payload["scenes"])
+                return httpx.Response(200,json=dict(state="partial", text="fixture-quote"))
+            return self.handle(request)
+
+        self.service.transport=httpx.MockTransport(handle)
+        pointer=self.pointer("classroom","stage","test",None)
+        body=dict(revision=self.revision,context=self.context,selection=dict(mode="selected",references=[pointer]))
+        response=self.client.post(base+"capture", json=body,headers=self.headers)
+        self.assertEqual(response.status_code,200,response.text)
+        row=response.json()["sources"][0]
+        body["document"]=dict(sourceId=row["sourceId"],versionId=row["versionId"],options={"cursor":0})
+        for fault, status in [("",200),("invalid",409),("foreign",409),("revoked",403),("edit",409)]:
+            fetched.clear()
+            committed.clear()
+            result=self.client.post(base+"documents/step",json=body,headers=self.headers)
+            self.assertEqual(result.status_code,status,result.text)
+            self.assertEqual(fetched, [] if fault=="invalid" else ["second"])
+            self.assertEqual(committed,[dict(id="second",heading="Light",body="Prism")]
+                             if fault in ("","revoked") else [])
+            if status!=200:
+                self.assertNotIn("fixture-quote",result.text)
+        self.assertEqual(self.record(),before)
+
+    def test_safe_lesson_fields(self):
+        from lesson_source import project
+        slide = {"id":"scene1","title":"Optics","notes":"private notes",
+                 "actions":[{"type":"speech","text":"Spoken text"},{"type":"code","text":"private"}],
+                 "content":{"type":"slide","canvas":{"elements":[
+                     {"type":"text","content":"<p>Lens &amp; prism</p><script>private</script>"
+                      "<div hidden>private</div><span style='display: none'>private</span>"},
+                     {"type":"shape","text":{"content":"<b>Diagram</b>"}},
+                     {"type":"text","hidden":True,"content":"private"},
+                     {"type":"table","data":[[{"text":"A"},{"text":"B"}]]},
+                     {"type":"image","caption":"Figure 1","src":"private"},
+                     {"type":"latex","latex":"E=mc^2"}]}}}
+        self.assertEqual(project(slide)["body"],"Lens & prism\nDiagram\nA\tB\nFigure 1\nE=mc^2\nSpoken text")
+        quiz = {"id":"q", "content":{"type":"quiz","questions":[
+            {"question":"Prompt","answer":"hidden","analysis":"hidden","explanation":"hidden"}]}}
+        self.assertEqual(project(quiz)["body"],"Prompt")
+        self.assertFalse(project({"id":"i","content":{"type":"interactive","html":"private"}})["body"])
+
+    def test_cache_control_requires_a_library_intent(self):
+        self.save(self.pointer())
+        self.post("clear-cache", cacheToken="a"*64, status=404)
+        self.assertFalse(self.jobs)
+
     def test_scoped_prepare_carries_only_original(self):
         self.content=b'p'*42
         self.save(self.pointer(scope="study"))

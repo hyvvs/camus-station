@@ -12,7 +12,7 @@ from typing import Callable
 
 from document_evidence import digest, UNIT_STRIDE
 import document_index as index
-from document_worker import passages
+from document_worker import heading_paths, passages
 
 
 @dataclass
@@ -23,6 +23,9 @@ class Source:
     outline: list
     read: Callable
     locate: Callable
+
+    def require(self, numbers):
+        pass
 
     def load(self, number):
         text = self.read(number)
@@ -53,6 +56,78 @@ class Source:
         if not row or hashlib.sha256(self.load(number).encode()).hexdigest() != row[0]:
             raise index.Refused(409)
         return self.locate(number)
+
+
+def native_notebook(key, revision):
+    from deeptutor.services.notebook import notebook_manager
+    from deeptutor.services.notebook.service import NotebookCorruptedError
+    from deeptutor.services.llm import clean_thinking_tags
+
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", key):
+        raise index.Refused(404)
+    try:
+        # The normal convenience getter can persist a summary cleanup.
+        notebook = notebook_manager._load_notebook(key, read_only=True)
+    except NotebookCorruptedError:
+        raise index.Refused(409) from None
+    if not notebook or notebook.get("id") != key:
+        raise index.Refused(404)
+    rows = notebook.get("records")
+    if (not isinstance(rows, list) or not 1 <= len(rows) <= index.PAGE_LIMIT or
+            digest([key, notebook.get("updated_at"), len(rows)]) != revision):
+        raise index.Refused(409)
+    notes = []
+    seen = set()
+    for row in rows:
+        record = row.get("id") if isinstance(row, dict) else None
+        if not isinstance(record, str) or not record or record in seen:
+            raise index.Refused(409)
+        seen.add(record)
+        # Preserve what's saved as the note, excluding generated summaries,
+        # request metadata, hidden thinking and unrelated conversation history.
+        title = str(row.get("title") or "")[:400]
+        body = row.get("output")
+        body = clean_thinking_tags(body) if isinstance(body, str) else ""
+        notes.append((record, title, body, row.get("type")))
+
+    def locate(number):
+        record, title, _, kind = notes[number-1]
+        return dict(recordId=record, heading=title, label=str(number), recordType=kind)
+
+    return Source("note", len(notes), digest(["notebook", key, revision, notes]),
+                  [(n, row[1]) for n, row in enumerate(notes, 1)],
+                  lambda n: notes[n-1][2], locate)
+
+
+class RequestUnits(Exception):
+    """Tell the trusted gateway which scene numbers are needed for this slice."""
+
+
+class Lesson(Source):
+    def __init__(self, value, action):
+        self.ids = value["ids"]
+        self.action = action
+        self.scenes = {s["id"]:s for s in value.get("scenes", [])}
+        super().__init__("scene", len(self.ids), value["revision"], [], self.body, self.address)
+
+    def require(self, numbers):
+        if any(self.ids[n-1] not in self.scenes for n in numbers):
+            raise RequestUnits(numbers)
+
+    def address(self, number):
+        sid = self.ids[number-1]
+        return dict(sceneId=sid, heading=self.scenes.get(sid, {}).get("heading", ""), label=str(number))
+
+    def body(self, number):
+        return self.scenes[self.ids[number-1]]["body"]
+
+    def confirm(self, db, number):
+        # The manifest covers every ordered scene revision. For exact
+        # quotations and embedding, also re-read the projected original.
+        if self.action in {"search", "semantic"}:
+            return dict(sceneId=self.ids[number-1])
+        self.require([number])
+        return super().confirm(db, number)
 
 
 def native_book(key, revision):
@@ -97,9 +172,17 @@ def native_book(key, revision):
                 "text", "callout", "section", "code", "timeline", "figure", "animation", "interactive",
             }:
                 continue
-            body = _payload_for_type(kind, block.payload)
+            if kind == "code":
+                # The native conversational preview clips code to 1,200
+                # characters. Keep the full literal example for exact lookup.
+                body = _payload_for_type(kind, {**block.payload, "code": ""})
+                code = block.payload.get("code")
+                if isinstance(code, str) and code.strip():
+                    body = "\n".join(filter(None, (body, code)))
+            else:
+                body = _payload_for_type(kind, block.payload)
             if body:
-                pieces.append(body)
+                pieces.append("\n".join(filter(None, (block.title, body))))
         return "\n\n".join(pieces)
 
     return Source("book-page", len(ordered), signature, outline, read, locate)
@@ -124,10 +207,7 @@ def native_reading(key, revision):
     # store.outline() may upgrade an older EPUB in place. Read existing
     # native headings only, without invoking that migration or a full scan.
     saved = _read_json(store._dir(key) / OUTLINE_NAME)
-    heads = {}
-    for entry in saved if isinstance(saved, list) else []:
-        if isinstance(entry, dict) and type(entry.get("locator")) is int and 1 <= entry["locator"] <= total:
-            heads.setdefault(entry["locator"], str(entry.get("title") or "")[:400])
+    heads = heading_paths(saved if isinstance(saved, list) else [], total)
     refs = {r.locator:r for r in store.unit_references(key)} if manifest.unit in ("segment","chapter") else {}
     positions = sorted(heads)
     outline = [(n, heads[n]) for n in positions]
@@ -139,7 +219,8 @@ def native_reading(key, revision):
         heading = heads[positions[i]] if i >= 0 else ""
         label = str(number)
         if ref:
-            heading = (ref.title or heading)[:400]
+            if ref.title and ref.title not in heading:
+                heading = " / ".join(filter(None, (heading, ref.title)))[-400:]
             stamp = re.search(r"(?:#|^)t=([0-9]+(?:\.[0-9]+)?)", ref.source_href or "")
             if stamp and manifest.unit == "segment":
                 seconds = int(float(stamp[1]))
@@ -191,16 +272,20 @@ def prepare(root, folder, source):
             index.current(db, source.signature)
 
 
+def parser_for(kind):
+    if kind not in {"book", "reading-material", "notebook", "stage"}:
+        raise index.Refused(400)
+    return f"native-{kind}-3" if kind in {"book", "reading-material"} else f"native-{kind}-1"
+
+
 def operate_units(root, headers, action, value, validate):
     from deeptutor.reading.models import ReadingError
     from fastapi import HTTPException
     kind = headers["x-document-kind"]
-    if kind not in {"book", "reading-material"}:
-        raise index.Refused(400)
+    parser = parser_for(kind)
     try:
-        load = native_book if kind == "book" else native_reading
-        source = load(value["id"], value["revision"])
-        parser = f"native-{kind}-2"
+        loaders = {"notebook": native_notebook, "book": native_book, "reading-material": native_reading}
+        source = Lesson(value, action) if kind == "stage" else loaders[kind](value["id"], value["revision"])
         folder = index.location(root, headers["x-source-id"], headers["x-version-id"], parser)
         options = value["options"]
         if action == "prepare":
@@ -211,5 +296,7 @@ def operate_units(root, headers, action, value, validate):
         validate(action, options)
         result = index.operate(root, folder, action, options, source)
         return {**result, "parser": parser, "unit": source.unit, "bindingKind": "manifest"}
+    except RequestUnits as needed:
+        return {"requestUnits": needed.args[0]}
     except (HTTPException, ReadingError, PermissionError, FileNotFoundError):
         raise index.Refused(404) from None

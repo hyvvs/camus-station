@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-18 · **Active · Work 3A, S3-01.** [Notes, lessons and verified passages](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#notes-lessons-and-verified-passages--18-december-2026) covers native notebook and lesson search, storage recovery, distributed retrieval and rechecked pairs. [ADR 0026](adr/0026-verified-study-passages.md) defines the limits of verified text and original source access. This remains a private candidate.
+
 - 2026-12-18 · **Active · Work 3A, S3-01.** [Native sources and comparison](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#native-sources-and-comparison--18-december-2026) covers original Books, supported non-PDF units, scoped keyword and optional semantic ranking and two-work evidence. [ADR 0025](adr/0025-native-document-comparison.md) records limits. Keep personal installations unchanged while completing recovery, access and interoperability checks.
 
 - 2026-12-18 · **Active · Work 3A.** [The Work 2 implementation checkpoint](execution/SETTINGS-ROUTING-02.md#implementation-checkpoint--18-december-2026) covers the Chat controls, permission checks, optional workers and private desktop setup. [External and target-host acceptance](execution/SETTINGS-ROUTING-02.md#separate-acceptance-queue) stays separate. [Source identity](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#first-source-capture--18-december-2026) passed the mixed native upload and restart check. [PDF checkpoints and passage verification](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#pdf-checkpoints-and-page-evidence--18-december-2026) now cover the three supported PDF paths in isolated profiles. Preserve the personal installation while extending format coverage and verifying upgrade safety.
@@ -265,7 +267,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: S3-01 — bounded native ingestion
 
-Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) with notes, lessons, fidelity for structured documents, source lifecycle, pressure recovery and remaining L1–L4 coverage. Preserve verified Library selections, native Books, original-file access and citation scope. Expand configured Knowledge retrieval to whole-work questions, distant passages and evidence-backed comparisons. Carry strict and supplemented source modes through both engines before accepting grounded learning workflows.
+Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) with generated lesson reuse, complex layout and OCR cases, collection changes and edition recovery across restarts. Then extend the configured Knowledge path to whole-work synthesis with claim-level evidence. Apply strict and supplemented source rules to actual Chat and Classroom turns and tools. Keep L1–L4 open until both engines and the negative cases pass.
 
 ### Separate Work 2 acceptance
 

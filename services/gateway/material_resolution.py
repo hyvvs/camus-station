@@ -107,6 +107,26 @@ class MaterialResolution:
 
     async def resource(self,principal,pointer,cache):
         ref=pointer.reference
+        if (ref.engine,ref.kind)==('tutor','notebook'):
+            workspace=await self.tutor_scope(principal,pointer.workspace,cache)
+            async with self.tutor_client(principal) as client:
+                data=await metadata(client,'/api/notebooks',{'dt_workspace':pointer.workspace.id})
+            rows=[row for row in data.get("notebooks",[]) if isinstance(row,dict) and row.get("id")==ref.id]
+            if len(rows)!=1 or rows[0].get("unreadable"):
+                raise HTTPException(404,"Notebook unavailable in this workspace")
+            row=rows[0]
+            count=row.get("record_count")
+            if type(count) is not int or count<0 or type(row.get("updated_at")) not in (int,float):
+                raise HTTPException(502,"Incomplete notebook metadata")
+            version=digest([ref.id,row["updated_at"],count])
+            return {**pointer.to_payload(),"resolvedReference":ref.to_payload(),"resolvedWorkspace":workspace,
+                    "version":{"kind":"native-metadata","value":version},"metadata":{"records":count},"availability":"registered"}
+        if (ref.engine,ref.kind)==('classroom','stage') and pointer.workspace is None:
+            from lesson_source import manifest
+            async with self.classroom_client(principal) as client:
+                version, ids = await manifest(client,ref.id)
+            return {**pointer.to_payload(),"resolvedReference":ref.to_payload(),"resolvedWorkspace":None,
+                    "version":{"kind":"native-metadata","value":version},"metadata":{"scenes":len(ids)},"availability":"registered"}
         if (ref.engine,ref.kind)==('tutor','file'):
             workspace=await self.tutor_scope(principal,pointer.workspace,cache)
             async with self.tutor_client(principal) as client:

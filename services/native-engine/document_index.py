@@ -101,6 +101,54 @@ def stamp(path):
     return f"{stat.st_ino}:{stat.st_size}:{stat.st_mtime_ns}"
 
 
+# Only files generated inside this exact derivative partition are eligible.
+CACHE_FILES = ("pages.sqlite", "pages.sqlite-journal", "pages.sqlite-wal",
+               "pages.sqlite-shm", "source.units", "source.pdf", ".embedding")
+
+
+@contextmanager
+def lease(folder, exclusive=False):
+    """Keep cleanup out of active readers, including in-flight embeddings."""
+    import fcntl
+    handle = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(handle, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Refused(429) from None
+        yield
+    finally:
+        os.close(handle)
+
+
+def review_cache(folder):
+    files = []
+    for name in CACHE_FILES:
+        path = folder / name
+        if path.is_symlink():
+            raise Refused(409)
+        if path.is_file():
+            files.append((name, stamp(path), path.stat().st_size))
+    token = hashlib.sha256(json.dumps([folder.name, files]).encode()).hexdigest()
+    return dict(cacheBytes=sum(size for _,_,size in files), cacheToken=token)
+
+
+def storage(root, folder, token=None):
+    if folder.parent != root or not HEX.fullmatch(folder.name) or folder.is_symlink():
+        raise Refused(409)
+    if not folder.exists():
+        return dict(cacheBytes=0)
+    if token is None:
+        with lease(folder):
+            return review_cache(folder)
+    with writer(root), lease(folder, exclusive=True):
+        if review_cache(folder)["cacheToken"] != token:
+            raise Refused(409)
+        for name in CACHE_FILES:
+            (folder / name).unlink(missing_ok=True)
+        return dict(cacheBytes=0, state="unprepared")
+
+
 def run_worker(lock, folder, action, pages=()):
     try:
         # No shell, service credentials or inherited request bodies in the child.
@@ -281,6 +329,7 @@ def advance(lock, folder, db, job, action, options, source=None):
         f"SELECT page FROM pages WHERE {condition} AND page BETWEEN ? AND ? ORDER BY page LIMIT ?",
         (first, last, 1 if retry else SLICE))]
     if pages and source:
+        source.require(pages)
         for number in pages:
             reserve(folder.parent, 16 * 1024**2)
             source.commit(db, number)
@@ -306,7 +355,7 @@ def operate(root, folder, action, options, source=None):
         if action == "status":
             return {"state": "unprepared"}
         raise Refused(409)
-    with database(folder) as db:
+    with lease(folder), database(folder) as db:
         expected = options.get("sha256")
         if source:
             if expected and expected != source.signature:

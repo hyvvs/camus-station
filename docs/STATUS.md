@@ -1,3 +1,17 @@
+## 2026-12-18 · Work 3A · HANDOFF · Verified passages, notebooks and lessons
+
+**Branch and state** · `integration/seamless-foundation`, parent `ab910077b`. S3-01 in progress. [Evidence, reproduction and limits](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#notes-lessons-and-verified-passages--18-december-2026) and [ADR 0026](adr/0026-verified-study-passages.md) cover the private candidates. The original source checkpoint was backed up and restored. Both engine source trees and the installed profile remain unchanged. Preserve unrelated animation notes and private branding and QA artifacts.
+
+**Verified** · The final runs below exited 0.
+
+- `deploy/tests/check_native_units.py` and `deploy/tests/check_long_document.py` ran offline in read-only containers with test storage in memory. The 1,500-page book passed in 125 slices, including distributed matches and scoped links between pages 2 and 1,499. Interruption, low space, damaged index, busy and stale cleanup refusal, exact text, record and scene edits and optional embedding checks passed.
+- The production shell and private gateway and native images passed `deploy/desktop/check_fresh_runtime.py` with `--document-ui --chat-controls` and `--candidate windows --source-capture` (15 checks) or `--candidate macos --documents` (16 checks). Both ran on Windows Docker. The two disposable projects cleaned up. The original ten services remained present, the owner Home returned HTTP 200 and C retained over 16 GiB. See the evidence notes for intermediate fixes and local screenshot paths.
+- With contracts, gateway and tests on PYTHONPATH, `python -B -m unittest discover -s services/gateway/tests` ran 318 with 315 passes and three skips. With deploy and deploy/tests also on the path, `python -B -m unittest discover -s deploy/tests` ran 99 with 92 passes and seven skips. From apps/shell, `node --test tests/*.test.mjs` passed 154. `python -B deploy/check_execution_plan.py` checks the mapping of 118 requirements and 15 critiques. This does not certify their completion.
+
+**Next** · Finish the remaining source lifecycle, generated lesson and extraction cases. Extend configured Knowledge retrieval to whole-work synthesis with claim-level evidence. Apply and verify selection, range and source-mode rules through actual Chat, tools and Classroom. L1–L12 and the remaining UX14 and UX15 matrix are open.
+
+**Gates** · No new decision required for this local work. No live model budget used. Keep [external acceptance](execution/SETTINGS-ROUTING-02.md#separate-acceptance-queue), physical platform checks, G2, the new-screen visual gate, distribution and owner upgrade checks separate. Do not merge or publish private candidates.
+
 ## 2026-12-18 · Work 3A · HANDOFF · Native Books, document formats and comparisons
 
 **Branch and state** · `integration/seamless-foundation`, parent `d4867f321`. S3-01 in progress. [Evidence, limits and reproduction](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#native-sources-and-comparison--18-december-2026) and [ADR 0025](adr/0025-native-document-comparison.md) cover the private Library candidate. The owner installation and both upstream trees are unchanged. Keep the unrelated animation notes and private branding and QA folders separate.

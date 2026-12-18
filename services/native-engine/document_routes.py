@@ -91,7 +91,8 @@ def install_document_routes(app, require_learning, auth_enabled):
         from deeptutor.services.rag.source_pages import SOURCE_SCHEMA_VERSION
         parser = f"native-pdf-{version('PyMuPDF')}/pages-{SOURCE_SCHEMA_VERSION}/passages-1"
         try:
-            if request.headers.get("x-document-kind"):
+            kind = request.headers.get("x-document-kind")
+            if kind and action not in {"storage","clear-cache"}:
                 from document_units import operate_units
                 return await run_in_threadpool(operate_units, ROOT, dict(request.headers), action,
                                                await request.json(), validate)
@@ -100,8 +101,19 @@ def install_document_routes(app, require_learning, auth_enabled):
             if ext:
                 if not re.fullmatch("[a-z0-9]{1,16}", ext):
                     raise index.Refused(422)
-                parser = f"native-reading-file-{ext}-1"
+                parser = f"native-reading-file-{ext}-2"
+            if kind:
+                from document_units import parser_for
+                parser = parser_for(kind)
             folder = index.location(ROOT, request.headers["x-source-id"], request.headers["x-version-id"], parser)
+            if action in {"storage", "clear-cache"}:
+                options = await request.json()
+                if not isinstance(options,dict) or set(options) != ({"cacheToken"} if action == "clear-cache" else set()):
+                    raise index.Refused(400)
+                token = options.get("cacheToken")
+                if action == "clear-cache" and (not isinstance(token,str) or not index.HEX.fullmatch(token)):
+                    raise index.Refused(400)
+                return await run_in_threadpool(index.storage, ROOT, folder, token)
             if action == "prepare":
                 result = await stage(request, folder, request.headers.get("x-content-sha256"), ext, unit)
             else:
@@ -113,5 +125,12 @@ def install_document_routes(app, require_learning, auth_enabled):
             raise HTTPException(error.status, "Document operation unavailable") from None
         except (KeyError, ValueError, UnicodeError):
             raise HTTPException(400, "Invalid document request") from None
-        except (OSError, sqlite3.Error):
+        except sqlite3.Error as error:
+            code = getattr(error, "sqlite_errorcode", 0) & 255
+            if code in {sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_CORRUPT} or "no such table" in str(error):
+                raise HTTPException(410, "Index needs rebuilding") from None
+            if code == sqlite3.SQLITE_FULL:
+                raise HTTPException(507, "Local storage is low") from None
             raise HTTPException(503, "Document storage unavailable") from None
+        except OSError as error:
+            raise HTTPException(507 if error.errno == 28 else 503, "Storage unavailable") from None

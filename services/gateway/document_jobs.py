@@ -12,6 +12,7 @@ ERRORS = {
     403: "Access to this source changed",
     404: "This document or its indexing service is unavailable",
     409: "Review the original edition and refresh its indexing status",
+    410: "This search index is damaged. Clear its local index and index the source again",
     412: "Recheck the embedding model and the selected range before semantic search",
     424: "Choose an embedding model in Settings or use keyword search",
     502: "Embedding failed. Check the embedding model or use keyword search",
@@ -34,7 +35,40 @@ async def dispatch(service, principal, row, pointer, action, options):
     ref = row["reference"]
     pair = ref["engine"], ref["kind"]
     resolver = service.resolver
-    if pair == ("tutor", "book") or (pair == ("tutor", "reading-material") and
+    if action in {"storage", "clear-cache"}:
+        headers = {"X-Source-Id": row["sourceId"], "X-Version-Id": row["versionId"],
+                   "X-Gateway-Internal-Secret": resolver.config.internal_secret}
+        if (ref["kind"] in {"notebook","stage","book"} or
+                (ref["kind"] == "reading-material" and row["metadata"]["mediaType"].split(";")[0].lower() != "application/pdf")):
+            headers["X-Document-Kind"] = ref["kind"]
+        elif row["metadata"].get("documentFormat"):
+            headers["X-Document-Format"] = row["metadata"]["documentFormat"]
+        async with resolver.tutor_client(principal) as native:
+            response = await native.post("/internal/camus/documents/"+action, headers=headers, json=options)
+            check(response)
+            return response.json()
+    if pair == ("classroom", "stage"):
+        from lesson_source import manifest, fetch_units
+        headers = {"X-Source-Id": row["sourceId"], "X-Version-Id": row["versionId"],
+                   "X-Document-Kind": "stage", "X-Gateway-Internal-Secret": resolver.config.internal_secret}
+        async with resolver.classroom_client(principal) as classroom, resolver.tutor_client(principal) as native:
+            revision, ids = await manifest(classroom, ref["id"])
+            if revision != row["version"]["value"]:
+                raise HTTPException(409, ERRORS[409])
+            payload = dict(id=ref["id"], revision=revision, ids=ids, options=options)
+            for attempt in range(2):
+                response = await native.post("/internal/camus/documents/"+action,
+                                             headers=headers, json=payload, timeout=55)
+                check(response)
+                result = response.json()
+                if "requestUnits" not in result:
+                    return result
+                if attempt:
+                    raise HTTPException(409, ERRORS[409])
+                payload["scenes"] = await fetch_units(classroom, ref["id"], ids, result["requestUnits"])
+                if (await manifest(classroom, ref["id"]))[0] != revision:
+                    raise HTTPException(409, ERRORS[409])
+    if pair in {("tutor", "book"), ("tutor", "notebook")} or (pair == ("tutor", "reading-material") and
                                      row["metadata"]["mediaType"].split(";")[0].lower() != "application/pdf"):
         headers = {"X-Source-Id": row["sourceId"], "X-Version-Id": row["versionId"],
                    "X-Document-Kind": ref["kind"], "X-Gateway-Internal-Secret": resolver.config.internal_secret}
@@ -122,7 +156,9 @@ def register_documents(app, service, write_dependency, enabled, still_current):
 
     async def operate(request, action, principal, capture):
         enabled(principal)
-        if action not in {"prepare", "status", "step", "cancel", "resume", "retry", "page", "search", "verify",
+        if action in {"storage", "clear-cache"} and capture != service.library_capture:
+            raise HTTPException(404, "Open the source in your library to manage its index")
+        if action not in {"storage", "clear-cache", "prepare", "status", "step", "cancel", "resume", "retry", "page", "search", "verify",
                            "semantic-info", "vectors", "semantic"}:
             raise HTTPException(404, "Unknown document operation")
         context, selection, revision, doc = await material_body(request, with_revision=True, with_document=True)
@@ -138,7 +174,8 @@ def register_documents(app, service, write_dependency, enabled, still_current):
             raise HTTPException(409, "Select this exact source and edition first")
         row = rows[index]
         ref = row["reference"]
-        if not ((ref["engine"] == "tutor" and ref["kind"] in {"file", "reading-material", "book"}) or
+        if not ((ref["engine"] == "tutor" and ref["kind"] in {"file", "reading-material", "book", "notebook"}) or
+                (ref["engine"] == "classroom" and ref["kind"] == "stage") or
                 (ref["engine"] == "classroom" and ref["kind"] == "material" and row["metadata"]["kind"] == "source")):
             raise HTTPException(422, ERRORS[422])
         try:

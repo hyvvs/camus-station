@@ -70,6 +70,13 @@ async function run(base, out) {
       assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await capture("page-"+width);
     }
+    await button("Next page").click();
+    await button("Return to passage").waitFor();
+    assert.match(await panel.getByRole("link",{name:/Open original PDF/}).getAttribute("href"),/#page=24$/);
+    assert.equal(await panel.locator("mark").count(),0);
+    await button("Return to passage").click();
+    await panel.locator("mark").waitFor();
+    assert.match(await panel.locator("mark").textContent(),/crimson telescope/);
     await button("Results").click();
     await button("Sources").click();
     await button(/Astronomy.pdf/).click();
@@ -111,6 +118,11 @@ async function run(base, out) {
       assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await capture("comparison-"+width);
     }
+    await button("Verify comparison").click();
+    await panel.getByText("Verified passages",{exact:true}).waitFor();
+    assert.equal(await panel.locator("blockquote").count(),2);
+    assert.match(await panel.locator("blockquote").last().innerText(),/Modern observatories telescope/);
+    await button("Back to matches").click();
     for(let i=0;i<2;i++) {
       await columns.nth(i).locator("button").click();
       const original=panel.getByRole("link",{name:"Open in Books"});
@@ -143,6 +155,88 @@ async function run(base, out) {
       await panel.getByText("Semantic search",{exact:true}).click();
     }
     await button("Search").waitFor();
+    const ids=await page.evaluate(async()=>{
+      async function api(route,body,method=body?"POST":"GET") {
+        const response=await fetch(route,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+        if (!response.ok) throw new Error(route+" "+response.status);
+        return response.json();
+      }
+      const root="/native/tutor/api/notebooks";
+      const {notebook}=await api(root+"?dt_workspace=",{name:"Optics notes"});
+      const {record}=await api(root+"/actions/add-record?dt_workspace=",{
+        notebook_ids:[notebook.id],record_type:"reading",title:"Lab note",summary:"HiddenSummary",
+        user_query:"PrivateQuestion",output:"A prism splits sunlight."});
+      const {stage:{id}}=await api("/api/stages",{name:"Optics lesson"});
+      const original=await api("/api/stages/"+id);
+      const scenes=[{id:id+"-quiz",stageId:id,title:"Light",order:0,createdAt:Date.now(),updatedAt:Date.now(),
+        actions:[],type:"quiz",content:{type:"quiz",questions:[
+          {id:"q-test",type:"single",question:"What does a prism do?",options:[{label:"One",value:"one"},
+            {label:"Two",value:"two"}],answer:["one"],analysis:"HiddenSolution",hasAnswer:true}]}}];
+      await api("/api/stages/"+id,{...original,stage:{...original.stage,agentIds:[]},scenes},"PUT");
+      return {id,note:record.id,notebook:notebook.id};
+    });
+    await button("Sources").click();
+    await button(/Optics notes/).click();
+    await button("Index notebook").click();
+    await panel.getByText("1 of 1 note searchable",{exact:true}).waitFor();
+    await button("Compare with…").click();
+    await button(/Optics lesson/).click();
+    await button("Index lesson").click();
+    await panel.getByText("1 of 1 scene searchable",{exact:true}).waitFor();
+    await panel.getByLabel("Search indexed pages").fill("HiddenSummary HiddenSolution PrivateQuestion");
+    await button("Compare").click();
+    await columns.nth(1).getByText(/No matches/).waitFor();
+    assert.equal(await columns.locator("button").count(),0);
+    await panel.getByLabel("Search indexed pages").fill("prism");
+    await button("Compare").click();
+    await button("Verify comparison").click();
+    const quotes=panel.locator("blockquote");
+    await quotes.nth(1).waitFor();
+    assert.deepEqual(await quotes.allTextContents(),["A prism splits sunlight.","What does a prism do?"]);
+    for(const width of [1440,390]) {
+      await page.setViewportSize({width,height:900});
+      await panel.getByText("Verified passages",{exact:true}).evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+      assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      assert(await quotes.evaluateAll(nodes=>nodes.every(el=>{
+        const {top,bottom}=el.getBoundingClientRect();
+        return top>70 && bottom<innerHeight-90;
+      })));
+      await capture("verified-"+width);
+    }
+    await button("Read in context").first().click();
+    const noteLink=panel.getByRole("link",{name:"Open saved note"});
+    await noteLink.waitFor();
+    assert.equal(await noteLink.getAttribute("href"),"/notebooks/"+ids.notebook+"?dt_workspace=&record="+ids.note);
+    await button("Results").click();
+    await columns.last().locator("button").click();
+    const lessonLink=panel.getByRole("link",{name:"Open lesson"});
+    await lessonLink.waitFor();
+    assert.equal(await lessonLink.getAttribute("href"),"/classroom/"+ids.id);
+    await button("Manage index").last().click();
+    await button("Keep index").click();
+    await button("Manage index").last().click();
+    await button("Clear local index").click();
+    await button("Index lesson").click();
+    await panel.getByText("1 of 1 scene searchable",{exact:true}).waitFor();
+    await panel.getByText("1 of 1 note searchable",{exact:true}).waitFor();
+    await button("Compare").click();
+    await button("Verify comparison").click();
+    await quotes.nth(1).waitFor();
+    assert.deepEqual(await quotes.allTextContents(),["A prism splits sunlight.","What does a prism do?"]);
+    // Change the saved source after the pair is found. A new search may
+    // use the new edition, but the prior comparison is no longer valid.
+    await button("Back to matches").click();
+    await page.evaluate(async({notebook})=>{
+      const response=await fetch("/native/tutor/api/notebooks/actions/add-record?dt_workspace=",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({notebook_ids:[notebook],record_type:"reading",title:"Lab note 2",
+          summary:"Another saved record",user_query:"Test",output:"Another prism observation."})
+      });
+      if (!response.ok) throw new Error("Edit fixture failed");
+    },ids);
+    await button("Verify comparison").click();
+    await panel.getByRole("alert").waitFor();
+    assert.equal(await panel.locator("blockquote,.study-evidence").count(),0);
     assert.deepEqual(await saved(),before);
     assert.deepEqual(errors,[]);
   } catch(error) {

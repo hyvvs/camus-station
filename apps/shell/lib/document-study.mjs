@@ -63,6 +63,24 @@ export async function readingDocuments(scope) {
   return {rows:items.map(row=>readingOption(row,scope)).filter(Boolean)};
 }
 
+export async function notebooks(scope) {
+  const {notebooks} = await catalog("notebooks",scope);
+  return {rows:notebooks.filter(row=>row.id && row.record_count>0 && !row.unreadable).map(row=>({
+    key:"notebook-"+row.id, name:row.name || "Untitled notebook", type:"notebook",
+    pointer:{reference:{engine:"tutor",kind:"notebook",id:row.id},workspace:workspace(scope)},
+  }))};
+}
+
+export async function lessons() {
+  const response = await fetch("/api/stages",{cache:"no-store",credentials:"same-origin"});
+  if (!response.ok) throw new Error("Couldn’t open Classroom.");
+  const {stages} = await response.json();
+  return {rows:stages.filter(row=>row.id && row.sceneCount>0).map(row=>({
+    key:"lesson-"+row.id, name:row.name || row.title || "Untitled lesson", type:"lesson",
+    pointer:{reference:{engine:"classroom",kind:"stage",id:row.id},workspace:null},
+  }))};
+}
+
 export async function books(scope) {
   const {books} = await catalog("books",scope);
   return {rows:books.filter(row=>row.id && row.page_count>0).map(row=>({
@@ -90,6 +108,15 @@ export async function uploadDocument(file,scope) {
 
 export function evidenceHref(item,page) {
   const {reference,workspace} = item.pointer;
+  if (reference.kind==="notebook") {
+    const id=page.location?.recordId;
+    if (![reference.id,id].every(value=>typeof value==="string" && /^[\w-]+$/.test(value))) return null;
+    return "/notebooks/"+reference.id+"?dt_workspace="+encodeURIComponent(workspace.id)+"&record="+id;
+  }
+  if (reference.kind==="stage") {
+    if (!reference.id || /[\\/]/.test(reference.id) || [".",".."].includes(reference.id)) return null;
+    return "/classroom/"+encodeURIComponent(reference.id);
+  }
   if (reference.kind==="book") {
     const id = page.location?.pageId;
     if (![reference.id,id].every(value=>typeof value==="string" && /^[\w-]+$/.test(value))) return null;
@@ -104,7 +131,7 @@ export function evidenceHref(item,page) {
   return originalHref(item.pointer,page.page);
 }
 
-export const unitName = job=>({chapter:"chapter",section:"section",slide:"slide",segment:"segment"})[job?.unit]||"page";
+export const unitName = job=>({chapter:"chapter",section:"section",slide:"slide",segment:"segment",scene:"scene",note:"note"})[job?.unit]||"page";
 
 export function originalHref(pointer,page) {
   const {reference:ref} = pointer;
@@ -149,7 +176,7 @@ export function evidenceOptions({first,last,page,start,quote,citationId}) {
 
 // Independently authorize both editions before dispatch and again before
 // presenting a pair. A partial failure must never look like a comparison.
-export async function searchTogether(scopes,query,semantic,active) {
+async function withCurrentSources(scopes,active,request) {
   if (scopes.length<1 || scopes.length>2 || new Set(scopes.map(s=>s.item.key)).size!==scopes.length)
     throw new Error("Choose two different sources.");
   const check = async () => {
@@ -158,9 +185,36 @@ export async function searchTogether(scopes,query,semantic,active) {
       throw new Error("Your sources changed. Select them again.");
   };
   if (scopes.length===2) await check();
-  const results = await Promise.all(scopes.map(s=>s.run(semantic?"semantic":"search",{
-    sha256:s.sha256,...s.range,query,...(semantic?{profile:s.semantic.profile}:{})
-  })));
+  const results = await Promise.all(scopes.map(request));
   if (scopes.length===2) await check();
+  if (!active()) throw new Error("This search has changed.");
   return results;
+}
+
+export function searchTogether(scopes,query,semantic,active) {
+  const exact=query.trim().startsWith('"') && query.trim().endsWith('"');
+  const useModel=semantic && !exact;
+  return withCurrentSources(scopes,active,s=>s.run(useModel?"semantic":"search",{
+    sha256:s.sha256,...s.range,query,...(useModel?{profile:s.semantic.profile}:{})
+  }));
+}
+
+export async function verifyPair(scopes,results,chosen,active) {
+  const changed=()=>new Error("These passages changed. Search again to compare them.");
+  if (scopes.length!==2 || results.length!==2 || chosen.length!==2) throw changed();
+  return withCurrentSources(scopes,active,async (s,i)=>{
+    const hit=chosen[i], result=results[i];
+    if (!hit || !result.hits.includes(hit) || hit.first!==s.range.first || hit.last!==s.range.last ||
+        result.sha256!==s.sha256 || !result.sourceId || !result.versionId ||
+        result.revision!==results[0].revision) throw changed();
+    const proof=await s.run("verify",{sha256:s.sha256,...evidenceOptions(hit)});
+    if (proof.sha256!==s.sha256 || proof.revision!==result.revision ||
+        proof.sourceId!==result.sourceId || proof.versionId!==result.versionId ||
+        proof.citation?.citationId!==hit.citationId || proof.citation.quote!==hit.quote ||
+        proof.page!==hit.page || proof.citation.start!==hit.start ||
+        Array.from(proof.text).slice(hit.start,hit.end).join("")!==hit.quote) throw changed();
+    // Discard the rest of each page. Opening a full page verifies it again.
+    const {text,...excerpt}=proof;
+    return excerpt;
+  });
 }

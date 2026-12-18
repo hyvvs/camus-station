@@ -110,8 +110,8 @@ class MaterialSelection:
             raise HTTPException(400, "Choose one source within a library workspace")
         pointer = selection.references[0]
         pair = pointer.reference.engine, pointer.reference.kind
-        if not ((pair in {("tutor", "file"), ("tutor", "reading-material"), ("tutor", "book")} and pointer.workspace == context.reference)
-                or (pair == ("classroom", "material") and pointer.workspace is None)):
+        if not ((pair in {("tutor", "file"), ("tutor", "reading-material"), ("tutor", "book"), ("tutor", "notebook")} and pointer.workspace == context.reference)
+                or (pair in {("classroom", "material"), ("classroom", "stage")} and pointer.workspace is None)):
             raise HTTPException(400, "The original must be available in this library")
         self.context.begin(principal, expected)
         actor, scope = await self.context.resolver.resolve(principal, context.reference, None)

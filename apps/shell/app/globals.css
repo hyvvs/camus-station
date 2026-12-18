@@ -2707,7 +2707,11 @@ fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 .pdf-line { flex-wrap:wrap; }
 .study-range { display:flex; flex-wrap:wrap; gap:8px; }
 .pdf-work .study-range input[type=number] { width:68px; }
-.study-evidence .pdf-list { scroll-margin-block:96px; }
+.study-evidence .pdf-list, .pdf-work .proof-heading { scroll-margin-block:108px; }
+.pdf-work :is(button,input,select,.pdf-page) { scroll-margin-block:96px; }
+.study-evidence section > * { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.study-evidence blockquote { margin:0; border-inline-start:2px solid var(--desktop-accent); }
+.study-evidence section > button { justify-self:start; }
 @media (max-width:560px) {
   .pdf-work .study-range input[type=number] { width:60px; }
   .pdf-work select { flex-basis:100%; }
