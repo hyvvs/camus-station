@@ -97,7 +97,9 @@ def generate(platform, *, gateway_image=None, provider_image=None):
     provider_receipt=None
     if provider_image:
         from deploy.build_provider_runtime import configure
-        provider_receipt=configure(config['services']['tutor-core-api'],provider_image)
+        api=config['services']['tutor-core-api']
+        standard_api={'image':api['image'],'command':list(api['command'])}
+        provider_receipt=configure(api,provider_image)
         images['tutor-core-api']=provider_image
     config=template(config)
     for service in config['services'].values():
@@ -110,6 +112,7 @@ def generate(platform, *, gateway_image=None, provider_image=None):
               'loopbackHosts':receipt['loopbackHosts'],'hostSourceBindMounts':0,'serviceCount':len(images)}
     if provider_receipt:
         manifest['optionalProviders']=provider_receipt
+        manifest['standardApi']=standard_api
     (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     return {'folder':str(out),**manifest}
 

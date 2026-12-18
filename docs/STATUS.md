@@ -1,3 +1,11 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · optional API rollback
+
+**Order 2 remains active** · Based on `977384c`. Both [private provider deployments](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) passed 18 checks each, including API-only rollback and reactivation on disposable volumes. The provider selection, authenticated workspace, native storage marker, nine other service IDs and volume names persisted. The final Undo restored both engines. All three archived download sets passed independent verification on G.
+
+**Installed** · Gateway `7b8ade47ca58` is active. The owner API remains `ba1f214b`. Optional API `031d5ec41d0a` is an opt-in private image with no change to the standard installer. No learner data was used for the provider checks. The user has approved no further billable service requests or external messages.
+
+**Next** · Follow the [execution plan](EXECUTION-PLAN.md) and [configured checks](execution/SETTINGS-ROUTING-02.md#remaining-configured-checks) for restored installation, live services and operator coverage. Retain the G2 and distribution gates and ADRs 0007, 0013 and 0020.
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · private provider workers
 
 **Order 2 remains active** · Based on `687c249` on `integration/seamless-foundation`. [Private optional providers](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) covers the isolated production API variant, commands and evidence. The gateway is installed. The optional API image is a separate verified candidate. The owner app still uses its previous API and all ten services. Preserve the private state archive `gateway28-f9ab6adfcd` on G and both gateway image pins.

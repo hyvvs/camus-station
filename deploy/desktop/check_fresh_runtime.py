@@ -142,7 +142,7 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
         assert status==200 and json.loads(body)['authenticated'] is True, f'Native loopback transport status {status}'
         status,body=browser_request('GET','/api/health');assert status==200
         checks.append('The configured loopback session reaches both real native transports without a separate sign-in')
-        def check_optional():
+        def check_optional(expected=True):
             if 'optionalProviders' not in pointer:
                 return
             profiles=pointer['optionalProviders']['profiles']
@@ -152,16 +152,17 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
                 return json.loads(body)
             if 'matrix' in profiles:
                 matrix=get('partners/channels/schema')['channels']['matrix']
-                assert matrix['available'] and not matrix['default_config']['enabled']
-                assert 'access_token' in matrix['secret_fields']
+                assert matrix['available'] is expected and not matrix['default_config']['enabled']
+                if expected:
+                    assert 'access_token' in matrix['secret_fields']
             providers={p['id']:p for p in get('knowledge-bases/rag-providers')['providers']}
             for profile,name in [('light','lightrag'),('graph','graphrag')]:
                 if profile not in profiles:
                     continue
-                assert providers[name]['configured']
+                assert providers[name]['configured'] is expected
                 rows=get('knowledge-bases/rag-pipelines/'+name+'/preflight')['checks']
-                assert any(row['key']=='package' and row['ok'] for row in rows)
-            checks.append('Private provider inventory and native configuration via the normal workspace')
+                assert any(row['key']=='package' and row['ok'] is expected for row in rows)
+            checks.append(('Optional' if expected else 'Standard')+' provider inventory via the normal workspace')
         check_optional()
         status,body=browser_request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf,'Origin':'https://example.test'})
         assert status==403
@@ -262,6 +263,35 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             status,body=browser_request('GET','/gateway/connections')
             assert status==200 and json.loads(body)['learning']['model']=='study-a'
             checks.append('Same session, model, 8 Chat services and 21 Classroom roles after restart, zero model calls')
+            if 'optionalProviders' in pointer:
+                # Swap exactly the API in this disposable project. Keep the saved
+                # provider active through both transitions, then exercise Undo.
+                api=config['services']['tutor-core-api']
+                selected={key:api[key] for key in ('command','image')}
+                unchanged={v['Id'] for v in recovered
+                           if v['Config']['Labels']['com.docker.compose.service']!='tutor-core-api'}
+                assert len(unchanged)==9
+                for optional,settings in [(False,pointer['standardApi']),(True,selected)]:
+                    assert set(settings)=={'image','command'} and settings['image'].startswith('sha256:')
+                    api.update(settings)
+                    compose_file.write_text(json.dumps(config),encoding='utf-8')
+                    compose('up','-d','--no-deps','--no-build','--pull','never','tutor-core-api',timeout=120)
+                    health()
+                    now=compose('ps','-q').stdout.decode().split()
+                    rows=json.loads(command(['docker','inspect',*now]).stdout)
+                    assert len(rows)==10 and unchanged < {v['Id'] for v in rows}
+                    changed,=[v for v in rows if v['Id'] not in unchanged]
+                    assert changed['Image']==settings['image']
+                    assert {m['Name'] for v in rows for m in v['Mounts'] if m['Type']=='volume'}==volumes
+                    result=compose('exec','-T','tutor-core-api','python','-c',
+                        "from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
+                    assert result.stdout.decode().strip()==marker
+                    assert provider_state()==initial
+                    status,body=browser_request('GET','/gateway/connections')
+                    assert status==200 and json.loads(body)['learning']['model']=='study-a'
+                    check_optional(optional)
+                    checks.append(('Re-enabled optional API' if optional else 'Restored standard API')+
+                                  ' with the same session, saved provider, data and nine other containers')
             write_setting('restore',{'review':review})
             assert provider_state()==original_settings, 'Native settings failed to restore'
             checks.append('Explicit undo after restart returned both engines to their original service choices')

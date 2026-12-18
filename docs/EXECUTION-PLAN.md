@@ -24,7 +24,7 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
-- 2026-12-18 · [Private optional providers](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) reached the original channel and graph implementations in a separate production API image. Each ten-service platform configuration passed 14 checks. Live endpoints, actual operator rollout and platform-specific acceptance are open.
+- 2026-12-18 · [Private optional providers](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) reached the original channel and graph implementations in a separate production API image. Each ten-service platform configuration passed 18 checks including API-only downgrade and reactivation. Live endpoints, actual operator rollout and platform-specific acceptance are open.
 
 **18 December · Order 2** · Installed the [tested gateway](execution/SETTINGS-ROUTING-02.md#personal-gateway-rollout--18-december-2026) after an idle check and a verified state backup. Both engines retained their settings and service bindings.
 
