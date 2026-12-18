@@ -313,6 +313,14 @@ Matrix and GraphRAG require incompatible aiofiles versions. Never combine these 
 - An unavailable model list previously led to generic instructions to check native controls. The candidate message directs the user to the provider and model access in Connections & models. The same 12 checks on each platform with `--gateway sha256:7b8ade47ca58de15e2a62195f44b467c225ce0d62a3cf0bc85c8d02cf71d5fc7` passed in `7d0ac7e70a` and `792b8ebdb0`. The offline build changed only `/gateway/native_settings.py` over `6c37e887`. The personal gateway and installer pointers were left unchanged. Both setup tests confirmed cleanup and unchanged owner inventory. Real OS installation, registry deployment and operator upgrades remain separate.
 - `python -B -m unittest discover -s services/gateway/tests` with the gateway and Python contracts on the import path ran 297 on Windows with three skips. Two original identity cases passed with the pinned Node workspace, the original symlink case passed on Linux alongside 21 model-setting tests. `python -B -m unittest discover -s deploy/tests` ran 79 tests with seven Windows skips. The 15 Linux render contracts covered these skips.
 
+### Personal gateway rollout · 18 December 2026
+
+The private pre-change source backup is `source-2026-12-18-8ddee7f8e`. After moving 70 old pip download pairs (801,938,522 bytes) to a private cache backup on G and rechecking all 140 SHA-256 digests, C had 17.39 GiB free. No Docker pruning or volume removal was needed.
+
+The idle check covered chat turns, generation and Memory. Verified the new image differs by one layer and the installed module matches the reviewed source. Retained both images and rollback pins. Stopped the gateway alone and fully read the offline state archive under `gateway28-f9ab6adfcd` on G. Replaced that service with `--no-deps --no-build --pull never`. Committed the local pin only after both health and Home served, the actual environment matched and the original nine other container IDs and complete volume set survived. All commands completed successfully.
+
+Using the normal local workspace flow, compared masked account settings, both native configurations, desktop preferences, materials and saved conversation IDs before and after. The 8 and 21 service rows, 18 and 21 routing rows and 25 ready modules remained available without model calls. This changes recovery guidance only. The public installer receipt stays separate.
+
 ### Remaining configured checks
 
 | Capability | Prerequisite and recovery check |

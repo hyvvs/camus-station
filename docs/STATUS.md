@@ -1,3 +1,9 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · gateway rollout
+
+**Order 2 remains active** · Based on `8ddee7f8e`. [Gateway rollout](execution/SETTINGS-ROUTING-02.md#personal-gateway-rollout--18-december-2026) completed. The running gateway and local Compose pin are now `7b8ade47ca58`. The private source and gateway state backups were verified on G. Readbacks, all ten services and the existing volumes passed. No provider requests or installer changes.
+
+**Next** · Complete private optional provider integration and configured service checks under [ADR 0013](adr/0013-one-settings-experience.md). Keep [ADR 0007](adr/0007-official-chatgpt-access-and-glass-desktop.md), [ADR 0020](adr/0020-learning-state-authorities.md), the G2 review and distribution gates. No additional live calls or external messaging approved.
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · provider compatibility and deployment
 
 **Order 2 remains active** · `integration/seamless-foundation` based on `7589526`. [Isolated providers, storage and deployment](execution/SETTINGS-ROUTING-02.md#isolated-providers-storage-and-deployment--18-december-2026) records commands and test boundaries. The full isolated dependency sets resolved against both API images. 298 original adapter tests, real LanceDB operations, four job and search checks, 102 PostgreSQL contracts, 276 PostgreSQL storage cases and three S3 cases passed. Both deployment configurations passed 12 checks each including restart and shared provider Undo. All 297 gateway and 79 deployment tests covered across environments. All listed final commands exited 0.

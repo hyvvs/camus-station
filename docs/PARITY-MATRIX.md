@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 18 December · S3-02 and S4-01/02/03 · [Personal gateway rollout](execution/SETTINGS-ROUTING-02.md#personal-gateway-rollout--18-december-2026) retained 29 readiness rows, 39 routing rows, 25 ready modules and native settings. This covers local activation recovery guidance and configuration continuity. Configured service execution remains open.
+
 - 2026-12-18 · [Isolated providers, storage and deployment](execution/SETTINGS-ROUTING-02.md#isolated-providers-storage-and-deployment--18-december-2026) · A10/A14/A18/A19/A24 and B13/B14/B27. Three independently resolved optional SDK sets, local GraphRAG storage, PostgreSQL jobs and S3 persistence. Both platform recipes retained the shared selection through restart and restored the original choices. Configured live services, native installation and standalone operator deployment remain open.
 
 - 2026-12-18 · [Standalone, media and recovery checks](execution/SETTINGS-ROUTING-02.md#native-deployment-and-simultaneous-saves--18-december-2026) · A18/A19/A22/A24/A33/A34 and B6/B11/B13/B15/B27. Two Linux CLI/Web profiles, six deployment configurations, native desktop lifecycle fixtures, Darwin process cleanup, original SDK and PostgreSQL contracts. Both browser profiles verified four current jobs, a save and a stale competing edit, new assignments and calendar recovery. Offline rejection coverage includes both engine routes. Real installations, live services and external storage remain open.
