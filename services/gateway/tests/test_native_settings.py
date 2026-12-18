@@ -93,7 +93,7 @@ class NativeSettingsTests(unittest.TestCase):
         self.assertFalse(any(method=="PUT" or path.endswith("/provider") for method,path,_ in self.calls))
         self.assertNotIn("secret",response.text)
     def test_lost_write_response_rolls_back_defaults(self):
-        review=self.review();self.reject="/api/settings/apply/provider";self.reject_after_write=True
+        review=self.review();self.reject="/api/settings/camus/apply/provider";self.reject_after_write=True
         result=self.post("/connections/activate",{"review":review});self.assertEqual(result.status_code,502,result.text)
         self.assertEqual(self.tutor["services"]["llm"]["active_profile_id"],"old")
         self.assertEqual(self.classroom["slots"][0]["assignment"],"old:model")
@@ -173,6 +173,46 @@ class NativeSettingsTests(unittest.TestCase):
         next_review=self.review();self.assertEqual(self.post("/connections/activate",{"review":next_review}).status_code,200)
         self.assertEqual(self.tutor["services"]["llm"]["profiles"][-1],before_profile)
         self.assertEqual(self.classroom["providers"][-1],before_provider)
+
+    def test_conflict_at_chat_commit_never_undoes_a_concurrent_default(self):
+        from native_settings import fingerprint
+
+        review = self.review()
+        before = copy.deepcopy(self.classroom)
+        attempts = []
+        def concurrent(request):
+            if request.url.host == "tutor" and request.method == "POST":
+                attempts.append(request.url.path)
+                self.assertEqual(request.headers["if-match"], '"' + fingerprint(self.tutor) + '"')
+                # A parallel editor selected the same default immediately before
+                # this request. The rejected writer must not compensate that edit.
+                self.native(request)
+                return httpx.Response(412, json={"detail": "private"})
+            return self.native(request)
+
+        self.service.transport = httpx.MockTransport(concurrent)
+        response = self.post("/connections/activate", {"review": review})
+        self.assertEqual(response.status_code, 409, response.text)
+        self.assertEqual(response.json()["code"], "native_conflict")
+        self.assertNotIn("private", response.text)
+        self.assertEqual(attempts, ["/api/settings/camus/apply/provider"])
+        self.assertNotEqual(self.tutor["services"]["llm"]["active_profile_id"], "old")
+        self.assertEqual(self.classroom, before)
+
+    def test_missing_compare_route_never_falls_back_to_unconditional_write(self):
+        self.reject = None
+        review = self.review(["tutor"])
+        before = copy.deepcopy(self.tutor)
+        def legacy(request):
+            if request.url.path.startswith("/api/settings/camus/"):
+                return httpx.Response(404)
+            return self.native(request)
+
+        self.service.transport = httpx.MockTransport(legacy)
+        response = self.post("/connections/activate", {"review": review})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(self.tutor, before)
+        self.assertFalse(any(method == "POST" for method, _, _ in self.calls))
 
     def test_native_edit_during_first_engine_write_keeps_second_engine_choice(self):
         review=self.review();original=self.native

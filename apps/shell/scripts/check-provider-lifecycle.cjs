@@ -11,12 +11,12 @@ exports.exercise = async ({page, out, call}) => {
     console.log('PASS ' + message);
     proof.push(message);
   }
-  async function api(route, method = 'GET', body, expected = 200) {
-    const result = await page.evaluate(async ({route,method,body}) => {
-      const r = await fetch(route, {method, headers: body && {'Content-Type': 'application/json'},
+  async function api(route, method = 'GET', body, expected = 200, headers = {}) {
+    const result = await page.evaluate(async ({route,method,body,headers}) => {
+      const r = await fetch(route, {method, headers: body && {'Content-Type': 'application/json',...headers},
                                     body: JSON.stringify(body)});
       return {status:r.status, value:await r.json().catch(() => null)};
-    }, {route,method,body});
+    }, {route,method,body,headers});
     assert.equal(result.status, expected, method + ' ' + route.split('?')[0] + ' returned ' + result.status);
     return result.value;
   }
@@ -138,6 +138,12 @@ exports.exercise = async ({page, out, call}) => {
   const taskSettings = async () => (await api(tutor+'/settings/catalog')).catalog.services.task;
   const initialTask = await taskSettings();
   assert.ok(!initialTask.overrides?.reading_quiz);
+  const guarded = tutor+'/settings/camus/apply/registry';
+  const mutation = {kind:'task_choice',task:{task_kind:'reading_quiz',mode:'reference',selection:a}};
+  await api(guarded,'POST',mutation,422);
+  await api(guarded,'POST',mutation,412,{'If-Match':'"'+ '0'.repeat(64) +'"'});
+  assert.deepEqual(await taskSettings(),initialTask);
+  pass('Chat requires a current review on guarded writes and preserves the prior task on rejection');
   const oldChoice = await pin('tutor',quizTask,'Primary');
   await taskChoice({mode:'reference',selection:b});
   const nativeTask = await taskSettings();

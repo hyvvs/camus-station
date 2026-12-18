@@ -51,6 +51,10 @@ Provider edits share the assignment lease. A stale change, deleted provider, rem
 
 For Reading quiz assignments, the native editor can supersede an earlier shared review or undo. Both stale operations return a conflict and retain the new choice. Simultaneous shared saves allow one writer and require the other to review the latest assignment. See [conflicts and remaining direct-write scope](SETTINGS-ROUTING-02.md#editor-conflicts-and-job-recovery--18-december-2026).
 
+### Shared changes at commit · 2026-12-18
+
+Chat checks the reviewed redacted catalog inside the native service lock on saves and reversals. The screen must refresh its choices after a conflict. Removing a generated default also rechecks visible Partner references and pending model drafts. Classroom retains revision checks on its own assignments. Never replay a refused write. Keep credentials inside the original store. For scope and the remaining redaction limitation see [conditional saves](SETTINGS-ROUTING-02.md#conditional-saves-and-service-recovery--18-december-2026).
+
 ### Learning controls reserved for implementation
 
 The following scopes implement the design contract of [Library and personal teacher](LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md). They remain planned. Model assignments confer no consent to send learning data.

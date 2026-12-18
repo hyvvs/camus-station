@@ -175,6 +175,15 @@ class Fixture(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         body = self.rfile.read(int(self.headers.get('Content-Length', '0')))
+        if urlsplit(self.path).path.rstrip("/") in {"/api/generate/tts", "/api/transcription", "/api/other"}:
+            if body in (b"400", b"413", b"429", b"500", b"502"):
+                reply = b'{"error":"synthetic-provider-detail"}'
+                self.send_response(int(body))
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(reply)))
+                self.end_headers()
+                self.wfile.write(reply)
+                return
         if urlsplit(self.path).path == '/api/drop-write':
             kind = 'tutor' if self.headers.get('Authorization') == 'Bearer synthetic-native-tutor' else 'classroom'
             count_drop(kind + ':write')

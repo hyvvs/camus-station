@@ -16,7 +16,7 @@ Choose an existing model or provider for a single purpose without replacing ever
 2. POST `/gateway/connections/routing` uses the existing write and CSRF checks. Serialize with the native default apply/restore lease. Read fresh state, validate the choice against that role and reject a stale review, cross-role choice or locked setting before writing.
 3. Submit the smallest native change. The service registry accepts a default or task choice. Classroom accepts one revisioned slot set or clear. Preserve unknown fields, unrelated providers, overrides and native options. A model change discards incompatible model-specific thinking as in the original editor. Explicit Off and returning to inheritance replace the slot override.
 4. Read back the selection, including after an ambiguous server failure. Never retry a mutation automatically. A failed verification requires a refresh. The encrypted vault retains one reversible prior assignment per owner and engine, without copying credentials. A later change blocks stale undo.
-5. The Tutor registry lacks an atomic compare-and-set between last read and POST. Redacted secret-only changes outside Camus can evade the comparison. Preserve the native editor for unrepresentable configurations. The [field map](SETTINGS-FIELD-MAP.md) distinguishes current scope from planned learner controls.
+5. The Camus adapter now compares the reviewed catalog at commit under the single-worker native service lock. Redacted secret-only changes outside Camus can evade the comparison. Preserve the native editor for unrepresentable configurations. The [field map](SETTINGS-FIELD-MAP.md) distinguishes current scope from planned learner controls.
 
 ## Reproduction and bounded evidence
 
@@ -61,7 +61,7 @@ Product commit `713733c`. Both installed engine source trees are unchanged. The 
 
 - Switching the shared default changes inherited Classroom grading. A Partner explicitly assigned to another model keeps it. Removing that managed model stops the stale request before transport. An explicitly assigned backup remains eligible under the native Partner policy. Adding the model back restores the original primary without replacing the saved key. Models added independently in the advanced editor remain available.
 - Provider saves and deletes share the native assignment lock. An older editor cannot revive a deleted provider ID. A provider revision change during request upload cancels that request before transport. ChatGPT has its separate existing authorization path.
-- Returning to an empty Chat setup can require deleting the generated profile. Camus checks for additional profiles, additional models, custom headers, task references and visible Partner primary or backup references before changing either engine. A conflict asks the user to review those choices. The gateway rechecks the destructive step during restore or compensation. A native editor outside the gateway still has a narrow race because the Tutor registry has no atomic conditional write.
+- Returning to an empty Chat setup can require deleting the generated profile. Camus checks for additional profiles, additional models, custom headers, task references and visible Partner primary or backup references before changing either engine. A conflict asks the user to review those choices. The gateway rechecks the destructive step during restore or compensation. At this checkpoint the final read and write could still race. The conditional save below addresses this for the supported service.
 - No Home or navigation changes. Saved chats, sessions and explicit choices retain their existing owners and storage.
 
 ### Reproduce on disposable services
@@ -129,7 +129,7 @@ The browser workflow `--provider-only` (`300b3f2328`) and private packaged equiv
 
 - The advanced Chat editor pinned the Reading quiz to another model. A stale shared save returned HTTP 409 and left that choice intact. A newly reviewed shared choice applied. The advanced editor then switched to inheritance. An older shared undo returned 409 and preserved the newer value. Returning the quiz to its original state preserved the rest of the task catalog, active Chat selection and Classroom slots.
 - Two shared changes using one initial revision raced for the quiz assignment. Exactly one succeeded. The winner matched the native selection, the other returned 409 and undo restored the original catalog. The corresponding Classroom test still refused a stale save and undo after an edit to another slot.
-- This covers shared writers and out-of-date reviews. The original advanced Chat API still lacks a conditional write between a gateway read and the actual native mutation. These tests do not establish atomicity for a direct native writer entering that interval.
+- This covers shared writers and out-of-date reviews. These tests preceded the conditional write adapter below. They did not cover a direct native writer entering the final read-to-write interval.
 
 ### Document recovery and video
 
@@ -158,6 +158,40 @@ The three processes each passed their assertions. The seven original database su
 ### Reproduce
 
 Use the prebuilt private Classroom copy described above under `.phase0-artifacts`. The copy needs the original generation tests and repository assets with the four built workspace packages. The runner checks the source fixture against the checkout and appends the new test to its helper definitions in a temporary directory. It excludes local environment files and inherited credentials. Run `python deploy/tests/check_classroom_job_recovery.py .phase0-artifacts/classroom-recovery21/app --contracts` to include the original database suites. The runner uses the existing pinned PostgreSQL image with a random password, loopback-only random port and in-memory data. It stops only the test container on exit.
+
+## Conditional saves and service recovery · 18 December 2026
+
+**Reproduction and fix.** The regression in `test_direct_write_between_snapshot_and_commit_wins` changed the embedding selection from the native editor after the gateway had read the catalog. The first run incorrectly reported HTTP 200 and a verified save. It now returns 409 and keeps the editor's choice. For shared defaults, overrides, reset and undo, the gateway sends the hash of the exact reviewed, redacted catalog as `If-Match` to [the installed adapter](../../services/native-engine/catalog_writes.py). The adapter checks current administrator access and compares the catalog under the original service's lock through the native apply operation. The original advanced editor stays usable.
+
+- A missing precondition fails with 422. A stale one fails with 412 before any write. The gateway reports a conflict and never compensates an operation that was refused, even if a different writer just selected the same default. An unavailable adapter fails closed. Ambiguous replies retain the existing readback and recovery path.
+- Before removing the last generated Chat default, recheck current Partner primary and backup references and pending model or task drafts. A new reference blocks that reset. Classroom continues using its revisioned slot API.
+- This closes the reproduced interval for the supported single-worker settings service. The [native check](../../deploy/tests/check_native_catalog_writes.py) verifies admin enforcement, exclusion of a competing thread and the absence of suspension points in the three pinned handlers. Review those assumptions on every engine update. Separate processes, external file edits and secret-only changes that produce identical public data are outside this comparison. Camus does not copy provider secrets into review tokens.
+
+### Provider and restart checks
+
+Use the five immutable images with `deploy/tests/check_ui_release.py` as above. Personal inputs use shell `7611226c`, gateway `a726e45f`, Chat API `ba1f214b` with the reviewed bind, Chat web `618ce8eb` and Classroom `2f6a2a4c`. For packaged runs use the exact API from the private `deploy/desktop/prepare_runtime.py` receipt. The final private build used API `31683c3f` and proxy `6bd68570`. Tests use synthetic identities, disposable storage and local responders.
+
+| Check and local evidence | Result |
+| --- | --- |
+| `--provider-only` · `589016c664` and `--packaged-provider-only` · `5db13c9905` | Both rejected missing and stale write conditions. Simultaneous saves had one winner. A native edit survived stale save and undo. Held Partner and Classroom requests finished on their original connection. The next requests respected saved overrides and inherited defaults across all 14 Classroom text roles. Also exercised removal, explicit backup, local channel delivery, restart and restore. |
+| `--source-only` · `35094c6a75` and `--packaged-source-only` · `e3cd7893b0` | Both original uploads, failed embedding and retry, scoped citations, reopen, stale source refusal, first-ranked pages 3, 750 and 1498 in a synthetic 1,500-page edition. After cancellation and worker interruption a new process recovered the original file and page. Synthetic speech, transcription and image rejections on both engines were followed by successful requests. Native search recovered from 503. Video failure and retry passed. |
+| `--settings-only` with `CHATGPT_RECOVERY_UI_CHECKS=1` · `ba081136c3`, repeated with final proxy `aa3bf69e4d` | Scoped writes, native readback, both drafts, Settings guard, navigation, reconnect and interrupted chat recovery using isolated credentials. |
+| `check_continuous_proxy.py` with `CAMUS_CONTINUOUS_FRONTEND=1` and `compose.proxy-smoke.yaml` | Both addresses retain authorization, success, 400, 413, 429, 502 and unrelated 500 responses. Also verified byte ranges, downloads, streaming, WebSockets, bounded read retries and a single received POST. |
+| `check_classroom_job_recovery.py .phase0-artifacts/classroom-recovery21/app --contracts` | Saved lesson start, resume and reopen in three processes plus 102 original database cases. |
+| Native scripts under `deploy/tests` | `check_native_provider_errors.py`, `check_native_task_inheritance.py`, `check_native_turn_clients.py`, `check_native_catalog_writes.py` and `check_native_rag_pipeline.py` passed. The original local retrieval test made six synthetic embedding calls. |
+
+**Voice failures.** The first rejection test failed because the browser could receive private provider text even after the settings were restored. The [edge configuration](../../deploy/Caddyfile) handles HTTP 500 for authenticated Classroom speech and transcription POSTs only. It returns the existing JSON error code and a recovery instruction. Both ordinary and trailing-slash paths were checked. This covers the Camus browser response boundary. It makes no claim about private upstream logs or standalone servers. The active proxy used the reviewed configuration after an idle restart.
+
+### Optional provider requirements
+
+Run `python -B deploy/tests/report_provider_requirements.py .phase0-artifacts/provider-extras20` with the existing native test environment and private fixture cache. It reads the pinned API image metadata with networking disabled, verifies the files, wheel tags and Python version, then checks required packages, environment markers, requested extras and reverse dependencies. It reports unmet requirements without installing or resolving anything. The base image had 303 distributions and zero detected gaps. The original offline SDK checks again passed 1 Matrix, 190 LightRAG and 107 GraphRAG tests.
+
+- Matrix needs PyCryptodome compatible with 3.10. The installed version is 4.7.0. The isolated fixture uses 3.23.0.
+- LightRAG's Google client requires Tenacity below 9.2.0. The installed version is 9.2.1. The isolated fixture uses 9.1.4.
+- The two isolated replacements each cleared the declared requirements in their own test set. Replacing a shared runtime dependency requires a separate compatibility decision. Neither was changed.
+- The GraphRAG subset has 14 unmet requirement edges, including nine distinct missing packages and two version mismatches (NLTK and LiteLLM). The Matrix and GraphRAG fixtures also pin different aiofiles versions. Keep these profiles isolated. Passing adapter tests does not establish a complete, installable dependency set.
+
+**Preservation.** Private G backup `review23-preinstall-78819be1a2` includes eight clean-shutdown volume archives with complete reads and hashes. The isolated restored copy retained identity, workbenches, materials, notebooks, settings, appearance, conversations and all 25 packages through upgrade, restart and rollback of the gateway and Chat adapter. Only the gateway container was replaced on the personal stack. After the later proxy restart, all ten IDs, volumes, both native catalogs, desktop revision, selected model and conversation IDs matched. Verified adapter and gateway file hashes and all three write routes without a personal model call. No public binary, provider dependency or upstream source tree changed.
 
 ## Remaining work
 

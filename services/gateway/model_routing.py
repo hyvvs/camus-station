@@ -11,7 +11,7 @@ from fastapi import Depends, Request
 from capability_readiness import TUTOR, managed_connections
 from chatgpt import ConnectionError
 from connections import connection_body
-from native_settings import fingerprint
+from native_settings import CatalogConflict, fingerprint
 
 
 def label(*parts):
@@ -291,7 +291,9 @@ class ModelRouting:
             method, path, command = route.command(value, view)
             error = None
             try:
-                await self.native.request(principal, engine, method, path, command)
+                await self.native.request(principal, engine, method, path, command, catalog=view)
+            except CatalogConflict:
+                raise
             except ConnectionError as exc:
                 if exc.status < 500:
                     raise

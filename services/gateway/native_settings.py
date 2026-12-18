@@ -50,13 +50,17 @@ def managed_profile_matches(view, engine, review):
     return profile.get("binding")=="openai" and profile.get("base_url","").rstrip("/")==BRIDGE_URL and selected.get("model")==model and profile.get("wire_api")==wire and profile.get("api_format")==api_format
 
 
+class CatalogConflict(ConnectionError):
+    """The Chat adapter rejected a stale review before attempting a write."""
+
+
 class NativeSettings:
     def __init__(self,app,config):
         self.app,self.config=app,config
         self.vault=app.state.connection_vault
         self.transport=None
 
-    async def request(self,principal,engine,method,path,body=None):
+    async def request(self,principal,engine,method,path,body=None,*,catalog=None):
         origin=self.config.deeptutor_api_origin if engine=="tutor" else self.config.openmaic_api_origin
         if not origin:
             raise ConnectionError("engine_unavailable",f"The {engine} settings connection is not configured.",503)
@@ -65,9 +69,20 @@ class NativeSettings:
             if not token:raise ConnectionError("native_sign_in", "Sign in again to authorize Tutor model settings.",401)
         else:
             token=self.app.state.gateway_assertions.sign(principal)
+        headers = {"Authorization": "Bearer " + token}
+        if engine == "tutor" and method == "POST" and path.startswith("/api/settings/apply/"):
+            if catalog is None:
+                raise RuntimeError("Chat writes require a reviewed catalog")
+            # An older server must never silently ignore a write precondition.
+            path = path.replace("/settings/apply/", "/settings/camus/apply/", 1)
+            headers["If-Match"] = '"' + fingerprint(catalog) + '"'
         try:
             async with httpx.AsyncClient(timeout=35,trust_env=False,follow_redirects=False,transport=self.transport) as client:
-                response=await client.request(method,origin+path,headers={"Authorization":"Bearer "+token},json=body)
+                response=await client.request(method,origin+path,headers=headers,json=body)
+            if "If-Match" in headers and response.status_code == 412:
+                raise CatalogConflict("native_conflict", "Chat settings changed. Refresh and review your choice again.", 409)
+            if "If-Match" in headers and response.status_code == 404:
+                raise CatalogConflict("native_unavailable", "Update the Chat service before saving model settings.", 503)
             if response.status_code==409:
                 raise ConnectionError("native_conflict",f"The {engine} settings changed. Review the model again.",409)
             if response.status_code in {401,403}:
@@ -162,7 +177,7 @@ class NativeSettings:
         if existing and not managed_profile_matches(view,engine,review):
             raise ConnectionError("native_drift",f"The {engine} saved profile was edited in model controls. Keep that version or choose another connection or model.",409)
         if engine=="tutor" and existing:
-            await self.request(principal,engine,"POST","/api/settings/apply/registry",{"kind":"default","service":"llm","profile_id":id,"model_id":id})
+            await self.request(principal,engine,"POST","/api/settings/apply/registry",{"kind":"default","service":"llm","profile_id":id,"model_id":id},catalog=view)
         elif engine=="tutor":
             existing=next((p for p in view["services"]["llm"]["profiles"] if p.get("id")==id),{})
             profile={**existing,"id":id,"name":self.app.state.chatgpt.app_name+" / "+review["name"],"binding":"openai","base_url":BRIDGE_URL,
@@ -173,7 +188,7 @@ class NativeSettings:
             if not any(m.get("id")==id for m in models):
                 models.append({"id":id,"name":model,"model":model})
             profile["models"]=models
-            await self.request(principal,engine,"POST","/api/settings/apply/provider",{"service":"llm","profile":profile,"active_model_id":id,"activate":True})
+            await self.request(principal,engine,"POST","/api/settings/apply/provider",{"service":"llm","profile":profile,"active_model_id":id,"activate":True},catalog=view)
         else:
             # This probes the actual private engine-to-gateway connection before
             # modifying either native setting. A model catalogue is not inference.
@@ -222,7 +237,7 @@ class NativeSettings:
             change={"kind":"slots",**({"set":{"llm":previous["assignment"]}} if previous["set"] else {"clear":["llm"]})}
             await self.request(principal,engine,"PUT","/api/model-config",{"revision":view["revision"],"change":change})
         elif previous["profile"]:
-            await self.request(principal,engine,"POST","/api/settings/apply/registry",{"kind":"default","service":"llm","profile_id":previous["profile"],"model_id":previous["model"]})
+            await self.request(principal,engine,"POST","/api/settings/apply/registry",{"kind":"default","service":"llm","profile_id":previous["profile"],"model_id":previous["model"]},catalog=view)
         else:
             # Native normalization chooses the first remaining model when the
             # old catalogue had no default: remove only our newly added profile.
@@ -230,7 +245,7 @@ class NativeSettings:
             bucket=copy.deepcopy(view["services"]["llm"])
             bucket["profiles"]=[p for p in bucket["profiles"] if p.get("id")!=id]
             bucket["active_profile_id"]=None;bucket["active_model_id"]=None
-            await self.request(principal,engine,"POST","/api/settings/apply/service",{"service":"llm","config":bucket})
+            await self.request(principal,engine,"POST","/api/settings/apply/service",{"service":"llm","config":bucket},catalog=view)
         fresh=await self.view(principal,engine)
         if default(fresh,engine)!=previous:raise ConnectionError("native_verification",f"Check the restored {engine} default in native controls.",502)
 
@@ -281,7 +296,12 @@ class NativeSettings:
                     if fingerprint(view)!=value["hashes"][engine]:raise ConnectionError("native_conflict",f"The {engine} settings changed. Review the model again.",409)
                     # Record before a write: a lost response may still have committed.
                     value["applied"].append(engine);value=self.vault.put(owner,"review",id,value,value["revision"])
-                    await self.write_default(principal,engine,value,view)
+                    try:
+                        await self.write_default(principal,engine,value,view)
+                    except CatalogConflict:
+                        # No mutation took place. Compensation could undo an independent choice.
+                        value["applied"].pop()
+                        raise
                 await self.verify_applied(principal,value)
             except ConnectionError as error:
                 failures=[]
@@ -291,6 +311,8 @@ class NativeSettings:
                 value["phase"]="partial" if failures else "failed";value["applied"]=list(reversed(failures))
                 self.vault.put(owner,"review",id,value,value["revision"])
                 if failures:raise ConnectionError("partial_apply","The model change did not finish. Check "+", ".join(failures)+" controls or restore this change.",409) from None
+                if isinstance(error, CatalogConflict):
+                    raise
                 raise ConnectionError(error.code,str(error)+" Default changes made by this request were restored.",error.status) from None
             value["phase"]="applied";self.vault.put(owner,"review",id,value,value["revision"])
             preferences=self.vault.get(owner,"preferences","learning") or {"revision":0}

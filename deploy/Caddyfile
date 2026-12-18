@@ -9,7 +9,27 @@
 	admin off
 }
 
+# Only after owner authorization. These two native 500 responses can echo
+# provider bodies. Keep the error codes and every other response intact.
+(classroom_voice) {
+	reverse_proxy @classroom_voice_request {$CLASSROOM_UPSTREAM} {
+		flush_interval -1
+		@voice_failure status 500
+		handle_response @voice_failure {
+			header Content-Type application/json
+			header Cache-Control no-store
+			@tts path /api/generate/tts /api/generate/tts/
+			respond @tts `{"success":false,"errorCode":"GENERATION_FAILED","error":"Speech generation failed. Check the speech provider in Connections & models and try again."}` 500
+			respond `{"success":false,"errorCode":"TRANSCRIPTION_FAILED","error":"Transcription failed. Check the transcription provider in Connections & models and try again."}` 500
+		}
+	}
+}
+
 :8080 {
+	@classroom_voice_request {
+		method POST
+		path /api/generate/tts /api/generate/tts/ /api/transcription /api/transcription/
+	}
 	# Do not turn the internal OpenMAIC assertion endpoint into a public
 	# credential minting endpoint, even when a caller knows the path.
 	@private_native path /internal/* /native/tutor/internal/*
@@ -111,6 +131,8 @@
 							header_up -Upgrade
 							copy_headers Authorization
 						}
+						request_header -Cookie
+						import classroom_voice
 						reverse_proxy {$CLASSROOM_UPSTREAM} {
 							lb_try_duration 3s
 							lb_retry_match method GET HEAD
@@ -202,6 +224,7 @@
 					reverse_proxy {$SHELL_UPSTREAM}
 				}
 				reverse_proxy @desktop_assets {$SHELL_UPSTREAM}
+				import classroom_voice
 				reverse_proxy {$CLASSROOM_UPSTREAM} {
 					flush_interval -1
 				}

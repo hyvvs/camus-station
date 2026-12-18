@@ -13,7 +13,9 @@ from deeptutor.services.search.providers.searxng import SearxngProvider
 from deeptutor.services.videogen.adapters.async_task import AsyncTaskVideogenAdapter
 from deeptutor.services.videogen.config import VideogenConfig
 from deeptutor.services.voice.adapters.openai_compat import OpenAICompatTTSAdapter, OpenAICompatSTTAdapter
+from deeptutor.services.voice.base import VoiceProviderHTTPError
 from deeptutor.services.voice.config import TTSConfig, STTConfig
+from requests.exceptions import HTTPError
 from deeptutor.tools.rag_tool import rag_search
 
 
@@ -55,6 +57,18 @@ async def check_render_recovery(text, options):
     print('PASS native video failure, provider cancellation, timeout, local stop and fresh submit', flush=True)
 
 
+async def expect_denial(operation, kind=VoiceProviderHTTPError):
+    try:
+        await operation
+    except kind as exc:
+        if isinstance(exc, VoiceProviderHTTPError):
+            assert exc.status_code == 401
+        else:
+            assert "HTTP 401" in str(exc)
+    else:
+        raise AssertionError("Rejected media request appeared successful")
+
+
 async def run(digest,edition,keys):
     root = Path('/app/data/knowledge_bases')
     for kb in ('optics', 'recovery'):
@@ -80,20 +94,35 @@ async def run(digest,edition,keys):
         print('PASS 1500-page register, first hit page', row['number'], 'in', round(1000*(time.monotonic()-start)), 'ms')
     endpoint = 'http://model-fixture:9001'
     options = dict(base_url=endpoint+'/v1', api_key='synthetic-fixture-key')
-    audio, kind = await OpenAICompatTTSAdapter().synthesize(
-        'Saffron beacon', TTSConfig(model='tts-1', voice='alloy', response_format='wav', **options))
+    voice = OpenAICompatTTSAdapter()
+    tts = TTSConfig(model='tts-1', voice='alloy', response_format='wav', **options)
+    await expect_denial(voice.synthesize('Saffron beacon TEST_DENIED', tts))
+    audio, kind = await voice.synthesize('Saffron beacon', tts)
     assert kind.startswith('audio/') and audio[:4] == b'RIFF'
-    text = await OpenAICompatSTTAdapter().transcribe(
-        audio, STTConfig(model='whisper-1', **options), filename='sample.wav', content_type=kind)
+    transcriber = OpenAICompatSTTAdapter()
+    stt = STTConfig(model='whisper-1', **options)
+    marked = audio[:44] + b'TEST_DENIED' + audio[55:]
+    await expect_denial(transcriber.transcribe(marked, stt, filename='sample.wav', content_type=kind))
+    text = await transcriber.transcribe(audio, stt, filename='sample.wav', content_type=kind)
     assert text == 'Saffron beacon'
     print('PASS native speech synthesis bytes and multipart transcription',flush=True)
-    results = SearxngProvider().search('optics', base_url=endpoint, timeout=5)
+    search = SearxngProvider()
+    try:
+        search.search('offline optics', base_url=endpoint, timeout=5)
+    except HTTPError as exc:
+        assert exc.response.status_code == 503 and 'fixture-private' not in str(exc)
+    else:
+        raise AssertionError("Failed search appeared successful")
+    results = search.search('optics', base_url=endpoint, timeout=5)
     assert len(results.citations) == 1 and results.search_results[0].snippet == text
     assert results.search_results[0].url == 'https://example.test/optics'
     print('PASS native SearXNG query and result with citation',flush=True)
-    [(png, kind)] = await OpenAICompatImagegenAdapter().generate(text, ImagegenConfig(model='gpt-image-1', **options))
+    images = OpenAICompatImagegenAdapter()
+    image = ImagegenConfig(model='gpt-image-1', **options)
+    await expect_denial(images.generate(text+' TEST_DENIED', image), GenerationProviderError)
+    [(png, kind)] = await images.generate(text, image)
     assert png.startswith(b'\x89PNG') and kind == 'image/png'
-    print('PASS native image bytes',flush=True)
+    print('PASS speech, transcription, search and image after rejection on the same adapters',flush=True)
     await check_render_recovery(text, options)
 
 

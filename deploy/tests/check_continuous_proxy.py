@@ -6,7 +6,40 @@ import time
 from check_proxy import PORT, AUTH, request, check_stream, check_websocket
 
 
+def check_classroom_voice():
+    def post(host, route, status, authenticated=True):
+        conn = HTTPConnection("127.0.0.1", PORT, timeout=5)
+        try:
+            headers = {"Host": host, "Origin": "http://" + host}
+            if authenticated:
+                headers.update(AUTH)
+            conn.request("POST", route, str(status).encode(), headers=headers)
+            response = conn.getresponse()
+            body = response.read()
+            assert response.status == (status if authenticated else 401)
+            if authenticated:
+                assert response.getheader("Content-Type").startswith("application/json")
+                return json.loads(body)
+        finally:
+            conn.close()
+
+    for host in ("shell.localhost", "classroom.localhost"):
+        for path, code in (("/api/generate/tts", "GENERATION_FAILED"), ("/api/transcription", "TRANSCRIPTION_FAILED")):
+            post(host, path, 500, authenticated=False)
+            for route in (path, path + "/", path + "?lesson=one"):
+                failure = post(host, route, 500)
+                assert failure["success"] is False and failure["errorCode"] == code
+                assert "synthetic-provider-detail" not in json.dumps(failure)
+                assert "Connections & models" in failure["error"]
+            for status in (400, 413, 429, 502):
+                assert post(host, path, status) == {"error": "synthetic-provider-detail"}
+            assert post(host, path, 200)["bodySha256"] == hashlib.sha256(b"200").hexdigest()
+        assert post(host, "/api/other", 500) == {"error": "synthetic-provider-detail"}
+    print("PASS Classroom voice errors, authorization, retries and unaffected routes on both hosts")
+
+
 def main():
+    check_classroom_voice()
     host = 'shell.localhost'
     for native, path, expected in [('tutor', '/native/tutor/api/context?dt_workspace=study', '/api/context?dt_workspace=study'), ('classroom', '/api/stages?folder=study', '/api/stages?folder=study')]:
         denied, denied_body = request(host, path)

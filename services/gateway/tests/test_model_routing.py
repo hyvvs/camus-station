@@ -47,7 +47,8 @@ class RoutingTests(unittest.TestCase):
         data = json.loads(request.content)
         self.writes.append(data)
         if tutor:
-            self.assertEqual(request.url.path,"/api/settings/apply/registry")
+            self.assertEqual(request.url.path,"/api/settings/camus/apply/registry")
+            self.assertIn("if-match", request.headers)
             if data["kind"]=="task_choice":
                 choice = data["task"].copy()
                 kind = choice.pop("task_kind",None)
@@ -99,6 +100,25 @@ class RoutingTests(unittest.TestCase):
 
     def undo(self,c,r,status=200):
         return self.change(dict(engine=c["engine"],id=c["id"],version=r["version"],undo=r["undo"]),status)
+
+    def test_direct_write_between_snapshot_and_commit_wins(self):
+        from native_settings import fingerprint
+
+        choice = self.choice("tutor", "embedding", "beta")
+        def race(request):
+            if request.method == "POST" and request.url.host == "tutor":
+                # A native admin selects a third model after the shared review.
+                service = self.tutor["services"]["embedding"]
+                service["profiles"].append({"id": "gamma", "models": [{"id": "g"}]})
+                service.update(active_profile_id="gamma", active_model_id="g")
+                if request.headers.get("if-match") not in (None, '"' + fingerprint(self.tutor) + '"'):
+                    return httpx.Response(412)
+            return self.native(request)
+
+        self.service.transport = httpx.MockTransport(race)
+        self.assertEqual(self.change(choice, 409)["code"], "native_conflict")
+        self.assertEqual(self.tutor["services"]["embedding"]["active_profile_id"], "gamma")
+        self.assertFalse(self.writes)
 
     def test_change_and_undo_every_tutor_service(self):
         before=copy.deepcopy(self.tutor)

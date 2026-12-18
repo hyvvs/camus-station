@@ -33,6 +33,7 @@ def main():
     subset = parser.add_mutually_exclusive_group()
     subset.add_argument("--packaged-provider-only", action="store_true", help="Repeat the provider checks with the private packaged proxy and API")
     subset.add_argument("--provider-only", action="store_true", help="Exercise saved Partners, channel settings and Classroom role changes offline")
+    subset.add_argument("--packaged-source-only", action="store_true", help="Repeat the document and media workflow with the private desktop runtime")
     subset.add_argument("--source-only", action="store_true", help="Exercise native ingestion, retrieval and citations with an offline provider")
     subset.add_argument("--home-only", action="store_true", help="Exercise library, saved work and plan recovery in the production Home")
     subset.add_argument("--settings-only", action="store_true",
@@ -46,7 +47,8 @@ def main():
         raise RuntimeError("Keep at least 12 GiB free before starting the UI batch")
     checks = INVENTORY_CHECKS if opts.inventory_only else CHECKS
     providers = opts.provider_only or opts.packaged_provider_only
-    if opts.home_only or opts.source_only or providers:
+    sources = opts.source_only or opts.packaged_source_only
+    if opts.home_only or sources or providers:
         checks = INVENTORY_CHECKS + " CLASSROOM_IDENTITY_CHECKS"
     if opts.settings_only:
         checks = INVENTORY_CHECKS + " CLASSROOM_IDENTITY_CHECKS SETTINGS_SYNC_CHECKS CHAT_RECOVERY_CHECKS"
@@ -55,8 +57,8 @@ def main():
     if providers:
         exercise(ui_images=images, provider_only=True, packaged_provider=opts.packaged_provider_only)
         return
-    if opts.source_only:
-        exercise(ui_images=images, source_only=True)
+    if sources:
+        exercise(ui_images=images, source_only=True, packaged_provider=opts.packaged_source_only)
         return
     if opts.home_only:
         exercise(ui_images=images, home_only=True)

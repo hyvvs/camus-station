@@ -327,8 +327,8 @@ print(json.dumps({'actualApiTitle':info['title'],'originalApiVersionRetained':in
 
 def main(*, ui_images: dict[str, str] | None = None, settings_only: bool = False, home_only: bool = False, source_only: bool = False,
          provider_only: bool = False, packaged_provider: bool = False) -> None:
-    if packaged_provider and not provider_only:
-        raise ValueError("The packaged provider suite requires the isolated provider workflow")
+    if packaged_provider and (provider_only == source_only or settings_only or home_only):
+        raise ValueError("Select exactly one isolated provider or source workflow for the packaged suite")
     if (settings_only or home_only or source_only or provider_only) and not ui_images:
         raise ValueError("The Settings suite requires the isolated five-image production profile")
     free_port()

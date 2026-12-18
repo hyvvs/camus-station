@@ -1,3 +1,13 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · conditional saves
+
+**Order 2 remains active** · `integration/seamless-foundation`, based on `65241ad`. [Conditional saves and service recovery](execution/SETTINGS-ROUTING-02.md#conditional-saves-and-service-recovery--18-december-2026). The reproduced native edit between review and save now survives. The user gets a conflict and can review the new selection. The original advanced editor remains available. Classroom speech errors now give recovery guidance without echoing raw provider messages through Camus.
+
+**Verification** · Personal and private packaged provider and document workflows passed, along with Settings recovery, proxy checks, three-process Classroom restart and 102 database tests. The 292 gateway tests had three skips on Windows and two on Linux. The two Node identity checks passed separately. Linux contracts passed 44. Deployment ran 77 with seven platform skips. Shell passed 139. The 298 optional SDK tests ran in isolation. The new offline requirements report identifies incompatible packages. No dependency or live service was added.
+
+**Installed** · Gateway `a726e45f`, existing API image with the new first-party adapter, and proxy configuration `77ce10969c8e`. All eight archives verified on G. Restored-data upgrade, restart and rollback passed. Saved accounts, provider choices, appearance, conversations and volumes passed readback. No visual redesign or public release.
+
+**Next** · Check edits hidden by credential redaction and changes to saved service choices during an active media or search request. Check server diagnostics and optional runtime isolation separately. Both authorized live text requests were already used. No new external request. Keep the visual review and G2 open. See [field map](execution/SETTINGS-FIELD-MAP.md), [ADR 0007](adr/0007-official-chatgpt-access-and-glass-desktop.md) and [ADR 0013](adr/0013-one-settings-experience.md).
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · live text and active requests
 
 **Branch** · `integration/seamless-foundation`, runtime patch `0560cff`, installed Chat API `ba1f214b`. Work order 2 remains active. A Partner turn interrupted by a settings save now finishes on the client it borrowed. The next requests use the current settings and keep explicit choices.

@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-18 · [Conditional saves and service recovery](execution/SETTINGS-ROUTING-02.md#conditional-saves-and-service-recovery--18-december-2026). Order 2. An intervening native choice survives a stale shared save, reset or undo in the supported single-worker deployment. Personal and packaged provider, document and media recovery checks passed. Private adapter tests found separate dependency conflicts. The original engine trees and Home layout are unchanged.
+
 - 2026-12-18 · [Saved Classroom jobs](execution/SETTINGS-ROUTING-02.md#saved-classroom-jobs--18-december-2026). An interrupted lesson resumed and reopened correctly across independent test processes. Seven original PostgreSQL suites passed 102 tests with isolated step responses. Keep service lifecycle and configured acceptance open.
 
 - 2026-12-18 · [Editor conflicts and job recovery](execution/SETTINGS-ROUTING-02.md#editor-conflicts-and-job-recovery--18-december-2026). Both profiles preserved newer native choices and handled concurrent shared saves. Rebuilding after cancellation and worker loss retained the source and top-ranked citation in a fresh reader. Isolated video failure and recovery passed. Stay in order 2.
@@ -239,7 +241,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: SETTINGS-ROUTING-02 — native execution and provider continuity
 
-Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Address the native write race described in the execution record and continue the service-by-service lifecycle checks. Check optional provider dependency compatibility separately from the isolated SDK tests. Reuse the saved Partner and Classroom lifecycle checks on each deployment. Both approved live text tests were used. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
+Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Continue with credential-only editor conflicts, saved service changes during active voice, search and media jobs, and the remaining native provider variants. Check private server diagnostics for provider text. Verify optional dependency isolation against the recorded constraints before enabling additional SDKs. Reuse the saved Partner and Classroom lifecycle checks on each deployment. Both approved live text tests were used. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
 
 ## UI-COH-01 — review existing-screen UI and branding
 

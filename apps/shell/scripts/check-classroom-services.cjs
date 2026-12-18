@@ -46,11 +46,28 @@ module.exports.checkClassroomServices=async({page,trace})=>{
   for (const [slot,ref] of Object.entries(set))assert.equal(view.slots.find(s=>s.slot===slot).assignment,ref);
   trace('Stale Classroom edit refused and original assignments retained');
   const prompt='Saffron beacon';
+  const exposed=[];
+  async function denied(route,body) {
+    const error=await api(route,'POST',body,500);
+    assert.ok(error.error || error.message,route);
+    if(JSON.stringify(error).includes('fixture-private-')) exposed.push(route);
+    if(route!=='/generate/image'){
+      assert.equal(error.success,false);
+      assert.equal(error.errorCode,route==='/transcription'?'TRANSCRIPTION_FAILED':'GENERATION_FAILED');
+      assert.match(error.error,/Connections & models/);
+    }
+  }
+  await denied('/generate/tts',{text:prompt+' TEST_DENIED',audioId:'unavailable'});
   const audio=await api('/generate/tts','POST',{text:prompt,audioId:'saffron'});
   assert.equal(Buffer.from(audio.base64,'base64').subarray(0,4).toString(),'RIFF');
+  // Mark PCM data without changing the WAV header or file size.
+  const marked=Buffer.from(audio.base64,'base64');
+  marked.write('TEST_DENIED',44);
+  await denied('/transcription',{audio:marked.toString('base64')});
   const transcript=await api('/transcription','POST',{audio:audio.base64});
   assert.equal(transcript.text,prompt);
   trace('Classroom speech and transcription returned through saved slots');
+  await denied('/generate/image',{prompt:prompt+' TEST_DENIED'});
   const image=await api('/generate/image','POST',{prompt});
   assert.equal(Buffer.from(image.result.base64,'base64').subarray(1,4).toString(),'PNG');
   trace('Classroom image bytes received');
@@ -71,4 +88,6 @@ module.exports.checkClassroomServices=async({page,trace})=>{
   assert.deepEqual(view.providers,initial.providers);
   assert.deepEqual(view.slots,initial.slots);
   trace('Classroom initial services and assignments restored');
+  assert.deepEqual(exposed,[], 'Private provider error bodies reached Classroom');
+  trace('Classroom speech, transcription and image recovered after rejection');
 };

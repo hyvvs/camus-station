@@ -55,6 +55,8 @@ class Handler(BaseHTTPRequestHandler):
             # Byte transport sentinel only. Video decoding has a separate test.
             return self.send(b"camus-test-video-result",kind="video/mp4")
         url=urlsplit(self.path)
+        if url.path=="/search" and parse_qs(url.query).get("q")==["offline optics"]:
+            return self.send({"error":"fixture-private-search-detail"},503)
         if url.path=="/search" and parse_qs(url.query).get("q")==["optics"]:
             return self.send({"results":[{"title":"Optics","url":"https://example.test/optics","content":"Saffron beacon","engine":"local"}]})
         prefix, _, task = self.path.rpartition("/")
@@ -80,11 +82,15 @@ class Handler(BaseHTTPRequestHandler):
             raw=self.rfile.read(int(self.headers['Content-Length']))
             if b"RIFF" not in raw or b'name="file"' not in raw:
                 return self.send({"error":"Missing audio"},400)
+            if b"TEST_DENIED" in raw:
+                return self.send({"error":{"message":"fixture-private-transcription-detail"}},401)
             return self.send({"text":"Saffron beacon","duration":0.1,"language":"en","segments":[]})
         if self.path in (*VIDEO_PATHS,"/v1/audio/speech","/v1/images/generations"):
             data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             if not data.get("model") or "Saffron" not in json.dumps(data):
                 return self.send({"error":"Missing model or test input"},400)
+            if "TEST_DENIED" in json.dumps(data):
+                return self.send({"error":{"message":"fixture-private-generation-detail"}},401)
             if self.path in VIDEO_PATHS:
                 for state in ("failed", "cancelled", "pending"):
                     if "TEST_" + state.upper() in json.dumps(data):

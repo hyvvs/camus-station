@@ -8,7 +8,7 @@ services:
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"
   gateway:
-    image: sha256:44b3ea33227cc333cd015b817d845bc9c93f4d0edf79fb8efba977e8eef24380
+    image: sha256:a726e45f5a99c6df9635368a9a535fc62d9bb9d0dc9a73ca3a9db1b78694f840
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"
