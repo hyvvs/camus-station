@@ -1,3 +1,13 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · embedding changes
+
+**Order 2 remains active** · `integration/seamless-foundation`, based on `f2e1f55`. [Embedding changes and provider coverage](execution/SETTINGS-ROUTING-02.md#embedding-changes-and-provider-coverage--18-december-2026) includes commands, exit codes, test boundaries and recovery behavior. Ten document scenarios passed on each profile. Changes during import, retrieval and rebuild preserved source identity and citations. Revoking a key mid-rebuild can stop the job. The previous index stayed readable and explicit retry succeeded.
+
+**Verified** · Offline suites passed 2,969 Chat and 2,740 Classroom tests, plus a separate Windows command shim and 30 media inventory checks. Both browser provider runs passed. Gateway and deployment suites covered 297 and 77 cases across platforms. The optional PostgreSQL repeat stopped at its 17 GiB free-space check before creating a database. No runtime, data, account, dependency or upstream changes.
+
+**Next** · Follow the [execution plan](EXECUTION-PLAN.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Check original standalone and deployment paths, including the outstanding macOS parser case. Revisit same-tab saves when all media connections are busy. Keep optional provider conflicts isolated and record configured service prerequisites before live checks.
+
+**Decisions** · [ADR 0007](adr/0007-official-chatgpt-access-and-glass-desktop.md), [ADR 0013](adr/0013-one-settings-experience.md) and [ADR 0020](adr/0020-learning-state-authorities.md) still apply. The two approved live ChatGPT requests were already used. No new usage authorized. Keep G2 visual review and public distribution gates open.
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · credential changes
 
 **Order 2 remains active** · `integration/seamless-foundation`, based on `1ff0487`. [Credential changes and active services](execution/SETTINGS-ROUTING-02.md#credential-changes-and-active-services--18-december-2026). Review now detects edits to credentials even when the displayed catalog looks identical. Undo checks the managed credential before removing a generated Chat profile. Native media and search retained the original provider while running. Subsequent requests used the replacement. Classroom provider errors no longer exposed the seeded private details in the checked logs.

@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 2026-12-18 · A14, A18, A19, B6, B7, B11, B13 · [Embedding changes and provider coverage](execution/SETTINGS-ROUTING-02.md#embedding-changes-and-provider-coverage--18-december-2026). In both profiles, active imports and searches kept their binding. Failed rebuilds retained published citations. Relay and original offline provider tests covered rotation, credential removal and recovery. Live acceptance, the macOS parser case and original deployment variants remain open.
+
 - 2026-12-18 · A14, A18, A19, B6, B7, B11, B13 · [Credential changes and active services](execution/SETTINGS-ROUTING-02.md#credential-changes-and-active-services--18-december-2026). Both native catalogs rejected stale choices after a credential-only edit. Active provider switches preserved media output and search citations. Isolated browser runs retained uploads and assignments after failure and retry. Tested service logs excluded the seeded private markers. These are local fixtures. Live external variants remain open.
 
 - 2026-12-18 · A10, A14, A18, A19, B6, B11, B13 · [Conditional saves and service recovery](execution/SETTINGS-ROUTING-02.md#conditional-saves-and-service-recovery--18-december-2026). Native commit conflict, Partner reference and pending draft checks passed. Both personal and private packaged profiles passed the provider and source workflows. Classroom voice failure bodies are bounded at the browser boundary. Optional SDK installation, external service and full journey acceptance remain open.

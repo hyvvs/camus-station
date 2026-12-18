@@ -55,6 +55,8 @@ For Reading quiz assignments, the native editor can supersede an earlier shared 
 
 Chat checks both the reviewed redacted catalog and an opaque revision covering its credentials under the native service lock on saves and reversals. The screen must refresh its choices after a conflict. Removing a generated default also rechecks visible Partner references and pending model drafts. Classroom retains revision checks on its own assignments. Never replay a refused write. Keep credentials inside the original store. A generated connection can be removed on undo only after the native service verifies its managed credential. Existing media and search jobs retain their selected service. New jobs resolve the saved selection. See [conflicts and in-flight work](SETTINGS-ROUTING-02.md#credential-changes-and-active-services--18-december-2026).
 
+**Knowledge and embedding selection.** The default applies to new indexes. A published index uses its stored provider, model and embedding signature. A credential edit alone preserves that binding. Keep the previous index available if a replacement fails. Retry explicitly after fixing access. When the bound endpoint changes, restore its original identity or rebuild using the chosen provider. Never send the query to a fallback provider to work around an incompatible vector space. See [verified indexing and retrieval](SETTINGS-ROUTING-02.md#embedding-changes-and-provider-coverage--18-december-2026).
+
 ### Learning controls reserved for implementation
 
 The following scopes implement the design contract of [Library and personal teacher](LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md). They remain planned. Model assignments confer no consent to send learning data.

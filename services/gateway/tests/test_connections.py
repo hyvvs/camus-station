@@ -267,6 +267,91 @@ class BridgeTests(unittest.TestCase):
             asyncio.run(self.bridge.handle(request,'chat/completions'))
         self.assertEqual(failed.exception.code,'connection_changed')
 
+    def test_existing_engine_handles_follow_explicit_provider_and_key_changes(self):
+        value = dict(name='Study', kind='openrouter', endpoint='https://router.example/api/v1',
+                     capabilities=['chat'], models=['study'], revision=0)
+        created = self.post('/connections/providers', dict(value, apiKey='synthetic-initial'))
+        self.assertEqual(created.status_code, 200)
+        saved = created.json()
+        value.update(id=saved['id'], revision=saved['revision'])
+        routes = ('chat/completions', 'responses')
+        handles = [self.bridge.capability(self.owner, saved['id'], 'provider', engine)
+                   for engine in ('tutor', 'classroom')]
+        seen = []
+
+        def send(request):
+            seen.append((str(request.url), request.headers.get('authorization')))
+            self.assertNotIn('x-api-key', request.headers)
+            self.assertNotIn('cookie', request.headers)
+            self.assertEqual(json.loads(request.content)['model'], 'study')
+            return httpx.Response(200, json={'ok': True})
+
+        def verify(key):
+            seen.clear()
+            for route, handle in zip(routes, handles):
+                result = self.shell.post('/internal/providers/v1/' + route + '?api_key=ignored&mode=test',
+                                         json={'model': 'study', 'input': 'synthetic'},
+                                         headers={'x-api-key': handle})
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual(result.json(), {'ok': True})
+            auth = 'Bearer ' + key if key else None
+            self.assertEqual(seen, [(value['endpoint'] + '/' + route + '?mode=test', auth)
+                                    for route in routes])
+
+        self.bridge.transport = httpx.MockTransport(send)
+        verify('synthetic-initial')
+        rotated = self.post('/connections/providers', dict(value, apiKey='synthetic-rotated'))
+        self.assertEqual(rotated.status_code, 200)
+        self.assertNotIn('synthetic-rotated', rotated.text)
+        value['revision'] = rotated.json()['revision']
+        verify('synthetic-rotated')
+
+        # A partial editor save must not send the remote secret to a local server.
+        local = dict(value, kind='ollama', endpoint='http://localhost:11434/v1')
+        refused = self.post('/connections/providers', local)
+        self.assertIn(refused.status_code, (400, 422))
+        verify('synthetic-rotated')
+        value = local
+        cleared = self.post('/connections/providers', dict(value, apiKey=None))
+        self.assertEqual(cleared.status_code, 200)
+        self.assertFalse(cleared.json()['hasKey'])
+        verify(None)
+
+    def test_provider_key_rotation_does_not_restart_or_split_a_stream(self):
+        vault = self.app.state.connection_vault
+        for engine, route in [('tutor', 'chat/completions'), ('classroom', 'responses')]:
+            key = 'fixture-' + engine
+            record = dict(kind='openai-compatible', endpoint='https://models.example/v1',
+                          apiKey='synthetic-old', capabilities=['chat'], models=['study'])
+            vault.put(self.owner, 'provider', key, record, 0)
+            handle = self.bridge.capability(self.owner, key, 'provider', engine)
+            calls = []
+            owner = self.owner
+
+            class ActiveReply(httpx.AsyncByteStream):
+                async def __aiter__(self):
+                    yield b'data: first\n\n'
+                    vault.put(owner, 'provider', key, dict(record, apiKey='synthetic-new'), 1)
+                    yield b'data: second\n\n'
+
+            def send(request):
+                calls.append(request.headers['authorization'])
+                if len(calls) == 1:
+                    return httpx.Response(200, headers={'content-type': 'text/event-stream'},
+                                          stream=ActiveReply())
+                return httpx.Response(200, content=b'data: next\n\n')
+
+            def ask():
+                return self.shell.post('/internal/providers/v1/' + route,
+                                       json={'model': 'study', 'input': 'synthetic', 'stream': True},
+                                       headers={'Authorization': 'Bearer ' + handle})
+
+            self.bridge.transport = httpx.MockTransport(send)
+            self.assertEqual(ask().content, b'data: first\n\ndata: second\n\n')
+            self.assertEqual(ask().content, b'data: next\n\n')
+            self.assertEqual(calls, ['Bearer synthetic-old', 'Bearer synthetic-new'])
+            self.assertFalse(self.bridge.active[owner])
+
     def test_api_key_relay_binary_payload_and_redirect_refusal(self):
         provider=self.app.state.connection_vault.put(self.owner,'provider','test-provider',{'kind':'openai-compatible','endpoint':'https://provider.example/v1','apiKey':'synthetic-api-secret'},0)
         cap=self.bridge.capability(self.owner,provider['id'],'provider','classroom')
