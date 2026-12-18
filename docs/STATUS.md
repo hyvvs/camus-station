@@ -1,3 +1,13 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · live text and active requests
+
+**Branch** · `integration/seamless-foundation`, runtime patch `0560cff`, installed Chat API `ba1f214b`. Work order 2 remains active. A Partner turn interrupted by a settings save now finishes on the client it borrowed. The next requests use the current settings and keep explicit choices.
+
+**Evidence** · [Live text, active requests and offline adapters](execution/SETTINGS-ROUTING-02.md#live-text-and-active-requests--18-december-2026). Both approved short ChatGPT tests returned the expected reply before the update. The two-request approval is spent. The personal and private packaged profiles passed isolated Partner and Classroom concurrency, error recovery and routing. Settings and source regression, the original LlamaIndex pipeline, 298 optional adapter checks and the TypeScript subset passed. Optional libraries stayed inside disposable test containers.
+
+**Data** · Verified all eight backup archives on G and rehearsed isolated upgrade, restart and rollback. Only the Chat API was replaced. Account, model and learning state passed preservation checks. No change to Home, other services or public installers.
+
+**Next** · Continue S3-02 and S4-01/02/03 in order 2. Verify remaining native editor conflicts and cancellation or restart of longer provider jobs. Resolve optional runtime constraints separately. Live speech, embedding, media, search and channel checks need their own service configuration and agreed usage. Maintain G2 and [the field map](execution/SETTINGS-FIELD-MAP.md). ADRs [0007](adr/0007-official-chatgpt-access-and-glass-desktop.md) and [0013](adr/0013-one-settings-experience.md) still apply. No merge or release.
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF
 
 **Branch** · `integration/seamless-foundation`, product `713733c`, installed gateway `44b3ea33`. Work order 2 remains active. The shared provider can change without rewriting saved Partner pins, backup, disabled channel settings or Classroom overrides. The gateway rejects removed models, conflicting provider changes and an unsafe restore to an empty setup.

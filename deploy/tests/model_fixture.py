@@ -1,5 +1,6 @@
 """Synthetic OpenAI-compatible model ONLY for the disposable acceptance stack."""
-from http.server import BaseHTTPRequestHandler,HTTPServer
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from threading import Event, Lock
 import io,json,time,wave
 from urllib.parse import parse_qs,urlsplit
 
@@ -16,7 +17,34 @@ PNG="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42Y
 VIDEO_URL="http://model-fixture:9001/result.mp4"
 VIDEO_PATHS=("/v1/contents/generations/tasks","/api/v3/contents/generations/tasks")
 
+class ProviderSwitch:
+    """Hold the two real work requests while the browser changes the default.
+
+    Use the disposable model's existing grading transport for synchronization
+    so the fixture needs no host port, database or production test endpoints.
+    """
+    def __init__(self):
+        self.arrivals = []
+        self.lock = Lock()
+        self.release = Event()
+
+    def reply(self, prompt, provider):
+        if "CAMUS_PROVIDER_GRADE STATUS" in prompt or "CAMUS_PROVIDER_GRADE RELEASE" in prompt:
+            if "CAMUS_PROVIDER_GRADE RELEASE" in prompt:
+                self.release.set()
+            with self.lock:
+                return json.dumps(sorted(self.arrivals))
+        if "CAMUS_PROVIDER_TURN HOLD" in prompt or "CAMUS_PROVIDER_GRADE HOLD" in prompt:
+            with self.lock:
+                source = "grade" if "CAMUS_PROVIDER_GRADE HOLD" in prompt else "partner"
+                self.arrivals.append(source + ":" + provider)
+            if not self.release.wait(35):
+                return "Provider switch timed out"
+        return "Selected " + provider
+
+
 class Handler(BaseHTTPRequestHandler):
+    switch = ProviderSwitch()
     permission_requests = set()
     def log_message(self,*args):pass
     def send(self,value,status=200,kind="application/json"):
@@ -83,7 +111,9 @@ class Handler(BaseHTTPRequestHandler):
             label = "alternate" if alternate else "primary"
             if raw.get("model") != "study-model":
                 return self.send({"error":"Unexpected lifecycle model"},400)
-            text = "Selected " + label
+            if "CAMUS_PROVIDER_GRADE REFUSE" in last_user or "CAMUS_PROVIDER_TURN REFUSE" in last_user:
+                return self.send({"error":{"message":"Synthetic provider rejected this request"}},401)
+            text = self.switch.reply(last_user, label)
             if "CAMUS_PROVIDER_GRADE" in last_user:
                 text = json.dumps({"score": 3, "comment": text})
         if "CONTINUOUS_SCROLL_ACCEPTANCE" in last_user:
@@ -138,4 +168,5 @@ class Handler(BaseHTTPRequestHandler):
             chunks=[{**base,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":text},"finish_reason":None}]},{**base,"object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}]
             self.send("".join("data: "+json.dumps(c)+"\n\n" for c in chunks)+"data: [DONE]\n\n",kind="text/event-stream")
         else:self.send({**base,"choices":[{"index":0,"message":{"role":"assistant","content":text},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}})
-HTTPServer(("0.0.0.0",9001),Handler).serve_forever()
+if __name__ == "__main__":
+    ThreadingHTTPServer(("0.0.0.0",9001),Handler).serve_forever()

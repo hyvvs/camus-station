@@ -73,21 +73,53 @@ exports.exercise = async ({page, out, call}) => {
   const saved = () => api(url+'?include_secrets=true');
   const before = await saved();
   assert.equal(before.channels.telegram.token, channel.token);
-  const turn = async label => {
-    const reply = await api(url+'/chat','POST',{content:'CAMUS_PROVIDER_TURN '+proof.length});
+  const ask = marker => api(url+'/chat','POST',{content:'CAMUS_PROVIDER_TURN '+marker});
+  const turn = async (label, marker = proof.length) => {
+    const reply = await ask(marker);
     assert.equal(reply.content,'Selected '+label);
   };
-  const grade = async label => {
-    const r = await api('/api/quiz-grade','POST',{
-      question:'CAMUS_PROVIDER_GRADE',userAnswer:'Synthetic answer',points:3,language:'en'
-    });
+  const quiz = (marker, status = 200) => api('/api/quiz-grade','POST',{
+    question:'CAMUS_PROVIDER_GRADE '+marker,userAnswer:'Synthetic answer',points:3,language:'en'
+  }, status);
+  const grade = async (label, marker = '') => {
+    const r = await quiz(marker);
     assert.equal(r.score,3);
     assert.equal(r.comment,'Selected '+label);
   };
   await turn('primary');
   await grade('primary');
   pass('Saved Partner and Classroom quiz reach primary through the native adapters');
-  const second = await apply(alternate);
+  const refusal = await quiz('REFUSE',500);
+  assert.equal(refusal.score,undefined);
+  const denied = await ask('REFUSE');
+  assert.match(denied.content,/failed|unauthorized|rejected|401|invalid/i);
+  await turn('primary');
+  await grade('primary');
+  pass('Both native workflows recover after a provider rejection without editing the saved connection');
+
+  // Change defaults only once both requests have reached the original provider.
+  // Never rely on machine speed or race the test stack's startup.
+  const held = Promise.allSettled([turn('primary','HOLD'),grade('primary','HOLD')]);
+  const expected = ['grade:primary','partner:primary'];
+  let second;
+  try {
+    const deadline = Date.now()+15000;
+    let arrivals;
+    do {
+      arrivals=JSON.parse((await quiz('STATUS')).comment);
+      if (arrivals.length>=expected.length) break;
+      await page.waitForTimeout(100);
+    } while (Date.now()<deadline);
+    assert.deepEqual(arrivals,expected);
+    second = await apply(alternate);
+  } finally {
+    const released = await quiz('RELEASE');
+    assert.deepEqual(JSON.parse(released.comment),expected);
+  }
+  const outcomes = await held;
+  for (const result of outcomes) if(result.status==='rejected') throw result.reason;
+  assert.deepEqual(JSON.parse((await quiz('STATUS')).comment),expected);
+  pass('In-flight Partner and Classroom requests finish on the original connection exactly once');
   const b = await active();
   assert.notDeepEqual(a,b);
   assert.notEqual(await checkClassroomDefaults(),base);

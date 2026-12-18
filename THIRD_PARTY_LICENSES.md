@@ -81,6 +81,10 @@ Direct dependencies pinned in apps/shell/package-lock.json: motion 14.14.0 (MIT)
 
 The moonlit-city JPEG is copied unchanged from the owner-authorized Wallpapers collection. Source, original hash and the owner's explicit permission are in apps/shell/public/backgrounds/NOTICE.md. No third-party author/title or independent license was inferred. The owner approved local use; asset provenance remains part of the existing human public-release review. Four Clack screenshots are design references only.
 
+## Isolated provider tests (18 December 2026)
+
+The [test inventory](deploy/tests/optional-provider-wheels.json) records 35 exact PyPI wheel names, SHA-256 digests and declared licenses. The runner mounts verified wheels read-only and unpacks selected dependencies to disposable, offline test containers. Keep original notices with the private cache. These files are excluded from application images, installers and source distribution. The nano-vectordb 0.0.4.3 archives omit the MIT license text. A copy of the [project notice](https://github.com/gusye1234/nano-vectordb/blob/main/LICENSE) is retained privately. The test cache also includes the SDK's public o200k_base tokenizer data. Its source and digest are recorded in the [test instructions](docs/execution/SETTINGS-ROUTING-02.md#optional-provider-coverage) and [runner](deploy/tests/check_optional_providers.py). Review runtime compatibility and redistribution separately before shipping any of this test profile.
+
 ## Shared desktop build tools (local development)
 
 Pinned esbuild 0.25.12 (MIT) bundles the existing React/Motion/Lucide desktop for the native roots. Pinned PostCSS 8.5.34 (MIT) scopes the canonical chrome stylesheet without changing native lesson content. Transitive build tools nanoid (MIT), picocolors (ISC), source-map-js (BSD-3-Clause) retain notices under docs/licenses. Exact versions are locked in apps/shell/package-lock.json. No upstream runtime dependency added. PostCSS was selected after registry audit; inherited shell Next critical audit finding remains tracked, not fixed by this UI task.

@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-18 · [Live text, active requests and offline adapters](execution/SETTINGS-ROUTING-02.md#live-text-and-active-requests--18-december-2026). Both approved ChatGPT text checks passed. Installed API `ba1f214b` keeps a running agent turn alive during a default change. Personal and private packaged concurrency and recovery tests passed. Optional adapter checks ran in isolation. Keep order 2 active for conflicts, background work, optional dependency compatibility and configured provider acceptance.
+
 - 2026-12-18 · [Provider switching, channel and Classroom recovery](execution/SETTINGS-ROUTING-02.md#provider-changes-and-recovery--18-december-2026). Gateway `44b3ea33` blocks removed managed models and safeguards restore across both engines. Native Partner, local channel and quiz grading tests passed in both disposable profiles. Keep live provider coverage, optional extras and deployment variants open under order 2.
 
 - 2026-12-18 · [Chat sources and provider execution](execution/SETTINGS-ROUTING-02.md#document-sources-and-service-execution--18-december-2026) · Installed Shell `7611226c`. PDF source previews, saved-turn recovery, native indexing retry and three exact page lookups in a 1,500-page synthetic register passed. Tested provider assignments and selected native media workflows under isolated transport. Order 2 remains active. Optional providers, live calls and the full L2 book evaluation remain open.
@@ -233,7 +235,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: SETTINGS-ROUTING-02 — native execution and provider continuity
 
-Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Reuse the saved Partner and Classroom lifecycle checks on each deployment. Check live services only within agreed data and cost limits. Verify remaining provider-specific behaviors, optional runtime dependencies, outstanding cross-editor conflicts and interruption of long-running jobs. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
+Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Verify remaining cross-editor conflicts and cancellation, restart and recovery for long-running provider jobs. Check optional provider dependency compatibility separately from the isolated SDK tests. Reuse the saved Partner and Classroom lifecycle checks on each deployment. Both approved live text tests were used. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
 
 ## UI-COH-01 — review existing-screen UI and branding
 

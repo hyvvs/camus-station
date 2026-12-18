@@ -1,0 +1,150 @@
+{
+  "arrow": {
+    "pyarrow-25.0.0-cp311-cp311-manylinux_2_28_x86_64.whl": [
+      "0222f0071d13313962a88d21bf28b80d355ac39d81bfa6ff3fe00eeaf748e4be",
+      "Apache-2.0"
+    ]
+  },
+  "graph": {
+    "aiofiles-25.1.0-py3-none-any.whl": [
+      "abe311e527c862958650f9438e859c1fa7568a141b22abcd015e120e86a85695",
+      "Apache-2.0"
+    ],
+    "asttokens-2.4.1-py2.py3-none-any.whl": [
+      "051ed49c3dcae8913ea7cd08e46a606dba30b79993209636c4875bc1d637bc24",
+      "Apache 2.0"
+    ],
+    "devtools-0.12.2-py3-none-any.whl": [
+      "c366e3de1df4cdd635f1ad8cbcd3af01a384d7abda71900e68d43b04eb6aaca7",
+      "MIT"
+    ],
+    "executing-2.2.1-py2.py3-none-any.whl": [
+      "760643d3452b4d777d295bb167ccc74c64a81df23fb5e08eff250c425a4b2017",
+      "MIT"
+    ],
+    "graphrag-3.3.0-py3-none-any.whl": [
+      "24e57f54cbf02c4c678bd132e0cc1f1796bd020176ab02d77318a8f0de7bd9ee",
+      "MIT"
+    ],
+    "graphrag_cache-3.3.0-py3-none-any.whl": [
+      "440fe7cc9460d18ae72379da90b1af82812b19db826f3f3b9fde4eaafc048980",
+      "MIT"
+    ],
+    "graphrag_chunking-3.3.0-py3-none-any.whl": [
+      "981f25c00c0815ddf64ae1dec86102e871ae7357a81de9f450467ccadd74f7f5",
+      "MIT"
+    ],
+    "graphrag_common-3.3.0-py3-none-any.whl": [
+      "0d584370929959164f5058a5fb60ea80def6a25d72c8d4a8d61a6c28a2070683",
+      "MIT"
+    ],
+    "graphrag_input-3.3.0-py3-none-any.whl": [
+      "92ceb0029ba2aeb12e4ac1897d58edda6371296f3fcb625541e8e6b92242c956",
+      "MIT"
+    ],
+    "graphrag_llm-3.3.0-py3-none-any.whl": [
+      "72bcd0bf5d1326659bd6bb5f42fb5046e6ced0c6551d231e6d8127498cd1bf63",
+      "MIT"
+    ],
+    "graphrag_storage-3.3.0-py3-none-any.whl": [
+      "adc62283bf9ce9189bd143dac70744c37016125aa9a01d6d9ffe8e3abb47ab63",
+      "MIT"
+    ],
+    "graphrag_vectors-3.3.0-py3-none-any.whl": [
+      "271519b4cb0b80382d8ccfb6441329fe2f056aa6ee29f10078bc00389219dcfd",
+      "MIT"
+    ],
+    "nest_asyncio2-1.7.4-py3-none-any.whl": [
+      "86e77b52c3d1496b294af3c944b44213b9b82a12a5ee590c0acc4ca4692ef6c7",
+      "BSD"
+    ],
+    "toml-0.10.2-py2.py3-none-any.whl": [
+      "806143ae5bfb6a3c6e736a764057db0e6a0e05e338b5630894a5f779cabb4f9b",
+      "MIT"
+    ]
+  },
+  "light": {
+    "ascii_colors-0.13.11-py3-none-any.whl": [
+      "1f82e515e2059d5a53c496ed02c2386ee704ad83ef4703681139671788f0d473",
+      "Apache-2.0"
+    ],
+    "configparser-7.3.0-py3-none-any.whl": [
+      "301444a02c87d115db7fb76eb8900cb5f79e1cb667c7e86537308dd822584a6a",
+      "MIT"
+    ],
+    "google_api_core-2.46.2-py3-none-any.whl": [
+      "5bd3274bbd7fdb4c4d0cf423da10afa0b9aa100d012cc4921757e1b74ee2eb9a",
+      "Apache 2.0"
+    ],
+    "google_auth-2.63.7-py3-none-any.whl": [
+      "f16b9bebc3ce358cbc1196d2ce052c8aad0742a0ab869ec07f85de586abb6058",
+      "Apache 2.0"
+    ],
+    "google_genai-2.34.0-py3-none-any.whl": [
+      "a4cb02aebc4c357f863d2938132f0e3f7967fc5e00b8a4078673f68aad340665",
+      "Apache-2.0"
+    ],
+    "googleapis_common_protos-1.76.0-py3-none-any.whl": [
+      "59e13344a9f3651aa201a03e2bee815a3bf43a4baf1f9ff8a9b62a840ce25fac",
+      "Apache-2.0"
+    ],
+    "lightrag_hku-1.5.7-py3-none-any.whl": [
+      "895b81d94ca447afc6290c0e049d339f6caed46fbf29e4324f6db987046c6fcb",
+      "MIT"
+    ],
+    "nano_vectordb-0.0.4.3-py3-none-any.whl": [
+      "1b70401a54c02fabf76515b5dfb630076434547ed3c6861828ee8771b6dd7c19",
+      "MIT"
+    ],
+    "pipmaster-1.3.0-py3-none-any.whl": [
+      "ce616212c483d81a1d5bc3e608ed41a26dcd0a239f69ef6736c90aadf5a9c8d7",
+      "Apache-2.0"
+    ],
+    "proto_plus-1.29.0-py3-none-any.whl": [
+      "8acd070469a7aaf43f440b022ef9757c8cac1a9f866e933f59ae98669ddc6c8b",
+      "Apache 2.0"
+    ],
+    "pyasn1_modules-0.4.2-py3-none-any.whl": [
+      "29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a",
+      "BSD"
+    ],
+    "pypinyin-0.55.0-py2.py3-none-any.whl": [
+      "d53b1e8ad2cdb815fb2cb604ed3123372f5a28c6f447571244aca36fc62a286f",
+      "MIT"
+    ],
+    "tenacity-9.1.4-py3-none-any.whl": [
+      "6095a360c919085f28c6527de529e76a06ad89b23659fa881ae0649b867a9d55",
+      "Apache 2.0"
+    ]
+  },
+  "matrix": {
+    "aiofiles-24.1.0-py3-none-any.whl": [
+      "b4ec55f4195e3eb5d7abd1bf7e061763e864dd4954231fb8539a0ef8bb8260e5",
+      "Apache-2.0"
+    ],
+    "aiohttp_socks-0.12.0-py3-none-any.whl": [
+      "ba6f95ec775c761d87f8578ab48f137d0457c676da104984202bf75e747d5ee6",
+      "Apache-2.0"
+    ],
+    "matrix_nio-0.25.2-py3-none-any.whl": [
+      "9c2880004b0e475db874456c0f79b7dd2b6285073a7663bcaca29e0754a67495",
+      "ISC"
+    ],
+    "mistune-3.4.0-py3-none-any.whl": [
+      "d03cec4c8620f21517a996d82d14f3b59c30d79bda2cc6c56bd32b839f18ce6b",
+      "BSD-3-Clause"
+    ],
+    "nh3-0.3.8-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": [
+      "3e97326a8c7b537b5583aad483f249d7c8d0398fbf7b61a995fc508ffdc0d2ee",
+      "MIT"
+    ],
+    "pycryptodome-3.23.0-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": [
+      "c8987bd3307a39bc03df5c8e0e3d8be0c4c3518b7f044b0f4c15d1aa78f52575",
+      "BSD, Public Domain"
+    ],
+    "unpaddedbase64-2.1.0-py3-none-any.whl": [
+      "485eff129c30175d2cd6f0cd8d2310dff51e666f7f36175f738d75dfdbd0b1c6",
+      "Apache-2.0"
+    ]
+  }
+}

@@ -137,9 +137,14 @@ class NativeIdentity(unittest.TestCase):
         manifest = json.loads((ROOT / 'deploy/native-test-copy.json').read_text(encoding='utf-8'))
         before = {r['file']:(SOURCE/r['file']).read_bytes() for r in manifest['files']}
         with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(helper.overlay(SOURCE,Path(folder)/'copy',manifest,BRAND),7)
+            self.assertEqual(helper.overlay(SOURCE,Path(folder)/'copy',manifest,BRAND),8)
+            prompts = 'tests/agents/chat/test_language_prompts.py'
+            original = (SOURCE / prompts).read_text(encoding='utf-8')
+            branded = (Path(folder) / 'copy' / prompts).read_text(encoding='utf-8')
+            self.assertEqual(branded, original.replace('你是 DeepTutor', '你是 ' + BRAND['name'])
+                             .replace('You are DeepTutor', 'You are ' + BRAND['name']))
         self.assertEqual({name:(SOURCE/name).read_bytes() for name in before},before)
-        self.assertEqual(sum(e['count'] for r in manifest['files'] for e in r['edits']),9)
+        self.assertEqual(sum(e['count'] for r in manifest['files'] for e in r['edits']),11)
         for file in ['../private.json','deeptutor/api/main.py']:
             changed = copy.deepcopy(manifest);changed['files'][0]['file']=file
             with tempfile.TemporaryDirectory() as folder:

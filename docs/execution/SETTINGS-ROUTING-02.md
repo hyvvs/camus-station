@@ -85,6 +85,40 @@ The private G-drive backup `provider19-preinstall-6f39b6cb58` passed a full read
 
 The owner readiness endpoint reported one ChatGPT connection, zero additional shared providers, a configured text model, and unselected Tutor embedding, search, voice, image and video services. Classroom has browser speech recognition available and no assigned speech synthesis, image, video, web search or document provider. These are configuration observations only. No account tokens, personal prompts or connection identifiers belong in the evidence. No live model or channel traffic was used.
 
+## Live text and active requests · 18 December 2026
+
+### Two approved requests
+
+Before the client change, the installed Chat and Classroom runtimes each returned HTTP 200 and the expected `OK` using the selected ChatGPT account and `gpt-6.2-sol`. Chat used the native OpenAI-compatible provider with the active configuration and Responses transport. Classroom used the compiled model verification handler with its normal authentication and chat completions transport. Each received one short synthetic prompt. The checks limited transport to one outbound model request per engine, without personal materials, conversation history or saved test conversations. No extra live requests are authorized. These checks cover text access through the two adapters. Checking a saved conversation and generating a complete lesson end to end require separate evidence.
+
+The live checks used API `b0efe3b6`, Classroom `2f6a2a4c` and gateway `44b3ea33`. The updated installation was checked through local readiness and readback only. Further workflow checks used disposable, network-isolated services. The owner has one shared ChatGPT connection. No additional live service or messaging credentials were supplied.
+
+### Active requests during a change
+
+A reproducible failure occurred when saving a shared default while a Partner reply and Classroom grade were waiting on the same provider. The grade completed but the Partner retried on a closed client. [Patch 0006](../../patches/deeptutor/0006-active-turn-client.md) at `0560cff` keeps a borrowed SDK client alive through the Python agent turn. Settings still invalidate the cache for new requests. A turn releases its client on completion, failure or cancellation. Revocation and provider rejection retain their existing handling.
+
+| Scope | Repeatable result |
+|---|---|
+| `deploy/tests/check_native_turn_clients.py` | Matched both source hashes in the installed API image. Concurrent users, cancellation, reset, eviction, exceptions and shutdown passed with the network disabled. Provider error classification and task inheritance checks also passed. |
+| `--provider-only` · `b7745ab7bb` and `--packaged-provider-only` · `d8465a3991` | After a synthetic 401, the next Partner and grading request succeeded with unchanged settings. The fixture held both requests during a default change. They each finished on their original connection exactly once. The later Partner retained its explicit selection and grading inherited the new one. All 14 text roles, fallback, removal, conflict, restore, Partner restart and local channel thread checks passed. |
+| `--settings-only` · `8ad876b90a` with `CHATGPT_RECOVERY_UI_CHECKS=1` | Five widths, 13 captures and 391 visible text checks with zero contrast failures. Drafts, navigation, stopping Chat and synthetic account recovery passed. |
+| `--source-only` · `0e954a4446` | Indexed a PDF, recovered a failed index, retrieved cited sources, reopened previews and refused stale content. A 1,500-page synthetic register indexed in 3,633 ms. Pages 3, 750 and 1,498 ranked first in 145, 31 and 30 ms respectively. Voice, search, images and video used local responders. These measurements cover the test corpus only. |
+
+Run these browser flags separately using the [disposable services procedure](#reproduce-on-disposable-services) above with the new API or private packaged API. Shell passed 139 tests and the branding audit examined 92 files. Deployment passed 67 Windows tests and seven Linux filesystem cases. The focused original client and service suite ran 1,292 passes and one skip on each side of the change. The isolated Matrix check below exercised the skipped retry path.
+
+### Optional provider coverage
+
+- Run `python deploy/tests/check_native_rag_pipeline.py` against the pinned local native test image. The original LlamaIndex integration test ran with a disposable catalog, six loopback embedding calls, retrieval through the agent tool and cleanup. No real documents or external embedding account are needed.
+- Run `python deploy/tests/check_optional_providers.py .phase0-artifacts/provider-extras20` with the same local test image. Prepopulate a private cache with each [locked wheel](../../deploy/tests/optional-provider-wheels.json) from PyPI under its group directory. Place the [o200k_base tokenizer](https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken) under `encodings/fb374d419588a4632f3f557e76b4b70aebbca790`. Both sides of the mount check the hashes. The runner uses a separate temporary Python path per group, including child processes. It disallows downloads and fails on skips. Matrix retry passed 1 test, LightRAG passed 190 and GraphRAG with PyArrow passed 107 with three warnings.
+- These 35 wheels exercise selected imports and operations with dependency resolution disabled inside temporary containers. Production compatibility is still open. Matrix and GraphRAG need different aiofiles versions. PyCryptodome, Tenacity, NLTK and LiteLLM constraints need separate review. No libraries were installed in the app. No external graph service or real Matrix delivery was tested.
+- The original TypeScript engine passed 76 tests on Linux with Node 22.23.4, including two symlink fixtures unavailable on Windows. The original agent subset passed 291 tests against the reference source with the client fix and 291 against Camus with the isolated identity expectations in `deploy/native-test-copy.json`. Both TypeScript variants ran. The only expectation changes were the two product names in the disposable test copy. Original tests are preserved.
+
+### Installation and recovery
+
+The personal API is `sha256:ba1f214b5a8805f2c5cd52ca9e576fe6811bb7a2b4e7a28dc56c607841e345ac`. The isolated build used the verified previous API `sha256:b0efe3b6eff780eb75c9ea6aa75c50b5cf50ac1ec176aecfd7583a34b5192d54` and copied only `deeptutor/runtime/agentic/client.py` and `deeptutor/agents/loop/pipeline.py` from the patched Chat source to the same paths under `/app`. The private desktop runtime was regenerated with `deploy/desktop/prepare_runtime.py` and tested as `238eff51`. No public installer changed.
+
+All eight archives in private backup `inflight20-preinstall-a6c5decaf2` passed digest and full-read verification on G. The isolated restore passed upgrade, restart and rollback. Receipt `inflight20-f221c1f8` records replacement of only the Chat API. The other nine services, volumes, saved connection, model settings, conversation identifiers, materials, CoWriter, Partners, Memory, appearance and backgrounds passed preservation checks. All 25 modules were ready. The eight Tutor services, ten task assignments and 21 Classroom slots were readable. Home and the study data model were unchanged.
+
 ## Remaining work
 
 Verify lifecycle, cross-editor conflicts and recovery through consuming workflows for each service, including embeddings/indexing and retrieval, speech, search, generation, media, agents and channels. Exercise supported live providers separately from the isolated transport checks, with explicit prerequisites, data-sharing scope and cost controls. Confirm standalone, desktop and deployment variants and maintain the prior visual review gate. No whole capability or requirement passes from an assignment count or a synthetic reply alone.

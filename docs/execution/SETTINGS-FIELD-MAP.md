@@ -45,6 +45,8 @@ Current exact-image personal runtime25/25 is installed and backed up (NATIVE-RUN
 
 ### Provider changes · 2026-12-18
 
+A shared model change takes effect for new requests. A Partner turn that has borrowed a client finishes on that client. Cache eviction, reset and cancellation release resources when the last user has finished. Explicit Partner and task choices still win. A disconnect or rejected credential follows the existing authorization checks. [Concurrent browser and native checks](SETTINGS-ROUTING-02.md#live-text-and-active-requests--18-december-2026) cover both engines.
+
 Provider edits share the assignment lease. A stale change, deleted provider, removed managed model or upload interrupted by an endpoint revision requires a new review. Extra models configured only in the native editor remain available. Existing task and Classroom pins take priority over inherited settings. A Partner retains its explicit primary and optional backup through a default switch. No new channel listener or automatic backup is added. Reverting the first Chat default checks for later saved profiles, extended options and task or Partner references before clearing the generated profile. See [runtime evidence and limits](SETTINGS-ROUTING-02.md#provider-changes-and-recovery--18-december-2026).
 
 ### Learning controls reserved for implementation
