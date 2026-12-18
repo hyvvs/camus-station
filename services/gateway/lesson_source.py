@@ -4,7 +4,7 @@ import re
 
 from fastapi import HTTPException
 
-from material_resolution import digest, metadata, segment
+from material_resolution import MetadataLimit, digest, metadata, segment
 
 
 async def manifest(client, key):
@@ -99,9 +99,24 @@ def project(scene):
         # Explicitly exclude grading keys, hints, explanations and model prompts.
         for question in objects(content.get("questions")):
             parts.append(text(question.get("question")))
+    # The generator puts much of the explanation in timed whiteboard draws.
+    # Preserve the order in which the learner encounters them. Never execute
+    # a widget, follow a media URL or apply a generated edit operation.
     for action in objects(scene.get("actions")):
-        if action.get("type") == "speech":
+        kind = action.get("type")
+        if kind == "speech":
             parts.append(text(action.get("text")))
+        elif kind == "wb_draw_text":
+            parts.append(visible(action.get("content")))
+        elif kind == "wb_draw_latex":
+            parts.append(text(action.get("latex")))
+        elif kind == "wb_draw_table" and isinstance(action.get("data"), list):
+            for row in action["data"]:
+                if isinstance(row, list):
+                    parts.append("\t".join(text(cell) for cell in row))
+        elif kind == "wb_draw_code":
+            # A literal example only. Displayed through React text nodes.
+            parts.append(text(action.get("code")))
     title = text(scene.get("title"))[:400]
     body = "\n".join(part for part in parts if part.strip())
     return {"id": scene["id"], "heading": title, "body": body}
@@ -112,10 +127,32 @@ async def fetch_units(client, key, ids, requested):
             any(type(n) is not int or not 1 <= n <= len(ids) for n in requested)):
         raise HTTPException(409, "Reopen the selected lesson")
     wanted = [ids[n-1] for n in requested]
-    # The original owner-scoped endpoint supports an explicit ID batch.
-    value = await metadata(client, "/api/stages/"+segment(key)+"/scenes", {"ids": ",".join(wanted)})
+    if len(set(wanted)) != len(wanted):
+        raise HTTPException(409, "Reopen the selected lesson")
+    return await _read_batch(client, key, wanted, 4 * 1024**2)
+
+
+async def _read_batch(client, key, wanted, remaining):
+    # A generated lesson can carry large embedded diagrams. Split only a
+    # size refusal, never an authorization error or a change of edition.
+    try:
+        value = await metadata(client, "/api/stages/"+segment(key)+"/scenes", {"ids": ",".join(wanted)})
+    except MetadataLimit:
+        if len(wanted) == 1:
+            raise HTTPException(413, "This scene exceeds the local indexing budget") from None
+        cut = len(wanted)//2
+        left = await _read_batch(client, key, wanted[:cut], remaining)
+        return left + await _read_batch(client, key, wanted[cut:], remaining - _size(left))
     rows = objects(value.get("scenes"))
     if (len(rows) != len(wanted) or any(row.get("stageId") != key or row.get("id") not in wanted for row in rows)
             or len({row["id"] for row in rows}) != len(wanted)):
         raise HTTPException(409, "The selected lesson changed. Reopen it")
-    return [project(scene) for scene in rows]
+    by_id = {row["id"]: row for row in rows}
+    result = [project(by_id[sid]) for sid in wanted]
+    if _size(result) > remaining:
+        raise HTTPException(413, "Select a smaller range of lesson scenes")
+    return result
+
+
+def _size(rows):
+    return sum(len(row["body"].encode()) + len(row["heading"].encode()) for row in rows)

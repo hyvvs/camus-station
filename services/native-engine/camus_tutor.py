@@ -38,5 +38,8 @@ install_skill_chat_route(app,require_learning_surface,lambda:native_auth().AUTH_
 from manim_route import install_contained_manim
 install_contained_manim()
 
+from document_word import install as install_word_structure
+install_word_structure()
+
 from document_routes import install_document_routes
 install_document_routes(app, require_learning_surface, lambda: native_auth().AUTH_ENABLED)

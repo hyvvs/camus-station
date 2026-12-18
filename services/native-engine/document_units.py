@@ -23,6 +23,11 @@ class Source:
     outline: list
     read: Callable
     locate: Callable
+    check_revision: Callable | None = None
+
+    def recheck(self):
+        if self.check_revision is not None:
+            self.check_revision()
 
     def require(self, numbers):
         pass
@@ -42,6 +47,9 @@ class Source:
             if error.status != 409:
                 raise
             text, state = "", "failed"
+        # A source may be replaced during a slice. Leave this unit queued
+        # on edition conflict, including when a missing unit looked failed.
+        self.recheck()
         with db:
             db.execute("UPDATE pages SET label=?,heading=?,method=?,state=?,fingerprint=? WHERE page=?",
                        (address["label"], address["heading"], self.unit, state,
@@ -55,6 +63,7 @@ class Source:
         row = db.execute("SELECT fingerprint FROM pages WHERE page=? AND state='ready'", (number,)).fetchone()
         if not row or hashlib.sha256(self.load(number).encode()).hexdigest() != row[0]:
             raise index.Refused(409)
+        self.recheck()
         return self.locate(number)
 
 
@@ -185,7 +194,13 @@ def native_book(key, revision):
                 pieces.append("\n".join(filter(None, (block.title, body))))
         return "\n\n".join(pieces)
 
-    return Source("book-page", len(ordered), signature, outline, read, locate)
+    def recheck():
+        latest = engine.load_book(key)
+        if (not latest or latest.id != key or latest.revision != revision or
+                set(latest.stale_page_ids) != stale):
+            raise index.Refused(409)
+
+    return Source("book-page", len(ordered), signature, outline, read, locate, recheck)
 
 
 def native_reading(key, revision):
@@ -233,7 +248,12 @@ def native_reading(key, revision):
         except ReadingError:
             raise index.Refused(409) from None
 
-    return Source(manifest.unit, total, signature, outline, read, locate)
+    def recheck():
+        # A refreshed web snapshot can keep both its ID and source hash.
+        if store.manifest(key) != manifest:
+            raise index.Refused(409)
+
+    return Source(manifest.unit, total, signature, outline, read, locate, recheck)
 
 
 def from_spool(folder, job, pages, db):
@@ -275,7 +295,7 @@ def prepare(root, folder, source):
 def parser_for(kind):
     if kind not in {"book", "reading-material", "notebook", "stage"}:
         raise index.Refused(400)
-    return f"native-{kind}-3" if kind in {"book", "reading-material"} else f"native-{kind}-1"
+    return f"native-{kind}-" + {"book":"3", "reading-material":"3", "stage":"2", "notebook":"1"}[kind]
 
 
 def operate_units(root, headers, action, value, validate):
@@ -295,6 +315,7 @@ def operate_units(root, headers, action, value, validate):
             action = "status"
         validate(action, options)
         result = index.operate(root, folder, action, options, source)
+        source.recheck()
         return {**result, "parser": parser, "unit": source.unit, "bindingKind": "manifest"}
     except RequestUnits as needed:
         return {"requestUnits": needed.args[0]}

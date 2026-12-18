@@ -115,6 +115,63 @@ class DocumentJobs(unittest.TestCase):
                 self.assertNotIn("fixture-quote",result.text)
         self.assertEqual(self.record(),before)
 
+    def test_large_scene_slices_preserve_order_and_drop_unrelated_content(self):
+        import asyncio
+        from fastapi import HTTPException
+        from lesson_source import fetch_units
+        requested=[]
+        def handle(request):
+            ids=request.url.params["ids"].split(",")
+            requested.append(ids)
+            if len(ids)>1:
+                return httpx.Response(200, content=b" "*(4*1024**2+1))
+            actions=[dict(type="speech",text="Narration"),dict(type="wb_draw_text",content="<b>Draw</b>"),
+                     dict(type="wb_draw_latex",latex="a+b"),dict(type="wb_draw_table",data=[["c","d"]]),
+                     dict(type="wb_draw_code",code="x = 2"),dict(type="widget_set_state",value="hidden")]
+            return httpx.Response(200,json=dict(scenes=[dict(id=ids[0],stageId="s",content=dict(type="slide"),
+                                                            actions=actions)]))
+        async def run():
+            async with httpx.AsyncClient(base_url="http://classroom",transport=httpx.MockTransport(handle)) as client:
+                rows=await fetch_units(client,"s",["one","two","three"],[3,1])
+                self.assertEqual([x["id"] for x in rows],["three","one"])
+                self.assertEqual(rows[1]["body"],"Narration\nDraw\na+b\nc\td\nx = 2")
+                with self.assertRaises(HTTPException):
+                    await fetch_units(client,"s",["one"],[1,1])
+        asyncio.run(run())
+        self.assertEqual(requested,[["three","one"],["three"],["one"]])
+
+    def test_lesson_split_preserves_denials_and_total_budget(self):
+        import asyncio
+        from fastapi import HTTPException
+        from lesson_source import fetch_units
+
+        async def run(fault, status, expected):
+            requests = []
+
+            def handle(request):
+                ids = request.url.params["ids"].split(",")
+                requests.append(ids)
+                if fault == "initial":
+                    return httpx.Response(403)
+                if len(ids) > 1 or fault == "single":
+                    return httpx.Response(200, content=b" " * (4*1024**2+1))
+                if fault == "second" and ids == ["b"]:
+                    return httpx.Response(404)
+                scene = dict(id=ids[0], stageId="s", content=dict(type="slide"),
+                             actions=[dict(type="speech", text="x" * (2*1024**2+1))])
+                return httpx.Response(200, json=dict(scenes=[scene]))
+
+            async with httpx.AsyncClient(base_url="http://classroom", transport=httpx.MockTransport(handle)) as client:
+                with self.assertRaises(HTTPException) as error:
+                    await fetch_units(client, "s", ["a","b"], [1,2])
+            self.assertEqual(error.exception.status_code, status)
+            self.assertEqual(requests, expected)
+
+        asyncio.run(run("initial", 403, [["a","b"]]))
+        asyncio.run(run("single", 413, [["a","b"],["a"]]))
+        asyncio.run(run("second", 404, [["a","b"],["a"],["b"]]))
+        asyncio.run(run("combined", 413, [["a","b"],["a"],["b"]]))
+
     def test_safe_lesson_fields(self):
         from lesson_source import project
         slide = {"id":"scene1","title":"Optics","notes":"private notes",

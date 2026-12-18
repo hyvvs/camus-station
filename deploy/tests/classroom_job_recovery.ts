@@ -3,6 +3,15 @@
 it('resumes and reopens a lesson after the generating process exits', async () => {
   const phase = process.env.CAMUS_RECOVERY_PHASE;
   const schema = 'camus_job_recovery';
+  const snapshot = async (result: { outline?: unknown; scenes: unknown[] }, done: boolean) => {
+    const dir = process.env.CAMUS_LESSON_SNAPSHOTS;
+    if (!dir) return;
+    const { writeFile } = await import('node:fs/promises');
+    const { join } = await import('node:path');
+    expect(result.outline).toMatchObject({ producer: 'server-job', generationComplete: done });
+    const data = { scenes: result.scenes, outline: result.outline };
+    await writeFile(join(dir, done ? 'complete.json' : 'partial.json'), JSON.stringify(data), { flag: 'wx' });
+  };
   const pool = new Pool({ connectionString: contractUrl, options: `-c search_path=${schema}` });
   try {
     if (phase === 'start') {
@@ -47,6 +56,7 @@ it('resumes and reopens a lesson after the generating process exits', async () =
       const partial = await readGenerationRun(run.id, OWNER);
       const document = await documents.loadDocument(partial!.stageId!);
       expect(document!.scenes.map(scene => scene.id)).toEqual(['scene-o1']);
+      await snapshot(document!, false);
       await pool.query('INSERT INTO test_receipt VALUES ($1,$2,$3)',
                        [run.id, process.pid, first!.lease.generation]);
       return;
@@ -75,6 +85,7 @@ it('resumes and reopens a lesson after the generating process exits', async () =
     expect(saved).toMatchObject({state: 'completed', error: null});
     const document = await documents.loadDocument(saved!.stageId!);
     expect(document!.scenes.map(scene => scene.id)).toEqual(['scene-o1','scene-o2','scene-o3']);
+    if (phase === 'reopen') await snapshot(document!, true);
   } finally {
     await stopAgentEventNotifyBus();
     await pool.end();

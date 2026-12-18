@@ -12,7 +12,7 @@ import math
 import os
 import time
 
-from document_evidence import stride, citation, digest, search, bands, spread
+from document_evidence import stride, citation, digest, search, bands, spread, checked_text, check_hits
 from document_index import Refused, bounds, reserve, writer
 
 # Short-lived confirmation for one provider configuration, including credentials.
@@ -76,7 +76,7 @@ def pending(db, key, low, high):
     """, (key, low, high, BATCH)).fetchall()
 
 
-def checkpoint(db, folder, config, key, token, low, high, options, source):
+def checkpoint(db, job, folder, config, key, token, low, high, options, source):
     import fcntl
     # Avoid duplicate paid requests without locking other readers or the
     # global page writer across a network call.
@@ -88,13 +88,18 @@ def checkpoint(db, folder, config, key, token, low, high, options, source):
         rows = pending(db, key, low, high)
         if not rows or rows[0]["id"] != options["nextPassage"]:
             return
+        # Use the range-bound row ID to choose the authorized units.
+        numbers = sorted({row["id"] // stride(job) for row in rows})
         if source:
-            numbers = sorted({row["page"] for row in rows})
             source.require(numbers)
-            for number in numbers:
+        for number in numbers:
+            checked_text(db, job, number)
+            if source:
                 source.confirm(db, number)
         reserve(folder.parent, 8 * 1024**2)
         values = embed(config, [r["body"] for r in rows], "search_document", token)
+        if source:
+            source.recheck()
         with writer(folder.parent), db:
             reserve(folder.parent, 8 * 1024**2)
             prior = db.execute("SELECT length(data) FROM vectors WHERE space=? LIMIT 1", (key,)).fetchone()
@@ -132,6 +137,8 @@ def ranked(db, job, scope, first, last, key, query):
     top.update(leaders.values())
     for number, (_, pid) in sorted(top.items(), key=lambda item: -item[1][0]):
         row = db.execute("SELECT body,offset FROM passages WHERE rowid=?", (pid,)).fetchone()
+        if not row:
+            raise Refused(410)
         yield citation(db, job, scope, first, last, number, row["offset"], row["body"])
 
 
@@ -175,7 +182,7 @@ def semantic(db, job, folder, action, options, source):
     if action == "vectors":
         if job["stopped"]:
             raise Refused(409)
-        checkpoint(db, folder, config, key, token, low, high, options, source)
+        checkpoint(db, job, folder, config, key, token, low, high, options, source)
     total = db.execute("SELECT count(*) FROM passages WHERE rowid BETWEEN ? AND ?", (low, high)).fetchone()[0]
     done = db.execute("SELECT count(*) FROM vectors WHERE space=? AND id BETWEEN ? AND ?",
                       (key, low, high)).fetchone()[0]
@@ -194,6 +201,7 @@ def semantic(db, job, folder, action, options, source):
             query, = embed(config, [text], "search_query", token)
             similar = ranked(db, job, folder.name, first, last, key, query)
             hits = combine(lexical["hits"], similar, bands(job, first, last))
+        check_hits(db, job, hits)
         if source:
             for hit in hits:
                 hit["location"] = source.confirm(db, hit["page"])

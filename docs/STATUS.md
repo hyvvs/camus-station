@@ -1,3 +1,18 @@
+## 2026-12-18 · Work 3A · HANDOFF · Generated lessons and edition recovery
+
+**Branch and state** · `integration/seamless-foundation`, parent `9fd8f39e2`. S3-01 in progress. [Evidence, reproduction and limits](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#generated-lessons-and-edition-recovery--18-december-2026) and [ADR 0027](adr/0027-generated-lessons-and-editions.md) cover the private candidates. The parent backup was independently restored. Preserve the unrelated animation notes and local branding and QA artifacts. Neither engine source tree nor the installed profile changed.
+
+**Verified** · The following final runs exited 0. No external model requests.
+
+- `deploy/tests/check_classroom_job_recovery.py` with the private app copy, `--ram-only --lesson-snapshots --contracts --storage` passed the generator start, resume, reopen and search checks, 102 PostgreSQL tests and 276 storage tests. The restart tests used snapshots from the initial four-phase run. They transferred offline generator output through a fresh native stage API, with distinct synthetic stores.
+- Offline `deploy/tests/check_native_units.py` and `deploy/tests/check_long_document.py` passed. This includes same-ID replacement during a read, annotation and bookmark preservation, old and new Word refresh, a digital header over a scan, column order, 1,200 and 1,500 page fixtures and damaged index refusal before embedding. The Word fixture now distinguishes the default text-only case from a retained original.
+- `deploy/desktop/check_fresh_runtime.py` with the generated lesson snapshots, chat controls and document UI passed 16 Windows and 17 macOS configuration checks on Windows Docker. Both disposable stacks cleaned up. The test runner now preserves its snapshot argument before assembling Docker arguments. The native candidate was rebuilt after the input receipt detected source changes. The final restart checks used that rebuilt image.
+- With contracts, gateway and tests on PYTHONPATH, `python -B -m unittest discover -s services/gateway/tests` ran 320 with 317 passes and three skips. With deploy and deploy/tests also on the path, `python -B -m unittest discover -s deploy/tests` ran 99 with 92 passes and seven skips. From apps/shell, `node --test tests/*.test.mjs` passed 154. `python -B deploy/check_execution_plan.py` verified mapping of 118 requirements, 15 critiques and 12 learning checks.
+
+**Next** · Exercise original collection membership, workspace changes and active-tool revocation, further recording and layout edge cases and direct generation through reuse in one connected installation. Then continue the configured Knowledge retrieval path, claim-level evidence and source policies through actual Chat, tools and Classroom. Keep L1–L12 and the remaining UX14 and UX15 matrix open.
+
+**Gates** · No new decision required for this work. Keep [external acceptance](execution/SETTINGS-ROUTING-02.md#separate-acceptance-queue), physical platform checks, G2, the new-screen visual gate, distribution and owner upgrade checks separate. Do not merge or publish private candidates.
+
 ## 2026-12-18 · Work 3A · HANDOFF · Verified passages, notebooks and lessons
 
 **Branch and state** · `integration/seamless-foundation`, parent `ab910077b`. S3-01 in progress. [Evidence, reproduction and limits](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#notes-lessons-and-verified-passages--18-december-2026) and [ADR 0026](adr/0026-verified-study-passages.md) cover the private candidates. The original source checkpoint was backed up and restored. Both engine source trees and the installed profile remain unchanged. Preserve unrelated animation notes and private branding and QA artifacts.

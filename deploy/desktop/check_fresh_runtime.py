@@ -37,7 +37,11 @@ def main():
     parser.add_argument('--source-capture',action='store_true',help='Test original material grants in a fresh project')
     parser.add_argument('--documents', action='store_true', help='Exercise resumable cross-engine PDF evidence')
     parser.add_argument('--document-ui', action='store_true', help='Exercise PDF search from the existing library')
+    parser.add_argument('--lesson-snapshots', help='Synthetic fixture directory name from check_classroom_job_recovery')
     args=parser.parse_args()
+    lesson_snapshots=args.lesson_snapshots
+    if lesson_snapshots and not (args.candidate and (args.source_capture or args.documents)):
+        parser.error('Lesson verification requires a private candidate and source capture')
     document_ui=args.document_ui
     documents=args.documents
     source_capture=args.source_capture or documents
@@ -347,6 +351,9 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         if source_capture:
             from check_source_capture import prepare
             verify_sources=prepare(browser_request,csrf,documents=documents,standard_documents=document_ui and not documents)
+        if lesson_snapshots:
+            from check_lesson_reuse import check_lesson
+            verify_lesson=check_lesson(browser_request,csrf,lesson_snapshots)
         marker=secrets.token_hex(32)
         compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; import sys; Path('/app/data/.camus-packaging-marker').write_text(sys.stdin.read())",input=marker.encode())
         volumes={m['Name'] for v in details for m in v['Mounts'] if m['Type']=='volume'}
@@ -356,6 +363,9 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         result=compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
         assert result.stdout.decode().strip()==marker
         checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
+        if lesson_snapshots:
+            verify_lesson()
+            checks.append('Generated scenes, revision change, same title isolation and exact resume after restart')
         if source_capture:
             verify_sources()
             if documents:

@@ -39,6 +39,10 @@ def segment(identifier):
     return quote(identifier,safe='')
 
 
+class MetadataLimit(HTTPException):
+    """The native reply exceeded the per-request budget."""
+
+
 async def metadata(client,path,params=None,shape=dict):
     try:
         async with client.stream('GET',path,params=params) as response:
@@ -48,7 +52,7 @@ async def metadata(client,path,params=None,shape=dict):
             raw=bytearray()
             async for chunk in response.aiter_bytes():
                 raw.extend(chunk)
-                if len(raw)>4*1024*1024:raise HTTPException(502,'The native metadata response is too large')
+                if len(raw)>4*1024*1024:raise MetadataLimit(502,'The native metadata response is too large')
             value=json.loads(raw)
             if not isinstance(value,shape):raise ValueError()
             return value

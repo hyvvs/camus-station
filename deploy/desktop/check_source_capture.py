@@ -114,15 +114,33 @@ def prepare(request, csrf, documents=False, standard_documents=False):
         if documents:
             search, query = verify()
         assert post(capture, body) == snapshot
+        final_body = body
+        if documents:
+            # Drop one grant while keeping an equal-hash copy from another
+            # workspace and a Classroom source. Neither grants the old read.
+            prior = post(search, query)["hits"]
+            reduced = dict(body, selection=dict(mode="selected", references=references[1:]))
+            reduced["revision"] = post(base+"/materials/select", reduced)["revision"]
+            assert post(capture, reduced)["sources"] == rows[1:]
+            for stale in (query, dict(reduced, document=query["document"])):
+                status, data = request("POST", search, json.dumps(stale).encode(), {"X-CSRF-Token": csrf})
+                assert status == 409 and b"telescope" not in data and b"quote" not in data
+            # A selection change never deletes the original or its checkpoints.
+            restored = post(base+"/materials/select", dict(body, revision=reduced["revision"]))
+            final_body = dict(body, revision=restored["revision"])
+            assert post(capture, final_body)["sources"] == rows
+            query = dict(final_body, document=query["document"])
+            assert prior and post(search, query)["hits"] == prior
+            print("Source removal, equal-hash isolation and exact citation reuse passed", flush=True)
         path = '/native/tutor/files/library/'+quote(general['reference']['id'],safe='')
         assert request('DELETE',path+'?dt_workspace=')[0] == 200
-        assert request('POST',capture,json.dumps(body).encode(),{'X-CSRF-Token':csrf})[0] == 404
+        assert request('POST',capture,json.dumps(final_body).encode(),{'X-CSRF-Token':csrf})[0] == 404
         if documents:
             status, data = request('POST',search,json.dumps(query).encode(),{'X-CSRF-Token':csrf})
             assert status == 404 and b'telescope' not in data
         status, data = request('GET',base+'/materials')
         retained = json.loads(data)
-        assert status == 200 and retained['revision'] == saved['revision']
+        assert status == 200 and retained['revision'] == final_body['revision']
         assert retained['materials']['selection']['references'] == references
         assert retained['materials']['status'] == 'unavailable'
     return after_restart

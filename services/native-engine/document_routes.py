@@ -89,7 +89,7 @@ def install_document_routes(app, require_learning, auth_enabled):
               dependencies=[Depends(private), Depends(require_learning)])
     async def documents(request: Request, action: str):
         from deeptutor.services.rag.source_pages import SOURCE_SCHEMA_VERSION
-        parser = f"native-pdf-{version('PyMuPDF')}/pages-{SOURCE_SCHEMA_VERSION}/passages-1"
+        parser = f"native-pdf-{version('PyMuPDF')}/pages-{SOURCE_SCHEMA_VERSION}/passages-2"
         try:
             kind = request.headers.get("x-document-kind")
             if kind and action not in {"storage","clear-cache"}:
@@ -101,7 +101,7 @@ def install_document_routes(app, require_learning, auth_enabled):
             if ext:
                 if not re.fullmatch("[a-z0-9]{1,16}", ext):
                     raise index.Refused(422)
-                parser = f"native-reading-file-{ext}-2"
+                parser = f"native-reading-file-{ext}-" + ("3" if ext == "docx" else "2")
             if kind:
                 from document_units import parser_for
                 parser = parser_for(kind)

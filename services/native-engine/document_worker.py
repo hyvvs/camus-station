@@ -42,18 +42,78 @@ def passages(text):
         start = end
 
 
+def columns(page, text):
+    # Reorder only unmistakable parallel prose. Preserve native spacing for
+    # short rows, tabular lists, spanning paragraphs and ambiguous layouts.
+    if len(text) < 400 or page.rotation:
+        return text
+    width = page.rect.width
+    rows = [block for block in page.get_text("blocks") if block[6] == 0 and block[4].strip()]
+    left = [b for b in rows if b[2] <= width*.48 and len(b[4].strip()) >= 70]
+    right = [b for b in rows if b[0] >= width*.52 and len(b[4].strip()) >= 70]
+    if min(len(left),len(right)) < 2:
+        return text
+    top = min(b[1] for b in left+right)
+    bottom = max(b[3] for b in left+right)
+    if min(max(b[3] for b in side) for side in (left,right)) - max(
+            min(b[1] for b in side) for side in (left,right)) < (bottom-top)*.6:
+        return text
+    regions = [[],[],[],[]]
+    for b in rows:
+        if b[3] <= top:
+            region = 0
+        elif b[1] >= bottom:
+            region = 3
+        elif b[2] <= width*.48:
+            region = 1
+        elif b[0] >= width*.52:
+            region = 2
+        else:
+            return text
+        regions[region].append(b)
+    ordered = [b[4].strip() for group in regions for b in sorted(group, key=lambda b:(b[1],b[0]))]
+    result = "\n\n".join(ordered)
+    # Never lose a glyph or duplicate a token to improve reading order.
+    from collections import Counter
+    if len(result.encode()) <= TEXT_LIMIT and Counter(result.split()) == Counter(text.split()):
+        return result
+    return text
+
+
 def extract(page, retry):
     # Same physical order, label and text fallback as native source_pages.
     label = (page.get_label() or "")[:128]
     text = page.get_text(sort=True).strip()
     method = "native_pdf"
-    if not text and retry and os.getenv("TESSDATA_PREFIX"):
-        area = page.rect.width * page.rect.height
-        if 0 < area <= 3_000_000:
+    area = page.rect.width * page.rect.height
+    if len(text.encode()) > TEXT_LIMIT:
+        raise ValueError()
+    if text:
+        try:
+            text = columns(page, text)
+        except (RuntimeError, ValueError, OverflowError):
+            pass
+    if os.getenv("TESSDATA_PREFIX") and 0 < area <= 3_000_000:
+        if not text and retry:
             ocr = page.get_textpage_ocr(language="eng", dpi=144, full=True,
                                         tessdata=os.environ["TESSDATA_PREFIX"])
             text = page.get_text(textpage=ocr, sort=True).strip()
             method = "ocr"
+        elif text and len(text) <= 80:
+            # A header or page number can hide a full scanned page from
+            # the ordinary empty-page retry. OCR only the image layer.
+            import pymupdf
+            try:
+                if any((pymupdf.Rect(image["bbox"]) & page.rect).get_area() >= area*.7
+                       for image in page.get_image_info()):
+                    ocr = page.get_textpage_ocr(language="eng", dpi=144, full=False,
+                                                tessdata=os.environ["TESSDATA_PREFIX"])
+                    richer = page.get_text(textpage=ocr, sort=True).strip()
+                    if (text in richer and len(richer)>len(text) and "\x00" not in richer
+                            and len(richer.encode()) <= TEXT_LIMIT):
+                        text, method = richer, "ocr"
+            except (RuntimeError, ValueError, OverflowError, OSError):
+                pass
     if len(text.encode()) > TEXT_LIMIT or "\x00" in text:
         raise ValueError()
     return label, text, method
@@ -109,7 +169,7 @@ def extract_units(folder, ext):
     """Use Reading's parser without adding the file to another collection."""
     import sqlite3
     from contextlib import closing
-    from deeptutor.reading.extract import extract_material
+    from document_word import extract as extract_material
     from deeptutor.utils.document_extractor import SUPPORTED_DOC_EXTENSIONS
     if "."+ext not in SUPPORTED_DOC_EXTENSIONS or ext == "pdf":
         raise ValueError()

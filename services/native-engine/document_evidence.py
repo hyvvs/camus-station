@@ -63,16 +63,38 @@ def context_pages(db, job, number, first, last, text):
     return dict(adjacent=adjacent, mentions=links)
 
 
+def checked_text(db, job, number):
+    row = db.execute("SELECT * FROM pages WHERE page=?", (number,)).fetchone()
+    if not row or row["state"] != "ready":
+        raise Refused(409)
+    base = number * stride(job)
+    parts = db.execute("SELECT rowid, page, offset, body FROM passages WHERE rowid BETWEEN ? AND ? ORDER BY rowid",
+                       (base, base + stride(job) - 1))
+    bodies, end = [], 0
+    for rid, page, offset, body in parts:
+        if (rid != base + len(bodies) or page != number or offset != end
+                or not isinstance(body, str) or not 0 < len(body) <= 1400):
+            raise Refused(410)
+        bodies.append(body)
+        end += len(body)
+    text = "".join(bodies)
+    if not text or hashlib.sha256(text.encode()).hexdigest() != row["fingerprint"]:
+        raise Refused(410)
+    return row, text
+
+
+def check_hits(db, job, hits):
+    for hit in hits:
+        _, text = checked_text(db, job, hit["page"])
+        if text[hit["start"]:hit["end"]] != hit["quote"]:
+            raise Refused(410)
+
+
 def read_page(db, job, scope, first, last, options):
     number = options["page"]
     if not first <= number <= last:
         raise Refused(416)
-    parts = db.execute("SELECT body FROM passages WHERE rowid BETWEEN ? AND ? ORDER BY rowid",
-                       (number * stride(job), (number+1) * stride(job)-1))
-    text = "".join(row[0] for row in parts)
-    row = db.execute("SELECT * FROM pages WHERE page=?", (number,)).fetchone()
-    if not row or row["state"] != "ready" or not text or hashlib.sha256(text.encode()).hexdigest() != row["fingerprint"]:
-        raise Refused(409)
+    row, text = checked_text(db, job, number)
     result = dict(page=number, pageIndex=number-1, text=text, label=row["label"],
                   heading=row["heading"], method=row["method"],
                   **context_pages(db, job, number, first, last, text))
@@ -188,5 +210,7 @@ def search(db, job, scope, first, last, query):
 def evidence(db, job, scope, action, options):
     first, last = bounds(job, options)
     if action == "search":
-        return search(db, job, scope, first, last, options["query"].strip())
+        result = search(db, job, scope, first, last, options["query"].strip())
+        check_hits(db, job, result["hits"])
+        return result
     return read_page(db, job, scope, first, last, options)

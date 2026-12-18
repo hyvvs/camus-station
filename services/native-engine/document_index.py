@@ -171,6 +171,17 @@ def current(db, expected):
     row = db.execute("SELECT * FROM job").fetchone()
     if not row:
         raise Refused(409)
+    total = row["total"]
+    # Unique page numbers plus count and endpoints prove continuity even
+    # when a truncated restore leaves a syntactically valid SQLite file.
+    if (not isinstance(total, int) or not 1 <= total <= PAGE_LIMIT
+            or not isinstance(row["sha"], str) or not HEX.fullmatch(row["sha"])
+            or not isinstance(row["cursor"], int) or row["cursor"] < 0
+            or row["stopped"] not in (0, 1) or not isinstance(row["stamp"], str)
+            or db.execute("SELECT count(*) FROM pages").fetchone()[0] != total
+            or db.execute("SELECT min(page) FROM pages").fetchone()[0] != 1
+            or db.execute("SELECT max(page) FROM pages").fetchone()[0] != total):
+        raise Refused(410)
     if expected and row["sha"] != expected:
         # Same native metadata but different original. Do not mix editions.
         raise Refused(409)
@@ -271,6 +282,8 @@ def chapters(job):
 
 def coverage(db, folder, job):
     counts = dict(db.execute("SELECT state,count(*) FROM pages GROUP BY state"))
+    if counts.keys() - {"ready", "queued", "needs_ocr", "failed"}:
+        raise Refused(410)
     seen = job['total'] - counts.get('queued', 0)
     ready = counts.get("ready", 0)
     total = job["total"]

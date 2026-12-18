@@ -33,7 +33,7 @@ def isolated_environment(work, url):
     return env
 
 
-def exercise(app, work, url, contracts):
+def exercise(app, work, url, contracts, snapshots=None):
     node = shutil.which("node")
     if not node or not (app / "node_modules/vitest/vitest.mjs").is_file():
         raise RuntimeError("Prebuild the isolated Classroom workspace first")
@@ -43,6 +43,8 @@ def exercise(app, work, url, contracts):
     fixture = template.split(MARKER)[0]
     test = Path(__file__).with_name("classroom_job_recovery.ts").read_text(encoding="utf-8")
     env = isolated_environment(work, url)
+    if snapshots:
+        env["CAMUS_LESSON_SNAPSHOTS"] = str(snapshots)
     with tempfile.TemporaryDirectory(dir=app / "tests", prefix="camus-recovery-") as suite:
         path = Path(suite) / "restart.pg.test.ts"
         path.write_text(fixture + test, encoding="utf-8")
@@ -117,7 +119,7 @@ def storage_contracts(app, work, url):
     print(f"PASS Classroom storage ({count} tests)", flush=True)
 
 
-def main(app, contracts, *, storage=False, ram_only=False):
+def main(app, contracts, *, storage=False, ram_only=False, lesson_snapshots=False):
     app = app.resolve(strict=True)
     if not app.is_relative_to((ROOT / ".phase0-artifacts").resolve(strict=True)):
         raise ValueError("Use a private Classroom test copy")
@@ -159,7 +161,14 @@ def main(app, contracts, *, storage=False, ram_only=False):
             raise RuntimeError("Isolated database unavailable")
         with tempfile.TemporaryDirectory(dir=app.parent) as folder:
             url = f"postgres://postgres:{password}@{port}/camus_test"
-            exercise(app, Path(folder), url, contracts)
+            snapshots = None
+            if lesson_snapshots:
+                snapshots = ROOT / ".phase0-artifacts" / ("generated-lesson-" + secrets.token_hex(5))
+                snapshots.mkdir()
+            exercise(app, Path(folder), url, contracts, snapshots)
+            if snapshots:
+                assert all((snapshots / name).is_file() for name in ("partial.json", "complete.json"))
+                print("Synthetic lesson snapshots", snapshots.name, flush=True)
             if storage:
                 storage_contracts(app, Path(folder), url)
     finally:
@@ -172,5 +181,6 @@ if __name__ == "__main__":
     parser.add_argument("--contracts", action="store_true", help="Also run seven original database suites")
     parser.add_argument("--storage", action="store_true", help="Include the seven native storage SDK suites")
     parser.add_argument("--ram-only", action="store_true", help="Cap PostgreSQL memory, no swap, logs or writable root")
+    parser.add_argument("--lesson-snapshots", action="store_true", help="Export synthetic scenes for the separate private Library restart check")
     args = parser.parse_args()
-    main(args.app, args.contracts, storage=args.storage, ram_only=args.ram_only)
+    main(args.app, args.contracts, storage=args.storage, ram_only=args.ram_only, lesson_snapshots=args.lesson_snapshots)

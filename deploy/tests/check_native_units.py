@@ -125,6 +125,64 @@ def reader_test():
         refused(404, lambda: run("status"))
 
 
+def edition_test():
+    from deeptutor.reading.models import Annotation, ReadingPosition
+    key = "c"*64
+    def edition(name):
+        return store.ingest_units(key, filename="Optics", unit="chapter", units=[name, "Kept quote"])
+
+    def snapshot():
+        return {p: p.read_bytes() for p in store._dir(key).rglob("*") if p.is_file()}
+
+    first = edition("Earlier edition")
+    mark = store.save_annotation(key, Annotation(annotation_id="a"*32, locator=2, note="private", quote="Kept quote"))
+    place = store.save_position(key, ReadingPosition(locator=2, percentage=.5))
+    bookmark = store.add_bookmark(key, 2, "Read again")
+    with patch("deeptutor.api.routers.reading._store", return_value=store) as opened, patch(
+            "deeptutor.api.routers.reading.assert_learning_material"):
+        old = session(key, first.revision)
+        before = snapshot()
+        sha, proof = check(old, "Kept", "locator", 2)
+        assert before == snapshot()
+        second = edition("Later edition")
+        assert second.revision == first.revision + 1 and second.source_hash == first.source_hash
+        before = snapshot()
+        reopened = ReadingStore(Path("/tmp/synthetic-reader"))
+        opened.return_value = reopened
+        refused(409, lambda: old("verify", **proof))
+        refused(409, lambda: old("step", sha256=sha, cursor=0))
+        refused(409, lambda: old("status"))
+        new = session(key, second.revision)
+        new_sha, new_proof = check(new, "Kept", "locator", 2)
+        assert new_sha != sha and new_proof["citationId"] != proof["citationId"]
+        refused(409, lambda: new("verify", **{**proof, "sha256": new_sha}))
+        assert new("search", sha256=new_sha, query="Later")["hits"]
+        for query in ("private", "Earlier"):
+            assert not new("search", sha256=new_sha, query=query)["hits"]
+        assert reopened.revision_unit_text(key, first.revision, 1) == "Earlier edition"
+        note, = reopened.annotations(key)
+        assert (note.annotation_id, note.note, note.quote) == (mark.annotation_id, mark.note, mark.quote)
+        assert reopened.position(key) == place and reopened.bookmarks(key) == [bookmark]
+        assert before == snapshot()
+
+        # Refresh after a page is read, before its checkpoint commits.
+        third = edition("Third edition")
+        run = session(key, third.revision)
+        started = run("prepare")
+        read = reopened.unit_text
+        def replace(*args):
+            value = read(*args)
+            edition("Fourth edition")
+            return value
+        with patch.object(reopened, "unit_text", side_effect=replace):
+            refused(409, lambda: run("step", sha256=started["sha256"], cursor=0))
+        folder = index.location(root, hashlib.sha256(key.encode()).hexdigest(),
+                                hashlib.sha256(str(third.revision).encode()).hexdigest(), started["parser"])
+        assert index.operate(root, folder, "status", {})["cursor"] == 0
+        check(session(key, third.revision+1), "Fourth", "locator")
+    print("Same-ID editions, unchanged passages, saved learner state and mid-read replacement passed", flush=True)
+
+
 def notes_and_lessons():
     from deeptutor.services.notebook import NotebookManager
     from document_evidence import digest
@@ -163,6 +221,82 @@ def notes_and_lessons():
     assert lesson("verify",[scene], **args)["text"] == scene["body"]
     refused(409,lambda: lesson("verify",[{**scene,"body":"edited"}], **args))
     print("Read-only notes, edit invalidation, scoped lesson slices and scene recheck passed",flush=True)
+
+
+def word_structure():
+    from docx import Document
+    from docx.oxml import parse_xml
+    from document_word import install
+    from deeptutor.reading.extract import extract_material
+    install()
+    file = Path("/tmp/structured.docx")
+    doc = Document()
+    doc.add_heading("Physics", 1)
+    doc.add_paragraph("Introduction")
+    doc.add_heading("Pressure", 2)
+    p = doc.add_paragraph("Hydrostatics")
+    w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    p.add_run()._r.append(parse_xml(f'<w:footnoteReference xmlns:w="{w}" w:id="7"/>'))
+    p._p.append(parse_xml('<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">'
+                          '<m:r><m:t>P=F/A</m:t></m:r></m:oMath>'))
+    table = doc.add_table(rows=2,cols=2)
+    for i, cells in enumerate([("Depth","Pressure"),("ten","twice")]):
+        for j, value in enumerate(cells):
+            table.cell(i,j).text = value
+    doc.add_paragraph("Figure 2. Pressure chamber", style="Caption")
+    doc.save(file)
+    # A missing footnote part must retain the full original extraction.
+    from document_word import extract
+    assert extract(file) == extract_material(file)
+    with zipfile.ZipFile(file, "a") as out:
+        out.writestr("word/footnotes.xml",
+            f'<w:footnotes xmlns:w="{w}">'
+            '<w:footnote w:id="7"><w:p><w:r><w:t>Barometer calibration</w:t></w:r></w:p></w:footnote>'
+            '<w:footnote w:id="8"><w:p><w:r><w:t>Unreferenced</w:t></w:r></w:p></w:footnote></w:footnotes>')
+    data = file.read_bytes()
+    legacy = ReadingStore(Path("/tmp/legacy-reader"))
+    with patch("deeptutor.reading.store.extract_material", extract_material):
+        old = legacy.ingest(file)
+    original = legacy.unit_text(old.material_id, 1)
+    assert legacy.ingest(file) == old
+    # The default text-only Word import keeps just the units. Exercise an
+    # installation with retained originals too, using only fixture bytes.
+    from deeptutor.reading.store import RAW_DIR
+    from deeptutor.reading.models import ReadingError
+    def refresh(reader, manifest):
+        key = manifest.material_id
+        raw = reader._dir(key) / RAW_DIR
+        if not raw.exists():
+            try:
+                reader.refresh_document(key)
+            except ReadingError:
+                assert reader.manifest(key) == manifest
+            else:
+                raise AssertionError("Refuse to replace an absent original")
+            raw.mkdir()
+            (raw / file.name).write_bytes(data)
+        return reader.refresh_document(key)
+
+    refreshed = refresh(legacy, old)
+    assert refreshed.extractor == old.extractor and refreshed.unit_count == old.unit_count
+    assert legacy.unit_text(old.material_id, 1) == original
+    m = store.ingest(file)
+    assert m.unit_count == 2, store.unit_text(m.material_id, 1)
+    with patch("deeptutor.api.routers.reading._store",return_value=store), patch(
+            "deeptutor.api.routers.reading.assert_learning_material"):
+        run = session(m.material_id, m.revision)
+        sha, proof = check(run, "Barometer", "locator", 2)
+        result = run("verify", **proof)
+        assert result["heading"] == "Physics / Pressure", result
+        assert "Depth\tPressure\nten\ttwice" in result["text"] and "P=F/A" in result["text"]
+        assert "Figure 2." in result["text"] and "Unreferenced" not in result["text"]
+        assert not run("search", sha256=sha, first=1, last=1, query="Barometer")["hits"]
+        assert store.ingest(file).revision == m.revision and file.read_bytes() == data
+        latest = refresh(store, m)
+        assert latest.unit_count == 2 and latest.extractor == m.extractor
+        assert store.unit_text(m.material_id, 2) == result["text"]
+        refused(409, lambda: run("verify", **proof))
+    print("Structured Word, exact table rows, equation, caption and referenced footnote passed",flush=True)
 
 
 def samples():
@@ -235,6 +369,15 @@ def recovery_test():
     with patch.object(index, "CACHE_BUDGET", 1):
         refused(507, lambda: index.reserve(root, 1))
         assert index.operate(root, folder,"search",dict(sha256=sha,query="gradient"))["hits"]
+    # Reopen databases that still parse after an incomplete restore.
+    with index.database(folder) as db, db:
+        db.execute("UPDATE passages SET body='tampered' WHERE page=1")
+    refused(410, lambda: index.operate(root, folder, "search", dict(sha256=sha, query="tampered")))
+    refused(410, lambda: index.operate(root, folder, "page", dict(sha256=sha, page=1)))
+    with index.database(folder) as db, db:
+        db.execute("DELETE FROM pages WHERE page=1")
+    refused(410, lambda: index.operate(root, folder, "status", {}))
+    refused(410, lambda: index.operate(root, folder, "step", dict(sha256=sha, cursor=1)))
     # A damaged derivative has a new review identity. A stale request
     # cannot remove the replacement. No learner file is part of this fixture.
     (folder/"pages.sqlite").write_bytes(b"synthetic-damage")
@@ -333,15 +476,26 @@ def semantic_test():
             selection["model_id"] = "other"
             refused(412, lambda: run("semantic", query="train", **args))
             assert run("semantic-info", sha256=sha)["embedded"] == 0
+            info = run("semantic-info", sha256=sha, first=2, last=16)
+            args["profile"] = info["profile"]
+            folder = index.location(root, hashlib.sha256(m.material_id.encode()).hexdigest(),
+                                    hashlib.sha256(str(m.revision).encode()).hexdigest(), info["parser"])
+            with index.database(folder) as db, db:
+                db.execute("UPDATE passages SET body='altered' WHERE page=2")
+            count = len(calls)
+            refused(410, step)
+            assert len(calls) == count
             print("Offline embedding transport, range, failures, replay, rotation and model isolation passed")
         server.shutdown()
 
 
 if __name__ == "__main__":
     notes_and_lessons()
+    word_structure()
     samples()
     book_test()
     reader_test()
+    edition_test()
     original_test()
     recovery_test()
     semantic_test()

@@ -226,6 +226,28 @@ with idx.writer(folder.parent), idx.database(folder) as db, db:
     print("Interrupted download, uncommitted page rollback, expired spool and exact resume passed")
 
 
+def complex_layouts():
+    from document_worker import extract
+    with pymupdf.open() as pdf:
+        page = pdf.new_page(width=600,height=800)
+        page.insert_text((32,36),"Two columns of prose")
+        prose = " The telescope gathers light and the observer records the result of the experiment."
+        for y,region in ((85,"Start"),(265,"End")):
+            for x,side in ((35,"Left"),(330,"Right")):
+                assert page.insert_textbox((x,y,x+225,y+125), side+region+prose,fontsize=11) >= 0
+        page.insert_text((32,755),"[1] Source note.")
+        result = extract(page,False)[1]
+        tokens = ["Two columns","LeftStart","LeftEnd","RightStart","RightEnd","Source note"]
+        assert [result.index(t) for t in tokens] == sorted(result.index(t) for t in tokens),result
+        # A short data grid must stay row-major.
+        page=pdf.new_page()
+        for i in range(24):
+            page.insert_text((35,50+i*25),f"Trial {i} pressure")
+            page.insert_text((350,50+i*25),f"Result {i}")
+        assert extract(page,False)[1] == page.get_text(sort=True).strip()
+    print("Two-column order, trailing footnote and table fallback passed",flush=True)
+
+
 def scan(root):
     with pymupdf.open() as src:
         src.new_page().insert_text((50,80),"CAMUS SOLAR ORBIT", fontsize=32)
@@ -234,6 +256,11 @@ def scan(root):
         p=pdf.new_page()
         p.insert_image(p.rect,pixmap=raster)
         raw=pdf.tobytes()
+        from document_worker import extract
+        p.insert_text((40,26),"Page 19")
+        _, text, method = extract(p, False)
+        assert method == "ocr" and "Page 19" in text and "ORBIT" in text.upper(), (method,text[:90])
+        print("Sparse digital header plus scanned body recovered")
     folder = idx.location(root,"e"*64,"a"*64,"fixture")
     folder.mkdir()
     sha = hashlib.sha256(raw).hexdigest()
@@ -257,5 +284,6 @@ if __name__ == "__main__":
         with patch.object(idx, "RESERVE", 8 * 1024**2):
             check(Path(tmp))
             interruption(Path(tmp))
+            complex_layouts()
             scan(Path(tmp))
             long_book(Path(tmp))
