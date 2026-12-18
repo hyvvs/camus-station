@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-18 · [Private optional providers](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) reached the original channel and graph implementations in a separate production API image. Each ten-service platform configuration passed 14 checks. Live endpoints, actual operator rollout and platform-specific acceptance are open.
+
 **18 December · Order 2** · Installed the [tested gateway](execution/SETTINGS-ROUTING-02.md#personal-gateway-rollout--18-december-2026) after an idle check and a verified state backup. Both engines retained their settings and service bindings.
 
 - 2026-12-18 · [Isolated providers, storage and deployment](execution/SETTINGS-ROUTING-02.md#isolated-providers-storage-and-deployment--18-december-2026). Order 2. Three independent optional dependency sets passed the offline checks. The saved assignment survived restart and Undo worked in both platform configurations. PostgreSQL recovery and local S3 storage passed. The new gateway message is verified in private deployments only.
@@ -251,7 +253,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: SETTINGS-ROUTING-02 — native execution and provider continuity
 
-Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Continue with production isolation of optional providers, configured services, actual operator and native desktop installation and upgrade checks. Retain the four-job browser, embedding, relay, storage and restart regressions. Confirm terminal IUTF8 where exposed. Keep incompatible optional packages isolated and preserve the original advanced controls. Both approved live text tests were used. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
+Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Continue with a disconnected, restored-data rehearsal of the private optional profile, configured services, actual operator and native desktop installation and upgrade checks. Retain the four-job browser, embedding, relay, storage and restart regressions. Confirm terminal IUTF8 where exposed. Keep incompatible optional packages isolated and preserve the original advanced controls. Both approved live text tests were used. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
 
 ## UI-COH-01 — review existing-screen UI and branding
 

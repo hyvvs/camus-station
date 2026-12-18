@@ -29,7 +29,10 @@ def main():
     parser.add_argument('--candidate', choices=['windows','macos'],
                         help='Generate and check a private candidate without replacing desktop setup receipts')
     parser.add_argument('--gateway', help='Local candidate gateway ID, only for isolated deployment checks')
+    parser.add_argument('--providers', help='Full private API image ID for optional provider checks')
     args=parser.parse_args()
+    if args.providers and not args.candidate:
+        parser.error('--providers requires --candidate')
     if args.gateway and not args.candidate:
         parser.error('--gateway requires --candidate')
     verify_message=bool(args.gateway)
@@ -37,7 +40,7 @@ def main():
     guard_local_desktop_storage()
     if candidate:
         from generate_recipe import generate
-        pointer=generate(candidate,gateway_image=args.gateway)
+        pointer=generate(candidate,gateway_image=args.gateway,provider_image=args.providers)
     else:
         pointer=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').read_text(encoding='utf-8'))
     assert pointer['scope']=='private-local-personal-only' and pointer['publicRedistributionCleared'] is False
@@ -139,6 +142,27 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
         assert status==200 and json.loads(body)['authenticated'] is True, f'Native loopback transport status {status}'
         status,body=browser_request('GET','/api/health');assert status==200
         checks.append('The configured loopback session reaches both real native transports without a separate sign-in')
+        def check_optional():
+            if 'optionalProviders' not in pointer:
+                return
+            profiles=pointer['optionalProviders']['profiles']
+            def get(path):
+                status,body=browser_request('GET','/native/tutor/api/'+path)
+                assert status==200, (path,status)
+                return json.loads(body)
+            if 'matrix' in profiles:
+                matrix=get('partners/channels/schema')['channels']['matrix']
+                assert matrix['available'] and not matrix['default_config']['enabled']
+                assert 'access_token' in matrix['secret_fields']
+            providers={p['id']:p for p in get('knowledge-bases/rag-providers')['providers']}
+            for profile,name in [('light','lightrag'),('graph','graphrag')]:
+                if profile not in profiles:
+                    continue
+                assert providers[name]['configured']
+                rows=get('knowledge-bases/rag-pipelines/'+name+'/preflight')['checks']
+                assert any(row['key']=='package' and row['ok'] for row in rows)
+            checks.append('Private provider inventory and native configuration via the normal workspace')
+        check_optional()
         status,body=browser_request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf,'Origin':'https://example.test'})
         assert status==403
         checks.append('The added loopback route retains strict origin and CSRF rejection')
@@ -241,6 +265,7 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             write_setting('restore',{'review':review})
             assert provider_state()==original_settings, 'Native settings failed to restore'
             checks.append('Explicit undo after restart returned both engines to their original service choices')
+        check_optional()
         assert inventory()==owner
         checks.append('Existing owner containers, images and mounts are unchanged')
         report={'runtimeProfilePlatform':pointer['platform'],'testHostPlatform':sys.platform,'runtimeHostname':runtime_host,'ok':True,'checks':checks,'scope':'private-local-personal-only','freshComposeBootstrapVerified':True,'freshDesktopSetupVerified':False,'publicRedistributionCleared':False,'realModelOrLoginCalls':False,'ownerDesktopInput':False}

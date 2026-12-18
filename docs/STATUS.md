@@ -1,3 +1,11 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · private provider workers
+
+**Order 2 remains active** · Based on `687c249` on `integration/seamless-foundation`. [Private optional providers](execution/SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) covers the isolated production API variant, commands and evidence. The gateway is installed. The optional API image is a separate verified candidate. The owner app still uses its previous API and all ten services. Preserve the private state archive `gateway28-f9ab6adfcd` on G and both gateway image pins.
+
+**Verified** · The Partner manager and native Knowledge service reached their original implementations using local synthetic inputs. Matrix delivery retry, worker recovery, LightRAG cancellation and GraphRAG dimension rejection preserved expected behavior. Both graph engines returned sources. Both platform configurations passed 14 deployment checks each on Windows Docker. The three database and storage suites and the broader provider regression passed. The two Linux skips have separate host evidence. No live model or external message was sent.
+
+**Next** · Keep the [configured checks](execution/SETTINGS-ROUTING-02.md#remaining-configured-checks) and Step 2 open. Verify the opt-in profile on a restored, disconnected installation before considering operator activation. Do not silently enable a saved channel. Additional live endpoints need an agreed test scope and limits. Retain the G2 and distribution gates, [ADR 0007](adr/0007-official-chatgpt-access-and-glass-desktop.md), [ADR 0013](adr/0013-one-settings-experience.md) and [ADR 0020](adr/0020-learning-state-authorities.md).
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · gateway rollout
 
 **Order 2 remains active** · Based on `8ddee7f8e`. [Gateway rollout](execution/SETTINGS-ROUTING-02.md#personal-gateway-rollout--18-december-2026) completed. The running gateway and local Compose pin are now `7b8ade47ca58`. The private source and gateway state backups were verified on G. Readbacks, all ten services and the existing volumes passed. No provider requests or installer changes.

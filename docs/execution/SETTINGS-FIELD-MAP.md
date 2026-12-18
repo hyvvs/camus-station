@@ -61,6 +61,16 @@ Chat checks both the reviewed redacted catalog and an opaque revision covering i
 
 **Unavailable model catalogue.** Loading the provider’s model list is part of the shared Classroom check. A failed preflight leaves both defaults as they were. Check the endpoint, connection and model access in Connections & models. Retry the current review if still valid. Refresh it after edits or expiry. The isolated [deployment checks](SETTINGS-ROUTING-02.md#fresh-deployments-and-recovery) confirm both the rejection and subsequent application, restart and Undo.
 
+### Optional providers · 18 December 2026
+
+| Scope | Existing owner and fields | How to verify |
+| --- | --- | --- |
+| Matrix | Partner channel schema, enabled state, homeserver, masked token, user and device IDs, room policy, allowed senders, media limit, encryption, delivery and sync controls | The private worker receives only its Partner's configuration. Keep startup opt-in. Clear a failed connection by correcting the Partner settings and restarting the channel. Encrypted rooms require their own dependencies. |
+| GraphRAG | Knowledge base provider binding, query mode, configured completion model and selected embedding signature | Test structured completion, reject a dimension mismatch on append, then reopen and verify the previous sources. |
+| LightRAG | Knowledge base binding, base model, extraction, keyword, query and vision roles, runtime limits, accepted embedding selection | Choose a base model in Knowledge. Cancel a lookup, reopen the same version and confirm the same selection and sources. |
+
+[Private build and checks](SETTINGS-ROUTING-02.md#private-optional-providers--18-december-2026) retain the ordinary API as the default. No parallel settings store is introduced.
+
 ### Learning controls reserved for implementation
 
 The following scopes implement the design contract of [Library and personal teacher](LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md). They remain planned. Model assignments confer no consent to send learning data.

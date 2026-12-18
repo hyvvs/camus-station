@@ -11,13 +11,15 @@ import json
 import re
 import secrets
 import subprocess
+import sys
 import tempfile
 
 ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT))
 SERVICES={'caddy','shell','gateway','tutor-core-api','tutor-core-web','classroom','postgres','redis','sandbox-runner-core','manim-worker'}
 
 
-def generate(platform, *, gateway_image=None):
+def generate(platform, *, gateway_image=None, provider_image=None):
     hostname='localhost' if platform=='macos' else 'shell.localhost'
     receipt=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-candidate.private.json').read_text(encoding='utf-8'))
     assert receipt['scope']=='private-local-personal-only' and receipt['publicRedistributionCleared'] is False
@@ -92,6 +94,11 @@ def generate(platform, *, gateway_image=None):
         if isinstance(value,list):return [template(x) for x in value]
         if isinstance(value,dict):return {k:template(v) for k,v in value.items()}
         return value
+    provider_receipt=None
+    if provider_image:
+        from deploy.build_provider_runtime import configure
+        provider_receipt=configure(config['services']['tutor-core-api'],provider_image)
+        images['tutor-core-api']=provider_image
     config=template(config)
     for service in config['services'].values():
         for published in service.get('ports',[]):
@@ -101,14 +108,20 @@ def generate(platform, *, gateway_image=None):
               'images':images,'composeSha256':hashlib.sha256(output.read_bytes()).hexdigest(),
               'firstPartyInputs':receipt['firstPartyInputs'],'packagedProxySha256':receipt['packagedProxySha256'],
               'loopbackHosts':receipt['loopbackHosts'],'hostSourceBindMounts':0,'serviceCount':len(images)}
+    if provider_receipt:
+        manifest['optionalProviders']=provider_receipt
     (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     return {'folder':str(out),**manifest}
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--platform',choices=['windows','macos'],default='windows');options=parser.parse_args()
-    pointer=generate(options.platform)
-    (ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').write_text(json.dumps(pointer,indent=2),encoding='utf-8')
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--platform',choices=['windows','macos'],default='windows')
+    parser.add_argument('--providers', help='Create a separate private recipe using a verified optional API image')
+    options=parser.parse_args()
+    pointer=generate(options.platform,provider_image=options.providers)
+    if not options.providers:
+        (ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').write_text(json.dumps(pointer,indent=2),encoding='utf-8')
     print(json.dumps({'pinnedServices':pointer['serviceCount'],'hostSourceBindMounts':0,'ownerStackChanged':False,
                       'freshSetupVerified':False,'evidence':str(Path(pointer['folder']).relative_to(ROOT))}))
 
