@@ -45,7 +45,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
    lastStudy.current={scope:activeWorkspaceId(),path:pathname};
   }
  },[ready,owner,pathname,search]);
- const homeContext={workspace:ready?workspace:null,lastPath:lastStudy.current?.scope===workspace?lastStudy.current?.path:null};
+ const homeContext={client:contextClient,workspace:ready?workspace:null,lastPath:lastStudy.current?.scope===workspace?lastStudy.current?.path:null};
  useEffect(()=>{if(ready&&owner==='tutor')setWorkspace(activeWorkspaceId());},[ready,owner,pathname,search]);
  const localHref=useCallback(href=>{const url=new URL(href,'http://workspace.local');return routeOwners.find(row=>new RegExp(row.pattern).test(url.pathname))?.engine==='tutor'&&workspace!==null?scopedUrl(href,workspace):href;},[routeOwners,workspace]);
  const rejected=contextError.unavailable;

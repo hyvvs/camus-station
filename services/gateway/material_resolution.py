@@ -145,7 +145,7 @@ class MaterialResolution:
         return {'mode':'selected','context':proof,'references':results,'policy':'selected'}
 
 
-async def material_body(request,with_revision=False):
+async def material_body(request,with_revision=False,*,with_document=False):
     if request.headers.get('content-type','').split(';',1)[0].lower()!='application/json':raise HTTPException(415,'Use application/json')
     data=bytearray()
     async for chunk in request.stream():
@@ -153,6 +153,9 @@ async def material_body(request,with_revision=False):
         if len(data)>1024*1024:raise HTTPException(413,'Material reference request is too large')
     try:value=json.loads(data)
     except (ValueError,UnicodeError,RecursionError):raise HTTPException(400,'Invalid JSON') from None
+    if with_document:
+        if not isinstance(value,dict) or 'document' not in value:raise HTTPException(400,'Choose an exact document')
+        document=value.pop('document')
     if not isinstance(value,dict) or set(value)!=({'context','selection','revision'} if with_revision else {'context','selection'}):raise HTTPException(400,'Use only the native context and resource selection')
     try:
         context=NativePointer.from_payload(value['context']) if value['context'] is not None else None
@@ -161,6 +164,7 @@ async def material_body(request,with_revision=False):
     if len(selection.references)>1000:raise HTTPException(400,'Resolve at most 1000 original references per request')
     if with_revision:
         if type(value['revision']) is not int or value['revision']<0:raise HTTPException(400,'Use a valid study context revision')
+        if with_document:return context,selection,value['revision'],document
         return context,selection,value['revision']
     return context,selection
 

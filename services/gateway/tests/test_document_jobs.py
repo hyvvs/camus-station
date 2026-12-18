@@ -1,0 +1,149 @@
+"""Job grants are current on both sides of native work. No model or real data."""
+import hashlib
+import json
+import unittest
+
+import httpx
+import test_material_selection as fixture
+
+
+class DocumentJobs(unittest.TestCase):
+    native = fixture.MaterialSelectionTests.native
+    native_material = fixture.MaterialSelectionTests.native_material
+    pointer = fixture.MaterialSelectionTests.pointer
+    select = fixture.MaterialSelectionTests.select
+    capture = fixture.MaterialSelectionTests.capture
+    record = fixture.MaterialSelectionTests.record
+
+    def setUp(self):
+        fixture.MaterialSelectionTests.setUp(self)
+        self.service.transport = httpx.MockTransport(self.handle)
+        self.downloads, self.jobs = [], []
+        self.after = None
+        self.content = b'x'*52
+        self.response = httpx.Response(200, json=dict(state="partial", text="fixture-quote"))
+
+    def handle(self, request):
+        path = request.url.path
+        if path.startswith('/internal/camus/documents/'):
+            self.assertEqual(request.url.host, 'tutor')
+            self.assertEqual(request.headers["authorization"], "Bearer synthetic.native.session")
+            self.assertTrue(request.headers.get('x-gateway-internal-secret'))
+            self.assertFalse(request.url.query)
+            self.jobs.append((path, request.content))
+            if self.after:
+                self.after()
+            return self.response
+        self.assertNotIn('x-gateway-internal-secret', request.headers)
+        if path.endswith(('/download','/original')):
+            self.downloads.append((path, dict(request.url.params)))
+            return httpx.Response(200, content=self.content)
+        return self.native_material(request)
+
+    def save(self, *rows, mode="selected"):
+        saved = self.select(rows, mode).json()
+        source = self.capture(saved).json()["sources"]
+        self.body = dict(revision=saved["revision"], context=self.context, selection=saved["materials"]["selection"],
+                         document=dict(sourceId=source[0]["sourceId"] if source else '0'*64,
+                                       versionId=source[0]["versionId"] if source else '0'*64,options={}))
+        self.before = self.record()
+
+    def post(self, action="status", *, headers=None, status=200, **options):
+        self.body['document']['options'] = options
+        result = self.client.post("/gateway/study-context/materials/documents/"+action,
+                                  json=self.body, headers=self.headers if headers is None else headers)
+        self.assertEqual(result.status_code, status, result.text)
+        if status != 200:
+            self.assertNotIn('fixture-quote', result.text)
+            self.assertNotIn('synthetic-private', result.text)
+        else:
+            self.assertIn('no-store', result.headers['cache-control'])
+        return result
+
+    def test_scoped_prepare_carries_only_original(self):
+        self.content=b'p'*42
+        self.save(self.pointer(scope="study"))
+        self.post("prepare")
+        self.assertEqual(self.downloads, [("/files/library/file-1/download", {"dt_workspace":"study"})])
+        self.assertEqual(self.jobs, [("/internal/camus/documents/prepare", self.content)])
+        self.assertEqual(self.record(),self.before)
+
+    def test_no_unsigned_selection_and_no_user_supplied_path(self):
+        self.save(self.pointer())
+        self.post(headers={}, status=403)
+        self.post("prepare", path="/other",status=400)
+        self.post("unknown",status=404)
+        self.post("search",sha256="f"*64,query="private",status=409)
+        self.body["document"]["versionId"]="0"*64
+        self.post(status=409)
+        self.assertFalse(self.downloads or self.jobs)
+
+    def test_explicit_none_and_inherit_are_not_search_grants(self):
+        self.save(mode="none")
+        self.post(status=409)
+        self.assertFalse(self.downloads or self.jobs)
+        self.revision=self.body["revision"]
+        self.save(mode="inherit")
+        self.post(status=409)
+        self.assertFalse(self.downloads or self.jobs)
+
+    def test_revoked_after_search_withholds_text(self):
+        self.save(self.pointer())
+        self.after=lambda:setattr(self,"deleted",True)
+        self.post("search", sha256="a"*64, query="evidence",status=404)
+        self.assertEqual(len(self.jobs),1)
+        self.assertEqual(self.record(),self.before)
+
+    def test_old_context_or_expired_session_withholds_result(self):
+        self.save(self.pointer())
+        self.after=lambda:self.app.state.gateway_sessions.revoke_all(self.config.local_subject)
+        self.post(status=401)
+        self.assertEqual(len(self.jobs),1)
+
+    def test_classroom_content_must_match_even_when_metadata_is_identical(self):
+        self.save(self.pointer("classroom","material","material-1","session-1"))
+        sha=hashlib.sha256(self.content).hexdigest()
+        self.post("search",sha256=sha,query="private")
+        self.assertEqual(json.loads(self.jobs[0][1]),dict(sha256=sha,query="private"))
+        self.content=b'y'*52
+        self.post("search",sha256=sha,query="private",status=409)
+        self.assertEqual(len(self.jobs),1)
+        self.assertEqual(self.downloads,[('/api/materials/material-1/original',{"sessionId":"session-1"})]*2)
+
+    def test_verification_checks_tutor_original_and_never_relays_errors(self):
+        self.save(self.pointer())
+        self.content=b"z"*42
+        self.post("verify",sha256="a"*64,status=409)
+        self.assertFalse(self.jobs)
+        self.response=httpx.Response(507,json=dict(detail="synthetic-private"))
+        self.post("step",cursor=0,sha256="a"*64,status=507)
+
+    def test_preview_opens_one_library_source_without_changing_chat(self):
+        self.save(self.pointer(scope="study"))
+        body=dict(revision=self.body["revision"],context=self.context,
+                  selection={"mode":"selected","references":[self.pointer()]})
+        base="/gateway/study-context/materials/library/"
+        captured=self.client.post(base+"capture", json=body,headers=self.headers)
+        self.assertEqual(captured.status_code,200,captured.text)
+        row=captured.json()["sources"][0]
+        self.assertNotEqual(row["sourceId"],self.body["document"]["sourceId"])
+        body["document"]=dict(sourceId=row["sourceId"],versionId=row["versionId"],options={})
+        self.assertEqual(self.client.post(base+"documents/status",json=body,headers=self.headers).status_code,200)
+        self.assertEqual(self.client.post(base.replace("library/","")+"documents/status",
+                                         json=body,headers=self.headers).status_code,409)
+        self.assertEqual(self.record(),self.before)
+        self.deleted=True
+        denied=self.client.post(base+"documents/status",json=body,headers=self.headers)
+        self.assertEqual(denied.status_code,404)
+        self.assertNotIn("fixture-quote",denied.text)
+        self.assertEqual(len(self.jobs),1)
+
+    def test_preview_cannot_broaden_to_a_chat_or_other_workspace(self):
+        self.save(self.pointer())
+        base="/gateway/study-context/materials/library/capture"
+        for scope, refs in [(self.context, [self.pointer(scope="study")]),
+                            (self.context, [self.pointer(),self.pointer(scope="study")]),
+                            (self.pointer('tutor','conversation','abc',''),[self.pointer()])]:
+            body=dict(revision=self.body["revision"],context=scope,selection=dict(mode="selected",references=refs))
+            self.assertEqual(self.client.post(base,json=body,headers=self.headers).status_code,400)
+        self.assertEqual(self.record(),self.before)

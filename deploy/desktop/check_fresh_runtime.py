@@ -35,8 +35,12 @@ def main():
                         help='Rehearse a four-service rollback and forward upgrade in a synthetic workspace')
     parser.add_argument('--chat-controls', action='store_true', help='Check the synthetic Chat with headless Playwright')
     parser.add_argument('--source-capture',action='store_true',help='Test original material grants in a fresh project')
+    parser.add_argument('--documents', action='store_true', help='Exercise resumable cross-engine PDF evidence')
+    parser.add_argument('--document-ui', action='store_true', help='Exercise PDF search from the existing library')
     args=parser.parse_args()
-    source_capture=args.source_capture
+    document_ui=args.document_ui
+    documents=args.documents
+    source_capture=args.source_capture or documents
     chat_controls=args.chat_controls
     upgrade=args.upgrade
     if upgrade and not args.providers:
@@ -75,6 +79,10 @@ def main():
     out=ROOT/'.phase0-artifacts'/project;out.mkdir(parents=True)
     config=json.loads(original.read_text(encoding='utf-8'))
     assert len(config['services'])==10
+    if documents:
+        # Only the temporary fixture. The native original-byte reader requires
+        # the configured Classroom runtime, even for an idle source.
+        config['services']['classroom']['environment']['OPENMAIC_AGENT_RUNTIME_ENABLED']='true'
     for network in config['networks'].values():network['internal']=True
     # Docker Desktop's published loopback port needs an ingress interface.
     # Only the fixed reverse proxy joins it; all engines remain no-egress.
@@ -272,9 +280,17 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         result=compose('exec','-T','tutor-core-api','python','-c',module_probe)
         assert json.loads(result.stdout)['moduleCount']==25
         checks.append('All 25 original native packages remain catalogue-ready in the fresh runtime')
+        if document_ui:
+            from check_document_jobs import book
+            # Distinct bytes from the API fixture, which deliberately starts
+            # without a checkpoint in General. Native deduplication is by hash.
+            (out/'synthetic.pdf').write_bytes(book().replace(b'celestial', b'planetary'))
+            subprocess.run(['node',str(ROOT/'deploy/tests/check_document_ui.cjs'),
+                            f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=140,check=True)
+            checks.append('Library upload, indexing, search, verified page and reopen at two widths')
         if source_capture:
             from check_source_capture import prepare
-            verify_sources=prepare(browser_request,csrf)
+            verify_sources=prepare(browser_request,csrf,documents=documents,standard_documents=document_ui and not documents)
         marker=secrets.token_hex(32)
         compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; import sys; Path('/app/data/.camus-packaging-marker').write_text(sys.stdin.read())",input=marker.encode())
         volumes={m['Name'] for v in details for m in v['Mounts'] if m['Type']=='volume'}
@@ -286,6 +302,8 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
         if source_capture:
             verify_sources()
+            if documents:
+                checks.append('Resumable native PDF indexing, scoped retrieval and verified citations in both engines')
             checks.append('Independent file and Classroom sources survive restart and reject removed material')
         if candidate:
             assert provider_state()==initial, 'Service choices drifted during restart'
@@ -349,12 +367,14 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         checks.append('Existing owner containers, images and mounts are unchanged')
         report={'runtimeProfilePlatform':pointer['platform'],'testHostPlatform':sys.platform,'runtimeHostname':runtime_host,'ok':True,'checks':checks,'scope':'private-local-personal-only','freshComposeBootstrapVerified':True,'freshDesktopSetupVerified':False,'publicRedistributionCleared':False,'realModelOrLoginCalls':False,'ownerDesktopInput':False}
     finally:
-        if started:
-            compose('down','--volumes','--remove-orphans',timeout=120)
-            assert not command(['docker','ps','-aq','--filter',f'label=com.docker.compose.project={project}']).stdout.strip()
-            assert not command(['docker','volume','ls','-q','--filter',f'label=com.docker.compose.project={project}']).stdout.strip()
-            assert inventory()==owner
-        env_file.unlink(missing_ok=True)
+        try:
+            if started:
+                compose('down','--volumes','--remove-orphans',timeout=120)
+                assert not command(['docker','ps','-aq','--filter',f'label=com.docker.compose.project={project}']).stdout.strip()
+                assert not command(['docker','volume','ls','-q','--filter',f'label=com.docker.compose.project={project}']).stdout.strip()
+                assert inventory()==owner
+        finally:
+            env_file.unlink(missing_ok=True)
         print('Private fixture cleanup complete; original owner profile retained',flush=True)
     # Successful teardown and an unchanged owner profile are part of the proof.
     report.update(recipe=folder.name, composeSha256=pointer['composeSha256'],

@@ -24,7 +24,7 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
-- 2026-12-18 · **Active · Work 3A.** [The Work 2 implementation checkpoint](execution/SETTINGS-ROUTING-02.md#implementation-checkpoint--18-december-2026) covers the Chat controls, permission checks, optional workers and private desktop setup. [External and target-host acceptance](execution/SETTINGS-ROUTING-02.md#separate-acceptance-queue) stays separate. [Source identity](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#first-source-capture--18-december-2026) passed the mixed native upload and restart check. Next connect bounded extraction and indexing units. Keep the existing personal installation until that path has passed recovery checks.
+- 2026-12-18 · **Active · Work 3A.** [The Work 2 implementation checkpoint](execution/SETTINGS-ROUTING-02.md#implementation-checkpoint--18-december-2026) covers the Chat controls, permission checks, optional workers and private desktop setup. [External and target-host acceptance](execution/SETTINGS-ROUTING-02.md#separate-acceptance-queue) stays separate. [Source identity](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#first-source-capture--18-december-2026) passed the mixed native upload and restart check. [PDF checkpoints and passage verification](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#pdf-checkpoints-and-page-evidence--18-december-2026) now cover the three supported PDF paths in isolated profiles. Preserve the personal installation while extending format coverage and verifying upgrade safety.
 
 - 2026-12-18 · [Text routes and stream recovery](execution/SETTINGS-ROUTING-02.md#text-routes-and-stream-recovery--18-december-2026) covers the two newly authorized ChatGPT probes and installed gateway `d5d306a48c2b`. Both answers matched. Only Classroom verified the exact request count. Chat consumed its allowance despite a missed counter. Synthetic checks now cover both protocols on both engines, including terminal failures after partial output. No live allowance remains.
 
@@ -263,7 +263,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: S3-01 — bounded native ingestion
 
-Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) with durable per-edition and per-unit checkpoints. Reuse original native uploads. Revalidate source grants and versions before processing, on retry and before delivery. Verify duplicate imports, partial progress, cancellation, changed editions, low disk and restart. Preserve the existing controls and all completed work. Advance to long-book retrieval only after the ingestion path has evidence.
+Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) with native Books, non-PDF source units, richer structure, storage lifecycle and remaining L1–L4 coverage. Retain the checked PDF paths and independent Library selection. Develop configured Knowledge retrieval, cross-section and multi-source ranking and citation checks on top of the verified page baseline. Carry strict and supplemented source modes through both engines before accepting grounded learning workflows.
 
 ### Separate Work 2 acceptance
 

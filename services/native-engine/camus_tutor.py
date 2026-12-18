@@ -37,3 +37,6 @@ install_skill_chat_route(app,require_learning_surface,lambda:native_auth().AUTH_
 # Explicit deployment-only execution boundary; original standalone code stays intact.
 from manim_route import install_contained_manim
 install_contained_manim()
+
+from document_routes import install_document_routes
+install_document_routes(app, require_learning_surface, lambda: native_auth().AUTH_ENABLED)

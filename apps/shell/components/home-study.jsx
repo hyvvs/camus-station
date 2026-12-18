@@ -1,5 +1,6 @@
 "use client";
 import {useEffect, useState} from "react";
+import DocumentStudy from "./document-study.jsx";
 import {
   ArrowRight, BookOpen, BookMarked, Brain, ChevronRight, Files, LibraryBig,
   MessageCircle, NotebookPen, Presentation, Search, Shapes, SquareCheckBig, PenLine, Settings2,
@@ -57,6 +58,7 @@ export function useStudyHome(owner, context) {
   },[owner,scope,hosted,attempt]);
   const current = state && state.owner === owner && state.scope === scope ? state : null;
   return {...studyLists(current?.data||{},context?.lastPath,hosted),
+    client:owner && context?.client, workspace:scope, studyKey:JSON.stringify([owner,scope]),
     hosted, ready:!!current && !current.pending,
     libraryReady:!!current && materialKeys.every(key=>!hosted||current.data[key]||current.failures.includes(key)),
     sessionsReady:!!current && sessionKeys.every(key=>(!hosted && key!=="skills")||current.data[key]||current.failures.includes(key)),
@@ -143,6 +145,7 @@ export function StudyLibrary({study, libraryUrl, destinations}) {
         </div>}
       </div>}
     <Notice groups={materialKeys} study={study}/>
+    {study.client && typeof study.workspace==="string" && <DocumentStudy key={study.studyKey} study={study}/>}
   </section>;
 }
 

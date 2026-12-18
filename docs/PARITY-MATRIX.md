@@ -179,6 +179,7 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 18 December · S3-01 and S6-01 · [Resumable PDF evidence](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#pdf-checkpoints-and-page-evidence--18-december-2026) covers native files, Reading and enabled Classroom originals, priority batches, recovery, partial coverage, duplicate delivery, scoped keyword retrieval, OCR and quote reopening. Tested both desktop recipes on one Docker host. Other formats, real long books, semantic retrieval and answer grounding remain open. No full row promotion.
 - 18 December · S3-02 and S4-01/02/03 · [Local Work 2 implementation](execution/SETTINGS-ROUTING-02.md#implementation-checkpoint--18-december-2026) verified both native configurations on Windows Docker, with provider checks and separate opt-in installation. External delivery, target devices and full journeys remain open.
 - 18 December · S3-01 and S6-01 · [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#first-source-capture--18-december-2026) proved reference separation on real synthetic uploads and refusal after deletion in a fresh runtime. No indexing, prompt consumption or cross-engine delivery claimed.
 

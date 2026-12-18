@@ -6,11 +6,14 @@ import subprocess
 from urllib.parse import quote
 
 
-def prepare(request, csrf):
+def prepare(request, csrf, documents=False, standard_documents=False):
     root = Path(__file__).resolve().parents[2]
     pdf = subprocess.check_output(["node", "-e",
         "process.stdout.write(require('./apps/shell/scripts/check-native-documents.cjs').syntheticPdf())"],
         cwd=root, timeout=20)
+    if documents:
+        from check_document_jobs import book
+        pdf = book()
     expected = hashlib.sha256(pdf).hexdigest()
 
     def post(path, value):
@@ -35,6 +38,7 @@ def prepare(request, csrf):
 
     scope = post('/native/tutor/api/settings/workspace/registrations',{'name':'Source identity fixture'})
     general = upload('')
+    assert upload('') == general, "Duplicate bytes must reuse the native file"
     scoped = upload(scope['workspace']['workspace_id'])
     status, data = request('POST','/api/materials?extract=false',pdf,
                            {'Content-Type':'application/pdf','X-Material-Filename':'source.pdf'})
@@ -46,6 +50,14 @@ def prepare(request, csrf):
     assert status == 200
     selected = post(base+'/select', dict(context,revision=json.loads(data)['revision']))
     references = [scoped,lesson,general]
+    if documents:
+        parts = (b'--reading-pdf\r\nContent-Disposition: form-data; name="file"; filename="source.pdf"\r\n'
+                 b'Content-Type: application/pdf\r\n\r\n' + pdf + b'\r\n--reading-pdf--\r\n')
+        status, data = request('POST','/native/tutor/api/reading/materials?dt_workspace=',parts,
+                               {'Content-Type':'multipart/form-data; boundary=reading-pdf'})
+        assert status == 200 and json.loads(data)['unit_count'] == 25
+        references.append(dict(reference=dict(engine='tutor',kind='reading-material',
+                                              id=json.loads(data)['material_id']),workspace=general['workspace']))
     intent = dict(context=context,selection=dict(mode='selected',references=references))
     saved = post(base+'/materials/select',dict(intent,revision=selected['revision']))
     capture = base+'/materials/capture'
@@ -53,15 +65,31 @@ def prepare(request, csrf):
     snapshot = post(capture, body)
     rows = snapshot['sources']
     assert [r['reference'] for r in rows] == [r['reference'] for r in references]
-    assert len({r['sourceId'] for r in rows}) == len({r['versionId'] for r in rows}) == 3
+    assert len({r['sourceId'] for r in rows}) == len({r['versionId'] for r in rows}) == len(references)
     assert rows[0]['version']['value'] == rows[2]['version']['value'] == expected
     assert rows[1]['versionStrength'] == 'metadata-only' and not snapshot['contentTransferred']
 
+    if standard_documents:
+        # Metadata alone cannot turn a disabled original reader into access.
+        path = base+'/materials/documents/prepare'
+        doc = dict(sourceId=rows[1]['sourceId'],versionId=rows[1]['versionId'],options={})
+        status, data = request('POST', path, json.dumps(dict(body,document=doc)).encode(), {'X-CSRF-Token':csrf})
+        assert status == 404 and b'source.pdf' not in data and b'quote' not in data
+        assert post(capture, body) == snapshot
+    if documents:
+        from check_document_jobs import before_restart
+        verify = before_restart(post, body, rows, expected)
+
     def after_restart():
+        if documents:
+            search, query = verify()
         assert post(capture, body) == snapshot
         path = '/native/tutor/files/library/'+quote(general['reference']['id'],safe='')
         assert request('DELETE',path+'?dt_workspace=')[0] == 200
         assert request('POST',capture,json.dumps(body).encode(),{'X-CSRF-Token':csrf})[0] == 404
+        if documents:
+            status, data = request('POST',search,json.dumps(query).encode(),{'X-CSRF-Token':csrf})
+            assert status == 404 and b'telescope' not in data
         status, data = request('GET',base+'/materials')
         retained = json.loads(data)
         assert status == 200 and retained['revision'] == saved['revision']

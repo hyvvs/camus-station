@@ -1,0 +1,136 @@
+"""Run one native Knowledge operation against the exact saved study selection."""
+import hashlib
+import httpx
+from fastapi import Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
+
+from material_resolution import material_body, segment
+
+ERRORS = {
+    400: "Check the document request",
+    401: "Reopen your workspace",
+    403: "Access to this source changed",
+    404: "This document or its indexing service is unavailable",
+    409: "Review the original edition and refresh its indexing status",
+    413: "This PDF exceeds the local indexing budget",
+    416: "Choose pages within this edition",
+    422: "Choose a readable, unlocked PDF",
+    429: "Another document batch is running. Retry shortly",
+    507: "Local storage is low. Free space before continuing",
+}
+
+
+def check(response):
+    if response.status_code != 200:
+        status = response.status_code
+        raise HTTPException(status if status in ERRORS else 503,
+                            ERRORS.get(status, "Document service unavailable. Retry this batch"))
+
+
+async def dispatch(service, principal, row, pointer, action, options):
+    ref = row["reference"]
+    pair = ref["engine"], ref["kind"]
+    resolver = service.resolver
+    size = row["metadata"]["bytes"]
+    if not 0 < size <= 256 * 1024**2:
+        raise HTTPException(413, ERRORS[413])
+    key = segment(ref["id"])
+    if pair[0] == "tutor":
+        path = ("/files/library/" + key + "/download" if pair[1] == "file"
+                else "/api/reading/materials/" + key + "/raw")
+        params = {"dt_workspace": pointer.workspace.id}
+        original = resolver.tutor_client
+        expected = row["version"]["value"] if pair[1] == "file" else None
+    else:
+        path = "/api/materials/" + key + "/original"
+        params = {"sessionId": pointer.workspace.id} if pointer.workspace else {}
+        original = resolver.classroom_client
+        expected = None
+    headers = {"X-Source-Id": row["sourceId"], "X-Version-Id": row["versionId"],
+               "X-Gateway-Internal-Secret": resolver.config.internal_secret}
+    endpoint = "/internal/camus/documents/" + action
+    async with resolver.tutor_client(principal) as native:
+        # Only the internal request carries the gateway secret. The original
+        # download retains its own engine's credentials and workspace scope.
+        if action == "prepare":
+            if options:
+                raise HTTPException(400, ERRORS[400])
+            headers["X-Expected-Bytes"] = str(size)
+            if expected:
+                headers["X-Content-Sha256"] = expected
+            async with original(principal) as source, source.stream("GET", path, params=params, timeout=60) as stream:
+                check(stream)
+                response = await native.post(endpoint, headers=headers,
+                                             content=stream.aiter_bytes(128*1024), timeout=90)
+        else:
+            if not expected or action == "verify":
+                # Neither a Reading revision nor Classroom metadata proves bytes.
+                digest = hashlib.sha256()
+                count = 0
+                async with original(principal) as source, source.stream("GET", path, params=params, timeout=60) as stream:
+                    check(stream)
+                    async for chunk in stream.aiter_bytes(128*1024):
+                        count += len(chunk)
+                        if count > size:
+                            raise HTTPException(409, ERRORS[409])
+                        digest.update(chunk)
+                if count != size or (expected and expected != digest.hexdigest()):
+                    raise HTTPException(409, ERRORS[409])
+                expected = digest.hexdigest()
+            if options.get("sha256", expected) != expected or (action != "status" and "sha256" not in options):
+                raise HTTPException(409, ERRORS[409])
+            response = await native.post(endpoint, headers=headers, json={**options, "sha256": expected}, timeout=55)
+        check(response)
+        result = response.json()
+        if not isinstance(result, dict) or (expected and result.get("sha256", expected) != expected):
+            raise HTTPException(409, ERRORS[409])
+        return result
+
+
+def register_documents(app, service, write_dependency, enabled, still_current):
+    @app.post("/gateway/study-context/materials/library/capture")
+    async def library_source(request: Request, principal=Depends(write_dependency)):
+        enabled(principal)
+        context, selection, revision = await material_body(request, with_revision=True)
+        result = await service.library_capture(principal, revision, context, selection)
+        still_current(request, principal)
+        return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+    @app.post("/gateway/study-context/materials/library/documents/{action}")
+    async def library(request: Request, action: str, principal=Depends(write_dependency)):
+        return await operate(request, action, principal, service.library_capture)
+
+    @app.post("/gateway/study-context/materials/documents/{action}")
+    async def documents(request: Request, action: str, principal=Depends(write_dependency)):
+        return await operate(request, action, principal, service.capture)
+
+    async def operate(request, action, principal, capture):
+        enabled(principal)
+        if action not in {"prepare", "status", "step", "cancel", "resume", "retry", "page", "search", "verify"}:
+            raise HTTPException(404, "Unknown document operation")
+        context, selection, revision, doc = await material_body(request, with_revision=True, with_document=True)
+        if not isinstance(doc, dict) or set(doc) != {"sourceId", "versionId", "options"} or not isinstance(doc["options"], dict):
+            raise HTTPException(400, ERRORS[400])
+        args = principal, revision, context, selection
+        snapshot = await capture(*args, metadata=True)
+        still_current(request, principal)
+        rows = snapshot["sources"]
+        index = next((i for i, row in enumerate(rows)
+                      if row["sourceId"] == doc["sourceId"] and row["versionId"] == doc["versionId"]), None)
+        if snapshot["policy"] != "selected" or index is None:
+            raise HTTPException(409, "Select this exact source and edition first")
+        row = rows[index]
+        ref = row["reference"]
+        if not ((ref["engine"] == "tutor" and ref["kind"] in {"file", "reading-material"}) or
+                (ref["engine"] == "classroom" and ref["kind"] == "material" and row["metadata"]["kind"] == "source")):
+            raise HTTPException(422, ERRORS[422])
+        try:
+            result = await dispatch(service, principal, row, selection.references[index], action, doc["options"])
+        except (httpx.HTTPError, ValueError, UnicodeError, RecursionError):
+            raise HTTPException(503, "Document service unavailable. Retry this batch") from None
+        # Never deliver text, counts or locators after a grant/revision change.
+        if await capture(*args, metadata=True) != snapshot:
+            raise HTTPException(409, ERRORS[409])
+        still_current(request, principal)
+        return JSONResponse({**result, "sourceId": row["sourceId"], "versionId": row["versionId"],
+                             "revision": revision}, headers={"Cache-Control": "private, no-store"})

@@ -74,7 +74,7 @@ class MaterialSelection:
             raise HTTPException(409, "Study context changed. Reload before continuing")
         return result
 
-    async def capture(self, principal, expected, context, selection):
+    async def capture(self, principal, expected, context, selection, *, metadata=False):
         """Revalidate the exact tab intent before a consumer schedules a unit.
 
         The result identifies the source. It is neither a grant nor evidence of
@@ -96,14 +96,45 @@ class MaterialSelection:
             raise HTTPException(409, "The materials belong to a different study view")
         if not equivalent(proof, snapshot):
             raise HTTPException(409, "A selected source changed. Review this edition before continuing")
+        return self.describe(principal, record["nativeActor"], expected, context, proof, metadata)
+
+    async def library_capture(self, principal, expected, context, selection, *, metadata=False):
+        """One explicitly opened library item, independent of chat attachments.
+
+        No implicit resources, transcript access or mutation of the resume target.
+        Only the document reader can consume this proof.
+        """
+        if (context is None or context.workspace is not None or
+                (context.reference.engine, context.reference.kind) != ("tutor", "workspace") or
+                selection.mode != "selected" or len(selection.references) != 1):
+            raise HTTPException(400, "Choose one PDF within a library workspace")
+        pointer = selection.references[0]
+        pair = pointer.reference.engine, pointer.reference.kind
+        if not ((pair in {("tutor", "file"), ("tutor", "reading-material")} and pointer.workspace == context.reference)
+                or (pair == ("classroom", "material") and pointer.workspace is None)):
+            raise HTTPException(400, "The original must be available in this library")
+        self.context.begin(principal, expected)
+        actor, scope = await self.context.resolver.resolve(principal, context.reference, None)
+        self.context.check_actor(self.context.record(principal), actor)
+        proof = await self.resolver.resolve(principal, context, selection)
+        self.context.begin(principal, expected)
+        if (identity_of(scope) != identity_of(proof["context"]) or
+                (pair[0] == "tutor" and proof["references"][0]["resolvedWorkspace"] != scope["resolvedWorkspace"])):
+            raise HTTPException(409, "Your library workspace changed")
+        binding = {"engine": "tutor", "id": actor.native_id}
+        return self.describe(principal, binding, expected, context, proof, metadata)
+
+    @staticmethod
+    def describe(principal, actor, expected, context, proof, metadata):
         sources = []
         for source in proof["references"]:
             # Partition by the authenticated owner and the resolved native
             # identity. A name or byte digest alone must never join two grants.
             reference, workspace = identity_of(source)
-            source_id = digest(["source-v1", principal.subject, record["nativeActor"], reference, workspace])
+            source_id = digest(["source-v1", principal.subject, actor, reference, workspace])
             version = source["version"]
             sources.append({
+                **({"metadata": source.get("metadata", {})} if metadata else {}),
                 "sourceId": source_id,
                 "reference": reference,
                 "workspace": workspace,
@@ -148,6 +179,8 @@ class MaterialSelection:
 def register_material_selection(app, read_dependency, write_dependency, enabled, still_current):
     service = MaterialSelection(app)
     app.state.material_selection = service
+    from document_jobs import register_documents
+    register_documents(app, service, write_dependency, enabled, still_current)
 
     @app.get("/gateway/study-context/materials")
     async def read_materials(request: Request, principal=Depends(read_dependency)):
