@@ -468,13 +468,44 @@ The table records one offline run on a three-sentence fixture. The nine modes re
 | Two cancellations and one incompatible append | 0 | 3 | 3 |
 | Entire local rehearsal | 27 | 19 | 27 |
 
+## Text routes and stream recovery · 18 December 2026
+
+**Live scope A is spent.** Before the gateway update, Settings reported one selected ChatGPT connection with plan access. Both native catalogs matched the managed profile and `gpt-6.2-sol`. The two short synthetic probes used installed Chat `ba1f214b5a88`, Classroom `1d62ae9daced` and gateway `7b8ade47ca58`. No material, tools, prior conversation, saved test thread, generated lesson or paid fallback was requested.
+
+| Native client | Observed result | Evidence limit |
+| --- | --- | --- |
+| Chat · Responses | Expected reply matched. SDK retry count was zero. | The diagnostic harness expected to block transport during rehearsal. Its HTTP client hook missed the installed SDK wrapper. The counter recorded no request despite the reply. The gateway had no matching access log. Treat this as the one authorized Chat test. Its provider HTTP status and outbound count are unverified. No second Chat attempt was made. |
+| Classroom · Chat Completions | One forwarded request, HTTP 200 from the bridge and verification handler, expected reply matched. | The compiled handler ran with normal owner verification and the saved provider. A transport guard limited it to one synthetic turn. The rehearsal returned a local fixture with zero forwards. |
+
+A future test must inject the [bounded Chat transport](../../deploy/tests/provider_probe.py) into the explicit diagnostic client. First run it against a synthetic responder in a network-disabled container. Require exactly one observed attempt and one forwarded request, a 200 response and the expected match. Treat a missing observation or timeout as spent. Do not retry on ambiguous delivery. The [regression](../../deploy/tests/check_native_provider_errors.py) rejects mismatched routes, extra context, tools, a different model, excess output, unobserved replies and a second attempt, including after timeout.
+
+**Recovery defect.** A completion event could carry a failed status or nested quota error after a text delta. Chat forwarded that event before checking it. Some malformed failures also threw before the error could be safely returned. The gateway now checks the event before either adapter forwards a completion or saves reasoning. Quota errors retain their usage guidance. Incomplete replies stay incomplete. Both adapters can process the next valid response. The initial focused test recorded 12 failures and 10 errors. All 32 combinations of eight terminal states, two engines and two delivery modes then passed, with both recovery checks.
+
+**Offline verification.** The previous 112-case error test paired only one format per engine. The revised test runs both formats on both engines and verifies one attempted POST per failure. Each of the standard, packaged and private optional APIs passed 224 cases across four connection kinds and fourteen failure conditions. Replaying a truncated stream and a failed completion through the native Chat SDK rejected both after HTTP 200. No additional inference was used.
+
+```powershell
+$env:PYTHONPATH = 'packages/contracts/python;services/gateway;services/gateway/tests'
+$providerImage = 'sha256:c1407ab0a0e1cf72437e1aa6a779ced7537c4cb57fc9807269e68e1f45b3d72d'
+$gatewayImage = 'sha256:d5d306a48c2bd9b1428a9995b42db04a14da8749dce5d916b1ce4a51e500433e'
+python -B -m unittest discover -s services/gateway/tests
+python -B deploy/tests/check_native_provider_errors.py
+python -B deploy/tests/check_native_provider_errors.py --packaged
+python -B deploy/tests/check_native_provider_errors.py --providers $providerImage
+python -B deploy/desktop/check_fresh_runtime.py --candidate windows --gateway $gatewayImage --providers $providerImage --upgrade
+python -B deploy/desktop/check_fresh_runtime.py --candidate macos --gateway $gatewayImage --providers $providerImage --upgrade
+```
+
+All commands exited 0 with the project environment. Of 298 gateway tests, 295 passed and three skipped on Windows. The 50 Linux checks covered the symlink case on the candidate. Both skipped Node owner checks passed on the matching isolated Classroom source. Windows recipe `652d0d0dda` and macOS recipe `31d0dbb8fd` each passed 22 checks on Windows Docker Desktop. Both removed only their own temporary projects. Native Mac host verification remains open.
+
+**Owner install.** Only `provider_bridge.py` and `response_bridge.py` changed in the single extra layer above the previous image. Both files were compared with source, with the original versions checked against `2ead4bd74`. The initial preflight stopped at image lookup with an unset candidate ID. The corrected ID came from the verified build receipt. Two idle checks passed before stopping the gateway. The offline archive on G in `gateway32-f822ae8a86` was read back in full. Health and Home served, nine other container IDs and the volume set were unchanged, and the readback matched the desktop settings, both native catalogs, masked provider state, materials and saved conversation IDs. All 25 modules, 29 readiness rows and 39 routes remained available. The personal API and optional worker choices stayed unchanged. Retain the previous gateway for rollback. Live results above predate this change. Post-install checks used zero model calls.
+
 ### Live test approvals
 
-No live allowance is outstanding. The earlier ChatGPT allowance was consumed on older images. Approval for a test image or local dependency does not cover API usage, delivery to people, cloud storage or installing workers in a personal workspace.
+No live allowance is outstanding. The earlier and renewed two-test ChatGPT allowances are both spent. Approval for a test image or local dependency does not cover API usage, delivery to people, cloud storage or installing workers in a personal workspace.
 
 | Proposed scope | Permission and limit | Acceptance |
 | --- | --- | --- |
-| A · Current ChatGPT text routes | Two short requests total using the existing selected ChatGPT account and `gpt-6.2-sol` if still selected. One per engine, synthetic `Reply only OK`, no tools, chat history, learner files, saved conversation, retries or paid API fallback. Stop if the model or account selection differs. | Verify native Chat and Classroom responses separately with the installed gateway. Keep only status and a boolean match. This covers connectivity, not a lesson. |
+| A · ChatGPT text routes · spent | Two short synthetic tests authorized, one per engine on the existing selected account with `gpt-6.2-sol`. No extra requests, real workflow, saved conversation or paid fallback. | [Both matches and the Chat instrumentation gap](#text-routes-and-stream-recovery--18-december-2026) are recorded. Do not retry under this allowance. |
 | B · Real learning workflow | Separate approval of provider, model, input scope, request and spend limits before a new synthetic saved chat, follow-up, or minimal generated lesson. Keep results in a disposable workspace. | Save, interrupt, resume and reopen. Allow for title generation, planning and multiple native model calls. |
 | C · Documents and graphs | Identify text and embedding models, choose ordinary indexing or a named graph mode, and agree request limits and a total budget. One short synthetic passage and one question. Include provider checks and batch counts. | Verify cited retrieval after reopening. Do not retry failed paid submissions without budget. |
 | D · Search and media | Specify allowed endpoints, models and total budget. Proposed per selected capability, one search, one short text-to-speech clip, one synthetic transcription, one small image or one shortest supported video. Agree polling and result downloads for asynchronous jobs. | Verify citations and reopen saved outputs. Ensure a failed or stopped job does not duplicate a submission. |
@@ -487,7 +518,7 @@ Use only the selected Settings connections or operator-managed test credentials.
 
 | Capability | Prerequisite and recovery check |
 | --- | --- |
-| External text, embeddings, search, voice, image and video | For each real endpoint agree the account, permitted synthetic material, model and usage limit first. Exercise a native operation, interrupt or reject it, restore the provider and confirm the next saved choice. Verify citations after retrieval and media reopening after completion. The previous two ChatGPT calls are spent. |
+| External text, embeddings, search, voice, image and video | For each real endpoint agree the account, permitted synthetic material, model and usage limit first. Exercise a native operation, interrupt or reject it, restore the provider and confirm the next saved choice. Verify citations after retrieval and media reopening after completion. Both ChatGPT allowances are spent. |
 | Optional channels and graph services | Use an explicitly authorized test room or tenant with the private workers. Confirm homeserver sync recovery, attachment policy, cancellation and graph build and query against approved model endpoints. The local responder covered rejected and revoked authorization, recovery, attachment policy and both graph cancellations. Live room and encrypted-room compatibility still require separate evidence. Never send a message or upload learner material as part of the default regression. |
 | Operator and native platform installs | Same-version wrapper replacement and private four-service rollback passed. Both approved registry images passed isolated provider recovery. Verify full private engine setup on target platforms, a separate release pair when available and real bucket policy only in a dedicated empty test namespace. Keep the optional terminal case conditional on an interpreter exposing IUTF8. |
 

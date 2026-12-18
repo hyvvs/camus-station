@@ -125,11 +125,33 @@ def response_body(raw):
 
 
 def stream_error(event):
-    error=event.get('response',{}).get('error') or event.get('error') or event
+    response = event.get('response')
+    nested = response.get('error') if isinstance(response, dict) else None
+    error = nested or event.get('error') or event
     code=error.get('code') if isinstance(error,dict) else None
     if code in {'subscription_sharing_usage_limit_exceeded','subscription_sharing_usage_unavailable','rate_limit_exceeded','insufficient_quota'}:
         return ConnectionError('usage_limit','ChatGPT usage is unavailable or its limit was reached. Choose another provider or review usage in ChatGPT.',429)
     return ConnectionError('inference_failed','The model did not complete this response. Retry or choose another provider.',502)
+
+
+def validate_event(event):
+    """Check provider state before forwarding bytes or caching reasoning."""
+    if not isinstance(event, dict):
+        raise ConnectionError('invalid_stream', 'The model returned an invalid event.', 502)
+    kind = event.get('type')
+    if event.get('error') or kind in ('error', 'response.failed', 'response.incomplete',
+                                      'response.cancelled', 'response.canceled'):
+        raise stream_error(event)
+    if not isinstance(kind, str) or not NAME.fullmatch(kind):
+        raise ConnectionError('invalid_stream', 'The model returned an invalid event.', 502)
+    response = event.get('response')
+    if isinstance(response, dict) and (response.get('error') or response.get('status') in
+                                      ('failed', 'incomplete', 'cancelled', 'canceled')):
+        raise stream_error(event)
+    if kind == 'response.completed':
+        # Some compatible senders omit status but include the final output.
+        if not isinstance(response, dict) or not response or response.get('status', 'completed') != 'completed':
+            raise ConnectionError('interrupted_stream', 'The response ended before completion.', 502)
 
 
 class Completion:

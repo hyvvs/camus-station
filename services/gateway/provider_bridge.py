@@ -15,7 +15,7 @@ import httpx
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from chatgpt import ConnectionError, RESOURCE
-from response_bridge import Completion, response_body, events, stream_error
+from response_bridge import Completion, response_body, events, validate_event
 from provider_transport import ProviderTransport
 
 
@@ -189,8 +189,8 @@ class ProviderBridge:
                 if not direct:yield 'data: '+json.dumps(completion.chunk({'role':'assistant'}))+'\n\n'
                 async for event in events(response):
                     self.live(cap)
+                    validate_event(event)
                     if direct:
-                        if event.get('type') in {'response.failed','response.incomplete','error'}:raise stream_error(event)
                         if event.get('type')=='response.completed':terminal=event.get('response')
                         if stream:yield 'event: '+str(event.get('type','message'))+'\ndata: '+json.dumps(event)+'\n\n'
                     else:

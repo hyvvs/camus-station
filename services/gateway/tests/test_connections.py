@@ -197,6 +197,53 @@ class BridgeTests(unittest.TestCase):
         response=self.infer(False)
         self.assertEqual(response.status_code,502);self.assertEqual(response.json()['error']['code'],'interrupted_stream')
 
+    def test_terminal_failure_is_checked_before_both_engines_receive_completion(self):
+        diagnostic = {'code': 'insufficient_quota', 'message': 'private upstream diagnostics'}
+        states = [
+            ({'type': 'response.completed', 'response': {'status': 'failed', 'error': diagnostic}}, 429),
+            ({'type': 'response.completed', 'response': {'status': 'incomplete'}}, 502),
+            ({'type': 'response.completed', 'response': {'status': 'completed', 'error': diagnostic}}, 429),
+            ({'type': 'response.cancelled', 'response': {'status': 'cancelled'}}, 502),
+            ({'type': 'response.completed', 'response': None}, 502),
+            ({'type': 'error', 'response': None, 'error': diagnostic}, 429),
+            ({'error': diagnostic}, 429),
+            (None, 502),
+        ]
+        good = self.events
+        for engine, route, prompt in (
+            ('tutor', 'responses', {'input': 'Synthetic'}),
+            ('classroom', 'chat/completions', {'messages': [{'role': 'user', 'content': 'Synthetic'}]}),
+        ):
+            handle = self.bridge.capability(self.owner, self.account, 'chatgpt', engine)
+
+            def send(stream):
+                return self.shell.post('/internal/providers/v1/' + route,
+                    json={'model': 'account-model', 'stream': stream, **prompt},
+                    headers={'Authorization': 'Bearer ' + handle})
+
+            for event, status in states:
+                for stream in (True, False):
+                    with self.subTest(engine=engine, event=event, stream=stream):
+                        self.events = [good[0], event]
+                        response = send(stream)
+                        self.assertEqual(response.status_code, 200 if stream else status)
+                        self.assertNotIn('private upstream diagnostics', response.text)
+                        self.assertNotIn('response.completed', response.text)
+                        self.assertNotIn('[DONE]', response.text)
+                        if stream:
+                            chunks = [json.loads(line[6:]) for line in response.text.splitlines()
+                                      if line.startswith('data: ')]
+                            self.assertEqual(chunks[-1]['error']['status_code'], status)
+                            self.assertFalse(any(c.get('finish_reason') for chunk in chunks
+                                                 for c in chunk.get('choices', [])))
+                        else:
+                            self.assertEqual(response.json()['error']['status_code'], status)
+                        self.assertFalse(self.bridge.active.get(self.owner))
+            self.events = good
+            recovered = send(True)
+            self.assertIn('response.completed' if route == 'responses' else '[DONE]', recovered.text)
+            self.assertNotIn('provider_error', recovered.text)
+
     def test_unknown_model_and_hosted_capabilities_do_not_reach_inference(self):
         response=self.infer(body={'model':'not-authorized','messages':[]})
         self.assertEqual(response.status_code,400)
