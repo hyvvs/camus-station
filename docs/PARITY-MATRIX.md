@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 2026-12-18 · [Standalone, media and recovery checks](execution/SETTINGS-ROUTING-02.md#native-deployment-and-simultaneous-saves--18-december-2026) · A18/A19/A22/A24/A33/A34 and B6/B11/B13/B15/B27. Two Linux CLI/Web profiles, six deployment configurations, native desktop lifecycle fixtures, Darwin process cleanup, original SDK and PostgreSQL contracts. Both browser profiles verified four current jobs, a save and a stale competing edit, new assignments and calendar recovery. Offline rejection coverage includes both engine routes. Real installations, live services and external storage remain open.
+
 - 2026-12-18 · A14, A18, A19, B6, B7, B11, B13 · [Embedding changes and provider coverage](execution/SETTINGS-ROUTING-02.md#embedding-changes-and-provider-coverage--18-december-2026). In both profiles, active imports and searches kept their binding. Failed rebuilds retained published citations. Relay and original offline provider tests covered rotation, credential removal and recovery. Live acceptance, the macOS parser case and original deployment variants remain open.
 
 - 2026-12-18 · A14, A18, A19, B6, B7, B11, B13 · [Credential changes and active services](execution/SETTINGS-ROUTING-02.md#credential-changes-and-active-services--18-december-2026). Both native catalogs rejected stale choices after a credential-only edit. Active provider switches preserved media output and search citations. Isolated browser runs retained uploads and assignments after failure and retry. Tested service logs excluded the seeded private markers. These are local fixtures. Live external variants remain open.

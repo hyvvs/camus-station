@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-18 · [Standalone, media and recovery checks](execution/SETTINGS-ROUTING-02.md#native-deployment-and-simultaneous-saves--18-december-2026). Order 2. Installed shell `28f3ba2467d9` keeps Settings responsive with four Classroom media jobs active. Both builds rejected the stale peer, preserved the jobs and received later calendar updates. Both CLI/Web profiles, six Compose configurations, original SDK suites and macOS parser and desktop checks passed within the recorded scope.
+
 - 2026-12-18 · [Embedding changes and provider coverage](execution/SETTINGS-ROUTING-02.md#embedding-changes-and-provider-coverage--18-december-2026). Order 2. Both profiles retained citations through provider changes and recovered from a key revoked during rebuild. Saved provider workflows passed in both browsers. Original CLI, service and provider suites ran offline. Configured service and deployment acceptance remains open.
 
 - 2026-12-18 · [Credential changes and active services](execution/SETTINGS-ROUTING-02.md#credential-changes-and-active-services--18-december-2026). Order 2. Stale choices are refused after a key-only edit. Active voice, image, video and cited search calls finished on their original providers and subsequent calls used the new selections. Rejected Classroom jobs passed a synthetic log disclosure check. Home keeps its current destinations and existing study data.
@@ -245,7 +247,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: SETTINGS-ROUTING-02 — native execution and provider continuity
 
-Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Continue with original standalone and deployment paths, the remaining macOS parser case and configured provider prerequisites. Keep the active embedding and relay checks in the regression suite. Retain the same-tab queue regression and investigate reducing waits at full connection saturation. Check diagnostics beyond the tested tags. Keep incompatible optional packages isolated and preserve the original advanced controls. Both approved live text tests were used. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
+Continue S3-02 and S4-01/02/03 using the [execution record](execution/SETTINGS-ROUTING-02.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Continue with isolated optional provider prerequisites, configured service recovery, S3 and real operator and desktop deployments beyond the tested schemas and fixtures. Retain the embedding, stream, competing editor and four-job browser regressions. Confirm terminal IUTF8 where exposed. Recheck full PostgreSQL job recovery when the 17 GiB reserve is available. Keep incompatible optional packages isolated and preserve the original advanced controls. Both approved live text tests were used. Additional live services require agreed prerequisites, data and usage limits. Keep long-book evaluation, cross-engine source selection and learner controls on their existing roadmap.
 
 ## UI-COH-01 — review existing-screen UI and branding
 

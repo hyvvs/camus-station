@@ -136,20 +136,57 @@ module.exports.checkClassroomServices=async({page,trace})=>{
         }while(Date.now()<deadline);
         trace('Held Classroom requests '+arrived.join(','));
         assert.deepEqual(arrived,seen.sort());
-        const started=queued && page.waitForRequest(req=>req.method()==='PUT' &&
-          new URL(req.url()).pathname==='/api/model-config',{timeout:5000});
-        const save=change({kind:'slots',set:Object.fromEntries(keys.map(k=>[k,alternate[k]]))});
+        const calendar = queued && page.waitForResponse(response =>
+          new URL(response.url()).pathname === '/native/tutor/api/calendar/stream' &&
+          response.status() === 200, {timeout: 10000});
+        const previous = view.revision;
+        const start = Date.now();
+        const [saveMs] = await Promise.all([
+          change({kind:'slots',set:Object.fromEntries(keys.map(k=>[k,alternate[k]]))})
+            .then(()=>Date.now()-start),
+          calendar,
+        ]);
         if(queued){
-          // Release exactly one job once the tab has issued its write. The
-          // remaining three must still be held when the write completes.
-          await Promise.all([save,started.then(()=>status('FINISH ASR'))]);
-        }else await save;
-        trace(queued?'Same-tab save with three jobs held':'Saved with four jobs held');
+          // An older editor must not overwrite the winning slots while
+          // their previous providers are still completing active jobs.
+          const conflict=await api('/model-config','PUT',{
+            revision:previous,change:{kind:'slots',clear:keys}
+          },409,peer);
+          assert.equal(conflict.error.code,'CONFLICT');
+          const observed=await api('/model-config','GET',undefined,200,peer);
+          assert.equal(observed.revision,view.revision);
+          assert.deepEqual(observed.slots,view.slots);
+          assert.ok(saveMs<10000,'Settings waited for a provider timeout');
+          assert.deepEqual(await status('STATUS'),seen.sort());
+          trace('Same-tab save confirmed in '+saveMs+' ms, stale peer refused and calendar reconnected with four media jobs held');
+        }else trace('Saved with four jobs held');
         for(const key of keys)assert.equal(view.slots.find(s=>s.slot===key).assignment,alternate[key]);
       }finally{
         await status('RELEASE');
         const error=await held;
         if(error)throw error;
+      }
+      if(queued){
+        // A successful HTTP reconnection alone doesn't prove the original
+        // reminder subscriber received the next native revision.
+        const calendars='/native/tutor/api/calendar/calendars';
+        const updated=page.waitForResponse(r=>new URL(r.url()).pathname==='/native/tutor/api/calendar/events' &&
+          r.status()===200,{timeout:8500});
+        const entry=await peer.evaluate(async path=>{
+          const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({name:'Temporary calendar check',color:'#705ac3'})});
+          if(response.status!==201)throw Error('Calendar fixture '+response.status);
+          return response.json();
+        },calendars);
+        try{
+          const events=await (await updated).json();
+          assert.ok(events.revision>=entry.revision,'Reminders missed the revision after reconnect');
+          trace('New peer calendar revision reached original reminder subscriber');
+        }finally{
+          const removed=await peer.evaluate(async path=>(await fetch(path,{method:'DELETE'})).ok,
+            calendars+'/'+encodeURIComponent(entry.calendar.id));
+          assert.ok(removed);
+        }
       }
       await run('TESTNEXT');
       seen.push(...keys.map(k=>k+':alternate'));

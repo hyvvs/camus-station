@@ -1,3 +1,13 @@
+## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · standalone and busy Settings
+
+**Order 2 remains active** · `integration/seamless-foundation`, based on `17b60cf`. [Standalone, media and recovery checks](execution/SETTINGS-ROUTING-02.md#native-deployment-and-simultaneous-saves--18-december-2026) includes reproduction, receipts and limitations. Six Compose profiles resolved. Both Linux CLI/Web profiles completed two detached cycles with all 25 modules. Native macOS lifecycle and parser CI passed. Classroom SDK passed 3,342 tests including 276 PostgreSQL cases, plus 332 root tests.
+
+**Installed** · Shell `28f3ba2467d9`, previous `635072d0ace4` preserved under `shell26-73991adbe5` on G:. Reload open pages to pick up the script. Ten services running, exact HTTP bytes confirmed. Nine other service IDs and all volume names preserved. No account, upstream or dependency changes. Both disposable browser profiles committed the same-tab save with all four media jobs active, refused a stale peer and delivered the next reminder revision. Settings, provider, offline failure and recovery suites passed.
+
+**Next** · Follow the [execution plan](EXECUTION-PLAN.md) and [field map](execution/SETTINGS-FIELD-MAP.md). Keep optional libraries separate. Verify remaining configured services, actual operator and platform installs and S3. Keep the database job rerun behind its existing disk check. No further live requests approved. Keep G2 visual review and public distribution gates open.
+
+**Decisions** · [ADR 0007](adr/0007-official-chatgpt-access-and-glass-desktop.md), [ADR 0013](adr/0013-one-settings-experience.md) and [ADR 0020](adr/0020-learning-state-authorities.md) still apply.
+
 ## 2026-12-18 · SETTINGS-ROUTING-02 · HANDOFF · embedding changes
 
 **Order 2 remains active** · `integration/seamless-foundation`, based on `f2e1f55`. [Embedding changes and provider coverage](execution/SETTINGS-ROUTING-02.md#embedding-changes-and-provider-coverage--18-december-2026) includes commands, exit codes, test boundaries and recovery behavior. Ten document scenarios passed on each profile. Changes during import, retrieval and rebuild preserved source identity and citations. Revoking a key mid-rebuild can stop the job. The previous index stayed readable and explicit retry succeeded.
