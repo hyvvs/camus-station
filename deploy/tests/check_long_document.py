@@ -645,6 +645,69 @@ def complex_layouts(root):
             page.insert_text((35,50+i*25),f"Trial {i} pressure")
             page.insert_text((350,50+i*25),f"Result {i}")
         assert extract(page,False)[1] == page.get_text(sort=True).strip()
+        # Merged headers, an empty cell, a row-spanning label and wrapped
+        # values. Native line sorting interleaves the neighboring stations.
+        table=pdf.new_page(width=620,height=630)
+        table.insert_text((32,42),"Table 4. Observatory comparison")
+        for y in (70,114,156,292):
+            table.draw_line((30,y),(590,y))
+        table.draw_line((170,224),(590,224))
+        for x in (30,170,590):
+            table.draw_line((x,70),(x,292))
+        table.draw_line((380,114),(380,292))
+        for x,y,value in (
+            (42,94,"Region"),(180,94,"Two instruments"),
+            (42,137,"Area"),(180,137,"North"),(390,137,"South"),
+            (42,191,"Highlands"),(180,185,"Primary mirror"),(180,203,"silvered glass"),
+            (390,185,"Secondary mirror"),(390,203,"polished metal"),(390,253,"Recalibrated")):
+            table.insert_text((x,y),value)
+        table.insert_text((32,348),"Source note. Measured in winter.")
+        diagram=pdf.new_page(width=620,height=630)
+        diagram.insert_text((32,42),"Light path")
+        for x,label,detail in ((32,"Intake","Clear aperture"),(230,"Optics","Prism assembly"),
+                               (428,"Recorder","Photographic plate")):
+            diagram.draw_rect((x,100,x+152,186))
+            diagram.insert_text((x+10,134),label)
+            diagram.insert_text((x+10,158),detail)
+            if x>32:
+                diagram.draw_line((x-46,143),(x,143))
+                diagram.draw_polyline([(x-7,138),(x,143),(x-7,148)])
+        diagram.insert_text((32,221),"Figure 9. Experimental apparatus.")
+        for page,parts in (
+            (pdf[-2],["Table 4.","Region\tTwo instruments","Area\tNorth\tSouth",
+                      "Highlands\tPrimary mirror silvered glass\tSecondary mirror polished metal",
+                      "\t\tRecalibrated","Source note."]),
+            (diagram,["Light path","Intake Clear aperture\tOptics Prism assembly\tRecorder Photographic plate",
+                      "Figure 9. Experimental apparatus."])):
+            for rotation in (0,90,180,270):
+                page.set_rotation(rotation)
+                body = extract(page,False)[1]
+                assert all(part in body for part in parts),repr(body)
+                assert [body.index(t) for t in parts] == sorted(body.index(t) for t in parts)
+                assert Counter(body.split()) == Counter(page.get_text(sort=True).split())
+        print("Spanning cells, empty column, grouped diagram labels and caption in four orientations passed")
+        # A partial border or an unrelated text block in the same band must
+        # not cause neighboring words to be silently absorbed into that box.
+        ambiguous=pdf.new_page()
+        for x in (25,240):
+            ambiguous.draw_rect((x,55,x+140,150))
+            ambiguous.insert_text((x+8,78),"Beginning")
+            ambiguous.insert_text((x+8,100),"Ending")
+        ambiguous.insert_text((399,78),"Marginalia")
+        assert extract(ambiguous,False)[1] == ambiguous.get_text(sort=True).strip()
+        with patch.object(pymupdf.Page, "get_cdrawings", side_effect=RuntimeError("unsupported drawing")):
+            assert extract(pdf[-3],False)[1] == pdf[-3].get_text(sort=True).strip()
+            first = extract(pdf[0],False)[1]
+            assert first.index("LeftEnd") < first.index("RightStart")
+        # No guess about missing rules or a connector crossing a piece of text.
+        open_grid = pdf.new_page(width=600,height=720)
+        for x in (30,175,320):
+            open_grid.draw_line((x,100),(x,160))
+            if x<320:
+                open_grid.insert_text((x+10,120),"First")
+                open_grid.insert_text((x+10,145),"Second")
+        open_grid.draw_line((30,100),(320,100))
+        assert extract(open_grid,False)[1] == open_grid.get_text(sort=True).strip()
         raw = pdf.tobytes()
         expected_text = [extract(page, False)[1] for page in pdf]
     print("Two-column order, trailing footnote and table fallback passed",flush=True)
@@ -659,7 +722,8 @@ def complex_layouts(root):
     def call(action, **options):
         return idx.operate(root,folder,action,dict(sha256=sha,**options))
     assert call("step",cursor=0)["searchable"] == len(expected_text)
-    for number, token in enumerate(("LeftEnd","Figure","InsetBottom","Orbit","RightNote","pressure"), 1):
+    for number, token in enumerate(("LeftEnd","Figure","InsetBottom","Orbit","RightNote","pressure",
+                                    "Recalibrated","Prism","Marginalia","Second"), 1):
         params = dict(first=number,last=number)
         found = call("search",query=token,**params)["hits"]
         assert found, token
@@ -669,7 +733,7 @@ def complex_layouts(root):
         assert hit["page"] == number and token in hit["quote"]
         assert verified["text"] == expected_text[number-1], (token, verified["text"][:150])
         assert verified["text"][hit["start"]:hit["end"]] == hit["quote"]
-    print("Reopened exact note, table, column and caption evidence from a six-page publication")
+    print("Reopened exact note, table, column and caption evidence from a ten-page publication")
 
 
 def scan(root):

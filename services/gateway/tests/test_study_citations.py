@@ -12,6 +12,13 @@ from test_knowledge_document import register_second_source
 
 
 class TranscriptLabel(unittest.TestCase):
+    def test_printed_location_retains_distinct_page_labels_without_duplicates(self):
+        from study_trace import label
+        value = dict(item={},page=dict(page=3,label="3"),start=12)
+        self.assertEqual(label(value,printing=True),"Unit 3 · Character 13")
+        value["page"]["label"] = "iii"
+        self.assertEqual(label(value,printing=True),"Unit 3 · iii · Character 13")
+
     def test_long_recording_seconds_keep_native_precision(self):
         from study_trace import label
         for seconds, expected in ((0.0, "0"), (12340.0, "12340"), (3723.125, "3723.125"),
@@ -55,6 +62,20 @@ class CitationChat(Inspector):
         keys = re.findall(r"#camus-source-([a-f0-9]{64})", reply)
         self.assertEqual(len(keys), 2)
         return self.body["document"]["recipient"], keys, reply
+
+    def test_print_chat_uses_original_and_reference_rechecks_access(self):
+        recipient, (_, key), _ = self.send()
+        target = dict(recipient=recipient, key=key)
+        row, = self.copy("/print", target=target)["rows"]
+        self.assertEqual(set(row), {"reference","location","edition","notices","excerpt"})
+        self.assertEqual(row["excerpt"], self.lookup(recipient,key=key)["excerpt"])
+        self.assertEqual(self.copy("/print",target=dict(reference=row["reference"]))["rows"],[row])
+        self.copy("/print",409,target=dict(target,excerpt="Learner notes"))
+        self.copy("/print",409,target=target,quote="Override")
+        self.fixture.denied["/api/materials/material-1"] = 403
+        self.copy("/print",409,target=target)
+        self.copy("/print",409,target=dict(reference=row["reference"]))
+        self.assertEqual(len(self.sent),1)
 
     def test_copy_cannot_replace_its_own_notebook_edition(self):
         access = self.fixture.pointer("tutor","notebook","original","study")
@@ -230,6 +251,48 @@ class CitationLesson(Inspector):
         return self.copy("/bundle",status,stage=stage["reference"]["id"],
                          scenes=[dict(id=s["id"],stamp=scene_stamp(s)) for s in scenes])
 
+    def test_print_lesson_only_includes_verified_originals(self):
+        stage = self.create()
+        target = dict(recipient=stage)
+        with patch("source_access.route",side_effect=AssertionError("Model access")):
+            full = self.copy("/print",target=target)
+            self.assertEqual(full["omitted"],0)
+            self.assertEqual([r["passage"] for r in full["rows"]],[1,2])
+            self.fixture.denied["/api/materials/material-1"] = 403
+            short = self.copy("/print",target=target)
+            self.assertEqual(short,dict(omitted=1,rows=full["rows"][1:]))
+            self.document["scenes"][1]["title"]="Learner edit"
+            self.copy("/print",409,target=target)
+            original = self.copy("/print",target=dict(target,index=1))["rows"][0]
+            self.assertIn("lesson has changed",original["notices"][0])
+            self.assertEqual(original["excerpt"],"fixture-two")
+
+    def test_cue_ranges_survive_bundle_print_and_text_and_must_match_verification(self):
+        stage = self.create()
+        original = self.fixture.service.transport
+        moved = False
+
+        async def handler(req):
+            response = await original.handle_async_request(req)
+            if req.url.path.endswith(("/page","/verify")):
+                end = 4000 if moved and req.url.path.endswith("/verify") else 3725
+                location = dict(cue="captions",startSeconds=3723.125,endSeconds=end)
+                return httpx.Response(200,json=dict(response.json(),location=location))
+            return response
+
+        self.fixture.service.transport = httpx.MockTransport(handler)
+        scenes = self.document["scenes"][:2]
+        row = self.bundle(stage,scenes)["sources"][0]
+        self.assertEqual(row["timing"],"Captions · 1:02:03.125 to 1:02:05")
+        target = dict(reference=row["reference"])
+        printed = self.copy("/print",target=target)["rows"][0]["location"]
+        self.assertIn(row["timing"],printed)
+        self.assertNotIn("3723.125 seconds",printed)
+        self.assertIn(row["timing"],self.copy("/export",target=target)["text"])
+        moved = True
+        self.copy("/print",409,target=target)
+        self.assertFalse(self.bundle(stage,scenes)["sources"])
+
     def test_native_export_pins_scene_ids_and_rechecks_independent_grants(self):
         stage = self.create()
         one, two, quiz = self.document["scenes"]
@@ -273,6 +336,10 @@ class CitationLesson(Inspector):
             return value
 
         with patch("study_citations.original",change):
+            partial = self.copy("/print",target=dict(recipient=stage))
+            self.assertEqual(partial["omitted"],1)
+            self.assertEqual([r["passage"] for r in partial["rows"]],[2])
+            self.fixture.denied.pop("/api/materials/material-1")
             only, = self.bundle(stage,[one,two])["sources"]
             self.assertEqual(only["id"],two["id"])
 
@@ -282,6 +349,9 @@ class CitationLesson(Inspector):
             return value
 
         with patch("study_citations.original",edit):
+            title = two["title"]
+            self.copy("/print",409,target=dict(recipient=stage))
+            two["title"] = title
             self.bundle(stage,[two],409)
 
     def test_lesson_copy_distinguishes_edited_scenes(self):

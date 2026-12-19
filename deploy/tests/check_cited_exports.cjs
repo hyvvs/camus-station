@@ -80,7 +80,7 @@ exports.checkNoteCopies = async (page, classroomRoot, bulk, codes) => {
   }
 };
 
-exports.checkExports = async (page, classroomRoot) => {
+exports.checkExports = async (page, classroomRoot, expected=phrases, timing='') => {
   const JSZip = archives(classroomRoot);
   const archive = async (...args) => JSZip.loadAsync(await download(page,...args));
   const response = page.waitForResponse(r=>r.url().endsWith('/citation/bundle'));
@@ -88,17 +88,21 @@ exports.checkExports = async (page, classroomRoot) => {
     download(page,words.script,words.scriptMd,'.md'),
     response.then(r=>r.json()).then(data=>data.sources.length)
   ]);
-  assert.equal(count,2);
+  assert.equal(count,expected.length);
   const md = String(mdBytes);
   const ids = references(md);
-  assert.equal(ids.length,2);
-  assert.notEqual(ids[0],ids[1]);
+  assert.equal(ids.length,expected.length);
+  assert.equal(new Set(ids).size,ids.length);
+  function checkTime(value) {
+    if(timing) assert(value.includes(timing) && !value.includes('Opening remarks'));
+  }
   const doc = await archive(words.script,words.scriptDocx,'.docx');
   const body = await xml(doc,'word/document.xml');
   assert.deepEqual(references(body),ids);
   for (const [i,reference] of ids.entries()) {
     for (const content of [md,body]) {
-      assert(content.includes(phrases[i]) && content.indexOf(phrases[i]) < content.indexOf(reference));
+      assert(content.includes(expected[i]) && content.indexOf(expected[i]) < content.indexOf(reference));
+      checkTime(content);
       assert(content.includes('Edition ') && content.includes('Character '));
     }
     const result = await page.evaluate(async reference=>{
@@ -108,7 +112,8 @@ exports.checkExports = async (page, classroomRoot) => {
         body:JSON.stringify({target:{reference}})});
       return (await response.json()).text;
     },reference);
-    assert(result.includes(phrases[i]) && result.includes(reference));
+    checkTime(result);
+    assert(result.includes(expected[i]) && result.includes(reference));
   }
 
   for (const placeholders of [false,true]) {
@@ -117,9 +122,10 @@ exports.checkExports = async (page, classroomRoot) => {
     const deck = Object.keys(pack.files).find(name=>name.endsWith('.pptx'));
     for (const pptx of [slides,await JSZip.loadAsync(await pack.file(deck).async('nodebuffer'))]) {
       const count = pptx.file(/^ppt\/slides\/slide\d+\.xml$/).length;
-      assert.equal(count,placeholders?3:2);
+      assert.equal(count,expected.length+Number(placeholders));
       for (let n=1;n<=count;n++) {
         const notes = await xml(pptx,'ppt/notesSlides/notesSlide'+n+'.xml');
+        if(n<=ids.length) checkTime(notes);
         assert.deepEqual(references(notes),ids.slice(n-1,n));
       }
     }
@@ -127,9 +133,11 @@ exports.checkExports = async (page, classroomRoot) => {
   const portable = await archive(words.classroomZip,null,'.zip');
   const manifest = JSON.parse(await portable.file('manifest.json').async('string'));
   assert.equal(manifest.formatVersion,1);
-  assert.deepEqual(manifest.scenes.map(s=>s.type),['slide','slide','quiz']);
+  assert.deepEqual(manifest.scenes.map(s=>s.type),[...expected.map(()=>'slide'),'quiz']);
   assert(manifest.scenes.every(s=>!('id' in s)));
-  assert.deepEqual(references(await portable.file('Camus references.txt').async('string')),ids);
+  const codes=await portable.file('Camus references.txt').async('string');
+  checkTime(codes);
+  assert.deepEqual(references(codes),ids);
   const html = String(await download(page,words.html,words.htmlSilent,'.html'));
   const manifestText = await page.evaluate(source=>{
     const doc = new DOMParser().parseFromString(source,'text/html');
@@ -137,13 +145,14 @@ exports.checkExports = async (page, classroomRoot) => {
     return doc.getElementById('openmaic-classroom').textContent;
   },html);
   const offline = JSON.parse(manifestText);
-  assert.equal(offline.scenes.length,3);
+  assert.equal(offline.scenes.length,expected.length+1);
   assert.deepEqual(references(JSON.stringify(offline)),ids);
-  for (const [i,phrase] of phrases.entries()) {
+  for (const [i,phrase] of expected.entries()) {
     const content = JSON.stringify(offline.scenes[i].content);
+    checkTime(content);
     assert(content.includes(phrase) && content.includes(ids[i]));
   }
-  const line = md.split('\n').find(row=>row.startsWith('Camus ref '+ids[1]));
+  const line = md.split('\n').find(row=>row.startsWith('Camus ref '+ids.at(-1)));
   assert.match(line,/Edition [a-f0-9]{64}/);
   return {ids,line};
 };

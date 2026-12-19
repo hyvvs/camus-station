@@ -1,6 +1,7 @@
 "use client";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
+import {printCitations} from "../lib/print-citations.mjs";
 import PassageTurn, {PassageBinding} from "./passage-turn.jsx";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
 import {connectedSession, knowledgeBases, knowledgeFiles, collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, cueTime, cueDescription, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
@@ -55,6 +56,34 @@ function SourceReference({workspace}) {
   </details>;
 }
 
+function PrintSources({target,lesson=false,onExpired}) {
+  const [busy,wait]=useState(false);
+  const [error,warn]=useState("");
+  const request=useRef(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  async function print() {
+    if(request.current) return;
+    const controller=request.current=new AbortController();
+    wait(true);warn("");
+    try {
+      const data=await gatewayPost(citationPath+"/print",{target},false,controller.signal);
+      if(controller.signal.aborted || document.hidden) return;
+      try { printCitations(data); }
+      catch { warn("Printing is unavailable here. Try Export citation."); }
+    } catch {
+      if(!controller.signal.aborted) onExpired();
+    } finally {
+      if(!controller.signal.aborted) {request.current=null;wait(false);}
+    }
+  }
+  return <>
+    <button type="button" disabled={busy} onClick={print} title="Print or save as PDF">
+      {busy?"Checking sources…":lesson?"Print lesson sources":"Print / PDF"}
+    </button>
+    {error && <small role="alert">{error}</small>}
+  </>;
+}
+
 function CitationCopies({target,workspace,original,expired}) {
   const [list,setList]=useState(null);
   const [note,choose]=useState("");
@@ -89,6 +118,7 @@ function CitationCopies({target,workspace,original,expired}) {
   return <div className="pdf-work">
     <div className="pdf-line">
       <button type="button" disabled={busy} onClick={()=>deliver("export")}>Export citation</button>
+      <PrintSources target={target} onExpired={()=>expired(false)}/>
       {list===null && <button type="button" disabled={busy} onClick={()=>deliver("notebooks")}>Save to notebook</button>}
       {list && !saved && (list.length?<><select disabled={busy} aria-label="Destination notebook" value={note}
         onChange={event=>choose(event.target.value)}>
@@ -169,6 +199,10 @@ function SavedCitation({recipient, citationKey, reference, workspace}) {
           Passage {i+1}{state==="unchanged"?"":" · "+state}<ChevronRight size={14}/>
         </button>)}
         <small>Quiz · {lesson.quiz}</small>
+        {index===null && !reference && lesson.passages.includes("unchanged") &&
+          <PrintSources lesson target={{recipient}} onExpired={()=>{
+            setLesson(null);warn("Couldn’t verify these passages. Check access to the lesson and its sources.");
+          }}/>}
       </div>
       {lesson.discussions?.length>0 && <div className="pdf-line">
         <small>Discussion sources</small>

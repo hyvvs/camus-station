@@ -134,12 +134,12 @@ def parallel(rows, width, gutters):
     return [b for group in groups for b in group]
 
 
-def columns(page, text):
+def columns(page, text, clip=None):
     # PyMuPDF returns unrotated block coordinates even on rotated pages.
     if len(text) < 400:
         return text
     width = (page.rect * page.derotation_matrix).width
-    rows = sorted((b for b in page.get_text("blocks") if b[6] == 0 and b[4].strip()),
+    rows = sorted((b for b in page.get_text("blocks", clip=clip) if b[6] == 0 and b[4].strip()),
                   key=lambda b: (b[1], b[0]))
     # A wider article can legitimately cross the page midpoint. First
     # measure its gutter across the page, then consider isolated dividers.
@@ -179,6 +179,140 @@ def columns(page, text):
     if len(result.encode()) <= TEXT_LIMIT and Counter(result.split()) == Counter(text.split()):
         return result
     return text
+
+
+def ruled_edges(page):
+    """Bound vector work before matching word boxes to closed rectangles."""
+    horizontal, vertical = [], []
+    count = 0
+    for path in page.get_cdrawings():
+        count += len(path["items"])
+        if count > 900:
+            return None
+        if path["type"] not in ("s", "fs") or not path.get("stroke_opacity", 1):
+            continue
+        for item in path["items"]:
+            if item[0] == "re":
+                left, top, right, bottom = item[1]
+                if right-left >= 8 and bottom-top >= 8:
+                    horizontal.extend([(top,left,right), (bottom,left,right)])
+                    vertical.extend([(left,top,bottom), (right,top,bottom)])
+            elif item[0] == "l":
+                (x,y), (u,v) = item[1:]
+                if y == v and abs(x-u) >= 8:
+                    horizontal.append((y,min(x,u),max(x,u)))
+                elif x == u and abs(y-v) >= 8:
+                    vertical.append((x,min(y,v),max(y,v)))
+
+    def join(lines):
+        # Neighboring cells often share a border made of multiple strokes.
+        edges = []
+        for pos, start, end in sorted(lines):
+            if edges and edges[-1][0] == pos and edges[-1][2]+.25 >= start:
+                edges[-1][2] = max(edges[-1][2], end)
+            else:
+                edges.append([pos,start,end])
+        return edges
+    if len(horizontal) < 2 or len(vertical) < 3:
+        return None
+    return join(horizontal), join(vertical)
+
+
+def enclosure(lines, x, y):
+    before = after = None
+    for edge in lines:
+        if edge[1] <= y <= edge[2]:
+            if edge[0] > x:
+                after = edge
+                break
+            before = edge
+    return before, after
+
+
+def ruled_text(page, text):
+    """Read closed cells and boxed labels together, never infer an arrow or relation."""
+    edges = ruled_edges(page)
+    if not edges:
+        return None
+    horizontal, vertical = edges
+    # Do not impose left-to-right order on scripts with another direction.
+    import unicodedata
+    if any(unicodedata.bidirectional(ch) in ("R","AL","RLE","RLO","RLI") for ch in text):
+        return None
+    words = page.get_text("words")
+    if len(words) * (len(horizontal)+len(vertical)) > 350_000:
+        return None
+    cells, outside = {}, []
+    for word in words:
+        x, y = (word[0]+word[2])/2, (word[1]+word[3])/2
+        left,right = enclosure(vertical,x,y)
+        top,bottom = enclosure(horizontal,y,x)
+        if not (left and right and top and bottom):
+            outside.append(word)
+            continue
+        if (any(edge[1] > top[0]+.25 or edge[2] < bottom[0]-.25 for edge in (left,right))
+                or any(edge[1] > left[0]+.25 or edge[2] < right[0]-.25 for edge in (top,bottom))):
+            outside.append(word)
+            continue
+        box = (top[0], left[0], bottom[0], right[0])
+        if (word[0] < box[1]-1 or word[2] > box[3]+1 or word[1] < box[0]-1 or word[3] > box[2]+1):
+            return None
+        cells.setdefault(box, []).append(word)
+    if not 2 <= len(cells) <= 256:
+        return None
+
+    # Process isolated bands only. Keep the unrotated coordinate system for
+    # drawings, words and clips. Separate panels may have different grids.
+    bands = []
+    for box in sorted(cells):
+        if not bands or box[0] > bands[-1][1]+.25:
+            bands.append([box[0],box[2],[]])
+        band = bands[-1]
+        band[1] = max(band[1],box[2])
+        band[2].append(box)
+    if len(bands) > 8:
+        return None
+    rect = page.rect * page.derotation_matrix
+    result = []
+    def prose(start, end):
+        clip = (rect.x0,start,rect.x1,end)
+        segment = page.get_text(sort=True,clip=clip).strip()
+        return columns(page, segment, clip)
+
+    cursor = rect.y0
+    for top,bottom,boxes in bands:
+        if any(w[1] < bottom and w[3] > top for w in outside):
+            return None
+        starts = sorted({box[1] for box in boxes})
+        if not 2 <= len(starts) <= 32:
+            return None
+        rows = {}
+        for n, (y,x,end,right) in enumerate(boxes):
+            if any(other[2] > y and other[1] < right and other[3] > x for other in boxes[:n]):
+                return None
+            row = rows.setdefault(y, [""]*len(starts))
+            # Group wrapped lines inside each label before moving sideways.
+            group = cells[y,x,end,right]
+            lines = []
+            for word in sorted(group, key=lambda w:w[3]):
+                if not lines or word[3] - lines[-1][0][3] > 2:
+                    lines.append([])
+                lines[-1].append(word)
+            row[starts.index(x)] = " ".join(
+                w[4] for line in lines for w in sorted(line, key=lambda w:w[0]))
+        if not any(sum(bool(cell) for cell in row) > 1 for row in rows.values()):
+            return None
+        if cursor < top:
+            result.append(prose(cursor,top))
+        result.append("\n".join("\t".join(row).rstrip() for row in rows.values()))
+        cursor = bottom
+    if cursor < rect.y1:
+        result.append(prose(cursor,rect.y1))
+    output = "\n\n".join(part for part in result if part)
+    from collections import Counter
+    if len(output.encode()) <= TEXT_LIMIT and Counter(output.split()) == Counter(text.split()):
+        return output
+    return None
 
 
 def scan_coverage(page):
@@ -236,7 +370,12 @@ def extract(page, retry):
         raise ValueError()
     if text:
         try:
-            text = columns(page, text)
+            structured = ruled_text(page, text)
+        except (RuntimeError, ValueError, OverflowError, TypeError, KeyError, AttributeError):
+            # Unusual vector streams must not disable ordinary text extraction.
+            structured = None
+        try:
+            text = structured or columns(page, text)
         except (RuntimeError, ValueError, OverflowError):
             pass
     if os.getenv("TESSDATA_PREFIX") and 0 < area <= 3_000_000:

@@ -112,7 +112,7 @@ def reader_test():
             run = session(m.material_id, m.revision)
             sha, proof = check(run, "Prism", "locator", 2)
             loc = run("verify", **proof)["location"]
-            assert loc == dict(locator=2, label="62:03", heading="Prism caption", cue=cue, startSeconds=3723.125),loc
+            assert loc == dict(locator=2, label="62:03", heading="Prism caption", cue=cue, startSeconds=3723.125, endSeconds=3725),loc
             from deeptutor.reading.export import export_material
             from deeptutor.reading.models import Annotation
             from study_trace import locator
@@ -122,6 +122,7 @@ def reader_test():
                                   quote=proof["quote"],note=note))
             saved = export_material(store,m.material_id,fmt="markdown").data.decode()
             assert "## Segment 2" in saved and note in saved and "3723.125 seconds" in saved, saved
+            assert "1:02:03.125 to 1:02:05" in saved, saved
             assert run("verify", **proof)["location"] == loc
             assert run("page",sha256=sha,page=2,first=2,last=2)["adjacent"] == []
             assert "startSeconds" not in run("page",sha256=sha,page=3)["location"]

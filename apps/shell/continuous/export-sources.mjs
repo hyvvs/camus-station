@@ -40,9 +40,13 @@ export async function nativeEvidence(stage, scenes, toast, post = gatewayPost) {
           !/^[a-f0-9]{24}$/.test(row.reference) || !/^[a-f0-9]{64}$/.test(row.edition) ||
           ![row.unit, row.character].every(n => Number.isSafeInteger(n) && n > 0) ||
           typeof row.excerpt !== 'string') continue;
+      // Only fixed cue labels and verified times can enter script, note or HTML output.
+      const timing = typeof row.timing === 'string' && row.timing.length <= 90 &&
+        /^(Transcribed audio|Captions|Subtitles|Chapter marker \(no speech\)|Media segment) · (No timestamp|\d{1,6}:[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?: to \d{1,6}:[0-5]\d:[0-5]\d(?:\.\d{1,6})?)?)$/.test(row.timing)
+        ? ' · ' + row.timing : '';
       const locator = 'Camus ref ' + row.reference + ' · Unit ' + row.unit +
-        ' · Character ' + row.character + (row.ocr ? ' · OCR' : '') + ' · Edition ' + row.edition;
-      result.set(row.id, {locator, reference: row.reference, excerpt: row.excerpt});
+        ' · Character ' + row.character + (row.ocr ? ' · OCR' : '') + timing + ' · Edition ' + row.edition;
+      result.set(row.id, {locator, reference: row.reference, timing, excerpt: row.excerpt});
     }
   } catch {
     // An offline classroom or an unavailable original must not block native downloads.
@@ -88,7 +92,8 @@ export function offlineScenes(scenes, evidence) {
     const {content} = scene;
     const elements = content.canvas.elements.map(element => {
       if (!/^citation-[1-5]$/.test(element.id) || element.type !== 'text') return element;
-      const code = '<p><span style="font-size:16px">Camus ref ' + source.reference + '</span></p>';
+      const code = '<p><span style="font-size:' + (source.timing ? 14 : 16) + 'px">Camus ref ' +
+        source.reference + (source.timing || '') + '</span></p>';
       return {...element, content:element.content + code, height:Math.max(element.height,55)};
     });
     return {...scene, content:{...content,canvas:{...content.canvas,elements}}};

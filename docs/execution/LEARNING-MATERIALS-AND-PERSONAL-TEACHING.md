@@ -234,6 +234,17 @@ Use `--candidate macos` for the other configuration. Keep the original applicati
 
 **Reproduction in the private test environment.** Use the existing pinned local inputs for the two offline builds. Run `python deploy/desktop/prepare_guided_site.py classroom` then `python deploy/desktop/prepare_guided_site.py shell`. Supply those output directory names in **shell, classroom** order to `deploy/desktop/check_fresh_runtime.py` with `--guided-restore --private-sites SHELL CLASSROOM` in addition to the existing private document, collection and direct-lesson options. Use an off-system scratch drive. Each temporary restore volume stays in memory. Report files identify the underlying images and separate site archive hashes. A private overlay test does not qualify an installer or a live provider.
 
+### Printing and timed evidence · 20 December 2026
+
+**Scope** · Work 3A, S3-01 and S6-01. [ADR 0041](../adr/0041-printing-and-timed-evidence.md) defines the print, cue and reading order checks. Reuse the saved evidence view in Chat, Classroom and Library.
+
+1. In a saved conversation, open **View source** and choose **Print / PDF**. Inspect the original passage, position, edition, any scan warning and Camus reference. The surrounding conversation, input draft and neighboring source text must stay out of the copy. Repeat by pasting a reference from exported Chat Markdown into **Open a Camus reference** in **Search & compare**. Closing the panel while checking cancels the request.
+2. In a saved section lesson, use **Study a passage** and **Print lesson sources**. Match the slide order and each source independently. Repeat after changing a slide or removing read access to an original. Confirm the omission count, original numbering and change warning. If all originals are unavailable, expect a recheck. Keep previously saved originals, quizzes and native editor data intact. Check a discussion reference separately.
+3. Review a timed recording in Chat and Classroom. End the grant for model use, retain permission to read and confirm the same seek position and reference in the printout and citation export. Check native Markdown, Word, deck notes, packs, archive and offline lesson downloads for timing. Revoke source access and require fresh validation before copying again. Previously downloaded files remain local copies. Verify separate captions, subtitles, markers, timed speech, missing cues and invalid bounds. Only use times supplied by the source.
+4. On newly indexed digital PDFs, check spanning headers, blank positions, multiline cells, boxed labels, captions and unrelated side text in all four orientations. Compare tokens, reopen a saved search and verify exact quote offsets. Preserve ambiguous layouts. Never describe a diagram relationship from the order of its labels alone.
+
+**Next** · Extend script and layout coverage on mixed-language publications, unboxed figures, scanned and multi-page tables. Test differences in wording and meaning across revised editions. Keep live source revocation and installed printing separate from local fixture evidence.
+
 ### Classroom section lessons · 19 December 2026
 
 **Work 3A · S3-01 · L1–L4 remain open.** See [ADR 0040](../adr/0040-classroom-section-lessons.md). The existing **Study a passage** dialog in a saved Classroom lesson now includes **Study across sections**. Use the same Library picker, range controls and saved lesson citations.

@@ -138,6 +138,8 @@ async def inspect_source(service, principal, saved, guard):
         await current()
         result = await read("verify",**citation)
         require(result.get("text")==page["text"])
+        if (page.get("location") or {}).get("cue"):
+            require(result.get("location") == page["location"])
         require(all(result["citation"].get(k)==v for k,v in {**citation,**params}.items() if k!="sha256"))
         await current()
 

@@ -15,6 +15,11 @@ async function check() {
       window.nativeExport=()=>buildChatMarkdown([{role:"assistant",content:"[View source](#camus-source-"+"a".repeat(64)+")"}]);
       import {createRoot} from "react-dom/client";
       import DocumentStudy from "./components/document-study.jsx";
+      import {printCitations} from "./lib/print-citations.mjs";
+      window.paginate=quotes=>printCitations({omitted:0,rows:quotes.map((excerpt,i)=>({
+        passage:i+1,excerpt,reference:String(i).repeat(24),edition:"b".repeat(64),
+        location:"Observatory collection · Unit "+(i+1),notices:["OCR text. Check the original scan."]
+      }))});
       import {DEFAULT_APPEARANCE} from "./lib/desktop.mjs";
       import {themeVariables} from "./lib/themes.mjs";
       const {mode,vars}=themeVariables({...DEFAULT_APPEARANCE,theme:window.theme,background:"none"});
@@ -56,6 +61,17 @@ async function check() {
           if(api==="/gateway/auth/csrf")return json({csrfToken:"test"});
           if(api.startsWith("/gateway/")) {
             const body=JSON.parse(options.body);
+            if(api.endsWith("/citation/print")){
+              if(window.deferPrint) {
+                window.printSignal=options.signal;
+                await new Promise(resolve=>{window.releasePrint=resolve;});
+              }
+              if(window.revoke || body.target?.key!=="a".repeat(64) ||
+                  body.target.recipient?.reference.id!=="example") return json({detail:"Changed"},{status:409});
+              return json({omitted:0,rows:[{reference:"b".repeat(24),edition:"f".repeat(64),notices:[],
+                location:"Optics lecture · Unit 3 · Captions · 1:02:03.125 to 1:02:05 · Character 14",
+                excerpt:"light travels in a straight line. <img src=x>"}]});
+            }
             if(api.endsWith("/citation/export")){
               if(window.revoke)return json({detail:"Changed"},{status:409});
               return json({text:"Camus ref "+"b".repeat(24)+"\\nlight travels in a straight line.",reference:"b".repeat(24)});
@@ -230,12 +246,29 @@ async function check() {
         "/api/materials/class-notes/original#page=3");
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await capture("citation");
+      const {watchPrint,capturePrint}=require("./print_citations.cjs");
+      const printAction=page.getByRole("button",{name:"Print / PDF",exact:true});
+      const copied=await capturePrint(page,printAction,path.join(dir,"source-"+width+"-"+theme+".pdf"),
+        ["light travels in a straight line. <img src=x>"]);
+      assert(copied.includes("1:02:03.125 to 1:02:05") && !copied.includes("A ray bends"));
+      if(width===390 && theme==="snow") {
+        const quotes=Array.from({length:5},(_,i)=>"Sample "+(i+1)+" "+("Record each value. ".repeat(16)));
+        await capturePrint(page,{click:()=>page.evaluate(q=>window.paginate(q),quotes)},
+          path.join(dir,"paginated.pdf"),quotes);
+      }
       const download=page.waitForEvent("download");
       await click("Export citation");
       assert.equal((await download).suggestedFilename(),"camus-"+"b".repeat(24)+".txt");
+      await watchPrint(page);
+      await page.evaluate(()=>{window.deferPrint=true;});
+      await printAction.click();
+      await page.waitForFunction(()=>!!window.releasePrint);
       await visibility(true);
       await mark.waitFor({state:"detached"});
+      await page.waitForFunction(()=>window.printSignal.aborted);
       await visibility(false);
+      await page.evaluate(()=>{window.deferPrint=false;window.releasePrint();});
+      assert.deepEqual(await page.evaluate(()=>{window.restorePrint();return window.printCalls;}),[]);
       await page.evaluate(()=>{window.revoke=true;});
       await page.getByRole("button",{name:"Recheck citation"}).press("Enter");
       await page.getByText(/couldn’t be verified/).waitFor();
@@ -244,7 +277,12 @@ async function check() {
       await page.evaluate(()=>{window.revoke=false;});
       await page.getByRole("button",{name:"Recheck citation"}).press("Enter");
       await mark.waitFor();
-      await page.evaluate(()=>{window.partial=true;window.sectionStudy();});
+      await watchPrint(page);
+      await page.evaluate(()=>{window.revoke=true;});
+      await printAction.click();
+      await mark.waitFor({state:"detached"});
+      assert.deepEqual(await page.evaluate(()=>{window.restorePrint();return window.printCalls;}),[]);
+      await page.evaluate(()=>{window.revoke=false;window.partial=true;window.sectionStudy();});
       await page.getByRole("button",{name:/Optics lecture/}).click();
       await page.getByText("Study across sections",{exact:true}).click();
       await click("Review excerpts");

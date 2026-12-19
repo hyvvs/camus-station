@@ -67,6 +67,21 @@ test('Verified silent slides keep their position and cannot turn quoted text int
   assert.match(narrated[0].text,/^Teacher narration\n\nCamus ref/);
 });
 
+test('Media ranges follow references in scripts, archives and offline lessons',async()=>{
+  const slides=[scene('a',1)];
+  Object.assign(slides[0].content.canvas.elements[1],{type:'text',content:'Original'});
+  const timing='Subtitles · 1:02:03.125 to 1:02:05';
+  const collect=value=>nativeEvidence('abc',slides,{warning:assert.fail},async (_,body)=>({
+    sources:[{...item(body.scenes[0]),timing:value}],
+  }));
+  const refs=await collect(timing);
+  for(const format of ['md','docx']) assert(citedScripts(slides,[],refs,format)[0].text.includes(timing));
+  assert(archiveReferences(slides,refs).includes(timing));
+  const html=evidence=>offlineScenes(slides,evidence)[0].content.canvas.elements[1].content;
+  assert(html(refs).includes(timing));
+  assert(!html(await collect(timing+'<img>')).includes('<img>'));
+});
+
 test('Offline copies add only validated codes without changing a saved slide or quiz',async()=>{
   const slides=[scene('a',1),{id:'q',type:'quiz',content:{type:'quiz'}}];
   Object.assign(slides[0].content.canvas.elements[1],{type:'text',content:'Original',height:45});

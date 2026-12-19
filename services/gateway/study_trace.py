@@ -70,7 +70,28 @@ async def reopen(service, principal, key, guard):
     return dict(value, discussion=True, changed=marker != saved["marker"])
 
 
-def label(value):
+def media_label(page):
+    location = page.get("location") or {}
+    kind = {"transcript":"Transcribed audio", "captions":"Captions", "subtitles":"Subtitles",
+            "marker":"Chapter marker (no speech)", "segment":"Media segment"}.get(location.get("cue"))
+    if not kind:
+        return None
+    seconds = location.get("startSeconds")
+    if type(seconds) not in (int, float) or not 0 <= seconds < 1_000_000_000:
+        return kind + " · No timestamp"
+    # Preserve the precision of the original media fragment in all exports.
+    def clock(value):
+        whole = int(value)
+        fraction = f"{value:.6f}".split(".")[1].rstrip("0")
+        stamp = f"{whole//3600}:{whole//60%60:02}:{whole%60:02}"
+        return stamp + ("." + fraction if fraction else "")
+
+    end = location.get("endSeconds")
+    suffix = " to " + clock(end) if type(end) in (int, float) and seconds < end < 1_000_000_000 else ""
+    return kind + " · " + clock(seconds) + suffix
+
+
+def label(value, *, printing=False):
     page = value["page"]
     location = page.get("location") or {}
     seconds = location.get("startSeconds")
@@ -79,12 +100,18 @@ def label(value):
     cue = None
     if type(seconds) in (int, float):
         cue = f"{seconds:.6f}".rstrip("0").rstrip(".") + " seconds"
-    fields = [value["item"].get("name"), "Unit "+str(page["page"]), page.get("label"), cue,
-              page.get("heading"), "Character "+str(value["start"]+1)]
+    media = media_label(page)
+    page_label = page.get("label")
+    if printing and str(page_label) == str(page["page"]):
+        page_label = None
+    if printing and media:
+        cue = None
+    fields = [value["item"].get("name"), "Unit "+str(page["page"]), media or page_label, cue,
+              None if media else page.get("heading"), "Character "+str(value["start"]+1)]
     return " · ".join(dict.fromkeys(" ".join(str(item).split())[:160] for item in fields if item))
 
 
-def locator(value, key):
+def notices(value):
     annotations = []
     lesson = value.get("lesson")
     if lesson and (lesson.get("changed") or lesson["quiz"] != "unchanged" or
@@ -94,7 +121,11 @@ def locator(value, key):
         annotations.append("Discussion evidence." + (" The lesson has changed." if value["changed"] else ""))
     if value["page"].get("method") == "ocr":
         annotations.append("OCR text. Check the original scan.")
-    return "\n".join([label(value), "Edition "+value["edition"], *annotations,
+    return annotations
+
+
+def locator(value, key):
+    return "\n".join([label(value), "Edition "+value["edition"], *notices(value),
                       "Camus ref "+key, "Reopen in Search & compare with access to the original."])
 
 
@@ -152,7 +183,9 @@ async def export_sources(service, principal, data, guard):
                 continue
         target = dict(recipient=recipient.to_payload(), index=index)
         key = remember(service, principal, dict(target=target))
+        timing = media_label(value["page"])
         rows.append(dict(id=claim["scene"], stamp=selected[claim["scene"]], reference=key,
+                         **({"timing":timing} if timing else {}),
                          edition=value["edition"], unit=value["page"]["page"],
                          character=value["start"]+1, excerpt=value["excerpt"],
                          ocr=value["page"].get("method") == "ocr"))
@@ -160,7 +193,55 @@ async def export_sources(service, principal, data, guard):
     return dict(sources=rows)
 
 
+def print_row(service, principal, target, value):
+    """Render only checked text. A locator grants no access to the original."""
+    require(value.get("excerpt"))
+    code = target.get("reference") or remember(service, principal, dict(target=target))
+    return dict(reference=code, edition=value["edition"], location=label(value, printing=True),
+                notices=notices(value), excerpt=value["excerpt"])
+
+
+async def print_sources(service, principal, target, guard):
+    from study_citations import lookup
+
+    value = await lookup(service, principal, target, guard)
+    if "passages" not in value:
+        await guard()
+        return dict(rows=[print_row(service, principal, target, value)], omitted=0)
+    # A lesson request covers the original reading slides only. Never pull
+    # quiz answers, discussion history or learner edits into the printout.
+    states = value["passages"]
+    require(set(target) == {"recipient"} and 1 <= len(states) <= 5)
+    pending = []
+    for index, state in enumerate(states):
+        if state != "unchanged":
+            continue
+        item = dict(target, index=index)
+        try:
+            verified = await lookup(service, principal, item, guard)
+        except HTTPException:
+            continue
+        require(verified["lesson"] == value)
+        pending.append((item, verified))
+    rows = []
+    for item, verified in pending:
+        if len(pending) > 1:
+            try:
+                current = await lookup(service, principal, item, guard)
+            except HTTPException:
+                continue
+            require(current == verified)
+        await guard()
+        row = print_row(service, principal, item, verified)
+        rows.append(dict(row, passage=item["index"]+1))
+    require(rows and await lookup(service, principal, target, guard) == value)
+    return dict(rows=rows, omitted=len(states)-len(rows))
+
+
 async def deliver(service, principal, data, action, guard):
+    if action == "print" and isinstance(data, dict):
+        require(set(data) == {"target"})
+        return await print_sources(service, principal, data["target"], guard)
     if action == "bundle" and isinstance(data, dict):
         return await export_sources(service, principal, data, guard)
     from study_citations import lookup

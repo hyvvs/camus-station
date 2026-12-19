@@ -130,6 +130,9 @@ test("caption sources identify real cues and only local recordings seek",()=>{
   assert.equal(link(cue),base+"#t=3723.125");
   assert.equal(cueDescription(cue),"Transcribed audio · 62:03.125");
   assert.equal(cueTime({startSeconds:0}),"0:00");
+  assert.equal(link({...cue,startSeconds:0.000001}),base+"#t=0.000001");
+  assert.equal(cueDescription({...cue,endSeconds:3725}),"Transcribed audio · 62:03.125 to 62:05");
+  assert.equal(cueDescription({...cue,endSeconds:1}),cueDescription(cue));
   assert.equal(link({label:"1:11"}),base+"#t=71");
   for (const bad of [{label:"1:73"},{startSeconds:-1},{startSeconds:Infinity},{label:"2"}])
     assert.equal(link(bad),base);

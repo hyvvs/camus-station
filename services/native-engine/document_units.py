@@ -203,7 +203,7 @@ def native_book(key, revision):
     return Source("book-page", len(ordered), signature, outline, read, locate, recheck)
 
 
-def cue_start(value):
+def cue_range(value):
     """Parse native media fragments only. Never return a supplied URL."""
     if not isinstance(value, str) or len(value) > 80:
         return None
@@ -217,9 +217,15 @@ def cue_start(value):
         return sum(int(p)*60**n for n, p in enumerate(reversed(parts[:-1]), 1)) + float(parts[-1])
 
     start = seconds(found[1])
-    if found[2] is not None and seconds(found[2]) <= start:
+    end = seconds(found[2]) if found[2] is not None else None
+    if end is not None and end <= start:
         return None
-    return start
+    return start, end
+
+
+def cue_start(value):
+    interval = cue_range(value)
+    return interval[0] if interval else None
 
 
 CUES = {"configured-stt": "transcript", "youtube-captions": "captions",
@@ -271,8 +277,11 @@ def native_reading(key, revision):
         location = dict(locator=number, label=label, heading=heading)
         if manifest.unit == "segment":
             location["cue"] = CUES.get(manifest.extractor, "segment")
-            start = cue_start(ref.source_href) if ref else None
-            if start is not None:
+            interval = cue_range(ref.source_href) if ref else None
+            if interval:
+                start, end = interval
+                if end is not None:
+                    location["endSeconds"] = end
                 seconds = int(start)
                 location.update(startSeconds=start, label=f"{seconds//60}:{seconds%60:02d}")
         return location

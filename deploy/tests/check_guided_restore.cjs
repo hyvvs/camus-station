@@ -225,6 +225,8 @@ async function check(base,out,phase,classroomRoot) {
           await go("/classroom/"+synthesis);
           assert.deepEqual((await readStage(synthesis)).scenes,scenes);
           await launch.click();
+          const {capturePrint}=require("./print_citations.cjs");
+          await capturePrint(page,button("Print lesson sources"),path.join(out,"lesson-sources.pdf"),quotes);
           for(const [i,quote] of quotes.entries()) {
             await evidence.getByRole("button",{name:"Passage "+(i+1),exact:true}).click();
             await evidence.locator("mark").filter({hasText:quote}).waitFor();
@@ -273,6 +275,9 @@ async function check(base,out,phase,classroomRoot) {
           await go("/classroom/"+saved.id);
           await launch.click();
           await evidence.getByText(/This lesson has changed/).waitFor();
+          const partial=await capturePrint(page,button("Print lesson sources"),path.join(out,"edited.pdf"),
+            ["Optical instruments telescope"],1);
+          assert(!partial.includes("Modern observatories") && !partial.includes("Revised by the learner"));
           await button("Passage 2 · edited").click();
           assert.equal(await inspect("Modern observatories telescope"),originals[1]);
           await page.screenshot({path:path.join(out,"lesson-sources-edited.png")});
@@ -305,6 +310,9 @@ async function check(base,out,phase,classroomRoot) {
           const phrase=await source.locator("mark").textContent();
           assert(phrase.includes("Modern observatories telescope"));
           const download=page.waitForEvent("download");
+          const discussion=await capturePrint(page,source.getByRole("button",{name:"Print / PDF"}),
+            path.join(out,"discussion.pdf"),[phrase]);
+          assert(discussion.includes("Discussion evidence.") && discussion.includes(saved.refs[1]));
           await source.getByRole("button",{name:"Export citation"}).click();
           const file=await download;
           assert.equal(file.suggestedFilename(),"camus-"+saved.refs[1]+".txt");
@@ -415,6 +423,9 @@ async function check(base,out,phase,classroomRoot) {
           await button("Check source").click();
           await inspect("Modern observatories telescope");
           await page.screenshot({path:path.join(out,"markdown-reference.png")});
+          const markdown=await require("./print_citations.cjs").capturePrint(page,button("Print / PDF"),
+            path.join(out,"markdown-reference.pdf"),["Modern observatories telescope"]);
+          assert(markdown.includes(exported.match(/camus-source-([a-f0-9]{64})/)[1]));
           assert.equal(await button("Disconnect collection").count(),0);
         }
         assert.deepEqual(errors,[]);
@@ -489,6 +500,8 @@ async function check(base,out,phase,classroomRoot) {
         assert(!status.bound);
         assert.deepEqual(doc.scenes,fixture.scenes);
         await course(page,"discuss",{stage,agents,question},409);
+        await require("./check_cited_exports.cjs").checkExports(
+          page,classroomRoot,[excerpt],"Transcribed audio · 0:01:13");
         const pending=page.waitForResponse(r=>r.url().endsWith("/materials/chat/status") &&
           r.request().postDataJSON().recipient.reference.id===chat);
         await go("/chat/"+chat+"?dt_workspace=");
@@ -497,7 +510,15 @@ async function check(base,out,phase,classroomRoot) {
         assert.equal((await chatStatus.json()).bound,false);
         await page.getByText(/Selected passage · unit 2/).nth(2).waitFor();
         await page.getByRole("link",{name:"View source",exact:true}).last().click();
-        await inspect(excerpt,false);
+        assert((await inspect(excerpt,false)).endsWith("#t=73"));
+        const printed=await require("./print_citations.cjs").capturePrint(page,button("Print / PDF"),
+          path.join(out,"transcript.pdf"),[excerpt]);
+        assert(printed.includes("Transcribed audio · 0:01:13") && !printed.includes("Opening remarks"));
+        const saving=page.waitForEvent("download");
+        await button("Export citation").click();
+        const transcript=fs.readFileSync(await (await saving).path(),"utf8");
+        assert(transcript.includes("Transcribed audio · 0:01:13") && transcript.includes(excerpt));
+        assert(!transcript.includes("Opening remarks") && printed.includes(transcript.match(/Camus ref [a-f0-9]+/)[0]));
         await closeStudy();
         await launch.click();
         await button(/Lens seminar/).waitFor();

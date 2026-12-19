@@ -268,7 +268,9 @@ export function cueDescription(location) {
   const label=new Map([["transcript","Transcribed audio"],["captions","Captions"],
     ["subtitles","Subtitles"],["marker","Chapter marker · No spoken transcript"]]).get(location?.cue);
   if (!label) return "";
-  return label+" · "+(cueTime(location)||"No timestamp");
+  const start=cueSeconds(location), end=location?.endSeconds;
+  const until=Number.isFinite(end)&&start!==null&&end>start&&end<1e9 ? " to "+cueTime({startSeconds:end}) : "";
+  return label+" · "+(cueTime(location)||"No timestamp")+until;
 }
 
 export function evidenceHref(item,page) {
@@ -298,7 +300,7 @@ export function evidenceHref(item,page) {
     if (!item.raw) return null;
     const url=originalHref(item.pointer,page.page)?.split("#")[0];
     const seconds=(item.recording || page.location?.cue==="transcript") ? cueSeconds(page.location) : null;
-    return url && seconds!==null ? url+"#t="+seconds : url;
+    return url && seconds!==null ? url+"#t="+seconds.toFixed(6).replace(/\.?0+$/,"") : url;
   }
   return originalHref(item.pointer,page.page);
 }
