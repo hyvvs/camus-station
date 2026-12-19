@@ -70,7 +70,9 @@ export function sourceHost(stock: RunStepServices, read: Read = gateway) {
       return {content:item.content as never, effectiveOutline:item.outline};
     },
     async sceneActions(owner, input, ctx) {
+      ctx.signal?.throwIfAborted();
       const {outline,content} = await chapter(owner,input.outline,'actions');
+      ctx.signal?.throwIfAborted();
       const id = 'scene-' + outline.id;
       const base = {id,outlineId:outline.id,stageId:input.stageId,order:outline.order,
         title:outline.title,createdAt:Date.now(),updatedAt:Date.now()};

@@ -479,19 +479,25 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_passage_turn.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=140,check=True)
                 memory_check = b"""
-import sys
-from source_chat import install_memory_filter
+import sys, sqlite3
+from contextlib import closing
 from deeptutor.services.memory.snapshot import adapters
 sid = sys.argv[1]
-def find(rows):
-    return next(row for row in rows if row.metadata.get('session_id')==sid)
-before = find(adapters.read_chat_entities())
-assert 'What happens to the light?' in before.content and 'Refraction through a lens' in before.content
-install_memory_filter()
-visible = find(adapters.read_entities('chat'))
-assert visible.metadata['message_count']==0 and not visible.content
-assert visible.fingerprint == before.fingerprint
-assert before.content == find(adapters.read_chat_entities()).content
+def transcript():
+    for qualifier, path in adapters._iter_chat_dbs():
+        if not path.exists():
+            continue
+        with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro', uri=True)) as db:
+            rows = db.execute('SELECT content FROM messages WHERE session_id=? ORDER BY id',(sid,)).fetchall()
+            if rows:
+                return qualifier+sid, str(rows)
+    raise AssertionError("Missing chat")
+key, before = transcript()
+assert 'What happens to the light?' in before and 'Refraction through a lens' in before
+for entries in (adapters.read_chat_entities(), adapters.probe_chat_entities(),
+                adapters.read_entities('chat'), adapters.read_stamps('chat')):
+    assert all(row.id != key for row in entries)
+assert (key, before) == transcript()
 """
                 compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
                 checks.append('Native chat, repeated turn, transcript preservation, Memory exclusion and lesson reopen')
@@ -519,6 +525,9 @@ assert before.content == find(adapters.read_chat_entities()).content
                 assert len(replaced)==10 and len(replaced-set(new_ids))==3
                 compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
                 guided('revoked')
+                compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
+                checks.append('Native chat, agent admission and course reference refused unrestricted passage access')
+                checks.append('Independent Memory worker still excludes scoped content after restore and disconnect')
                 checks.append('New workers and browser retain permission removal, saved scenes and cited messages')
                 checks.append('New containers and eight independently restored RAM volumes, same native assignments')
                 checks.append('Guided planner, classroom discussion and remembered Chat survive cold recovery')

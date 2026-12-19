@@ -11,6 +11,10 @@ spec = importlib.util.spec_from_file_location(
     "source_chat", Path(__file__).resolve().parents[2]/"native-engine/source_chat.py")
 chat = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(chat)
+memory_spec = importlib.util.spec_from_file_location(
+    "source_memory", Path(spec.origin).with_name("source_memory.py"))
+memory = importlib.util.module_from_spec(memory_spec)
+memory_spec.loader.exec_module(memory)
 
 
 class Admission(unittest.IsolatedAsyncioTestCase):
@@ -68,7 +72,8 @@ class Admission(unittest.IsolatedAsyncioTestCase):
             adapters = SimpleNamespace(Entity=SimpleNamespace,_iso=str,_sha1=lambda *args:args,
                                        _iter_chat_dbs=lambda:[("ws:math:",path)])
             data = path.read_bytes()
-            row, = chat.memory_chats(adapters)
+            row, = memory.memory_chats(adapters)
+            self.assertEqual(row.label, "Chat")
             self.assertEqual(row.id,"ws:math:s")
             self.assertEqual(row.metadata,dict(session_id="s",workspace_id="math",message_count=2))
             self.assertEqual(row.content,"### user\nold\n\n### user\nnew")
@@ -126,6 +131,34 @@ class Admission(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(RuntimeError):
                 await chat.execute(self.manager,self.turn)
         self.store.add_message.assert_not_called()
+        self.manager._publish_live_event.assert_not_called()
+
+    async def test_stopped_or_replaced_chat_worker_cannot_deliver(self):
+        for state in ("lease_lost", "shutdown_requested"):
+            setattr(self.turn,state,True)
+            with patch.object(chat,"ask",new=AsyncMock()) as ask:
+                with self.assertRaises(asyncio.CancelledError):
+                    await chat.execute(self.manager,self.turn)
+                ask.assert_not_called()
+            setattr(self.turn,state,False)
+
+        def stop_after_question(*args, **kwargs):
+            self.turn.lease_lost = True
+            return "q"
+
+        self.store.add_message.side_effect = stop_after_question
+        with patch.object(chat,"ask",new=AsyncMock(return_value="checked")):
+            with self.assertRaises(asyncio.CancelledError):
+                await chat.execute(self.manager,self.turn)
+        self.store.add_message.assert_awaited_once()
+        self.assertEqual(self.store.add_message.await_args.kwargs["metadata"],{"camus_source_turn":True})
+        self.manager._publish_live_event.assert_not_called()
+
+    async def test_failed_assistant_link_never_publishes_success(self):
+        self.store.link_turn_message.return_value = False
+        with patch.object(chat,"ask",new=AsyncMock(return_value="checked")):
+            with self.assertRaises(asyncio.CancelledError):
+                await chat.execute(self.manager,self.turn)
         self.manager._publish_live_event.assert_not_called()
 
     async def test_cancelled_turn_has_no_model_fallback(self):

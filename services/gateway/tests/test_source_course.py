@@ -7,6 +7,36 @@ import test_source_turn as fixtures
 
 
 class PlannerCancellation(unittest.IsolatedAsyncioTestCase):
+    async def test_poll_rechecks_permission_and_never_retries_refusal(self):
+        import asyncio
+        from fastapi import HTTPException
+        from source_course import _read_job
+        from unittest.mock import AsyncMock, patch
+
+        guard = AsyncMock()
+        client = AsyncMock()
+        grant = {"lock":asyncio.Lock(), "guard":guard}
+        for status in (401,403,404,409):
+            client.get.return_value = httpx.Response(status)
+            with self.assertRaises(HTTPException):
+                await _read_job(client, "/run", grant)
+        self.assertEqual(client.get.await_count, 4)
+        with patch("source_course.asyncio.sleep", new_callable=AsyncMock) as sleep:
+            client.get.return_value = httpx.Response(502)
+            with self.assertRaises(HTTPException):
+                await _read_job(client, "/run", grant)
+            self.assertEqual(sleep.await_count, 6)
+            self.assertEqual(client.get.await_count, 11)
+            guard.side_effect = [None, HTTPException(409)]
+            with self.assertRaises(HTTPException):
+                await _read_job(client, "/run", grant)
+            self.assertEqual(client.get.await_count, 12)
+            guard.side_effect = None
+            client.get.side_effect = asyncio.CancelledError
+            with self.assertRaises(asyncio.CancelledError):
+                await _read_job(client, "/run", grant)
+            self.assertEqual(client.get.await_count, 13)
+
     async def test_cancel_during_source_check_denies_queued_and_replacement_workers(self):
         import asyncio
         from fastapi import HTTPException
@@ -50,7 +80,8 @@ class CourseCases(unittest.TestCase):
             self.assertNotIn("fixture-quote",res.text)
         return res
 
-    def course(self, fail=False):
+    def course(self, fail=False, *, restart=False):
+        self.admissions = self.polls = self.stage_reads = 0
         self.setup_library(False)
         f = self.fixture
         one = self.answer
@@ -65,6 +96,7 @@ class CourseCases(unittest.TestCase):
             if path=="/api/camus-source":
                 if req.method=="GET":
                     return httpx.Response(200,json={"sourceCourse":1})
+                self.admissions += 1
                 data = self.lease = {"ticket":req.headers["x-camus-course"],
                     "owner":"user:"+f.config.local_subject,"run":"run-protected"}
                 async with httpx.AsyncClient(transport=httpx.ASGITransport(app=f.app),
@@ -97,8 +129,14 @@ class CourseCases(unittest.TestCase):
                                      scenes=scenes,outline=dict(generationComplete=True))
                 return httpx.Response(202,json={"id":data["run"]})
             if path=="/api/generation-runs/run-protected":
+                self.polls += 1
+                if restart and self.polls == 1:
+                    raise httpx.ReadError("worker restarted")
                 return httpx.Response(200,json=dict(run=dict(id="run-protected",stageId="stage-generated",state="completed")))
             if path=="/api/stages/stage-generated":
+                self.stage_reads += 1
+                if restart and self.stage_reads == 1:
+                    return httpx.Response(503)
                 return httpx.Response(200,json=self.document)
             return await original.handle_async_request(req)
 
@@ -157,6 +195,10 @@ class CourseCases(unittest.TestCase):
         self.assertFalse(self.chat_status()["remembered"])
         self.ask(409)
         self.assertFalse(self.sent)
+
+    def test_worker_reconnects_to_the_same_job(self):
+        self.course(restart=True)
+        self.assertEqual((self.admissions, self.polls, self.stage_reads), (1, 2, 2))
 
     def test_planner_revocation(self):
         self.course(True)

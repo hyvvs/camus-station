@@ -47,6 +47,36 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
     Reflect.set(globalThis, Symbol.for('camus.source.worker'), true);`;
   prepared.set(boot,native.replace(anchor,launch));
   overlayHashes[boot]=hash(prepared.get(boot));
+  // Protect native API clients and the agent's own per-tool stage probe.
+  const guard = 'lib/camus-source-course-admission.ts';
+  prepared.set(guard,canonical(fs.readFileSync(path.join(root,'apps/shell/continuous/source-course-admission.ts'),'utf8')));
+  overlayHashes[guard]=hash(prepared.get(guard));
+  sourceHashes[boot]=hash(native);
+  const admit='    await assertWorkspaceModelsAuthorized(ownerId, [';
+  for (const [file,digest,anchor,check] of [
+   ['app/api/chat/pi/route.ts','15a9984b9e76bade9a4d3c8c00a806b1f49b440652f163a6b2a5aa47c1fc5f04',
+    '    const agentIds = body.config.agentIds;',
+    '    const refusal = await passageAdmission(principal.ownerId,[body.storeState.stage?.id],body);'],
+   ['app/api/agent/sessions/route.ts','a080cf46668bda608bcd70eba5929864a09a38e7068ae6584ea9acddaea1661b',admit,
+    '    const refusal = await passageAdmission(ownerId,[stageId,...decodedCourseRefs.refs.map(r=>r.stageId)]);'],
+   ['app/api/agent/sessions/[id]/messages/route.ts','7694dac05e1e8c26a8465ef8f1431cf520658ea66782da353e730148d5e13f12',admit,
+    '    const refusal = await passageAdmission(ownerId,[meta.stageId,...decodedCourseRefs.refs.map(r=>r.stageId),...decodedElementRefs.refs.map(r=>r.stageId)]);'],
+   ['lib/server/agent-runtime/curriculum-tools.ts','6445b88825064b4c10d48a2b05a07f8e10e3794bb93d1e53c018fdeea0ee7237',
+    "  return { kind: 'owned', stage: { stageId, name: row.name } };",
+    "  if (await passageAdmission(ownerId,[stageId])) return { kind:'missing' };"],
+  ]) {
+   const source=canonical(fs.readFileSync(path.join(root,'upstream/openmaic',file),'utf8'));
+   if(hash(source)!==digest||source.split(anchor).length!==2||prepared.has(file))
+    throw new Error('Review changed Classroom source admission: '+file);
+   const answer=file.startsWith('app/api/agent/')?
+    '    if (refusal) { responseHeaders.forEach((v,k)=>refusal.headers.append(k,v)); return refusal; }\n':
+    file.startsWith('app/')?'    if (refusal) return refusal;\n':'';
+   const output="import { passageAdmission } from '@/lib/camus-source-course-admission';\n"+
+    source.replace(anchor,check+'\n'+answer+anchor);
+   prepared.set(file,output);
+   sourceHashes[file]=digest;
+   overlayHashes[file]=hash(output);
+  }
   for (const [file,name] of [['source-course.ts','lib/camus-source-course.ts'],['source-course-route.ts','app/api/camus-source/route.ts']]) {
    const text=canonical(fs.readFileSync(path.join(root,'apps/shell/continuous',file),'utf8'));
    prepared.set(name,text);overlayHashes[name]=hash(text);

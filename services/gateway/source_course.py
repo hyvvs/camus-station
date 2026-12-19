@@ -23,6 +23,23 @@ def course_plan(sections, options, citation):
     return dict(title=f"Passage study · Unit {citation['page']} · {options['sha256'][:8]}", chapters=chapters)
 
 
+async def _read_job(client, path, grant):
+    """Follow an accepted run through a brief restart. Never replay admission."""
+    for delay in (0.25, 0.5, 1, 2, 3, 4, None):
+        async with grant["lock"]:
+            await grant["guard"]()
+        try:
+            result = await client.get(path)
+        except (httpx.NetworkError, httpx.TimeoutException, httpx.RemoteProtocolError):
+            if delay is None:
+                raise
+        else:
+            if result.status_code not in (502, 503, 504) or delay is None:
+                require(result.status_code == 200)
+                return result.json()
+        await asyncio.sleep(delay)
+
+
 class Courses:
     def __init__(self):
         self.pending = {}
@@ -70,11 +87,7 @@ class Courses:
                 run = grant["run"]
                 require(run and result.json()=={"id":run})
                 while True:
-                    async with grant["lock"]:
-                        await guard()
-                    result = await client.get("/api/generation-runs/"+run)
-                    require(result.status_code==200)
-                    state = result.json()["run"]
+                    state = (await _read_job(client, "/api/generation-runs/"+run, grant))["run"]
                     require(state["id"]==run)
                     if state["state"]=="completed":
                         break
@@ -83,9 +96,7 @@ class Courses:
                 stage = state["stageId"]
                 require(isinstance(stage,str) and re.fullmatch(r"stage-[A-Za-z0-9_-]+",stage)
                         and stage!=options["recipient"]["reference"]["id"])
-                result = await client.get("/api/stages/"+stage)
-                require(result.status_code==200)
-                doc = result.json()
+                doc = await _read_job(client, "/api/stages/"+stage, grant)
                 require(doc["stage"]["id"]==stage and doc["outline"]["generationComplete"]
                         and len(doc["scenes"])==len(plan["chapters"]))
                 for scene, chapter in zip(doc["scenes"],plan["chapters"]):

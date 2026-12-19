@@ -39,9 +39,14 @@ it('carries actual gateway checkpoints through native generation then discussion
       const documents = createOwnerBoundDocumentStore({
         pool, ownerId: owner, validateScene: validateAppScene, validateStage: validateAppStage,
       });
+      const stop = new AbortController();
+      let actions = 0, claims = 0;
       const host=sourceHost(fakeServices().services,async (lease,step)=>{
         send({...lease,step});
-        return (await read()).plan;
+        const data = (await read()).plan;
+        if (step === 'claim') claims++;
+        if (step === 'actions' && ++actions === 2) stop.abort();
+        return data;
       });
       configureGenerationRunHooks(host.hooks);
       const input=runInput({requirement:'Camus passage study',learnerProfile:undefined,outlineReview:'auto'});
@@ -55,9 +60,18 @@ it('carries actual gateway checkpoints through native generation then discussion
         },
       });
       const next = await claim(row.id);
-      expect(await executeGenerationRun(next!,{services:host.services,signal:new AbortController().signal})).toBe('completed');
+      expect(await executeGenerationRun(next!,{services:host.services,signal:stop.signal})).toBe('interrupted');
+      const partial = (await readGenerationRun(row.id,owner))!;
+      const first = (await documents.loadDocument(partial.stageId!))!;
+      expect(first.scenes).toHaveLength(1);
+      const replacement = (await takeOver(row.id))!;
+      expect(replacement.takeover).toBe(true);
+      expect(await executeGenerationRun(replacement,{services:host.services,signal:new AbortController().signal})).toBe('completed');
+      expect(claims).toBe(2);
       const saved = (await readGenerationRun(row.id,owner))!;
       const document=await documents.loadDocument(saved.stageId!);
+      expect(saved.stageId).toBe(partial.stageId);
+      expect(document!.scenes[0]).toEqual(first.scenes[0]);
       send({run:{id:row.id,state:saved.state,stageId:saved.stageId},document});
       expect(await read()).toEqual({verified:true});
       expect(await done,errors.slice(-900)).toBe(0);

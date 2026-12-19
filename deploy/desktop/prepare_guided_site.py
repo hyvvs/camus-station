@@ -25,7 +25,7 @@ SCRIPTS = {
     "classroom": """set -eu
 {
 cd /app
-node -e 'const fs=require("fs"),c=require("crypto"),m=require("/receipt.json");for(const [p,h] of Object.entries(m.sourceHashes)){if(!p.startsWith("lib/")||p.includes("..")||c.createHash("sha256").update(fs.readFileSync(p,"utf8").replace(/\\r\\n/g,"\\n")).digest("hex")!==h)throw Error("Changed native source: "+p);}'
+node -e 'const fs=require("fs"),c=require("crypto"),m=require("/receipt.json");for(const [p,h] of Object.entries(m.sourceHashes)){if((!p.startsWith("lib/")&&!["instrumentation.ts","app/api/chat/pi/route.ts","app/api/agent/sessions/route.ts","app/api/agent/sessions/[id]/messages/route.ts"].includes(p))||p.includes("..")||c.createHash("sha256").update(fs.readFileSync(p,"utf8").replace(/\\r\\n/g,"\\n")).digest("hex")!==h)throw Error("Changed native source: "+p);}'
 mkdir /scratch/app
 tar --exclude='./.next' -cf - . | tar -xf - -C /scratch/app
 cd /scratch/app

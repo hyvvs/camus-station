@@ -39,8 +39,27 @@ def main(app, collections=False, *, connected=None, source_course=False):
                            "lib/server/generation-run-hooks/registry.ts", "lib/chat/pi/tools/native-spotlight.ts"):
                 if (app/module).read_text(encoding="utf-8") != (ROOT/"upstream/openmaic"/module).read_text(encoding="utf-8"):
                     raise RuntimeError(f"Refresh Classroom test copy for {module}")
-            for module in ("source-course.ts","source-course-route.ts"):
+            for module in ("source-course.ts","source-course-route.ts","source-course-admission.ts"):
                 shutil.copyfile(ROOT / "apps/shell/continuous" / module, directory / module)
+            # Exercise the actual assembled endpoints, with imports redirected
+            # to their temporary copies. No compiled or upstream files are changed.
+            build = directory / "camus-classroom-identity-admission"
+            subprocess.run([shutil.which("node"), "-e",
+                "const {prepare}=require('./apps/shell/scripts/prepare-classroom-identity.cjs');"
+                "prepare(process.argv[1],{...require('./apps/shell/lib/native-branding.json'),assets:[]},true)",
+                str(build)], env={**os.environ, "TEMP":str(directory), "TMP":str(directory),
+                                 "TMPDIR":str(directory)}, check=True, cwd=ROOT, timeout=30)
+            routes = {"pi":"app/api/chat/pi/route.ts", "start":"app/api/agent/sessions/route.ts",
+                      "send":"app/api/agent/sessions/[id]/messages/route.ts",
+                      "probe":"lib/server/agent-runtime/curriculum-tools.ts"}
+            for short, relative in routes.items():
+                target = directory / ("source-course-" + short + ".ts")
+                source = (build / "overlay" / relative).read_text(encoding="utf-8").replace(
+                    "@/lib/camus-source-course-admission", "./source-course-admission")
+                if short == "probe":
+                    source = source.replace("from './", "from '@/lib/server/agent-runtime/").replace(
+                        "@/lib/server/agent-runtime/source-course-admission", "./source-course-admission")
+                target.write_text(source, encoding="utf-8")
             # The isolated copy has source packages, not prebuilt dist declarations.
             tsconfig = {"extends":"../../tsconfig.json","compilerOptions":{"incremental":False,"paths":{
                 "@/*":["../../*"],"@openmaic/editor/ui":["../../packages/@openmaic/editor/src/ui/index.ts"],
@@ -93,6 +112,17 @@ def main(app, collections=False, *, connected=None, source_course=False):
         subprocess.run([shutil.which("node"), "node_modules/vitest/vitest.mjs", "run", "--config",
                         config.relative_to(app).as_posix(), "--maxWorkers=1", *files],
                        env=env, cwd=app, timeout=360 if collections else 115, check=True)
+        if source_course:
+            # One durable off-installation store, three independent worker processes.
+            recovery = directory / "recovery.test.ts"
+            recovery.write_text(fixture + Path(__file__).with_name("classroom_source_recovery.ts")
+                                .read_text(encoding="utf-8"), encoding="utf-8")
+            env["CAMUS_RECOVERY_DB"] = str(directory / "recovery-db")
+            for phase in ("start", "resume", "reopen"):
+                subprocess.run([shutil.which("node"), "node_modules/vitest/vitest.mjs", "run",
+                                "--config", config.relative_to(app).as_posix(), "--maxWorkers=1",
+                                recovery.relative_to(app).as_posix()], cwd=app, timeout=100, check=True,
+                               env={**env, "CAMUS_RECOVERY_PHASE": phase})
 
 
 def read_generated(key):

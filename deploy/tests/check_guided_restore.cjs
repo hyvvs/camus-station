@@ -98,6 +98,24 @@ async function check(base,out,phase) {
       assert(doc.outline.generationComplete);
       assert.deepEqual(doc.scenes.flatMap(s=>s.actions||[]).map(a=>a.type),["spotlight"]);
       assert(!/HiddenSolution|PrivateQuestion|Separate background/.test(JSON.stringify(doc.scenes)));
+      // Send native requests directly, without the continuous client's dispatch
+      // or roster. Neither a cold restore nor revocation opens ordinary model access.
+      const legacy=await page.evaluate(async id=>{
+        const results=[];
+        for (const [url,body] of [
+          ["/api/chat/pi",{messages:[],config:{agentIds:["default-1"]},storeState:{stage:{id},scenes:[]}}],
+          ["/api/agent/sessions",{stageId:id,existingCourse:true}],
+          ["/api/agent/sessions",{prompt:"Use this course",courseRefs:[{stageId:id,title:"Study",kind:"course"}]}],
+        ]) {
+          const result=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(body)});
+          results.push([result.status,(await result.text()).includes("Guide or Reader")]);
+        }
+        return results;
+      },stage);
+      assert.deepEqual(legacy,[[409,true],[409,true],[409,true]]);
+      const directRequests=calls.filter(([route])=>route.includes("/api/chat/pi")).length;
+      assert.equal(directRequests,1);
       const status=await course(page,"status",{stage});
       if(phase==="revoked") {
         assert(!status.bound);
@@ -160,7 +178,7 @@ async function check(base,out,phase) {
         const texts=messages.filter(m=>m.type==="text_delta").map(m=>m.data.content);
         assert(texts.length && texts.every(text=>text.includes("Unit 2 · Character")));
         assert.equal(texts[0].split("\n")[0],"Which term completes this sentence? ▢ through a lens");
-        assert(!calls.some(([route])=>route.includes("/api/chat/pi")));
+        assert.equal(calls.filter(([route])=>route.includes("/api/chat/pi")).length,directRequests);
         await page.getByText(/Which term completes this sentence\? ▢ through a lens/).filter({visible:true}).first().waitFor()
           .catch(()=>errors.push("Guide's question was not visible in the roundtable"));
         await page.screenshot({path:path.join(out,"guided-roundtable.png")});

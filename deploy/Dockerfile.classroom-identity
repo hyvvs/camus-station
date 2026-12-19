@@ -5,7 +5,7 @@ FROM ${CLASSROOM_BUILD_BASE} AS builder
 USER root
 WORKDIR /app
 COPY identity-receipt.json /tmp/camus-classroom-identity.json
-RUN --network=none node -e 'const fs=require("fs"),c=require("crypto"),m=require("/tmp/camus-classroom-identity.json");for(const [p,h] of Object.entries(m.sourceHashes)){if(!p.startsWith("lib/")||p.includes(".."))throw Error("Unsafe source");const actual=c.createHash("sha256").update(fs.readFileSync(p,"utf8").replace(/\r\n/g,"\n")).digest("hex");if(actual!==h)throw Error("Changed native source: "+p);}'
+RUN --network=none node -e 'const fs=require("fs"),c=require("crypto"),m=require("/tmp/camus-classroom-identity.json");for(const [p,h] of Object.entries(m.sourceHashes)){if((!p.startsWith("lib/")&&!["instrumentation.ts","app/api/chat/pi/route.ts","app/api/agent/sessions/route.ts","app/api/agent/sessions/[id]/messages/route.ts"].includes(p))||p.includes(".."))throw Error("Unsafe source");const actual=c.createHash("sha256").update(fs.readFileSync(p,"utf8").replace(/\r\n/g,"\n")).digest("hex");if(actual!==h)throw Error("Changed native source: "+p);}'
 COPY overlay/ /app/
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN --network=none pnpm run build

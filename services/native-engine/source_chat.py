@@ -59,8 +59,14 @@ async def execute(manager, execution):
     sid, payload = execution.session_id, execution.payload
     handle = payload.get("_camus_passage")
 
+    def check_worker():
+        if execution.lease_lost or getattr(execution, "shutdown_requested", False):
+            raise asyncio.CancelledError
+
     async def current():
+        check_worker()
         session = await manager.store.get_session(sid)
+        check_worker()
         if not session or (session.get("preferences") or {}).get(KEY) != handle:
             raise RuntimeError(CHANGED)
 
@@ -72,14 +78,17 @@ async def execute(manager, execution):
     question = payload["content"]
     text = await ask(handle,sid,question)
     await current()
-    if execution.lease_lost:
-        raise asyncio.CancelledError
     # The source answer is literal text, never an executable tool or skill event.
     user = await manager.store.add_message(sid,role="user",content=question,capability="chat",
                                             metadata={"camus_source_turn":True})
+    await current()
     assistant = await manager.store.add_message(sid,role="assistant",content=text,capability="chat",
                                                  parent_message_id=user,metadata={"camus_source_turn":True})
-    await manager.store.link_turn_message(execution.turn_id,assistant)
+    await current()
+    if not await manager.store.link_turn_message(execution.turn_id,assistant):
+        execution.lease_lost = True
+        raise asyncio.CancelledError
+    check_worker()
     await manager._publish_live_event(execution,StreamEvent(type=StreamEventType.CONTENT,
                                                            source="chat",content=text))
     await manager._flush_buffered_events(execution)
@@ -92,52 +101,10 @@ async def execute(manager, execution):
     return True
 
 
-# Background Memory builds its own account-wide SQLite projection independently
-# of the turn's L1 trace. Keep the existing identity, workspace and stamp rules.
-def memory_chats(adapters):
-    import sqlite3
-    from contextlib import closing
-
-    result = []
-    for qualifier, path in adapters._iter_chat_dbs():
-        if not path.exists():
-            continue
-        try:
-            with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
-                db.execute("BEGIN")
-                columns = {r[1] for r in db.execute("PRAGMA table_info(messages)")}
-                # Older databases predate source messages. Never expose a malformed
-                # metadata row to a model if its marker cannot be read.
-                visible = "1" if "metadata_json" not in columns else """
-                    CASE WHEN metadata_json IS NULL OR metadata_json='' THEN 1
-                         WHEN json_valid(metadata_json) THEN
-                             json_extract(metadata_json, '$.camus_source_turn') IS NULL
-                         ELSE 0 END"""
-                sessions = db.execute("SELECT id,title,updated_at FROM sessions ORDER BY updated_at DESC")
-                for sid, title, updated in sessions:
-                    blocks, count, last = [], 0, 0
-                    rows = db.execute(f"""SELECT id, role, CASE WHEN {visible} THEN content END
-                        FROM messages WHERE session_id=? ORDER BY created_at ASC, id ASC""", (sid,))
-                    for last, role, body in rows:
-                        if body is None:
-                            continue
-                        count += 1
-                        if body.strip():
-                            blocks.append(f"### {role}\n{body.strip()}")
-                    meta = {"session_id":sid, "message_count":count}
-                    if qualifier:
-                        meta["workspace_id"] = qualifier.removeprefix("ws:").removesuffix(":")
-                    result.append(adapters.Entity(id=qualifier+sid,label=title or sid,
-                        ts=adapters._iso(updated),content="\n\n".join(blocks),metadata=meta,
-                        fingerprint=adapters._sha1(last,updated)))
-        except sqlite3.Error:
-            adapters.logger.warning("Skipping an unavailable Chat memory snapshot")
-    return result
-
-
 def install_memory_filter():
     from deeptutor.services.memory.snapshot import adapters
-    adapters._READERS["chat"] = lambda: memory_chats(adapters)
+    from source_memory import install
+    install(adapters)
 
 
 def supports_binding(preparer, executor, hints):

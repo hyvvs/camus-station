@@ -25,32 +25,46 @@ def main():
         f.response = httpx.Response(200,json=case.result)
         original = f.service.transport
         saved = {}
+        attempts = 0
 
         async def submit(request):
+            nonlocal attempts
             if request.url.path=="/api/camus-source":
                 if request.method=="GET":
                     return httpx.Response(200,json={"sourceCourse":1})
+                case.assertFalse(saved)
                 write(owner="user:"+case.owner,ticket=request.headers["x-camus-course"])
-                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=f.app),
-                                             base_url="http://gateway") as client:
-                    while True:
-                        row = read()
-                        if "document" in row:
-                            saved.update(row)
-                            return httpx.Response(202,json={"id":saved["run"]["id"]})
-                        response = await client.post("/internal/study/course",json=row)
-                        case.assertEqual(response.status_code,200)
-                        write(plan=response.json())
-            if saved:
-                if request.url.path=="/api/generation-runs/"+saved["run"]["id"]:
-                    return httpx.Response(200,json={"run":saved["run"]})
-                if request.url.path=="/api/stages/"+saved["run"]["stageId"]:
-                    return httpx.Response(200,json=saved["document"])
+                row = read()
+                case.assertEqual(row["step"],"start")
+                await checkpoint(row)
+                saved["id"] = row["run"]
+                return httpx.Response(202,json={"id":saved["id"]})
+            if saved and request.url.path=="/api/generation-runs/"+saved["id"]:
+                attempts += 1
+                if attempts == 1:
+                    return httpx.Response(503)
+                while True:
+                    row = read()
+                    if "document" in row:
+                        saved.update(row)
+                        case.assertEqual(row["run"]["id"],saved["id"])
+                        return httpx.Response(200,json={"run":saved["run"]})
+                    await checkpoint(row)
+            if "document" in saved and request.url.path=="/api/stages/"+saved["run"]["stageId"]:
+                return httpx.Response(200,json=saved["document"])
             return await original.handle_async_request(request)
+
+        async def checkpoint(row):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=f.app),
+                                         base_url="http://gateway") as client:
+                response = await client.post("/internal/study/course",json=row)
+                case.assertEqual(response.status_code,200)
+                write(plan=response.json())
 
         f.service.transport = httpx.MockTransport(submit)
         key = case.library("course-review")["scope"]
         stage = case.library("course",scope=key)["lessonId"]
+        case.assertEqual(attempts,2)
         case.answer = answer
         question = dict(stage=stage,agents=["camus-guide","camus-reader"],question=case.opts["question"])
         url = "/gateway/study-context/materials/course/discuss"
