@@ -66,7 +66,7 @@ async def resolve_member(resolver, principal, pointer, cache, *, download=False)
             "metadata": {"bytes": size, **document_format({"filename": name})}, "availability": "registered"}
 
 
-async def list_originals(service, principal, context, selection):
+async def authorized_base(service, principal, context, selection):
     if (context is None or context.workspace is not None or
             (context.reference.engine, context.reference.kind) != ("tutor", "workspace") or
             selection.mode != "selected" or len(selection.references) != 1):
@@ -76,15 +76,21 @@ async def list_originals(service, principal, context, selection):
     if pointer.workspace != context.reference or (ref.engine, ref.kind) != ("tutor", "knowledge-base"):
         raise HTTPException(400, "Choose one Knowledge base in this workspace")
 
+    result = await service.resolver.resolve(principal, context, selection)
+    base = result["references"][0]
+    if (base["metadata"]["available"] is not True or
+            result["context"]["resolvedWorkspace"] != base["resolvedWorkspace"]):
+        raise HTTPException(403, "Check access to this Knowledge base")
+    return result
+
+
+async def list_originals(service, principal, context, selection):
     async def current():
-        result = await service.resolver.resolve(principal, context, selection)
-        base = result["references"][0]
-        if (base["metadata"]["available"] is not True or
-                result["context"]["resolvedWorkspace"] != base["resolvedWorkspace"]):
-            raise HTTPException(403, "Check access to this Knowledge base")
-        return result
+        return await authorized_base(service, principal, context, selection)
 
     before = await current()
+    pointer = selection.references[0]
+    ref = pointer.reference
     files = await members(service.resolver, principal, pointer.workspace, ref.id)
     if await current() != before:
         raise HTTPException(409, "Reopen the updated Knowledge base")

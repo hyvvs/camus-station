@@ -324,6 +324,11 @@ folder.mkdir(parents=True, exist_ok=False)
 with (folder / "Bench notes.txt").open("x", encoding="utf-8") as file:
     file.write("The prism splits the beam. A glass lens refracts the light.")
 manager.register_knowledge_base(name, "A synthetic optical bench")
+vault = manager.base_dir.parent / "isolated-camus-notes"
+vault.mkdir(exist_ok=False)
+with (vault / "Observation.md").open("x", encoding="utf-8") as file:
+    file.write("A violet beam leaves the prism.")
+manager.register_obsidian_vault("CamusVault", str(vault))
 """)
             original_settings=provider_state()
             provider=write_setting('providers', {
@@ -384,7 +389,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"matches":matches,"relations":[{"left":0,"right":1,"relation":"uncertain"}]})
         assert set(data) == {"question","passage"}
         passage = data["passage"]
-        if data["question"] == "Which instrument?":
+        if data["question"] == "Which beam?":
+            assert passage == "A violet beam leaves the prism."
+            excerpt, gap = "A violet beam", "violet"
+        elif data["question"] == "Which instrument?":
             excerpt, gap = "The crimson telescope.", "crimson"
             assert "Page 22" not in passage
         else:
@@ -521,6 +529,7 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             collections('after')
             if args.interrupt_guided:
                 checks.append('Registered Knowledge original, indexed passage and exact download across restart')
+                checks.append('Connected vault, reviewed Chat evidence and Classroom recall with access ended across restart')
             if args.direct_lesson and documents:
                 verify_evidence()
                 checks.append('Chat and Classroom destination, grant, edition, range and quotation checks')
@@ -605,6 +614,7 @@ assert (key, before) == transcript()
                     compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
                     guided('reopen')
                     checks.append('Paired guided course, two speakers, restored discussion and explicit revocation')
+                    checks.append('Restored discussion references, exact export and saved native notebook without renewing AI')
                     checks.append('Paired Classroom lesson with two verified sources, slides and quiz reopened after restart')
                     checks.append('Two selected book ranges stayed with one native conversation across gateway restart')
                     checks.append('Saved Chat citations reopen exact excerpts without affecting a draft or renewing AI access')

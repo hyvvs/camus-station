@@ -111,6 +111,11 @@ def register(app,service,write_dependency,enabled,still_current):
         # checked sentence and locate its original. No model-supplied commands.
         paired = isinstance(citation, tuple)
         sections = answer["sections"] if paired else [answer]
+        from study_trace import discussion, recent
+        references = []
+        require(saved == permission(service, principal, recipient))
+        members = saved["members"] if paired else [saved]
+        require(len(members) == len(sections))
         questions, readings = [], []
         for i, part in enumerate(sections):
             excerpt = part["excerpt"]
@@ -118,6 +123,10 @@ def register(app,service,write_dependency,enabled,still_current):
             prefix = f"Source {i+1} · " if paired else ""
             locator = (f"{prefix}Unit {hit['page']} · Character {part['start']+1} · "
                        f"Edition {source['sha256'][:12]}")
+            key = discussion(service, principal, recipient, marker, members[i],
+                             part["start"]-hit["start"], len(excerpt))
+            references.append(dict(unit=hit["page"], code=key))
+            locator += f" · Camus ref {key}"
             cloze = excerpt.replace(part["gap"], "▢")
             questions.append(f"Which term completes this sentence? {cloze}\n{locator}")
             readings.append(f"{excerpt}\n{locator}")
@@ -135,4 +144,5 @@ def register(app,service,write_dependency,enabled,still_current):
             lines.append(("guide", "\n\n".join(questions)))
         if "camus-reader" in agents:
             lines.append(("reader", "\n\n".join(readings)))
+        recent(service, principal, recipient, references)
         return events(lines)

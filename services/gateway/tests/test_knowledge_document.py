@@ -89,11 +89,131 @@ class KnowledgeDocument(unittest.TestCase):
         body = dict(context=self.context,selection=dict(mode="selected",references=[pointer]))
         if action != "knowledge":
             body.update(revision=f.body["revision"])
-        if doc:
+        if doc is not None:
             body.update(document=doc)
         res = f.client.post("/gateway/study-context/materials/library/"+action,json=body,headers=f.headers)
         self.assertEqual(res.status_code,status,res.text)
         return res.json()
+
+    def connect(self):
+        old = self.fixture.service.transport
+        self.kind = "obsidian"
+        self.binding = "b"*64
+        self.excerpt = "Focus on the lens."
+        self.during = lambda: None
+
+        async def handler(req):
+            if req.url.path != "/internal/camus/connected":
+                return await old.handle_async_request(req)
+            self.assertEqual(req.url.params["dt_workspace"], "study")
+            self.assertIn("x-gateway-internal-secret", req.headers)
+            body = json.loads(req.content)
+            self.assertEqual(body["ref"], self.base)
+            result = dict(kind=self.kind, searchable=self.kind != "subagent", revision=self.binding)
+            if "query" in body:
+                self.assertEqual(body, dict(ref=self.base, revision=self.binding, query="lens"))
+                self.sent.append("lens")
+                self.during()
+                result.update(hits=[dict(id="f"*64, title="Field", text=self.excerpt, private="secret")])
+            return httpx.Response(200, json=result)
+
+        self.fixture.service.transport = httpx.MockTransport(handler)
+
+    def use(self, action, status=200, **doc):
+        return self.call("connected/"+action, self.pointer, status, doc)
+
+    def test_connected_scope_and_revocation(self):
+        self.connect()
+        self.kind = "subagent"
+        self.assertEqual(self.use("open"), dict(agent=True, available=False))
+        self.kind = "obsidian"
+        access = self.use("open")["access"]
+        self.assertEqual(self.sent, [])
+        self.use("search", 400, access=access, query="lens", path="guess.md")
+        result = self.use("search", access=access, query="lens")
+        self.assertNotIn("secret", str(result))
+        self.use("close", access=access)
+        self.use("check", 409, access=access)
+        access = self.use("open")["access"]
+        self.binding = "c"*64
+        self.use("search", 409, access=access, query="lens")
+        self.binding = "b"*64
+        self.use("check", 409, access=access)
+        access = self.use("open")["access"]
+        self.during = lambda: self.rows[0].update(available=False)
+        self.use("search", 403, access=access, query="lens")
+        self.rows[0].update(available=True)
+        self.use("check", 409, access=access)
+        self.assertEqual(self.sent, ["lens", "lens"])
+
+    def test_connected_expiry_and_review_binding(self):
+        from unittest.mock import patch
+        self.connect()
+        with patch("connected_study.monotonic",return_value=1200):
+            access = self.use("open")["access"]
+        with patch("connected_study.monotonic",return_value=1500):
+            self.use("search",409,access=access,query="lens")
+        self.assertFalse(self.sent)
+        for changes in (dict(engine="classroom"), dict(question="Different?"), dict(query="other")):
+            access = self.use("open")["access"]
+            hit, = self.use("search",access=access,query="lens")["hits"]
+            options = dict(access=access,engine="tutor",hit=hit["id"],query="lens",question="Where?")
+            with patch("connected_study.route",return_value=dict(model="Test",provider="Local",stamp="one")):
+                ticket = self.use("review",**options)["ticket"]
+                self.use("generate",409,ticket=ticket,**dict(options,**changes))
+        self.assertEqual(self.sent,["lens"]*3)
+
+    def test_end_connected_access_while_model_is_working(self):
+        import asyncio
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from unittest.mock import patch
+        self.connect()
+        started, stopped = Event(), Event()
+
+        async def hold(*args, **kwargs):
+            started.set()
+            try:
+                await asyncio.sleep(12)
+                self.fail("Generation outlived access")
+            finally:
+                stopped.set()
+
+        access = self.use("open")["access"]
+        hit, = self.use("search",access=access,query="lens")["hits"]
+        options = dict(access=access,engine="tutor",hit=hit["id"],query="lens",question="What?")
+        model = dict(stamp="pinned",model="Fixture",provider="Local")
+        with patch("connected_study.route",return_value=model), patch("source_turn.route",return_value=model), \
+                patch("source_turn.generate",hold), ThreadPoolExecutor(max_workers=1) as pool:
+            ticket = self.use("review",**options)["ticket"]
+            reply = pool.submit(self.use,"generate",409,ticket=ticket,**options)
+            self.assertTrue(started.wait(5))
+            self.use("close",access=access)
+            self.assertNotIn("lens",str(reply.result(timeout=8)))
+            self.assertTrue(stopped.is_set())
+            self.assertEqual(self.sent,["lens","lens"])
+
+    def test_connected_study_single_use_and_changed_text(self):
+        from unittest.mock import patch
+        self.connect()
+        async def generate(service, principal, engine, model, options, citation, guard):
+            await guard()
+            self.assertEqual(options["mode"], "sources-only")
+            self.assertEqual(citation["quote"], "Focus on the lens.")
+            if engine == "classroom":
+                self.excerpt = "Replacement."
+            return {"excerpt": citation["quote"]}
+
+        model = dict(stamp="pinned", model="Fixture", provider="Local")
+        with patch("connected_study.route", return_value=model), patch("connected_study.checked_generation", generate):
+            for engine in ("tutor","classroom"):
+                access = self.use("open")["access"]
+                hit, = self.use("search", access=access, query="lens")["hits"]
+                options = dict(access=access, engine=engine, hit=hit["id"], query="lens", question="What?")
+                ticket = self.use("review", **options)["ticket"]
+                result = self.use("generate", 409 if engine=="classroom" else 200, ticket=ticket, **options)
+                self.assertEqual("excerpt" in result, engine=="tutor")
+                self.use("generate", 409, ticket=ticket, **options)
 
     def test_scoped_registered_files_and_same_metadata_replacement(self):
         self.assertEqual(self.call("knowledge",self.pointer)["files"],

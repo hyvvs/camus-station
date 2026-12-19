@@ -523,7 +523,79 @@ def semantic_test():
         server.shutdown()
 
 
+async def connected_test():
+    from fastapi import HTTPException
+    import os
+    from deeptutor.capabilities.marginnote4.store import MarginNoteStore
+    from deeptutor.multi_user import knowledge_access as access
+    from deeptutor.tools import rag_tool
+    from connected_knowledge import connected, PIPELINES
+
+    ref = "account:kb:science"
+    resource = SimpleNamespace(id=ref, name="science", assigned=True, read_only=True, base_dir=root)
+    vault = root/"vault"
+    vault.mkdir()
+    (vault/"entry.md").write_text("---\nhidden: ignore\n---\nLight travels in waves.", encoding="utf-8")
+    (root/"elsewhere.md").write_text("Light outside the vault")
+    (vault/"other.md").symlink_to(root/"elsewhere.md")
+    entry = dict(type="obsidian", vault_path=str(vault))
+    manager = SimpleNamespace(_load_config=lambda: dict(knowledge_bases=dict(science=entry)))
+
+    async def lookup():
+        info = await connected(dict(ref=ref))
+        return await connected(dict(ref=ref, revision=info["revision"], query="light"))
+
+    async def denied(status, fn):
+        try:
+            await fn()
+        except HTTPException as error:
+            assert error.status_code == status, error
+        else:
+            raise AssertionError("Expected connected-source refusal")
+
+    with patch.dict(os.environ, GATEWAY_INTERNAL_SECRET="x"*40), \
+            patch.object(access, "resolve_kb", return_value=resource) as current, \
+            patch.object(access, "resolve_for_rag", return_value=resource), \
+            patch.object(access, "manager_for_resource", return_value=manager), \
+            patch.object(rag_tool, "rag_search") as search:
+        hit, = (await lookup())["hits"]
+        assert hit["text"] == "Light travels in waves." and hit["title"] == "entry"
+        entry.clear()
+        db = root/"mn4.db"
+        mn = MarginNoteStore(db)
+        with mn._connect() as con:
+            con.execute("INSERT INTO mn4_objects (object_id,device_id,object_type,content) VALUES ('one','dev','note','Light in water')")
+        entry.update(type="marginnote4", db_path=str(db))
+        assert "Light in water" in (await lookup())["hits"][0]["text"]
+        entry.clear()
+        entry.update(type="subagent")
+        await denied(403, lookup)
+        search.assert_not_called()
+        for kind, providers in PIPELINES.items():
+            for provider in providers:
+                entry.update(type=kind, rag_provider=provider, api_key="fixture-private")
+                search.return_value = dict(provider=provider, answer="fixture-private",
+                    sources=[dict(file_path="fixture-private", content="Light bends.", title="https://fixture-private")])
+                reply = await lookup()
+                assert "fixture-private" not in repr(reply) and reply["hits"][0]["text"] == "Light bends."
+                search.assert_called_with("light", "science", provider=provider, kb_base_dir=str(root), rewrite=False, top_k=8)
+        search.return_value["sources"] = [dict(title="Link only")]
+        assert (await lookup())["referencesOnly"]
+
+        async def change(*args, **kwargs):
+            entry.update(api_key="updated")
+            return search.return_value
+
+        search.side_effect = change
+        await denied(409, lookup)
+        current.return_value = None
+        await denied(403, lookup)
+    print("Connected vault, paired notes, pinned provider contracts and revoked access passed")
+
+
 if __name__ == "__main__":
+    import asyncio
+    asyncio.run(connected_test())
     notes_and_lessons()
     word_structure()
     samples()

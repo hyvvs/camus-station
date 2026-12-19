@@ -24,6 +24,7 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-19 · **Active · Work 3A, S3-01.** [Connected Knowledge and citation copies](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#connected-knowledge-and-citation-copies--19-december-2026) adds time-limited searches of registered connections and reviewed single-passage requests. Discussion references now reopen checked originals. Users can save verified passages in a notebook or export a citation as text. [ADR 0038](adr/0038-connected-knowledge-and-citation-copies.md) records revocation and copy boundaries.
 - 2026-12-19 · **Active · Work 3A, S3-01.** [Section summaries and timed evidence](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#section-summaries-and-timed-evidence--19-december-2026) adds bounded whole-work retrieval to source-bound Chat, retains contrary passages with links, checks mixed-column order and distinguishes timed captions from speech and chapter markers. [ADR 0037](adr/0037-section-summaries-and-timed-evidence.md) documents the evidence limits.
 - 2026-12-19 · **Active · Work 3A, S3-01.** [Saved citations and lesson sources](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#saved-citations-and-lesson-sources--19-december-2026) connects new source-bound Chat answers to verified excerpts, keeps conflicting readings separate and traces saved lessons to their original evidence after edits. [ADR 0036](adr/0036-saved-citations-and-lesson-sources.md) keeps source inspection independent of model permission.
 - 2026-12-19 · **Active · Work 3A, S3-01.** [Knowledge originals, whole books and paired lessons](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#knowledge-originals-whole-books-and-paired-lessons--19-december-2026) covers authorized files from registered Knowledge bases, broader verified coverage in Chat and independent or guided Classroom lessons with evidence from two sources. [ADR 0035](adr/0035-knowledge-whole-books-and-paired-lessons.md) defines access and recovery. No change to either upstream tree.
@@ -284,7 +285,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: S3-01 — bounded native ingestion
 
-Continue [Section summaries and timed evidence](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#section-summaries-and-timed-evidence--19-december-2026) in Work 3A. Next check registered connected-only resources under their separate permissions, including revocation, stale or missing originals and local-only fallback boundaries. Carry source history through discussion, notes and supported exports. Evaluate broad retrieval on representative works, paraphrased disagreements and difficult layouts in both engines. Keep L1–L4 open until both engines and the negative cases pass.
+Continue [Connected Knowledge and citation copies](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#connected-knowledge-and-citation-copies--19-december-2026) in Work 3A. Next check provenance in native bulk, transcript, presentation and document exports. Exercise representative works, paraphrased corrections, difficult layouts and whole-work Classroom synthesis. Track live remote connectors and provider-side revocation separately. Keep L1–L4 open.
 
 ### Separate Work 2 acceptance
 

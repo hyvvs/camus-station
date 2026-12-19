@@ -48,6 +48,25 @@ async function check(base,out,phase) {
     assert((await stages()).stages.find(row=>row.id===stage.id).folderId);
     await panel.locator("summary").click();
     if (process.argv[5]==="registered") {
+      await button(/CamusVault/).click();
+      await panel.getByLabel("Search connected source").fill("violet");
+      await button("Search").click();
+      await button(/Observation/).click();
+      await panel.locator(".pdf-page").filter({hasText:"violet beam"}).waitFor();
+      await panel.getByLabel("Study method").selectOption(phase==="before"?"tutor":"classroom");
+      await panel.getByLabel("Question for this passage").fill("Which beam?");
+      await button("Review").click();
+      await button("Send once").click();
+      if(phase==="after") {
+        await panel.getByText(/A ▢ beam/).waitFor();
+        await panel.getByText("Reveal answer").click();
+        assert((await panel.locator("details[open] summary").filter({hasText:"Reveal answer"}).locator("..").innerText()).includes("violet"));
+      } else {
+        await panel.getByText("A violet beam",{exact:true}).waitFor();
+      }
+      await page.screenshot({path:path.join(out,"connected-"+phase+".png")});
+      await button("End access").click();
+      assert.equal(await panel.getByText(/violet beam/).count(),0);
       await button(/CamusOptics/).click();
       await button(/Bench notes/).click();
       if(phase==="before")await button("Index document").click();

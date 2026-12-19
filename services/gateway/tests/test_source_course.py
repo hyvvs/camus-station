@@ -356,6 +356,35 @@ class CourseCases(unittest.TestCase):
         self.post("discuss", 409, **self.question)
         self.assertEqual(len(self.sent), 2)
 
+    def test_discussion_handles_are_separate_from_inference_grants(self):
+        import re
+        self.course()
+        reply = self.post("discuss", **self.question).text
+        guide, reader = re.findall("Camus ref ([a-f0-9]{24})", reply)
+        self.assertEqual(guide, reader)
+        self.assertNotIn("fixture-quote",str(self.vault.list(self.owner,"study-reference")))
+        status = self.post("status").json()
+        self.post("revoke",revision=status["revision"])
+        f = self.fixture
+
+        def open_ref(status=200):
+            response = f.client.post("/gateway/study-context/materials/citation",headers=f.headers,
+                                     json=dict(reference=reader))
+            self.assertEqual(response.status_code, status, response.text)
+            return response.json()
+
+        self.assertEqual(open_ref()["excerpt"], "fixture-quote")
+        stage = f.pointer("classroom", "stage", "stage-generated", None)
+        response = f.client.post("/gateway/study-context/materials/citation",headers=f.headers,
+                                 json=dict(recipient=stage))
+        self.assertEqual(response.json()["discussions"][0]["code"], reader)
+        self.document["scenes"][0]["title"]="Learner edit"
+        self.assertTrue(open_ref()["changed"])
+        f.content = b'x'*54
+        open_ref(409)
+        self.assertFalse(self.post("status").json()["bound"])
+        self.assertEqual(len(self.sent),2)
+
     def test_planner_discussion_and_tools(self):
         self.course()
         self.assertEqual(len(self.sent),1)

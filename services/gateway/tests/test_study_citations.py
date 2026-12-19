@@ -12,6 +12,15 @@ from test_knowledge_document import register_second_source
 
 
 class Inspector(unittest.TestCase):
+    def copy(self, action, status=200, **data):
+        f = self.fixture
+        res = f.client.post("/gateway/study-context/materials/citation"+action, json=data, headers=f.headers)
+        self.assertEqual(res.status_code, status, res.text)
+        self.assertIn("no-store", res.headers["cache-control"])
+        if status != 200:
+            self.assertNotIn("fixture", res.text)
+        return res.json()
+
     def lookup(self, recipient, status=200, **args):
         f = self.fixture
         response = f.client.post("/gateway/study-context/materials/citation",
@@ -38,10 +47,61 @@ class CitationChat(Inspector):
         self.assertEqual(len(keys), 2)
         return self.body["document"]["recipient"], keys, reply
 
+    def test_copy_cannot_replace_its_own_notebook_edition(self):
+        access = self.fixture.pointer("tutor","notebook","original","study")
+        preview = dict(item=dict(pointer=access),excerpt="Original text")
+        with patch("study_trace.notebooks",return_value=[dict(id="original")]), \
+                patch("study_citations.lookup",return_value=preview):
+            self.copy("/note",409,workspace="study",notebook="original",target=dict(reference="1"*24))
+        self.assertFalse(self.vault.list(self.owner,"study-reference"))
+
+    def test_native_note_and_plain_export_require_live_access(self):
+        registry = register_second_source(self)
+        recipient, (key, _), _ = self.send()
+        old = self.fixture.service.transport
+        saved = []
+
+        async def handler(req):
+            if req.url.path.startswith("/api/notebooks"):
+                self.assertEqual(req.url.params["dt_workspace"], "study")
+                if req.method == "GET":
+                    return httpx.Response(200, json=dict(notebooks=[dict(name="Empty",id="new")]))
+                self.assertEqual(req.url.path, "/api/notebooks/actions/add-record")
+                saved.append(json.loads(req.content))
+                return httpx.Response(200, json=dict(success=True, added_to_notebooks=["new"], record=dict(id="rec")))
+            return await old.handle_async_request(req)
+
+        self.fixture.service.transport = httpx.MockTransport(handler)
+        target = dict(recipient=recipient, key=key)
+        note = dict(target=target, workspace="study", notebook="new")
+        with patch("source_access.route", side_effect=AssertionError("Model access")):
+            self.copy("/note", 409, **note, output="fake")
+            self.copy("/note", 409, **dict(note,notebook="unknown"))
+            result = self.copy("/export", target=target)
+            code = result["reference"]
+            self.assertRegex(code, "^[a-f0-9]{24}$")
+            self.assertIn("Field notes/Bench.pdf", result["text"])
+            self.assertIn("fixture-two", result["text"])
+            self.assertEqual(self.copy("", reference=code)["excerpt"], "fixture-two")
+            self.assertEqual(self.copy("/note", **note)["reference"], code)
+            self.assertEqual(saved[0]["metadata"]["camusReference"], code)
+            self.assertIn(result["text"], saved[0]["output"])
+            self.assertEqual(saved[0]["summary"], "Camus ref "+code)
+            self.assertNotIn("fixture-two",str(self.vault.list(self.owner,"study-reference")))
+            registry.clear()
+            self.copy("",409,reference=code)
+            self.copy("/note",409,**note)
+            self.copy("/export",409,target=target)
+            self.copy("/export",409,target=dict(reference=code))
+            self.assertEqual(len(saved),1)
+
     def test_exact_claim_after_disconnect_no_inference_or_rebinding(self):
         self.answer["relations"] = [dict(left=0, right=1, relation="contrasts")]
         recipient, (right, left), text = self.send()
         self.assertIn("Possible disagreement between excerpts 2 and 1", text)
+        self.assertEqual(self.copy("",reference=right)["excerpt"],"fixture-two")
+        self.copy("",409,reference=right[:24])
+        self.assertEqual(self.copy("/export",target=dict(reference=left))["reference"],left)
         self.assertIn("Model interpretation", text)
         self.assertIn("**Excerpt 1**", text)
         self.assertFalse(self.control("disconnect", revision=self.control()["revision"])["bound"])
@@ -76,6 +136,7 @@ class CitationChat(Inspector):
         self.assertEqual(value["item"]["name"], "Field notes/Bench.pdf")
         self.assertNotIn("Bench.pdf", str(self.vault.list(self.owner, "study-citation")))
         registry.clear()
+        self.copy("",409,reference=key)
         self.lookup(recipient, 409, key=key)
 
     def test_revocation_during_verification_discards_the_preview(self):
@@ -154,6 +215,18 @@ class CitationLesson(Inspector):
         self.answer["relation"] = "contrasts"
         stage = self.lesson(self.lesson()["scope"])["lessonId"]
         return self.fixture.pointer("classroom", "stage", stage, None)
+
+    def test_lesson_copy_distinguishes_edited_scenes(self):
+        stage = self.create()
+        item = dict(recipient=stage, index=1)
+        self.copy("/export",409,target=dict(recipient=stage))
+        one = self.copy("/export",target=item)
+        self.assertIn("fixture-two",one["text"])
+        self.assertNotIn("fixture-quote",one["text"])
+        self.document["scenes"][0]["title"]="Learner edit"
+        two = self.copy("/export",target=dict(reference=one["reference"]))
+        self.assertEqual(two["reference"],one["reference"])
+        self.assertIn("lesson has changed",two["text"])
 
     def test_reorder_edit_quiz_delete_preserve_originals(self):
         stage = self.create()

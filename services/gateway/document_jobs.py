@@ -174,6 +174,8 @@ def register_documents(app, service, write_dependency, enabled, still_current):
     register_comparisons(app,service,write_dependency,enabled,still_current,reader)
     from chat_collection import register as register_collections
     register_collections(app,service,write_dependency,enabled,still_current,reader)
+    from connected_study import register as register_connected
+    register_connected(app, service, write_dependency, enabled, still_current)
     from study_citations import register as register_citations
     register_citations(app,service,write_dependency,enabled,still_current)
     from source_course import register as register_courses

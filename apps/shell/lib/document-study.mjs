@@ -180,6 +180,17 @@ export async function knowledgeBases(scope) {
   return {rows};
 }
 
+export async function connectedSession(client,scope,pointer,signal) {
+  const snapshot=await client.load();
+  if (signal.aborted || !snapshot || (snapshot.selection && contextScope(snapshot.selection)!==scope))
+    throw new Error("Reopen the active workspace.");
+  const intent={revision:snapshot.revision,context:nativePointer("/",scope),
+    selection:{mode:"selected",references:[pointer]}};
+  const send=(action,document,abort)=>gatewayPost(base+"/connected/"+action,{...intent,document},false,abort);
+  const info=await send("open",{},signal);
+  return {info,run:(action,options,abort)=>send(action,{...options,access:info.access},abort)};
+}
+
 export async function knowledgeFiles(scope,baseRow,formats) {
   const {files}=await gatewayPost(base+"/knowledge",{context:nativePointer("/",scope),
     selection:{mode:"selected",references:[baseRow.pointer]}});

@@ -11,6 +11,8 @@ async function check() {
   const bundle=esbuild.buildSync({bundle:true,write:false,jsx:"automatic",platform:"browser",
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{resolveDir:app,loader:"jsx",contents:`
+      import {buildChatMarkdown} from "../../upstream/deeptutor/web/lib/chat-export.ts";
+      window.nativeExport=()=>buildChatMarkdown([{role:"assistant",content:"[View source](#camus-source-"+"a".repeat(64)+")"}]);
       import {createRoot} from "react-dom/client";
       import DocumentStudy from "./components/document-study.jsx";
       import {DEFAULT_APPEARANCE} from "./lib/desktop.mjs";
@@ -52,8 +54,12 @@ async function check() {
           if(api==="/gateway/auth/csrf")return json({csrfToken:"test"});
           if(api.startsWith("/gateway/")) {
             const body=JSON.parse(options.body);
+            if(api.endsWith("/citation/export")){
+              if(window.revoke)return json({detail:"Changed"},{status:409});
+              return json({text:"Camus ref "+"b".repeat(24)+"\\nlight travels in a straight line.",reference:"b".repeat(24)});
+            }
             if(api.endsWith("/citation")) {
-              if(body.key!=="a".repeat(64) || body.recipient.reference.id!=="example" || window.revoke)
+              if((body.reference!=="a".repeat(64) && (body.key!=="a".repeat(64) || body.recipient.reference.id!=="example")) || window.revoke)
                 return json({detail:"Check source access."},{status:409});
               return json({before:"In a vacuum, ",excerpt:"light travels in a straight line.",
                 after:" A ray bends when it enters glass at an angle.",start:13,edition:"f".repeat(64),
@@ -61,6 +67,16 @@ async function check() {
                 item:{pointer:{reference:{engine:"classroom",kind:"material",id:"class-notes"}}}});
             }
             if(body.selection.references[0].collections)throw Error("Collection became authority");
+            if(api.includes("/connected/")) {
+              const action=api.split("/").pop();
+              const data=body.document;
+              if(action==="open")return json({available:true,access:"synthetic"});
+              if(data.access!=="synthetic" || window.accessDenied)return json({detail:"Changed"},{status:409});
+              if(action==="search")return json({hits:[{id:"fake",title:"Beam",text:"A prism splits light."}]});
+              if(action==="review")return json({ticket:"confirm",provider:"Fixture",model:"Local"});
+              if(action==="generate" && data.ticket==="confirm")return json({excerpt:"A prism splits light.",gap:"prism"});
+              return json({});
+            }
             if(api.endsWith("/knowledge")){
               const id=body.selection.references[0].reference.id;
               if(id==="external")return json({files:[]});
@@ -105,6 +121,20 @@ async function check() {
       assert.equal(await groups.locator("option").count(),5);
       assert.ok(await page.getByRole("button",{name:/Seminar/}).isDisabled());
       await capture("sources");
+      const exported=await page.evaluate(()=>window.nativeExport());
+      const ref=page.getByText("Open a Camus reference",{exact:true});
+      await ref.click();
+      await page.getByLabel("Camus reference").fill(exported);
+      await click("Check source");
+      await page.locator("mark").waitFor();
+      assert.equal(await page.locator("mark").innerText(),"light travels in a straight line.");
+      await capture("markdown");
+      await page.getByLabel("Camus reference").fill(exported+exported);
+      await click("Check source");
+      await page.getByRole("alert").waitFor();
+      assert.equal(await page.locator("mark").count(),0);
+      await ref.click();
+      await page.locator("mark").waitFor({state:"detached"});
       await page.getByRole("button",{name:/Laboratory archive/}).press("Enter");
       const member=page.getByRole("button",{name:/Interference patterns/});
       await member.waitFor();
@@ -114,8 +144,20 @@ async function check() {
       await capture("knowledge");
       await page.getByRole("button",{name:"All sources"}).press("Enter");
       await page.getByRole("button",{name:/Online papers/}).press("Enter");
-      await page.getByText(/No supported local originals/).waitFor();
-      assert.equal(await page.locator(".pdf-list button").count(),0);
+      await page.getByLabel("Search connected source").fill("light");
+      await click("Search");
+      await page.getByRole("button",{name:/Beam/}).click();
+      await page.getByLabel("Study method").selectOption("classroom");
+      await page.getByLabel("Question for this passage").fill("What splits light?");
+      await click("Review");
+      await click("Send once");
+      await page.getByText(/A ▢ splits/).waitFor();
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await capture("connected");
+      await page.evaluate(()=>{window.accessDenied=true;});
+      await click("Review");
+      await page.getByRole("alert").waitFor();
+      assert.equal(await page.getByText(/splits light/).count(),0);
       await page.getByRole("button",{name:"All sources"}).press("Enter");
       const visibility=hidden=>page.evaluate(hidden=>{
         Object.defineProperty(document,"hidden",{value:hidden,configurable:true});
@@ -163,6 +205,9 @@ async function check() {
         "/api/materials/class-notes/original#page=3");
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await capture("citation");
+      const download=page.waitForEvent("download");
+      await click("Export citation");
+      assert.equal((await download).suggestedFilename(),"camus-"+"b".repeat(24)+".txt");
       await visibility(true);
       await mark.waitFor({state:"detached"});
       await visibility(false);
@@ -177,7 +222,7 @@ async function check() {
       assert.deepEqual(errors,[]);
       await page.close();
     }
-    console.log("PASS collections, transcript, revocation and workspace switch",path.basename(dir));
+    console.log("PASS collections, connections, transcript, Markdown, citation copies, revocation and workspace switch",path.basename(dir));
   } finally {await browser.close();}
 }
 check().catch(error=>{console.error(error);process.exitCode=1;});

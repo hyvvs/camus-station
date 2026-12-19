@@ -37,6 +37,11 @@ def chat_link(service, principal, recipient, context, item, hit, claim):
     value = dict(target=digest(recipient.to_payload()), claim=entry)
     key = digest(["chat-citation-v1", principal.owner_id, value])
     save(service, principal, key, value)
+    # Native Markdown exports preserve the fragment, but lose the current
+    # conversation. Keep that mapping owner-private and recheck both ends.
+    from study_trace import remember
+    target = dict(recipient=recipient.to_payload(), key=key)
+    remember(service, principal, dict(target=target), chat_key=key)
     return f" · [View source](#camus-source-{key})"
 
 
@@ -91,6 +96,10 @@ async def lesson_state(service, principal, recipient, saved):
 
     state = dict(passages=[status(c["scene"], c["stamp"]) for c in saved["claims"]],
                  quiz=status(saved["quiz"], saved["quizStamp"]), relation=saved["relation"])
+    from study_trace import recent
+    discussions = recent(service, principal, recipient)
+    if discussions:
+        state["discussions"] = discussions
     if lesson_stamp(doc) != saved["stamp"]:
         state["changed"] = True
     return state
@@ -147,6 +156,10 @@ async def original(service, principal, claim, guard):
 
 
 async def lookup(service, principal, data, guard):
+    if isinstance(data, dict) and set(data) == {"reference"}:
+        from study_trace import reopen
+        await guard()
+        return await reopen(service, principal, data["reference"], guard)
     require(isinstance(data, dict) and "recipient" in data, 400)
     recipient = NativePointer.from_payload(data["recipient"])
     kind = (recipient.reference.engine, recipient.reference.kind)
@@ -178,6 +191,9 @@ async def lookup(service, principal, data, guard):
 
 
 def register(app, service, write_dependency, enabled, still_current):
+    from study_trace import register as register_trace
+    register_trace(app, service, write_dependency, enabled, still_current)
+
     @app.post("/gateway/study-context/materials/citation")
     async def open_citation(request: Request, principal=Depends(write_dependency)):
         enabled(principal)

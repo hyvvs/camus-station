@@ -31,7 +31,11 @@ async function course(page,action,data,expected=200) {
     assert(events[1].data.content.includes("Optical ▢ telescope"));
     assert(events[4].data.content.includes("Modern observatories telescope"));
     assert(events[4].data.content.includes("Unclear relationship"));
-    return;
+    const codes=text=>Array.from(text.matchAll(/Camus ref ([a-f0-9]{24})/g),match=>match[1]);
+    const refs=codes(events[4].data.content);
+    assert.equal(new Set(refs).size,2);
+    assert.deepEqual(refs,codes(events[1].data.content));
+    return refs;
   }
   assert.match(events[1].data.content,/▢ through a lens/);
   assert(events[4].data.content.includes(excerpt));
@@ -177,10 +181,10 @@ async function check(base,out,phase) {
           assert.equal(created.scenes[1].actions[0].elementId,"passage-2");
           const status=await course(page,"status",{stage:guided});
           assert(status.bound && status.paired);
-          await course(page,"discuss",{stage:guided,agents,question:"Which telescope?"});
+          const refs=await course(page,"discuss",{stage:guided,agents,question:"Which telescope?"});
           assert.deepEqual((await readStage(initial)).scenes,original.scenes);
           fs.writeFileSync(pairFile,JSON.stringify({id,scenes:paired.scenes,
-            description:paired.stage.description,guided,status}));
+            description:paired.stage.description,guided,status,refs}));
         } else {
           const saved=load("paired");
           await go("/classroom/"+saved.id);
@@ -213,7 +217,7 @@ async function check(base,out,phase) {
           assert.deepEqual((await readStage(saved.id)).scenes,edit.scenes);
           const stage=saved.guided;
           assert.deepEqual(await course(page,"status",{stage}),saved.status);
-          await course(page,"discuss",{stage,agents,question:"Which telescope?"});
+          assert.deepEqual(await course(page,"discuss",{stage,agents,question:"Which telescope?"}),saved.refs);
           await course(page,"revoke",{stage,revision:saved.status.revision});
           await course(page,"discuss",{stage,agents,question:"Which telescope?"},409);
           assert.deepEqual((await readStage(stage)).scenes.map(s=>s.content),saved.scenes.map(s=>s.content));
@@ -222,6 +226,41 @@ async function check(base,out,phase) {
           await launch.click();
           await button("Passage 1").click();
           assert.equal(await inspect("Optical instruments telescope"),originals[0]);
+          const shortcuts=evidence.getByRole("button",{name:/^Unit /});
+          assert.equal(await shortcuts.count(),2);
+          await shortcuts.last().click();
+          await evidence.getByText("Discussion source",{exact:true}).waitFor();
+          assert((await evidence.locator("mark").textContent()).includes("Modern observatories telescope"));
+          await button("Passage 1").click();
+          await evidence.getByText("Discussion source",{exact:true}).waitFor({state:"detached"});
+          await panel.getByText("Open a Camus reference",{exact:true}).click();
+          await panel.getByLabel("Camus reference").fill("Camus ref "+saved.refs[1]);
+          await button("Check source").click();
+          const source=evidence.filter({has:page.getByText("Discussion source",{exact:true})});
+          await source.locator("mark").waitFor();
+          const phrase=await source.locator("mark").textContent();
+          assert(phrase.includes("Modern observatories telescope"));
+          const download=page.waitForEvent("download");
+          await source.getByRole("button",{name:"Export citation"}).click();
+          const file=await download;
+          assert.equal(file.suggestedFilename(),"camus-"+saved.refs[1]+".txt");
+          const text=fs.readFileSync(await file.path(),"utf8");
+          assert(text.includes(phrase) && text.includes("Camus ref "+saved.refs[1]));
+          const notebook=await page.evaluate(async()=>{
+            const reply=await fetch("/native/tutor/api/notebooks?dt_workspace=",{
+              method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"Evidence"})});
+            if(!reply.ok)throw Error("Notebook create "+reply.status);
+            return (await reply.json()).notebook.id;
+          });
+          await source.getByRole("button",{name:"Save to notebook"}).click();
+          await source.getByLabel("Destination notebook").selectOption(notebook);
+          await source.getByRole("button",{name:"Save passage"}).click();
+          await source.getByRole("link",{name:"Open saved note"}).waitFor();
+          const notes=await page.evaluate(async key=>(await fetch("/native/tutor/api/notebooks/"+key+"?dt_workspace=")).json(),notebook);
+          assert.equal(notes.records.length,1);
+          assert.equal(notes.records[0].metadata.camusReference,saved.refs[1]);
+          assert(notes.records[0].output.includes(text.trimEnd()));
+          await page.screenshot({path:path.join(out,"discussion-reference.png")});
           await closeStudy();
           assert(!(await course(page,"status",{stage})).bound);
         }
@@ -265,10 +304,12 @@ async function check(base,out,phase) {
         if(phase==="reopen"){
           const address=page.url();
           await composer.fill("Preserve this draft");
+          let exported;
           // Use the previous turn's links after a real gateway restart.
           for(const [i,phrase] of ["Optical instruments telescope","Modern observatories telescope"].entries()) {
             await page.setViewportSize({width:i?390:1440,height:900});
             const link=page.getByText(new RegExp("Source "+(i+1)+" · unit")).first().getByRole("link",{name:"View source"});
+            exported="[View source]("+await link.getAttribute("href")+")";
             await link.click();
             await inspect(phrase);
             await page.screenshot({path:path.join(out,"chat-citation-"+i+".png")});
@@ -289,6 +330,12 @@ async function check(base,out,phase) {
           await launch.click();
           await button("Disconnect collection").click();
           await button("Disconnect collection").waitFor({state:"detached"});
+          await panel.getByText("Open a Camus reference",{exact:true}).click();
+          await panel.getByLabel("Camus reference").fill(exported);
+          await button("Check source").click();
+          await inspect("Modern observatories telescope");
+          await page.screenshot({path:path.join(out,"markdown-reference.png")});
+          assert.equal(await button("Disconnect collection").count(),0);
         }
         assert.deepEqual(errors,[]);
         console.log("Conversation collection",phase);

@@ -234,6 +234,17 @@ Use `--candidate macos` for the other configuration. Keep the original applicati
 
 **Reproduction in the private test environment.** Use the existing pinned local inputs for the two offline builds. Run `python deploy/desktop/prepare_guided_site.py classroom` then `python deploy/desktop/prepare_guided_site.py shell`. Supply those output directory names in **shell, classroom** order to `deploy/desktop/check_fresh_runtime.py` with `--guided-restore --private-sites SHELL CLASSROOM` in addition to the existing private document, collection and direct-lesson options. Use an off-system scratch drive. Each temporary restore volume stays in memory. Report files identify the underlying images and separate site archive hashes. A private overlay test does not qualify an installer or a live provider.
 
+### Connected Knowledge and citation copies · 19 December 2026
+
+**Scope** · Work 3A, S3-01 and S6-01. [ADR 0038](../adr/0038-connected-knowledge-and-citation-copies.md) covers temporary access, repeat verification and copied evidence. The picker, lesson inspector and notebook use existing surfaces.
+
+1. Open a registered vault in Search & compare. Verify its text is looked up in place. Check paired notes read-only and use provider fixtures for each registered retrieval adapter. Reject unknown routes, unassigned sources and caller-supplied paths. An agent entry must retain the existing Chat permission path. Test local originals separately.
+2. Review one exact result for Chat evidence or Classroom practice. Check which provider would receive it. Confirm the search repeats before sending and after generation. Change the question, selected engine, registration or text and check withholding. End access while a request is running, try an expired ticket and verify that restoring a grant does not revive an old request. Confirm a workspace change and hiding the picker clear results.
+3. Discuss a paired lesson. Match Guide and Reader codes for each claim and distinguish the two originals. Restart, remove model permission and inspect recent discussion shortcuts. Paste an older reference into Search & compare. Verify the highlighted quote, exact position, edition, original link and any lesson edit warning without sending an AI request.
+4. Save an explicitly chosen passage to another notebook and export a text citation. Check both against the verified quote, including the reference. Reopen after disconnecting AI. Replace the original or revoke registration and repeat. Deny new copies and previews without deleting existing user-owned copies. Keep the referenced notebook out of the destination list. From a new source-bound Chat reply, export Markdown and paste a single View source link into Search & compare. Reject stale references and multiple codes.
+
+**Remaining** · Evaluate authorized remote connections and provider-side revocation separately. Test provenance in existing bulk and document exports. Continue with representative long works, paraphrased contradictions, complex layouts and broader Classroom synthesis. The current connected view can review a passage without pinning a remote result as a stable edition.
+
 ### Section summaries and timed evidence · 19 December 2026
 
 **Scope** · Work 3A, S3-01 and S6-01. [ADR 0037](../adr/0037-section-summaries-and-timed-evidence.md) describes the candidate selection, coverage and cue contract. Use the existing collection controls and citation reader.

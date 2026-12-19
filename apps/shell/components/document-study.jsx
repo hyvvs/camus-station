@@ -3,11 +3,11 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import PassageTurn, {PassageBinding} from "./passage-turn.jsx";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
-import {knowledgeBases, knowledgeFiles, collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, cueTime, cueDescription, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
+import {connectedSession, knowledgeBases, knowledgeFiles, collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, cueTime, cueDescription, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
 
 export default function DocumentStudy({study,citationKey}) {
   if (citationKey) return <div className="document-study"><SavedCitation key={citationKey}
-    recipient={study.recipient} citationKey={citationKey}/></div>;
+    workspace={study.workspace} recipient={study.recipient} citationKey={citationKey}/></div>;
   // A workspace switch must also drop in-flight pickers and titles.
   return <WorkspaceStudy study={study} key={study.workspace}/>;
 }
@@ -28,9 +28,83 @@ function Cue({page}) {
 const interpretation={supports:"The passages appear to agree",contrasts:"The passages may disagree",
   qualifies:"One passage may qualify the other",uncertain:"The relationship is unclear"};
 
-function SavedCitation({recipient, citationKey}) {
-  const target=JSON.stringify(recipient);
+const citationPath="/study-context/materials/citation";
+
+function SourceReference({workspace}) {
+  const [value,setValue]=useState("");
+  const [key,setKey]=useState("");
+  const [invalid,warn]=useState(false);
+  return <details className="pdf-work" onToggle={event=>{if (!event.currentTarget.open) {setKey("");setValue("");warn(false);}}}>
+    <summary>Open a Camus reference</summary>
+    <form className="pdf-line" onSubmit={event=>{
+      event.preventDefault();
+      const matches=[...value.matchAll(/\b(?:[a-f0-9]{24}|[a-f0-9]{64})\b/ig)];
+      warn(matches.length!==1);
+      if (matches.length===1) setKey(matches[0][0].toLowerCase());
+    }}>
+      <label className="study-search"><FileSearch size={16}/><input aria-label="Camus reference" required
+        placeholder="Reference code or exported Chat link" maxLength={512} value={value}
+        onChange={event=>{setKey("");warn(false);setValue(event.target.value);}}/></label>
+      <button>Check source</button>
+    </form>
+    {invalid && <small role="alert">Paste one Camus reference or View source link.</small>}
+    {key && <SavedCitation key={key} reference={key} workspace={workspace}/>}
+  </details>;
+}
+
+function CitationCopies({target,workspace,original,expired}) {
+  const [list,setList]=useState(null);
+  const [note,choose]=useState("");
+  const [saved,record]=useState(null);
+  const [busy,wait]=useState(false);
+  const pending=useRef(null);
+  useEffect(()=>()=>pending.current?.abort(),[]);
+  async function deliver(action) {
+    if (busy) return;
+    const controller=new AbortController();
+    pending.current=controller;
+    wait(true);
+    try {
+      const body=action==="export"?{target}:action==="note"?{workspace,notebook:note,target}:{workspace};
+      const response=await gatewayPost(citationPath+"/"+action,body,false,controller.signal);
+      if (controller.signal.aborted) return;
+      if (action==="notebooks") setList(response.notebooks.filter(row=>
+        !(original.reference.kind==="notebook" && original.workspace.id===workspace && original.reference.id===row.id)));
+      else if (action==="note") record(response);
+      else {
+        const url=URL.createObjectURL(new Blob([response.text],{type:"text/plain;charset=utf-8"}));
+        const anchor=document.createElement("a");
+        anchor.href=url;
+        anchor.download="camus-"+response.reference+".txt";
+        anchor.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+      }
+    } catch {
+      if (!controller.signal.aborted) expired(action==="note");
+    } finally {if (!controller.signal.aborted) wait(false);}
+  }
+  return <div className="pdf-work">
+    <div className="pdf-line">
+      <button type="button" disabled={busy} onClick={()=>deliver("export")}>Export citation</button>
+      {list===null && <button type="button" disabled={busy} onClick={()=>deliver("notebooks")}>Save to notebook</button>}
+      {list && !saved && (list.length?<><select disabled={busy} aria-label="Destination notebook" value={note}
+        onChange={event=>choose(event.target.value)}>
+        <option value="">Choose notebook</option>
+        {list.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}
+      </select>
+      <button type="button" disabled={busy || !note} onClick={()=>deliver("note")}>Save passage</button></>:
+        <small>Save to a different notebook to keep the original edition. Create one in this workspace first.</small>)}
+      {saved && <a className="study-toggle" href={"/notebooks/"+encodeURIComponent(note)+"?dt_workspace="+
+        encodeURIComponent(workspace)+"&record="+encodeURIComponent(saved.record)}>Open saved note</a>}
+    </div>
+    <small>Copies keep the quoted text if access ends. The reference checks the original each time.</small>
+  </div>;
+}
+
+function SavedCitation({recipient, citationKey, reference, workspace}) {
   const [index,select]=useState(null);
+  const code=reference || (typeof index==="string"?index:null);
+  const target=JSON.stringify(code?{reference:code}:{recipient,...(citationKey?{key:citationKey}:index===null?{}:{index})});
   const [attempt,retry]=useState(0);
   const [lesson,setLesson]=useState(null);
   const [preview,setPreview]=useState(null);
@@ -45,14 +119,13 @@ function SavedCitation({recipient, citationKey}) {
       warn("Recheck this citation to see the original again.");
     }
     document.addEventListener("visibilitychange",hide);
-    const where=citationKey?{key:citationKey}:index===null?{}:{index};
     if (document.hidden) hide();
-    else gatewayPost("/study-context/materials/citation",{recipient:JSON.parse(target),...where},false,signal)
+    else gatewayPost(citationPath,JSON.parse(target),false,signal)
       .then(result=>{
         if (signal.aborted) return;
         if (result.passages) setLesson(result);
         else {
-          if (result.lesson) setLesson(result.lesson);
+          if (result.lesson && !reference) setLesson(result.lesson);
           setPreview(result);
         }
       })
@@ -63,7 +136,7 @@ function SavedCitation({recipient, citationKey}) {
         }
       });
     return ()=>{controller.abort();document.removeEventListener("visibilitychange",hide);};
-  },[target,citationKey,index,attempt]);
+  },[target,reference,attempt]);
 
   function check(next) {
     setPreview(null);warn("");select(next);retry(n=>n+1);
@@ -83,11 +156,20 @@ function SavedCitation({recipient, citationKey}) {
         </button>)}
         <small>Quiz · {lesson.quiz}</small>
       </div>
+      {lesson.discussions?.length>0 && <div className="pdf-line">
+        <small>Discussion sources</small>
+        {lesson.discussions.map(row=><button type="button" key={row.code}
+          aria-pressed={row.code===index} title={"Camus ref "+row.code} onClick={()=>check(row.code)}>
+          Unit {row.unit} · {row.code.slice(-6)}<ChevronRight size={14}/>
+        </button>)}
+      </div>}
     </>}
     {error ? <div className="pdf-line"><span role="alert">{error}</span>
       {index!==null && <button onClick={()=>check(null)} type="button"><ArrowLeft size={14}/>Lesson sources</button>}
       <button onClick={()=>check(index)} type="button">Recheck citation</button></div> :
       preview ? <div aria-live="polite" style={{display:"grid",gap:6,minWidth:0}}>
+        {preview.discussion && <strong>Discussion source{preview.changed?" · Lesson changed":""}</strong>}
+        {reference && preview.lesson && <small>Original lesson evidence · Later edits are separate.</small>}
         {preview.item.name && <strong>{preview.item.name}</strong>}
         <div className="pdf-line">
           <strong>{locationText(page)}</strong>
@@ -97,13 +179,17 @@ function SavedCitation({recipient, citationKey}) {
         <div className="pdf-page" tabIndex={0}>
           {preview.before}<mark ref={node=>{if(node)node.parentNode.scrollTop=Math.max(0,node.offsetTop-56);}}>{preview.excerpt}</mark>{preview.after}
         </div>
-        {index!==null && <small>Original passage {index+1} · Recall question {index+1}</small>}
+        {typeof index==="number" && <small>Original passage {index+1} · Recall question {index+1}</small>}
         {link && <a className="study-toggle" href={link} target="_blank" rel="noopener noreferrer"
           download={preview.item.base && preview.item.type!=="PDF" ? true : undefined}>
           {page.location?.pageId?"Open in Books":page.location?.recordId?"Open saved note":
             page.location?.sceneId?"Open lesson":link.includes("#t=")?"Play from "+cueTime(page.location):
             preview.item.base && preview.item.type!=="PDF"?"Download original":"Open original"}
         </a>}
+        <CitationCopies key={target} target={JSON.parse(target)} original={preview.item.pointer} workspace={workspace} expired={saving=>{
+          setPreview(null);setLesson(null);
+          warn(saving?"Couldn’t confirm the save. Check the notebook before trying again.":"Check the original and your workspace access.");
+        }}/>
       </div> : (!lesson || index!==null) && <small role="status">Checking the original…</small>}
   </section>;
 }
@@ -180,9 +266,9 @@ function WorkspaceStudy({study}) {
   const [item,choose] = useState(null);
   const contents = item ?
     <StudySearch key={study.workspace} study={study} item={item} back={()=>choose(null)} add={chat?add:null} entries={entries}/> :
-    <Sources scope={study.workspace} choose={choose}/>;
+    <Sources study={study} scope={study.workspace} choose={choose}/>;
   if (study.recipient) return <div className="document-study">
-    {!item && study.binding?.hasSources && <SavedCitation recipient={study.recipient}/>}
+    {!item && study.binding?.hasSources && <SavedCitation workspace={study.workspace} recipient={study.recipient}/>}
     {!pending && (study.binding?.drafts?.length || study.binding?.bound || study.binding?.unknown) ?
       <div className="pdf-work"><PassageBinding recipient={study.recipient} binding={study.binding}
         edit={()=>{choose(null);setPending(collection);}}/></div> : null}
@@ -199,7 +285,106 @@ function WorkspaceStudy({study}) {
   </details>;
 }
 
-function Sources({scope,choose,exclude}) {
+function ConnectedSource({study, row, close}) {
+  const request = useRef(null);
+  const [info, setInfo] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [query, find] = useState("");
+  const [results, show] = useState(null);
+  const [hit, select] = useState(null);
+  const [question, ask] = useState("");
+  const [engine,setEngine] = useState("tutor");
+  const [review, confirm] = useState(null);
+  const [answer, respond] = useState(null);
+  const [error, warn] = useState("");
+  const {client,workspace} = study;
+
+  useEffect(()=>{
+    const controller = new AbortController();
+    const {signal} = controller;
+    let run, timer;
+    function stop() {
+      clearTimeout(timer);
+      controller.abort();
+      request.current=null;
+      if (run) {void run("close").catch(()=>{});run=null;}
+    }
+    function failed() {
+      if (signal.aborted) return;
+      stop();
+      setBusy(false);show(null);select(null);confirm(null);respond(null);find("");ask("");setInfo(null);
+      warn("This lookup ended. Reopen the source to check its connection and permissions.");
+    }
+    async function check() {
+      try {
+        await run("check",{},signal);
+        if (!signal.aborted) timer=setTimeout(check,10000);
+      } catch { failed(); }
+    }
+    async function start() {
+      const session=await connectedSession(client,workspace,row.pointer,signal);
+      if (signal.aborted) return;
+      setInfo(session.info);
+      if (!session.info.available) return;
+      run=session.run;
+      request.current=async(action,options,done)=>{
+        setBusy(true);
+        try {
+          const data=await run(action,options,signal);
+          if (!signal.aborted) {setBusy(false);done(data);}
+        } catch { failed(); }
+      };
+      timer=setTimeout(check,10000);
+    }
+    start().catch(failed);
+    return stop;
+  },[workspace,client,row]);
+
+  function reset() {confirm(null);respond(null);}
+  function clear() {reset();show(null);select(null);ask("");}
+  if (error) return <small role="alert">{error}</small>;
+  if (!info) return <small role="status">Checking connection…</small>;
+  if (!info.available) return <small>{info.agent?"Use this agent in Chat. Agent tools require separate permission.":"No supported local originals here. Check this source in Knowledge."}</small>;
+  const options={query,question,engine,hit:hit?.id};
+  return <section className="pdf-work" aria-label="Connected source" aria-busy={busy}>
+    <small>Look up passages in place · Five minutes of access. {info.local?"No local index is created.":"Search can use this connection’s remote services and models."}</small>
+    <form className="pdf-line" onSubmit={event=>{
+      event.preventDefault();
+      if (!busy && query.trim()) {clear();request.current("search",{query},show);}
+    }}>
+      <label className="study-search"><Search size={16}/><input aria-label="Search connected source"
+        placeholder="Search this source" maxLength={500} disabled={busy} value={query} onChange={event=>{clear();find(event.target.value);}}/></label>
+      <button disabled={busy || !query.trim()}>Search</button>
+      <button type="button" onClick={close}>End access</button>
+    </form>
+    {busy && <small role="status">Checking the source…</small>}
+    {results && !results.hits.length && <small role="status">{results.referencesOnly?"Only references were returned. No passage could be verified.":"No matching passages."}</small>}
+    {results && <div className="pdf-list">{results.hits.map((row,i)=>
+      <button key={row.id} disabled={busy} aria-pressed={hit?.id===row.id} onClick={()=>{reset();select(row);}}>
+        <span>{row.title || "Passage "+(i+1)}<small>{row.text.slice(0,120)}</small></span><ChevronRight size={14}/>
+      </button>)}</div>}
+    {hit && <>
+      <div className="pdf-page" tabIndex={0}>{hit.text}</div>
+      <div className="pdf-line">
+        <select disabled={busy} aria-label="Study method" value={engine} onChange={event=>{reset();setEngine(event.target.value);}}>
+          <option value="tutor">Chat · Find evidence</option>
+          <option value="classroom">Classroom · Practice</option>
+        </select>
+        <label className="study-search"><input aria-label="Question for this passage" placeholder="Ask about this passage" maxLength={1000}
+          value={question} disabled={busy} onChange={event=>{reset();ask(event.target.value);}}/></label>
+        {!review && <button disabled={busy || !question.trim()} onClick={()=>{reset();request.current("review",options,confirm);}}>Review</button>}
+      </div>
+      {review && <div className="pdf-line">
+        <small>Send this passage and question once to {review.provider} · {review.model}. Search runs again before and after to verify the passage. No saved lesson or chat.</small>
+        <button disabled={busy} onClick={()=>request.current("generate",{...options,ticket:review.ticket},data=>{confirm(null);respond(data);})}>Send once</button>
+      </div>}
+      {answer && <div aria-live="polite">{answer.unsupported?"No supporting passage found.":answer.gap?
+        <>{answer.excerpt.replace(answer.gap,"▢")}<details><summary>Reveal answer</summary>{answer.gap}</details></>:answer.excerpt}</div>}
+    </>}
+  </section>;
+}
+
+function Sources({scope,choose,exclude,study}) {
   const [rows,setRows] = useState([]);
   const [filter,filterBy] = useState("");
   const [group,groupBy] = useState("");
@@ -257,7 +442,7 @@ function Sources({scope,choose,exclude}) {
       const files=await knowledgeFiles(scope,row,supportedDocuments(scope).catch(()=>[]));
       if (id!==active.current) return;
       setMembers(files);
-      if (!files.length) setMessage("No supported local originals here. Open Knowledge to use connected sources.");
+      if (!files.length && !study) setMessage("Choose an indexed original to compare passages.");
     } catch {
       if (id===active.current) setMessage("Couldn’t open this collection. Check access in Knowledge.");
     } finally {if (id===active.current) setBusy(false);}
@@ -295,7 +480,10 @@ function Sources({scope,choose,exclude}) {
       <button disabled={busy} onClick={()=>picker.current.click()}><Upload size={15}/>Add document</button>
     </div>}
     {message && <small role="status">{message}</small>}
-    {(rows.length>0 || more!=null) && <div className="pdf-line source-filters">
+    {!base && study && <SourceReference workspace={scope}/>}
+    {base && study && !busy && !message && !members.length &&
+      <ConnectedSource study={study} row={base} close={()=>browse(null)}/>}
+    {((base?members:rows).length>0 || (!base && more!=null)) && <div className="pdf-line source-filters">
       <label className="study-search"><Search size={16}/><input aria-label="Filter sources" type="search"
         placeholder="Title or collection" value={filter} onChange={event=>filterBy(event.target.value)}/></label>
       {!base && groups.size>0 && <select aria-label="Collection" value={group} onChange={event=>groupBy(event.target.value)}>

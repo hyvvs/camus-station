@@ -85,6 +85,12 @@ def install_document_routes(app, require_learning, auth_enabled):
                 not hmac.compare_digest(secret.encode(), request.headers.get("x-gateway-internal-secret", "").encode())):
             raise HTTPException(404, "Not found")
 
+    @app.post("/internal/camus/connected", include_in_schema=False,
+              dependencies=[Depends(private), Depends(require_learning)])
+    async def connected_source(request: Request):
+        from connected_knowledge import connected
+        return await connected(await request.json())
+
     @app.post("/internal/camus/documents/{action}", include_in_schema=False,
               dependencies=[Depends(private), Depends(require_learning)])
     async def documents(request: Request, action: str):
