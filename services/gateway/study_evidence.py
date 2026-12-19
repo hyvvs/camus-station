@@ -36,11 +36,19 @@ class Evidence:
         self.pending = OrderedDict()
         self.running = set()
 
+    def issue(self, binding, ttl):
+        key = secrets.token_urlsafe(32)
+        self.pending[key] = (binding, monotonic()+ttl)
+        while len(self.pending) > 256:
+            self.pending.popitem(last=False)
+        return key
+
     async def read(self, service, principal, snapshot, row, action, options, revalidate, execute, *, selection=None):
         from source_turn import checked_generation, route
         pin = action in {"pin-review","pin"}
-        lesson = action in {"lesson-review","lesson"}
-        review = action in {"review","pin-review","lesson-review"}
+        course = action in {"course-review","course"}
+        lesson = course or action in {"lesson-review","lesson"}
+        review = action in {"review","pin-review","lesson-review","course-review"}
         turn = pin or lesson or action in {"review","generate"}
         if pin or lesson:
             require(snapshot.get("intent")=="single-turn",400)
@@ -54,6 +62,9 @@ class Evidence:
             required.update(("scope", "query"))
         elif action == "verify":
             required.update(("scope", "citation"))
+        if pin and "remember" in options:
+            require(type(options["remember"]) is bool,400)
+            required.add("remember")
         require(set(options) == required, 400)
         mode = options["mode"]
         require(mode in ("sources-only", "allow-outside"), 400)
@@ -94,10 +105,12 @@ class Evidence:
                 require(selection is not None and len(selection.references)==1,400)
                 # Retain the requested pointer as well as the resolved identity.
                 # General's empty workspace ID resolves to a concrete native ID.
-                purpose.extend(["pin", prior, selection.references[0].to_payload()])
+                purpose.extend(["pin", prior, options.get("remember",False), selection.references[0].to_payload()])
             if lesson:
                 require(pair[0]=="classroom" and mode=="sources-only",400)
-                purpose.append("lesson")
+                purpose.append("course" if course else "lesson")
+                if course:
+                    await service.app.state.source_courses.ready(service,principal)
         binding = digest([principal.session_hash, snapshot, row["sourceId"], destination, mode, first, last, sha, purpose])
 
         def check_scope():
@@ -128,15 +141,9 @@ class Evidence:
         require(type(result.get("total")) is int and result["total"] >= last, 416)
         output = dict(mode=mode, recipient=recipient.to_payload(), first=first, last=last, sha256=sha,
                       provenance="selected-source")
-        def issue(ttl):
-            key = secrets.token_urlsafe(32)
-            self.pending[key] = (binding, monotonic()+ttl)
-            while len(self.pending) > 256:
-                self.pending.popitem(last=False)
-            return key
 
         if action == "open":
-            return dict(output, scope=issue(900))
+            return dict(output, scope=self.issue(binding,900))
         if action == "search":
             coverage = result.get("coverage")
             require(isinstance(coverage, dict) and coverage.get("first") == first and coverage.get("last") == last)
@@ -150,8 +157,8 @@ class Evidence:
         offset = verified["start"]
         require(result["text"][offset:offset+len(verified["quote"])] == verified["quote"])
         if review:
-            return dict(output, scope=issue(300), model=model["model"], provider=model["provider"])
-        if action in {"generate","pin","lesson"}:
+            return dict(output, scope=self.issue(binding,300), model=model["model"], provider=model["provider"])
+        if action in {"generate","pin","lesson","course"}:
             # Claim synchronously after the last await. A concurrent submit or
             # retry must not produce another provider charge.
             check_scope()
@@ -174,6 +181,16 @@ class Evidence:
                 require(final.get("text") == result["text"])
                 require(await route(service, principal, pair[0]) == model)
                 await current()
+                if course:
+                    async def checkpoint():
+                        await current()
+                        require(await route(service,principal,"classroom")==model)
+                        reopened = await execute("verify",params,current)
+                        require(reopened.get("sha256")==sha and reopened.get("citation")==result["citation"])
+                        require(reopened.get("text")==result["text"])
+                        await current()
+                    return await service.app.state.source_courses.start(
+                        service,principal,answer,options,verified,checkpoint,snapshot,selection,model)
                 if lesson:
                     from study_lesson import save_lesson
                     return await save_lesson(service,principal,answer,options,verified,current)

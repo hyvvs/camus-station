@@ -10,7 +10,7 @@ import tempfile
 from check_classroom_job_recovery import ROOT, SUITE, MARKER, isolated_environment
 
 
-def main(app, collections=False, *, connected=None):
+def main(app, collections=False, *, connected=None, source_course=False):
     app = app.resolve(strict=True)
     tests = (app / "tests").resolve(strict=True)
     if not app.is_relative_to((ROOT / ".phase0-artifacts").resolve(strict=True)) or not tests.is_relative_to(app):
@@ -31,6 +31,26 @@ def main(app, collections=False, *, connected=None):
                           "export default { ...config, envDir: false };\n", encoding="utf-8")
         case = directory / "direct.test.ts"
         name = "classroom_connected_lesson.ts" if connected else "classroom_direct_lesson.ts"
+        if source_course:
+            import json
+            from source_course import course_plan
+            name = "classroom_source_course.ts"
+            for module in ("lib/server/generation/run/runner.ts","lib/server/generation/run/services.ts",
+                           "lib/server/generation-run-hooks/registry.ts", "lib/chat/pi/tools/native-spotlight.ts"):
+                if (app/module).read_text(encoding="utf-8") != (ROOT/"upstream/openmaic"/module).read_text(encoding="utf-8"):
+                    raise RuntimeError(f"Refresh Classroom test copy for {module}")
+            for module in ("source-course.ts","source-course-route.ts"):
+                shutil.copyfile(ROOT / "apps/shell/continuous" / module, directory / module)
+            # The isolated copy has source packages, not prebuilt dist declarations.
+            tsconfig = {"extends":"../../tsconfig.json","compilerOptions":{"incremental":False,"paths":{
+                "@/*":["../../*"],"@openmaic/editor/ui":["../../packages/@openmaic/editor/src/ui/index.ts"],
+                "@openmaic/importer":["../../packages/@openmaic/importer/src/index.ts"]}},
+                "include":["source-course*.ts","../../next-env.d.ts","../../types/*.d.ts",
+                           "../../lib/export/*.d.ts","../../packages/@openmaic/importer/src/types/*.d.ts"]}
+            (directory/"tsconfig.json").write_text(json.dumps(tsconfig),encoding="utf-8")
+            plan = course_plan([dict(excerpt="Light travels through a lens.", gap="lens", start=4)],
+                               dict(sha256="c"*64), dict(page=8,citationId="f"*64))
+            (directory / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
         case.write_text(fixture + Path(__file__).with_name(name).read_text(
             encoding="utf-8"), encoding="utf-8")
         env = isolated_environment(directory, "postgres://localhost:1/camus_offline")
@@ -40,7 +60,17 @@ def main(app, collections=False, *, connected=None):
                    PYTHONPATH=os.pathsep.join(str(ROOT / p) for p in [
                        "services/gateway", "services/gateway/tests", "packages/contracts/python",
                        "services/native-engine", "upstream/deeptutor", "deploy/tests"]))
+        if source_course:
+            subprocess.run([shutil.which("node"), "node_modules/typescript/bin/tsc", "--pretty", "false",
+                            "-p", str(directory)],env=env,cwd=app,timeout=140,check=True)
+            env["CAMUS_TEST_PLAN"] = str(directory / "plan.json")
         files = [case.relative_to(app).as_posix()]
+        if source_course:
+            linked = directory / "linked.test.ts"
+            linked.write_text(fixture + Path(__file__).with_name("classroom_source_gateway.ts").read_text(
+                encoding="utf-8"),encoding="utf-8")
+            env["CAMUS_TEST_COURSE"] = str(Path(__file__).resolve().with_name("course_gateway.py"))
+            files.append(linked.relative_to(app).as_posix())
         if connected:
             container, subject, password = connected
             stage = directory / "stage.txt"
@@ -151,5 +181,6 @@ elif __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("app", type=Path)
     parser.add_argument("--collections", action="store_true", help="Include native in-memory folder and access checks")
+    parser.add_argument("--source-course", action="store_true")
     args = parser.parse_args()
-    main(args.app, args.collections)
+    main(args.app, args.collections, source_course=args.source_course)

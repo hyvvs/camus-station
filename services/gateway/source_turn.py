@@ -92,6 +92,9 @@ def validate(raw, engine, mode, citation, *, lesson=False):
         refuse()
     if isinstance(obj, dict) and set(obj)=={"unsupported"} and obj["unsupported"] is True:
         return {"unsupported":True}
+    if isinstance(citation,tuple):
+        from source_comparison import validate as validate_pair
+        return validate_pair(obj,citation)
     if lesson:
         if (engine != "classroom" or mode != "sources-only" or not isinstance(obj, dict)
                 or set(obj) != {"sections"} or not isinstance(obj["sections"], list)
@@ -141,8 +144,12 @@ async def generate(service, principal, engine, model, options, citation, guard, 
     """Use the existing model bridge with no history, tool schema, memory or fallback."""
     bridge = service.app.state.provider_bridge
     mode = options["mode"]
-    body = json.dumps({"model":model["model"],"stream":False,
-                       "messages":prompt(engine, options["question"], citation["quote"], mode, lesson=lesson)}).encode()
+    if isinstance(citation,tuple):
+        from source_comparison import prompt as compare_prompt
+        messages = compare_prompt(options["question"],citation)
+    else:
+        messages = prompt(engine,options["question"],citation["quote"],mode,lesson=lesson)
+    body = json.dumps({"model":model["model"],"stream":False,"messages":messages}).encode()
 
     async def receive():
         return {"type":"http.request","body":body,"more_body":False}

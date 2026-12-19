@@ -1,0 +1,95 @@
+"""Speak the native Classroom event protocol for restricted course questions."""
+import json
+import secrets
+
+from fastapi import Depends, HTTPException, Request, Response
+
+from bound_chats import literal
+from material_resolution import digest, segment
+from merge_contracts.study_context import NativePointer
+from source_access import permission, remove, restore
+from source_turn import checked_generation
+from study_evidence import require
+
+
+def pointer(stage):
+    return NativePointer.from_payload({"reference":{"engine":"classroom","kind":"stage","id":stage},"workspace":None})
+
+
+async def stage_marker(service, principal, recipient):
+    async with service.resolver.classroom_client(principal) as client:
+        response = await client.get("/api/stages/"+segment(recipient.reference.id))
+        require(response.status_code==200)
+        doc = response.json()
+        require(doc["stage"]["id"]==recipient.reference.id and doc["outline"]["generationComplete"])
+        return digest([doc["stage"]["agentIds"],doc["scenes"]])
+
+
+def events(lines):
+    def event(kind, **data):
+        return "data: "+json.dumps(dict(type=kind,data=data))+"\n\n"
+    parts = []
+    for agent,text in lines:
+        identity = dict(messageId=secrets.token_hex(12),agentId="camus-"+agent)
+        parts.append(event("agent_start",**identity,agentName=agent.title()))
+        parts.append(event("text_delta",messageId=identity["messageId"],content=text))
+        parts.append(event("agent_end",**identity))
+    parts.append(event("cue_user",fromAgentId="camus-"+lines[-1][0]))
+    parts.append(event("done",totalActions=0,totalAgents=len(lines),agentHadContent=True,
+                       cueUserReceived=True,sessionClosed=False))
+    return Response("".join(parts),media_type="text/event-stream",headers={"Cache-Control":"no-store"})
+
+
+def register(app,service,write_dependency,enabled,still_current):
+    @app.post("/gateway/study-context/materials/course/{action}")
+    async def course(request: Request, action: str, principal=Depends(write_dependency)):
+        enabled(principal)
+        require(action in {"discuss","status","revoke"},404)
+        data = await request.json()
+        fields = {"discuss":{"question","agents"},"status":set(),"revoke":{"revision"}}
+        require(isinstance(data,dict) and set(data)=={"stage"}|fields[action]
+                and isinstance(data["stage"],str) and data["stage"].startswith("stage-"),400)
+        recipient = pointer(data["stage"])
+        saved = permission(service,principal,recipient)
+        if action!="discuss":
+            still_current(request,principal)
+            if action=="revoke":
+                require(saved and digest(saved)==data["revision"])
+                remove(service,principal,recipient,saved)
+                saved = None
+            return {"bound":bool(saved),"revision":digest(saved)}
+
+        question = data["question"]
+        agents = data["agents"]
+        require(isinstance(question,str) and question.strip() and len(question)<=1000,400)
+        require(isinstance(agents,list) and 1<=len(agents)<=2 and
+                all(x in ("camus-guide","camus-reader") for x in agents)
+                and len(set(agents))==len(agents),400)
+        if not saved:
+            raise HTTPException(409,"This course no longer has access to its source. Open Study a passage to start again.")
+
+        marker = await stage_marker(service,principal,recipient)
+        async def current():
+            still_current(request,principal)
+            require(not await request.is_disconnected())
+            require(await stage_marker(service,principal,recipient)==marker)
+
+        _,_,options,model,_,verify = await restore(service,principal,recipient,marker,current)
+        require(options["mode"]=="sources-only")
+        citation = options["citation"]
+        answer = await checked_generation(service,principal,"classroom",model,
+            dict(options,question=question),citation,verify)
+        await verify()
+        if answer.get("unsupported"):
+            return events([(agents[0][6:],"I couldn’t find support for that in the selected passage.")])
+        # These roles can run just two local operations: form a cloze from the
+        # checked sentence and locate its original. No model-supplied commands.
+        excerpt = answer["excerpt"]
+        locator = f"Unit {citation['page']} · Character {answer['start']+1} · Edition {options['sha256'][:12]}"
+        lines = []
+        if "camus-guide" in agents:
+            lines.append(("guide","Which term completes this sentence?\n\n"+
+                          literal(excerpt.replace(answer["gap"],"▢"))+"\n\n"+locator))
+        if "camus-reader" in agents:
+            lines.append(("reader",literal(excerpt)+"\n\n"+locator))
+        return events(lines)

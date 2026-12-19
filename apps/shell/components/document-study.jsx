@@ -238,6 +238,9 @@ function StudySearch({study,item,back}) {
         <button disabled={looking} onClick={()=>find(i,chosen[i])}>Read in context<ChevronRight size={14}/></button>
       </section>
     )}</div>}
+    {proofs && study.recipient && scopes[0] && scopes[1] &&
+      <ComparePassages key={proofs.map(p=>p.citation.citationId).join("/")}
+        recipient={study.recipient} scopes={scopes} proofs={proofs} items={items} query={query}/>}
     {results && !page && !proofs && <div className="study-evidence">{results.map((response,i)=>{
       const unit=unitName(scopes[i].job);
       const {coverage,hits}=response;
@@ -287,6 +290,61 @@ function StudySearch({study,item,back}) {
       <PassageTurn key={mark.citationId} recipient={study.recipient} source={scopes[page.index]} mark={mark}/>}
     </>}
   </div>;
+}
+
+export function ComparePassages({recipient,scopes,proofs,items,query}) {
+  const [question,change]=useState(query);
+  const [review,confirm]=useState(null);
+  const [result,show]=useState(null);
+  const [busy,wait]=useState(false);
+  const [error,warn]=useState("");
+  const request=useRef(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  function reset(){
+    request.current?.abort();request.current=null;
+    confirm(null);show(null);warn("");wait(false);
+  }
+  async function submit(){
+    if (request.current || !question.trim()) return;
+    const controller=request.current=new AbortController();
+    wait(true);warn("");
+    try {
+      const pairs=proofs.map(({citation,sourceId,versionId,sha256},i)=>{
+        const {page,start,quote,citationId}=citation;
+        return {sourceId,versionId,sha256,...scopes[i].range,citation:{page,start,quote,citationId}};
+      });
+      const value=await scopes[0].run.comparison(review?"compare":"review",items[1].pointer,
+        {question:question.trim(),recipient,items:pairs,...(review?{scope:review.scope}:{})},controller.signal);
+      if (!controller.signal.aborted) (review?show:confirm)(value);
+    } catch (e) {
+      if (!controller.signal.aborted) {confirm(null);warn(e.message || "Check both passages again.");}
+    } finally {
+      if (!controller.signal.aborted) {request.current=null;wait(false);}
+    }
+  }
+  const reading={supports:"The passages appear to agree",contrasts:"The passages may disagree",
+    qualifies:"One passage may qualify the other",uncertain:"The relationship is unclear"};
+  return <section className="passage-turn" aria-label="Compare evidence">
+    {!review ? <label>What should we compare?
+      <textarea value={question} maxLength={1000} rows={2} disabled={busy} onChange={e=>change(e.target.value)}/>
+    </label> : <strong>{question}</strong>}
+    {review && !result && <small>{review.provider} · {review.model} · Only this question and the two passages above will be sent. This may count toward your model limits.</small>}
+    {result && (result.unsupported ? <p>These passages don’t give enough evidence to compare.</p> : <>
+      <strong>{reading[result.relation]}</strong>
+      <small>Model interpretation of these excerpts only. Check both originals above.</small>
+      {result.claims.map((claim,i)=><div key={claim.sourceId}>
+        <small>{items[i].name} · Unit {claim.page} · Character {claim.start+1} · {claim.sha256.slice(0,12)}</small>
+        <blockquote>{claim.excerpt}</blockquote>
+        <small>Key wording · {claim.focus}</small>
+      </div>)}
+    </>)}
+    {error && <span role="alert">{error}</span>}
+    <div className="pdf-line">
+      {!result && <button type="button" disabled={busy || !question.trim()} onClick={submit}>
+        {busy?"Checking…":review?"Compare passages":"Review comparison"}</button>}
+      {(busy || review) && <button type="button" onClick={reset}>{busy?"Cancel":result?"Another question":"Edit"}</button>}
+    </div>
+  </section>;
 }
 
 function SourceRange({study,item,index,report,clear,semantic}) {

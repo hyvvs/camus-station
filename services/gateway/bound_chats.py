@@ -1,4 +1,4 @@
-"""Private, explicitly bound ordinary Chat. No new transcript or durable grant."""
+"""Private, explicitly bound ordinary Chat. Optional encrypted locators, no separate transcript."""
 from collections import OrderedDict
 import hmac
 import re
@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from material_resolution import digest
 from merge_contracts.study_context import ContextError, NativePointer
+from source_access import permission, remember, remove, restore
 from source_turn import checked_generation, route
 from study_evidence import require
 
@@ -41,14 +42,44 @@ class BoundChats:
 
     async def bind(self, principal, recipient, snapshot, row, options, model, prior, selection):
         handle = secrets.token_hex(32)
+        previous = permission(self.service,principal,recipient)
         result = await self.native(principal,recipient,handle=handle,expected=prior)
         require(result==handle)
         self.grants.pop(prior,None)
+        if options.get("remember"):
+            remember(self.service,principal,recipient,snapshot,selection,options,model,handle,previous)
+        else:
+            remove(self.service,principal,recipient,previous)
         self.grants[handle] = (principal, recipient, snapshot, row,
             {k:options[k] for k in ("mode","first","last","sha256","citation")},model["stamp"], selection)
         while len(self.grants)>256:
             self.grants.popitem(last=False)
         return {"bound":True}
+
+    async def resume(self,principal,recipient,handle,request,still_current):
+        saved = permission(self.service,principal,recipient)
+        if not saved or saved["marker"]!=digest(handle):
+            return False
+        previous = self.grants.get(handle)
+        if previous and previous[0].session_hash==principal.session_hash and previous[1]==recipient:
+            return True
+
+        async def guard():
+            still_current(request,principal)
+            require(not await request.is_disconnected())
+            require(await self.native(principal,recipient)==handle)
+            await self.service.resolver.context(principal,recipient,{})
+
+        try:
+            snapshot,row,options,model,selection,_ = await restore(self.service,principal,recipient,handle,guard)
+        except (HTTPException,httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError):
+            return False
+        still_current(request,principal)
+        require(permission(self.service,principal,recipient)==saved)
+        self.grants[handle] = (principal,recipient,snapshot,row,options,model["stamp"],selection)
+        while len(self.grants)>256:
+            self.grants.popitem(last=False)
+        return True
 
     async def answer(self, request, handle, sid, question):
         from document_jobs import dispatch
@@ -123,13 +154,17 @@ def register(app, service, write_dependency, enabled, still_current):
         still_current(request,principal)
         if action=="disconnect":
             require(handle and data.get("revision")==digest(handle))
+            saved = permission(service,principal,recipient)
             require(await chats.native(principal,recipient,expected=handle,handle=None) is None)
+            remove(service,principal,recipient,saved)
             chats.grants.pop(handle,None)
             handle = None
+        remembered = bool(handle and await chats.resume(principal,recipient,handle,request,still_current))
+        still_current(request,principal)
         grant = chats.grants.get(handle)
         valid = grant and grant[0].session_hash==principal.session_hash and grant[1]==recipient
         return JSONResponse(dict(bound=handle is not None,revision=digest(handle),
-            mode=grant[4]["mode"] if valid else None),headers={"Cache-Control":"no-store"})
+            remembered=remembered,mode=grant[4]["mode"] if valid else None),headers={"Cache-Control":"no-store"})
 
     @app.post("/internal/study/question",include_in_schema=False)
     async def question(request: Request):

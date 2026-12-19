@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {hash,canonical}=require('../continuous/brand-source.cjs');
 const loader=require('../continuous/brand-source-loader.cjs');
 const root=path.resolve(__dirname,'../../..');
-function prepare(destination,manifest=require('../lib/native-branding.json')) {
+function prepare(destination,manifest=require('../lib/native-branding.json'),sourceCourse=false) {
  const out=path.resolve(destination),artifacts=path.join(root,'.phase0-artifacts');
  const temporary=path.dirname(out)===path.resolve(os.tmpdir())&&path.basename(out).startsWith('camus-classroom-identity-');
  if((path.dirname(out)!==artifacts&&!temporary)||fs.existsSync(out))throw new Error('Use a fresh isolated artifact context');
@@ -31,6 +31,27 @@ function prepare(destination,manifest=require('../lib/native-branding.json')) {
  prepared.set(diagnostics,canonical(fs.readFileSync(path.join(root,'apps/shell/continuous/classroom-diagnostics.mjs'),'utf8')));
  sourceHashes[logger]=hash(original);
  for(const name of [logger,diagnostics])overlayHashes[name]=hash(prepared.get(name));
+ // Assemble a separate opt-in host against the exact approved bootstrap.
+ // Use the runner's service option. No library, store or endpoint replacement.
+ if(sourceCourse){
+  const boot='instrumentation.ts',native=canonical(fs.readFileSync(path.join(root,'upstream/openmaic',boot),'utf8'));
+  const anchor='generationRunner = startGenerationRunner();';
+  if(hash(native)!=='62789c83a29ef71ede2eef64f6334b8b812246ab3dc3c8884526474d5bd4b8aa'||native.split(anchor).length!==2)
+   throw new Error('Review changed Classroom host startup');
+  const launch=`const { sourceHost } = await import('@/lib/camus-source-course');
+    const { defaultRunStepServices } = await import('@/lib/server/generation/run/services');
+    const { configureGenerationRunHooks } = await import('@/lib/server/generation-run-hooks');
+    const host = sourceHost(defaultRunStepServices);
+    configureGenerationRunHooks(host.hooks);
+    generationRunner = startGenerationRunner({services:host.services});
+    Reflect.set(globalThis, Symbol.for('camus.source.worker'), true);`;
+  prepared.set(boot,native.replace(anchor,launch));
+  overlayHashes[boot]=hash(prepared.get(boot));
+  for (const [file,name] of [['source-course.ts','lib/camus-source-course.ts'],['source-course-route.ts','app/api/camus-source/route.ts']]) {
+   const text=canonical(fs.readFileSync(path.join(root,'apps/shell/continuous',file),'utf8'));
+   prepared.set(name,text);overlayHashes[name]=hash(text);
+  }
+ }
  const assets=[];
  for(const row of manifest.assets) {
   const source=path.resolve(root,'apps/shell/public/desktop/brand',row.canonical),dest=path.resolve(out,'public',row.path);
@@ -46,4 +67,4 @@ function prepare(destination,manifest=require('../lib/native-branding.json')) {
  return receipt;
 }
 module.exports={prepare};
-if(require.main===module){const arg=process.argv.indexOf('--out');if(arg<0||!process.argv[arg+1])throw new Error('--out is required');console.log(JSON.stringify(prepare(process.argv[arg+1])));}
+if(require.main===module){const arg=process.argv.indexOf('--out');if(arg<0||!process.argv[arg+1])throw new Error('--out is required');console.log(JSON.stringify(prepare(process.argv[arg+1],undefined,process.argv.includes('--source-course'))));}

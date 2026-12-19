@@ -8,6 +8,7 @@ module.exports.nativeImports = function nativeImports(config, {webpack}, root) {
   config.module.rules.unshift({test:/\.[jt]sx?$/,include:[tutor,classroom],enforce:'pre',use:[path.join(root,'apps/shell/continuous/brand-source-loader.cjs')]});
   config.module.rules.unshift({test:/[\\/]features[\\/]chat[\\/]messages[\\/]ChatMessageList\.tsx$/,include:[tutor],enforce:'pre',use:[path.join(root,'apps/shell/continuous/chat-sources-loader.cjs')]});
   config.module.rules.unshift({test:/[\\/](?:features[\\/]chat[\\/]components[\\/]ChatWorkspace|components[\\/]chat[\\/]home[\\/](?:ComposerResources|ComposerTray|AnswerModeMenu))\.tsx$/,include:[tutor],enforce:'pre',use:[path.join(root,'apps/shell/continuous/chat-controls-loader.cjs')]});
+  config.module.rules.unshift({test:/[\\/]components[\\/]chat[\\/]use-chat-sessions\.ts$/,include:[classroom],enforce:'pre',use:[path.join(root,'apps/shell/continuous/course-loader.cjs')]});
   const normalize=value=>value.replaceAll('\\','/').toLowerCase();
   config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^(?:@\/|\.{1,2}\/)/,resource=>{
     const context=normalize(resource.context),t=normalize(tutor),c=normalize(classroom);

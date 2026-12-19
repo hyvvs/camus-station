@@ -1,0 +1,118 @@
+"""Short-lived permission for one native course. The worker receives no session or model secrets."""
+import asyncio
+import re
+import secrets
+
+import httpx
+from fastapi import HTTPException, Request
+from fastapi.responses import JSONResponse
+
+from study_evidence import require
+from study_lesson import prepare
+
+
+def course_plan(sections, options, citation):
+    contents = prepare(sections, options, citation)
+    chapters = []
+    for order, content in enumerate(contents, 1):
+        title = "Recall" if content["type"] == "quiz" else f"Passage {order}"
+        point = f"Unit {citation['page']} · Edition {options['sha256'][:12]}"
+        outline = dict(id=f"camus-passage-{order}", order=order, title=title, type=content["type"],
+                       description=f"{point} · {citation['citationId']}", keyPoints=[point])
+        chapters.append(dict(outline=outline, content=content))
+    return dict(title=f"Passage study · Unit {citation['page']} · {options['sha256'][:8]}", chapters=chapters)
+
+
+class Courses:
+    def __init__(self):
+        self.pending = {}
+
+    async def read(self, data):
+        require(isinstance(data, dict) and set(data) == {"owner","ticket","run","step"}
+                and all(isinstance(x,str) for x in data.values()), 400)
+        ticket, run, step = data["ticket"], data["run"], data["step"]
+        grant = self.pending.get(ticket)
+        require(grant and data["owner"] == grant["owner"] and re.fullmatch(r"run-[A-Za-z0-9_-]+",run))
+        require(step in {"start","claim","research","outline","agents","content","actions","narration"})
+        if step == "start":
+            require(grant["run"] is None)
+            grant["run"] = run
+        require(run == grant["run"])
+        # Serialize checks against the request body and principal. Only return
+        # material when the native service actually needs to construct a scene.
+        async with grant["lock"]:
+            require(self.pending.get(ticket) is grant)
+            await grant["guard"]()
+            require(self.pending.get(ticket) is grant)
+            return grant["plan"] if step in {"content","actions"} else (
+                dict(title=grant["plan"]["title"],chapters=[dict(outline=c["outline"])
+                    for c in grant["plan"]["chapters"]]) if step == "outline" else {})
+
+    async def ready(self, service, principal):
+        async with service.resolver.classroom_client(principal) as client:
+            response = await client.get("/api/camus-source")
+            if response.status_code != 200 or response.json() != {"sourceCourse":1}:
+                raise HTTPException(409,"This Classroom version cannot restrict a course. Save a slide lesson instead.")
+
+    async def start(self, service, principal, answer, options, citation, guard, snapshot, selection, model):
+        if answer.get("unsupported"):
+            return {"answer":answer}
+        plan = course_plan(answer["sections"],options,citation)
+        await guard()
+        ticket = secrets.token_hex(32)
+        require(len(self.pending)<32,429)
+        grant = self.pending[ticket] = dict(owner="user:"+principal.subject,run=None,guard=guard,
+                                             lock=asyncio.Lock(),plan=plan)
+        try:
+            async with asyncio.timeout(110), service.resolver.classroom_client(principal) as client:
+                result = await client.post("/api/camus-source",headers={"X-Camus-Course":ticket})
+                require(result.status_code==202)
+                run = grant["run"]
+                require(run and result.json()=={"id":run})
+                while True:
+                    async with grant["lock"]:
+                        await guard()
+                    result = await client.get("/api/generation-runs/"+run)
+                    require(result.status_code==200)
+                    state = result.json()["run"]
+                    require(state["id"]==run)
+                    if state["state"]=="completed":
+                        break
+                    require(state["state"] in {"preparing","outlining","generating","queued"})
+                    await asyncio.sleep(.5)
+                stage = state["stageId"]
+                require(isinstance(stage,str) and re.fullmatch(r"stage-[A-Za-z0-9_-]+",stage)
+                        and stage!=options["recipient"]["reference"]["id"])
+                result = await client.get("/api/stages/"+stage)
+                require(result.status_code==200)
+                doc = result.json()
+                require(doc["stage"]["id"]==stage and doc["outline"]["generationComplete"]
+                        and len(doc["scenes"])==len(plan["chapters"]))
+                for scene, chapter in zip(doc["scenes"],plan["chapters"]):
+                    outline = chapter["outline"]
+                    require(scene["id"]=="scene-"+outline["id"] and scene["type"]==outline["type"]
+                            and scene["content"]==chapter["content"])
+                    actions = scene.get("actions",[])
+                    require(actions==([] if scene["type"]=="quiz" else [
+                        dict(type="spotlight",id="focus-"+outline["id"],elementId="passage-"+str(outline["order"]))]))
+                await guard()
+                from source_access import remember
+                from source_discussion import pointer
+                from material_resolution import digest
+                require(doc["stage"]["agentIds"]==["camus-guide","camus-reader"])
+                marker = digest([doc["stage"]["agentIds"],doc["scenes"]])
+                remember(service,principal,pointer(stage),snapshot,selection,options,model,marker)
+                return {"lessonId":stage}
+        except (HTTPException,TimeoutError,httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError):
+            raise HTTPException(409,"Course creation stopped. Check Classroom for a saved draft before retrying.") from None
+        finally:
+            self.pending.pop(ticket,None)
+
+
+def register(app):
+    courses = app.state.source_courses = Courses()
+
+    @app.post("/internal/study/course",include_in_schema=False)
+    async def checkpoint(request: Request):
+        data = await request.json()
+        return JSONResponse(await courses.read(data),headers={"Cache-Control":"no-store"})

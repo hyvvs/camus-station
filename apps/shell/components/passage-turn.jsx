@@ -7,7 +7,7 @@ const bindingPath="/study-context/materials/chat/";
 const changed="camus:passage-changed";
 
 export function usePassageBinding(recipient) {
-  const key=recipient?.reference.engine==="tutor" ? JSON.stringify(recipient) : null;
+  const key=recipient ? JSON.stringify(recipient) : null;
   const [record,set]=useState(null);
   useEffect(()=>{
     if (!key) {set(null);return;}
@@ -15,7 +15,10 @@ export function usePassageBinding(recipient) {
     function refresh() {
       request?.abort();
       const controller=request=new AbortController();
-      gatewayPost(bindingPath+"status",{recipient:JSON.parse(key)},false,controller.signal)
+      const target=JSON.parse(key);
+      const lesson=target.reference.engine==="classroom";
+      gatewayPost(lesson?"/study-context/materials/course/status":bindingPath+"status",
+        lesson?{stage:target.reference.id}:{recipient:target},false,controller.signal)
         .then(value=>{if (!controller.signal.aborted) set({key,...value});})
         .catch(()=>{if (!controller.signal.aborted) set({key,unknown:true});});
     }
@@ -34,17 +37,26 @@ export function usePassageBinding(recipient) {
 export function PassageBinding({recipient,binding}) {
   const [error,warn]=useState("");
   const [busy,wait]=useState(false);
-  if (!binding?.bound) return binding?.unknown ? <small>Couldn’t check the passage for this chat.</small> : null;
+  const course=recipient.reference.engine==="classroom";
+  if (!binding?.bound) return binding?.unknown ? <small>Couldn’t check passage access.</small> : null;
   async function disconnect() {
     wait(true);warn("");
     try {
-      await gatewayPost(bindingPath+"disconnect",{recipient,revision:binding.revision});
+      if (course) await gatewayPost("/study-context/materials/course/revoke",{stage:recipient.reference.id,revision:binding.revision});
+      else await gatewayPost(bindingPath+"disconnect",{recipient,revision:binding.revision});
     } catch { warn("Finish any active turn and check the current passage again."); }
     finally { wait(false);window.dispatchEvent(new Event(changed)); }
   }
+  if (course) return <section className="passage-turn" aria-label="Course source">
+    <strong>Guided discussion</strong>
+    <small>The Guide and Reader use the saved passage. Revoking access stops future answers and keeps the course.</small>
+    <button type="button" disabled={busy} onClick={disconnect}>Revoke passage access</button>
+    {error && <span role="alert">{error}</span>}
+  </section>;
   return <section className="passage-turn" aria-label="Chat source">
     <strong>{binding.mode ? "This chat uses a passage" : "Choose the passage again to continue"}</strong>
     <small>{binding.mode==="allow-outside" ? "Outside explanations are allowed." : "Passage only."}
+      {binding.remembered && " Remembered on this device."}
       {" "}Disconnect to resume regular chat with its history, tools and memory.</small>
     <button type="button" disabled={busy} onClick={disconnect}>Disconnect passage</button>
     {error && <span role="alert">{error}</span>}
@@ -53,6 +65,9 @@ export function PassageBinding({recipient,binding}) {
 export default function PassageTurn({recipient, source, mark}) {
   const lesson = recipient.reference.engine==="classroom";
   const [save,setSave] = useState(false);
+  const [remember,rememberSource]=useState(false);
+  const [guided,guide] = useState(false);
+  const course=lesson && save && guided;
   const pin = save && !lesson;
   const [question,change] = useState("");
   const [outside,allow] = useState(false);
@@ -82,11 +97,11 @@ export default function PassageTurn({recipient, source, mark}) {
     wait(true);warn("");
     try {
       const options={
-        recipient, ...source.range, sha256:source.sha256, citation:{page,start,quote,citationId},
+        recipient, ...(pin && remember?{remember:true}:{}), ...source.range, sha256:source.sha256, citation:{page,start,quote,citationId},
         mode:outside?"allow-outside":"sources-only", question:prompt,
         ...(review ? {scope:review.scope} : {})
       };
-      const action=pin?"pin":save?"lesson":null;
+      const action=pin?"pin":course?"course":save?"lesson":null;
       const result=await source.run.turn(review?(action||"generate"):action?action+"-review":"review",options,controller.signal);
       if (result.bound) window.dispatchEvent(new Event(changed));
       if (controller.signal.aborted) return;
@@ -100,11 +115,15 @@ export default function PassageTurn({recipient, source, mark}) {
   }
 
   return <section className="passage-turn" aria-label="Passage study" data-recall={answer?.gap ? "true":undefined}>
-    <strong>{lesson?"Recall exercise":"Ask this passage"}</strong>
+    <strong>{lesson?(save?"Create a lesson":"Recall exercise"):"Ask this passage"}</strong>
     {!review ? <>
       <label><input type="checkbox" checked={save} disabled={busy}
         onChange={event=>{setSave(event.target.checked);if(lesson)allow(false);}}/>
         {lesson?"Save a new Classroom lesson":"Use in the chat composer"}</label>
+      {pin && <label><input type="checkbox" checked={remember} disabled={busy}
+        onChange={event=>rememberSource(event.target.checked)}/>Remember this passage after restart</label>}
+      {lesson && save && <label><input type="checkbox" checked={guided} disabled={busy}
+        onChange={event=>guide(event.target.checked)}/>Include guided discussion</label>}
       {!pin && <label>{lesson?"Topic to practise":"Question"}
         <textarea value={question} maxLength={1000} rows={2} disabled={busy}
           onChange={event=>change(event.target.value)}/>
@@ -117,7 +136,9 @@ export default function PassageTurn({recipient, source, mark}) {
       <p>{prompt}</p>
       {!answer && <><blockquote>{quote}</blockquote><small>{pin?"Each future question":"Sending this request"} may count toward your model limits.</small></>}
     </>}
-    {!answer && <small>{pin ? "Applies until disconnected. Each reply is saved in this conversation. After a restart, review the passage again." :
+    {!answer && <small>{pin && remember ? "Save an encrypted reference on this device. Camus rechecks access before use. Disconnect to forget it." :
+      pin ? "Applies until disconnected. Each reply is saved in this conversation. After a restart, review the passage again." :
+      course ? "Save a guided course. The Guide and Reader can use this passage for future questions. You can revoke access in Study a passage." :
       save ? "Create slides and a quiz from the passage. Your current lesson stays unchanged. This restriction applies to generation only." :
       "Closing this view clears the result."}</small>}
     <div ref={status} aria-live="polite">
@@ -125,7 +146,7 @@ export default function PassageTurn({recipient, source, mark}) {
       {answer && <Result answer={answer}/>}
       <div className="pdf-line">
         {!answer && <button type="button" disabled={busy || !prompt} onClick={submit}>
-          {busy ? (review?"Working…":"Checking…") : !review ? "Review request" : pin ? "Use passage" : save ? "Save lesson" : lesson ? "Create exercise" : "Find answer"}
+          {busy ? (review?"Working…":"Checking…") : !review ? "Review request" : pin ? "Use passage" : course ? "Create guided course" : save ? "Save lesson" : lesson ? "Create exercise" : "Find answer"}
         </button>}
         {(busy || review) && <button type="button" onClick={reset}>
           {busy?"Cancel":answer?"Another question":"Edit"}

@@ -202,7 +202,7 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
-            {studyPanel && <button className={passageBound?"glass":"icon-button glass"} title={passageBound?"Manage this chat’s passage":"Study a passage"}
+            {studyPanel && <button className={passageBound?"glass":"icon-button glass"} title={passageBound?"Manage passage access":"Study a passage"}
               aria-label="Study a passage" aria-haspopup="dialog" onClick={()=>open("passage")}>
               <BookOpenText size={19}/>{passageBound && " Passage"}
             </button>}

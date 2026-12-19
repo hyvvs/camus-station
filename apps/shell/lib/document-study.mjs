@@ -266,6 +266,8 @@ export async function documentSession(client, scope, pointer, active) {
   const {sourceId,versionId} = captured.sources[0];
   const run=(action,options={})=>gatewayPost(base+"/documents/"+action,
     {...intent,document:{sourceId,versionId,options}});
+  run.comparison=(action,partner,document,signal)=>gatewayPost(base+"/comparison/"+action,
+    {...intent,selection:{mode:"selected",references:[pointer,partner]},document},false,signal);
   run.turn=(action,options,signal)=>gatewayPost(base+"/turn/"+action,
     {...intent,document:{sourceId,versionId,options}},false,signal);
   run.revalidate=async()=>{
