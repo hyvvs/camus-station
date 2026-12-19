@@ -1,0 +1,152 @@
+{
+  "scope": "Isolated component mounting only; no styles, authenticated APIs, workflow or persistence acceptance",
+  "documentRequests": [
+    "/"
+  ],
+  "pageErrors": [],
+  "blockedRequests": [
+    {
+      "path": "/api/auth/status",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings/ui",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings/workspace/registrations",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings/workspace/registrations",
+      "method": "GET"
+    },
+    {
+      "path": "/api/sessions",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mastery-paths/topics/index",
+      "method": "GET"
+    },
+    {
+      "path": "/api/reading/workspaces/index",
+      "method": "GET"
+    },
+    {
+      "path": "/api/capabilities/registered",
+      "method": "GET"
+    },
+    {
+      "path": "/api/modules",
+      "method": "GET"
+    },
+    {
+      "path": "/api/task-board",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings/page-customization",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings",
+      "method": "GET"
+    },
+    {
+      "path": "/api/task-board/events",
+      "method": "GET"
+    },
+    {
+      "path": "/api/agent/runtime",
+      "method": "GET"
+    },
+    {
+      "path": "/api/model-config",
+      "method": "GET"
+    },
+    {
+      "path": "/api/generation-runs",
+      "method": "GET"
+    },
+    {
+      "path": "/api/stages",
+      "method": "GET"
+    },
+    {
+      "path": "/api/folders",
+      "method": "GET"
+    },
+    {
+      "path": "/api/generation-runs",
+      "method": "GET"
+    },
+    {
+      "path": "/api/auth/status",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings/ui",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings/workspace/registrations",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings/workspace/registrations",
+      "method": "GET"
+    },
+    {
+      "path": "/api/sessions",
+      "method": "GET"
+    },
+    {
+      "path": "/api/mastery-paths/topics/index",
+      "method": "GET"
+    },
+    {
+      "path": "/api/reading/workspaces/index",
+      "method": "GET"
+    },
+    {
+      "path": "/api/capabilities/registered",
+      "method": "GET"
+    },
+    {
+      "path": "/api/task-board",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings/page-customization",
+      "method": "GET"
+    },
+    {
+      "path": "/api/settings",
+      "method": "GET"
+    },
+    {
+      "path": "/api/task-board/events",
+      "method": "GET"
+    },
+    {
+      "path": "/api/model-config",
+      "method": "GET"
+    }
+  ],
+  "panels": [
+    {
+      "view": "classroom",
+      "bodyTextLength": 162,
+      "buttons": 16,
+      "textareas": 1
+    },
+    {
+      "view": "tutor",
+      "bodyTextLength": 372,
+      "buttons": 9,
+      "textareas": 0
+    }
+  ],
+  "completed": true
+}

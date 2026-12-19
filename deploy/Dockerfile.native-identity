@@ -1,0 +1,12 @@
+# Presentation-only local layer over the exact approved full native runtime.
+# No package install, network, startup hook, prompt-loader or model change.
+ARG TUTOR_API_BASE=camus-identity-input-tutor:b17fc6852e7e@sha256:b17fc6852e7e3dfba46f59076616865dbd4ca51e9a3e771f05f47ffbb433e234
+FROM ${TUTOR_API_BASE}
+USER root
+COPY adapt_native_identity.py native-identity.json brand.json /tmp/camus-identity/
+RUN --network=none python /tmp/camus-identity/adapt_native_identity.py --source /app --out /tmp/camus-identity-overlay --manifest /tmp/camus-identity/native-identity.json --brand /tmp/camus-identity/brand.json \
+    && cp -a /tmp/camus-identity-overlay/deeptutor/. /app/deeptutor/ \
+    && mkdir -p /usr/share/camus \
+    && cp /tmp/camus-identity-overlay/native-identity-receipt.json /usr/share/camus/native-identity.json \
+    && rm -rf /tmp/camus-identity /tmp/camus-identity-overlay
+USER deeptutor

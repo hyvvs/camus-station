@@ -1,0 +1,24 @@
+.................................ssssssssss............................. [ 15%]
+.............................................F.......................... [ 31%]
+....................................................s................... [ 47%]
+......................................sssssssssssss..................... [ 62%]
+.....................................................ssssssss........... [ 78%]
+........................................................................ [ 94%]
+...........................                                              [100%]
+=================================== FAILURES ===================================
+____________ test_api_import_keeps_optional_heavy_dependencies_cold ____________
+tests/runtime/test_api_import_memory_boundary.py:52: in test_api_import_keeps_optional_heavy_dependencies_cold
+    assert json.loads(result.stdout) == {"third_party": [], "internal": []}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/json/__init__.py:346: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/json/decoder.py:337: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/json/decoder.py:355: in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+E   json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+=========================== short test summary info ============================
+FAILED tests/runtime/test_api_import_memory_boundary.py::test_api_import_keeps_optional_heavy_dependencies_cold
+1 failed, 426 passed, 32 skipped, 2 warnings in 36.54s

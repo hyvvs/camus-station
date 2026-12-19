@@ -1,0 +1,377 @@
+"""Run in the offline native test image with /bridge on PYTHONPATH."""
+import hashlib
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
+
+import pymupdf
+import document_index as idx
+
+
+def fixture(pages=1200):
+    with pymupdf.open() as pdf:
+        for i in range(1, pages + 1):
+            page = pdf.new_page()
+            if i != 4:
+                page.insert_text((72, 72), f"Section {i}. Foundations of reflection in chapter {i}.")
+            if i == 1197:
+                page.insert_text((72, 99), "The crimson telescope tracks the rings of Saturn.")
+        pdf.set_toc([[1, "Opening", 1], [1, "Astronomy", 1100], [2, "Saturn", 1195]])
+        pdf.set_page_labels([dict(startpage=0, prefix="Book-", style="D", firstpagenum=1)])
+        return pdf.tobytes()
+
+
+def refused(code, fn, *args):
+    try:
+        fn(*args)
+    except idx.Refused as err:
+        assert err.status == code, err.status
+    else:
+        raise AssertionError("Unexpected success")
+
+
+def check(root):
+    folder = idx.location(root, "a"*64, "b"*64, "fixture")
+    folder.mkdir()
+    original = fixture()
+    sha = hashlib.sha256(original).hexdigest()
+
+    def upload():
+        with idx.writer(root) as lock:
+            (folder / "incoming").write_bytes(original)
+            return idx.prepare(lock, folder, sha)
+
+    def call(action, **options):
+        return idx.operate(root, folder, action, {"sha256": sha, **options})
+
+    assert call("status") == {"state":"unprepared"}
+    with idx.writer(root) as lock:
+        (folder/"incoming").write_bytes(b"not a PDF")
+        refused(422,idx.prepare,lock,folder,sha)
+    assert call("status") == {"state":"unprepared"}
+    first = upload()
+    assert first["total"] == 1200 and first["pending"] == 1200
+    partial = call("step", first=1195, last=1200, cursor=0)
+    assert partial["searchable"] == 6 and partial["state"] == "partial", partial
+    assert partial == call("step", cursor=0) == upload()
+    with idx.writer(root):
+        refused(429, idx.operate, root, folder, "step", dict(cursor=6, sha256=sha))
+        assert call("status") == partial
+    initial = call("step", cursor=6)
+    assert initial["needsOcr"] == 1 and initial["pending"] == 1182
+    assert initial["issues"] == [dict(page=4,state="needs_ocr")]
+    stopped = call("cancel", cursor=18)
+    assert stopped["state"] == "canceled" and stopped["needsOriginal"]
+    assert not (folder / "source.pdf").exists()
+    assert stopped == call("step", cursor=18)
+    assert upload()["cursor"] == stopped["cursor"]
+    resumed = call("resume", cursor=stopped["cursor"])
+    assert resumed["searchable"] == 29 and resumed["nextPage"] == 25
+    retried = call("retry", first=4, last=4, cursor=resumed["cursor"])
+    assert retried["searchable"] == 29 and retried["cursor"] == resumed["cursor"]+1
+    assert retried["needsOcr"] == 1, retried
+    refused(409, idx.operate, root, folder, "status", dict(sha256="0"*64))
+    with patch.object(idx, "RESERVE", 2**60):
+        refused(507, idx.operate, root, folder, "step", dict(sha256=sha, cursor=retried["cursor"]))
+    assert retried == call("status")
+    print("1,200 pages, priority range, duplicate, busy, cancellation, resume, scan, retry, stale and storage guard passed")
+    hit = call("search", query='"crimson telescope"', first=1195, last=1200)
+    assert hit["coverage"]["complete"] and hit["state"] == "partial"
+    assert len(hit["hits"]) == 1
+    item = hit["hits"][0]
+    assert item["page"] == 1197 and item["label"] == "Book-1197"
+    assert item["heading"] == "Astronomy / Saturn"
+    assert not call("search", query="telescope", first=1, last=1196)["hits"]
+    assert call("search", query="reflection")["coverage"]["searchable"] == 29
+    assert len(call("search", query="reflection")["hits"]) == 8
+    verify = {k: item[k] for k in ("first", "last", "page", "quote", "start", "citationId")}
+    assert call("verify", **verify)["citation"] == item
+    for changes in (dict(first=1), dict(start=1), dict(quote="tampered"), dict(page=1198)):
+        refused(409, idx.operate, root, folder, "verify", {**verify, **changes, "sha256": sha})
+    refused(416, idx.operate, root, folder, "page", dict(page=1197, last=10))
+    refused(409, idx.operate, root, folder, "page", dict(page=4))
+    assert call("page", page=1197)["text"][item["start"]:item["end"]] == item["quote"]
+    print("Physical page, printed label, heading, bounded search, coverage, quote and forged citation checks passed")
+
+
+async def chat_on_index(call, sha):
+    """Same 1,500-page index and exact quote checks through the Chat selector.
+
+    Only the session, HTTP transport and model are doubles. No external calls.
+    """
+    import json
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    import chat_collection as chat
+    from source_turn import validate as validate_answer
+
+    model = {"stamp": "offline"}
+    item = dict(first=1,last=1500,sha256=sha,name="Experiments")
+    record = dict(items=[item],mode="sources-only",stamp=model["stamp"])
+    checked = []
+    sizes = []
+
+    async def dispatch(service, principal, row, pointer, action, options, guard):
+        assert action in {"search","verify"} and options["sha256"] == sha
+        assert item["first"] <= options["first"] <= options["last"] <= item["last"]
+        result = call(action,**options)
+        if action == "verify":
+            checked.append(options["page"])
+        return result
+
+    async def generate(service,principal,engine,choice,options,matches,verify):
+        await verify()
+        data = json.loads(chat.prompt(options["question"],matches,options["mode"])[1]["content"])
+        passages = data["passages"]
+        assert set(data)=={"question","passages"} and 1 <= len(passages) <= 8
+        assert all(set(p)=={"index","text"} for p in passages)
+        sizes.append(sum(len(p["text"]) for p in passages))
+        found = []
+        for term in options["question"].split():
+            part, = [p for p in passages if term in p["text"]]
+            found.append(dict(index=part["index"],excerpt=term))
+        message = dict(role="assistant",content=json.dumps(dict(matches=found)))
+        raw = json.dumps(dict(choices=[dict(message=message,finish_reason="stop")]))
+        answer = validate_answer(raw,engine,options["mode"],matches)
+        await verify()
+        return answer
+
+    async def ask(query):
+        return await chat.answer(SimpleNamespace(service=None),(None,None,record),query,AsyncMock())
+
+    with patch.object(chat,"resolve",AsyncMock(return_value=[({},None)])), \
+            patch.object(chat,"route",AsyncMock(return_value=model)), \
+            patch.object(chat,"dispatch",dispatch), patch.object(chat,"checked_generation",generate):
+        reply = await ask("Jasper Crater Coral")
+        for page in [2,750,1499]:
+            assert checked.count(page)==2 and f"unit {page} " in reply
+        assert "1500 of 1500" in reply and sha[:12] in reply
+        item.update(first=1101,last=1200)
+        assert "No matching text" in await ask("Coral")
+        assert len(sizes)==1 and 0<sizes[0]<=8*1400
+        print("PASS whole-book Chat, verified pages 2/750/1499 and chapter exclusion, excerpt characters",sizes[0])
+
+
+def long_book(root):
+    import resource
+    import time
+    import json
+    from document_routes import validate
+    start = time.monotonic()
+    keys = {2: "Jasper defines the lens. See page 1499.", 748: "Table 2: Orbit   182 days",
+            750: "Crater observation log. [1] The older edition reads 181.",
+            1499: "Coral index. The earlier lens is on page 2."}
+    with pymupdf.open() as pdf:
+        for i in range(1,1501):
+            page = pdf.new_page()
+            page.insert_text((32,60), f"Chapter {(i-1)//100+1}. Example {i} on reflection.")
+            if i in keys:
+                page.insert_text((32,90),keys[i])
+            if i == 1300:
+                page.insert_textbox((32,100,540,770), "Reflection. "*250+"Shadow marker.", fontsize=10)
+        pdf.set_toc([[1, f"Part {n+1}", n*100+1] for n in range(15)])
+        raw = pdf.tobytes()
+    folder = idx.location(root, "d"*64, "c"*64, "fixture")
+    folder.mkdir()
+    sha = hashlib.sha256(raw).hexdigest()
+
+    def call(action, **opts):
+        data = {"sha256": sha, **opts}
+        validate(action, data)
+        return idx.operate(root, folder, action, data)
+
+    with idx.writer(root) as lock:
+        (folder / "incoming").write_bytes(raw)
+        saved = idx.prepare(lock,folder,sha)
+    assert saved["chapters"][11] == {"first":1101,"last":1200,"heading":"Part 12"}
+    for i in range(125):
+        cursor = saved["cursor"]
+        saved = call("step",cursor=cursor)
+        assert saved["searchable"] == (i+1)*12
+        if not i:
+            assert saved == call("step",cursor=cursor)
+            assert call("search",query="Jasper")["hits"][0]["page"]==2
+            assert not call("search",query="Coral")["hits"]
+            assert not call("search",query="Coral")["coverage"]["complete"]
+    elapsed = time.monotonic()-start
+    assert saved["state"]=="ready" and saved["cursor"]==1500
+    assert not (folder/"source.pdf").exists() and hashlib.sha256(raw).hexdigest()==sha
+    assert call("step",cursor=1500)==saved
+    assert call("search",query="reflection",first=1101,last=1200)["hits"][0]["heading"]=="Part 12"
+    assert not call("search",query="Coral",first=1101,last=1200)["hits"]
+    distributed = call("search",query="reflection")
+    pages = [hit["page"] for hit in distributed["hits"]]
+    assert len(set(pages)) == 8 and min(pages) <= 100 and max(pages) > 1250, pages
+    assert any(600 <= n <= 900 for n in pages)
+    assert all(1101 <= h["page"] <= 1200 for h in call("search",query="reflection",first=1101,last=1200)["hits"])
+    durations = []
+    for page, term in [(2,"Jasper"),(748,'"182 days"'),(750,"Crater"),(1499,"Coral"),(1300,'"Shadow marker"')]:
+        before=time.monotonic()
+        result=call("search",query=term)
+        durations.append(time.monotonic()-before)
+        assert result["coverage"]["complete"]
+        hit=result["hits"][0]
+        assert hit["page"]==page
+        if page==1300:
+            assert hit["start"]>0
+        if page in keys:
+            # PDF positioning can collapse spaces in the table. Check words
+            # here and compare all characters to the original page below.
+            assert keys[page].split() == hit["quote"].split()[-len(keys[page].split()):], (page,hit["quote"])
+        opts={k:hit[k] for k in ("citationId","page","start","quote","first","last")}
+        opened=call("verify",**opts)
+        if page in (2,1499):
+            target = 1499 if page==2 else 2
+            assert opened["mentions"] == [{"page":target,"label":str(target)}], opened
+            assert opened["adjacent"] == [page-1,page+1]
+            limited = call("page",page=page,first=page,last=page)
+            assert not limited["mentions"] and not limited["adjacent"]
+            assert call("page",page=target)["text"].endswith(keys[target])
+        with pymupdf.open(stream=raw,filetype="pdf") as source:
+            original = source[page-1].get_text(sort=True).strip()
+        assert opened["text"]==original
+        assert original[hit["start"]:hit["end"]]==hit["quote"]
+    assert call("search",query="missing")["hits"]==[]
+    import sys
+    if "--chat" in sys.argv:
+        import asyncio
+        asyncio.run(chat_on_index(call, sha))
+    disk=sum(p.stat().st_size for p in folder.iterdir())
+    rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+    assert disk < 64*1024**2 and rss < 384*1024 and max(durations)<4 and elapsed < 320
+    print(json.dumps(dict(pages=1500,slices=125,checks=5,seconds=round(elapsed,2),
+                          worstLookupMs=round(max(durations)*1000,2),workerKiB=rss,derivativeBytes=disk)))
+
+
+def interruption(root):
+    # Simulate termination inside SQLite's next page commit, never in the
+    # owner process. The test only runs in an empty tmpfs on the offline image.
+    import os
+    import subprocess
+    import sys
+    import time
+    folder = idx.location(root, "1"*64, "2"*64, "fixture")
+    folder.mkdir()
+    raw = fixture()
+    sha = hashlib.sha256(raw).hexdigest()
+    (folder/"incoming").write_bytes(raw[:300])
+    with idx.writer(root) as lock:
+        assert not (folder/"incoming").exists()
+        (folder/"incoming").write_bytes(raw)
+        idx.prepare(lock,folder,sha)
+    first = idx.operate(root,folder,"step",dict(sha256=sha,cursor=0,first=51,last=52))
+    assert first["searchable"]==2
+    child = """
+import os,sys
+from pathlib import Path
+import document_index as idx
+folder=Path(sys.argv[1])
+with idx.writer(folder.parent), idx.database(folder) as db, db:
+    db.execute("UPDATE job SET cursor=3")
+    db.execute("UPDATE pages SET state='ready' WHERE page=53")
+    db.execute("INSERT INTO passages(body,page,offset) VALUES('uncommitted',53,0)")
+    os._exit(21)
+"""
+    assert subprocess.run([sys.executable,"-B","-c",child,str(folder)],timeout=15).returncode == 21
+    assert idx.operate(root,folder,"status",dict(sha256=sha))==first
+    assert not idx.operate(root,folder,"search",dict(sha256=sha,query="uncommitted"))["hits"]
+    yesterday = time.time()-90000
+    os.utime(folder/"source.pdf",(yesterday,yesterday))
+    with idx.writer(root):
+        assert not (folder/"source.pdf").exists()
+    assert idx.operate(root,folder,"status",dict(sha256=sha))["needsOriginal"]
+    with idx.writer(root) as lock:
+        (folder/"incoming").write_bytes(raw)
+        assert idx.prepare(lock,folder,sha)==first
+    second = idx.operate(root,folder,"step",dict(sha256=sha,cursor=2,first=51,last=53))
+    assert second["searchable"]==3 and second["cursor"]==3
+    print("Interrupted download, uncommitted page rollback, expired spool and exact resume passed")
+
+
+def complex_layouts():
+    from document_worker import extract
+    with pymupdf.open() as pdf:
+        page = pdf.new_page(width=600,height=800)
+        page.insert_text((32,36),"Two columns of prose")
+        prose = " The telescope gathers light and the observer records the result of the experiment."
+        for y,region in ((85,"Start"),(265,"End")):
+            for x,side in ((35,"Left"),(330,"Right")):
+                assert page.insert_textbox((x,y,x+225,y+125), side+region+prose,fontsize=11) >= 0
+        page.insert_text((32,755),"[1] Source note.")
+        result = extract(page,False)[1]
+        tokens = ["Two columns","LeftStart","LeftEnd","RightStart","RightEnd","Source note"]
+        assert [result.index(t) for t in tokens] == sorted(result.index(t) for t in tokens),result
+        # A short data grid must stay row-major.
+        page=pdf.new_page()
+        for i in range(24):
+            page.insert_text((35,50+i*25),f"Trial {i} pressure")
+            page.insert_text((350,50+i*25),f"Result {i}")
+        assert extract(page,False)[1] == page.get_text(sort=True).strip()
+    print("Two-column order, trailing footnote and table fallback passed",flush=True)
+
+
+def scan(root):
+    with pymupdf.open() as src:
+        src.new_page().insert_text((50,80),"CAMUS SOLAR ORBIT", fontsize=32)
+        raster = src[0].get_pixmap(dpi=144)
+    with pymupdf.open() as pdf:
+        p=pdf.new_page()
+        p.insert_image(p.rect,pixmap=raster)
+        raw=pdf.tobytes()
+        from document_worker import extract
+        p.insert_text((40,26),"Page 19")
+        _, text, method = extract(p, False)
+        assert method == "ocr" and "Page 19" in text and "ORBIT" in text.upper(), (method,text[:90])
+        print("Sparse digital header plus scanned body recovered")
+    with pymupdf.open() as src, pymupdf.open() as pdf:
+        # Page scanners can write several independent image strips behind
+        # selectable headers and footers. Keep both and recover the middle.
+        for rotated in (False, True):
+            page = pdf.new_page(width=600,height=800)
+            for offset, word in [(0, "SOLAR"), (400, "ORBIT")]:
+                strip = src.new_page(width=600,height=400)
+                strip.insert_text((100,185),"CAMUS " + word,fontsize=36)
+                page.insert_image((0,offset,600,offset+400),pixmap=strip.get_pixmap(dpi=144))
+            page.insert_text((30,24),"Chapter One", fontsize=12)
+            page.insert_text((30,784),"Page 20", fontsize=12)
+            if rotated:
+                page.set_rotation(90)
+            _, text, method = extract(page,False)
+            assert page.rotation == (90 if rotated else 0)
+            assert method == "ocr", (rotated, method, text[:120])
+            for token in ("CHAPTER", "SOLAR", "ORBIT", "PAGE"):
+                assert text.upper().split().count(token) == 1, (rotated,token,text[:160])
+        # Overlapping duplicate decorations are not full-page scans.
+        page = pdf.new_page(width=600,height=800)
+        for _ in range(3):
+            page.insert_image((0,0,600,400),pixmap=strip.get_pixmap(dpi=100))
+        page.insert_text((30,750),"Small diagram")
+        _, text, method = extract(page,False)
+        assert method == "native_pdf" and text == "Small diagram"
+        print("Split scans, page rotation, header and footer, overlapping images passed")
+    folder = idx.location(root,"e"*64,"a"*64,"fixture")
+    folder.mkdir()
+    sha = hashlib.sha256(raw).hexdigest()
+    with idx.writer(root) as lock:
+        (folder/"incoming").write_bytes(raw)
+        idx.prepare(lock,folder,sha)
+    status=idx.operate(root,folder,"step",dict(sha256=sha,cursor=0))
+    assert status["needsOcr"] == 1 and not status["searchable"] and status["needsOriginal"]
+    with idx.writer(root) as lock:
+        (folder/"incoming").write_bytes(raw)
+        idx.prepare(lock,folder,sha)
+    status=idx.operate(root,folder,"retry",dict(sha256=sha,cursor=1))
+    assert status["state"]=="ready",status
+    hit=idx.operate(root,folder,"search",dict(sha256=sha,query="orbit"))["hits"][0]
+    assert hit["method"]=="ocr" and hit["page"]==1
+    print("Image-only page recovered with native English OCR")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        with patch.object(idx, "RESERVE", 8 * 1024**2):
+            check(Path(tmp))
+            interruption(Path(tmp))
+            complex_layouts()
+            scan(Path(tmp))
+            long_book(Path(tmp))

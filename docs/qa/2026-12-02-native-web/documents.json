@@ -1,0 +1,12 @@
+{
+  "nativeBooksHealthBlockCatalogueAndList": true,
+  "nativeKnowledgeCreateListDelete": true,
+  "actualPdfUploadExtractionAndByteExactDownload": true,
+  "nativeReadingPositionAnnotationBookmarkAndPdfExport": true,
+  "nativeReadingCollectionAndGroundedSession": true,
+  "crossEngineReadback": true,
+  "nativeAndGatewayRestartReadback": true,
+  "fixtureCleanup": true,
+  "modelTurnsSent": 0,
+  "limit": "Original storage/parsing/reading operations only. Knowledge indexing/retrieval, Book generation, learning model/tool execution, grants and full engine/journey parity remain separately required."
+}

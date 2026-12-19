@@ -1,0 +1,15 @@
+test_authority_origin_and_enabled_mode_are_required (test_skill_library.SkillLibraryTests.test_authority_origin_and_enabled_mode_are_required) ... ok
+test_explicit_none_does_not_inherit_all_skills (test_skill_library.SkillLibraryTests.test_explicit_none_does_not_inherit_all_skills) ... ok
+test_malformed_native_scope_and_skill_metadata_do_not_widen_availability (test_skill_library.SkillLibraryTests.test_malformed_native_scope_and_skill_metadata_do_not_widen_availability) ... ok
+test_missing_unknown_or_duplicate_scope_and_spoof_fields_are_rejected (test_skill_library.SkillLibraryTests.test_missing_unknown_or_duplicate_scope_and_spoof_fields_are_rejected) ... ok
+test_native_credentials_are_replaced_and_revocation_during_reads_is_denied (test_skill_library.SkillLibraryTests.test_native_credentials_are_replaced_and_revocation_during_reads_is_denied) ... ok
+test_native_inventories_share_one_flat_collection_without_private_fields (test_skill_library.SkillLibraryTests.test_native_inventories_share_one_flat_collection_without_private_fields) ... ok
+test_only_verified_starter_bytes_link_the_existing_projection (test_skill_library.SkillLibraryTests.test_only_verified_starter_bytes_link_the_existing_projection) ... ok
+test_partial_engine_failure_is_explicit_and_never_an_empty_complete_success (test_skill_library.SkillLibraryTests.test_partial_engine_failure_is_explicit_and_never_an_empty_complete_success) ... ok
+test_reviewed_registry_is_owner_private_and_does_not_enable_another_scope (test_skill_library.SkillLibraryTests.test_reviewed_registry_is_owner_private_and_does_not_enable_another_scope) ... ok
+test_workspace_shadowing_and_native_runtime_ceiling_are_preserved (test_skill_library.SkillLibraryTests.test_workspace_shadowing_and_native_runtime_ceiling_are_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 2.827s
+
+OK

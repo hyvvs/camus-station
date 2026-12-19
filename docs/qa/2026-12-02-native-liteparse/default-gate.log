@@ -1,0 +1,41 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 825B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/camus-native-liteparse-personal-api:probe@sha256:4ad654915e59c8876b67ac5887a32eff08e1f258a375b20d35f601cd8410edce
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/4] FROM docker.io/library/camus-native-liteparse-personal-api:probe@sha256:4ad654915e59c8876b67ac5887a32eff08e1f258a375b20d35f601cd8410edce
+#4 resolve docker.io/library/camus-native-liteparse-personal-api:probe@sha256:4ad654915e59c8876b67ac5887a32eff08e1f258a375b20d35f601cd8410edce 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 10.17kB done
+#5 DONE 0.0s
+
+#6 [2/4] COPY . /office-source/
+#6 CACHED
+
+#7 [3/4] RUN --network=none test "0" = "1"     && python /office-source/install_native_office.py     && mkdir -p /usr/share/licenses/camus-native-office     && cp -R /office-source/notices/. /usr/share/licenses/camus-native-office/     && cp /office-source/dependency-inputs.json /usr/share/licenses/camus-native-office/     && rm -rf /office-source
+#7 ERROR: process "/bin/sh -c test \"$CAMUS_PERSONAL_OFFICE\" = \"1\"     && python /office-source/install_native_office.py     && mkdir -p /usr/share/licenses/camus-native-office     && cp -R /office-source/notices/. /usr/share/licenses/camus-native-office/     && cp /office-source/dependency-inputs.json /usr/share/licenses/camus-native-office/     && rm -rf /office-source" did not complete successfully: exit code: 1
+------
+ > [3/4] RUN --network=none test "0" = "1"     && python /office-source/install_native_office.py     && mkdir -p /usr/share/licenses/camus-native-office     && cp -R /office-source/notices/. /usr/share/licenses/camus-native-office/     && cp /office-source/dependency-inputs.json /usr/share/licenses/camus-native-office/     && rm -rf /office-source:
+------
+Dockerfile:7
+--------------------
+   6 |     COPY . /office-source/
+   7 | >>> RUN --network=none test "$CAMUS_PERSONAL_OFFICE" = "1" \
+   8 | >>>     && python /office-source/install_native_office.py \
+   9 | >>>     && mkdir -p /usr/share/licenses/camus-native-office \
+  10 | >>>     && cp -R /office-source/notices/. /usr/share/licenses/camus-native-office/ \
+  11 | >>>     && cp /office-source/dependency-inputs.json /usr/share/licenses/camus-native-office/ \
+  12 | >>>     && rm -rf /office-source
+  13 |     ENV TESSDATA_PREFIX=/usr/share/camus/parser-assets/tessdata
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c test \"$CAMUS_PERSONAL_OFFICE\" = \"1\"     && python /office-source/install_native_office.py     && mkdir -p /usr/share/licenses/camus-native-office     && cp -R /office-source/notices/. /usr/share/licenses/camus-native-office/     && cp /office-source/dependency-inputs.json /usr/share/licenses/camus-native-office/     && rm -rf /office-source" did not complete successfully: exit code: 1

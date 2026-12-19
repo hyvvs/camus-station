@@ -52,7 +52,7 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
       const anchor = (event.target as Element).closest?.('a[href]') as HTMLAnchorElement | null
       if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return
       const target = new URL(anchor.href)
-      if (target.origin === location.origin && target.pathname.startsWith('/settings') && pathname.endsWith('/progress') === target.pathname.endsWith('/progress')) return
+      if (target.origin === location.origin && target.pathname.startsWith('/settings') && !(document.documentElement.dataset.mergeContinuous === 'true' && target.pathname === '/settings/connections') && pathname.endsWith('/progress') === target.pathname.endsWith('/progress')) return
       event.preventDefault(); event.stopPropagation()
       if (!saving && !applying) { pendingHref.current = target.href; setLeaveFailed(false); setLeaving(true) }
     }
@@ -64,7 +64,12 @@ export default function SettingsMain({ children }: { children: React.ReactNode }
   }, [hasUnsavedChanges, saving, applying, router, pathname])
 
   const returnToApp = () => {
-    if (pendingHref.current) { leaveApproved.current = true; window.location.assign(pendingHref.current); return }
+    if (pendingHref.current) {
+      const target = new URL(pendingHref.current, location.href)
+      if (document.documentElement.dataset.mergeContinuous === 'true' && target.origin === location.origin) router.push(target.pathname + target.search + target.hash)
+      else { leaveApproved.current = true; window.location.assign(target.href) }
+      return
+    }
 
     let destination = '/'
     try {

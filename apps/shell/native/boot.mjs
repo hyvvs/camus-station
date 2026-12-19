@@ -1,3 +1,4 @@
+import { reserveSettingsConnection } from "../lib/settings-connection.mjs";
 import { normalizeAppearance } from "../lib/desktop.mjs";
 import { themeVariables, validateTheme } from "../lib/themes.mjs";
 try {
@@ -11,3 +12,5 @@ try {
   scheme.content = "only " + result.mode;
   root.classList.toggle("dark", result.mode === "dark");
 } catch {}
+
+if (document.documentElement.dataset.mergeContinuous === "true") reserveSettingsConnection(window);

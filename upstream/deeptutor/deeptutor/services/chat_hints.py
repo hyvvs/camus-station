@@ -111,7 +111,7 @@ async def _collect(session_id: str) -> _Material:
     except Exception:
         logger.debug("chat ask-hint: session %s unreadable", session_id, exc_info=True)
         return _Material(transcript=[], transcript_length=0)
-    if not session:
+    if not session or (session.get("preferences") or {}).get("camus_passage") is not None:
         return _Material(transcript=[], transcript_length=0)
 
     messages = [

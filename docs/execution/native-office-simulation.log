@@ -1,0 +1,353 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  coinor-libcbc3.1 coinor-libcgl1 coinor-libclp1 coinor-libcoinmp0
+  coinor-libcoinutils3v5 coinor-libosi1v5 dirmngr fontconfig fontconfig-config
+  fonts-dejavu-core fonts-dejavu-mono fonts-opensymbol gnupg gnupg-l10n gpg
+  gpg-agent gpgconf gpgsm libabsl20240722 libabw-0.1-1 libargon2-1 libassuan9
+  libavahi-client3 libavahi-common-data libavahi-common3 libblas3
+  libboost-iostreams1.83.0 libboost-locale1.83.0 libboost-thread1.83.0
+  libbox2d2 libcairo2 libcdr-0.1-1 libclucene-contribs1t64 libclucene-core1t64
+  libcmis-0.6-6t64 libcolamd3 libdbus-1-3 libdconf1 libdeflate0
+  libe-book-0.1-1 libeot0 libepubgen-0.1-1 libetonyek-0.1-1
+  libexttextcat-2.0-0 libexttextcat-data libfontconfig1 libfreehand-0.1-1
+  libfreetype6 libgcrypt20 libgfortran5 libgomp1 libgpg-error0 libgpgme11t64
+  libgpgmepp6t64 libgraphite2-3 libharfbuzz-icu0 libharfbuzz-subset0
+  libharfbuzz0b libhunspell-1.7-0 libhyphen0 libicu76 libjbig0 libjpeg62-turbo
+  libksba8 liblangtag-common liblangtag1 liblapack3 liblcms2-2 liblerc4
+  libltdl7 libmd4c-html0 libmd4c0 libmhash2 libmspub-0.1-1 libmwaw-0.3-3
+  libmythes-1.2-0 libnpth0t64 libnspr4 libnss3 libnumbertext-1.0-0
+  libnumbertext-data libodfgen-0.1-1 libopenjp2-7 libpagemaker-0.0-0
+  libpixman-1-0 libpng16-16t64 libpoppler147 libproc2-0 libqxp-0.0-0
+  libraptor2-0 librasqal3t64 librdf0t64 libreoffice-base-core
+  libreoffice-common libreoffice-core-nogui libreoffice-draw-nogui
+  libreoffice-style-colibre libreoffice-uiconfig-calc
+  libreoffice-uiconfig-common libreoffice-uiconfig-draw
+  libreoffice-uiconfig-impress librevenge-0.0-0 libsharpyuv0
+  libstaroffice-0.0-0 libsuitesparseconfig7 libtext-charwidth-perl
+  libtext-wrapi18n-perl libtiff6 libuno-cppu3t64 libuno-cppuhelpergcc3-3t64
+  libuno-purpenvhelpergcc3-3t64 libuno-sal3t64 libuno-salhelpergcc3-3t64
+  libvisio-0.1-1 libwebp7 libwpd-0.10-10 libwpg-0.3-3 libwps-0.4-4
+  libxcb-render0 libxmlsec1t64 libxmlsec1t64-nss libxrender1 libxslt1.1
+  libyajl2 libzmf-0.0-0 libzxcvbn0 pinentry-curses procps sensible-utils ucf
+  uno-libs-private ure
+Suggested packages:
+  dbus-user-session libpam-systemd pinentry-gnome3 tor gpg-wks-server
+  parcimonie xloadimage scdaemon tpm2daemon rng-tools liblcms2-utils
+  raptor2-utils rasqal-utils librdf-storage-mysql librdf-storage-postgresql
+  librdf-storage-sqlite librdf-storage-virtuoso redland-utils libreoffice-base
+  access2base-doc python3-scriptforge bluez fonts-crosextra-caladea
+  fonts-crosextra-carlito libreoffice-java-common default-jre | java-runtime
+  | java8-runtime | jre pinentry-doc
+Recommended packages:
+  gnupg-utils gpg-wks-client gpgv dbus libgpg-error-l10n hunspell-en-us
+  | hunspell-dictionary | myspell-dictionary poppler-data xdg-utils
+  fonts-liberation | ttf-mscorefonts-installer apparmor python3-uno
+  libpaper-utils libreoffice-math-nogui psmisc linux-sysctl-defaults
+The following NEW packages will be installed:
+  coinor-libcbc3.1 coinor-libcgl1 coinor-libclp1 coinor-libcoinmp0
+  coinor-libcoinutils3v5 coinor-libosi1v5 dirmngr fontconfig fontconfig-config
+  fonts-dejavu-core fonts-dejavu-mono fonts-opensymbol gnupg gnupg-l10n gpg
+  gpg-agent gpgconf gpgsm libabsl20240722 libabw-0.1-1 libargon2-1 libassuan9
+  libavahi-client3 libavahi-common-data libavahi-common3 libblas3
+  libboost-iostreams1.83.0 libboost-locale1.83.0 libboost-thread1.83.0
+  libbox2d2 libcairo2 libcdr-0.1-1 libclucene-contribs1t64 libclucene-core1t64
+  libcmis-0.6-6t64 libcolamd3 libdbus-1-3 libdconf1 libdeflate0
+  libe-book-0.1-1 libeot0 libepubgen-0.1-1 libetonyek-0.1-1
+  libexttextcat-2.0-0 libexttextcat-data libfontconfig1 libfreehand-0.1-1
+  libfreetype6 libgcrypt20 libgfortran5 libgomp1 libgpg-error0 libgpgme11t64
+  libgpgmepp6t64 libgraphite2-3 libharfbuzz-icu0 libharfbuzz-subset0
+  libharfbuzz0b libhunspell-1.7-0 libhyphen0 libicu76 libjbig0 libjpeg62-turbo
+  libksba8 liblangtag-common liblangtag1 liblapack3 liblcms2-2 liblerc4
+  libltdl7 libmd4c-html0 libmd4c0 libmhash2 libmspub-0.1-1 libmwaw-0.3-3
+  libmythes-1.2-0 libnpth0t64 libnspr4 libnss3 libnumbertext-1.0-0
+  libnumbertext-data libodfgen-0.1-1 libopenjp2-7 libpagemaker-0.0-0
+  libpixman-1-0 libpng16-16t64 libpoppler147 libproc2-0 libqxp-0.0-0
+  libraptor2-0 librasqal3t64 librdf0t64 libreoffice-base-core
+  libreoffice-calc-nogui libreoffice-common libreoffice-core-nogui
+  libreoffice-draw-nogui libreoffice-impress-nogui libreoffice-style-colibre
+  libreoffice-uiconfig-calc libreoffice-uiconfig-common
+  libreoffice-uiconfig-draw libreoffice-uiconfig-impress
+  libreoffice-writer-nogui librevenge-0.0-0 libsharpyuv0 libstaroffice-0.0-0
+  libsuitesparseconfig7 libtext-charwidth-perl libtext-wrapi18n-perl libtiff6
+  libuno-cppu3t64 libuno-cppuhelpergcc3-3t64 libuno-purpenvhelpergcc3-3t64
+  libuno-sal3t64 libuno-salhelpergcc3-3t64 libvisio-0.1-1 libwebp7
+  libwpd-0.10-10 libwpg-0.3-3 libwps-0.4-4 libxcb-render0 libxmlsec1t64
+  libxmlsec1t64-nss libxrender1 libxslt1.1 libyajl2 libzmf-0.0-0 libzxcvbn0
+  pinentry-curses procps sensible-utils ucf uno-libs-private ure
+0 upgraded, 135 newly installed, 0 to remove and 3 not upgraded.
+Inst libproc2-0 (2:4.0.4-9 Debian:13.8/stable [amd64])
+Inst procps (2:4.0.4-9 Debian:13.8/stable [amd64])
+Inst sensible-utils (0.0.25 Debian:13.8/stable [all])
+Inst libtext-charwidth-perl (0.04-11+b4 Debian:13.8/stable [amd64])
+Inst libtext-wrapi18n-perl (0.06-10 Debian:13.8/stable [all])
+Inst ucf (3.0052 Debian:13.8/stable [all])
+Inst libblas3 (3.12.1-6 Debian:13.8/stable [amd64])
+Inst libgfortran5 (14.2.0-19 Debian:13.8/stable [amd64])
+Inst liblapack3 (3.12.1-6 Debian:13.8/stable [amd64])
+Inst coinor-libcoinutils3v5 (2.11.11+ds-5 Debian:13.8/stable [amd64])
+Inst coinor-libosi1v5 (0.108.10+ds-2 Debian:13.8/stable [amd64])
+Inst coinor-libclp1 (1.17.10+ds-1 Debian:13.8/stable [amd64])
+Inst coinor-libcgl1 (0.60.9+ds-1 Debian:13.8/stable [amd64])
+Inst coinor-libcbc3.1 (2.10.12+ds-1 Debian:13.8/stable [amd64])
+Inst coinor-libcoinmp0 (1.8.4+dfsg-2 Debian:13.8/stable [amd64])
+Inst libgpg-error0 (1.51-4 Debian:13.8/stable [amd64])
+Inst libassuan9 (3.0.2-2 Debian:13.8/stable [amd64])
+Inst libgcrypt20 (1.11.0-7+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst gpgconf (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Inst libksba8 (1.6.7-2+b1 Debian:13.8/stable [amd64])
+Inst libnpth0t64 (1.8-3 Debian:13.8/stable [amd64])
+Inst dirmngr (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Inst libpng16-16t64 (1.6.48-1+deb13u6 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libfreetype6 (2.13.3+dfsg-1+deb13u2 Debian:13.8/stable [amd64])
+Inst fonts-dejavu-mono (2.37-8 Debian:13.8/stable [all])
+Inst fonts-dejavu-core (2.37-8 Debian:13.8/stable [all])
+Inst fontconfig-config (2.15.0-2.3 Debian:13.8/stable [amd64])
+Inst libfontconfig1 (2.15.0-2.3 Debian:13.8/stable [amd64])
+Inst fontconfig (2.15.0-2.3 Debian:13.8/stable [amd64])
+Inst fonts-opensymbol (4:102.12+LibO26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Inst gnupg-l10n (2.4.7-21+deb13u1 Debian:13.8/stable [all])
+Inst gpg (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Inst pinentry-curses (1.3.1-2 Debian:13.8/stable [amd64])
+Inst gpg-agent (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Inst gpgsm (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Inst gnupg (2.4.7-21+deb13u1 Debian:13.8/stable [all])
+Inst libabsl20240722 (20240722.0-4 Debian:13.8/stable [amd64])
+Inst librevenge-0.0-0 (0.0.5-3+b2 Debian:13.8/stable [amd64])
+Inst libabw-0.1-1 (0.1.3-1+b2 Debian:13.8/stable [amd64])
+Inst libargon2-1 (0~20190702+dfsg-4+b2 Debian:13.8/stable [amd64])
+Inst libavahi-common-data (0.8-16 Debian:13.8/stable [amd64])
+Inst libavahi-common3 (0.8-16 Debian:13.8/stable [amd64])
+Inst libdbus-1-3 (1.16.2-2 Debian:13.8/stable [amd64])
+Inst libavahi-client3 (0.8-16 Debian:13.8/stable [amd64])
+Inst libboost-iostreams1.83.0 (1.83.0-4.2 Debian:13.8/stable [amd64])
+Inst libboost-thread1.83.0 (1.83.0-4.2 Debian:13.8/stable [amd64])
+Inst libicu76 (76.1-4 Debian:13.8/stable [amd64])
+Inst libboost-locale1.83.0 (1.83.0-4.2 Debian:13.8/stable [amd64])
+Inst libbox2d2 (2.4.1-3+b3 Debian:13.8/stable [amd64])
+Inst libpixman-1-0 (0.44.0-3 Debian:13.8/stable [amd64])
+Inst libxcb-render0 (1.17.0-2+b1 Debian:13.8/stable [amd64])
+Inst libxrender1 (1:0.9.12-1 Debian:13.8/stable [amd64])
+Inst libcairo2 (1.18.4-1+b1 Debian:13.8/stable [amd64])
+Inst liblcms2-2 (2.16-2+deb13u2 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libcdr-0.1-1 (0.1.7-1+b3 Debian:13.8/stable [amd64])
+Inst libclucene-core1t64 (2.3.3.4+dfsg-1.2+b1 Debian:13.8/stable [amd64])
+Inst libclucene-contribs1t64 (2.3.3.4+dfsg-1.2+b1 Debian:13.8/stable [amd64])
+Inst libcmis-0.6-6t64 (0.6.2-2.1+b1 Debian:13.8/stable [amd64])
+Inst libgomp1 (14.2.0-19 Debian:13.8/stable [amd64])
+Inst libsuitesparseconfig7 (1:7.10.1+dfsg-1 Debian:13.8/stable [amd64])
+Inst libcolamd3 (1:7.10.1+dfsg-1 Debian:13.8/stable [amd64])
+Inst libdconf1 (0.40.0-5 Debian:13.8/stable [amd64])
+Inst libdeflate0 (1.23-2 Debian:13.8/stable [amd64])
+Inst liblangtag-common (0.6.7-1 Debian:13.8/stable [all])
+Inst liblangtag1 (0.6.7-1+b2 Debian:13.8/stable [amd64])
+Inst libe-book-0.1-1 (0.1.3-2+b4 Debian:13.8/stable [amd64])
+Inst libeot0 (0.01-5+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libepubgen-0.1-1 (0.1.1-1+b2 Debian:13.8/stable [amd64])
+Inst libetonyek-0.1-1 (0.1.12-1 Debian:13.8/stable [amd64])
+Inst libexttextcat-data (3.4.7-1 Debian:13.8/stable [all])
+Inst libexttextcat-2.0-0 (3.4.7-1+b1 Debian:13.8/stable [amd64])
+Inst libfreehand-0.1-1 (0.1.2-3 Debian:13.8/stable [amd64])
+Inst libgpgme11t64 (1.24.2-3+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libgpgmepp6t64 (1.24.2-3+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libgraphite2-3 (1.3.14-2+deb13u1 Debian:13.8/stable [amd64])
+Inst libharfbuzz0b (10.2.0-1+deb13u1 Debian:13.8/stable [amd64])
+Inst libharfbuzz-icu0 (10.2.0-1+deb13u1 Debian:13.8/stable [amd64])
+Inst libharfbuzz-subset0 (10.2.0-1+deb13u1 Debian:13.8/stable [amd64])
+Inst libhunspell-1.7-0 (1.7.2+really1.7.2-10+b4 Debian:13.8/stable [amd64])
+Inst libhyphen0 (2.8.8-7+b2 Debian:13.8/stable [amd64])
+Inst libjbig0 (2.1-6.1+b2 Debian:13.8/stable [amd64])
+Inst libjpeg62-turbo (1:2.1.5-4 Debian:13.8/stable [amd64])
+Inst liblerc4 (4.0.0+ds-5 Debian:13.8/stable [amd64])
+Inst libltdl7 (2.5.4-4 Debian:13.8/stable [amd64])
+Inst libmd4c0 (0.5.2-2+b1 Debian:13.8/stable [amd64])
+Inst libmd4c-html0 (0.5.2-2+b1 Debian:13.8/stable [amd64])
+Inst libmhash2 (0.9.9.9-10 Debian:13.8/stable [amd64])
+Inst libmspub-0.1-1 (0.1.4-3+b5 Debian:13.8/stable [amd64])
+Inst libmwaw-0.3-3 (0.3.22-1+b2 Debian:13.8/stable [amd64])
+Inst libmythes-1.2-0 (2:1.2.5-1+b2 Debian:13.8/stable [amd64])
+Inst libnspr4 (2:4.36-1 Debian:13.8/stable [amd64])
+Inst libnss3 (2:3.110-1+deb13u5 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libnumbertext-data (1.0.11-4 Debian:13.8/stable [all])
+Inst libnumbertext-1.0-0 (1.0.11-4+b2 Debian:13.8/stable [amd64])
+Inst libodfgen-0.1-1 (0.1.8-2+b2 Debian:13.8/stable [amd64])
+Inst libopenjp2-7 (2.5.3-2.1~deb13u2 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libpagemaker-0.0-0 (0.0.4-1+b2 Debian:13.8/stable [amd64])
+Inst libsharpyuv0 (1.5.0-0.1 Debian:13.8/stable [amd64])
+Inst libwebp7 (1.5.0-0.1 Debian:13.8/stable [amd64])
+Inst libtiff6 (4.7.0-3+deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Inst libpoppler147 (25.03.0-5+deb13u4 Debian:13.8/stable [amd64])
+Inst libqxp-0.0-0 (0.0.2-1+b4 Debian:13.8/stable [amd64])
+Inst libxslt1.1 (1.1.35-1.2+deb13u3 Debian:13.8/stable [amd64])
+Inst libyajl2 (2.1.0-5+b2 Debian:13.8/stable [amd64])
+Inst libraptor2-0 (2.0.16-6 Debian:13.8/stable [amd64])
+Inst librasqal3t64 (0.9.33-2.1+b2 Debian:13.8/stable [amd64])
+Inst librdf0t64 (1.0.17-4+b1 Debian:13.8/stable [amd64])
+Inst libreoffice-style-colibre (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Inst libreoffice-uiconfig-common (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Inst libuno-sal3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libuno-salhelpergcc3-3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libuno-cppu3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst uno-libs-private (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libuno-cppuhelpergcc3-3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libuno-purpenvhelpergcc3-3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst ure (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libreoffice-common (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Inst libxmlsec1t64 (1.2.41-1+b1 Debian:13.8/stable [amd64])
+Inst libxmlsec1t64-nss (1.2.41-1+b1 Debian:13.8/stable [amd64])
+Inst libzxcvbn0 (2.5+dfsg-2+b2 Debian:13.8/stable [amd64])
+Inst libreoffice-core-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libreoffice-base-core (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libreoffice-uiconfig-calc (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Inst libstaroffice-0.0-0 (0.0.7-1+b2 Debian:13.8/stable [amd64])
+Inst libwps-0.4-4 (0.4.14-2+b2 Debian:13.8/stable [amd64])
+Inst libreoffice-calc-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libreoffice-uiconfig-draw (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Inst libreoffice-uiconfig-impress (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Inst libvisio-0.1-1 (0.1.7-1+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libwpd-0.10-10 (0.10.3-2+b2 Debian:13.8/stable [amd64])
+Inst libwpg-0.3-3 (0.3.4-3+b2 Debian:13.8/stable [amd64])
+Inst libzmf-0.0-0 (0.0.2-1+b9 Debian:13.8/stable [amd64])
+Inst libreoffice-draw-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libreoffice-impress-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Inst libreoffice-writer-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libproc2-0 (2:4.0.4-9 Debian:13.8/stable [amd64])
+Conf procps (2:4.0.4-9 Debian:13.8/stable [amd64])
+Conf sensible-utils (0.0.25 Debian:13.8/stable [all])
+Conf libtext-charwidth-perl (0.04-11+b4 Debian:13.8/stable [amd64])
+Conf libtext-wrapi18n-perl (0.06-10 Debian:13.8/stable [all])
+Conf ucf (3.0052 Debian:13.8/stable [all])
+Conf libblas3 (3.12.1-6 Debian:13.8/stable [amd64])
+Conf libgfortran5 (14.2.0-19 Debian:13.8/stable [amd64])
+Conf liblapack3 (3.12.1-6 Debian:13.8/stable [amd64])
+Conf coinor-libcoinutils3v5 (2.11.11+ds-5 Debian:13.8/stable [amd64])
+Conf coinor-libosi1v5 (0.108.10+ds-2 Debian:13.8/stable [amd64])
+Conf coinor-libclp1 (1.17.10+ds-1 Debian:13.8/stable [amd64])
+Conf coinor-libcgl1 (0.60.9+ds-1 Debian:13.8/stable [amd64])
+Conf coinor-libcbc3.1 (2.10.12+ds-1 Debian:13.8/stable [amd64])
+Conf coinor-libcoinmp0 (1.8.4+dfsg-2 Debian:13.8/stable [amd64])
+Conf libgpg-error0 (1.51-4 Debian:13.8/stable [amd64])
+Conf libassuan9 (3.0.2-2 Debian:13.8/stable [amd64])
+Conf libgcrypt20 (1.11.0-7+deb13u1 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf gpgconf (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Conf libksba8 (1.6.7-2+b1 Debian:13.8/stable [amd64])
+Conf libnpth0t64 (1.8-3 Debian:13.8/stable [amd64])
+Conf dirmngr (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Conf libpng16-16t64 (1.6.48-1+deb13u6 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libfreetype6 (2.13.3+dfsg-1+deb13u2 Debian:13.8/stable [amd64])
+Conf fonts-dejavu-mono (2.37-8 Debian:13.8/stable [all])
+Conf fonts-dejavu-core (2.37-8 Debian:13.8/stable [all])
+Conf fontconfig-config (2.15.0-2.3 Debian:13.8/stable [amd64])
+Conf libfontconfig1 (2.15.0-2.3 Debian:13.8/stable [amd64])
+Conf fontconfig (2.15.0-2.3 Debian:13.8/stable [amd64])
+Conf fonts-opensymbol (4:102.12+LibO26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Conf gnupg-l10n (2.4.7-21+deb13u1 Debian:13.8/stable [all])
+Conf gpg (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Conf pinentry-curses (1.3.1-2 Debian:13.8/stable [amd64])
+Conf gpg-agent (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Conf gpgsm (2.4.7-21+deb13u1+b5 Debian:13.8/stable [amd64])
+Conf gnupg (2.4.7-21+deb13u1 Debian:13.8/stable [all])
+Conf libabsl20240722 (20240722.0-4 Debian:13.8/stable [amd64])
+Conf librevenge-0.0-0 (0.0.5-3+b2 Debian:13.8/stable [amd64])
+Conf libabw-0.1-1 (0.1.3-1+b2 Debian:13.8/stable [amd64])
+Conf libargon2-1 (0~20190702+dfsg-4+b2 Debian:13.8/stable [amd64])
+Conf libavahi-common-data (0.8-16 Debian:13.8/stable [amd64])
+Conf libavahi-common3 (0.8-16 Debian:13.8/stable [amd64])
+Conf libdbus-1-3 (1.16.2-2 Debian:13.8/stable [amd64])
+Conf libavahi-client3 (0.8-16 Debian:13.8/stable [amd64])
+Conf libboost-iostreams1.83.0 (1.83.0-4.2 Debian:13.8/stable [amd64])
+Conf libboost-thread1.83.0 (1.83.0-4.2 Debian:13.8/stable [amd64])
+Conf libicu76 (76.1-4 Debian:13.8/stable [amd64])
+Conf libboost-locale1.83.0 (1.83.0-4.2 Debian:13.8/stable [amd64])
+Conf libbox2d2 (2.4.1-3+b3 Debian:13.8/stable [amd64])
+Conf libpixman-1-0 (0.44.0-3 Debian:13.8/stable [amd64])
+Conf libxcb-render0 (1.17.0-2+b1 Debian:13.8/stable [amd64])
+Conf libxrender1 (1:0.9.12-1 Debian:13.8/stable [amd64])
+Conf libcairo2 (1.18.4-1+b1 Debian:13.8/stable [amd64])
+Conf liblcms2-2 (2.16-2+deb13u2 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libcdr-0.1-1 (0.1.7-1+b3 Debian:13.8/stable [amd64])
+Conf libclucene-core1t64 (2.3.3.4+dfsg-1.2+b1 Debian:13.8/stable [amd64])
+Conf libclucene-contribs1t64 (2.3.3.4+dfsg-1.2+b1 Debian:13.8/stable [amd64])
+Conf libcmis-0.6-6t64 (0.6.2-2.1+b1 Debian:13.8/stable [amd64])
+Conf libgomp1 (14.2.0-19 Debian:13.8/stable [amd64])
+Conf libsuitesparseconfig7 (1:7.10.1+dfsg-1 Debian:13.8/stable [amd64])
+Conf libcolamd3 (1:7.10.1+dfsg-1 Debian:13.8/stable [amd64])
+Conf libdconf1 (0.40.0-5 Debian:13.8/stable [amd64])
+Conf libdeflate0 (1.23-2 Debian:13.8/stable [amd64])
+Conf liblangtag-common (0.6.7-1 Debian:13.8/stable [all])
+Conf liblangtag1 (0.6.7-1+b2 Debian:13.8/stable [amd64])
+Conf libe-book-0.1-1 (0.1.3-2+b4 Debian:13.8/stable [amd64])
+Conf libeot0 (0.01-5+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libepubgen-0.1-1 (0.1.1-1+b2 Debian:13.8/stable [amd64])
+Conf libetonyek-0.1-1 (0.1.12-1 Debian:13.8/stable [amd64])
+Conf libexttextcat-data (3.4.7-1 Debian:13.8/stable [all])
+Conf libexttextcat-2.0-0 (3.4.7-1+b1 Debian:13.8/stable [amd64])
+Conf libfreehand-0.1-1 (0.1.2-3 Debian:13.8/stable [amd64])
+Conf libgpgme11t64 (1.24.2-3+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libgpgmepp6t64 (1.24.2-3+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libgraphite2-3 (1.3.14-2+deb13u1 Debian:13.8/stable [amd64])
+Conf libharfbuzz0b (10.2.0-1+deb13u1 Debian:13.8/stable [amd64])
+Conf libharfbuzz-icu0 (10.2.0-1+deb13u1 Debian:13.8/stable [amd64])
+Conf libharfbuzz-subset0 (10.2.0-1+deb13u1 Debian:13.8/stable [amd64])
+Conf libhunspell-1.7-0 (1.7.2+really1.7.2-10+b4 Debian:13.8/stable [amd64])
+Conf libhyphen0 (2.8.8-7+b2 Debian:13.8/stable [amd64])
+Conf libjbig0 (2.1-6.1+b2 Debian:13.8/stable [amd64])
+Conf libjpeg62-turbo (1:2.1.5-4 Debian:13.8/stable [amd64])
+Conf liblerc4 (4.0.0+ds-5 Debian:13.8/stable [amd64])
+Conf libltdl7 (2.5.4-4 Debian:13.8/stable [amd64])
+Conf libmd4c0 (0.5.2-2+b1 Debian:13.8/stable [amd64])
+Conf libmd4c-html0 (0.5.2-2+b1 Debian:13.8/stable [amd64])
+Conf libmhash2 (0.9.9.9-10 Debian:13.8/stable [amd64])
+Conf libmspub-0.1-1 (0.1.4-3+b5 Debian:13.8/stable [amd64])
+Conf libmwaw-0.3-3 (0.3.22-1+b2 Debian:13.8/stable [amd64])
+Conf libmythes-1.2-0 (2:1.2.5-1+b2 Debian:13.8/stable [amd64])
+Conf libnspr4 (2:4.36-1 Debian:13.8/stable [amd64])
+Conf libnss3 (2:3.110-1+deb13u5 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libnumbertext-data (1.0.11-4 Debian:13.8/stable [all])
+Conf libnumbertext-1.0-0 (1.0.11-4+b2 Debian:13.8/stable [amd64])
+Conf libodfgen-0.1-1 (0.1.8-2+b2 Debian:13.8/stable [amd64])
+Conf libopenjp2-7 (2.5.3-2.1~deb13u2 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libpagemaker-0.0-0 (0.0.4-1+b2 Debian:13.8/stable [amd64])
+Conf libsharpyuv0 (1.5.0-0.1 Debian:13.8/stable [amd64])
+Conf libwebp7 (1.5.0-0.1 Debian:13.8/stable [amd64])
+Conf libtiff6 (4.7.0-3+deb13u3 Debian:13.8/stable, Debian-Security:13/stable-security [amd64])
+Conf libpoppler147 (25.03.0-5+deb13u4 Debian:13.8/stable [amd64])
+Conf libqxp-0.0-0 (0.0.2-1+b4 Debian:13.8/stable [amd64])
+Conf libxslt1.1 (1.1.35-1.2+deb13u3 Debian:13.8/stable [amd64])
+Conf libyajl2 (2.1.0-5+b2 Debian:13.8/stable [amd64])
+Conf libraptor2-0 (2.0.16-6 Debian:13.8/stable [amd64])
+Conf librasqal3t64 (0.9.33-2.1+b2 Debian:13.8/stable [amd64])
+Conf librdf0t64 (1.0.17-4+b1 Debian:13.8/stable [amd64])
+Conf libreoffice-style-colibre (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Conf libreoffice-uiconfig-common (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Conf libuno-sal3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libuno-salhelpergcc3-3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libuno-cppu3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf uno-libs-private (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libuno-cppuhelpergcc3-3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libuno-purpenvhelpergcc3-3t64 (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf ure (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libreoffice-common (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Conf libxmlsec1t64 (1.2.41-1+b1 Debian:13.8/stable [amd64])
+Conf libxmlsec1t64-nss (1.2.41-1+b1 Debian:13.8/stable [amd64])
+Conf libzxcvbn0 (2.5+dfsg-2+b2 Debian:13.8/stable [amd64])
+Conf libreoffice-core-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libreoffice-base-core (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libreoffice-uiconfig-calc (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Conf libstaroffice-0.0-0 (0.0.7-1+b2 Debian:13.8/stable [amd64])
+Conf libwps-0.4-4 (0.4.14-2+b2 Debian:13.8/stable [amd64])
+Conf libreoffice-calc-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libreoffice-uiconfig-draw (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Conf libreoffice-uiconfig-impress (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [all])
+Conf libvisio-0.1-1 (0.1.7-1+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libwpd-0.10-10 (0.10.3-2+b2 Debian:13.8/stable [amd64])
+Conf libwpg-0.3-3 (0.3.4-3+b2 Debian:13.8/stable [amd64])
+Conf libzmf-0.0-0 (0.0.2-1+b9 Debian:13.8/stable [amd64])
+Conf libreoffice-draw-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libreoffice-impress-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libreoffice-writer-nogui (4:26.8.3.1-0+deb13u1 Debian-Security:13/stable-security [amd64])

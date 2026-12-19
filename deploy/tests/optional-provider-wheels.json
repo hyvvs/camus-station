@@ -1,0 +1,276 @@
+{
+  "arrow": {
+    "pyarrow-25.0.0-cp311-cp311-manylinux_2_28_x86_64.whl": [
+      "0222f0071d13313962a88d21bf28b80d355ac39d81bfa6ff3fe00eeaf748e4be",
+      "Apache-2.0"
+    ]
+  },
+  "graph": {
+    "aiofiles-25.1.0-py3-none-any.whl": [
+      "abe311e527c862958650f9438e859c1fa7568a141b22abcd015e120e86a85695",
+      "Apache-2.0"
+    ],
+    "asttokens-2.4.1-py2.py3-none-any.whl": [
+      "051ed49c3dcae8913ea7cd08e46a606dba30b79993209636c4875bc1d637bc24",
+      "Apache 2.0"
+    ],
+    "devtools-0.12.2-py3-none-any.whl": [
+      "c366e3de1df4cdd635f1ad8cbcd3af01a384d7abda71900e68d43b04eb6aaca7",
+      "MIT"
+    ],
+    "executing-2.2.1-py2.py3-none-any.whl": [
+      "760643d3452b4d777d295bb167ccc74c64a81df23fb5e08eff250c425a4b2017",
+      "MIT"
+    ],
+    "graphrag-3.3.0-py3-none-any.whl": [
+      "24e57f54cbf02c4c678bd132e0cc1f1796bd020176ab02d77318a8f0de7bd9ee",
+      "MIT"
+    ],
+    "graphrag_cache-3.3.0-py3-none-any.whl": [
+      "440fe7cc9460d18ae72379da90b1af82812b19db826f3f3b9fde4eaafc048980",
+      "MIT"
+    ],
+    "graphrag_chunking-3.3.0-py3-none-any.whl": [
+      "981f25c00c0815ddf64ae1dec86102e871ae7357a81de9f450467ccadd74f7f5",
+      "MIT"
+    ],
+    "graphrag_common-3.3.0-py3-none-any.whl": [
+      "0d584370929959164f5058a5fb60ea80def6a25d72c8d4a8d61a6c28a2070683",
+      "MIT"
+    ],
+    "graphrag_input-3.3.0-py3-none-any.whl": [
+      "92ceb0029ba2aeb12e4ac1897d58edda6371296f3fcb625541e8e6b92242c956",
+      "MIT"
+    ],
+    "graphrag_llm-3.3.0-py3-none-any.whl": [
+      "72bcd0bf5d1326659bd6bb5f42fb5046e6ced0c6551d231e6d8127498cd1bf63",
+      "MIT"
+    ],
+    "graphrag_storage-3.3.0-py3-none-any.whl": [
+      "adc62283bf9ce9189bd143dac70744c37016125aa9a01d6d9ffe8e3abb47ab63",
+      "MIT"
+    ],
+    "graphrag_vectors-3.3.0-py3-none-any.whl": [
+      "271519b4cb0b80382d8ccfb6441329fe2f056aa6ee29f10078bc00389219dcfd",
+      "MIT"
+    ],
+    "nest_asyncio2-1.7.4-py3-none-any.whl": [
+      "86e77b52c3d1496b294af3c944b44213b9b82a12a5ee590c0acc4ca4692ef6c7",
+      "BSD"
+    ],
+    "toml-0.10.2-py2.py3-none-any.whl": [
+      "806143ae5bfb6a3c6e736a764057db0e6a0e05e338b5630894a5f779cabb4f9b",
+      "MIT"
+    ]
+  },
+  "graph-runtime": {
+    "azure_cosmos-4.17.2-py3-none-any.whl": [
+      "5534bc48e477b4d1c3568058b3ea6889871269730d8b0bb3c9f10a74f4123ef2",
+      "MIT License"
+    ],
+    "azure_search_documents-12.1.0-py3-none-any.whl": [
+      "28b6e56f70822771bc782c4b85ffa9799b1c6e25285a3b965cbd652b29134cfb",
+      "MIT"
+    ],
+    "azure_storage_blob-12.31.1-py3-none-any.whl": [
+      "9e012d5f4ab658b7cb8a4581329d7a7aa2bf5f39b4d63baeefaae7f9e90fe6f0",
+      "MIT License"
+    ],
+    "blis-1.3.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": [
+      "9f5683a788f855578cb55be13eb9585e1b15376fc57f3b387b92e150bb6293ae",
+      "BSD License"
+    ],
+    "catalogue-2.0.10-py3-none-any.whl": [
+      "58c2de0020aa90f4a2da7dfad161bf7b3b054c86a5f09fcedc0b2b740c109a9f",
+      "MIT License"
+    ],
+    "cloudpathlib-0.26.0-py3-none-any.whl": [
+      "abcd7f54bcbb2fbb79c0e96b79241f08866760aee6276586882b3558672d571b",
+      "MIT License"
+    ],
+    "confection-1.3.4-py3-none-any.whl": [
+      "6c2e1ae87de7d989a79bdb62977eb9c43c28fb3371f3462492667eb0520e6796",
+      "MIT License"
+    ],
+    "cymem-2.0.16-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": [
+      "92fd703b23a41744e2482a8ed5f22d0304276f9d7fc85f03f3e0c6072c6cfc74",
+      "MIT License"
+    ],
+    "deprecation-2.1.0-py2.py3-none-any.whl": [
+      "a10811591210e1fb0e768a8c25517cabeabcba6f0bf96564f8ff45189f90b14a",
+      "Apache Software License"
+    ],
+    "graspologic_native-1.2.5-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": [
+      "53e7e993e7d70fe0d860773fc62812fbb8cb4ef2d11d8661a1f06f8772593915",
+      "MIT License"
+    ],
+    "lance_namespace-0.13.0-py3-none-any.whl": [
+      "438c7b17aef421c21c138196e715f2510d62f07e865372047f87c1e75e618c7a",
+      "Apache-2.0"
+    ],
+    "lance_namespace_urllib3_client-0.13.0-py3-none-any.whl": [
+      "fb361eb4f6c7f2d1f9e92809609657b73e38241393e9c4516e12d6b6ee643a0a",
+      "Apache-2.0"
+    ],
+    "lancedb-0.38.0-cp310-abi3-manylinux_2_28_x86_64.whl": [
+      "2b20ce0a865f386e5460736c058a4baae6c618072436a55119b5b5052a655749",
+      "Apache Software License"
+    ],
+    "litellm-1.100.1-cp310-abi3-manylinux_2_28_x86_64.whl": [
+      "8f53d917ece795e35c125ec24d342ddc2103a806c22b1f7b1517110d31f45362",
+      "MIT"
+    ],
+    "murmurhash-1.0.16-cp311-cp311-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl": [
+      "afe43938c7de9d5390fa5f278b67adcbf24810deb188585ff4eaf7b2869d4d48",
+      "MIT License"
+    ],
+    "nltk-3.9.4-py3-none-any.whl": [
+      "f2fa301c3a12718ce4a0e9305c5675299da5ad9e26068218b69d692fda84828f",
+      "Apache Software License"
+    ],
+    "openai-2.54.0-py3-none-any.whl": [
+      "89089789197ccdb87f173a03145ed1598d00795220c93e96cf712b1cbf5e5f2b",
+      "Apache Software License"
+    ],
+    "openai_agents-0.20.0-py3-none-any.whl": [
+      "aaff662b802fa90762ad539e131b9ea387e12e3664b87bc75157ad1b3fc88850",
+      "MIT"
+    ],
+    "orjson-3.13.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": [
+      "89bcf2d4bc6c9a7e1763c8cf534f38712e66b76a0fefda7fb7785462f0d635e4",
+      "MPL-2.0 AND (Apache-2.0 OR MIT)"
+    ],
+    "overrides-7.7.0-py3-none-any.whl": [
+      "c7ed9d062f78b8e4c1a7b70bd8796b35ead4d9f510227ef9c5dc7626c60d7e49",
+      "Apache License, Version 2.0"
+    ],
+    "preshed-3.0.16-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": [
+      "1d9aa0778b65edb9bac091e9f337ec8fff12b64cbecaa2f1fc3d519f906ecbf2",
+      "MIT License"
+    ],
+    "smart_open-10.0.5-py3-none-any.whl": [
+      "50b74ad007def98e23bc6b3a7d622b042ed7f02f6475aef300fb9b605ea7aaf3",
+      "MIT"
+    ],
+    "spacy-3.8.21-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl": [
+      "42741b7f84e7a1d32caae8ee36f83aa886bbe3fbbc577d9143838d638c8d6e33",
+      "MIT License"
+    ],
+    "spacy_legacy-3.0.12-py2.py3-none-any.whl": [
+      "476e3bd0d05f8c339ed60f40986c07387c0a71479245d6d0f4298dbd52cda55f",
+      "MIT License"
+    ],
+    "spacy_loggers-1.0.5-py3-none-any.whl": [
+      "196284c9c446cc0cdb944005384270d775fdeaf4f494d8e269466cfa497ef645",
+      "MIT"
+    ],
+    "srsly-2.5.6-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": [
+      "07e0019934deb4395535ec83b3946ee65dd023a1a88b97a41303d23fe78d1f72",
+      "MIT License"
+    ],
+    "textblob-0.20.1-py3-none-any.whl": [
+      "f957699169a3e7b9a03a504883111b7b6973679496b9af959db2f74ee2449977",
+      "MIT"
+    ],
+    "thinc-10.0.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": [
+      "cf58008b0ccc4a06517f8a72276d08a2251f1b33644661436b2a04c107046653",
+      "MIT License"
+    ],
+    "wasabi-1.1.3-py3-none-any.whl": [
+      "f76e16e8f7e79f8c4c8be49b4024ac725713ab10cd7f19350ad18a8e3f71728c",
+      "MIT"
+    ],
+    "weasel-1.1.0-py3-none-any.whl": [
+      "032e1df5a2d017689bbf1bc8e39cb33b521ea6eabf1f4c324ed02fcd961da884",
+      "MIT License"
+    ],
+    "websockets-16.1.1-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl": [
+      "da4ca1a9d72f9030b3146b8d7022719a9f3d478f61efe6f7dd51d243f61c51b2",
+      "BSD-3-Clause"
+    ]
+  },
+  "light": {
+    "ascii_colors-0.13.11-py3-none-any.whl": [
+      "1f82e515e2059d5a53c496ed02c2386ee704ad83ef4703681139671788f0d473",
+      "Apache-2.0"
+    ],
+    "configparser-7.3.0-py3-none-any.whl": [
+      "301444a02c87d115db7fb76eb8900cb5f79e1cb667c7e86537308dd822584a6a",
+      "MIT"
+    ],
+    "google_api_core-2.46.2-py3-none-any.whl": [
+      "5bd3274bbd7fdb4c4d0cf423da10afa0b9aa100d012cc4921757e1b74ee2eb9a",
+      "Apache 2.0"
+    ],
+    "google_auth-2.63.7-py3-none-any.whl": [
+      "f16b9bebc3ce358cbc1196d2ce052c8aad0742a0ab869ec07f85de586abb6058",
+      "Apache 2.0"
+    ],
+    "google_genai-2.34.0-py3-none-any.whl": [
+      "a4cb02aebc4c357f863d2938132f0e3f7967fc5e00b8a4078673f68aad340665",
+      "Apache-2.0"
+    ],
+    "googleapis_common_protos-1.76.0-py3-none-any.whl": [
+      "59e13344a9f3651aa201a03e2bee815a3bf43a4baf1f9ff8a9b62a840ce25fac",
+      "Apache-2.0"
+    ],
+    "lightrag_hku-1.5.7-py3-none-any.whl": [
+      "895b81d94ca447afc6290c0e049d339f6caed46fbf29e4324f6db987046c6fcb",
+      "MIT"
+    ],
+    "nano_vectordb-0.0.4.3-py3-none-any.whl": [
+      "1b70401a54c02fabf76515b5dfb630076434547ed3c6861828ee8771b6dd7c19",
+      "MIT"
+    ],
+    "pipmaster-1.3.0-py3-none-any.whl": [
+      "ce616212c483d81a1d5bc3e608ed41a26dcd0a239f69ef6736c90aadf5a9c8d7",
+      "Apache-2.0"
+    ],
+    "proto_plus-1.29.0-py3-none-any.whl": [
+      "8acd070469a7aaf43f440b022ef9757c8cac1a9f866e933f59ae98669ddc6c8b",
+      "Apache 2.0"
+    ],
+    "pyasn1_modules-0.4.2-py3-none-any.whl": [
+      "29253a9207ce32b64c3ac6600edc75368f98473906e8fd1043bd6b5b1de2c14a",
+      "BSD"
+    ],
+    "pypinyin-0.55.0-py2.py3-none-any.whl": [
+      "d53b1e8ad2cdb815fb2cb604ed3123372f5a28c6f447571244aca36fc62a286f",
+      "MIT"
+    ],
+    "tenacity-9.1.4-py3-none-any.whl": [
+      "6095a360c919085f28c6527de529e76a06ad89b23659fa881ae0649b867a9d55",
+      "Apache 2.0"
+    ]
+  },
+  "matrix": {
+    "aiofiles-24.1.0-py3-none-any.whl": [
+      "b4ec55f4195e3eb5d7abd1bf7e061763e864dd4954231fb8539a0ef8bb8260e5",
+      "Apache-2.0"
+    ],
+    "aiohttp_socks-0.12.0-py3-none-any.whl": [
+      "ba6f95ec775c761d87f8578ab48f137d0457c676da104984202bf75e747d5ee6",
+      "Apache-2.0"
+    ],
+    "matrix_nio-0.25.2-py3-none-any.whl": [
+      "9c2880004b0e475db874456c0f79b7dd2b6285073a7663bcaca29e0754a67495",
+      "ISC"
+    ],
+    "mistune-3.4.0-py3-none-any.whl": [
+      "d03cec4c8620f21517a996d82d14f3b59c30d79bda2cc6c56bd32b839f18ce6b",
+      "BSD-3-Clause"
+    ],
+    "nh3-0.3.8-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": [
+      "3e97326a8c7b537b5583aad483f249d7c8d0398fbf7b61a995fc508ffdc0d2ee",
+      "MIT"
+    ],
+    "pycryptodome-3.23.0-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": [
+      "c8987bd3307a39bc03df5c8e0e3d8be0c4c3518b7f044b0f4c15d1aa78f52575",
+      "BSD, Public Domain"
+    ],
+    "unpaddedbase64-2.1.0-py3-none-any.whl": [
+      "485eff129c30175d2cd6f0cd8d2310dff51e666f7f36175f738d75dfdbd0b1c6",
+      "Apache-2.0"
+    ]
+  }
+}

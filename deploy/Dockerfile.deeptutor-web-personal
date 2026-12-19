@@ -1,0 +1,33 @@
+# Original native packaged CLI/Web mode, separate from the common app frontend.
+ARG NATIVE_WEB_INPUT=camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+ARG NATIVE_OFFICE_IMAGE=camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+FROM ${NATIVE_WEB_INPUT} AS assets
+USER root
+WORKDIR /app/web
+RUN sha256sum package-lock.json > /tmp/accepted-web-lock.sha256 \
+    && node -e "const f=require('fs'),c=require('crypto'),p='/app/web/.next/static/media/'; f.writeFileSync('/tmp/accepted-fonts.json',JSON.stringify(f.readdirSync(p).filter(n=>/\\.woff2?$/.test(n)).map(n=>c.createHash('sha256').update(f.readFileSync(p+n)).digest('hex')).sort()))"
+COPY web/ /app/web/
+COPY deeptutor/__version__.py /app/deeptutor/__version__.py
+COPY collect_native_web_notices.cjs /tmp/collect_native_web_notices.cjs
+ENV MERGE_DESKTOP=0 NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_BASE=__NEXT_PUBLIC_API_BASE_PLACEHOLDER__ NEXT_PUBLIC_AUTH_ENABLED=__NEXT_PUBLIC_AUTH_ENABLED_PLACEHOLDER__
+# Only original Google font fetches need network in the native build. No npm
+# install runs. Every emitted font must byte-match the immutable input build.
+RUN --network=default sha256sum -c /tmp/accepted-web-lock.sha256 \
+    && node /tmp/collect_native_web_notices.cjs \
+    && npm run build \
+    && node -e "const f=require('fs'),c=require('crypto'),a=JSON.parse(f.readFileSync('/tmp/accepted-fonts.json')),p='/app/web/.next/static/media/'; const b=f.readdirSync(p).filter(n=>/\\.woff2?$/.test(n)).map(n=>c.createHash('sha256').update(f.readFileSync(p+n)).digest('hex')).sort(); require('assert/strict').deepEqual(b,a); if(!b.length)throw Error('Missing original fonts'); f.copyFileSync('/tmp/accepted-fonts.json','/tmp/camus-web-notices/fonts.json'); console.log('PASS every original font byte matches the immutable accepted native build')"
+FROM ${NATIVE_OFFICE_IMAGE}
+ARG CAMUS_PERSONAL_WEB=0
+USER root
+COPY . /native-web-source/
+COPY --from=assets /app/web/.next/standalone /native-web-source/web/.next/standalone
+COPY --from=assets /app/web/.next/static /native-web-source/web/.next/static
+COPY --from=assets /app/web/public /native-web-source/web/public
+COPY --from=assets /tmp/camus-web-notices /usr/share/licenses/camus-native-web
+RUN --network=none test "$CAMUS_PERSONAL_WEB" = "1" \
+    && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py \
+    && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/ \
+    && rm -rf /native-web-source /tmp/native-web-wheels
+ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+USER deeptutor

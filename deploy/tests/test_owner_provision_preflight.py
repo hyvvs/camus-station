@@ -11,6 +11,32 @@ import provision_local_owner as provision
 
 
 class PreflightTests(unittest.TestCase):
+    def test_existing_start_retains_only_explicit_reviewed_profile(self):
+        import json
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder) / "owner.env"
+            marker = config.with_suffix(".runtime.json")
+            self.assertEqual(provision.installed_compose_args("test", config), provision.compose_args("test", config))
+            marker.write_text(json.dumps({"version": 1, "profile": "native-personal"}))
+            self.assertEqual(provision.installed_compose_args("test", config)[-4:], ["-f", "deploy/compose.continuous-local.yaml", "-f", "deploy/compose.native-personal-local.yaml"])
+            for value in ({"version": 1, "profile": "../other"}, {"version": 1, "profile": "native-personal", "files": ["other"]}, {"version": True, "profile": "native-personal"}, {"version": 1, "profile": []}):
+                marker.write_text(json.dumps(value))
+                with self.assertRaises(RuntimeError):
+                    provision.installed_compose_args("test", config)
+            marker.write_text("{")
+            with self.assertRaises(RuntimeError):provision.installed_compose_args("test", config)
+
+    def test_ordinary_start_never_replaces_existing_containers_or_pulls(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder) / "owner.env"
+            config.write_text("# synthetic")
+            with patch.object(provision, "ENV_FILE", config), patch.object(sys, "argv", ["provision", "start"]), patch.object(provision, "run", return_value="") as run:
+                self.assertEqual(provision.main(), 0)
+            command = run.call_args.args[0]
+            self.assertIn("--no-recreate", command)
+            self.assertEqual(command[-2:], ["--pull", "never"])
+            self.assertNotIn("build", command)
+
     def test_unavailable_engine_message_is_safe(self):
         failure = subprocess.CompletedProcess(
             ["docker", "info"], 1, b"",

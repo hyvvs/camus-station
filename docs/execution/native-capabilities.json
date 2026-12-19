@@ -1,0 +1,2819 @@
+{
+  "schemaVersion": 1,
+  "snapshotDate": "2026-12-01",
+  "purpose": "Preserve original native module, route, tool, command, dependency and service declarations while finishing the required runtime. This is an inventory, not capability acceptance or dependency license clearance.",
+  "upstream": "HKUDS/DeepTutor v1.7.4",
+  "pinnedCommit": "341af371bf8143b2da3569084edf8e6cb46d7404",
+  "declaredNativeSourceLicense": "Apache-2.0; individual dependencies, providers, binaries and weights retain separate terms.",
+  "nativeApiImage": "sha256:0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40",
+  "modules": [
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/audio-overview.json",
+      "sourceSha256": "1111bf9e2d4bd87a9dec50ad5f39ae16690282061fe2d1155d7f7446b9fb0e87",
+      "manifest": {
+        "schema_version": 1,
+        "id": "audio-overview",
+        "distribution": "deeptutor-audio-overview",
+        "requires": [
+          "knowledge"
+        ],
+        "optional": [
+          "co-writer"
+        ],
+        "paths": [
+          "deeptutor/capabilities/audio_overview"
+        ],
+        "capabilities": {
+          "audio_overview": {
+            "class_path": "deeptutor.capabilities.audio_overview.capability:AudioOverviewCapability",
+            "config_model": "deeptutor.capabilities.audio_overview.request_config:AudioOverviewRequestConfig",
+            "manifest": {
+              "name": "audio_overview",
+              "description": "Create a grounded two-voice audio overview and transcript from a knowledge base.",
+              "stages": [
+                "retrieving",
+                "script_writing",
+                "voice_generation",
+                "publishing"
+              ],
+              "tools_used": [
+                "rag"
+              ],
+              "cli_aliases": [
+                "audio-overview",
+                "overview"
+              ],
+              "config_defaults": {
+                "topic": "",
+                "target_minutes": 5,
+                "host_voice": null,
+                "expert_voice": null,
+                "max_context_chunks": 6
+              }
+            },
+            "order": 10
+          }
+        },
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "audio-overview",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: knowledge"
+        ],
+        "requires": [
+          "knowledge"
+        ]
+      },
+      "relatedRequirements": [
+        "A8"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/books.json",
+      "sourceSha256": "8a48e48534226c35df6cfb1478f6c5694ffc91cf33878dc2e3c44d3c9e4febc9",
+      "manifest": {
+        "schema_version": 1,
+        "id": "books",
+        "distribution": "deeptutor-books",
+        "requires": [
+          "knowledge",
+          "parsing",
+          "questions",
+          "visualize",
+          "mastery"
+        ],
+        "optional": [
+          "notebook",
+          "renderer-manim"
+        ],
+        "paths": [
+          "deeptutor/book",
+          "deeptutor_cli/book.py",
+          "deeptutor/api/routers/book.py",
+          "deeptutor/multi_user/book_access.py"
+        ],
+        "capabilities": {},
+        "loops": {},
+        "tools": {
+          "propose_book_edit": {
+            "class_path": "deeptutor.book.authoring_tool:ProposeBookEditTool",
+            "order": 390
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.book:router",
+            "options": {
+              "prefix": "/api",
+              "tags": [
+                "books"
+              ]
+            },
+            "auth": "learning",
+            "order": 646
+          },
+          {
+            "reference": "deeptutor.api.routers.book:ws_router",
+            "options": {
+              "prefix": "/ws",
+              "tags": [
+                "books"
+              ]
+            },
+            "auth": "public",
+            "order": 649
+          }
+        ],
+        "commands": [
+          {
+            "name": "book",
+            "register": "deeptutor_cli.book:register",
+            "help": "Manage book."
+          }
+        ],
+        "navigation": [
+          "/books",
+          "/learning/books"
+        ],
+        "services": [],
+        "requirements": [],
+        "executables": [],
+        "http_paths": [
+          "/api/multi-user/admin/books"
+        ]
+      },
+      "installedSnapshot": {
+        "id": "books",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: knowledge",
+          "Required module unavailable: parsing",
+          "Required module unavailable: questions",
+          "Required module unavailable: visualize",
+          "Required module unavailable: mastery"
+        ],
+        "requires": [
+          "knowledge",
+          "parsing",
+          "questions",
+          "visualize",
+          "mastery"
+        ]
+      },
+      "relatedRequirements": [
+        "A13",
+        "A35"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/calendar.json",
+      "sourceSha256": "43d01678cf2baee8f93efea45ff9bae503597ce06912681548e22db3bba9e5ad",
+      "manifest": {
+        "schema_version": 1,
+        "id": "calendar",
+        "distribution": "deeptutor-calendar",
+        "requires": [],
+        "optional": [
+          "mastery",
+          "partners"
+        ],
+        "paths": [
+          "deeptutor/services/calendar",
+          "deeptutor/services/cron",
+          "deeptutor/api/routers/calendar.py",
+          "deeptutor/tools/cron_tool.py"
+        ],
+        "capabilities": {},
+        "loops": {},
+        "tools": {
+          "cron": {
+            "class_path": "deeptutor.tools.builtin:CronTool",
+            "order": 24
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.calendar:router",
+            "options": {
+              "prefix": "/api/calendar",
+              "tags": [
+                "calendar"
+              ]
+            },
+            "auth": "learning",
+            "order": 640
+          }
+        ],
+        "commands": [],
+        "navigation": [
+          "/calendar"
+        ],
+        "services": [
+          {
+            "id": "cron",
+            "start": "deeptutor.services.cron.module_service:start_cron",
+            "stop": "deeptutor.services.cron.module_service:stop_cron"
+          }
+        ],
+        "requirements": [
+          "croniter>=6.0.0,<7.0.0",
+          "python-dateutil>=2.9.0,<3.0.0"
+        ],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "calendar",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A25"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/co-writer.json",
+      "sourceSha256": "808ceaa4599a500044af5c5834050b96dfab8299bd9ca959ad7a53a4cfcd35d1",
+      "manifest": {
+        "schema_version": 1,
+        "id": "co-writer",
+        "distribution": "deeptutor-co-writer",
+        "requires": [
+          "knowledge"
+        ],
+        "optional": [],
+        "paths": [
+          "deeptutor/co_writer",
+          "deeptutor/api/routers/co_writer.py",
+          "deeptutor/capabilities/notes",
+          "deeptutor/notes"
+        ],
+        "capabilities": {},
+        "loops": {
+          "notes": {
+            "class_path": "deeptutor.capabilities.notes.capability:NotesCapability"
+          }
+        },
+        "tools": {
+          "write_note": {
+            "class_path": "deeptutor.capabilities.notes.tools:WriteNoteTool",
+            "order": 0
+          },
+          "search_notes": {
+            "class_path": "deeptutor.capabilities.notes.tools:SearchNotesTool",
+            "order": 1
+          },
+          "note_read": {
+            "class_path": "deeptutor.capabilities.notes.tools:NoteReadTool",
+            "order": 2
+          },
+          "note_suggest": {
+            "class_path": "deeptutor.capabilities.notes.tools:NoteSuggestTool",
+            "order": 3
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.co_writer:router",
+            "options": {
+              "prefix": "/api",
+              "tags": [
+                "documents"
+              ]
+            },
+            "auth": "learning",
+            "order": 628
+          }
+        ],
+        "commands": [],
+        "navigation": [
+          "/co-writer"
+        ],
+        "services": [],
+        "requirements": [],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "co-writer",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: knowledge"
+        ],
+        "requires": [
+          "knowledge"
+        ]
+      },
+      "relatedRequirements": [
+        "A12",
+        "A27"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/core.json",
+      "sourceSha256": "1069e40baffc630a0086a2b3935f97f361a68914509e95900b570dafebd9edf6",
+      "manifest": {
+        "schema_version": 1,
+        "id": "core",
+        "distribution": "deeptutor",
+        "requires": [],
+        "optional": [],
+        "paths": [
+          "deeptutor/knowledge/manifest.py",
+          "deeptutor/knowledge/kb_types.py"
+        ],
+        "capabilities": {
+          "chat": {
+            "class_path": "deeptutor.agents.chat.capability:ChatCapability",
+            "config_model": "deeptutor.runtime.request_contracts:ChatRequestConfig",
+            "manifest": {
+              "name": "chat",
+              "description": "Agentic chat: an exploring agent loop with tools, followed by a respond stage that streams the answer.",
+              "stages": [
+                "exploring",
+                "responding"
+              ],
+              "tools_used": [
+                "brainstorm",
+                "web_search",
+                "paper_search",
+                "zotero_search",
+                "reason",
+                "geogebra_analysis",
+                "imagegen",
+                "videogen"
+              ],
+              "cli_aliases": [
+                "chat"
+              ]
+            },
+            "order": 0
+          },
+          "ask_questions": {
+            "class_path": "deeptutor.capabilities.ask_questions.capability:AskQuestionsCapability",
+            "config_model": "deeptutor.runtime.request_contracts:AskQuestionsRequestConfig",
+            "manifest": {
+              "name": "ask_questions",
+              "description": "Ask the user high-value questions to fill in missing context, then complete the original request with their answers.",
+              "stages": [
+                "responding"
+              ],
+              "tools_used": [
+                "ask_user"
+              ],
+              "cli_aliases": [
+                "ask"
+              ]
+            },
+            "order": 1
+          }
+        },
+        "loops": {
+          "ask_questions": {
+            "class_path": "deeptutor.capabilities.ask_questions.loop:AskQuestionsLoopCapability"
+          },
+          "subagent": {
+            "class_path": "deeptutor.capabilities.subagent.capability:SubagentCapability"
+          },
+          "explore_context": {
+            "class_path": "deeptutor.capabilities.explore_context.capability:ExploreContextCapability"
+          },
+          "setup": {
+            "class_path": "deeptutor.capabilities.setup.capability:SetupCapability"
+          },
+          "creator": {
+            "class_path": "deeptutor.capabilities.creator.capability:CreatorCapability"
+          }
+        },
+        "tools": {
+          "brainstorm": {
+            "class_path": "deeptutor.tools.builtin:BrainstormTool",
+            "order": 4
+          },
+          "web_search": {
+            "class_path": "deeptutor.tools.builtin:WebSearchTool",
+            "order": 8
+          },
+          "reason": {
+            "class_path": "deeptutor.tools.builtin:ReasonTool",
+            "order": 9
+          },
+          "zotero_search": {
+            "class_path": "deeptutor.tools.builtin:ZoteroSearchToolWrapper",
+            "order": 11
+          },
+          "read_source": {
+            "class_path": "deeptutor.tools.builtin:ReadSourceTool",
+            "order": 12
+          },
+          "read_skill": {
+            "class_path": "deeptutor.tools.builtin:ReadSkillTool",
+            "order": 15
+          },
+          "load_tools": {
+            "class_path": "deeptutor.tools.builtin:LoadToolsTool",
+            "order": 16
+          },
+          "web_fetch": {
+            "class_path": "deeptutor.tools.builtin:WebFetchTool",
+            "order": 17
+          },
+          "github": {
+            "class_path": "deeptutor.tools.builtin:GithubTool",
+            "order": 22
+          },
+          "ask_user": {
+            "class_path": "deeptutor.tools.builtin:AskUserTool",
+            "order": 23
+          },
+          "geogebra_analysis": {
+            "class_path": "deeptutor.tools.builtin:GeoGebraAnalysisTool",
+            "order": 25
+          },
+          "learning_status": {
+            "class_path": "deeptutor.tools.learning_journal_tools:LearningStatusTool",
+            "order": 26
+          },
+          "learning_update": {
+            "class_path": "deeptutor.tools.learning_journal_tools:LearningUpdateTool",
+            "order": 27
+          },
+          "exec": {
+            "class_path": "deeptutor.tools.exec_tool:ExecTool",
+            "order": 31
+          },
+          "workspace_list": {
+            "class_path": "deeptutor.tools.workspace:WorkspaceListTool",
+            "order": 32
+          },
+          "workspace_read": {
+            "class_path": "deeptutor.tools.workspace:WorkspaceReadTool",
+            "order": 33
+          },
+          "workspace_search": {
+            "class_path": "deeptutor.tools.workspace:WorkspaceSearchTool",
+            "order": 34
+          },
+          "workspace_present": {
+            "class_path": "deeptutor.tools.workspace:WorkspacePresentTool",
+            "order": 35
+          },
+          "workspace_export": {
+            "class_path": "deeptutor.tools.workspace:WorkspaceExportTool",
+            "order": 36
+          },
+          "imagegen": {
+            "class_path": "deeptutor.tools.media_gen_tool:ImagegenTool",
+            "order": 38
+          },
+          "videogen": {
+            "class_path": "deeptutor.tools.media_gen_tool:VideogenTool",
+            "order": 39
+          },
+          "consult_subagent": {
+            "class_path": "deeptutor.capabilities.subagent.tools:ConsultSubagentTool",
+            "order": 79
+          },
+          "inspect_setup": {
+            "class_path": "deeptutor.capabilities.setup.tools:InspectSetupTool",
+            "order": 93
+          },
+          "apply_setting": {
+            "class_path": "deeptutor.capabilities.setup.tools:ApplySettingTool",
+            "order": 94
+          },
+          "request_credential": {
+            "class_path": "deeptutor.capabilities.setup.tools:RequestCredentialTool",
+            "order": 95
+          },
+          "run_setup_job": {
+            "class_path": "deeptutor.capabilities.setup.tools:RunSetupJobTool",
+            "order": 96
+          },
+          "propose_creation": {
+            "class_path": "deeptutor.capabilities.creator.tools:ProposeCreationTool",
+            "order": 102
+          }
+        },
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "PyYAML>=6.0",
+          "jinja2>=3.1.0",
+          "openai>=1.30.0",
+          "tiktoken>=0.5.0",
+          "aiohttp>=3.9.4",
+          "httpx>=0.27.0",
+          "requests>=2.32.2",
+          "ddgs>=9.9.1",
+          "nest_asyncio>=1.5.8",
+          "tenacity>=8.0.0",
+          "pydantic>=2.0.0",
+          "pydantic-settings>=2.0.0",
+          "packaging>=24.2",
+          "jsonschema>=4.20.0,<5.0.0",
+          "aiosqlite>=0.19.0",
+          "typer>=0.9.0",
+          "rich>=13.0.0",
+          "markdown-it-py>=3.0.0,<5.0.0",
+          "prompt_toolkit>=3.0.36",
+          "pyte>=0.8.1",
+          "mcp>=1.30.0,<2.0.0",
+          "tzdata>=2024.1",
+          "loguru>=0.7.3,<1.0.0",
+          "json-repair>=0.57.0,<1.0.0",
+          "psutil>=5.9.0,<8.0.0",
+          "python-docx>=1.1.0",
+          "openpyxl>=3.1.0"
+        ],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "core",
+        "installed": true,
+        "enabled": true,
+        "ready": true,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A1",
+        "A2",
+        "A3",
+        "A9",
+        "A11",
+        "A17",
+        "A21",
+        "A22",
+        "A30",
+        "A33",
+        "A36"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/knowledge.json",
+      "sourceSha256": "8cbb1c96660de424df26f78f434f2135e52a147971194e0b205a800eb43b18a8",
+      "manifest": {
+        "schema_version": 1,
+        "id": "knowledge",
+        "distribution": "deeptutor-knowledge",
+        "requires": [
+          "parsing"
+        ],
+        "optional": [
+          "memory"
+        ],
+        "paths": [
+          "deeptutor/services/rag",
+          "deeptutor/services/embedding",
+          "deeptutor/capabilities/obsidian",
+          "deeptutor/capabilities/marginnote4",
+          "deeptutor/capabilities/ima",
+          "deeptutor_cli/kb.py",
+          "deeptutor/api/routers/knowledge.py",
+          "deeptutor/api/routers/marginnote4.py",
+          "deeptutor/knowledge",
+          "deeptutor/services/github_source",
+          "deeptutor/services/web_source",
+          "deeptutor/services/config/knowledge_base_config.py",
+          "deeptutor/services/workspace/kb_move.py",
+          "deeptutor/tools/rag_tool.py"
+        ],
+        "capabilities": {},
+        "loops": {
+          "obsidian": {
+            "class_path": "deeptutor.capabilities.obsidian.capability:ObsidianCapability"
+          },
+          "marginnote4": {
+            "class_path": "deeptutor.capabilities.marginnote4.capability:MarginNoteCapability"
+          },
+          "ima": {
+            "class_path": "deeptutor.capabilities.ima.capability:ImaCapability"
+          }
+        },
+        "tools": {
+          "rag": {
+            "class_path": "deeptutor.tools.builtin:RAGTool",
+            "order": 5
+          },
+          "kb_files": {
+            "class_path": "deeptutor.tools.builtin:KbFilesTool",
+            "order": 6
+          },
+          "obsidian_search": {
+            "class_path": "deeptutor.capabilities.obsidian.tools:ObsidianSearchTool",
+            "order": 63
+          },
+          "obsidian_read": {
+            "class_path": "deeptutor.capabilities.obsidian.tools:ObsidianReadTool",
+            "order": 64
+          },
+          "obsidian_list": {
+            "class_path": "deeptutor.capabilities.obsidian.tools:ObsidianListTool",
+            "order": 65
+          },
+          "obsidian_backlinks": {
+            "class_path": "deeptutor.capabilities.obsidian.tools:ObsidianBacklinksTool",
+            "order": 66
+          },
+          "obsidian_links": {
+            "class_path": "deeptutor.capabilities.obsidian.tools:ObsidianLinksTool",
+            "order": 67
+          },
+          "obsidian_tags": {
+            "class_path": "deeptutor.capabilities.obsidian.tools:ObsidianTagsTool",
+            "order": 68
+          },
+          "obsidian_create_note": {
+            "class_path": "deeptutor.capabilities.obsidian.tools:ObsidianCreateNoteTool",
+            "order": 69
+          },
+          "obsidian_append": {
+            "class_path": "deeptutor.capabilities.obsidian.tools:ObsidianAppendTool",
+            "order": 70
+          },
+          "obsidian_set_property": {
+            "class_path": "deeptutor.capabilities.obsidian.tools:ObsidianSetPropertyTool",
+            "order": 71
+          },
+          "marginnote_search": {
+            "class_path": "deeptutor.capabilities.marginnote4.tools:MarginNoteSearchTool",
+            "order": 72
+          },
+          "marginnote_read": {
+            "class_path": "deeptutor.capabilities.marginnote4.tools:MarginNoteReadTool",
+            "order": 73
+          },
+          "marginnote_list": {
+            "class_path": "deeptutor.capabilities.marginnote4.tools:MarginNoteListTool",
+            "order": 74
+          },
+          "marginnote_documents": {
+            "class_path": "deeptutor.capabilities.marginnote4.tools:MarginNoteDocumentsTool",
+            "order": 75
+          },
+          "marginnote_links": {
+            "class_path": "deeptutor.capabilities.marginnote4.tools:MarginNoteLinksTool",
+            "order": 76
+          },
+          "marginnote_tags": {
+            "class_path": "deeptutor.capabilities.marginnote4.tools:MarginNoteTagsTool",
+            "order": 77
+          },
+          "marginnote_cards": {
+            "class_path": "deeptutor.capabilities.marginnote4.tools:MarginNoteCardsTool",
+            "order": 78
+          },
+          "ima_list": {
+            "class_path": "deeptutor.capabilities.ima.tools:ImaListTool",
+            "order": 80
+          },
+          "ima_read": {
+            "class_path": "deeptutor.capabilities.ima.tools:ImaReadTool",
+            "order": 81
+          },
+          "ima_note_search": {
+            "class_path": "deeptutor.capabilities.ima.tools:ImaNoteSearchTool",
+            "order": 82
+          },
+          "ima_add_url": {
+            "class_path": "deeptutor.capabilities.ima.tools:ImaAddUrlTool",
+            "order": 83
+          },
+          "ima_write_note": {
+            "class_path": "deeptutor.capabilities.ima.tools:ImaWriteNoteTool",
+            "order": 84
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.knowledge:router",
+            "options": {
+              "prefix": "/api",
+              "tags": [
+                "knowledge-bases"
+              ]
+            },
+            "auth": "learning",
+            "order": 578
+          },
+          {
+            "reference": "deeptutor.api.routers.knowledge:ws_router",
+            "options": {
+              "prefix": "/ws",
+              "tags": [
+                "knowledge-bases"
+              ]
+            },
+            "auth": "public",
+            "order": 620
+          },
+          {
+            "reference": "deeptutor.api.routers.marginnote4:router",
+            "options": {
+              "prefix": "/api/marginnote4",
+              "tags": [
+                "marginnote4"
+              ]
+            },
+            "auth": "public",
+            "order": 830
+          }
+        ],
+        "commands": [
+          {
+            "name": "kb",
+            "register": "deeptutor_cli.kb:register",
+            "help": "Manage kb."
+          }
+        ],
+        "navigation": [
+          "/knowledge-bases"
+        ],
+        "services": [
+          {
+            "id": "github_sync",
+            "start": "deeptutor.knowledge.module_service:start_github_sync",
+            "stop": "deeptutor.knowledge.module_service:stop_github_sync"
+          },
+          {
+            "id": "web_source_sync",
+            "start": "deeptutor.knowledge.module_service:start_web_source_sync",
+            "stop": "deeptutor.knowledge.module_service:stop_web_source_sync"
+          }
+        ],
+        "requirements": [
+          "pageindex>=0.2.10,<0.3.0",
+          "llama-index>=0.14.12",
+          "bm25s>=0.3.14,<0.4.0",
+          "llama-index-retrievers-bm25>=0.7.1,<0.8.0; python_version < '3.14'",
+          "llama-index-vector-stores-faiss>=0.4.0,<1.0.0",
+          "faiss-cpu>=1.8.0,<2.0.0; python_version < '3.14'",
+          "faiss-cpu>=1.12.0,<2.0.0; python_version >= '3.14'",
+          "numpy>=1.24.0,<3.0.0"
+        ],
+        "executables": [],
+        "http_paths": [
+          "/api/subagents/connections",
+          "/api/settings/workspace/knowledge-bases"
+        ]
+      },
+      "installedSnapshot": {
+        "id": "knowledge",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: parsing"
+        ],
+        "requires": [
+          "parsing"
+        ]
+      },
+      "relatedRequirements": [
+        "A14"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/mastery.json",
+      "sourceSha256": "975d16065602f6912159e773728bf14f8d577399e9f2b7554e4b1da47828bbaa",
+      "manifest": {
+        "schema_version": 1,
+        "id": "mastery",
+        "distribution": "deeptutor-mastery",
+        "requires": [
+          "knowledge"
+        ],
+        "optional": [
+          "books",
+          "notebook",
+          "co-writer",
+          "reading"
+        ],
+        "paths": [
+          "deeptutor/capabilities/mastery",
+          "deeptutor/learning",
+          "deeptutor/api/routers/mastery_path.py",
+          "deeptutor/tools/mastery_nav.py",
+          "deeptutor/tools/mastery_tool.py",
+          "deeptutor/services/mastery_hints.py"
+        ],
+        "capabilities": {
+          "mastery_path": {
+            "class_path": "deeptutor.capabilities.mastery.capability:MasteryPathCapability",
+            "config_model": "deeptutor.runtime.request_contracts:MasteryPathRequestConfig",
+            "manifest": {
+              "name": "mastery_path",
+              "description": "Mastery-based tutoring: a dedicated agent loop drives an adaptive mastery path with a hard, per-type mastery gate and spaced review.",
+              "stages": [
+                "responding"
+              ],
+              "tools_used": [
+                "mastery_prepare_lesson",
+                "mastery_status",
+                "mastery_quiz",
+                "mastery_note_explained",
+                "mastery_grade",
+                "mastery_skip_question",
+                "mastery_repair_question",
+                "mastery_defer_objective",
+                "mastery_assess",
+                "mastery_build",
+                "mastery_mode",
+                "mastery_profile",
+                "mastery_revise",
+                "mastery_paths",
+                "mastery_switch",
+                "mastery_leave",
+                "rag",
+                "read_source",
+                "ask_user"
+              ],
+              "cli_aliases": [
+                "mastery"
+              ]
+            },
+            "order": 8
+          }
+        },
+        "loops": {
+          "mastery": {
+            "class_path": "deeptutor.capabilities.mastery.loop:MasteryLoopCapability"
+          }
+        },
+        "tools": {
+          "mastery_topics": {
+            "class_path": "deeptutor.tools.mastery_nav:MasteryTopicsTool",
+            "order": 40
+          },
+          "mastery_sessions": {
+            "class_path": "deeptutor.tools.mastery_nav:MasterySessionsTool",
+            "order": 41
+          },
+          "mastery_open_session": {
+            "class_path": "deeptutor.tools.mastery_nav:MasteryOpenSessionTool",
+            "order": 42
+          },
+          "mastery_new_session": {
+            "class_path": "deeptutor.tools.mastery_nav:MasteryNewSessionTool",
+            "order": 43
+          },
+          "mastery_status": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryStatusTool",
+            "order": 44
+          },
+          "mastery_prepare_lesson": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryPrepareLessonTool",
+            "order": 45
+          },
+          "mastery_quiz": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryQuizTool",
+            "order": 46
+          },
+          "mastery_note_explained": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryNoteExplainedTool",
+            "order": 47
+          },
+          "mastery_grade": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryGradeTool",
+            "order": 48
+          },
+          "mastery_skip_question": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasterySkipQuestionTool",
+            "order": 49
+          },
+          "mastery_repair_question": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryRepairQuestionTool",
+            "order": 50
+          },
+          "mastery_defer_objective": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryDeferObjectiveTool",
+            "order": 51
+          },
+          "mastery_assess": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryAssessTool",
+            "order": 52
+          },
+          "mastery_build": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryBuildTool",
+            "order": 53
+          },
+          "mastery_mode": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryModeTool",
+            "order": 54
+          },
+          "mastery_profile": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryProfileTool",
+            "order": 55
+          },
+          "mastery_revise": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryReviseTool",
+            "order": 56
+          },
+          "mastery_paths": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryPathsTool",
+            "order": 57
+          },
+          "mastery_switch": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasterySwitchTool",
+            "order": 58
+          },
+          "mastery_leave": {
+            "class_path": "deeptutor.capabilities.mastery.tools:MasteryLeaveTool",
+            "order": 59
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.mastery_path:router",
+            "options": {
+              "prefix": "/api/mastery-paths",
+              "tags": [
+                "mastery-path"
+              ]
+            },
+            "auth": "learning",
+            "order": 602
+          },
+          {
+            "reference": "deeptutor.api.routers.mastery_path:ws_router",
+            "options": {
+              "prefix": "/ws",
+              "tags": [
+                "mastery-path"
+              ]
+            },
+            "auth": "public",
+            "order": 623
+          }
+        ],
+        "commands": [],
+        "navigation": [
+          "/mastery",
+          "/learning/mastery"
+        ],
+        "services": [],
+        "requirements": [],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "mastery",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: knowledge"
+        ],
+        "requires": [
+          "knowledge"
+        ]
+      },
+      "relatedRequirements": [
+        "A5",
+        "A6"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/memory.json",
+      "sourceSha256": "9d1351b31263bc57f4b8378ed18c12f52804f8b64d6737cf93bcab046750cabc",
+      "manifest": {
+        "schema_version": 1,
+        "id": "memory",
+        "distribution": "deeptutor-memory",
+        "requires": [],
+        "optional": [],
+        "paths": [
+          "deeptutor/services/memory",
+          "deeptutor_cli/memory.py",
+          "deeptutor/api/routers/memory.py",
+          "deeptutor/agents/loop/native_memory.py"
+        ],
+        "capabilities": {},
+        "loops": {},
+        "tools": {
+          "read_memory": {
+            "class_path": "deeptutor.tools.builtin:ReadMemoryTool",
+            "order": 13
+          },
+          "write_memory": {
+            "class_path": "deeptutor.tools.builtin:WriteMemoryTool",
+            "order": 14
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.memory:router",
+            "options": {
+              "prefix": "/api/memory",
+              "tags": [
+                "memory"
+              ]
+            },
+            "auth": "learning",
+            "order": 662
+          }
+        ],
+        "commands": [
+          {
+            "name": "memory",
+            "register": "deeptutor_cli.memory:register",
+            "help": "Manage memory."
+          }
+        ],
+        "navigation": [
+          "/memory"
+        ],
+        "services": [],
+        "requirements": [],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "memory",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A16"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/notebook.json",
+      "sourceSha256": "51a16e600efd994d3cf379494622c47015414f77afdb087e4dee2f3aa89b7af2",
+      "manifest": {
+        "schema_version": 1,
+        "id": "notebook",
+        "distribution": "deeptutor-notebook",
+        "requires": [],
+        "optional": [],
+        "paths": [
+          "deeptutor/services/notebook",
+          "deeptutor_cli/notebook.py",
+          "deeptutor/api/routers/notebook.py"
+        ],
+        "capabilities": {},
+        "loops": {},
+        "tools": {
+          "list_notebook": {
+            "class_path": "deeptutor.tools.builtin:ListNotebookTool",
+            "order": 18
+          },
+          "list_favorites": {
+            "class_path": "deeptutor.tools.builtin:ListFavoritesTool",
+            "order": 19
+          },
+          "save_favorite": {
+            "class_path": "deeptutor.tools.builtin:SaveFavoriteTool",
+            "order": 20
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.notebook:router",
+            "options": {
+              "prefix": "/api",
+              "tags": [
+                "notebooks"
+              ]
+            },
+            "auth": "learning",
+            "order": 631
+          }
+        ],
+        "commands": [
+          {
+            "name": "notebook",
+            "register": "deeptutor_cli.notebook:register",
+            "help": "Manage notebook."
+          }
+        ],
+        "navigation": [
+          "/notebooks",
+          "/learning/practice"
+        ],
+        "services": [],
+        "requirements": [],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "notebook",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A15",
+        "A26"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/parser-docling.json",
+      "sourceSha256": "f2c9431bd38fcf7abdaf76a1eebb7b312be6c89f54a349c9c4744b9b2c8cc34e",
+      "manifest": {
+        "schema_version": 1,
+        "id": "parser-docling",
+        "distribution": "deeptutor-parser-docling",
+        "requires": [
+          "parsing"
+        ],
+        "optional": [],
+        "paths": [],
+        "capabilities": {},
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "docling[xbrl]>=2.148.0",
+          "docling-slim[format-iwork,format-opendocument]>=2.148.0"
+        ],
+        "executables": [],
+        "parser_engine": "docling"
+      },
+      "installedSnapshot": {
+        "id": "parser-docling",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: parsing"
+        ],
+        "requires": [
+          "parsing"
+        ]
+      },
+      "relatedRequirements": [
+        "A14"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/parser-liteparse.json",
+      "sourceSha256": "de22562c6a7a3af3222cfdeca7053f201870fa57db16b8b9a9647a08cd2fc179",
+      "manifest": {
+        "schema_version": 1,
+        "id": "parser-liteparse",
+        "distribution": "deeptutor-parser-liteparse",
+        "requires": [
+          "parsing"
+        ],
+        "optional": [],
+        "paths": [],
+        "capabilities": {},
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "liteparse>=2.14.2"
+        ],
+        "executables": [],
+        "parser_engine": "liteparse"
+      },
+      "installedSnapshot": {
+        "id": "parser-liteparse",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: parsing"
+        ],
+        "requires": [
+          "parsing"
+        ]
+      },
+      "relatedRequirements": [
+        "A14"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/parser-markitdown.json",
+      "sourceSha256": "c533dda72d64d6334184abaa5227860c6fcfa610670e86ffdbd158f1bb6e1ab4",
+      "manifest": {
+        "schema_version": 1,
+        "id": "parser-markitdown",
+        "distribution": "deeptutor-parser-markitdown",
+        "requires": [
+          "parsing"
+        ],
+        "optional": [],
+        "paths": [],
+        "capabilities": {},
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "markitdown[all]>=0.1.7"
+        ],
+        "executables": [],
+        "parser_engine": "markitdown"
+      },
+      "installedSnapshot": {
+        "id": "parser-markitdown",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: parsing"
+        ],
+        "requires": [
+          "parsing"
+        ]
+      },
+      "relatedRequirements": [
+        "A14"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/parser-pymupdf4llm.json",
+      "sourceSha256": "384f440455865d00d0e59a5b609ef98ea06edc3c565ee06c095957e01b1bd4c4",
+      "manifest": {
+        "schema_version": 1,
+        "id": "parser-pymupdf4llm",
+        "distribution": "deeptutor-parser-pymupdf4llm",
+        "requires": [
+          "parsing"
+        ],
+        "optional": [],
+        "paths": [],
+        "capabilities": {},
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "pymupdf4llm>=1.28.2"
+        ],
+        "executables": [],
+        "parser_engine": "pymupdf4llm"
+      },
+      "installedSnapshot": {
+        "id": "parser-pymupdf4llm",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: parsing"
+        ],
+        "requires": [
+          "parsing"
+        ]
+      },
+      "relatedRequirements": [
+        "A14"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/parsing.json",
+      "sourceSha256": "449e163e2319fda08af538fd1160cf62a5e5a81958264844abd4da58f2a39de1",
+      "manifest": {
+        "schema_version": 1,
+        "id": "parsing",
+        "distribution": "deeptutor-parsing",
+        "requires": [],
+        "optional": [],
+        "paths": [
+          "deeptutor/services/parsing",
+          "deeptutor/textbook_struct"
+        ],
+        "capabilities": {},
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "PyMuPDF>=1.26.0",
+          "Pillow>=10.0.0",
+          "python-docx>=1.1.0",
+          "openpyxl>=3.1.0",
+          "python-pptx>=1.0.0",
+          "pypdf>=4.0.0",
+          "pdfplumber>=0.11.0",
+          "reportlab>=4.0.0",
+          "defusedxml>=0.7.1",
+          "pywin32; sys_platform == 'win32'"
+        ],
+        "executables": [],
+        "http_paths": [
+          "/api/settings/document-parsing",
+          "/api/settings/mineru"
+        ]
+      },
+      "installedSnapshot": {
+        "id": "parsing",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A7",
+        "A13",
+        "A14"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/partners.json",
+      "sourceSha256": "2527ee15d180785a9f61396868e814d3fc65831f8b86d094a6a7d173230324ed",
+      "manifest": {
+        "schema_version": 1,
+        "id": "partners",
+        "distribution": "deeptutor-partners",
+        "requires": [
+          "memory"
+        ],
+        "optional": [
+          "calendar",
+          "knowledge"
+        ],
+        "paths": [
+          "deeptutor/partners",
+          "deeptutor/services/partners",
+          "deeptutor/services/partner_groups",
+          "deeptutor/capabilities/partner_authoring",
+          "deeptutor/capabilities/partner_group",
+          "deeptutor/capabilities/handoff",
+          "deeptutor_cli/partner.py",
+          "deeptutor/api/routers/partner_groups.py",
+          "deeptutor/api/routers/partners.py",
+          "deeptutor/api/routers/_partners_channel_schema.py",
+          "deeptutor/tools/partner_memory.py"
+        ],
+        "capabilities": {},
+        "loops": {
+          "partner_authoring": {
+            "class_path": "deeptutor.capabilities.partner_authoring.capability:PartnerAuthoringCapability"
+          },
+          "partner_group": {
+            "class_path": "deeptutor.capabilities.partner_group.capability:PartnerGroupCapability"
+          }
+        },
+        "tools": {
+          "propose_partner": {
+            "class_path": "deeptutor.capabilities.partner_authoring.tools:ProposePartnerTool",
+            "order": 97
+          },
+          "invoke_other": {
+            "class_path": "deeptutor.capabilities.partner_group.tools:InvokeOtherTool",
+            "order": 98
+          },
+          "partner_read": {
+            "class_path": "deeptutor.tools.partner_memory:PartnerReadTool",
+            "order": 99
+          },
+          "partner_memorize": {
+            "class_path": "deeptutor.tools.partner_memory:PartnerMemorizeTool",
+            "order": 100
+          },
+          "partner_search": {
+            "class_path": "deeptutor.tools.partner_memory:PartnerSearchTool",
+            "order": 101
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.partners:router",
+            "options": {
+              "prefix": "/api/partners",
+              "tags": [
+                "partners"
+              ]
+            },
+            "auth": "learning",
+            "order": 801
+          },
+          {
+            "reference": "deeptutor.api.routers.partner_groups:router",
+            "options": {
+              "prefix": "/api/partner-groups",
+              "tags": [
+                "partner-groups"
+              ]
+            },
+            "auth": "learning",
+            "order": 807
+          },
+          {
+            "reference": "deeptutor.api.routers.partners:ws_router",
+            "options": {
+              "prefix": "/ws/partners",
+              "tags": [
+                "partners"
+              ]
+            },
+            "auth": "public",
+            "order": 813
+          },
+          {
+            "reference": "deeptutor.api.routers.partner_groups:ws_router",
+            "options": {
+              "prefix": "/ws/partner-groups",
+              "tags": [
+                "partner-groups"
+              ]
+            },
+            "auth": "public",
+            "order": 816
+          }
+        ],
+        "commands": [
+          {
+            "name": "partner",
+            "register": "deeptutor_cli.partner:register",
+            "help": "Manage partner."
+          }
+        ],
+        "navigation": [
+          "/partners"
+        ],
+        "services": [
+          {
+            "id": "partners",
+            "start": "deeptutor.services.partners.module_service:start_partners",
+            "stop": "deeptutor.services.partners.module_service:stop_partners"
+          }
+        ],
+        "requirements": [
+          "qrcode>=7.4.0,<9.0.0",
+          "python-telegram-bot[socks]>=22.6,<23.0",
+          "wecom-aibot-sdk>=1.0.8,<2.0.0",
+          "lark-oapi>=1.5.0,<2.0.0",
+          "dingtalk-stream>=0.24.0,<1.0.0",
+          "slack-sdk>=3.39.0,<4.0.0",
+          "slackify-markdown>=0.2.0,<1.0.0",
+          "qq-botpy>=1.2.0,<2.0.0",
+          "python-socketio>=5.16.0,<6.0.0",
+          "msgpack>=1.1.0,<2.0.0",
+          "python-socks[asyncio]>=2.8.0,<3.0.0",
+          "socksio>=1.0.0,<2.0.0",
+          "websocket-client>=1.9.0,<2.0.0",
+          "zulip>=0.8.0,<1.0.0",
+          "websockets>=12.0",
+          "aiohttp>=3.10.0,<4.0.0",
+          "PyJWT[crypto]>=2.8.0,<3.0.0"
+        ],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "partners",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: memory"
+        ],
+        "requires": [
+          "memory"
+        ]
+      },
+      "relatedRequirements": [
+        "A10",
+        "A31"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/providers.json",
+      "sourceSha256": "0be32682d29765d8641d339ea1b1093721ea8057337cca66367f47f235eb3ff1",
+      "manifest": {
+        "schema_version": 1,
+        "id": "providers",
+        "distribution": "deeptutor-providers",
+        "requires": [],
+        "optional": [],
+        "paths": [],
+        "capabilities": {},
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "anthropic>=0.30.0",
+          "dashscope>=1.14.0",
+          "perplexityai>=0.1.0",
+          "oauth-cli-kit>=0.1.1"
+        ],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "providers",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A18",
+        "A19"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/questions.json",
+      "sourceSha256": "21a7813c3aa98b9bd6521e6c5415f1286a9ec6ae112951a72a7228eab2d79c0b",
+      "manifest": {
+        "schema_version": 1,
+        "id": "questions",
+        "distribution": "deeptutor-questions",
+        "requires": [
+          "parsing"
+        ],
+        "optional": [
+          "knowledge"
+        ],
+        "paths": [
+          "deeptutor/agents/question",
+          "deeptutor/api/routers/practice.py",
+          "deeptutor/api/routers/question.py",
+          "deeptutor/api/routers/question_notebook.py",
+          "deeptutor/tools/question"
+        ],
+        "capabilities": {
+          "deep_question": {
+            "class_path": "deeptutor.agents.question.capability:DeepQuestionCapability",
+            "config_model": "deeptutor.runtime.request_contracts:DeepQuestionRequestConfig",
+            "manifest": {
+              "name": "deep_question",
+              "description": "Fast question generation (Template batches -> Generate).",
+              "stages": [
+                "ideation",
+                "generation"
+              ],
+              "tools_used": [
+                "rag",
+                "web_search",
+                "exec"
+              ],
+              "cli_aliases": [
+                "quiz"
+              ]
+            },
+            "order": 3
+          }
+        },
+        "loops": {},
+        "tools": {
+          "question_bank": {
+            "class_path": "deeptutor.tools.builtin:QuestionBankTool",
+            "order": 21
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.question:router",
+            "options": {
+              "prefix": "/api/question",
+              "tags": [
+                "question"
+              ]
+            },
+            "auth": "learning",
+            "order": 572
+          },
+          {
+            "reference": "deeptutor.api.routers.question:ws_router",
+            "options": {
+              "prefix": "/ws/questions",
+              "tags": [
+                "question"
+              ]
+            },
+            "auth": "public",
+            "order": 617
+          },
+          {
+            "reference": "deeptutor.api.routers.question_notebook:router",
+            "options": {
+              "prefix": "/api/question-notebook",
+              "tags": [
+                "question-notebook"
+              ]
+            },
+            "auth": "learning",
+            "order": 689
+          },
+          {
+            "reference": "deeptutor.api.routers.practice:router",
+            "options": {
+              "prefix": "/api/question-notebook/practice",
+              "tags": [
+                "practice"
+              ]
+            },
+            "auth": "learning",
+            "order": 695
+          }
+        ],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "questions",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: parsing"
+        ],
+        "requires": [
+          "parsing"
+        ]
+      },
+      "relatedRequirements": [
+        "A4",
+        "A6",
+        "A15"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/reading.json",
+      "sourceSha256": "8c60943a8eee5188af5d4d67af94fc38747aead794e0ebdee4c33245c4e5eff1",
+      "manifest": {
+        "schema_version": 1,
+        "id": "reading",
+        "distribution": "deeptutor-reading",
+        "requires": [
+          "knowledge",
+          "parsing",
+          "mastery",
+          "notebook"
+        ],
+        "optional": [],
+        "paths": [
+          "deeptutor/capabilities/reading",
+          "deeptutor/reading",
+          "deeptutor/video_learning",
+          "deeptutor/api/routers/reading.py",
+          "deeptutor/api/routers/reading_extensions.py",
+          "deeptutor/api/routers/video_learning.py",
+          "deeptutor/api/routers/voice.py",
+          "deeptutor/services/reading_hints.py"
+        ],
+        "capabilities": {
+          "immersive_reading": {
+            "class_path": "deeptutor.capabilities.reading.mode:ImmersiveReadingCapability",
+            "config_model": "deeptutor.runtime.request_contracts:ImmersiveReadingRequestConfig",
+            "manifest": {
+              "name": "immersive_reading",
+              "description": "Read a document alongside the assistant, which cites the exact page or section behind every claim.",
+              "stages": [
+                "responding"
+              ],
+              "tools_used": [
+                "reading_list_tabs",
+                "reading_switch_tab",
+                "material_outline",
+                "search_material",
+                "read_material",
+                "view_figure",
+                "reader_goto",
+                "reader_annotate",
+                "web_search",
+                "exec",
+                "reason"
+              ],
+              "cli_aliases": [
+                "reading",
+                "read"
+              ]
+            },
+            "order": 9
+          }
+        },
+        "loops": {
+          "immersive_reading": {
+            "class_path": "deeptutor.capabilities.reading.capability:ReadingCapability"
+          }
+        },
+        "tools": {
+          "reading_list_tabs": {
+            "class_path": "deeptutor.capabilities.reading.tools:ReadingListTabsTool",
+            "order": 85
+          },
+          "reading_switch_tab": {
+            "class_path": "deeptutor.capabilities.reading.tools:ReadingSwitchTabTool",
+            "order": 86
+          },
+          "material_outline": {
+            "class_path": "deeptutor.capabilities.reading.tools:MaterialOutlineTool",
+            "order": 87
+          },
+          "search_material": {
+            "class_path": "deeptutor.capabilities.reading.tools:SearchMaterialTool",
+            "order": 88
+          },
+          "read_material": {
+            "class_path": "deeptutor.capabilities.reading.tools:ReadMaterialTool",
+            "order": 89
+          },
+          "view_figure": {
+            "class_path": "deeptutor.capabilities.reading.tools:ViewFigureTool",
+            "order": 90
+          },
+          "reader_goto": {
+            "class_path": "deeptutor.capabilities.reading.tools:ReaderGotoTool",
+            "order": 91
+          },
+          "reader_annotate": {
+            "class_path": "deeptutor.capabilities.reading.tools:ReaderAnnotateTool",
+            "order": 92
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.reading:router",
+            "options": {
+              "prefix": "/api/reading",
+              "tags": [
+                "reading"
+              ]
+            },
+            "auth": "learning",
+            "order": 650
+          },
+          {
+            "reference": "deeptutor.api.routers.reading_extensions:router",
+            "options": {
+              "prefix": "/api/reading",
+              "tags": [
+                "reading-extensions"
+              ]
+            },
+            "auth": "learning",
+            "order": 656
+          },
+          {
+            "reference": "deeptutor.api.routers.video_learning:settings_router",
+            "options": {
+              "prefix": "/api/settings/video-learning",
+              "tags": [
+                "video-learning-settings"
+              ]
+            },
+            "auth": "admin",
+            "order": 722
+          },
+          {
+            "reference": "deeptutor.api.routers.voice:router",
+            "options": {
+              "prefix": "/api/voice",
+              "tags": [
+                "voice"
+              ]
+            },
+            "auth": "learning",
+            "order": 775
+          },
+          {
+            "reference": "deeptutor.api.routers.video_learning:router",
+            "options": {
+              "prefix": "/api/video-learning",
+              "tags": [
+                "video-learning"
+              ]
+            },
+            "auth": "learning",
+            "order": 778
+          }
+        ],
+        "commands": [],
+        "navigation": [
+          "/reading",
+          "/learning/reading",
+          "/learning/watching"
+        ],
+        "services": [],
+        "requirements": [
+          "youtube-transcript-api>=1.2.0,<2.0.0"
+        ],
+        "executables": [],
+        "entry_points": {
+          "deeptutor.reading_extensions": {
+            "read_aloud": "deeptutor.reading.read_aloud:ReadAloudExtension",
+            "guided_learning": "deeptutor.reading.study_guidance:StudyGuidanceExtension",
+            "vocabulary": "deeptutor.reading.vocabulary:VocabularyExtension",
+            "quiz": "deeptutor.reading.quiz:ReadingQuizExtension",
+            "translation": "deeptutor.reading.translation:TranslationExtension"
+          }
+        }
+      },
+      "installedSnapshot": {
+        "id": "reading",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [
+          "Required module unavailable: knowledge",
+          "Required module unavailable: parsing",
+          "Required module unavailable: mastery",
+          "Required module unavailable: notebook"
+        ],
+        "requires": [
+          "knowledge",
+          "parsing",
+          "mastery",
+          "notebook"
+        ]
+      },
+      "relatedRequirements": [
+        "A7"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/renderer-manim.json",
+      "sourceSha256": "aaefa46d1e94ee0a93f89a7bb4f7af7fde1678fca3349485c9dea38dd8fa1975",
+      "manifest": {
+        "schema_version": 1,
+        "id": "renderer-manim",
+        "distribution": "deeptutor-renderer-manim",
+        "requires": [],
+        "optional": [],
+        "paths": [
+          "deeptutor/agents/math_animator"
+        ],
+        "capabilities": {
+          "math_animator": {
+            "class_path": "deeptutor.agents.math_animator.capability:MathAnimatorCapability",
+            "config_model": "deeptutor.agents.math_animator.request_config:MathAnimatorRequestConfig",
+            "manifest": {
+              "name": "math_animator",
+              "description": "Generate math animations or storyboard images with Manim.",
+              "stages": [
+                "concept_analysis",
+                "concept_design",
+                "code_generation",
+                "code_retry",
+                "summary",
+                "render_output"
+              ],
+              "tools_used": [],
+              "cli_aliases": [
+                "animate"
+              ],
+              "config_defaults": {
+                "output_mode": "video",
+                "quality": "medium",
+                "style_hint": "",
+                "enable_visual_review": false
+              }
+            },
+            "validator": "deeptutor.agents.math_animator.request_config:validate_math_animator_request_config",
+            "order": 5
+          }
+        },
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "manim>=0.19.0"
+        ],
+        "executables": [
+          "ffmpeg",
+          "latex"
+        ]
+      },
+      "installedSnapshot": {
+        "id": "renderer-manim",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A28"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/research.json",
+      "sourceSha256": "ca28ba77816c938a377e425acee3254dd7d9dc549d4e47281f7a007a92c57002",
+      "manifest": {
+        "schema_version": 1,
+        "id": "research",
+        "distribution": "deeptutor-research",
+        "requires": [],
+        "optional": [
+          "knowledge"
+        ],
+        "paths": [
+          "deeptutor/agents/research",
+          "deeptutor/services/research",
+          "deeptutor/tools/research_tools.py",
+          "deeptutor/tools/paper_search_tool.py",
+          "deeptutor/tools/knowledge_frontier.py"
+        ],
+        "capabilities": {
+          "deep_research": {
+            "class_path": "deeptutor.agents.research.capability:DeepResearchCapability",
+            "config_model": "deeptutor.agents.research.request_config:DeepResearchRequestConfig",
+            "manifest": {
+              "name": "deep_research",
+              "description": "Agentic-loop deep research with iterative report generation.",
+              "stages": [
+                "rephrasing",
+                "decomposing",
+                "researching",
+                "reporting"
+              ],
+              "tools_used": [
+                "rag",
+                "web_search",
+                "paper_search",
+                "preprint",
+                "research_audit",
+                "research_lit",
+                "exec"
+              ],
+              "cli_aliases": [
+                "research"
+              ]
+            },
+            "validator": "deeptutor.agents.research.request_config:validate_research_request_config",
+            "order": 4
+          }
+        },
+        "loops": {},
+        "tools": {
+          "preprint": {
+            "class_path": "deeptutor.tools.research_tools:PreprintTool",
+            "order": 28
+          },
+          "research_audit": {
+            "class_path": "deeptutor.tools.research_tools:ResearchAuditTool",
+            "order": 29
+          },
+          "research_lit": {
+            "class_path": "deeptutor.tools.research_tools:ResearchLiteratureTool",
+            "order": 30
+          },
+          "paper_search": {
+            "class_path": "deeptutor.tools.builtin:PaperSearchToolWrapper",
+            "order": 10
+          },
+          "knowledge_frontier": {
+            "class_path": "deeptutor.tools.builtin:KnowledgeFrontierTool",
+            "order": 7,
+            "requires": [
+              "knowledge"
+            ]
+          }
+        },
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "arxiv>=2.0.0"
+        ],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "research",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A4"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/server.json",
+      "sourceSha256": "696596f12e650945a4a28bcf7a47168b62722fdd3dc3ea0774aa8ec6514b0623",
+      "manifest": {
+        "schema_version": 1,
+        "id": "server",
+        "distribution": "deeptutor-server",
+        "requires": [],
+        "optional": [],
+        "paths": [
+          "deeptutor/api"
+        ],
+        "capabilities": {},
+        "loops": {},
+        "tools": {},
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.auth:router",
+            "options": {
+              "prefix": "/api/auth",
+              "tags": [
+                "auth"
+              ]
+            },
+            "auth": "public",
+            "order": 542
+          },
+          {
+            "reference": "deeptutor.api.routers.outputs:router",
+            "options": {
+              "prefix": "/files/outputs",
+              "tags": [
+                "outputs"
+              ]
+            },
+            "auth": "public",
+            "order": 543
+          },
+          {
+            "reference": "deeptutor.api.routers.workspace:files_router",
+            "options": {
+              "prefix": "/files/workspace-items",
+              "tags": [
+                "workspace"
+              ]
+            },
+            "auth": "public",
+            "order": 546
+          },
+          {
+            "reference": "deeptutor.api.routers.multi_user:router",
+            "options": {
+              "prefix": "/api/multi-user",
+              "tags": [
+                "multi-user"
+              ]
+            },
+            "auth": "learning",
+            "order": 566
+          },
+          {
+            "reference": "deeptutor.api.routers.file_preview:router",
+            "options": {
+              "prefix": "/api/file-preview",
+              "tags": [
+                "file-preview"
+              ]
+            },
+            "auth": "authenticated",
+            "order": 584
+          },
+          {
+            "reference": "deeptutor.api.routers.imports:router",
+            "options": {
+              "prefix": "/api/imports",
+              "tags": [
+                "imports"
+              ]
+            },
+            "auth": "learning",
+            "order": 590
+          },
+          {
+            "reference": "deeptutor.api.routers.dashboard:router",
+            "options": {
+              "prefix": "/api/dashboard",
+              "tags": [
+                "dashboard"
+              ]
+            },
+            "auth": "learning",
+            "order": 596
+          },
+          {
+            "reference": "deeptutor.api.routers.file_library:router",
+            "options": {
+              "prefix": "/files/library",
+              "tags": [
+                "library"
+              ]
+            },
+            "auth": "learning",
+            "order": 608
+          },
+          {
+            "reference": "deeptutor.api.routers.task_board:router",
+            "options": {
+              "prefix": "/api/task-board",
+              "tags": [
+                "task-board"
+              ]
+            },
+            "auth": "learning",
+            "order": 634
+          },
+          {
+            "reference": "deeptutor.api.routers.learning_journal:router",
+            "options": {
+              "prefix": "/api/learning-journal",
+              "tags": [
+                "learning-journal"
+              ]
+            },
+            "auth": "learning",
+            "order": 665
+          },
+          {
+            "reference": "deeptutor.api.routers.capabilities_settings:router",
+            "options": {
+              "prefix": "/api/capabilities",
+              "tags": [
+                "capabilities"
+              ]
+            },
+            "auth": "learning",
+            "order": 671
+          },
+          {
+            "reference": "deeptutor.api.routers.capabilities:router",
+            "options": {
+              "prefix": "/api/capabilities",
+              "tags": [
+                "capabilities"
+              ]
+            },
+            "auth": "learning",
+            "order": 677
+          },
+          {
+            "reference": "deeptutor.api.routers.sessions:router",
+            "options": {
+              "prefix": "/api/sessions",
+              "tags": [
+                "sessions"
+              ]
+            },
+            "auth": "learning",
+            "order": 683
+          },
+          {
+            "reference": "deeptutor.api.routers.settings:public_router",
+            "options": {
+              "prefix": "/api/settings",
+              "tags": [
+                "settings"
+              ]
+            },
+            "auth": "public",
+            "order": 705
+          },
+          {
+            "reference": "deeptutor.api.routers.settings:router",
+            "options": {
+              "prefix": "/api/settings",
+              "tags": [
+                "settings"
+              ]
+            },
+            "auth": "learning",
+            "order": 710
+          },
+          {
+            "reference": "deeptutor.api.routers.workspace:settings_router",
+            "options": {
+              "prefix": "/api/settings/workspace",
+              "tags": [
+                "workspace-settings"
+              ]
+            },
+            "auth": "learning",
+            "order": 716
+          },
+          {
+            "reference": "deeptutor.api.routers.mcp_settings:router",
+            "options": {
+              "prefix": "/api/settings/mcp",
+              "tags": [
+                "mcp-settings"
+              ]
+            },
+            "auth": "learning",
+            "order": 728
+          },
+          {
+            "reference": "deeptutor.api.routers.space_mcp:router",
+            "options": {
+              "prefix": "/api/space/mcp",
+              "tags": [
+                "space-mcp"
+              ]
+            },
+            "auth": "learning",
+            "order": 738
+          },
+          {
+            "reference": "deeptutor.api.routers.space_cli_apps:router",
+            "options": {
+              "prefix": "/api/space/cli-apps",
+              "tags": [
+                "space-cli-apps"
+              ]
+            },
+            "auth": "learning",
+            "order": 748
+          },
+          {
+            "reference": "deeptutor.api.routers.skills:router",
+            "options": {
+              "prefix": "/api/skills",
+              "tags": [
+                "skills"
+              ]
+            },
+            "auth": "learning",
+            "order": 754
+          },
+          {
+            "reference": "deeptutor.api.routers.subagents:router",
+            "options": {
+              "prefix": "/api/subagents",
+              "tags": [
+                "subagents"
+              ]
+            },
+            "auth": "learning",
+            "order": 757
+          },
+          {
+            "reference": "deeptutor.api.routers.personas:router",
+            "options": {
+              "prefix": "/api",
+              "tags": [
+                "personas"
+              ]
+            },
+            "auth": "learning",
+            "order": 763
+          },
+          {
+            "reference": "deeptutor.api.routers.creations:router",
+            "options": {
+              "prefix": "/api/creations",
+              "tags": [
+                "creations"
+              ]
+            },
+            "auth": "learning",
+            "order": 845
+          },
+          {
+            "reference": "deeptutor.api.routers.plugins:router",
+            "options": {
+              "prefix": "/api/plugins",
+              "tags": [
+                "plugins"
+              ]
+            },
+            "auth": "public",
+            "order": 766
+          },
+          {
+            "reference": "deeptutor.api.routers.tools:router",
+            "options": {
+              "prefix": "/api/tools",
+              "tags": [
+                "tools"
+              ]
+            },
+            "auth": "learning",
+            "order": 769
+          },
+          {
+            "reference": "deeptutor.api.routers.system:router",
+            "options": {
+              "prefix": "/api/system",
+              "tags": [
+                "system"
+              ]
+            },
+            "auth": "learning",
+            "order": 772
+          },
+          {
+            "reference": "deeptutor.api.routers.agent_config:router",
+            "options": {
+              "prefix": "/api/agent-config",
+              "tags": [
+                "agent-config"
+              ]
+            },
+            "auth": "learning",
+            "order": 790
+          },
+          {
+            "reference": "deeptutor.api.routers.attachments:router",
+            "options": {
+              "prefix": "/files/attachments",
+              "tags": [
+                "attachments"
+              ]
+            },
+            "auth": "learning",
+            "order": 821
+          },
+          {
+            "reference": "deeptutor.api.routers.unified_ws:router",
+            "options": {
+              "tags": [
+                "unified-ws"
+              ]
+            },
+            "auth": "public",
+            "order": 838
+          },
+          {
+            "reference": "deeptutor.api.routers.quiz_judge:router",
+            "options": {
+              "prefix": "/ws",
+              "tags": [
+                "quiz-judge"
+              ]
+            },
+            "auth": "public",
+            "order": 842
+          }
+        ],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "fastapi>=0.100.0",
+          "uvicorn[standard]>=0.24.0",
+          "websockets>=12.0",
+          "python-multipart>=0.0.6",
+          "bcrypt>=4.0.0",
+          "python-jose[cryptography]>=3.3.0",
+          "pocketbase>=0.12.0",
+          "redis>=5.0.0,<7.0.0"
+        ],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "server",
+        "installed": true,
+        "enabled": true,
+        "ready": true,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A20",
+        "A24",
+        "A32",
+        "A35"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/solve.json",
+      "sourceSha256": "d5299d1b55594c1cf81eb97e5df98f34dea8cd7f0ab1a5eb86ab08cf13b3d87a",
+      "manifest": {
+        "schema_version": 1,
+        "id": "solve",
+        "distribution": "deeptutor-solve",
+        "requires": [],
+        "optional": [],
+        "paths": [
+          "deeptutor/capabilities/solve",
+          "deeptutor/tools/solve_tool.py"
+        ],
+        "capabilities": {
+          "deep_solve": {
+            "class_path": "deeptutor.capabilities.solve.capability:DeepSolveCapability",
+            "config_model": "deeptutor.runtime.request_contracts:DeepSolveRequestConfig",
+            "manifest": {
+              "name": "deep_solve",
+              "description": "Multi-step problem solving driven by the chat agent loop.",
+              "stages": [
+                "responding"
+              ],
+              "tools_used": [
+                "solve_plan",
+                "solve_finish_step",
+                "solve_replan",
+                "rag",
+                "exec",
+                "geogebra_analysis",
+                "reason"
+              ],
+              "cli_aliases": [
+                "solve"
+              ]
+            },
+            "order": 2
+          }
+        },
+        "loops": {
+          "solve": {
+            "class_path": "deeptutor.capabilities.solve.loop:SolveLoopCapability"
+          }
+        },
+        "tools": {
+          "solve_plan": {
+            "class_path": "deeptutor.capabilities.solve.tools:SolvePlanTool",
+            "order": 60
+          },
+          "solve_finish_step": {
+            "class_path": "deeptutor.capabilities.solve.tools:SolveFinishStepTool",
+            "order": 61
+          },
+          "solve_replan": {
+            "class_path": "deeptutor.capabilities.solve.tools:SolveReplanTool",
+            "order": 62
+          }
+        },
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "solve",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A4"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/video-lesson.json",
+      "sourceSha256": "efa2a26b6413b906dd726383f8f358a7e154ec87be622f060dd9ef0f8515f9be",
+      "manifest": {
+        "schema_version": 1,
+        "id": "video-lesson",
+        "distribution": "deeptutor-video-lesson",
+        "requires": [],
+        "optional": [],
+        "paths": [
+          "deeptutor/agents/video_lesson"
+        ],
+        "capabilities": {
+          "video_lesson": {
+            "class_path": "deeptutor.agents.video_lesson.capability:VideoLessonCapability",
+            "config_model": "deeptutor.runtime.request_contracts:VideoLessonRequestConfig",
+            "manifest": {
+              "name": "video_lesson",
+              "description": "Generate an animated video lesson (Remotion) that plays in the browser.",
+              "stages": [
+                "code_generation",
+                "render_check",
+                "render_output"
+              ],
+              "tools_used": [],
+              "cli_aliases": [
+                "lesson"
+              ]
+            },
+            "order": 6
+          }
+        },
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [
+          "edge-tts>=7.0,<8.0"
+        ],
+        "executables": [
+          "node",
+          "npm"
+        ]
+      },
+      "installedSnapshot": {
+        "id": "video-lesson",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A29"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/visualize.json",
+      "sourceSha256": "71b1499de8f13b9db07948ce60d0e817c1d54f4b7b60fc0b0b766244bd07177c",
+      "manifest": {
+        "schema_version": 1,
+        "id": "visualize",
+        "distribution": "deeptutor-visualize",
+        "requires": [],
+        "optional": [
+          "renderer-manim"
+        ],
+        "paths": [
+          "deeptutor/agents/visualize",
+          "deeptutor/visualizers",
+          "deeptutor/api/routers/visualizers.py"
+        ],
+        "capabilities": {
+          "visualize": {
+            "class_path": "deeptutor.agents.visualize.capability:VisualizeCapability",
+            "config_model": "deeptutor.runtime.request_contracts:VisualizeRequestConfig",
+            "manifest": {
+              "name": "visualize",
+              "description": "Generate a validated visualization with any installed visualizer type, or render a Manim animation/storyboard artifact.",
+              "stages": [
+                "analyzing",
+                "generating",
+                "reviewing",
+                "concept_analysis",
+                "concept_design",
+                "code_generation",
+                "code_retry",
+                "summary",
+                "render_output"
+              ],
+              "tools_used": [
+                "submit_visualization"
+              ],
+              "cli_aliases": [
+                "visualize",
+                "viz"
+              ],
+              "config_defaults": {
+                "enable_visual_review": false
+              }
+            },
+            "order": 7
+          }
+        },
+        "loops": {
+          "visualization_generation": {
+            "class_path": "deeptutor.visualizers.loop_capability:VisualizationLoopCapability"
+          }
+        },
+        "tools": {
+          "submit_visualization": {
+            "class_path": "deeptutor.visualizers.tool:SubmitVisualizationTool",
+            "order": 37
+          }
+        },
+        "routes": [
+          {
+            "reference": "deeptutor.api.routers.visualizers:router",
+            "options": {
+              "prefix": "/api/visualizers",
+              "tags": [
+                "visualizers"
+              ]
+            },
+            "auth": "learning",
+            "order": 784
+          }
+        ],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "visualize",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": []
+      },
+      "relatedRequirements": [
+        "A4",
+        "A28"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    },
+    {
+      "source": "upstream/deeptutor/deeptutor/modules/manifests/web.json",
+      "sourceSha256": "17cf394ebe480ef41f727da244767edaed6f59a86227639e432f788cd0608ea4",
+      "manifest": {
+        "schema_version": 1,
+        "id": "web",
+        "distribution": "deeptutor-web",
+        "requires": [
+          "server"
+        ],
+        "optional": [],
+        "paths": [
+          "deeptutor_web"
+        ],
+        "capabilities": {},
+        "loops": {},
+        "tools": {},
+        "routes": [],
+        "commands": [],
+        "navigation": [],
+        "services": [],
+        "requirements": [],
+        "executables": []
+      },
+      "installedSnapshot": {
+        "id": "web",
+        "installed": false,
+        "enabled": false,
+        "ready": false,
+        "issues": [],
+        "requires": [
+          "server"
+        ]
+      },
+      "relatedRequirements": [
+        "A5",
+        "A18",
+        "A23",
+        "A24",
+        "A30",
+        "A34",
+        "A37"
+      ],
+      "repairTasks": [
+        "S4-01",
+        "S4-03",
+        "S8-03"
+      ],
+      "acceptance": "not verified as a whole; installed/ready is only native catalog discovery"
+    }
+  ]
+}

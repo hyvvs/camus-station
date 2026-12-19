@@ -1,0 +1,157 @@
+[
+  {
+    "name": "docling",
+    "version": "2.148.0",
+    "repo": "docling-project/docling",
+    "matchingRefs": [
+      [
+        "0fa0918d16de7769d942f9b06ca18cb673cbbc2e",
+        "refs/tags/v2.148.0"
+      ]
+    ],
+    "notices": [
+      {
+        "path": "LICENSE",
+        "file": "docling-LICENSE",
+        "url": "https://raw.githubusercontent.com/docling-project/docling/0fa0918d16de7769d942f9b06ca18cb673cbbc2e/LICENSE",
+        "sha256": "edb765d1e3e60d0c7a7d5fba5f2bb2c3c29f7465cecb5c22cf1185c884954e4c",
+        "bytes": 1072
+      }
+    ],
+    "commit": "0fa0918d16de7769d942f9b06ca18cb673cbbc2e"
+  },
+  {
+    "name": "markitdown",
+    "version": "0.1.9",
+    "repo": "microsoft/markitdown",
+    "matchingRefs": [
+      [
+        "21d9c1d01ecc12538dab19811fd247ef2f96ef60",
+        "refs/tags/v0.1.9^{}"
+      ],
+      [
+        "5205b3301b1d1bb30cb603db356cb78ae1160bd7",
+        "refs/tags/v0.1.9"
+      ]
+    ],
+    "notices": [
+      {
+        "path": "LICENSE",
+        "file": "markitdown-LICENSE",
+        "url": "https://raw.githubusercontent.com/microsoft/markitdown/21d9c1d01ecc12538dab19811fd247ef2f96ef60/LICENSE",
+        "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+        "bytes": 1141
+      }
+    ],
+    "commit": "21d9c1d01ecc12538dab19811fd247ef2f96ef60"
+  },
+  {
+    "name": "magika",
+    "version": "1.0.3",
+    "repo": "google/magika",
+    "matchingRefs": [
+      [
+        "9f225aa480e675af44343b9160f077073ed1b752",
+        "refs/tags/python-v1.0.3"
+      ]
+    ],
+    "notices": [
+      {
+        "path": "LICENSE",
+        "file": "magika-LICENSE",
+        "url": "https://raw.githubusercontent.com/google/magika/9f225aa480e675af44343b9160f077073ed1b752/LICENSE",
+        "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+        "bytes": 11357
+      }
+    ],
+    "commit": "9f225aa480e675af44343b9160f077073ed1b752"
+  },
+  {
+    "name": "cobble",
+    "version": "0.1.4",
+    "repo": "mwilliamson/python-cobble",
+    "matchingRefs": [
+      [
+        "a4f92a3462303c1402c8c55e3b5a45fa3bc2fa37",
+        "refs/tags/0.1.4^{}"
+      ],
+      [
+        "8458270edec3b3f8ce56437553df53fc2dc5efde",
+        "refs/tags/0.1.4"
+      ]
+    ],
+    "notices": [],
+    "commit": "a4f92a3462303c1402c8c55e3b5a45fa3bc2fa37"
+  },
+  {
+    "name": "latex2mathml",
+    "version": "3.81.1",
+    "repo": "roniemartinez/latex2mathml",
+    "matchingRefs": [
+      [
+        "fb724a91658cf41d2fad0192da0845b05446f208",
+        "refs/tags/3.81.1^{}"
+      ],
+      [
+        "994752d5553ab813ffb8a17e049a1b3893b4cc80",
+        "refs/tags/3.81.1"
+      ]
+    ],
+    "notices": [
+      {
+        "path": "LICENSE",
+        "file": "latex2mathml-LICENSE",
+        "url": "https://raw.githubusercontent.com/roniemartinez/latex2mathml/fb724a91658cf41d2fad0192da0845b05446f208/LICENSE",
+        "sha256": "4ac1e1da07f6b343d54191c5e1716840534e08591b3f9eaec90d6800cdc47543",
+        "bytes": 1071
+      }
+    ],
+    "commit": "fb724a91658cf41d2fad0192da0845b05446f208"
+  },
+  {
+    "name": "flatbuffers",
+    "version": "25.12.19",
+    "repo": "google/flatbuffers",
+    "matchingRefs": [
+      [
+        "7e163021e59cca4f8e1e35a7c828b5c6b7915953",
+        "refs/tags/v25.12.19^{}"
+      ],
+      [
+        "282dcb1c3266b45600510da4810092f6ec4c85f2",
+        "refs/tags/v25.12.19"
+      ]
+    ],
+    "notices": [
+      {
+        "path": "LICENSE",
+        "file": "flatbuffers-LICENSE",
+        "url": "https://raw.githubusercontent.com/google/flatbuffers/7e163021e59cca4f8e1e35a7c828b5c6b7915953/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "bytes": 11358
+      }
+    ],
+    "commit": "7e163021e59cca4f8e1e35a7c828b5c6b7915953"
+  },
+  {
+    "name": "kernels",
+    "version": "0.19.1",
+    "repo": "huggingface/kernels",
+    "matchingRefs": [
+      [
+        "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f",
+        "refs/tags/v0.19.1"
+      ]
+    ],
+    "notices": [
+      {
+        "path": "LICENSE",
+        "file": "kernels-LICENSE",
+        "url": "https://raw.githubusercontent.com/huggingface/kernels/a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f/LICENSE",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "bytes": 11357
+      }
+    ],
+    "commit": "a7d7093ce2185dcc8da4c7dd11f7ed646f1f565f"
+  }
+]

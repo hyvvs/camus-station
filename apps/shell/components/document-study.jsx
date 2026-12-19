@@ -1,0 +1,664 @@
+"use client";
+import {useCallback, useEffect, useRef, useState} from "react";
+import PassageTurn, {PassageBinding} from "./passage-turn.jsx";
+import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
+import {knowledgeBases, knowledgeFiles, collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
+
+export default function DocumentStudy({study}) {
+  // A workspace switch must also drop in-flight pickers and titles.
+  return <WorkspaceStudy study={study} key={study.workspace}/>;
+}
+
+function ChatCollection({study,entries,update,close}) {
+  const [outside,allow]=useState(study.binding?.mode==="allow-outside");
+  const [remember,save]=useState(!!study.binding?.remembered);
+  const [busy,wait]=useState(false);
+  const [review,confirm]=useState(null);
+  const [error,warn]=useState("");
+  const request=useRef(null);
+  const heading=useRef(null);
+  useEffect(()=>{
+    heading.current?.focus({preventScroll:true});
+    heading.current?.scrollIntoView({block:"nearest"});
+    return ()=>request.current?.abort();
+  },[]);
+  async function submit() {
+    if(request.current) return;
+    const controller=request.current=new AbortController();
+    wait(true);warn("");
+    try {
+      const result=await collectionRequest(study,entries,remember,outside,review?.scope,controller.signal);
+      if(controller.signal.aborted) return;
+      if(!review) confirm(result);
+      else {
+        window.dispatchEvent(new Event("camus:passage-changed"));
+        close();
+      }
+    } catch(e) {
+      if(!controller.signal.aborted){confirm(null);warn(e.message||"Check each source and review again.");}
+    } finally {request.current=null;wait(false);}
+  }
+  return <section className="passage-turn" aria-label="Chat collection">
+    <strong ref={heading} tabIndex={-1}>Sources for this chat · {entries.length} of 8</strong>
+    {entries.map((item,i)=><div className="pdf-line" key={item.sourceId}>
+      <span>{i+1}. {item.name} <small>Units {item.first}–{item.last} · {item.sha256.slice(0,12)}</small></span>
+      {!review && <>
+        {i>0 && <button type="button" disabled={busy} aria-label={"Move up "+item.name}
+          onClick={()=>{const next=entries.slice();next.splice(i-1,0,...next.splice(i,1));update(next);}}>Move up</button>}
+        <button type="button" disabled={busy} aria-label={"Remove "+item.name}
+          onClick={()=>entries.length===1?close():update(entries.filter((_,n)=>n!==i))}>Remove</button>
+      </>}
+    </div>)}
+    {!review && <small>Open a source below to add it or update its range. Your current chat stays unchanged until you confirm.</small>}
+    <label><input type="checkbox" checked={outside} disabled={busy||!!review}
+      onChange={event=>allow(event.target.checked)}/>Allow separate outside explanations</label>
+    <label><input type="checkbox" checked={remember} disabled={busy||!!review}
+      onChange={event=>save(event.target.checked)}/>Remember this collection after restart</label>
+    {review && <small>{review.provider} · {review.model} · {review.replacing?"Replaces the current selection. ":""}
+      Each question searches the selected ranges here. Only your question and up to 8 matching excerpts per source (16 total) go to the model.
+      Charges may apply. History, tools and Memory stay out.</small>}
+    {error && <span role="alert">{error}</span>}
+    <div className="pdf-line">
+      <button type="button" disabled={busy} onClick={submit}>
+        {busy?"Checking…":review?"Use collection":"Review collection"}</button>
+      <button type="button" disabled={busy} onClick={()=>review?confirm(null):close()}>{review?"Edit":"Cancel"}</button>
+    </div>
+  </section>;
+}
+
+function WorkspaceStudy({study}) {
+  const [pending,setPending]=useState(null);
+  const collection=study.binding?.collection;
+  const chat=study.recipient?.reference.engine==="tutor";
+  const entries=pending||collection||[];
+  function add(scope) {
+    const row={...scope.run.identity,name:scope.item.name,pointer:scope.item.pointer,...scope.range,sha256:scope.sha256};
+    setPending(entries.some(entry=>entry.sourceId===row.sourceId)?
+      entries.map(entry=>entry.sourceId===row.sourceId?row:entry):[...entries,row]);
+    choose(null);
+  }
+  const [open,setOpen] = useState(false);
+  const [item,choose] = useState(null);
+  const contents = item ?
+    <StudySearch key={study.workspace} study={study} item={item} back={()=>choose(null)} add={chat?add:null} entries={entries}/> :
+    <Sources scope={study.workspace} choose={choose}/>;
+  if (study.recipient) return <div className="document-study">
+    {!pending && (study.binding?.drafts?.length || study.binding?.bound || study.binding?.unknown) ?
+      <div className="pdf-work"><PassageBinding recipient={study.recipient} binding={study.binding}
+        edit={()=>{choose(null);setPending(collection);}}/></div> : null}
+    {pending && !item && <div className="pdf-work"><ChatCollection study={study} entries={pending}
+      update={setPending} close={()=>setPending(null)}/></div>}
+    {pending && item && <small>Editing {pending.length} sources · Return to Sources to review or cancel.</small>}
+    {!item && !pending && !study.binding?.drafts?.length && !study.binding?.bound && <p>Find a passage to {study.recipient.reference.engine==="tutor" ?
+      "answer a question, or collect sources for this chat" : "create a recall exercise or new lesson"}. Review it before sending.</p>}
+    {contents}
+  </div>;
+  return <details className="document-study" onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary><FileSearch size={16}/>Search & compare<ChevronRight size={14}/></summary>
+    {open && contents}
+  </details>;
+}
+
+function Sources({scope,choose,exclude}) {
+  const [rows,setRows] = useState([]);
+  const [filter,filterBy] = useState("");
+  const [group,groupBy] = useState("");
+  const [base,openBase] = useState(null);
+  const [members,setMembers] = useState([]);
+  const groups = new Map();
+  for (const row of rows) {
+    if (row.key!==exclude) for (const entry of row.collections||[]) groups.set(entry.key,entry);
+  }
+  const matches = sourceMatches(base?members:rows,filter,base?"":group,exclude);
+  const [message,setMessage] = useState("Loading sources…");
+  const [more,setMore] = useState(null);
+  const [busy,setBusy] = useState(false);
+  const picker = useRef(null);
+  const active = useRef(0), uploading = useRef(false);
+
+  useEffect(()=>{
+    function refresh() {
+      if (uploading.current) return;
+      openBase(null);setMembers([]);setRows([]);setMore(null);setBusy(false);setMessage("Loading sources…");
+      if (document.hidden) {++active.current; return;}
+      const id = ++active.current;
+      const formats=supportedDocuments(scope).catch(()=>[]);
+      Promise.allSettled([listDocuments(scope,false,formats),listDocuments(scope,true,formats),readingDocuments(scope),
+        books(scope),notebooks(scope),lessons(),knowledgeBases(scope)]).then(async results=>{
+        if (id!==active.current) return;
+        const items = results.flatMap(result=>result.value?.rows||[]);
+        const failed=results.some(result=>result.status==="rejected");
+        setRows(items);
+        setMessage(failed ? "Some sources couldn’t load. Close and reopen to retry." :
+          items.length ? "" : "Add a book or document to start.");
+        try {
+          const organized=await sourceCollections(items,scope);
+          if (id!==active.current) return;
+          setRows(organized.rows);
+          groupBy(key=>organized.rows.some(row=>row.key!==exclude &&
+            row.collections?.some(entry=>entry.key===key)) ? key : "");
+          if (!failed && organized.partial) setMessage("Some collection names couldn’t load. Reopen to retry.");
+        } catch {
+          if (id===active.current) {groupBy("");setMessage("Collection names unavailable. Reopen to retry.");}
+        }
+        if (id===active.current) setMore(results[0].value?.next);
+      });
+    }
+    refresh();
+    document.addEventListener("visibilitychange",refresh);
+    return ()=>{++active.current;document.removeEventListener("visibilitychange",refresh);};
+  },[scope,exclude]);
+
+  async function browse(row) {
+    const id=++active.current;
+    filterBy("");groupBy("");setMembers([]);openBase(row);setMessage("");setBusy(!!row);
+    if (!row) return;
+    try {
+      const files=await knowledgeFiles(scope,row,supportedDocuments(scope).catch(()=>[]));
+      if (id!==active.current) return;
+      setMembers(files);
+      if (!files.length) setMessage("No supported local originals here. Open Knowledge to use connected sources.");
+    } catch {
+      if (id===active.current) setMessage("Couldn’t open this collection. Check access in Knowledge.");
+    } finally {if (id===active.current) setBusy(false);}
+  }
+
+  async function load(file) {
+    const id = ++active.current;
+    uploading.current=!!file;
+    setBusy(true);
+    setMessage(file ? "Saving in your library…" : "Loading sources…");
+    try {
+      if (file) {
+        const created = await uploadDocument(file,scope);
+        if (created.key===exclude) throw new Error("Choose a different source to compare.");
+        if (id===active.current) choose(created);
+      } else {
+        const result = await listDocuments(scope,false,supportedDocuments(scope).catch(()=>[]),more);
+        if (id!==active.current) return;
+        setRows(old=>[...old,...result.rows]);
+        setMore(result.next);
+        setMessage("");
+      }
+    } catch (e) {
+      if (id===active.current) setMessage(e.message);
+    } finally {uploading.current=false;if (id===active.current) setBusy(false);}
+  }
+
+  return <div className="pdf-work">
+    {base ? <div className="pdf-line">
+      <button onClick={()=>browse(null)}><ArrowLeft size={15}/>All sources</button>
+      <strong>{base.name}</strong><small>{busy?"Loading…":"Knowledge"}</small>
+    </div> : <div className="pdf-line"><span>Choose a source. Your chat selections stay unchanged.</span>
+      <input hidden ref={picker} type="file" aria-label="Choose a document"
+        onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file)void load(file);}}/>
+      <button disabled={busy} onClick={()=>picker.current.click()}><Upload size={15}/>Add document</button>
+    </div>}
+    {message && <small role="status">{message}</small>}
+    {(rows.length>0 || more!=null) && <div className="pdf-line source-filters">
+      <label className="study-search"><Search size={16}/><input aria-label="Filter sources" type="search"
+        placeholder="Title or collection" value={filter} onChange={event=>filterBy(event.target.value)}/></label>
+      {!base && groups.size>0 && <select aria-label="Collection" value={group} onChange={event=>groupBy(event.target.value)}>
+        <option value="">All collections</option>
+        {[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(entry=>
+          <option value={entry.key} key={entry.key}>{entry.label||entry.name} · {entry.kind}</option>)}
+      </select>}
+    </div>}
+    {!busy && rows.length>0 && !matches.length && (filter || group) && <small role="status">
+      {!base && more!=null?"No matches in loaded sources. Load more or change the filter.":"No matching sources."}
+    </small>}
+    <div className="pdf-list">{matches.map(row=>
+      <button key={row.key} disabled={busy || !!row.unavailable} onClick={()=>row.baseId?browse(row):choose(row)}>
+        <span>{row.name}{row.unavailable && <small>{row.unavailable}</small>}{row.collections?.length>0 && <small>{row.collections.map(entry=>entry.label||entry.name).join(" · ")}</small>}</span><small>{row.baseId?<>Knowledge <ChevronRight size={14}/></>:row.base?"Document":row.recording?"Transcript":row.markers?"Chapter markers":["book","notebook","lesson"].includes(row.type)?titleCase(row.type):row.pointer.reference.kind==="reading-material"?"Reading":row.pointer.workspace?"Library":"Classroom"}</small>
+      </button>)}</div>
+    {!base && more!=null && <button disabled={busy} onClick={()=>load(null)}>Load more</button>}
+  </div>;
+}
+
+const titleCase = word => word[0].toUpperCase()+word.slice(1);
+
+function StudySearch({study,item,back,entries,add}) {
+  const [partner,pair] = useState(null);
+  const [picking,pick] = useState(false);
+  const [scopes,update] = useState([]);
+  const [query,change] = useState("");
+  const [results,show] = useState(null);
+  const [chosen,select] = useState([]);
+  const [proofs,compare] = useState(null);
+  const [page,read] = useState(null);
+  const [error,warn] = useState("");
+  const [looking,searching] = useState(false);
+  const [semantic,toggle] = useState(false);
+  const sequence = useRef(0);
+  const proofHeading=useRef(null);
+  useEffect(()=>{
+    if (proofs || page) {
+      proofHeading.current?.focus({preventScroll:true});
+      proofHeading.current?.scrollIntoView({block:"start",behavior:"instant"});
+    }
+  },[proofs,page]);
+  const items = partner?[item,partner]:[item];
+  const clear = useCallback(()=>{
+    sequence.current++;
+    read(null);show(null);compare(null);select([]);searching(false);warn("");
+  },[]);
+  const report = useCallback((index,value)=>{
+    update(prev=>{const next=prev.slice();next[index]=value;return next;});
+    if (!value) clear();
+  },[clear]);
+  useEffect(()=>{
+    function hidden() {if (document.hidden) clear();}
+    document.addEventListener("visibilitychange",hidden);
+    return ()=>{sequence.current++;document.removeEventListener("visibilitychange",hidden);};
+  },[clear]);
+  const ready = items.every((row,i)=>scopes[i]?.item===row &&
+    (!semantic || scopes[i].semantic?.embedded>0));
+
+  async function find(index, hit, verifyBoth=false) {
+    const id=++sequence.current;
+    const active=()=>id===sequence.current;
+    searching(true);warn("");read(null);
+    compare(null);
+    if (!hit && !verifyBoth) show(null);
+    try {
+      if (verifyBoth) {
+        const pair=await verifyPair(scopes.slice(0,2),results,chosen,active);
+        if (active()) compare(pair);
+      } else if (hit) {
+        const scope=scopes[index];
+        const proof=await scope.run("verify",{sha256:scope.sha256,...evidenceOptions(hit)});
+        if (active()) read({...proof,index});
+      } else {
+        const rows=await searchTogether(scopes.slice(0,items.length),query,semantic,active);
+        if (active()) {show(rows);select(rows.map(row=>row.hits[0]));}
+      }
+    } catch(e) {if (active()) {show(null);warn(e.message);}}
+    finally {if (active()) searching(false);}
+  }
+  async function context(number) {
+    const index=page.index;
+    const scope=scopes[index];
+    const id=++sequence.current;
+    searching(true);warn("");
+    try {
+      const next=await scope.run("page",{sha256:scope.sha256,...scope.range,page:number});
+      if (id===sequence.current) read({...next,index,origin:page.origin||page.citation});
+    } catch(e) {if (id===sequence.current) {read(null);show(null);warn(e.message);}}
+    finally {if (id===sequence.current) searching(false);}
+  }
+  const link=page && evidenceHref(items[page.index],page);
+  const mark=page?.citation;
+  return <div className="pdf-work">
+    <div className="pdf-line"><button onClick={back}><ArrowLeft size={14}/>Sources</button>
+      <button onClick={()=>{
+        clear();
+        if (partner) {pair(null);report(1,null);}
+        else pick(!picking);
+      }}>{partner?"Remove comparison":picking?"Cancel":"Compare with…"}</button>
+      <label><input type="checkbox" checked={semantic} disabled={looking}
+        onChange={event=>{clear();toggle(event.target.checked);}}/>Semantic search</label>
+    </div>
+    {semantic && <small>Preparing semantic search sends indexed passages in each selected range to your embedding provider. Searching by meaning sends your query. Quoted phrases use local text search. Provider charges may apply.</small>}
+    {items.map((row,i)=><SourceRange key={row.key} item={row} index={i} study={study}
+      report={report} clear={clear} semantic={semantic}/>)}
+    {add && !partner && !picking && scopes[0]?.item===item && <div className="pdf-line">
+      {entries.length<8 || entries.some(r=>r.sourceId===scopes[0].run.identity.sourceId) ?
+        <button type="button" disabled={looking} onClick={()=>add(scopes[0])}>
+          {entries.some(r=>r.sourceId===scopes[0].run.identity.sourceId)?"Update collection range":"Add range to chat collection"}
+        </button> : <small>Remove a source before adding another.</small>}
+    </div>}
+    {picking && <Sources scope={study.workspace} exclude={item.key}
+      choose={row=>{clear();pair(row);pick(false);}}/>}
+    {error && <span role="alert">{error}</span>}
+    {!picking && ready && <form className="pdf-line" onSubmit={event=>{event.preventDefault();void find();}}>
+      <label className="study-search"><Search size={16}/><input aria-label="Search indexed pages" type="search"
+        placeholder={semantic?"Search by idea or keyword":'Search or use "quotes" for a phrase'} value={query} maxLength={512}
+        onChange={e=>{clear();change(e.target.value);}}/></label>
+      <button disabled={!query.trim()||looking} type="submit">{looking?"Checking…":partner?"Compare":"Search"}</button>
+    </form>}
+    {results && !page && partner && <div className="pdf-line">
+      {proofs ? <>
+        <button onClick={()=>compare(null)}><ArrowLeft size={14}/>Back to matches</button>
+        <strong className="proof-heading" ref={proofHeading} tabIndex={-1}>Verified passages</strong>
+        <small>Checked against each selected edition. These excerpts are a sample of the indexed text.</small>
+      </> : chosen.every(Boolean) ?
+        <button disabled={looking} onClick={()=>find(null,null,true)}>Verify comparison</button> :
+        <small>To compare passages, find a match in both sources. A missing match doesn’t rule out the idea.</small>}
+    </div>}
+    {proofs && <div className="study-evidence">{proofs.map((proof,i)=>
+      <section key={items[i].key}>
+        <strong>{items[i].name}</strong>
+        <small>{titleCase(unitName(proof))} {proof.page}{proof.label && proof.label!==String(proof.page)?" · "+proof.label:""}{proof.heading?" · "+proof.heading:""}</small>
+        {!results[i].coverage.complete && <small>Partial index · Only available text was searched.</small>}
+        {proof.method==="ocr" && <small>OCR text · Check the scan</small>}
+        <blockquote className="pdf-page" tabIndex={0}>{proof.citation.quote}</blockquote>
+        <button disabled={looking} onClick={()=>find(i,chosen[i])}>Read in context<ChevronRight size={14}/></button>
+      </section>
+    )}</div>}
+    {proofs && study.recipient && scopes[0] && scopes[1] &&
+      <ComparePassages key={proofs.map(p=>p.citation.citationId).join("/")}
+        recipient={study.recipient} scopes={scopes} proofs={proofs} items={items} query={query}/>}
+    {results && !page && !proofs && <div className="study-evidence">{results.map((response,i)=>{
+      const unit=unitName(scopes[i].job);
+      const {coverage,hits}=response;
+      return <section key={items[i].key}>
+        {partner && <strong>{items[i].name}</strong>}
+        {!coverage.complete && <small>At search time, {coverage.searchable} of {coverage.last-coverage.first+1} {unit}s in this range were searchable.</small>}
+        {coverage.complete && coverage.last-coverage.first>=8 && <small>Searched all {coverage.last-coverage.first+1} {unit}s in range · Up to 8 excerpts</small>}
+        {semantic && response.retrieval==="hybrid" && <small>{response.embedded} of {response.passages} passages searched by meaning. Keyword search covers all indexed text in range.</small>}
+        {!hits.length && <small>No matches in the searchable {unit}s.</small>}
+        {partner && hits.length>1 && <select aria-label={"Passage to compare from "+items[i].name}
+          disabled={looking} value={chosen[i].citationId}
+          onChange={event=>{const next=chosen.slice();next[i]=hits.find(h=>h.citationId===event.target.value);select(next);}}>
+          {hits.map(hit=><option key={hit.citationId} value={hit.citationId}>
+            Compare {unit} {hit.page}{hit.heading?" · "+hit.heading:""}
+          </option>)}
+        </select>}
+        <div className="pdf-list">{hits.map(hit=>
+          <button key={hit.citationId} disabled={looking} onClick={()=>find(i,hit)}>
+            <span><strong>{titleCase(unit)} {hit.page}{hit.label && hit.label!==String(hit.page)?" · "+hit.label:""}</strong>
+              {hit.heading?" · "+hit.heading:""}{hit.method==="ocr"?" · OCR":""}
+              <small>{hit.quote}</small></span><ChevronRight size={16}/>
+          </button>)}</div>
+      </section>;
+    })}</div>}
+    {page && <><div className="pdf-line">
+      <button onClick={()=>read(null)}><ArrowLeft size={14}/>Results</button>
+      <strong className="proof-heading" ref={proofHeading} tabIndex={-1}>{items[page.index].name} · {titleCase(unitName(page))} {page.page} {page.heading}</strong>
+      <small>{page.method==="ocr"?"OCR text · Check the scan":mark?"Matched to this edition":"Surrounding text"}</small>
+    </div>
+    {(page.adjacent?.length>0 || page.mentions?.length>0 || page.origin) && <div className="pdf-line">
+      {page.origin && <button disabled={looking} onClick={()=>find(page.index,page.origin)}>Return to passage</button>}
+      {page.adjacent?.map(n=><button key={n} disabled={looking} onClick={()=>context(n)}>
+        {n<page.page?"Previous":"Next"} {unitName(page)}
+      </button>)}
+      {page.mentions?.map(({page:n,label})=><button key={label} disabled={looking} onClick={()=>context(n)}>
+        Page mention · {label}
+      </button>)}
+    </div>}
+    {link && <a className="study-toggle" href={link} download={items[page.index].base && items[page.index].type!=="PDF" ? true : undefined} target="_blank" rel="noopener noreferrer">
+      {page.location?.recordId?"Open saved note":page.location?.sceneId?"Open lesson":
+        page.location?.pageId?"Open in Books":items[page.index].recording?
+          (link.includes("#t=")?"Play from "+page.location.label:"Open recording"):items[page.index].type==="document"?(items[page.index].base?"Download original":"Open original"):"Open original PDF · page "+page.page}</a>}
+    <div className="pdf-page" tabIndex={0} key={page.page}>{mark?<>{Array.from(page.text).slice(0,mark.start).join("")}
+      <mark ref={node=>{if(node)node.parentNode.scrollTop=Math.max(0,node.offsetTop-56);}}>{mark.quote}</mark>
+      {Array.from(page.text).slice(mark.end).join("")}</>:page.text}</div>
+    {study.recipient && mark && !looking && scopes[page.index] &&
+      <PassageTurn key={mark.citationId} recipient={study.recipient} source={scopes[page.index]} mark={mark}/>}
+    </>}
+  </div>;
+}
+
+export function ComparePassages({recipient,scopes,proofs,items,query}) {
+  const [question,change]=useState(query);
+  const [lesson,saveLesson]=useState(false);
+  const [guided,guide]=useState(false);
+  const [review,confirm]=useState(null);
+  const [result,show]=useState(null);
+  const [busy,wait]=useState(false);
+  const [error,warn]=useState("");
+  const request=useRef(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  function reset(){
+    request.current?.abort();request.current=null;
+    confirm(null);show(null);warn("");wait(false);
+  }
+  async function submit(){
+    if (request.current || !question.trim()) return;
+    const controller=request.current=new AbortController();
+    wait(true);warn("");
+    try {
+      const pairs=proofs.map(({citation,sourceId,versionId,sha256},i)=>{
+        const {page,start,quote,citationId}=citation;
+        return {sourceId,versionId,sha256,...scopes[i].range,citation:{page,start,quote,citationId}};
+      });
+      const kind=guided?"course":"lesson";
+      const action=lesson?(review?kind:kind+"-review"):(review?"compare":"review");
+      const value=await scopes[0].run.comparison(action,items[1].pointer,
+        {question:question.trim(),recipient,items:pairs,...(review?{scope:review.scope}:{})},controller.signal);
+      if (!controller.signal.aborted) (review?show:confirm)(value);
+    } catch (e) {
+      if (!controller.signal.aborted) {confirm(null);warn(e.message || "Check both passages again.");}
+    } finally {
+      if (!controller.signal.aborted) {request.current=null;wait(false);}
+    }
+  }
+  const reading={supports:"The passages appear to agree",contrasts:"The passages may disagree",
+    qualifies:"One passage may qualify the other",uncertain:"The relationship is unclear"};
+  return <section className="passage-turn" aria-label="Compare evidence">
+    {!review ? <label>{lesson?"What should the lesson focus on?":"What should we compare?"}
+      <textarea value={question} maxLength={1000} rows={2} disabled={busy} onChange={e=>change(e.target.value)}/>
+    </label> : <strong>{question}</strong>}
+    {!review && recipient.reference.engine==="classroom" && <label>
+      <input type="checkbox" checked={lesson} disabled={busy} onChange={event=>{saveLesson(event.target.checked);guide(false);}}/>
+      Save a lesson from both passages
+    </label>}
+    {lesson && !review && <label>
+      <input type="checkbox" checked={guided} disabled={busy} onChange={event=>guide(event.target.checked)}/>
+      Include guided discussion
+    </label>}
+    {lesson && !result && <small>Creates a separate lesson with two cited slides and a recall quiz.
+      {guided?" The Guide and Reader can use both passages for future questions. Revoke access in Study a passage.":" Your current lesson stays unchanged."}</small>}
+    {review && !result && <small>{review.provider} · {review.model} · Only this question and the two passages above will be sent. This may count toward your model limits.</small>}
+    {result && (result.lessonId ? <a href={"/classroom/"+encodeURIComponent(result.lessonId)}>Open paired lesson</a>
+      : result.unsupported ? <p>{lesson?"One or both passages lack supporting material. No lesson was saved.":"These passages don’t give enough evidence to compare."}</p> : <>
+      <strong>{reading[result.relation]}</strong>
+      <small>Model interpretation of these excerpts only. Check both originals above.</small>
+      {result.claims.map((claim,i)=><div key={claim.sourceId}>
+        <small>{items[i].name} · Unit {claim.page} · Character {claim.start+1} · {claim.sha256.slice(0,12)}</small>
+        <blockquote>{claim.excerpt}</blockquote>
+        <small>Key wording · {claim.focus}</small>
+      </div>)}
+    </>)}
+    {error && <span role="alert">{error}</span>}
+    <div className="pdf-line">
+      {!result && <button type="button" disabled={busy || !question.trim()} onClick={submit}>
+        {busy?"Checking…":guided?(review?"Create paired course":"Review paired course"):
+          lesson?(review?"Create paired lesson":"Review paired lesson"):review?"Compare passages":"Review comparison"}</button>}
+      {(busy || review) && <button type="button" onClick={reset}>{busy?"Cancel":result?"Another question":"Edit"}</button>}
+    </div>
+  </section>;
+}
+
+function SourceRange({study,item,index,report,clear,semantic}) {
+  const [job,update] = useState(null);
+  const [review,setReview] = useState(null);
+  const [busy,working] = useState("");
+  const [error,warn] = useState("");
+  const [info,model] = useState(null);
+  const [first,from] = useState("");
+  const [last,to] = useState("");
+  const run = useRef(null), alive = useRef(false), pause = useRef(false);
+  const range = {first:first===""?1:Number(first),last:last===""?job?.total:Number(last)};
+  const valid = Number.isInteger(range.first)&&Number.isInteger(range.last)&&range.first>=1&&
+    range.first<=range.last&&range.last<=job?.total;
+
+  function clearEvidence() {
+    pause.current=true; model(null); clear();
+  }
+  useEffect(()=>{
+    report(index,!busy && job?.searchable && valid && run.current ?
+      {item,job,range,run:run.current,sha256:job.sha256,semantic:info}:null);
+  },[index,item,job,valid,range.first,range.last,info,report,busy]);
+  useEffect(()=>{if (run.current) warn("");},[semantic]);
+  useEffect(()=>{
+    let current=true;
+    if (!semantic) pause.current=busy==="Embedding…" || pause.current;
+    if (busy) return;
+    model(null);
+    if (semantic && job?.searchable && valid && run.current && !busy) {
+      run.current("semantic-info",{sha256:job.sha256,...range}).then(value=>{
+        if(current)model(value);
+      }).catch(e=>{if(current)failed(e);});
+    }
+    return ()=>{current=false;};
+  },[semantic,job,valid,range.first,range.last,busy]);
+  function failed(e) {
+    if (!alive.current) return;
+    if ([401,403,404,409].includes(e.status)) {
+      clearEvidence();update(null);setReview(null);run.current=null;
+    }
+    warn(e.status===404 && item.type==="lesson" ? "Reopen Classroom to check this lesson’s access." :
+      e.status===404 && item.pointer.reference.engine==="classroom" ?
+      "Classroom can’t open the original here. Check access or add the original PDF to your library." : e.message);
+  }
+  useEffect(()=>{
+    let current=true;
+    alive.current=true;
+    async function open() {
+      const session = await documentSession(study.client,study.workspace,item.pointer,()=>current);
+      if (!current) return;
+      const invoke=async (operation,args)=>{
+        try {
+          const value=await operation(...args);
+          if (!current || run.current!==guarded) throw new Error("Reopen the source.");
+          return value;
+        } catch(e) {
+          if (current && run.current===guarded && [401,403,404,409].includes(e.status)) failed(e);
+          throw e;
+        }
+      };
+      const guarded=(...args)=>invoke(session,args);
+      guarded.turn=(...args)=>invoke(session.turn,args);
+      guarded.revalidate=session.revalidate;
+      guarded.identity=session.identity;
+      guarded.comparison=(...args)=>invoke(session.comparison,args);
+      run.current=guarded;
+      const status = await guarded("status");
+      if (current) update(status);
+    }
+    open().catch(e=>{if(current)failed(e);});
+    function hidden() {
+      if (document.hidden) {
+        pause.current=true;
+        setReview(null);
+      } else if (current && run.current) {
+        // A grant can change while the native reader is open elsewhere.
+        const session=run.current;
+        session.revalidate().catch(e=>{if(current && session===run.current)failed(e);});
+      }
+    }
+    document.addEventListener("visibilitychange",hidden);
+    return ()=>{current=false;alive.current=false;pause.current=true;document.removeEventListener("visibilitychange",hidden);};
+  },[item,study.client,study.workspace]);
+
+  async function manage(token) {
+    working(token?"Clearing index…":"Checking index…");
+    setReview(null);
+    try {
+      if (!token) {
+        const cache=await run.current("storage");
+        if (alive.current) setReview(cache);
+        return;
+      }
+      clearEvidence();report(index,null);
+      await run.current("clear-cache",{cacheToken:token});
+      if (!alive.current) return;
+      update(null);from("");to("");warn("");
+      const status=await run.current("status");
+      if (alive.current) update(status);
+    } catch(e) {failed(e);}
+    finally {if (alive.current) working("");}
+  }
+
+  async function process(action,priority) {
+    clear();setReview(null);
+    pause.current=false;warn("");working("Preparing source…");
+    try {
+      let next=job;
+      if (action!=="cancel" && (next.state==="unprepared"||next.needsOriginal)) {
+        next=await run.current("prepare");
+        if (!alive.current) return;
+        update(next);
+      }
+      while (alive.current && !pause.current && run.current) {
+        const op=action==="index" ? (next.state==="canceled"?"resume":"step") : action;
+        working(op==="retry"?"Checking source…":op==="cancel"?"Canceling…":"Indexing…");
+        const before=next.cursor;
+        next=await run.current(op,{cursor:before,sha256:next.sha256,...priority});
+        if (!alive.current || !run.current) return;
+        update(next);
+        if (action!=="index" || !next.pending || next.state==="canceled" || next.cursor===before) break;
+      }
+    } catch(e) {failed(e);}
+    finally {if (alive.current) working("");}
+  }
+
+  async function vectors() {
+    clear();setReview(null);
+    pause.current=false;warn("");working("Embedding…");
+    try {
+      let next=info;
+      while (alive.current && !pause.current && run.current && next.nextPassage!=null) {
+        const before=next.nextPassage;
+        next=await run.current("vectors",{sha256:job.sha256,...range,profile:next.profile,nextPassage:before});
+        if (!alive.current) return;
+        model(next);
+        if (next.nextPassage===before) break;
+      }
+    } catch(e) {failed(e);}
+    finally {if (alive.current) working("");}
+  }
+  const unit=unitName(job);
+  const title=titleCase(unit);
+  const ready=!!job?.total;
+  const needsWork=!!job && (!ready||job.pending>0||job.state==="canceled");
+  const ranged=!!(first||last);
+  return <div className="pdf-work">
+    <div className="pdf-line">
+      <strong>{error && !run.current?"Source unavailable":item.name}</strong>
+      {!busy && !review && run.current && (ready||error) &&
+        <button onClick={()=>manage()}>Manage index</button>}
+      <small role="status">{busy || (ready ?
+        (job.state==="canceled"?"Canceled · ":"")+job.searchable+" of "+job.total+" "+unit+(job.total===1?"":"s")+" searchable" :
+        job?"Ready to index":error?"":"Checking source…")}</small>
+    </div>
+    {review && <div className="pdf-line" role="group" aria-label={"Local search index for "+item.name}>
+      {review.cacheBytes ? <>
+        <small>{Math.ceil(review.cacheBytes/1024).toLocaleString()} KiB · Clear only this edition’s search index and embeddings. The original, notes and reading progress stay in place. Preparing embeddings again may cost money.</small>
+        <button onClick={()=>manage(review.cacheToken)}>Clear local index</button>
+        <button onClick={()=>setReview(null)}>Keep index</button>
+      </> : <><small>No local index for this edition.</small><button onClick={()=>setReview(null)}>Close</button></>}
+    </div>}
+    {item.markers && <small>Chapter titles only. This recording has no spoken transcript.</small>}
+    {item.recording && <small>Transcribed audio · Check the recording for exact wording.</small>}
+    {item.type==="notebook" && <small>Saved notes may include AI responses. They are separate from the original documents.</small>}
+    {item.type==="lesson" && <small>Searchable lesson text includes slides, spoken lines and questions. Open the lesson for interactive content.</small>}
+    {ready && job.total>1 && <div className="study-track"><span style={{width:100*job.searchable/job.total+"%"}}/></div>}
+    {error && <span role="alert">{error}</span>}
+    {job && <div className="pdf-line">
+      {job.total>1 && job.chapters?.length>0 && <select aria-label="Section from contents" disabled={!!busy}
+        value={job.chapters.find(section=>section.first===range.first && section.last===range.last)?.first||""}
+        onChange={event=>{
+          const section=job.chapters.find(value=>value.first===Number(event.target.value));
+          clearEvidence();from(section?.first||"");to(section?.last||"");
+        }}>
+        <option value="">All sections</option>
+        {job.chapters.map(section=><option key={section.first} value={section.first}>{section.heading}</option>)}
+      </select>}
+      {ready && job.total>1 && <div className="study-range"><label>{title}s <input aria-label={"First "+unit} type="number" min="1" max={job.total}
+        value={first} placeholder="1" disabled={!!busy} onChange={e=>{clearEvidence();from(e.target.value);}}/></label>
+        <label>to <input aria-label={"Last "+unit} type="number" min="1" max={job.total}
+          value={last} placeholder={String(job.total)} disabled={!!busy} onChange={e=>{clearEvidence();to(e.target.value);}}/></label></div>}
+      {["Indexing…","Embedding…"].includes(busy) && <button onClick={()=>{pause.current=true;working("Pausing…");}}>Pause</button>}
+      {!busy && needsWork && <>
+        {ranged && <button disabled={!valid} onClick={()=>process("index",range)}>Index these {unit}s</button>}
+        <button onClick={()=>process("index")}>{!ready?"Index "+(item.type||"PDF"):job.cursor?"Resume indexing":"Index all"}</button>
+      </>}
+      {!busy && ready && job.state!=="ready" && job.state!=="canceled" &&
+        <button onClick={()=>process("cancel")}>Cancel indexing</button>}
+    </div>}
+    {ready && !valid && <small>Enter a {unit} range from 1 to {job.total}.</small>}
+    {job?.issues?.length>0 && <div className="pdf-line">
+      <small>{job.needsOcr>0 && job.needsOcr+" pages without text · "}{job.failed} failed</small>
+      <button disabled={!!busy || job.state==="canceled"} onClick={()=>{
+        const number=job.issues[0].page;void process("retry",{first:number,last:number});
+      }}>Retry {unit} {job.issues[0].page}{job.issues[0].state==="needs_ocr"?" with English OCR":""}</button>
+    </div>}
+    {semantic && info && <div className="pdf-line">
+      <small>{info.model} · {info.embedded} of {info.passages} passages ready</small>
+      {info.nextPassage!=null && !busy && job.state!=="canceled" &&
+        <button onClick={vectors}>{info.embedded?"Resume semantic indexing":"Prepare semantic search"}</button>}
+    </div>}
+  </div>;
+}

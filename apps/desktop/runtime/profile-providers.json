@@ -1,0 +1,44 @@
+{
+  "version": "0.1.0",
+  "scope": "private-local-personal-only",
+  "publicRedistributionCleared": false,
+  "images": {
+    "gateway": "sha256:187131c479741bd0ad0f384afad669331f3e51976a34336f1e0d6cab5fe81256",
+    "shell": "sha256:3797c1398b782374aca2dd71fa71756667141153671e5e5ac7367f5323f2c6d3",
+    "classroom": "sha256:1d62ae9daced5d86f543ec1d005e6e0634e896fd9ad1722ab699fca90344031e",
+    "tutor-core-api": "sha256:27f42ba23aabc7fba9d35ee20d5bc301311385d27e5adcdb669fe5316c6c3efe",
+    "caddy": "sha256:2d0e908a3ccd4de52df240aeeebabc0163212db092343f7962d8e865bc36fa75",
+    "sandbox-runner-core": "sha256:e4c3122b594b119962c122c9edf5fe53d7bec52fc7da9d8cf0e33fda6e869085",
+    "postgres": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+    "redis": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+    "manim-worker": "sha256:1fd68c6b684ad2bb5ef365395b63d49cb1eeba5b496a0a2d5f42d8a22c7079c8",
+    "tutor-core-web": "sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9"
+  },
+  "recipes": {
+    "windows": {
+      "file": "runtime-windows.compose.json",
+      "sha256": "378f6cb1f38c1d1a75eab916eb8efae0f7c492c05cb3e6c4ba0a6c4b740a64dd",
+      "runtimeHostname": "shell.localhost"
+    },
+    "macos": {
+      "file": "runtime-macos.compose.json",
+      "sha256": "7afa812edc5171b80793253957f5392e13418b68797009307aeb4eb1700bb58e",
+      "runtimeHostname": "localhost"
+    }
+  },
+  "optionalProfiles": [
+    "graph",
+    "light",
+    "matrix"
+  ],
+  "platforms": [
+    "linux/amd64"
+  ],
+  "armHostsRequireAmd64ContainerEmulation": true,
+  "archive": {
+    "file": "camus-runtime-images.tar",
+    "bytes": 6083226112,
+    "sha256": "d2bc34423c37717a57c75c845f197d18dae93c2596b1c6d4514c733c92020dc3",
+    "allImageConfigsAndOciBlobsVerified": true
+  }
+}

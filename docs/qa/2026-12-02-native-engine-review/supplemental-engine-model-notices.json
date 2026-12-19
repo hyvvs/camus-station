@@ -1,0 +1,112 @@
+[
+  {
+    "name": "pymupdf_layout",
+    "version": "1.28.2",
+    "commit": "b6e83e8b55bf861c45e259762483f6863688ed16",
+    "path": "LICENSE",
+    "url": "https://raw.githubusercontent.com/ArtifexSoftware/pymupdf_layout/b6e83e8b55bf861c45e259762483f6863688ed16/LICENSE",
+    "expectedGitBlob": "0ad25db4bd1d86c452db3f9602ccdbe172438f52",
+    "file": "pymupdf_layout-LICENSE",
+    "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+    "bytes": 34523
+  },
+  {
+    "name": "PyMuPDF",
+    "version": "1.28.2",
+    "commit": "12786d12b2962a1d77fd13b103162eddf749644c",
+    "path": "COPYING",
+    "url": "https://raw.githubusercontent.com/pymupdf/PyMuPDF/12786d12b2962a1d77fd13b103162eddf749644c/COPYING",
+    "expectedGitBlob": "dba13ed2ddf783ee8118c6a581dbf75305f816a3",
+    "file": "PyMuPDF-COPYING",
+    "sha256": "57c8ff33c9c0cfc3ef00e650a1cc910d7ee479a8bc509f6c9209a7c2a11399d6",
+    "bytes": 34520
+  },
+  {
+    "name": "PyMuPDF4LLM",
+    "version": "1.28.2",
+    "commit": "5de0c983abba8902bfe15ab0053eaecdb0fd761b",
+    "path": "LICENSE",
+    "url": "https://raw.githubusercontent.com/pymupdf/PyMuPDF4LLM/5de0c983abba8902bfe15ab0053eaecdb0fd761b/LICENSE",
+    "expectedGitBlob": "0ad25db4bd1d86c452db3f9602ccdbe172438f52",
+    "file": "PyMuPDF4LLM-LICENSE",
+    "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+    "bytes": 34523
+  },
+  {
+    "name": "PyMuPDF4LLM",
+    "version": "1.28.2",
+    "commit": "5de0c983abba8902bfe15ab0053eaecdb0fd761b",
+    "path": "pdf4llm/LICENSE",
+    "url": "https://raw.githubusercontent.com/pymupdf/PyMuPDF4LLM/5de0c983abba8902bfe15ab0053eaecdb0fd761b/pdf4llm/LICENSE",
+    "expectedGitBlob": "0ad25db4bd1d86c452db3f9602ccdbe172438f52",
+    "file": "PyMuPDF4LLM-pdf4llm_LICENSE",
+    "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+    "bytes": 34523
+  },
+  {
+    "name": "RapidOCR",
+    "version": "3.10.0",
+    "commit": "bd941dae09da793e76c6ba15c7aaf40f8424232a",
+    "path": "LICENSE",
+    "url": "https://raw.githubusercontent.com/RapidAI/RapidOCR/bd941dae09da793e76c6ba15c7aaf40f8424232a/LICENSE",
+    "expectedGitBlob": "ab68e50ab2d0af41c9c8c30947a694a6285cde3f",
+    "file": "RapidOCR-LICENSE",
+    "sha256": "3e0af25fdd06aa9586ae97adb00ea927ebe5a3805ac77d2d3a81ce5f55693333",
+    "bytes": 11422
+  },
+  {
+    "name": "RapidOCR",
+    "version": "3.10.0",
+    "commit": "bd941dae09da793e76c6ba15c7aaf40f8424232a",
+    "path": "python/LICENSE",
+    "url": "https://raw.githubusercontent.com/RapidAI/RapidOCR/bd941dae09da793e76c6ba15c7aaf40f8424232a/python/LICENSE",
+    "expectedGitBlob": "ab68e50ab2d0af41c9c8c30947a694a6285cde3f",
+    "file": "RapidOCR-python_LICENSE",
+    "sha256": "3e0af25fdd06aa9586ae97adb00ea927ebe5a3805ac77d2d3a81ce5f55693333",
+    "bytes": 11422
+  },
+  {
+    "name": "PyAV",
+    "version": "13.1.0",
+    "commit": "257f3846391af1b082bd989fc19395f4c7e7f2a1",
+    "path": "LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/PyAV-Org/PyAV/257f3846391af1b082bd989fc19395f4c7e7f2a1/LICENSE.txt",
+    "expectedGitBlob": "9db1661e7d701c7fd262ed77efc2acc3831e41a2",
+    "file": "PyAV-LICENSE.txt",
+    "sha256": "76af0461ffb92e19f1c14449e95557d83a2dfaa1baf202d49e5f1d8746c0da19",
+    "bytes": 1505
+  },
+  {
+    "name": "RapidOCR-models",
+    "version": "v3.10.0",
+    "path": "README.md",
+    "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/README.md",
+    "file": "RapidOCR-models-README.md",
+    "sha256": "3dc91bb3cb667df783178917d69b38bfabb8c935596f34243a1c9f0d36916b6e",
+    "bytes": 1140
+  },
+  {
+    "name": "RapidOCR-models",
+    "version": "v3.10.0",
+    "path": "LICENSE",
+    "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/LICENSE",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "name": "RapidOCR-models",
+    "version": "v3.10.0",
+    "path": "configuration.json",
+    "url": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/configuration.json",
+    "file": "RapidOCR-models-configuration.json",
+    "sha256": "1d77ed40719655d0787fc3f597e690a2c4c57c8f4f7cf85a61c530e66e9e8b90",
+    "bytes": 46
+  },
+  {
+    "name": "CDLA-Permissive-2.0",
+    "path": "license.md",
+    "url": "https://cdla.dev/permissive-2-0/",
+    "file": "CDLA-Permissive-2.0-license.md",
+    "sha256": "ce1359d387c9701a0e763f5b49c83a0600f9cb760e625ad5741060b4e7676884",
+    "bytes": 145333
+  }
+]

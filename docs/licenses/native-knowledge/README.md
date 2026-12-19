@@ -1,0 +1,13 @@
+# Original native document dependency notices
+
+These notices accompany the explicitly selected local development/personal document image. Public application distribution remains gated. The owner approved ReportLab 5.1.3's original DarkGarden font and NumPy 2.4.6 / FAISS CPU 1.16.0's unmodified shared GCC runtimes on 2026-12-01; existing PyMuPDF personal/default-off/non-distribution restrictions remain.
+
+`NOTICES.txt` retains 418 notice sections (2,091,329 UTF-8 bytes), including wheel texts and supplemental version-specific sources. Exact wheel hashes and original paths are in [the candidate](../../execution/native-knowledge-candidate.json); [the notice manifest](../../execution/native-knowledge-notices.json) records the consolidated notice hash and supplemental provenance. No upstream dependency, font, embedded runtime or binary was stripped or modified.
+
+The ReportLab scan includes its original DarkGarden copying/embedding exception and font-source readme, not only its top-level BSD declaration. NumPy/FAISS wheel notices include their GCC/runtime terms. The existing setuptools autocommand LGPL component remains unchanged; only setuptools itself changes from 79.0.1 to 80.9.0 to satisfy native LlamaIndex.
+
+Three wheel notice gaps were supplemented: tokenizers 0.23.3 from its exact SHA-256-verified PyPI source archive, llama-index-workflows 2.26.1 from run-llama/workflows-py commit 6a612d9414971f579b4af7281332ef6d339080bc, and llama-index-instrumentation 0.6.0 from run-llama/llama_index commit 3aaab93a2e823b9637ce3c6f0611e5e18a4a7a5b. The release manifests match the exact package versions and MIT declarations; the root notices are retained.
+
+The tokenizers source archive's Cargo.lock contains 151 registry crates plus two local packages. Every registry archive was verified against its lock checksum; their original license/copyright notices and declarations are retained conservatively, including target/optional source packages. All offer permissive license routes; MIT/Apache is selected where LGPL is an alternative. This inventory does not assert every locked source is present in the compiled Linux wheel or complete artifact-specific distribution compliance. Existing base image, binary/source correspondence, source-offer and release review obligations remain.
+
+The builder copies the complete consolidated notices and manifest into `/usr/share/licenses/camus-native-knowledge`, preserving wheel-installed notices and original DeepTutor LICENSE/THIRD_PARTY_NOTICES. Preparation and installation fail on changed reviewed hashes. No model weights, additional parser family or provider/partner service is approved by this record.

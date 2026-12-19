@@ -1,0 +1,61 @@
+{
+  "scope": "Bounded native persistence/recovery and optional six-module profile; no owner installation or full parity",
+  "files": {
+    "background.json": {
+      "bytes": 262,
+      "sha256": "b21df2597dfa80fded021596ddd89687af33c1ae0ebaf26073331d4bd3133179"
+    },
+    "context.json": {
+      "bytes": 601,
+      "sha256": "63a81c1c95a36adec6d22ed15bd935df9ce1ef5ac2a8b3443d5764ec17d17041"
+    },
+    "edge-recovery.json": {
+      "bytes": 441,
+      "sha256": "948910a02f22dca608a9b4f4a1d60cbe6ee1dddc855d9dc011d2429439f0d080"
+    },
+    "expiry.json": {
+      "bytes": 279,
+      "sha256": "8849ec8b0ef9360f1b384eff12666cb8396a98b2fd13daf65deb5e3b5df27fd1"
+    },
+    "frame.json": {
+      "bytes": 2550,
+      "sha256": "68541454f36f5f16a463676691e9e4ba9ec22c45e6da33a235d4f1bacb5c7abe"
+    },
+    "module-build.json": {
+      "bytes": 9500,
+      "sha256": "d4af695ef1b4e25540927a7ffb57745ecb210bdf877965ff18268ce03f2298a4"
+    },
+    "native-frontend.log": {
+      "bytes": 298380,
+      "sha256": "8ab5358a78ec0244b60a2657d8bb0ed40ca74761a4abc088a609abb0aabbdd88"
+    },
+    "native-modules.json": {
+      "bytes": 660,
+      "sha256": "15a43aa48b1395ce19204eade1ea26b8c623553ebd05ec52f97709847be7444b"
+    },
+    "production.log": {
+      "bytes": 4142,
+      "sha256": "9882362c8f6d983c847a62cc4d78de5c8322de8a7a99c0125701fdbe8aa6384a"
+    },
+    "REVIEW.md": {
+      "bytes": 6415,
+      "sha256": "3cb1fd93eda5e8216bb4c0b06c470b1e6fa6c5f06c308275ccbdcbc7f5cc672b"
+    },
+    "shell-linux.log": {
+      "bytes": 5050,
+      "sha256": "b701244fac88210ef3fce63848b883131cd9031f6d48c9d1efac7e31bb31c5a3"
+    },
+    "shell-windows.log": {
+      "bytes": 4947,
+      "sha256": "f48bbb7d758aa8ccce6c311d4447be58c991979dad48110e892c952e47e619ac"
+    },
+    "stale-snapshot.json": {
+      "bytes": 340,
+      "sha256": "0f587c4cadf4654a454d3f8b69ab3df608f150ef54942c8e1af3c5488963b4a2"
+    },
+    "state.json": {
+      "bytes": 623,
+      "sha256": "d689294c54d9d574670ed48c58811164a17ce307c5d59808314ac84775a1e6e8"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "run": "7a0cfe45db",
+  "exitCode": 0,
+  "frontendImage": "sha256:46aced9f85e821121b9bd73e3a868adcd4b110307b8d84ded9f560eb1ef6191f",
+  "gatewayImage": "sha256:70c405f8e3742127f7f769dbf7b8bd4ab2b3c0128e1f2f5929f2c31e0572b10b",
+  "nativeApiImage": "sha256:69276ce5aa877ef3cc0c0812350939dc30dfe74983aac0331b07d6122426966f",
+  "nativeTestImage": "sha256:548d2e4837e578ccc9897594533682e37fdd9f65859cb4bf2656896c8508b05a",
+  "nativeTestResult": {
+    "passed": 90,
+    "failed": 2,
+    "reason": "Two original Partner executor tests require the absent optional Partners module; not skipped or accepted"
+  },
+  "runtimeConfigIdenticalToBase": true,
+  "ownerDeploymentChanged": false,
+  "nativeSourceChanged": false,
+  "limits": "Calendar data/control-plane execution; not full module/automation/baseline or parity acceptance"
+}

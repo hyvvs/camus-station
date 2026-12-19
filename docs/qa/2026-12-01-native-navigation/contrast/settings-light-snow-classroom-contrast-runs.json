@@ -1,0 +1,994 @@
+[
+  {
+    "text": "Camus Station",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 16,
+    "fontWeight": "650",
+    "rects": [
+      {
+        "x": 84,
+        "y": 28,
+        "width": 106.109375,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 314,
+        "y": 29.25,
+        "width": 69.4375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Settings",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 423.4375,
+        "y": 29.25,
+        "width": 51.421875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Search or jump to…",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1029.390625,
+        "y": 30,
+        "width": 110.90625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Ctrl",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1171.296875,
+        "y": 31.5,
+        "width": 16.921875,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "⇧ P",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1188.21875,
+        "y": 31.5,
+        "width": 17.953125,
+        "height": 12
+      }
+    ]
+  },
+  {
+    "text": "AI settings",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1307.171875,
+        "y": 29.25,
+        "width": 65.828125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Settings",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 18,
+    "fontWeight": "700",
+    "rects": [
+      {
+        "x": 145,
+        "y": 107,
+        "width": 73.046875,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "General",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 170,
+        "y": 203.265625,
+        "width": 48.4375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "AI connections",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 170,
+        "y": 244.15625,
+        "width": 92.734375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Connections & models",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 172,
+        "y": 282.046875,
+        "width": 132.515625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Provider profiles",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 172,
+        "y": 314.921875,
+        "width": 97.171875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Classroom providers",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 172,
+        "y": 347.796875,
+        "width": 122.03125,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Language models",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 172,
+        "y": 380.671875,
+        "width": 105.03125,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Task models",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 172,
+        "y": 413.546875,
+        "width": 74.171875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Classroom model roles",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 172,
+        "y": 446.421875,
+        "width": 138.015625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Classroom token plan",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 172,
+        "y": 479.296875,
+        "width": 127.65625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Learning",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 170,
+        "y": 523.171875,
+        "width": 54.671875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Knowledge & files",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 170,
+        "y": 564.0625,
+        "width": 111.40625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Media & web",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 170,
+        "y": 604.953125,
+        "width": 79.859375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Agents & tools",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 170,
+        "y": 645.84375,
+        "width": 89.65625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Agent connections",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 170,
+        "y": 686.734375,
+        "width": 117.03125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "System",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 170,
+        "y": 727.625,
+        "width": 46.359375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Course Model Config",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 18,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 393,
+        "y": 114,
+        "width": 184.453125,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "Follows parent",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1187.328125,
+        "y": 184,
+        "width": 82.671875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Own setting",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1312,
+        "y": 184,
+        "width": 68,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Page by page",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 611.0596313476562,
+        "y": 607.6416625976562,
+        "width": 58.469970703125,
+        "height": 11.40875244140625
+      }
+    ]
+  },
+  {
+    "text": "Outside the pipeline",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 423.62982177734375,
+        "y": 284.1214904785156,
+        "width": 85.41299438476562,
+        "height": 11.408782958984375
+      }
+    ]
+  },
+  {
+    "text": "Standalone",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1192.906982421875,
+        "y": 284.1214904785156,
+        "width": 48.33447265625,
+        "height": 11.408782958984375
+      }
+    ]
+  },
+  {
+    "text": "Default model",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13.5,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 818.8623046875,
+        "y": 302.3424072265625,
+        "width": 74.1314697265625,
+        "height": 13.038604736328125
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(133, 68, 0, 1)",
+    "fontSize": 15,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 794.4149169921875,
+        "y": 326.4969482421875,
+        "width": 39.42138671875,
+        "height": 15.483306884765625
+      }
+    ]
+  },
+  {
+    "text": "Agent",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 458.6710510253906,
+        "y": 314.0440673828125,
+        "width": 30.66107177734375,
+        "height": 13.03857421875
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 434.22369384765625,
+        "y": 337.90570068359375,
+        "width": 34.633758544921875,
+        "height": 12.22369384765625
+      }
+    ]
+  },
+  {
+    "text": "Voice input",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 1227.9482421875,
+        "y": 314.0440673828125,
+        "width": 57.5277099609375,
+        "height": 13.03857421875
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(133, 68, 0, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1203.5008544921875,
+        "y": 337.90570068359375,
+        "width": 34.6337890625,
+        "height": 12.22369384765625
+      }
+    ]
+  },
+  {
+    "text": "Document parsing",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 549.1263427734375,
+        "y": 477.0264892578125,
+        "width": 94.1605224609375,
+        "height": 13.038604736328125
+      }
+    ]
+  },
+  {
+    "text": "Parse",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 524.678955078125,
+        "y": 501.2956237792969,
+        "width": 24.0908203125,
+        "height": 11.408721923828125
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(133, 68, 0, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 553.6592407226562,
+        "y": 500.8881530761719,
+        "width": 34.6337890625,
+        "height": 12.223663330078125
+      }
+    ]
+  },
+  {
+    "text": "Chapters",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 524.678955078125,
+        "y": 523.0562744140625,
+        "width": 38.5555419921875,
+        "height": 11.4088134765625
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 568.1239624023438,
+        "y": 522.6488647460938,
+        "width": 34.63372802734375,
+        "height": 12.22369384765625
+      }
+    ]
+  },
+  {
+    "text": "Web research",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 730.036865234375,
+        "y": 477.0264892578125,
+        "width": 70.96099853515625,
+        "height": 13.038604736328125
+      }
+    ]
+  },
+  {
+    "text": "Query",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 705.5894775390625,
+        "y": 501.2956237792969,
+        "width": 25.9371337890625,
+        "height": 11.408721923828125
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 736.4160766601562,
+        "y": 500.8881530761719,
+        "width": 34.63372802734375,
+        "height": 12.223663330078125
+      }
+    ]
+  },
+  {
+    "text": "Search",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 705.5894775390625,
+        "y": 523.0562744140625,
+        "width": 29.75701904296875,
+        "height": 11.4088134765625
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(133, 68, 0, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 740.2359619140625,
+        "y": 522.6488647460938,
+        "width": 34.6337890625,
+        "height": 12.22369384765625
+      }
+    ]
+  },
+  {
+    "text": "Fetch",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 705.5894775390625,
+        "y": 550.8651733398438,
+        "width": 23.44140625,
+        "height": 11.40875244140625
+      }
+    ]
+  },
+  {
+    "text": "Built-in reader",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 733.92041015625,
+        "y": 544.4095458984375,
+        "width": 70.2734375,
+        "height": 12.22369384765625
+      },
+      {
+        "x": 733.92041015625,
+        "y": 544.4095458984375,
+        "width": 48.00341796875,
+        "height": 12.22369384765625
+      }
+    ]
+  },
+  {
+    "text": "Server default",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 733.92041015625,
+        "y": 558.1357421875,
+        "width": 59.94696044921875,
+        "height": 11.40875244140625
+      },
+      {
+        "x": 733.92041015625,
+        "y": 558.1357421875,
+        "width": 49.404052734375,
+        "height": 11.40875244140625
+      }
+    ]
+  },
+  {
+    "text": "Outline",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 910.9473876953125,
+        "y": 477.0264892578125,
+        "width": 36.68377685546875,
+        "height": 13.038604736328125
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 886.5,
+        "y": 500.8881530761719,
+        "width": 34.6337890625,
+        "height": 12.223663330078125
+      }
+    ]
+  },
+  {
+    "text": "Roles",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 1091.85791015625,
+        "y": 477.0264892578125,
+        "width": 28.0889892578125,
+        "height": 13.038604736328125
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1067.4105224609375,
+        "y": 500.8881530761719,
+        "width": 34.6336669921875,
+        "height": 12.223663330078125
+      }
+    ]
+  },
+  {
+    "text": "Page content",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 1182.3131103515625,
+        "y": 640.0089111328125,
+        "width": 67.6123046875,
+        "height": 13.03863525390625
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1157.86572265625,
+        "y": 663.87060546875,
+        "width": 34.6337890625,
+        "height": 12.2236328125
+      }
+    ]
+  },
+  {
+    "text": "Page types · all follow",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1161.12548828125,
+        "y": 690.6353759765625,
+        "width": 96.6434326171875,
+        "height": 11.4088134765625
+      }
+    ]
+  },
+  {
+    "text": "Lecture actions",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 1001.402587890625,
+        "y": 640.0089111328125,
+        "width": 79.084716796875,
+        "height": 13.03863525390625
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 976.9552612304688,
+        "y": 663.87060546875,
+        "width": 34.6337890625,
+        "height": 12.2236328125
+      }
+    ]
+  },
+  {
+    "text": "Narration",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 820.4920654296875,
+        "y": 640.0089111328125,
+        "width": 48.079833984375,
+        "height": 13.03863525390625
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(133, 68, 0, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 796.0447387695312,
+        "y": 663.87060546875,
+        "width": 34.63372802734375,
+        "height": 12.2236328125
+      }
+    ]
+  },
+  {
+    "text": "Images / video",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 639.58154296875,
+        "y": 640.0089111328125,
+        "width": 74.9337158203125,
+        "height": 13.03863525390625
+      }
+    ]
+  },
+  {
+    "text": "Image",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 615.1342163085938,
+        "y": 664.278076171875,
+        "width": 26.0262451171875,
+        "height": 11.40875244140625
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(133, 68, 0, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 646.0499267578125,
+        "y": 663.87060546875,
+        "width": 34.6337890625,
+        "height": 12.2236328125
+      }
+    ]
+  },
+  {
+    "text": "Video",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 615.1342163085938,
+        "y": 686.0387573242188,
+        "width": 24.44732666015625,
+        "height": 11.40875244140625
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(133, 68, 0, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 644.4710693359375,
+        "y": 685.6312866210938,
+        "width": 34.6337890625,
+        "height": 12.22369384765625
+      }
+    ]
+  },
+  {
+    "text": "Classroom",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 13,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 458.6710510253906,
+        "y": 640.0089111328125,
+        "width": 54.713714599609375,
+        "height": 13.03863525390625
+      }
+    ]
+  },
+  {
+    "text": "Not set",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 434.22369384765625,
+        "y": 663.87060546875,
+        "width": 34.633758544921875,
+        "height": 12.2236328125
+      }
+    ]
+  },
+  {
+    "text": "81",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 450.3125,
+        "y": 763,
+        "width": 15.5625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "%",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 465.875,
+        "y": 763,
+        "width": 11.796875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Drag to pan · ⌘/Ctrl + scroll to zoom · double-click empty space to fit",
+    "color": "rgba(34, 52, 73, 1)",
+    "fontSize": 11.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 986.1875,
+        "y": 769.578125,
+        "width": 378.8125,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Close",
+    "color": "rgba(24, 37, 54, 1)",
+    "fontSize": 14,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1330.984375,
+        "y": 842,
+        "width": 38.015625,
+        "height": 17
+      }
+    ]
+  }
+]

@@ -1,0 +1,5 @@
+# Native document response formats missing from the slim base MIME database.
+application/epub+zip epub
+application/vnd.openxmlformats-officedocument.wordprocessingml.document docx
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet xlsx
+application/vnd.openxmlformats-officedocument.presentationml.presentation pptx

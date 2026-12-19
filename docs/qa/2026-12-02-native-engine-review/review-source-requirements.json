@@ -1,0 +1,9 @@
+{
+  "originalManimWheel": "0.19.0",
+  "originalManimRuntimeSourceOnlyDependencies": [
+    "manimpango<1.0.0,>=0.5.0",
+    "pycairo<2.0.0,>=1.13",
+    "srt>=3.0.0"
+  ],
+  "scope": "Metadata-only review. All original requirements are retained; source-only dependency closures are reviewed separately, no dummy packages/wheels or activation."
+}

@@ -1,0 +1,42 @@
+PASS unauthenticated tutor page, classroom page and stages API: 401
+PASS direct personal workspace: no username/password, legacy entry opens Home
+PASS shell session with real native credential; host-specific sessions absent before SSO
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat/unified_1796129630779_e11b84eb / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat/unified_1796129630779_e11b84eb / tutor
+PASS native running work: partial streamed Chat turn completes across Classroom and resumes once
+PASS context navigation: native resume/new Chat, cold saved scope, explicit General, cross-engine scoped draft and independent existing tabs
+PASS selected context: real native proof, encrypted metadata readback in another browser context, wrong-scope preservation and stale revision denial
+PASS real native context: verified owner, General/scoped workspace, metadata-only conversation, original wrong-scope 404 and no caller-selected owner
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+PASS native module runtime: 6/25 original modules ready, Memory read/write/restore, Notebook record/rename/export/delete and wrong-scope denial, visualizer catalog and cross-engine persistence
+PASS combined skill inventory: native Tutor CRUD/scope shadowing, reviewed starter linkage, explicit disabled Classroom runtime; no model turn
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /chat/unified_1796129630779_e11b84eb / tutor
+PASS expired authority session: native access denied, ordinary Settings/Chat navigation recovers in place and retains draft
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+PASS continuous Settings: cancel, original saved draft/return, discard and approved unsaved exit/re-entry
+PASS continuous Classroom Settings: one navigation, original preference change/restore, close and native focus access
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+PASS continuous workspace context: original switch UI, separate General/scoped drafts, retained selected href and draft across both engines
+PASS joined native UI: persistent frame, both drafts, Back/Forward, Settings guard, streamed native reply/reload, original native action; zero cross-engine document requests or SSO

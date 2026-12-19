@@ -20,6 +20,18 @@ class BodyTests(unittest.TestCase):
         self.assertEqual(result['tools'][0]['type'],'namespace');self.assertEqual(result['tools'][0]['tools'][0]['name'],'kb.lookup')
         self.assertFalse(result['tools'][0]['tools'][0]['strict'])
 
+    def test_direct_native_cache_markers_removed_without_touching_conversation_or_schema(self):
+        raw={'model':'m','input':[{'role':'user','content':[{'type':'input_text','text':'prompt_cache_breakpoint is literal study text','prompt_cache_breakpoint':{'mode':'explicit'}}]},
+            {'type':'reasoning','id':'r','encrypted_content':'unchanged'},
+            {'type':'function_call','call_id':'call-1','name':'read_skill','arguments':'{"prompt_cache_breakpoint":"literal argument"}'}],
+            'prompt_cache_options':{'mode':'explicit'},'tools':[{'type':'function','name':'read_skill','parameters':{'type':'object','properties':{'prompt_cache_breakpoint':{'type':'string'}}}}]}
+        before=json.loads(json.dumps(raw));result=response_body(raw)
+        self.assertNotIn('prompt_cache_options',result);self.assertNotIn('prompt_cache_breakpoint',result['input'][0]['content'][0])
+        self.assertEqual(raw,before)
+        self.assertEqual(result['input'][0]['content'][0]['text'],raw['input'][0]['content'][0]['text'])
+        self.assertEqual(result['input'][1],raw['input'][1]);self.assertEqual(result['input'][2]['arguments'],raw['input'][2]['arguments'])
+        self.assertIn('prompt_cache_breakpoint',result['tools'][0]['tools'][0]['parameters']['properties'])
+
     def test_inline_images_files_and_structured_output(self):
         result=response_body({'model':'m','messages':[{'role':'user','content':[{'type':'text','text':'Read this'},
             {'type':'image_url','image_url':{'url':'data:image/png;base64,AA=='}},

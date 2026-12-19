@@ -236,6 +236,8 @@ class TurnExecutor:
             )
         )
         try:
+            if (runner := getattr(self, "source_execution_extension", None)) and await runner(execution):
+                return
             # A queued turn may start after a learner's material grant changes.
             # Recheck before prompt construction and reading-tool execution.
             material_id = _reading_material_id(payload.get("reading_material_id"))

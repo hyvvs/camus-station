@@ -1,0 +1,210 @@
+"""One read-only inventory over original skill authorities.
+
+No package copying, inferred cross-engine compatibility, installation or skill
+execution occurs here. Native grants and workspace ceilings remain native.
+Catalogue availability is advisory; execution must revalidate the original
+resource, exact reviewed version and runner permission at the point of use.
+"""
+import hashlib
+import json
+
+import httpx
+from fastapi import Depends, HTTPException, Request
+from merge_contracts.study_context import NativeReference
+from deeptutor_client import (DeepTutorClient, TutorUnavailable, SOCRATIC_NATIVE,
+                             SOCRATIC_BLOB, LICENSE_BLOB, git_blob, prompt_body)
+from skill_registry import SkillRegistry, SkillNotFound
+
+
+def identity(engine, layer, scope, name):
+    raw = json.dumps([engine, layer, scope, name], ensure_ascii=False, separators=(",", ":")).encode()
+    return "native:" + hashlib.sha256(raw).hexdigest()
+
+
+def items(value, *, wrapped=False):
+    rows = value.get("skills") if wrapped and isinstance(value, dict) else value
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise HTTPException(502, "The native skill inventory was incomplete")
+    return rows
+
+
+def text(value, *, required=False):
+    if not isinstance(value, str) or len(value) > 16000 or (required and not value.strip()):
+        raise HTTPException(502, "The native skill metadata was incomplete")
+    return value
+
+
+class SkillLibrary:
+    def __init__(self, app, config):
+        self.app, self.config, self.transport = app, config, None
+
+    async def read_native(self, client, path, *, params=None):
+        try:
+            response = await client.get(path, params=params)
+            if response.status_code in (401, 403, 404):
+                raise HTTPException(response.status_code, "This native skill inventory is unavailable")
+            if response.status_code != 200:
+                raise HTTPException(502, "The native skill inventory could not load")
+            return response.json()
+        except (httpx.HTTPError, ValueError):
+            raise HTTPException(503, "The native skill inventory is unavailable. Try again") from None
+
+    async def tutor(self, principal, scope):
+        # Reuse the native account/scope proof; never accept an owner or URL.
+        _, proof = await self.app.state.native_context_resolver.resolve(
+            principal, NativeReference("tutor", "workspace", scope), None)
+        token = self.app.state.gateway_sessions.native_token_for_session(principal)
+        try:
+            native = DeepTutorClient(self.config.deeptutor_api_origin, token, transport=self.transport)
+        except (TutorUnavailable, ValueError):
+            raise HTTPException(503, "The native skill connection is unavailable") from None
+        async with native.http() as client:
+            catalogue = await self.read_native(client, "/api/settings/workspace/registrations")
+            rows = catalogue.get("workspaces") if isinstance(catalogue, dict) else None
+            if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+                raise HTTPException(502, "The native workspace inventory was incomplete")
+            canonical = proof["resolvedReference"]["id"]
+            matches = [row for row in rows if row.get("workspace_id") == canonical]
+            if len(matches) != 1:
+                raise HTTPException(409, "The native workspace changed. Reload the skill inventory")
+            resources = matches[0].get("resources")
+            if resources is not None and not isinstance(resources, dict):
+                raise HTTPException(502, "The native workspace selection was incomplete")
+            allowed = (resources or {}).get("skills")
+            if allowed is not None and (not isinstance(allowed, list) or not all(isinstance(s, str) for s in allowed)):
+                raise HTTPException(502, "The native workspace skill selection was incomplete")
+            account = items(await self.read_native(client, "/api/skills/list", params={"dt_workspace": scope}), wrapped=True)
+            workspace = items(await self.read_native(client, "/api/skills/list", params={"dt_workspace": scope, "skill_workspace": scope}), wrapped=True) if scope else []
+        # Original order: workspace, account, assigned admin, builtins. The
+        # account endpoint already resolves account/admin/builtin precedence.
+        selected = {}
+        for layer, source in [("workspace", workspace), (None, account)]:
+            for row in source:
+                name = text(row.get("name"), required=True)
+                origin = layer or {"user": "account", "admin": "admin", "builtin": "builtin"}.get(row.get("source"))
+                if origin is None:
+                    raise HTTPException(502, "The native skill source was incomplete")
+                if name in selected:
+                    continue
+                enabled = allowed is None or name in allowed
+                selected[name] = {
+                    "id": identity("tutor", origin, canonical if origin == "workspace" else None, name),
+                    "name": name, "description": text(row.get("description", "")),
+                    "origin": "tutor", "native": {"engine": "tutor", "id": name, "layer": origin,
+                        "workspace": scope if origin == "workspace" else None},
+                    "availability": {"tutor": "available" if enabled else "workspace-disabled"},
+                    "versionRef": None, "review": "native-not-evaluated",
+                }
+        return list(selected.values())
+
+    async def classroom(self, principal):
+        if not self.config.openmaic_api_origin:
+            raise HTTPException(503, "The classroom skill connection is not configured")
+        try:
+            token = self.app.state.gateway_assertions.sign(principal)
+        except (RuntimeError, PermissionError):
+            raise HTTPException(503, "The classroom skill identity is unavailable") from None
+        async with httpx.AsyncClient(base_url=self.config.openmaic_api_origin, timeout=15,
+                trust_env=False, follow_redirects=False, transport=self.transport,
+                headers={"Authorization": "Bearer " + token}) as client:
+            rows = items(await self.read_native(client, "/api/agent/skills"))
+        result, seen = [], set()
+        for row in rows:
+            name, native_id = text(row.get("title") or row.get("name"), required=True), text(row.get("id"), required=True)
+            source = row.get("source")
+            if source not in ("builtin", "user") or native_id in seen:
+                raise HTTPException(502, "The classroom skill identity was incomplete")
+            seen.add(native_id)
+            result.append({"id": identity("classroom", source, None, native_id), "name": name,
+                "description": text(row.get("description", "")), "origin": "classroom",
+                "native": {"engine": "classroom", "id": native_id, "layer": source, "workspace": None},
+                "availability": {"classroom": "available"}, "versionRef": None, "review": "native-not-evaluated"})
+        return result
+
+    def installed(self, principal, scope):
+        # The existing slice calls General 'personal'. Do not reinterpret it as
+        # a native workspace ID or carry its enablement into another workspace.
+        registry = SkillRegistry(self.config.state_dir / "skills")
+        rows = registry.list(principal.owner_id, workspace="personal" if scope == "" else None)
+        return [{"id": "installed:" + row["skillId"], "name": row["displayName"],
+            "description": "", "origin": "installed", "native": None,
+            "availability": {}, "versionRef": row["versionRef"], "review": "reviewed-metadata",
+            "enabledInLegacyGeneral": bool(row.get("enabled")), "licenseIds": row["licenseIds"]} for row in rows]
+
+    async def link_starter(self, principal, rows):
+        canonical = next((row for row in rows if row["id"] == "installed:socratic-tutor"), None)
+        native = next((row for row in rows if row["origin"] == "tutor" and
+                       row["native"]["id"] == SOCRATIC_NATIVE and row["native"]["layer"] == "account"), None)
+        if canonical is None or native is None:
+            return rows
+        registry = SkillRegistry(self.config.state_dir / "skills")
+        try:
+            source = registry.read(principal.owner_id, "socratic-tutor", version_ref=canonical["versionRef"])
+            notice = registry.read(principal.owner_id, "socratic-tutor", "LICENSE.md",
+                                   version_ref=canonical["versionRef"], inherited_notice=True)
+        except (SkillNotFound, FileNotFoundError, ValueError):
+            raise HTTPException(409, "The reviewed starter package changed") from None
+        if git_blob(source) != SOCRATIC_BLOB or git_blob(notice) != LICENSE_BLOB:
+            raise HTTPException(409, "The reviewed starter package changed")
+        try:
+            client = DeepTutorClient(self.config.deeptutor_api_origin,
+                self.app.state.gateway_sessions.native_token_for_session(principal), transport=self.transport)
+        except (TutorUnavailable, ValueError):
+            raise HTTPException(503, "The native starter connection is unavailable") from None
+        async with client.http() as http:
+            detail = await self.read_native(http, "/api/skills/" + SOCRATIC_NATIVE)
+        # A matching name is insufficient: preserve a changed native package as
+        # a distinct item. Never overwrite it or merge unrelated same-name skills.
+        if not isinstance(detail, dict) or detail.get("name") != SOCRATIC_NATIVE or detail.get("source") != "user":
+            raise HTTPException(502, "The native starter identity changed")
+        try:
+            body = prompt_body(detail["content"]) if isinstance(detail.get("content"), str) else None
+        except TutorUnavailable:
+            body = None
+        if body != prompt_body(source.decode("utf-8")):
+            return rows
+        canonical.update(description=native["description"], native=native["native"],
+                         availability=native["availability"], review="verified-starter-prompt")
+        return [row for row in rows if row is not native]
+
+    async def catalog(self, principal, scope):
+        result, states = [], {}
+        for engine, read in [("tutor", lambda: self.tutor(principal, scope)), ("classroom", lambda: self.classroom(principal))]:
+            try:
+                result.extend(await read())
+                states[engine] = {"status": "ready"}
+            except HTTPException as error:
+                # Never turn an unavailable native service into an empty,
+                # complete catalogue, or hide malformed metadata as success.
+                states[engine] = {"status": "unavailable", "httpStatus": error.status_code}
+        try:
+            result.extend(self.installed(principal, scope))
+        except (ValueError, OSError):
+            states["installed"] = {"status": "unavailable", "httpStatus": 409}
+        try:
+            result = await self.link_starter(principal, result)
+        except HTTPException as error:
+            states["starterBinding"] = {"status": "unavailable", "httpStatus": error.status_code}
+        return {"scope": {"engine": "tutor", "kind": "workspace", "id": scope},
+                "skills": result, "engines": states,
+                "complete": all(row["status"] == "ready" for row in states.values())}
+
+
+def register_skill_library(app, config, session_dependency):
+    library = SkillLibrary(app, config)
+    app.state.skill_library = library
+
+    @app.get("/gateway/skill-library")
+    async def catalog(request: Request, principal=Depends(session_dependency)):
+        if not config.continuous_frontend:
+            raise HTTPException(404, "Not found")
+        if principal.origin != config.authority_origin:
+            raise HTTPException(403, "Application origin required")
+        query = list(request.query_params.multi_items())
+        if len(query) != 1 or query[0][0] != "dt_workspace" or len(query[0][1]) > 4096:
+            raise HTTPException(400, "Use one explicit native workspace selection")
+        result = await library.catalog(principal, query[0][1])
+        from app import require_gateway_session
+        if require_gateway_session(request).session_hash != principal.session_hash:
+            raise HTTPException(401, "Application session expired")
+        return result

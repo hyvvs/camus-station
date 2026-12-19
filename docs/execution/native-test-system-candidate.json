@@ -1,0 +1,61 @@
+{
+  "status": "owner-approved-provisioned-isolated-test-only",
+  "scope": "isolated-original-backend-development-test-image-only",
+  "packages": [
+    {
+      "package": "libproc2-0",
+      "version": "2:4.0.4-9",
+      "file": "libproc2-0_2%3a4.0.4-9_amd64.deb",
+      "sha256": "c9d61caab1b2ddfc3f17edb95be31b9809fcb2daf27d853dff615bc4ebd08b4b",
+      "url": "https://deb.debian.org/debian/pool/main/p/procps/libproc2-0_4.0.4-9_amd64.deb",
+      "copyrightSha256": "90a66617c36d83068b52bbb77cbfef1234f526bfa287156d9d05f7df4d339539",
+      "licenseSections": [
+        "GPL-2.0+",
+        "LGPL-2.0+",
+        "LGPL-2.1+"
+      ]
+    },
+    {
+      "package": "procps",
+      "version": "2:4.0.4-9",
+      "file": "procps_2%3a4.0.4-9_amd64.deb",
+      "sha256": "4db90bb6776772fc52585d6b1fbfc52ec2a85480e1b4363b743fbb2ffa2a5375",
+      "url": "https://deb.debian.org/debian/pool/main/p/procps/procps_4.0.4-9_amd64.deb",
+      "copyrightSha256": "90a66617c36d83068b52bbb77cbfef1234f526bfa287156d9d05f7df4d339539",
+      "licenseSections": [
+        "GPL-2.0+",
+        "LGPL-2.0+",
+        "LGPL-2.1+"
+      ]
+    }
+  ],
+  "signedRepositoryMetadataVerifiedByApt": true,
+  "simulation": {
+    "newPackages": 2,
+    "existingPackagesUpgraded": 0,
+    "packagesRemoved": 0
+  },
+  "fullSourceBaselineBeforeHarnessCorrections": {
+    "passed": 13745,
+    "failed": 5,
+    "skipped": 136,
+    "collectionErrors": 0
+  },
+  "correctedHarnessTargetedChecks": {
+    "passed": 4,
+    "failed": 0
+  },
+  "remainingNeed": "Original simulated Darwin process group test requires real /bin/ps; no fake binary or altered test is proposed",
+  "ownerApproval": {
+    "date": "2026-12-01",
+    "response": "Approve these local test utilities",
+    "scope": "procps and libproc2-0 2:4.0.4-9, unmodified with notices, isolated development/test image, local personal/development use only; no owner/app runtime change or public distribution"
+  },
+  "completeOriginalUnitBaseline": {
+    "passed": 13750,
+    "skipped": 136,
+    "failed": 0,
+    "collectionErrors": 0,
+    "exitCode": 0
+  }
+}

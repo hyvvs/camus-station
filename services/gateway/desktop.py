@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import sqlite3
 import struct
+import shutil
+import asyncio
 from uuid import uuid4
 import zlib
 from fastapi import Depends, HTTPException, Request
@@ -24,7 +26,9 @@ THEME_IDS = {t["id"] for t in BUILTINS} | {"system"}
 COLOR_KEYS = {"surface","text","muted","accent","accentText","backdrop","tint","border"}
 HEX = re.compile(r"#[a-fA-F0-9]{6}\Z")
 ASSET = re.compile(r"[a-f0-9]{32}\Z")
-MAX_IMAGE = 10 * 1024 * 1024
+MAX_IMAGE = 128 * 1024 * 1024
+MAX_IMAGE_PIXELS = 256_000_000
+MAX_IMAGE_SIDE = 32768
 
 
 def validate(value, existing=None):
@@ -53,6 +57,25 @@ def validate_theme(value):
     return {"name":name.strip(),"mode":value["mode"],"colors":{k:v.lower() for k,v in colors.items()}}
 
 
+def background_storage_allowance(path):
+    disk=shutil.disk_usage(path)
+    reserve=min(512*1024*1024,disk.total//20)
+    return max(0,(disk.free-reserve)//4)
+
+
+def available_background_memory():
+    memory=512*1024*1024
+    try:
+        entries=dict(line.split(":",1) for line in Path("/proc/meminfo").read_text().splitlines())
+        memory=int(entries["MemAvailable"].split()[0])*1024
+    except (OSError,ValueError,KeyError): pass
+    try:
+        ceiling=Path("/sys/fs/cgroup/memory.max").read_text().strip()
+        if ceiling!="max":memory=min(memory,max(0,int(ceiling)-int(Path("/sys/fs/cgroup/memory.current").read_text())))
+    except (OSError,ValueError): pass
+    return memory
+
+
 def image_shape(data):
     """Read bounded raster headers, without an external parser, executable formats or decompression."""
     if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data)>=33 and data[12:16]==b"IHDR" and data[8:12]==b"\0\0\0\r":
@@ -63,8 +86,13 @@ def image_shape(data):
             size=int.from_bytes(data[offset:offset+4],"big"); kind=data[offset+4:offset+8]; end=offset+12+size
             if end>len(data) or zlib.crc32(data[offset+4:end-4]) & 0xffffffff != int.from_bytes(data[end-4:end],"big"): raise ValueError("Invalid PNG image")
             chunks.add(kind); offset=end
-            if kind==b"IEND": break
-        if not {b"IDAT",b"IEND"}<=chunks or offset!=len(data): raise ValueError("Incomplete PNG image")
+            if kind==b"IEND":
+                if size: raise ValueError("Invalid PNG trailer")
+                break
+        # IEND ends the raster datastream. Some image editors leave extra bytes
+        # afterwards; preserve the original file but never interpret that tail.
+        # Private reads force raster MIME, nosniff and a restrictive CSP.
+        if not {b"IDAT",b"IEND"}<=chunks: raise ValueError("Incomplete PNG image")
         w,h=struct.unpack(">II",data[16:24]); mime="image/png"
     elif data[:3]==b"\xff\xd8\xff":
         offset=2; w=h=0; mime="image/jpeg"
@@ -98,7 +126,7 @@ def image_shape(data):
             w=int.from_bytes(data[26:28],"little")&0x3fff; h=int.from_bytes(data[28:30],"little")&0x3fff
         else: raise ValueError("Unsupported WebP header")
     else: raise ValueError("Choose a PNG, JPEG or WebP image")
-    if not (0<w<=16000 and 0<h<=16000 and w*h<=40_000_000): raise ValueError("Backgrounds must be at most 40 megapixels")
+    if not (0<w<=MAX_IMAGE_SIDE and 0<h<=MAX_IMAGE_SIDE and w*h<=MAX_IMAGE_PIXELS): raise ValueError("Choose a background at most 256 megapixels and 32,768 pixels per side")
     return mime,w,h
 
 
@@ -128,7 +156,7 @@ class AppearanceStore:
 
     def context(self, owner):
         with self.connect() as db:
-            return {**self._read(db,owner),"themes":[{"id":r[0],"revision":r[1],**json.loads(r[2])} for r in db.execute("SELECT id,revision,value FROM themes WHERE owner=? ORDER BY rowid",(owner,))],
+            return {**self._read(db,owner),"backgroundLimits":self.background_limits(),"themes":[{"id":r[0],"revision":r[1],**json.loads(r[2])} for r in db.execute("SELECT id,revision,value FROM themes WHERE owner=? ORDER BY rowid",(owner,))],
                     "backgrounds":[dict(zip(("id","name","mime","width","height","bytes"),r)) for r in db.execute("SELECT id,name,mime,width,height,size FROM backgrounds WHERE owner=? ORDER BY rowid DESC",(owner,))]}
 
     def put(self,owner,revision,value):
@@ -171,8 +199,14 @@ class AppearanceStore:
         if not ASSET.fullmatch(id): raise HTTPException(404,"Background not found")
         return self.assets/hashlib.sha256(owner.encode()).hexdigest()/id
 
-    def add_background(self,owner,name,data):
-        if len(data)>MAX_IMAGE: raise ValueError("Background images must be 10 MB or smaller")
+    def background_limits(self):
+        memory=available_background_memory()
+        return {"maxBytes":max(0,min(MAX_IMAGE,memory//4,background_storage_allowance(self.assets))),"maxPixels":MAX_IMAGE_PIXELS,"maxSide":MAX_IMAGE_SIDE}
+
+    def add_background(self,owner,name,data,allowance=None):
+        # The route reserves its memory allowance before reading the body.
+        limit=self.background_limits()["maxBytes"] if allowance is None else min(MAX_IMAGE,allowance,background_storage_allowance(self.assets))
+        if len(data)>limit: raise ValueError("The image exceeds the workspace's current memory or storage allowance. Free space and try again.")
         mime,w,h=image_shape(data); id=uuid4().hex; path=self.asset_path(owner,id)
         path.parent.mkdir(mode=0o700,exist_ok=True)
         with self.connect() as db:
@@ -229,17 +263,22 @@ def register_desktop(app,config,require_session,require_csrf,json_body):
         if set(body)!={"id","revision"} or type(body.get("id")) is not str or type(body.get("revision")) is not int: raise HTTPException(400,"Invalid theme request")
         return store.delete_theme(principal.owner_id,body["id"],body["revision"])
 
+    upload_serial=asyncio.Semaphore(1)
     @app.post("/gateway/desktop/backgrounds")
     async def upload(request:Request,principal=Depends(require_csrf)):
         from urllib.parse import unquote
-        data=bytearray()
-        async for chunk in request.stream():
-            data.extend(chunk)
-            if len(data)>MAX_IMAGE: raise HTTPException(413,"Background images must be 10 MB or smaller")
-        name=unquote(request.headers.get("x-file-name","Background"))[:120]
-        name="".join(c for c in name if ord(c)>=32).replace("\\","/").rsplit("/",1)[-1] or "Background"
-        try: return store.add_background(principal.owner_id,name,bytes(data))
-        except ValueError as exc: raise HTTPException(400,str(exc)) from None
+        # Backpressure concurrent large uploads before allocating their bodies.
+        async with upload_serial:
+            allowance=store.background_limits()["maxBytes"]
+            if allowance<1: raise HTTPException(507,"Free some workspace resources before adding a background.")
+            data=bytearray()
+            async for chunk in request.stream():
+                if len(data)+len(chunk)>allowance: raise HTTPException(413,"The image exceeds the current workspace upload allowance. Free space and try again.")
+                data.extend(chunk)
+            name=unquote(request.headers.get("x-file-name","Background"))[:120]
+            name="".join(c for c in name if ord(c)>=32).replace(chr(92),"/").rsplit("/",1)[-1] or "Background"
+            try: return store.add_background(principal.owner_id,name,bytes(data),allowance)
+            except ValueError as exc: raise HTTPException(400,str(exc)) from None
 
     @app.get("/gateway/desktop/backgrounds/{id}")
     def background(id:str,principal=Depends(require_session)):

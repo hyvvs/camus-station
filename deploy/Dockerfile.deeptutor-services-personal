@@ -1,0 +1,24 @@
+# Explicit personal/development profile; original SDKs and existing native Node.
+ARG NATIVE_NODE_IMAGE=camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+ARG NATIVE_DOCUMENT_IMAGE=camus-native-knowledge-personal-api:probe@sha256:4e02ef48cd240e02bda310f0043c4e75aeee8fad872de1c8f0a1f12d69006bf5
+FROM ${NATIVE_NODE_IMAGE} AS original-node
+FROM ${NATIVE_DOCUMENT_IMAGE}
+ARG CAMUS_PERSONAL_SERVICES=0
+LABEL org.camus.distribution="local-personal-development-only"
+USER root
+COPY --from=original-node /usr/local/bin/node /usr/local/bin/node
+COPY --from=original-node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+COPY --from=original-node /usr/local/LICENSE /usr/share/licenses/node/LICENSE
+COPY . /service-source/
+RUN --network=none test "$CAMUS_PERSONAL_SERVICES" = "1" \
+    && test ! -e /etc/mime.types \
+    && cp /service-source/native-media.types /etc/mime.types \
+    && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /service-source/install_native_services.py \
+    && mkdir -p /usr/share/licenses/camus-native-services /usr/share/licenses/deeptutor \
+    && cp /service-source/NOTICES.txt /service-source/dependency-inputs.json /usr/share/licenses/camus-native-services/ \
+    && cp /service-source/LICENSE /service-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/deeptutor/ \
+    && rm -rf /service-source /tmp/native-service-wheels
+WORKDIR /app
+USER deeptutor

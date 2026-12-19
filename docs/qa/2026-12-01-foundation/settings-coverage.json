@@ -1,0 +1,495 @@
+{
+  "registry": 52,
+  "coverage": [
+    {
+      "engine": "tutor",
+      "section": "general",
+      "path": "/settings/general"
+    },
+    {
+      "engine": "tutor",
+      "section": "appearance",
+      "path": "/settings/appearance"
+    },
+    {
+      "engine": "tutor",
+      "section": "connections",
+      "path": "/settings/connections"
+    },
+    {
+      "engine": "tutor",
+      "section": "llm",
+      "path": "/settings/llm"
+    },
+    {
+      "engine": "tutor",
+      "section": "task-models",
+      "path": "/settings/task-models"
+    },
+    {
+      "engine": "tutor",
+      "section": "starters",
+      "path": "/settings/starters"
+    },
+    {
+      "engine": "tutor",
+      "section": "attachments",
+      "path": "/settings/attachments"
+    },
+    {
+      "engine": "tutor",
+      "section": "video-learning",
+      "path": "/settings/video-learning"
+    },
+    {
+      "engine": "tutor",
+      "section": "progress",
+      "path": "/settings/progress"
+    },
+    {
+      "engine": "tutor",
+      "section": "memory",
+      "path": "/settings/memory"
+    },
+    {
+      "engine": "tutor",
+      "section": "workspace",
+      "path": "/settings/workspace"
+    },
+    {
+      "engine": "tutor",
+      "section": "knowledge",
+      "path": "/settings/knowledge"
+    },
+    {
+      "engine": "tutor",
+      "section": "embedding",
+      "path": "/settings/embedding"
+    },
+    {
+      "engine": "tutor",
+      "section": "data-migration",
+      "path": "/settings/data-migration"
+    },
+    {
+      "engine": "tutor",
+      "section": "archive",
+      "path": "/settings/archive"
+    },
+    {
+      "engine": "tutor",
+      "section": "search",
+      "path": "/settings/search"
+    },
+    {
+      "engine": "tutor",
+      "section": "voice",
+      "path": "/settings/voice"
+    },
+    {
+      "engine": "tutor",
+      "section": "multimodal",
+      "path": "/settings/multimodal"
+    },
+    {
+      "engine": "tutor",
+      "section": "tools",
+      "path": "/settings/tools"
+    },
+    {
+      "engine": "tutor",
+      "section": "capabilities",
+      "path": "/settings/capabilities"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-claude-code",
+      "path": "/settings/agent-claude-code"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-codex",
+      "path": "/settings/agent-codex"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-grok",
+      "path": "/settings/agent-grok"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-antigravity",
+      "path": "/settings/agent-antigravity"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-kimi",
+      "path": "/settings/agent-kimi"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-opencode",
+      "path": "/settings/agent-opencode"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-mimo",
+      "path": "/settings/agent-mimo"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-hermes",
+      "path": "/settings/agent-hermes"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-hermes-remote",
+      "path": "/settings/agent-hermes-remote"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-openclaw",
+      "path": "/settings/agent-openclaw"
+    },
+    {
+      "engine": "tutor",
+      "section": "agent-deepseek-harness",
+      "path": "/settings/agent-deepseek-harness"
+    },
+    {
+      "engine": "tutor",
+      "section": "usage",
+      "path": "/settings/usage"
+    },
+    {
+      "engine": "tutor",
+      "section": "network",
+      "path": "/settings/network"
+    },
+    {
+      "engine": "tutor",
+      "section": "status",
+      "path": "/settings/status"
+    },
+    {
+      "engine": "tutor",
+      "section": "about",
+      "path": "/settings/about"
+    },
+    {
+      "engine": "classroom",
+      "section": "general",
+      "fragment": "#settings/general"
+    },
+    {
+      "engine": "classroom",
+      "section": "providers",
+      "fragment": "#settings/providers"
+    },
+    {
+      "engine": "classroom",
+      "section": "course-models",
+      "fragment": "#settings/course-models"
+    },
+    {
+      "engine": "classroom",
+      "section": "token-plan",
+      "fragment": "#settings/token-plan"
+    },
+    {
+      "engine": "classroom",
+      "section": "pdf",
+      "fragment": "#settings/pdf"
+    },
+    {
+      "engine": "classroom",
+      "section": "web-search",
+      "fragment": "#settings/web-search"
+    },
+    {
+      "engine": "classroom",
+      "section": "web-fetch",
+      "fragment": "#settings/web-fetch"
+    },
+    {
+      "engine": "classroom",
+      "section": "tts",
+      "fragment": "#settings/tts"
+    },
+    {
+      "engine": "classroom",
+      "section": "asr",
+      "fragment": "#settings/asr"
+    },
+    {
+      "engine": "classroom",
+      "section": "image",
+      "fragment": "#settings/image"
+    },
+    {
+      "engine": "classroom",
+      "section": "video",
+      "fragment": "#settings/video"
+    }
+  ],
+  "metrics": [
+    {
+      "name": "connections",
+      "width": 1440,
+      "height": 900,
+      "viewport": 1440,
+      "document": 1440,
+      "navs": [
+        {
+          "x": 139,
+          "width": 248
+        }
+      ]
+    },
+    {
+      "name": "connections",
+      "width": 1024,
+      "height": 768,
+      "viewport": 1024,
+      "document": 1024,
+      "navs": [
+        {
+          "x": 127,
+          "width": 248
+        }
+      ]
+    },
+    {
+      "name": "connections",
+      "width": 768,
+      "height": 1024,
+      "viewport": 768,
+      "document": 768,
+      "navs": [
+        {
+          "x": 127,
+          "width": 614
+        }
+      ]
+    },
+    {
+      "name": "connections",
+      "width": 390,
+      "height": 844,
+      "viewport": 390,
+      "document": 390,
+      "navs": [
+        {
+          "x": 19,
+          "width": 352
+        }
+      ]
+    },
+    {
+      "name": "connections",
+      "width": 320,
+      "height": 640,
+      "viewport": 320,
+      "document": 320,
+      "navs": [
+        {
+          "x": 19,
+          "width": 282
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "width": 1440,
+      "height": 900,
+      "viewport": 1440,
+      "document": 1440,
+      "navs": [
+        {
+          "x": 125,
+          "width": 247
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "width": 1024,
+      "height": 768,
+      "viewport": 1024,
+      "document": 1024,
+      "navs": [
+        {
+          "x": 125,
+          "width": 247
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "width": 768,
+      "height": 1024,
+      "viewport": 768,
+      "document": 768,
+      "navs": [
+        {
+          "x": 105,
+          "width": 642
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "width": 390,
+      "height": 844,
+      "viewport": 390,
+      "document": 390,
+      "navs": [
+        {
+          "x": 13,
+          "width": 364
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "width": 320,
+      "height": 640,
+      "viewport": 320,
+      "document": 320,
+      "navs": [
+        {
+          "x": 13,
+          "width": 294
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "width": 1440,
+      "height": 900,
+      "viewport": 1440,
+      "document": 1425,
+      "navs": [
+        {
+          "x": 125,
+          "width": 247
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "width": 1024,
+      "height": 768,
+      "viewport": 1024,
+      "document": 1009,
+      "navs": [
+        {
+          "x": 125,
+          "width": 247
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "width": 768,
+      "height": 1024,
+      "viewport": 768,
+      "document": 753,
+      "navs": [
+        {
+          "x": 105,
+          "width": 627
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "width": 390,
+      "height": 844,
+      "viewport": 390,
+      "document": 390,
+      "navs": [
+        {
+          "x": 13,
+          "width": 364
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "width": 320,
+      "height": 640,
+      "viewport": 320,
+      "document": 320,
+      "navs": [
+        {
+          "x": 13,
+          "width": 294
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "apiErrors": [
+    {
+      "path": "/api/mastery-paths/topics/index",
+      "status": 404,
+      "at": "/settings/progress"
+    },
+    {
+      "path": "/api/reading/workspaces/index",
+      "status": 404,
+      "at": "/settings/progress"
+    },
+    {
+      "path": "/api/reading/library/materials",
+      "status": 404,
+      "at": "/settings/progress"
+    },
+    {
+      "path": "/api/reading/workspaces/index",
+      "status": 404,
+      "at": "/settings/archive"
+    },
+    {
+      "path": "/api/mastery-paths/topics/index",
+      "status": 404,
+      "at": "/settings/archive"
+    },
+    {
+      "path": "/api/sandbox/settings",
+      "status": 403,
+      "at": "/"
+    },
+    {
+      "path": "/api/sandbox/settings",
+      "status": 403,
+      "at": "/"
+    },
+    {
+      "path": "/api/sandbox/settings",
+      "status": 403,
+      "at": "/"
+    },
+    {
+      "path": "/api/sandbox/settings",
+      "status": 403,
+      "at": "/"
+    },
+    {
+      "path": "/api/sandbox/settings",
+      "status": 403,
+      "at": "/"
+    },
+    {
+      "path": "/api/sandbox/settings",
+      "status": 403,
+      "at": "/"
+    },
+    {
+      "path": "/api/sandbox/settings",
+      "status": 403,
+      "at": "/"
+    }
+  ]
+}

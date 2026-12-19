@@ -1,0 +1,6 @@
+{
+  "name": "camus-frontend-boundary-probe",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Disposable compile feasibility only; not a product build or feature acceptance"
+}

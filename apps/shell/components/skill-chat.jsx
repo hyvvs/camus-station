@@ -1,19 +1,22 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {useRouter} from "next/navigation";
 import {gatewayPost} from "../lib/gateway.mjs";
 
 // Compatibility address only. DeepTutor owns every message and chat control.
 export function SkillChat({tutorUrl}){
+ const router=useRouter();
+ const navigate=href=>{if(document.documentElement.dataset.mergeContinuous==="true"&&new URL(href,location.href).origin===location.origin)router.replace(href);else location.replace(href);};
  const once=useRef(false),[error,setError]=useState("");
  async function open(){
   setError("");
   const query=new URLSearchParams(location.search);let id=query.get("id");
-  if(!id && query.get("start")!=="socratic"){location.replace(tutorUrl);return;}
+  if(!id && query.get("start")!=="socratic"){navigate(tutorUrl);return;}
   try{
    if(!id){const created=await gatewayPost("/skill-chats/socratic");id=created.chatId;history.replaceState(null,"","/skill-chat?id="+encodeURIComponent(id));}
    const result=await gatewayPost("/skill-chats/open-native",{chatId:id});
    history.replaceState(null,"","/skill-chat?id="+encodeURIComponent(result.chatId));
-   location.replace(result.href);
+   navigate(result.href);
   }catch(e){setError(e.message);}
  }
  useEffect(()=>{if(!once.current){once.current=true;void open();}},[]);

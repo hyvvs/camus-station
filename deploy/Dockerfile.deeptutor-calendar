@@ -1,0 +1,11 @@
+# Explicit development profile; original native Calendar, no owner data.
+ARG DEEPTUTOR_MODULE_IMAGE=camus-calendar-input-api:37e2ce3478e1@sha256:37e2ce3478e1426937df7c471e0675f524d38d3852cdcd97f3f3f7d21a72df8b
+FROM ${DEEPTUTOR_MODULE_IMAGE}
+USER root
+COPY . /calendar-source/
+RUN --network=none PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /calendar-source/install_native_calendar.py \
+    && mkdir -p /usr/share/licenses/deeptutor \
+    && cp /calendar-source/LICENSE /calendar-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/deeptutor/ \
+    && rm -rf /calendar-source /tmp/native-calendar-wheel
+WORKDIR /app
+USER deeptutor

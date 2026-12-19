@@ -28,5 +28,21 @@ from settings_routes import install_native_settings, VIDEO_CONTRACTS, PARSING_CO
 install_native_settings(app,native_video_settings,"/api/settings/video-learning",VIDEO_CONTRACTS,require_admin,lambda:native_auth().AUTH_ENABLED)
 install_native_settings(app,native_settings,"/api/settings",PARSING_CONTRACTS,require_admin,lambda:native_auth().AUTH_ENABLED)
 
+from catalog_writes import install_catalog_writes
+install_catalog_writes(app, require_admin, lambda: native_auth().AUTH_ENABLED)
+
 from skill_chat_route import install_skill_chat_route
 install_skill_chat_route(app,require_learning_surface,lambda:native_auth().AUTH_ENABLED)
+
+# Explicit deployment-only execution boundary; original standalone code stays intact.
+from manim_route import install_contained_manim
+install_contained_manim()
+
+from document_word import install as install_word_structure
+install_word_structure()
+
+from document_routes import install_document_routes
+install_document_routes(app, require_learning_surface, lambda: native_auth().AUTH_ENABLED)
+
+from source_chat import install_source_chat
+install_source_chat(app, require_learning_surface, lambda: native_auth().AUTH_ENABLED)

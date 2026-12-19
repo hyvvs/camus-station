@@ -1,6 +1,7 @@
 import { Frame } from '../../components/frame.jsx';
 import { readConfig } from '../../lib/config.mjs';
 import { tutorLink } from '../../lib/navigation.mjs';
+export const dynamic = 'force-dynamic';
 export default function SkillsPage() {
   const config = readConfig();
   return <Frame config={config} active="skills">

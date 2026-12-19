@@ -1,0 +1,242 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 39,
+  "minimumRatio": 8.06,
+  "failures": [],
+  "results": [
+    {
+      "text": "Back to app",
+      "minimumRatio": 13.87,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 14.05,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 12.85,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 10.57,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Appearance",
+      "minimumRatio": 10.04,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classroom preferences",
+      "minimumRatio": 10.2,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI connections",
+      "minimumRatio": 10.18,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning",
+      "minimumRatio": 9.67,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Knowledge & files",
+      "minimumRatio": 9.27,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Media & web",
+      "minimumRatio": 9.77,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Agents & tools",
+      "minimumRatio": 11.36,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Agent connections",
+      "minimumRatio": 10.85,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "System",
+      "minimumRatio": 11.11,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 12.53,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Apply your workspace preferences using the bar below.",
+      "minimumRatio": 8.28,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Language",
+      "minimumRatio": 11.49,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Interface language",
+      "minimumRatio": 11.69,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Controls navigation, settings, and status text only.",
+      "minimumRatio": 8.06,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Model output language",
+      "minimumRatio": 12.14,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Sets the default language for chat and capability responses.",
+      "minimumRatio": 8.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Layout",
+      "minimumRatio": 13.05,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Interface layout",
+      "minimumRatio": 11.47,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classic keeps the familiar navigation; Modern is the redesigned interface.",
+      "minimumRatio": 8.19,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Set up chat first",
+      "minimumRatio": 14.19,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Connect a provider and choose a language model. Other services are optional.",
+      "minimumRatio": 11.03,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Follow the steps below, or let your own Agent help you configure DeepTutor.",
+      "minimumRatio": 10.32,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Let your Agent help you configure",
+      "minimumRatio": 14.95,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "1. Connect a provider",
+      "minimumRatio": 14.49,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add your provider and credentials, then test the connection.",
+      "minimumRatio": 9.18,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "2. Choose a chat model",
+      "minimumRatio": 14.26,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Add a language model, test it, and select it as the default for conversations.",
+      "minimumRatio": 10.7,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "3. Apply and check",
+      "minimumRatio": 14.99,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Camus Station",
+      "minimumRatio": 8.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 8.83,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 12.54,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.19,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.72,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI settings",
+      "minimumRatio": 13.5,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

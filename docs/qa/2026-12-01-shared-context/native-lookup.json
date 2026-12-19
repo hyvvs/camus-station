@@ -1,0 +1,12 @@
+{
+  "realNativeOwnerVerified": true,
+  "generalWorkspaceResolved": true,
+  "nativeGeneralCatalogueIdMapped": true,
+  "scopedWorkspaceResolved": true,
+  "conversationMetadataResolved": true,
+  "wrongScopeDenied": 404,
+  "missingScopeDenied": 400,
+  "callerOwnerRejected": 400,
+  "transcriptCopied": false,
+  "limit": "Read-only Tutor workspace/conversation handlers only. Classroom/material resolvers and selected-context persistence/projection are still required."
+}

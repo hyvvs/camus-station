@@ -1,0 +1,579 @@
+{
+  "lightThemesAcrossEngines": true,
+  "liveBlurControls": true,
+  "inFlightPersistenceGuard": true,
+  "editorOptions": 47,
+  "editorAcrossEngines": true,
+  "keyboardDialogFocus": true,
+  "reducedMotion": true,
+  "layout": [
+    {
+      "name": "home",
+      "document": 1440,
+      "width": 1440,
+      "header": [
+        {
+          "left": 35,
+          "right": 265
+        },
+        {
+          "left": 293,
+          "right": 508
+        },
+        {
+          "left": 1015.765625,
+          "right": 1405
+        }
+      ]
+    },
+    {
+      "name": "chat",
+      "document": 1440,
+      "width": 1440,
+      "header": [
+        {
+          "left": 35,
+          "right": 265
+        },
+        {
+          "left": 293,
+          "right": 508
+        },
+        {
+          "left": 963.765625,
+          "right": 1405
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "document": 1425,
+      "width": 1440,
+      "header": [
+        {
+          "left": 35,
+          "right": 265
+        },
+        {
+          "left": 293,
+          "right": 511.125
+        },
+        {
+          "left": 987.390625,
+          "right": 1390
+        }
+      ]
+    },
+    {
+      "name": "appearance",
+      "document": 1440,
+      "width": 1440,
+      "header": [
+        {
+          "left": 35,
+          "right": 265
+        },
+        {
+          "left": 293,
+          "right": 508
+        },
+        {
+          "left": 1015.765625,
+          "right": 1405
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "document": 1440,
+      "width": 1440,
+      "header": [
+        {
+          "left": 35,
+          "right": 265
+        },
+        {
+          "left": 293,
+          "right": 508
+        },
+        {
+          "left": 1015.765625,
+          "right": 1405
+        }
+      ]
+    },
+    {
+      "name": "connections",
+      "document": 1440,
+      "width": 1440,
+      "header": [
+        {
+          "left": 35,
+          "right": 265
+        },
+        {
+          "left": 293,
+          "right": 508
+        },
+        {
+          "left": 1015.765625,
+          "right": 1405
+        }
+      ]
+    },
+    {
+      "name": "home",
+      "document": 1024,
+      "width": 1024,
+      "header": [
+        {
+          "left": 25,
+          "right": 205
+        },
+        {
+          "left": 225,
+          "right": 405.5625
+        },
+        {
+          "left": 737.078125,
+          "right": 999
+        }
+      ]
+    },
+    {
+      "name": "chat",
+      "document": 1024,
+      "width": 1024,
+      "header": [
+        {
+          "left": 25,
+          "right": 205
+        },
+        {
+          "left": 225,
+          "right": 400
+        },
+        {
+          "left": 685.078125,
+          "right": 999
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "document": 1009,
+      "width": 1024,
+      "header": [
+        {
+          "left": 25,
+          "right": 205
+        },
+        {
+          "left": 225,
+          "right": 443.125
+        },
+        {
+          "left": 716.296875,
+          "right": 984
+        }
+      ]
+    },
+    {
+      "name": "appearance",
+      "document": 1024,
+      "width": 1024,
+      "header": [
+        {
+          "left": 25,
+          "right": 205
+        },
+        {
+          "left": 225,
+          "right": 417.625
+        },
+        {
+          "left": 737.078125,
+          "right": 999
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "document": 1024,
+      "width": 1024,
+      "header": [
+        {
+          "left": 25,
+          "right": 205
+        },
+        {
+          "left": 225,
+          "right": 417.625
+        },
+        {
+          "left": 737.078125,
+          "right": 999
+        }
+      ]
+    },
+    {
+      "name": "connections",
+      "document": 1024,
+      "width": 1024,
+      "header": [
+        {
+          "left": 25,
+          "right": 205
+        },
+        {
+          "left": 225,
+          "right": 417.625
+        },
+        {
+          "left": 737.078125,
+          "right": 999
+        }
+      ]
+    },
+    {
+      "name": "home",
+      "document": 768,
+      "width": 768,
+      "header": [
+        {
+          "left": 25,
+          "right": 63
+        },
+        {
+          "left": 83,
+          "right": 263.5625
+        },
+        {
+          "left": 485.078125,
+          "right": 743
+        }
+      ]
+    },
+    {
+      "name": "chat",
+      "document": 768,
+      "width": 768,
+      "header": [
+        {
+          "left": 25,
+          "right": 63
+        },
+        {
+          "left": 83,
+          "right": 258
+        },
+        {
+          "left": 435.078125,
+          "right": 743
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "document": 753,
+      "width": 768,
+      "header": [
+        {
+          "left": 25,
+          "right": 63
+        },
+        {
+          "left": 83,
+          "right": 301.125
+        },
+        {
+          "left": 464.296875,
+          "right": 728
+        }
+      ]
+    },
+    {
+      "name": "appearance",
+      "document": 768,
+      "width": 768,
+      "header": [
+        {
+          "left": 25,
+          "right": 63
+        },
+        {
+          "left": 83,
+          "right": 275.625
+        },
+        {
+          "left": 485.078125,
+          "right": 743
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "document": 768,
+      "width": 768,
+      "header": [
+        {
+          "left": 25,
+          "right": 63
+        },
+        {
+          "left": 83,
+          "right": 275.625
+        },
+        {
+          "left": 485.078125,
+          "right": 743
+        }
+      ]
+    },
+    {
+      "name": "connections",
+      "document": 768,
+      "width": 768,
+      "header": [
+        {
+          "left": 25,
+          "right": 63
+        },
+        {
+          "left": 83,
+          "right": 275.625
+        },
+        {
+          "left": 485.078125,
+          "right": 743
+        }
+      ]
+    },
+    {
+      "name": "home",
+      "document": 390,
+      "width": 390,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 105
+        },
+        {
+          "left": 211.171875,
+          "right": 378
+        }
+      ]
+    },
+    {
+      "name": "chat",
+      "document": 390,
+      "width": 390,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 97.046875
+        },
+        {
+          "left": 167.171875,
+          "right": 378
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "document": 390,
+      "width": 390,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 133.546875
+        },
+        {
+          "left": 208.296875,
+          "right": 378
+        }
+      ]
+    },
+    {
+      "name": "appearance",
+      "document": 390,
+      "width": 390,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 116.125
+        },
+        {
+          "left": 211.171875,
+          "right": 378
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "document": 390,
+      "width": 390,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 116.125
+        },
+        {
+          "left": 211.171875,
+          "right": 378
+        }
+      ]
+    },
+    {
+      "name": "connections",
+      "document": 390,
+      "width": 390,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 116.125
+        },
+        {
+          "left": 211.171875,
+          "right": 378
+        }
+      ]
+    },
+    {
+      "name": "home",
+      "document": 320,
+      "width": 320,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 105
+        },
+        {
+          "left": 141.171875,
+          "right": 308
+        }
+      ]
+    },
+    {
+      "name": "chat",
+      "document": 320,
+      "width": 320,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 97.171875,
+          "right": 308
+        }
+      ]
+    },
+    {
+      "name": "classroom",
+      "document": 320,
+      "width": 320,
+      "header": [
+        {
+          "left": 12,
+          "right": 41.625
+        },
+        {
+          "left": 49.625,
+          "right": 132.40625
+        },
+        {
+          "left": 140.40625,
+          "right": 308
+        }
+      ]
+    },
+    {
+      "name": "appearance",
+      "document": 320,
+      "width": 320,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 116.125
+        },
+        {
+          "left": 141.171875,
+          "right": 308
+        }
+      ]
+    },
+    {
+      "name": "general",
+      "document": 320,
+      "width": 320,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 116.125
+        },
+        {
+          "left": 141.171875,
+          "right": 308
+        }
+      ]
+    },
+    {
+      "name": "connections",
+      "document": 320,
+      "width": 320,
+      "header": [
+        {
+          "left": 12,
+          "right": 42
+        },
+        {
+          "left": 50,
+          "right": 116.125
+        },
+        {
+          "left": 141.171875,
+          "right": 308
+        }
+      ]
+    }
+  ],
+  "restored": true,
+  "limit": "Sampled layouts/contrast are bounded evidence; full feature responsiveness and owner visual approval remain."
+}

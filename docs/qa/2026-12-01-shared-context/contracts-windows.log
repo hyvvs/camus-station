@@ -1,0 +1,42 @@
+test_boolean_defaults_and_explicit_false (test_invocation.InvocationTests.test_boolean_defaults_and_explicit_false) ... ok
+test_completion_uses_declared_names_and_available_flags (test_invocation.InvocationTests.test_completion_uses_declared_names_and_available_flags) ... ok
+test_description_matching_only_suggests_by_default (test_invocation.InvocationTests.test_description_matching_only_suggests_by_default) ... ok
+test_explicit_use_selects_guidance (test_invocation.InvocationTests.test_explicit_use_selects_guidance) ... ok
+test_flag_terminator_and_quoted_flag_like_value (test_invocation.InvocationTests.test_flag_terminator_and_quoted_flag_like_value) ... ok
+test_help_reflects_schema (test_invocation.InvocationTests.test_help_reflects_schema) ... ok
+test_literal_apostrophes_and_doubled_quotes (test_invocation.InvocationTests.test_literal_apostrophes_and_doubled_quotes) ... ok
+test_longest_declared_subcommand_and_choice (test_invocation.InvocationTests.test_longest_declared_subcommand_and_choice) ... ok
+test_manual_only_skill_requires_explicit_selection_or_per_skill_opt_in (test_invocation.InvocationTests.test_manual_only_skill_requires_explicit_selection_or_per_skill_opt_in) ... ok
+test_missing_unknown_duplicate_and_invalid_values (test_invocation.InvocationTests.test_missing_unknown_duplicate_and_invalid_values) ... ok
+test_no_invented_prompt_skill_commands (test_invocation.InvocationTests.test_no_invented_prompt_skill_commands) ... ok
+test_no_shell_expansion (test_invocation.InvocationTests.test_no_shell_expansion) ... ok
+test_quoted_book_and_typed_flags (test_invocation.InvocationTests.test_quoted_book_and_typed_flags) ... ok
+test_required_flag_and_choice_default (test_invocation.InvocationTests.test_required_flag_and_choice_default) ... ok
+test_reserved_slash_and_caller_extensions (test_invocation.InvocationTests.test_reserved_slash_and_caller_extensions) ... ok
+test_subcommand_without_default (test_invocation.InvocationTests.test_subcommand_without_default) ... ok
+test_unknown_explicit_use_does_not_trigger_description_matching (test_invocation.InvocationTests.test_unknown_explicit_use_does_not_trigger_description_matching) ... ok
+test_unknown_slash_does_not_trigger_description_matching (test_invocation.InvocationTests.test_unknown_slash_does_not_trigger_description_matching) ... ok
+test_windows_paths_are_literal_even_at_closing_quote (test_invocation.InvocationTests.test_windows_paths_are_literal_even_at_closing_quote) ... ok
+test_detached_and_idempotent_normalization (test_invocation.ManifestTests.test_detached_and_idempotent_normalization) ... ok
+test_invalid_reserved_configuration (test_invocation.ManifestTests.test_invalid_reserved_configuration) ... ok
+test_reject_invalid_manifest_fields (test_invocation.ManifestTests.test_reject_invalid_manifest_fields) ... ok
+test_book_study_all_eight_forms (test_starter_manifests.StarterManifestsTests.test_book_study_all_eight_forms) ... ok
+test_forms_only_reference_declared_intents_parameters_and_gates (test_starter_manifests.StarterManifestsTests.test_forms_only_reference_declared_intents_parameters_and_gates) ... ok
+test_html_config_forms_equivalence (test_starter_manifests.StarterManifestsTests.test_html_config_forms_equivalence) ... ok
+test_html_settings_schema_and_server_defaults (test_starter_manifests.StarterManifestsTests.test_html_settings_schema_and_server_defaults) ... ok
+test_license_and_video_gates_are_not_permissions (test_starter_manifests.StarterManifestsTests.test_license_and_video_gates_are_not_permissions) ... ok
+test_schema_version_pins_and_parser_validation (test_starter_manifests.StarterManifestsTests.test_schema_version_pins_and_parser_validation) ... ok
+test_socratic_prompt_form (test_starter_manifests.StarterManifestsTests.test_socratic_prompt_form) ... ok
+test_client_cannot_smuggle_an_owner_role_grant_or_arbitrary_engine (test_study_context.StudyContextTests.test_client_cannot_smuggle_an_owner_role_grant_or_arbitrary_engine) ... ok
+test_equal_ids_from_different_engines_or_native_kinds_do_not_alias (test_study_context.StudyContextTests.test_equal_ids_from_different_engines_or_native_kinds_do_not_alias) ... ok
+test_explicit_mixed_native_selection_keeps_identity_and_order (test_study_context.StudyContextTests.test_explicit_mixed_native_selection_keeps_identity_and_order) ... ok
+test_general_workspace_is_explicit_and_never_a_missing_reference (test_study_context.StudyContextTests.test_general_workspace_is_explicit_and_never_a_missing_reference) ... ok
+test_incidental_representation_does_not_log_private_native_ids (test_study_context.StudyContextTests.test_incidental_representation_does_not_log_private_native_ids) ... ok
+test_native_ids_are_opaque_and_lossless_not_paths_or_model_inputs (test_study_context.StudyContextTests.test_native_ids_are_opaque_and_lossless_not_paths_or_model_inputs) ... ok
+test_selection_intent_never_silently_broadens_an_empty_list (test_study_context.StudyContextTests.test_selection_intent_never_silently_broadens_an_empty_list) ... ok
+test_validated_pointers_cannot_be_mutated_after_validation (test_study_context.StudyContextTests.test_validated_pointers_cannot_be_mutated_after_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.006s
+
+OK

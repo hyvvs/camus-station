@@ -16,6 +16,7 @@ import {
   Settings2,
   Search,
   Command,
+  BookOpenText,
   Palette,
   X,
   Grid2X2,
@@ -47,17 +48,21 @@ const ICONS = {
 import { useAppearance } from "../lib/use-appearance.jsx";
 import { AppearancePanel } from "./appearance.jsx";
 
-export function Desktop({ active, links, tools, children, native = false }) {
+const PRIMARY_DOCK_ITEMS = ["home", "chat", "skills", "classroom", "library"];
+
+export function Desktop({ active, pageTitle, links, tools, children, studyPanel = null, passageBound = false, sourceCount = 0, native = false }) {
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [dockVisible, setDockVisible] = useState(true);
+  const [dismissedDockTips, setDismissedDockTips] = useState([]);
+  const showDockTip = (id) => setDismissedDockTips((items) => items.includes(id) ? items.filter((item) => item !== id) : items);
   const { appearance, change, status, ready, retry, reload } = useAppearance();
   const [mac, setMac] = useState(false);
   const [nativeToolsOpen, setNativeToolsOpen] = useState(false);
   const dialog = useRef(null);
   const restoreFocus = useRef(null);
   const reduceMotion = useReducedMotion();
-  const title =
+  const title = pageTitle ||
     {
       home: "Home",
       skills: "Skills",
@@ -83,12 +88,15 @@ export function Desktop({ active, links, tools, children, native = false }) {
   }
   useEffect(() => {
     const show = () => open("appearance");
+    const navigated = () => { setOverlay(null); setQuery(""); };
     window.addEventListener("merge-desktop:open-appearance", show);
-    return () => window.removeEventListener("merge-desktop:open-appearance", show);
+    window.addEventListener("merge-desktop:navigated", navigated);
+    return () => { window.removeEventListener("merge-desktop:open-appearance", show); window.removeEventListener("merge-desktop:navigated", navigated); };
   }, []);
   useEffect(() => { setMac(/Mac|iPhone|iPad/.test(navigator.platform)); }, []);
   useEffect(() => {
     function keydown(e) {
+      if (e.key === "Escape") setDismissedDockTips(PRIMARY_DOCK_ITEMS);
       if (e.key === "Escape" && overlay) {
         e.preventDefault();
         close();
@@ -109,7 +117,7 @@ export function Desktop({ active, links, tools, children, native = false }) {
       e.preventDefault();
       if (["palette", "quick-open", "shortcuts"].includes(command.id))
         open(command.id);
-      if (command.id === "settings") window.location.assign(links.settings);
+      if (command.id === "settings") { const link = document.querySelector('.desktop a[aria-label="Settings"]'); if (link) link.click(); else window.location.assign(links.settings); }
       if (command.id === "dock") setDockVisible((v) => !v);
       if (command.id === "back") history.back();
       if (command.id === "forward") history.forward();
@@ -194,6 +202,10 @@ export function Desktop({ active, links, tools, children, native = false }) {
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
+            {studyPanel && <button className={passageBound?"search-launch glass":"icon-button glass"} title={sourceCount?"Manage chat collection":passageBound?"Manage passage access":"Study a passage"}
+              aria-label="Study a passage" aria-description={sourceCount?"Collection connected. Manage access.":passageBound?"Passage connected. Manage access.":undefined} aria-haspopup="dialog" onClick={()=>open("passage")}>
+              <BookOpenText size={19} color={passageBound?"var(--desktop-accent)":undefined}/>{passageBound && <span>{sourceCount?sourceCount+(sourceCount===1?" source":" sources"):"Passage"}</span>}
+            </button>}
             {native && !["classroom", "settings"].includes(active) && <button
               className="icon-button glass" aria-label="Tutor tools"
               aria-controls="native-workspace-tools" aria-expanded={nativeToolsOpen}
@@ -223,7 +235,7 @@ export function Desktop({ active, links, tools, children, native = false }) {
           {dockVisible && (
             <aside className="desktop-dock glass" aria-label="Application dock">
               <nav aria-label="Workspace navigation">
-                {["home", "chat", "skills", "classroom", "library"].map(
+                {PRIMARY_DOCK_ITEMS.map(
                   (id) => {
                     const Icon = ICONS[id];
                     const selected =
@@ -236,6 +248,9 @@ export function Desktop({ active, links, tools, children, native = false }) {
                         href={links[id]}
                         className={"dock-item " + (selected ? "selected" : "")}
                         aria-label={label}
+                        data-tip-dismissed={dismissedDockTips.includes(id) ? "true" : undefined}
+                        onFocus={() => showDockTip(id)}
+                        onPointerEnter={() => showDockTip(id)}
                         aria-current={selected ? "page" : undefined}
                       >
                         {selected && (
@@ -316,14 +331,15 @@ export function Desktop({ active, links, tools, children, native = false }) {
           <span>Local workspace</span>
         </footer>}
       </div>
-      <AnimatePresence>
+      {/* A rapid reopen must never recover a dismissed passage or pending submission. */}
+      <AnimatePresence key={overlay === "passage" ? "passage" : "desktop"}>
         {overlay && (
           <dialog
             aria-labelledby="desktop-dialog-title"
             ref={dialog}
             className={
               "desktop-dialog glass " +
-              (overlay === "appearance" ? "appearance-dialog" : "")
+              (overlay === "appearance" ? "appearance-dialog" : overlay === "passage" ? "passage-dialog" : "")
             }
             onCancel={(e) => {
               e.preventDefault();
@@ -353,6 +369,7 @@ export function Desktop({ active, links, tools, children, native = false }) {
                   <h2 id="desktop-dialog-title">
                     {
                       {
+                        passage: "Study a passage",
                         appearance: "Appearance",
                         shortcuts: "Keyboard shortcuts",
                         tools: "Learning tools",
@@ -370,7 +387,7 @@ export function Desktop({ active, links, tools, children, native = false }) {
                   <X size={20} />
                 </button>
               </div>
-              {overlay === "appearance" ? (
+              {overlay === "passage" ? studyPanel : overlay === "appearance" ? (
                 <>
                   <AppearancePanel compact />
                   <div className="dialog-footer"><button className="secondary-action" onClick={close}>Done</button></div>

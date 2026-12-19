@@ -1,0 +1,260 @@
+"""Short-lived native PDF worker. One process owns the PDF for one slice."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+from document_index import database, PAGE_LIMIT, TEXT_LIMIT
+from document_evidence import STRIDE
+
+
+def headings(pdf):
+    if pdf.xref_length() > 2_000_000:
+        raise ValueError()
+    outline = []
+    stack = []
+    try:
+        for depth, title, page in pdf.get_toc(simple=True):
+            if 1 <= page <= pdf.page_count and 1 <= depth <= 12:
+                stack[depth-1:] = [title.strip()[:160]]
+                outline.append((page, " / ".join(stack)[-400:]))
+            if len(outline) == 4096:
+                break
+    except (ValueError, RuntimeError):
+        return []
+    return sorted(outline, key=lambda x: x[0])
+
+
+def passages(text):
+    start = 0
+    while start < len(text):
+        end = min(len(text), start+1400)
+        if end < len(text):
+            for boundary in ("\n\n", "\n", ". ", " "):
+                cut = text.rfind(boundary, start+700, end)
+                if cut >= 0:
+                    end = cut + len(boundary)
+                    break
+        yield text[start:end], start
+        start = end
+
+
+def columns(page, text):
+    # Reorder only unmistakable parallel prose. Preserve native spacing for
+    # short rows, tabular lists, spanning paragraphs and ambiguous layouts.
+    if len(text) < 400 or page.rotation:
+        return text
+    width = page.rect.width
+    rows = [block for block in page.get_text("blocks") if block[6] == 0 and block[4].strip()]
+    left = [b for b in rows if b[2] <= width*.48 and len(b[4].strip()) >= 70]
+    right = [b for b in rows if b[0] >= width*.52 and len(b[4].strip()) >= 70]
+    if min(len(left),len(right)) < 2:
+        return text
+    top = min(b[1] for b in left+right)
+    bottom = max(b[3] for b in left+right)
+    if min(max(b[3] for b in side) for side in (left,right)) - max(
+            min(b[1] for b in side) for side in (left,right)) < (bottom-top)*.6:
+        return text
+    regions = [[],[],[],[]]
+    for b in rows:
+        if b[3] <= top:
+            region = 0
+        elif b[1] >= bottom:
+            region = 3
+        elif b[2] <= width*.48:
+            region = 1
+        elif b[0] >= width*.52:
+            region = 2
+        else:
+            return text
+        regions[region].append(b)
+    ordered = [b[4].strip() for group in regions for b in sorted(group, key=lambda b:(b[1],b[0]))]
+    result = "\n\n".join(ordered)
+    # Never lose a glyph or duplicate a token to improve reading order.
+    from collections import Counter
+    if len(result.encode()) <= TEXT_LIMIT and Counter(result.split()) == Counter(text.split()):
+        return result
+    return text
+
+
+def scan_coverage(page):
+    """Fraction covered by raster tiles, without double counting overlays."""
+    import pymupdf
+    # Image bboxes use the page's original, unrotated coordinate system.
+    frame = page.rect * page.derotation_matrix
+    area = frame.get_area()
+    if not area:
+        return 0
+    tiles = []
+    for image in page.get_image_info():
+        tile = pymupdf.Rect(image["bbox"]) & frame
+        if tile.get_area() >= area*.7:
+            return 1
+        if not tile.is_empty and len(tiles) < 64:
+            tiles.append(tile)
+    # Sweep the small set of tile edges. A page with many decorative
+    # objects can only qualify if the bounded subset already covers it.
+    edges = sorted({x for t in tiles for x in (t.x0,t.x1)})
+    union = 0
+    for start, end in zip(edges, edges[1:]):
+        intervals = sorted((t.y0, t.y1) for t in tiles if t.x0 <= start and t.x1 >= end)
+        bottom = frame.y0
+        for top, y in intervals:
+            union += (end-start) * max(0, y-max(top, bottom))
+            bottom = max(bottom, y)
+    return union / area
+
+
+def ocr_text(page, *, full):
+    # PyMuPDF renders OCR images with page rotation but returns text
+    # positions in original coordinates. Normalize only the worker's
+    # in-memory page for this call and never save the document.
+    # Full-page scans may rely on the display rotation for legibility.
+    rotation = 0 if full else page.rotation
+    try:
+        if rotation:
+            page.set_rotation(0)
+        layer = page.get_textpage_ocr(language="eng", dpi=144, full=full,
+                                      tessdata=os.environ["TESSDATA_PREFIX"])
+        return page.get_text(textpage=layer, sort=True).strip()
+    finally:
+        if rotation:
+            page.set_rotation(rotation)
+
+
+def extract(page, retry):
+    # Same physical order, label and text fallback as native source_pages.
+    label = (page.get_label() or "")[:128]
+    text = page.get_text(sort=True).strip()
+    method = "native_pdf"
+    area = page.rect.width * page.rect.height
+    if len(text.encode()) > TEXT_LIMIT:
+        raise ValueError()
+    if text:
+        try:
+            text = columns(page, text)
+        except (RuntimeError, ValueError, OverflowError):
+            pass
+    if os.getenv("TESSDATA_PREFIX") and 0 < area <= 3_000_000:
+        if not text and retry:
+            text = ocr_text(page, full=True)
+            method = "ocr"
+        elif text and len(text) <= 80:
+            # A header or page number can hide a full scanned page from
+            # the ordinary empty-page retry. OCR only the image layer.
+            try:
+                if scan_coverage(page) >= .7:
+                    richer = ocr_text(page, full=False)
+                    # OCR can put new words between a header and footer.
+                    # Accept only when all digital words survive in order.
+                    if "\x00" not in richer and len(richer.encode()) <= TEXT_LIMIT:
+                        words = richer.split()
+                        original = text.split()
+                        remaining = iter(words)
+                        if len(words) > len(original) and all(word in remaining for word in original):
+                            text, method = richer, "ocr"
+            except (RuntimeError, ValueError, OverflowError, OSError):
+                pass
+    if len(text.encode()) > TEXT_LIMIT or "\x00" in text:
+        raise ValueError()
+    return label, text, method
+
+
+def index(folder, pdf, pages, retry):
+    start = time.monotonic()
+    with database(folder) as db:
+        outline = json.loads(db.execute("SELECT outline FROM job").fetchone()[0])
+        for number in pages:
+            if time.monotonic()-start > 12:
+                break
+            heading = next((title for page, title in reversed(outline) if page <= number), "")
+            try:
+                label, text, method = extract(pdf[number-1], retry)
+                state = "ready" if text else "needs_ocr"
+            except (RuntimeError, ValueError, OverflowError, OSError):
+                state, label, text, method = "failed", "", "", ""
+            with db:
+                db.execute("UPDATE pages SET label=?,heading=?,method=?,state=?,fingerprint=? WHERE page=?",
+                           (label, heading, method, state, hashlib.sha256(text.encode()).hexdigest(), number))
+                db.executemany("INSERT INTO passages(rowid,body,page,offset) VALUES(?,?,?,?)",
+                               ((number * STRIDE + n, chunk, number, offset)
+                                for n, (chunk, offset) in enumerate(passages(text))))
+                db.execute("UPDATE job SET cursor=cursor+1")
+
+
+def heading_paths(entries, count):
+    # Keep nested EPUB/Markdown ancestry, even if several headings start
+    # at the same locator. Do not treat generated first lines as ancestors.
+    tree, paths = {}, {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        page = entry.get("locator")
+        if type(page) is not int or not 1 <= page <= count:
+            continue
+        title = str(entry.get("title") or "").strip()[:400]
+        if not title:
+            continue
+        if entry.get("synthesised"):
+            paths.setdefault(page, title)
+            continue
+        level = entry.get("level")
+        level = level if type(level) is int and 1 <= level <= 12 else 1
+        tree = {n:part for n,part in tree.items() if n < level}
+        tree[level] = title
+        paths[page] = " / ".join(tree.values())[-400:]
+    return paths
+
+
+def extract_units(folder, ext):
+    """Use Reading's parser without adding the file to another collection."""
+    import sqlite3
+    from contextlib import closing
+    from document_word import extract as extract_material
+    from deeptutor.utils.document_extractor import SUPPORTED_DOC_EXTENSIONS
+    if "."+ext not in SUPPORTED_DOC_EXTENSIONS or ext == "pdf":
+        raise ValueError()
+    path = folder / ("extract."+ext)
+    # No extra copy of a potentially large source. Only parser-owned files
+    # exist in this grant-specific directory.
+    os.link(folder/"incoming", path)
+    try:
+        result = extract_material(path)
+        if not 1 <= len(result.units) <= PAGE_LIMIT:
+            raise ValueError()
+        if sum(len(text.encode()) for text in result.units) > 48 * 1024**2:
+            raise ValueError()
+        outline = sorted(heading_paths((entry.to_dict() for entry in result.outline[:4096]),
+                                       len(result.units)).items())
+        with closing(sqlite3.connect(folder/"incoming.units")) as db, db:
+            db.execute("CREATE TABLE units (number INTEGER PRIMARY KEY, body TEXT)")
+            db.executemany("INSERT INTO units VALUES(?,?)", enumerate(result.units, 1))
+        print(json.dumps([len(result.units), outline]))
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def main():
+    import resource
+    resource.setrlimit(resource.RLIMIT_AS, (768 * 1024**2,)*2)
+    resource.setrlimit(resource.RLIMIT_CPU, (25, 30))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    import pymupdf
+    folder, action = Path(sys.argv[1]), sys.argv[2]
+    if action == "extract":
+        return extract_units(folder, sys.argv[3])
+    inspect = action == "inspect"
+    with pymupdf.open(folder / ("incoming" if inspect else "source.pdf"), filetype="pdf") as pdf:
+        if not pdf.is_pdf or pdf.needs_pass or not 1 <= pdf.page_count <= PAGE_LIMIT:
+            raise ValueError()
+        if inspect:
+            print(json.dumps([pdf.page_count, headings(pdf)]))
+        else:
+            index(folder, pdf, map(int, sys.argv[3:]), action == "retry")
+            print("true")
+
+
+if __name__ == "__main__":
+    main()

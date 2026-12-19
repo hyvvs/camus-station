@@ -1,0 +1,14 @@
+# Disposable combined-production validation; never references owner data.
+services:
+  tutor:
+    environment:
+      CAMUS_MANIM_WORKER_URL: http://manim-worker:8086
+    networks: [private, manim-private]
+    depends_on: [manim-worker]
+  manim-worker:
+    extends:
+      file: compose.manim-worker.yaml
+      service: manim-worker
+networks:
+  manim-private:
+    internal: true

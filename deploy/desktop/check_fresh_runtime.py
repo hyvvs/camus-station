@@ -1,0 +1,690 @@
+"""Fresh private runtime bootstrap/restart acceptance, with synthetic data only.
+
+Uses the recorded approved local image recipe on an isolated project and port.
+No external network, real provider/login, copied account or owner volume.
+"""
+from pathlib import Path
+from contextlib import ExitStack
+import argparse
+import ast
+import hashlib
+from http.client import HTTPConnection
+from http.cookies import SimpleCookie
+import json
+import secrets
+import socket
+import subprocess
+import sys
+import time
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'deploy'))
+from prepare_continuous_context import guard_local_desktop_storage
+sys.path.insert(0,str(ROOT/'deploy/desktop'))
+from prepare_runtime import inventory
+PORT=18107
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--candidate', choices=['windows','macos'],
+                        help='Generate and check a private candidate without replacing desktop setup receipts')
+    parser.add_argument('--tutor', help='Local candidate Chat API ID for isolated deployment checks')
+    parser.add_argument('--shell', help='Local candidate shell ID for isolated deployment checks')
+    parser.add_argument('--gateway', help='Local candidate gateway ID, only for isolated deployment checks')
+    parser.add_argument('--providers', help='Full private API image ID for optional provider checks')
+    parser.add_argument('--upgrade', action='store_true',
+                        help='Rehearse a four-service rollback and forward upgrade in a synthetic workspace')
+    parser.add_argument('--chat-controls', action='store_true', help='Check the synthetic Chat with headless Playwright')
+    parser.add_argument('--source-capture',action='store_true',help='Test original material grants in a fresh project')
+    parser.add_argument('--documents', action='store_true', help='Exercise resumable cross-engine PDF evidence')
+    parser.add_argument('--document-ui', action='store_true', help='Exercise PDF search from the existing library')
+    parser.add_argument('--lesson-snapshots', help='Synthetic fixture directory name from check_classroom_job_recovery')
+    parser.add_argument('--collections', action='store_true', help='Check native folders and recording seek across restart')
+    parser.add_argument('--direct-lesson', type=Path, help='Private Classroom test copy for offline generation')
+    parser.add_argument('--interrupt-guided', action='store_true',
+                        help='Stop two disposable services mid-lesson, then verify permission renewal')
+    parser.add_argument('--guided-restore', action='store_true',
+                        help='Cold-copy synthetic volumes and recheck guided courses, discussions and permission removal')
+    parser.add_argument('--private-sites', nargs=2, metavar=('SHELL', 'CLASSROOM'),
+                        help='Offline site build directories for the guided test only')
+    args=parser.parse_args()
+    if args.interrupt_guided and not (args.guided_restore and args.private_sites):
+        parser.error('Planner interruption requires the private guided restore')
+    if args.private_sites and not args.guided_restore:
+        parser.error('Private test builds require --guided-restore')
+    if args.guided_restore and not (args.direct_lesson and args.gateway and args.documents
+                                    and args.candidate and not args.providers and not args.upgrade):
+        parser.error('Guided restore requires a private documents and direct lesson candidate')
+    if args.direct_lesson and not args.collections:
+        parser.error('Direct generation requires --collections')
+    if args.collections and not (args.candidate and args.document_ui):
+        parser.error('Collection checks require a private --candidate and --document-ui')
+    lesson_snapshots=args.lesson_snapshots
+    if lesson_snapshots and not (args.candidate and (args.source_capture or args.documents)):
+        parser.error('Lesson verification requires a private candidate and source capture')
+    document_ui=args.document_ui
+    documents=args.documents
+    source_capture=args.source_capture or documents
+    chat_controls=args.chat_controls
+    upgrade=args.upgrade
+    if upgrade and not args.providers:
+        parser.error('--upgrade requires the optional provider candidate')
+    if upgrade:
+        previous={
+            'gateway':'sha256:a726e45f5a99c6df9635368a9a535fc62d9bb9d0dc9a73ca3a9db1b78694f840',
+            'shell':'sha256:7611226c9437a6b0fdc4736786c144efc4532d6b6e7b3bd370370f1194fca4ce',
+            'classroom':'sha256:2f6a2a4ca9592512ffe5b5bdcf7d9accbbb71f603d23098cc52b0bae51f79543',
+        }
+        subprocess.run(['docker','image','inspect',*previous.values()],check=True,capture_output=True,timeout=25)
+    if args.providers and not args.candidate:
+        parser.error('--providers requires --candidate')
+    if args.tutor and (not args.candidate or args.providers):
+        parser.error('--tutor requires an isolated candidate without an optional provider override')
+    if args.shell and not args.candidate:
+        parser.error('--shell requires --candidate')
+    if args.gateway and not args.candidate:
+        parser.error('--gateway requires --candidate')
+    verify_message=bool(args.gateway)
+    candidate=args.candidate
+    guard_local_desktop_storage()
+    if candidate:
+        from generate_recipe import generate
+        pointer=generate(candidate,gateway_image=args.gateway,provider_image=args.providers,shell_image=args.shell,tutor_image=args.tutor)
+    else:
+        pointer=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').read_text(encoding='utf-8'))
+    assert pointer['scope']=='private-local-personal-only' and pointer['publicRedistributionCleared'] is False
+    folder=Path(pointer['folder']).resolve()
+    assert folder.is_relative_to((ROOT/'.phase0-artifacts').resolve())
+    runtime_host=pointer['runtimeHostname'];assert runtime_host in {'localhost','shell.localhost'}
+    original=folder/'compose.runtime.json'
+    assert hashlib.sha256(original.read_bytes()).hexdigest()==pointer['composeSha256']
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',PORT))
+    owner=inventory()
+    project='camus-runtime-smoke-'+secrets.token_hex(5)
+    out=ROOT/'.phase0-artifacts'/project;out.mkdir(parents=True)
+    config=json.loads(original.read_text(encoding='utf-8'))
+    assert len(config['services'])==10
+    if documents:
+        # Only the temporary fixture. The native original-byte reader requires
+        # the configured Classroom runtime, even for an idle source.
+        config['services']['classroom']['environment']['OPENMAIC_AGENT_RUNTIME_ENABLED']='true'
+    for network in config['networks'].values():network['internal']=True
+    # Docker Desktop's published loopback port needs an ingress interface.
+    # Only the fixed reverse proxy joins it; all engines remain no-egress.
+    config['networks']['test-ingress']={}
+    config['services']['caddy']['networks']['test-ingress']=None
+    compose_file=out/'compose.private.json';compose_file.write_text(json.dumps(config),encoding='utf-8')
+    password=secrets.token_urlsafe(32)
+    values={name:secrets.token_hex(24) for name in ['GATEWAY_LOCAL_SUBJECT','GATEWAY_SESSION_SECRET','GATEWAY_INTERNAL_SECRET','PERSISTENCE_POSTGRES_PASSWORD']}
+    values['MERGE_PROXY_PORT']=str(PORT)
+    def command(args,*,input=None,timeout=120,check=True):
+        result=subprocess.run([str(x) for x in args],cwd=ROOT,input=input,capture_output=True,timeout=timeout)
+        if check and result.returncode:
+            text=(result.stdout+result.stderr).decode('utf-8',errors='replace')
+            for value in [password,*values.values()]:text=text.replace(value,'<synthetic-secret>')
+            (out/'failure.private.log').write_text(text[-8000:],encoding='utf-8')
+            raise RuntimeError(f'Isolated fresh-runtime command failed (exit {result.returncode})')
+        return result
+    gateway_image=config['services']['gateway']['image']
+    verifier=command(['docker','run','--rm','--pull','never','-i','--network','none','--read-only','--tmpfs','/tmp','--entrypoint','python',gateway_image,'-c','from identity import hash_password; import sys; print(hash_password(sys.stdin.read()))'],input=password.encode()).stdout.decode().strip()
+    assert verifier.startswith('scrypt$16384$8$1$')
+    values['GATEWAY_LOCAL_PASSWORD_SCRYPT']=verifier
+    env_file=out/'synthetic.env';env_file.write_text(''.join(f'{key}=\'{value}\'\n' for key,value in values.items()),encoding='utf-8')
+    compose_args=['docker','compose','--env-file',str(env_file),'-f',str(compose_file),'-p',project]
+    for profile in ['local','identity','tutor-core','classroom']:compose_args+=['--profile',profile]
+    def compose(*parts,**kwargs):return command([*compose_args,*parts],**kwargs)
+    def health():
+        end=time.monotonic()+150
+        while time.monotonic()<end:
+            try:
+                c=HTTPConnection('127.0.0.1',PORT,timeout=3)
+                c.request('GET','/gateway/health',headers={'Host':f'shell.localhost:{PORT}'})
+                r=c.getresponse();body=r.read();c.close()
+                if r.status==200 and json.loads(body).get('identityMode')=='explicit-single-local-owner':
+                    result=compose('exec','-T','gateway','python','-c',"import urllib.request as u; assert u.urlopen('http://tutor-core-api:8001/api/auth/status',timeout=3).status==200; assert u.urlopen('http://classroom:3000/api/health',timeout=3).status==200",check=False,timeout=12)
+                    if result.returncode==0:return
+            except (OSError,ValueError,subprocess.TimeoutExpired):pass
+            time.sleep(1)
+        raise RuntimeError('Fresh full-runtime readiness timed out')
+    checks=[]
+    started=False
+    stack=ExitStack()
+    try:
+        if args.guided_restore:
+            from guided_restore import storage, private_sites, cold_copy
+            pending=storage(stack,config)
+            site_hashes=private_sites(stack,config,args.private_sites) if args.private_sites else {}
+            compose_file.write_text(json.dumps(config),encoding='utf-8')
+            print("Isolated course rehearsal prepared",flush=True)
+        compose('config','--quiet')
+        tree=ast.parse((ROOT/'deploy/provision_local_owner.py').read_text(encoding='utf-8'))
+        key_bootstrap=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='KEY_BOOTSTRAP' for t in n.targets))
+        started=True
+        compose('run','--rm','--no-deps','--pull','never','-T','--entrypoint','python','gateway','-c',key_bootstrap)
+        auth_bootstrap="""import bcrypt,json,os,sys
+from pathlib import Path
+p=Path('/app/data/user/settings/auth.json');p.parent.mkdir(parents=True,exist_ok=True)
+auth={'version':1,'enabled':True,'username':'workspace-owner','password_hash':bcrypt.hashpw(sys.stdin.buffer.read(),bcrypt.gensalt()).decode(),'token_expire_hours':24,'cookie_secure':False,'private_login_hosts':[]}
+with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.dump(auth,f)
+"""
+        compose('run','--rm','--no-deps','--pull','never','-T','--entrypoint','python','tutor-core-api','-c',auth_bootstrap,input=password.encode())
+        checks.append('Fresh gateway signing key and internal native authentication bootstrap')
+        guard_local_desktop_storage()
+        compose('up','-d','--no-build','--pull','never',timeout=180)
+        health();checks.append('Actual shell/gateway/both native engines are ready on the isolated loopback port')
+        if args.guided_restore:
+            status=HTTPConnection('127.0.0.1',PORT,timeout=15)
+            status.request("GET","/chat",headers={"Host":f"{runtime_host}:{PORT}"})
+            result=status.getresponse()
+            assert result.status==200 and result.read(), f"Shell returned HTTP {result.status}"
+            status.close()
+        if chat_controls:
+            subprocess.run(['node',str(ROOT/'deploy/tests/check_chat_controls.cjs'),
+                            f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=110,check=True)
+            checks.append('Chat controls on desktop and compact displays in a fresh browser')
+        jar=SimpleCookie()
+        def browser_request(method,path,body=None,extra=None,host=runtime_host):
+            headers={'Host':f'{host}:{PORT}','Origin':f'http://{host}:{PORT}'}
+            if jar:headers['Cookie']='; '.join(f'{k}={v.value}' for k,v in jar.items())
+            if extra:headers.update(extra)
+            if body is not None:headers.setdefault('Content-Type','application/json')
+            c=HTTPConnection('127.0.0.1',PORT,timeout=15);c.request(method,path,body=body,headers=headers)
+            response=c.getresponse();data=response.read()
+            for key,value in response.getheaders():
+                if key.lower()=='set-cookie':jar.load(value)
+            status=response.status;c.close();return status,data
+        status,body=browser_request('GET','/')
+        assert status==200 and b'Camus Station' in body
+        checks.append('The configured loopback hostname serves the actual shared Camus workspace')
+        status,body=browser_request('GET','/gateway/auth/csrf');assert status==200
+        csrf=json.loads(body)['csrfToken']
+        status,body=browser_request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf})
+        assert status==200 and json.loads(body)['authenticated'] is True
+        # Opening the workspace issues a session-specific CSRF value.
+        # Subsequent actions must use it, including the origin rejection check.
+        status,body=browser_request('GET','/gateway/auth/csrf')
+        assert status==200 and json.loads(body)['authenticated'] is True
+        csrf=json.loads(body)['csrfToken']
+        status,body=browser_request('GET','/gateway/auth/session');session=json.loads(body)
+        assert status==200 and session['authenticated'] is True and session['nativeDeeptutorCredentialProvisioned'] is True
+        status,body=browser_request('GET','/native/tutor/api/auth/status')
+        assert status==200 and json.loads(body)['authenticated'] is True, f'Native loopback transport status {status}'
+        status,body=browser_request('GET','/api/health');assert status==200
+        checks.append('The configured loopback session reaches both real native transports without a separate sign-in')
+        def check_optional(expected=True):
+            if 'optionalProviders' not in pointer:
+                return
+            profiles=pointer['optionalProviders']['profiles']
+            def get(path):
+                status,body=browser_request('GET','/native/tutor/api/'+path)
+                assert status==200, (path,status)
+                return json.loads(body)
+            if 'matrix' in profiles:
+                matrix=get('partners/channels/schema')['channels']['matrix']
+                assert matrix['available'] is expected and not matrix['default_config']['enabled']
+                if expected:
+                    assert 'access_token' in matrix['secret_fields']
+            providers={p['id']:p for p in get('knowledge-bases/rag-providers')['providers']}
+            for profile,name in [('light','lightrag'),('graph','graphrag')]:
+                if profile not in profiles:
+                    continue
+                assert providers[name]['configured'] is expected
+                rows=get('knowledge-bases/rag-pipelines/'+name+'/preflight')['checks']
+                assert any(row['key']=='package' and row['ok'] is expected for row in rows)
+            checks.append(('Optional' if expected else 'Standard')+' provider inventory via the normal workspace')
+        check_optional()
+        status,body=browser_request('POST','/gateway/workspace/open',b'{}',{'X-CSRF-Token':csrf,'Origin':'https://example.test'})
+        assert status==403
+        checks.append('The added loopback route retains strict origin and CSRF rejection')
+        def provider_state():
+            status,body=browser_request('GET','/gateway/connections/readiness')
+            assert status==200, f'Provider readback HTTP {status}'
+            view=json.loads(body)
+            assert view['modelRequestsMade'] is False
+            assert len(view['engines'])==2
+            result={}
+            for engine in view['engines']:
+                assert engine['status']=='available', (engine['engine'],engine['status'])
+                rows=engine['rows']
+                assert len(rows)==len({row['id'] for row in rows})
+                result[engine['engine']]=sorted(rows,key=lambda row:row['id'])
+            counts={name:len(rows) for name,rows in result.items()}
+            assert counts=={'tutor':8,'classroom':21}, counts
+            return result
+        if candidate:
+            # Exercise real default assignment and rollback on this fresh stack.
+            # An isolated loopback catalogue will be started after the first rejection.
+            def write_setting(action, payload, expected=200):
+                status,body=browser_request('POST','/gateway/connections/'+action,
+                                            json.dumps(payload).encode(),{'X-CSRF-Token':csrf})
+                if status!=expected:
+                    error=json.loads(body)
+                    if error.get('code','').startswith('native_'):
+                        print('Fixture', action, status, error['code'], str(error.get('detail',''))[:180],flush=True)
+                    raise AssertionError((action,status))
+                return json.loads(body)
+            # Pre-existing embedding choice is part of the baseline for
+            # chat activation, restart and rollback assertions.
+            if document_ui and documents:
+                # The disposable native container is the only process that
+                # can reach this loopback server. Never set up a live model.
+                offline = """
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_POST(self):
+        value = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        assert self.path == '/v1/embeddings' and value['model'] == 'book-vector'
+        rows = []
+        for i, text in enumerate(value['input']):
+            # Fail if the UI sent any excluded chapter.
+            if text != 'stargazing':
+                if 'Optical instruments' not in text and 'Modern observatories' not in text:
+                    self.send_error(400)
+                    return
+            rows.append(dict(object='embedding',index=i,embedding=[1.0]+[0.0]*31))
+        body=json.dumps(dict(object='list',data=rows,model='book-vector',
+                             usage={'total_tokens':1,'prompt_tokens':1})).encode()
+        self.send_response(200)
+        self.send_header('Content-Type','application/json')
+        self.send_header('Content-Length',str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+ThreadingHTTPServer(('127.0.0.1',18949),Handler).serve_forever()
+"""
+                compose('exec','-T','-d','tutor-core-api','python','-B','-c',offline)
+                compose('exec','-T','tutor-core-api','python','-B','-',input=b"""
+from deeptutor.services.config import get_model_catalog_service
+import socket
+service = get_model_catalog_service()
+catalog = service.load()
+bucket = catalog['services']['embedding']
+with socket.create_connection(('127.0.0.1',18949),timeout=2):
+    pass
+bucket['profiles'].append(dict(id='test-embedding', name='Offline fixture',binding='openai',
+    base_url='http://127.0.0.1:18949/v1/embeddings',api_key='synthetic-fixture-key',
+    models=[dict(id='book-vector',name='book-vector',model='book-vector',dimension=32)]))
+bucket.update(active_profile_id='test-embedding',active_model_id='book-vector')
+service.save(catalog)
+""")
+            if args.interrupt_guided:
+                # A registered base participates in native service readiness.
+                # Establish it before either settings snapshot, just like embeddings.
+                compose('exec','-T','tutor-core-api','python','-B','-',input=b"""
+from deeptutor.api.routers.knowledge import get_kb_manager
+manager = get_kb_manager()
+name = "CamusOptics"
+assert name not in manager.list_knowledge_bases()
+folder = manager.base_dir / name / "raw" / "Lenses"
+folder.mkdir(parents=True, exist_ok=False)
+with (folder / "Bench notes.txt").open("x", encoding="utf-8") as file:
+    file.write("The prism splits the beam. A glass lens refracts the light.")
+manager.register_knowledge_base(name, "A synthetic optical bench")
+""")
+            original_settings=provider_state()
+            provider=write_setting('providers', {
+                'revision':0,'name':'Temporary study model','kind':'ollama',
+                'endpoint':'http://127.0.0.1:18947/v1','models':['study-a'],'capabilities':['chat']
+            })
+            review=write_setting('preview', {
+                'provider':provider['id'],'model':'study-a','targets':['tutor','classroom']
+            })['review']
+            assert provider_state()==original_settings, 'Preview modified native settings'
+            error=write_setting('activate',{'review':review},502)
+            assert error['code']=='native_rejected'
+            if verify_message:
+                assert 'model list' in error['detail'] and 'Connections & models' in error['detail']
+                assert '127.0.0.1' not in error['detail']
+            assert provider_state()==original_settings, 'Unavailable catalogue changed native defaults'
+            # The private model server is inside the throwaway gateway. It cannot
+            # reach the host and stops automatically with this container.
+            catalogue='''from http.server import BaseHTTPRequestHandler, HTTPServer
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_POST(self):
+        import json
+        assert self.path == "/v1/chat/completions"
+        request = json.loads(self.rfile.read(int(self.headers['content-length'])))
+        assert set(request) == {"model","stream","messages"}
+        assert request["model"] == "study-a" and request["stream"] is False
+        system, user = request["messages"]
+        assert system["role"] == "system" and user["role"] == "user"
+        data = json.loads(user["content"])
+        if "left" in data:
+            assert set(data)=={"question","left","right"} and data["question"]=="Which telescope?"
+            assert "paired reading lesson" in system["content"]
+            assert "Optical instruments telescope" in data["left"]
+            assert "Modern observatories telescope" in data["right"]
+            return self.reply({"left":{"excerpt":"Optical instruments telescope","gap":"instruments"},
+                               "right":{"excerpt":"Modern observatories telescope","gap":"observatories"}})
+        if "passages" in data:
+            assert set(data)=={"passages","question"} and data["question"]=="Which telescope?"
+            chosen=data["passages"]
+            assert len(chosen)==2
+            matches=[]
+            for i,term in enumerate(("Optical instruments telescope","Modern observatories telescope")):
+                assert set(chosen[i])=={"index","text"} and chosen[i]["index"]==i
+                assert term in chosen[i]["text"]
+                matches.append(dict(index=i,excerpt=term))
+            return self.reply({"matches":matches})
+        assert set(data) == {"question","passage"}
+        passage = data["passage"]
+        if data["question"] == "Which instrument?":
+            excerpt, gap = "The crimson telescope.", "crimson"
+            assert "Page 22" not in passage
+        else:
+            assert data["question"] == "What happens to the light?"
+            excerpt, gap = "Refraction through a lens", "Refraction"
+        assert excerpt in passage
+        answer = {"excerpt":excerpt}
+        if "recall exercise" in system["content"]:
+            answer["gap"] = gap
+        if "lesson sections" in system["content"]:
+            answer = {"sections":[{"excerpt":excerpt,"gap":gap}]}
+        if "optional extra" in system["content"]:
+            answer["extra"] = "Separate background"
+        self.reply(answer)
+    def reply(self, answer):
+        import json
+        message = {"role":"assistant","content":json.dumps(answer)}
+        body = json.dumps({"choices":[{"message":message,"finish_reason":"stop"}]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def do_GET(self):
+        if self.path != "/v1/models":
+            self.send_error(404)
+            return
+        body=b'{"object":"list","data":[{"id":"study-a","object":"model","owned_by":"fixture"}]}'
+        self.send_response(200)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
+'''
+            compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
+            ready="import http.client as h; c=h.HTTPConnection('127.0.0.1',18947,timeout=2); c.request('GET','/v1/models'); assert c.getresponse().status==200"
+            for attempt in range(10):
+                if not compose('exec','-T','gateway','python','-B','-c',ready,check=False).returncode:
+                    break
+                time.sleep(.25)
+            else:
+                raise RuntimeError('Temporary catalogue unavailable')
+            write_setting('activate',{'review':review})
+            initial=provider_state()
+            for name,rows in initial.items():
+                assert any(row['source']=='learning_default' for row in rows), name
+            checks.append('Shared model preview stayed read-only, activation reached both native engines')
+        container_ids=compose('ps','-q').stdout.decode().split()
+        details=json.loads(command(['docker','inspect',*container_ids]).stdout)
+        assert len(details)==10 and {v['Image'] for v in details}==set(pointer['images'].values())
+        assert not any(m['Type']=='bind' for v in details for m in v['Mounts'])
+        checks.append('All ten pinned services run with zero host bind mounts')
+        module_probe="from deeptutor.modules.catalog import module_statuses; import json; r=module_statuses(); assert len(r)==25 and all(x['ready'] for x in r); print(json.dumps({'moduleCount':len(r),'catalogueReady':True}))"
+        result=compose('exec','-T','tutor-core-api','python','-c',module_probe)
+        assert json.loads(result.stdout)['moduleCount']==25
+        checks.append('All 25 original native packages remain catalogue-ready in the fresh runtime')
+        if document_ui:
+            # Only seed the isolated Compose project. Never open generation
+            # or send an authoring request to create test Books.
+            seed = (ROOT/'deploy/tests/seed_saved_book_ui.py').read_text(encoding="utf-8")
+            for number, name in (("4", "Optical instruments"), ("5", "Modern observatories")):
+                script = (seed.replace("bk_"+"1"*32, "bk_"+number*32)
+                         .replace("A saved study book with a long title for responsive navigation", name)
+                         .replace("Compare an explanation", name+" telescope. Compare an explanation"))
+                compose("exec","-T","-e","CAMUS_SAVED_BOOK_FIXTURE=isolated-native-ui",
+                        "tutor-core-api","python","-B","-",input=script.encode())
+            from check_document_jobs import book
+            # Distinct bytes from the API fixture, which deliberately starts
+            # without a checkpoint in General. Native deduplication is by hash.
+            (out/'synthetic.pdf').write_bytes(book().replace(b'celestial', b'planetary'))
+            subprocess.run(['node',str(ROOT/'deploy/tests/check_document_ui.cjs'),
+                            f'http://{runtime_host}:{PORT}',str(out),*(['--vectors'] if candidate and documents else [])],
+                           cwd=ROOT,timeout=180,check=True)
+            checks.append('Library PDF and Markdown, two Book ranges, verified citations and comparisons at two widths')
+        if source_capture:
+            from check_source_capture import prepare
+            verify_sources=prepare(browser_request,csrf,documents=documents,standard_documents=document_ui and not documents)
+        if lesson_snapshots:
+            from check_lesson_reuse import check_lesson
+            verify_lesson=check_lesson(browser_request,csrf,lesson_snapshots)
+        if args.collections:
+            if args.direct_lesson:
+                sys.path.insert(0,str(ROOT/'deploy/tests'))
+                from check_direct_lesson import main as generate
+                classroom = compose('ps','-q','classroom').stdout.decode().strip()
+                info = json.loads(command(['docker','inspect',classroom]).stdout)[0]
+                assert info['Config']['Labels']['com.docker.compose.project']==project
+                assert info['Config']['Labels']['com.docker.compose.service']=='classroom'
+                # The native runner also scans this PostgreSQL queue. Give the
+                # fixture worker exclusive admission only while seeding its
+                # synthetic stage, then exercise the live runner as usual.
+                shell_id = compose('ps','-q','shell').stdout.decode().strip()
+                relay = json.loads(command(['docker','inspect',shell_id]).stdout)[0]
+                assert relay['Config']['Labels']['com.docker.compose.project']==project
+                assert relay['Config']['Labels']['com.docker.compose.service']=='shell'
+                assert info['Id'] in container_ids and relay['Id'] in container_ids
+                assert not info['State']['Paused']
+                command(['docker','pause',info['Id']])
+                try:
+                    key = generate(args.direct_lesson, connected=(relay['Id'], values['GATEWAY_LOCAL_SUBJECT'],
+                                                                 values['PERSISTENCE_POSTGRES_PASSWORD']))
+                finally:
+                    command(['docker','unpause',info['Id']])
+                health()
+                (out/'stage.json').write_text(json.dumps(key), encoding='utf-8')
+            seed = (ROOT / 'deploy/tests/seed_library_recording.py').read_bytes()
+            result = compose('exec','-T','-e','CAMUS_RECORDING_FIXTURE=isolated-library',
+                             'tutor-core-api','python','-B','-',input=seed)
+            recording = json.loads(result.stdout.splitlines()[-1])
+            (out/'recording.json').write_text(json.dumps(recording), encoding='utf-8')
+
+            def collections(phase):
+                subprocess.run(['node',str(ROOT/'deploy/tests/check_collection_runtime.cjs'),
+                                f'http://{runtime_host}:{PORT}',str(out),phase,
+                                'registered' if args.interrupt_guided else ''],
+                               cwd=ROOT,timeout=100,check=True)
+            collections('before')
+            if args.direct_lesson and documents:
+                from check_evidence import check_evidence
+                verify_evidence=check_evidence(browser_request,csrf,recording['chat'],key)
+        marker=secrets.token_hex(32)
+        compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; import sys; Path('/app/data/.camus-packaging-marker').write_text(sys.stdin.read())",input=marker.encode())
+        volumes={m['Name'] for v in details for m in v['Mounts'] if m['Type']=='volume'}
+        compose('restart',timeout=120);health()
+        recovered=json.loads(command(['docker','inspect',*container_ids]).stdout)
+        assert {m['Name'] for v in recovered for m in v['Mounts'] if m['Type']=='volume'}==volumes
+        result=compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
+        assert result.stdout.decode().strip()==marker
+        checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
+        if args.collections:
+            if args.direct_lesson and documents:
+                compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
+            collections('after')
+            if args.interrupt_guided:
+                checks.append('Registered Knowledge original, indexed passage and exact download across restart')
+            if args.direct_lesson and documents:
+                verify_evidence()
+                checks.append('Chat and Classroom destination, grant, edition, range and quotation checks')
+            if args.direct_lesson:
+                checks.append('Direct generation to native PostgreSQL, API and Library citations survive restart')
+            checks.append('Reading and lesson folders, scoped recording seek and unchanged originals across restart')
+        if lesson_snapshots:
+            verify_lesson()
+            checks.append('Generated scenes, revision change, same title isolation and exact resume after restart')
+        if source_capture:
+            verify_sources()
+            if documents:
+                checks.append('Resumable native PDF indexing, scoped retrieval and verified citations in both engines')
+            checks.append('Independent file and Classroom sources survive restart and reject removed material')
+        if candidate:
+            after_restart=provider_state()
+            assert after_restart==initial, ('Service choices drifted during restart', [
+                (name,row['id'],[k for k in row if row[k]!=current.get(k)])
+                for name,rows in initial.items() for row,current in zip(rows,after_restart[name])
+                if row!=current])
+            status,body=browser_request('GET','/gateway/connections')
+            assert status==200 and json.loads(body)['learning']['model']=='study-a'
+            checks.append('Same session, model, 8 Chat services and 21 Classroom roles after restart, zero external calls')
+            if args.direct_lesson and documents:
+                subprocess.run(['node',str(ROOT/'deploy/tests/check_passage_turn.cjs'),
+                                f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=140,check=True)
+                memory_check = b"""
+import sys, sqlite3
+from contextlib import closing
+from deeptutor.services.memory.snapshot import adapters
+sid = sys.argv[1]
+def transcript():
+    for qualifier, path in adapters._iter_chat_dbs():
+        if not path.exists():
+            continue
+        with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro', uri=True)) as db:
+            rows = db.execute('SELECT content FROM messages WHERE session_id=? ORDER BY id',(sid,)).fetchall()
+            if rows:
+                return qualifier+sid, str(rows)
+    raise AssertionError("Missing chat")
+key, before = transcript()
+assert 'What happens to the light?' in before and 'Refraction through a lens' in before
+for entries in (adapters.read_chat_entities(), adapters.probe_chat_entities(),
+                adapters.read_entities('chat'), adapters.read_stamps('chat')):
+    assert all(row.id != key for row in entries)
+assert (key, before) == transcript()
+"""
+                compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
+                checks.append('Native chat, repeated turn, transcript preservation, Memory exclusion and lesson reopen')
+            if args.guided_restore:
+                def guided(phase):
+                    subprocess.run(['node',str(ROOT/'deploy/tests/check_guided_restore.cjs'),
+                                    f'http://{runtime_host}:{PORT}',str(out),phase],
+                                   cwd=ROOT,timeout=210,check=True)
+                guided('prepare')
+                if args.interrupt_guided:
+                    from check_course_interruption import interrupt
+                    interrupt(project, compose, command, guided, health, catalogue)
+                    checks.append('Service loss during scene two pauses until review and resumes the same draft')
+                restored=cold_copy(stack,out,config,pending,compose,compose_file)
+                health()
+                new_ids=compose('ps','-q').stdout.decode().split()
+                assert len(new_ids)==10 and set(new_ids).isdisjoint(container_ids)
+                recovered=json.loads(command(['docker','inspect',*new_ids]).stdout)
+                mounts={m['Name'] for v in recovered for m in v['Mounts'] if m['Type']=='volume'}
+                assert mounts.isdisjoint(pending.values()) and set(restored.values())<=mounts
+                assert not any(m['Type']=='bind' for v in recovered for m in v['Mounts'])
+                assert provider_state()==initial
+                compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
+                guided('recover')
+                compose('up','-d','--no-build','--pull','never','--no-deps','--force-recreate',
+                        'gateway','classroom','tutor-core-api',timeout=150)
+                health()
+                replaced=set(compose('ps','-q').stdout.decode().split())
+                assert len(replaced)==10 and len(replaced-set(new_ids))==3
+                compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
+                guided('revoked')
+                if args.interrupt_guided:
+                    guided('collect')
+                    compose('restart','gateway',timeout=90)
+                    health()
+                    compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
+                    guided('reopen')
+                    checks.append('Paired guided course, two speakers, restored discussion and explicit revocation')
+                    checks.append('Paired Classroom lesson with two verified sources, slides and quiz reopened after restart')
+                    checks.append('Two selected book ranges stayed with one native conversation across gateway restart')
+                compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
+                checks.append('Native chat, agent admission and course reference refused unrestricted passage access')
+                checks.append('Independent Memory worker still excludes scoped content after restore and disconnect')
+                checks.append('New workers and browser retain permission removal, saved scenes and cited messages')
+                checks.append('New containers and eight independently restored RAM volumes, same native assignments')
+                checks.append('Guided planner, classroom discussion and remembered Chat survive cold recovery')
+                checks.append('Independent permission removal preserves the generated scenes and Chat transcript')
+            if 'optionalProviders' in pointer:
+                # Save once, first change just the API, then optionally change
+                # all four versions together. Keep the same session through Undo.
+                api=config['services']['tutor-core-api']
+                selected={key:api[key] for key in ('command','image')}
+                rows=recovered
+                def identities(records):
+                    return {v['Config']['Labels']['com.docker.compose.service']:v['Id'] for v in records}
+                transitions=[(False,False),(False,True)]
+                if upgrade:
+                    transitions.extend([(True,False),(True,True)])
+                for grouped,optional in transitions:
+                    guard_local_desktop_storage()
+                    group={'tutor-core-api'}
+                    if grouped:
+                        group.update(previous)
+                        for name in previous:
+                            config['services'][name]['image']=pointer['images'][name] if optional else previous[name]
+                    settings=selected if optional else pointer['standardApi']
+                    assert set(settings)=={'image','command'} and settings['image'].startswith('sha256:')
+                    api.update(settings)
+                    before_change=identities(rows)
+                    compose_file.write_text(json.dumps(config),encoding='utf-8')
+                    compose('up','-d','--no-deps','--no-build','--pull','never',*sorted(group),timeout=150)
+                    health()
+                    now=compose('ps','-q').stdout.decode().split()
+                    rows=json.loads(command(['docker','inspect',*now]).stdout)
+                    after_change=identities(rows)
+                    assert len(rows)==10 and before_change.keys()==after_change.keys()
+                    assert {k for k in before_change if before_change[k]!=after_change[k]}==group
+                    actual={v['Config']['Labels']['com.docker.compose.service']:v['Image'] for v in rows}
+                    assert actual=={k:v['image'] for k,v in config['services'].items()}
+                    assert {m['Name'] for v in rows for m in v['Mounts'] if m['Type']=='volume'}==volumes
+                    result=compose('exec','-T','tutor-core-api','python','-c',
+                        "from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
+                    assert result.stdout.decode().strip()==marker
+                    assert provider_state()==initial, 'Saved service assignments changed across versions'
+                    for path in ('/', '/api/health', '/native/tutor/api/auth/status', '/gateway/connections'):
+                        status,body=browser_request('GET',path)
+                        assert status==200, (path,status)
+                        if path=='/':
+                            assert b'Camus Station' in body
+                        elif path.endswith('status'):
+                            assert json.loads(body)['authenticated'] is True
+                        elif path.endswith('connections'):
+                            assert json.loads(body)['learning']['model']=='study-a'
+                    check_optional(optional)
+                    checks.append(('Upgraded ' if optional else 'Rolled back ')+', '.join(sorted(group))+
+                                  ' with the same session, saved provider, data and remaining containers')
+            write_setting('restore',{'review':review})
+            assert provider_state()==original_settings, 'Native settings failed to restore'
+            checks.append('Explicit undo after restart returned both engines to their original service choices')
+        check_optional()
+        assert inventory()==owner
+        checks.append('Existing owner containers, images and mounts are unchanged')
+        report={'runtimeProfilePlatform':pointer['platform'],'testHostPlatform':sys.platform,'runtimeHostname':runtime_host,'ok':True,'checks':checks,'scope':'private-local-personal-only','freshComposeBootstrapVerified':True,'freshDesktopSetupVerified':False,'publicRedistributionCleared':False,'realModelOrLoginCalls':False,'ownerDesktopInput':False}
+    finally:
+        try:
+            if started:
+                compose('down','--volumes','--remove-orphans',timeout=120)
+                assert not command(['docker','ps','-aq','--filter',f'label=com.docker.compose.project={project}']).stdout.strip()
+                assert not command(['docker','volume','ls','-q','--filter',f'label=com.docker.compose.project={project}']).stdout.strip()
+                assert inventory()==owner
+        finally:
+            try:
+                stack.close()
+            finally:
+                env_file.unlink(missing_ok=True)
+        print('Private fixture cleanup complete; original owner profile retained',flush=True)
+    # Successful teardown and an unchanged owner profile are part of the proof.
+    report.update(recipe=folder.name, composeSha256=pointer['composeSha256'],
+                  images=pointer['images'], upgradeVerified=upgrade, cleanupVerified=True,
+                  recipeSha256=hashlib.sha256((folder/'manifest.private.json').read_bytes()).hexdigest())
+    if args.guided_restore:
+        report.update(guidedColdRestore=True, privateSiteHashes=site_hashes)
+    (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    if not candidate:
+        (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+        (ROOT/f".phase0-artifacts/desktop-fresh-runtime-{pointer['platform']}-check.private.json").write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+    print(json.dumps({'freshRuntimeChecks':len(checks),'services':10,'catalogueReadyPackages':25,'passed':True,'evidence':str(out.relative_to(ROOT))}),flush=True)
+
+
+
+if __name__=='__main__':main()

@@ -1,0 +1,61 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.gateway
+#1 transferring dockerfile: 1.89kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#2 DONE 0.5s
+
+#3 [ 1/11] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#3 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 0.0s done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context:
+#4 transferring context: 56.56kB 4.5s done
+#4 DONE 4.5s
+
+#5 [ 2/11] WORKDIR /gateway
+#5 CACHED
+
+#6 [ 3/11] COPY services/gateway/requirements.txt services/gateway/requirements.lock ./
+#6 CACHED
+
+#7 [ 4/11] RUN python -m pip install --no-cache-dir -r requirements.txt
+#7 CACHED
+
+#8 [ 5/11] COPY services/gateway/*.py ./
+#8 DONE 0.0s
+
+#9 [ 6/11] COPY packages/contracts/python/merge_contracts /contracts/python/merge_contracts
+#9 DONE 0.1s
+
+#10 [ 7/11] COPY apps/shell/lib/appearance.schema.json /desktop-appearance.schema.json
+#10 DONE 0.1s
+
+#11 [ 8/11] COPY apps/shell/lib/themes.json /desktop-themes.json
+#11 DONE 0.1s
+
+#12 [ 9/11] COPY apps/shell/lib/brand.json /desktop-brand.json
+#12 DONE 0.1s
+
+#13 [10/11] COPY apps/shell/lib/settings-routes.json /desktop-settings-routes.json
+#13 DONE 0.1s
+
+#14 [11/11] RUN groupadd --gid 10001 gateway     && useradd --uid 10001 --gid gateway --system --no-create-home gateway     && install -d -o gateway -g gateway -m 0700 /state
+#14 0.277 useradd warning: gateway's uid 10001 is greater than SYS_UID_MAX 999
+#14 DONE 0.3s
+
+#15 exporting to image
+#15 exporting layers
+#15 exporting layers 0.5s done
+#15 exporting manifest sha256:790845add620f4e69b76434d9af4aff5fef5fc23958bd723fe07908b0eb70604 0.0s done
+#15 exporting config sha256:5a60b07c04e11645a668b559df6ff3cf8307fc451a4817ba33653804cfe6dd63 0.0s done
+#15 exporting attestation manifest sha256:c1a91e9f38f905013cc917cdbd2dfc7e08df262601714d8182ed2c60f5a10c6e 0.0s done
+#15 exporting manifest list sha256:8ad4699a588668273a2b26ec2767d9e2ba186f1cbefb70e91b677d15b6557aea 0.0s done
+#15 naming to docker.io/library/merge-kit-desktop-gateway:local
+#15 naming to docker.io/library/merge-kit-desktop-gateway:local done
+#15 unpacking to docker.io/library/merge-kit-desktop-gateway:local
+#15 unpacking to docker.io/library/merge-kit-desktop-gateway:local 0.1s done
+#15 DONE 0.7s

@@ -1,0 +1,35 @@
+{
+  "mode": "parsers",
+  "originalEngines": {
+    "docling": {
+      "actualOriginalFormats": [
+        ".pdf",
+        ".docx",
+        ".xlsx",
+        ".pptx",
+        ".html"
+      ],
+      "actualScannedPdfOcr": true,
+      "physicalPdfPagesAndStructuredTable": true
+    },
+    "markitdown": {
+      "actualOriginalFormats": [
+        ".pdf",
+        ".docx",
+        ".xlsx",
+        ".pptx",
+        ".html"
+      ]
+    },
+    "pymupdf4llm": {
+      "actualOriginalFormats": [
+        ".pdf"
+      ]
+    }
+  },
+  "externalNetwork": false,
+  "modelTurns": 0,
+  "limit": "Synthetic configured native operations only; complete original formats/modes, full workflows/providers and untrusted Manim containment remain required.",
+  "afterNativeAndGatewayRestart": true,
+  "commonTransportCatalogInstalledAndReady": true
+}

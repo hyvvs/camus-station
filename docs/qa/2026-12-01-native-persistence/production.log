@@ -1,0 +1,54 @@
+PASS combined Compose schema; explicit empty env-file and allowlisted process environment
+IMAGE shell: sha256:46aced9f85e821121b9bd73e3a868adcd4b110307b8d84ded9f560eb1ef6191f
+IMAGE caddy: sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+IMAGE gateway: sha256:6b230a15a8459666d0f183b422d3c02fa1c5d3261be07efa7bf27c2956754682
+IMAGE tutor-core-web: sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+IMAGE tutor: sha256:37e2ce3478e1426937df7c471e0675f524d38d3852cdcd97f3f3f7d21a72df8b
+IMAGE classroom: sha256:97809766f628e05dcca7bae3a4da4559b85fa269f508888d2ed46c9d75b60118
+IMAGE postgres: sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready
+PASS unauthenticated tutor page, classroom page and stages API: 401
+PASS direct personal workspace: no username/password, legacy entry opens Home
+PASS shell session with real native credential; host-specific sessions absent before SSO
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat/unified_1796125402094_2054d263 / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat/unified_1796125402094_2054d263 / tutor
+PASS native running work: partial streamed Chat turn completes across Classroom and resumes once
+PASS context navigation: native resume/new Chat, cold saved scope, explicit General, cross-engine scoped draft and independent existing tabs
+PASS selected context: real native proof, encrypted metadata readback in another browser context, wrong-scope preservation and stale revision denial
+PASS real native context: verified owner, General/scoped workspace, metadata-only conversation, original wrong-scope 404 and no caller-selected owner
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+PASS native module runtime: 6/25 original modules ready, Memory read/write/restore, Notebook record/rename/export/delete and wrong-scope denial, visualizer catalog and cross-engine persistence
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /chat/unified_1796125402094_2054d263 / tutor
+PASS expired authority session: native access denied, ordinary Settings/Chat navigation recovers in place and retains draft
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+PASS continuous Settings: cancel, original saved draft/return, discard and approved unsaved exit/re-entry
+PASS continuous Classroom Settings: one navigation, original preference change/restore, close and native focus access
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+PASS continuous workspace context: original switch UI, separate General/scoped drafts, retained selected href and draft across both engines
+PASS joined native UI: persistent frame, both drafts, Back/Forward, Settings guard, streamed native reply/reload, original native action; zero cross-engine document requests or SSO
+
+PASS Chromium acceptance exit 0; unique screenshots: .phase0-artifacts\merge-kit-combined-70425aac7b
+PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed
+NOT CLAIMED: native token invalidation outside Caddy, TLS, multi-user identity migration, model calls or full upstream parity

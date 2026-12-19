@@ -8,8 +8,8 @@ provider gating, Azure detection, SSL bypass, or per-model token caps.
 from __future__ import annotations
 
 import asyncio
-from collections import OrderedDict
-from collections.abc import Callable
+from collections import Counter, OrderedDict
+from collections.abc import Callable, Iterator
 import contextlib
 from dataclasses import dataclass, replace
 import hashlib
@@ -253,7 +253,34 @@ class _KeyRotatingClient:
         await asyncio.gather(*(_close_client(client) for client in self._clients.values()))
 
 
+_turn_users: Counter[int] = Counter()
+_retired_clients: set[int] = set()
+
+
+@contextlib.contextmanager
+def acquire_turn_client(build: Callable[[], Any]) -> Iterator[Any]:
+    """Keep the original client through every model call and stream in a turn."""
+    with _agentic_client_pool_lock:
+        client = build()
+        key = id(client)
+        _turn_users[key] += 1
+    try:
+        yield client
+    finally:
+        with _agentic_client_pool_lock:
+            _turn_users[key] -= 1
+            if not _turn_users[key]:
+                del _turn_users[key]
+                if key in _retired_clients:
+                    _retired_clients.remove(key)
+                    _schedule_client_close(client, asyncio.get_running_loop())
+
+
 async def _close_client(client: Any) -> None:
+    with _agentic_client_pool_lock:
+        if _turn_users[id(client)]:
+            _retired_clients.add(id(client))
+            return
     close = getattr(client, "aclose", None) or getattr(client, "close", None)
     if not callable(close):
         return

@@ -132,6 +132,8 @@ def make_chat_router(require_session, require_csrf):
         return row_public(turns.create_chat(owner, WORKSPACE, skill_id=SKILL))
 
     def href(request,sid):
+        if request.app.state.gateway_config.continuous_frontend:
+            return "/chat/"+sid+"?dt_workspace="
         origin=request.app.state.gateway_config.target_origins["tutor"]
         return origin+"/gateway/auth/sso/start?target=tutor&dest="+quote("chat/"+sid,safe="")
 

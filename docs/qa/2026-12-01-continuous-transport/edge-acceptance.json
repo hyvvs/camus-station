@@ -1,0 +1,22 @@
+{
+  "fixture": "camus-transport-0f74fe54ba",
+  "exit": 0,
+  "modes": [
+    "0",
+    "1"
+  ],
+  "checks": [
+    "original host/session/private endpoint isolation",
+    "caller Authorization replaced with original selected native credential",
+    "only original Tutor cookie forwarded; unrelated browser cookies removed",
+    "exact native path and workspace query",
+    "8 KiB binary upload bytes/content type",
+    "download range bytes/content disposition/content range",
+    "progressive unbuffered SSE for both native targets",
+    "native WS 101/masked frame echo and unauthenticated denial"
+  ],
+  "preexistingResourcesRetained": true,
+  "testResourcesRemoved": true,
+  "port18080Closed": true,
+  "limit": "Synthetic byte-level transport fixture; actual native auth/turn/persistence acceptance is separate in native-acceptance.json."
+}

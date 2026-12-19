@@ -1,0 +1,153 @@
+// Standalone production React component, synthetic native catalogues, no network.
+const assert=require("node:assert/strict");
+const path=require("node:path");
+const fs=require("node:fs");
+const root=path.resolve(__dirname,"../..");
+const app=path.join(root,"apps/shell");
+const {chromium}=require(require.resolve("playwright",{paths:[path.join(root,"upstream/deeptutor/web")]}));
+const esbuild=require(require.resolve("esbuild",{paths:[app]}));
+
+async function check() {
+  const bundle=esbuild.buildSync({bundle:true,write:false,jsx:"automatic",platform:"browser",
+    define:{"process.env.NODE_ENV":'"production"'},
+    stdin:{resolveDir:app,loader:"jsx",contents:`
+      import {createRoot} from "react-dom/client";
+      import DocumentStudy from "./components/document-study.jsx";
+      import {DEFAULT_APPEARANCE} from "./lib/desktop.mjs";
+      import {themeVariables} from "./lib/themes.mjs";
+      const {mode,vars}=themeVariables({...DEFAULT_APPEARANCE,theme:window.theme,background:"none"});
+      const html=document.documentElement;
+      for(const [name,value] of Object.entries(vars)) html.style.setProperty(name,value);
+      html.dataset.themeMode=mode;
+      html.style.colorScheme="only "+mode;
+      html.classList.toggle("dark",mode==="dark");
+      const root=createRoot(document.querySelector("main"));
+      const client={load:async()=>({revision:1,selection:null})};
+      window.study=workspace=>root.render(<DocumentStudy study={{workspace,client}}/>);
+      study("");
+    `}}).outputFiles[0].text;
+  const dir=fs.mkdtempSync(path.join(root,".phase0-artifacts","collection-ui-"));
+  const browser=await chromium.launch({executablePath:process.env.CAMUS_HEADLESS_BROWSER,headless:true,
+    args:["--disable-background-networking","--no-proxy-server"]});
+  try {
+    for(const theme of ["graphite","snow"]) for(const width of [1440,390]) {
+      const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:"block"});
+      page.setDefaultTimeout(7500);
+      const errors=[];
+      page.on("pageerror",err=>errors.push(err.message));
+      await page.route("**/*",route=>route.abort());
+      await page.setContent('<main style="width:min(720px,94vw);margin:24px auto"></main>');
+      await page.addStyleTag({content:fs.readFileSync(path.join(app,"app/globals.css"),"utf8")});
+      await page.addStyleTag({content:"body {display:block;overflow:auto;background:var(--backdrop-base)} main {font:14px Arial,sans-serif;color:var(--text);padding:16px;border:1px solid var(--rim);border-radius:16px}"});
+      await page.evaluate(theme=>{
+        window.theme=theme;
+        window.fetch=async (path,options={})=>{
+          const url=new URL(path,"http://local.invalid");
+          const api=url.pathname;
+          const json=Response.json.bind(Response);
+          if(api==="/gateway/auth/mode")return json({mode:"account"});
+          if(api==="/gateway/auth/csrf")return json({csrfToken:"test"});
+          if(api.startsWith("/gateway/")) {
+            const body=JSON.parse(options.body);
+            if(body.selection.references[0].collections)throw Error("Collection became authority");
+            if(api.endsWith("/knowledge")){
+              const id=body.selection.references[0].reference.id;
+              if(id==="external")return json({files:[]});
+              if(id!=="owned")throw Error("Wrong Knowledge base");
+              return json({files:[{id:"f",name:"Field notes/"+"Interference patterns ".repeat(9)+"vol 3.pdf"}]});
+            }
+            if(api.endsWith("/capture"))return json({sources:[{sourceId:"s",versionId:"v"}]});
+            if(api.endsWith("/status"))return json({unit:"segment",total:2,searchable:2,sha256:"sha",state:"ready",issues:[],chapters:[],failed:0});
+            if(api.endsWith("/search")) {
+              if(window.revoke)return json({detail:"Check source access."},{status:403});
+              return json({hits:[{page:2,label:"1:13",start:0,end:10,quote:"Refraction",citationId:"proof",first:1,last:2}],
+                coverage:{first:1,last:2,complete:true},sha256:"sha"});
+            }
+            if(api.endsWith("/verify"))return json({page:2,unit:"segment",text:"Refraction",location:{label:"1:13"},citation:{...body.document.options,end:10}});
+          }
+          if(api==="/api/materials")return json({materials:[{kind:"source",materialId:"c",originalName:"Field notes.pdf"}]});
+          if(api==="/api/materials/library")return json({materials:[{materialId:"c",folderId:"x",folderName:"Lab"}]});
+          if(api==="/api/stages")return json({stages:[{id:"s",folderId:"x",name:"Colour and light",sceneCount:3}]});
+          if(api==="/api/folders")return json({folders:[{id:"x",name:"Light"}]});
+          if(api.endsWith("/reading/materials"))return json(url.searchParams.get("dt_workspace")?[]:[
+            {material_id:"a",title:"Optics lecture",unit_count:2,render_mode:"audio",extractor:"configured-stt"},
+            {material_id:"b",title:"Seminar",unit_count:1,render_mode:"video",extractor:"media-pending"}]);
+          if(api.endsWith("/reading/workspaces"))return json({workspaces:[
+            {workspace_id:"x",title:"Light",tabs:[{material:{material_id:"a"}}]},
+            {workspace_id:"y",title:window.moved?"Laboratory":"Physics",tabs:[{material:{material_id:"a"}}]}]});
+          if(api.endsWith("/reading/supported-formats"))return json({extensions:[".pdf"]});
+          if(api.endsWith("/knowledge-bases"))return json(url.searchParams.get("dt_workspace")?[]:[
+            {id:"owned",name:"Laboratory archive",available:true},
+            {id:"external",name:"Online papers",available:true}]);
+          if(api.endsWith("/notebooks"))return json({notebooks:[]});
+          if(api.endsWith("/books"))return json({books:[]});
+          if(api.endsWith("/files/library/"))return json([]);
+          throw new Error("Unexpected route "+api);
+        };
+      },theme);
+      await page.addScriptTag({content:bundle});
+      const capture=label=>page.screenshot({path:path.join(dir,label+"-"+width+"-"+theme+".png")});
+      const click=name=>page.getByRole("button",{name,exact:true}).click();
+      await page.locator("summary").click();
+      const groups=page.getByRole("combobox",{name:"Collection"});
+      await groups.waitFor();
+      assert.equal(await groups.locator("option").count(),5);
+      assert.ok(await page.getByRole("button",{name:/Seminar/}).isDisabled());
+      await capture("sources");
+      await page.getByRole("button",{name:/Laboratory archive/}).press("Enter");
+      const member=page.getByRole("button",{name:/Interference patterns/});
+      await member.waitFor();
+      await page.getByLabel("Filter sources").fill("vol 3");
+      assert.equal(await page.locator(".pdf-list button").count(),1);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await capture("knowledge");
+      await page.getByRole("button",{name:"All sources"}).press("Enter");
+      await page.getByRole("button",{name:/Online papers/}).press("Enter");
+      await page.getByText(/No supported local originals/).waitFor();
+      assert.equal(await page.locator(".pdf-list button").count(),0);
+      await page.getByRole("button",{name:"All sources"}).press("Enter");
+      const visibility=hidden=>page.evaluate(hidden=>{
+        Object.defineProperty(document,"hidden",{value:hidden,configurable:true});
+        document.dispatchEvent(new Event("visibilitychange"));
+      },hidden);
+      await visibility(true);
+      await page.locator(".pdf-list button").first().waitFor({state:"detached"});
+      await page.evaluate(()=>{window.moved=true;});
+      await visibility(false);
+      await groups.waitFor();
+      assert((await groups.textContent()).includes("Laboratory"));
+      assert(!(await groups.textContent()).includes("Physics"));
+      await groups.selectOption("Lessons-x");
+      assert.equal(await page.locator(".pdf-list button").count(),1);
+      await groups.selectOption("Reading-x");
+      await page.getByLabel("Filter sources").fill("laboratory");
+      await page.getByRole("button",{name:/Optics lecture/}).press("Enter");
+      const search=page.getByLabel("Search indexed pages");
+      await search.fill("refraction");
+      await click("Search");
+      await page.getByRole("button",{name:/Refraction/}).click();
+      const link=page.getByRole("link",{name:"Play from 1:13"});
+      assert.equal(await link.getAttribute("href"),"/native/tutor/api/reading/materials/a/raw?dt_workspace=#t=73");
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert.equal(await page.locator(".pdf-page").textContent(),"Refraction");
+      await capture("transcript");
+      await page.evaluate(()=>{window.revoke=true;});
+      await click("Search");
+      await page.getByText("Source unavailable",{exact:true}).waitFor();
+      assert.equal(await page.locator(".pdf-page, .pdf-list button, .pdf-work a").count(),0);
+      assert(!(await page.locator("main").textContent()).includes("Optics lecture"));
+      await page.getByLabel("Semantic search",{exact:true}).check();
+      assert(!(await page.locator("main").textContent()).includes("Optics lecture"));
+      await page.evaluate(()=>window.study("other"));
+      await page.locator("details:not([open])").waitFor();
+      await page.locator("summary").click();
+      await groups.waitFor();
+      assert(!(await page.locator("main").textContent()).includes("Optics lecture"));
+      assert.equal(await page.getByRole("button",{name:/Laboratory archive/}).count(),0);
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
+    console.log("PASS collections, transcript, revocation and workspace switch",path.basename(dir));
+  } finally {await browser.close();}
+}
+check().catch(error=>{console.error(error);process.exitCode=1;});

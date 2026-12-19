@@ -1,0 +1,8 @@
+{
+  "failedStylesReported": true,
+  "retryRestoresNativePage": true,
+  "frameRetained": true,
+  "documentRequests": [],
+  "pageErrors": [],
+  "limit": "Native stylesheet failure only; full offline/media/provider/job recovery remains."
+}

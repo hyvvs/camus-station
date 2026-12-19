@@ -1,0 +1,5 @@
+{
+  "reviewScope": "Static review of original package scripts; no package enabled. Includes original TeX/font-cache/dbus triggers. Build uses network none and denies service starts; actual installation audit remains pending.",
+  "scriptFiles": 253,
+  "networkCommandMatches": []
+}
