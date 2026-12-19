@@ -74,7 +74,7 @@ async function check() {
               return json({hits:[{page:2,label:"1:13",start:0,end:10,quote:"Refraction",citationId:"proof",first:1,last:2}],
                 coverage:{first:1,last:2,complete:true},sha256:"sha"});
             }
-            if(api.endsWith("/verify"))return json({page:2,unit:"segment",text:"Refraction",location:{label:"1:13"},citation:{...body.document.options,end:10}});
+            if(api.endsWith("/verify"))return json({page:2,unit:"segment",text:"Refraction",location:{label:"1:13",startSeconds:73.125,cue:"transcript"},citation:{...body.document.options,end:10}});
           }
           if(api==="/api/materials")return json({materials:[{kind:"source",materialId:"c",originalName:"Field notes.pdf"}]});
           if(api==="/api/materials/library")return json({materials:[{materialId:"c",folderId:"x",folderName:"Lab"}]});
@@ -137,8 +137,8 @@ async function check() {
       await search.fill("refraction");
       await click("Search");
       await page.getByRole("button",{name:/Refraction/}).click();
-      const link=page.getByRole("link",{name:"Play from 1:13"});
-      assert.equal(await link.getAttribute("href"),"/native/tutor/api/reading/materials/a/raw?dt_workspace=#t=73");
+      const link=page.getByRole("link",{name:"Play from 1:13.125"});
+      assert.equal(await link.getAttribute("href"),"/native/tutor/api/reading/materials/a/raw?dt_workspace=#t=73.125");
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       assert.equal(await page.locator(".pdf-page").textContent(),"Refraction");
       await capture("transcript");

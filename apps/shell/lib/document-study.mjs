@@ -138,7 +138,8 @@ export function readingOption(row,scope) {
   const recording=["video","audio"].includes(row.render_mode) && row.extractor==="configured-stt";
   const unavailable=row.extractor==="media-pending" ? "Transcript pending · Check Reading" :
     ["media-no-speech","youtube-no-captions","bilibili-no-subtitles"].includes(row.extractor) ? "No transcript · Check Reading" : "";
-  return {raw:row.has_raw_view || recording,recording,unavailable,
+  const captions=["youtube-captions","bilibili-subtitles"].includes(row.extractor);
+  return {raw:row.has_raw_view || recording,recording,unavailable,captions,
     markers:row.extractor==="bilibili-chapters-only",key:"reading-"+row.material_id,
     name:row.title||row.filename, type:pdf?"PDF":"document",
     pointer:{reference:{engine:"tutor",kind:"reading-material",id:row.material_id}, workspace:workspace(scope)}};
@@ -235,6 +236,30 @@ export async function uploadDocument(file,scope) {
   return item;
 }
 
+function cueSeconds(location) {
+  if (!location) return null;
+  const seconds=location.startSeconds;
+  if (seconds!==undefined) return Number.isFinite(seconds) && seconds>=0 && seconds<1e9 ? seconds : null;
+  // Older indexes expose a minute label only.
+  const stamp=typeof location.label==="string" && location.label.match(/^(\d{1,8}):([0-5]\d)$/);
+  return stamp ? Number(stamp[1])*60+Number(stamp[2]) : null;
+}
+
+export function cueTime(location) {
+  const seconds=cueSeconds(location);
+  if (seconds===null) return "";
+  const whole=Math.floor(seconds);
+  const fraction=(seconds-whole).toFixed(6).slice(1).replace(/\.?0+$/,"");
+  return Math.floor(whole/60)+":"+String(whole%60).padStart(2,"0")+fraction;
+}
+
+export function cueDescription(location) {
+  const label=new Map([["transcript","Transcribed audio"],["captions","Captions"],
+    ["subtitles","Subtitles"],["marker","Chapter marker · No spoken transcript"]]).get(location?.cue);
+  if (!label) return "";
+  return label+" · "+(cueTime(location)||"No timestamp");
+}
+
 export function evidenceHref(item,page) {
   const {reference,workspace} = item.pointer;
   if (reference.kind==="knowledge-document") {
@@ -261,8 +286,8 @@ export function evidenceHref(item,page) {
   if (item.type==="document") {
     if (!item.raw) return null;
     const url=originalHref(item.pointer,page.page)?.split("#")[0];
-    const stamp=page.location?.label?.match(/^(\d+):(\d\d)$/);
-    return url && stamp ? url+"#t="+(Number(stamp[1])*60+Number(stamp[2])) : url;
+    const seconds=(item.recording || page.location?.cue==="transcript") ? cueSeconds(page.location) : null;
+    return url && seconds!==null ? url+"#t="+seconds : url;
   }
   return originalHref(item.pointer,page.page);
 }

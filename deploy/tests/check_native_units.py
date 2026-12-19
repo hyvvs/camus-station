@@ -100,6 +100,37 @@ def reader_test():
         run = session(m.material_id, m.revision)
         sha, _ = check(run, "Two", "locator", 2)
         assert run("page", sha256=sha, page=2)["location"]["label"] == "1:11"
+        assert run("page", sha256=sha, page=2)["location"]["startSeconds"] == 71.5
+        for stamp in ("#t=71.5oops", "#t=-1", "#t=1:60", "#t=30,29", "#t="+"9"*400, "https://x/#t=2"):
+            assert units.cue_start(stamp) is None
+        assert units.cue_start("#t=0") == 0
+        for n, (extractor, cue) in enumerate(units.CUES.items(), 1):
+            m = store.ingest_units(str(n+10)*32, filename=extractor, unit="segment",
+                units=["Before", "Prism caption", "After"], extractor=extractor, render_mode="video",
+                raw_data=b"recording" if extractor=="configured-stt" else None,
+                unit_refs=[UnitReference(locator=2, source_href="#t=npt:01:02:03.125,3725")])
+            run = session(m.material_id, m.revision)
+            sha, proof = check(run, "Prism", "locator", 2)
+            loc = run("verify", **proof)["location"]
+            assert loc == dict(locator=2, label="62:03", heading="Prism caption", cue=cue, startSeconds=3723.125),loc
+            assert run("page",sha256=sha,page=2,first=2,last=2)["adjacent"] == []
+            assert "startSeconds" not in run("page",sha256=sha,page=3)["location"]
+        for n, extractor in enumerate(("youtube-no-captions","bilibili-no-subtitles","media-no-speech","media-pending")):
+            m = store.ingest_units(str(n+21)*32, filename=extractor, unit="segment", units=["Placeholder"],
+                                   render_mode="video", extractor=extractor,
+                                   raw_data=b"recording" if extractor.startswith("media-") else None)
+            refused(409, lambda: session(m.material_id, m.revision)("prepare"))
+        print("Verified captions, subtitles, markers, timed speech, missing and malformed cues passed")
+        # A long single chapter can hold dissent many passage boundaries away.
+        opening, closing = "The radius measures 51 km.", "The radius measures 63 km."
+        chapter = opening + " " + ("Telescope observations. " * 4000) + closing
+        m = store.ingest_units("8a"*32, filename="Measurement", unit="chapter", units=[chapter])
+        run = session(m.material_id, m.revision)
+        sha, _ = check(run,"radius","locator")
+        hits = run("overview",sha256=sha,query="Summarize the radius")["hits"]
+        assert [h["quote"] for h in hits] == [opening,closing], [h["quote"] for h in hits]
+        assert hits[1]["section"]["review"] and hits[1]["start"]==chapter.index(closing)
+        print("Single chapter with distant unmarked measurement change passed")
         # Force a known split and demonstrate that only a single unit
         # can supply both sides of the quotation. Include a Unicode prefix.
         from document_worker import passages
@@ -214,7 +245,10 @@ def notes_and_lessons():
     assert lesson("step",cursor=0, **args) == {"requestUnits":[2]}
     scene = dict(id=ids[1], heading="Example", body="The rainbow experiment")
     assert lesson("step",[scene],cursor=0, **args)["searchable"] == 1
+    summary, = lesson("overview",query="Summarize the rainbow", **args)["hits"]
+    assert summary["location"]==dict(sceneId=ids[1]) and summary["quote"]==scene["body"]
     hit = lesson("search",query="rainbow", **args)["hits"][0]
+    assert hit["citationId"] == summary["citationId"]
     assert hit["location"]["sceneId"] == ids[1] and hit["heading"] == "Example"
     args.update({k:hit[k] for k in ["page","start","quote","citationId"]})
     assert lesson("verify", **args) == {"requestUnits":[2]}

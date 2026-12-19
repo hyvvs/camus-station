@@ -364,12 +364,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"relation":"uncertain","left":{"excerpt":"Optical instruments telescope","gap":"instruments"},
                                "right":{"excerpt":"Modern observatories telescope","gap":"observatories"}})
         if "passages" in data:
-            assert set(data)=={"passages","question"} and data["question"]=="Which telescope?"
+            assert set(data)=={"passages","question"}
+            summary=data["question"]=="Summarize the telescope across sources"
+            assert summary or data["question"]=="Which telescope?"
             chosen=data["passages"]
             assert len(chosen)==2
             matches=[]
             for i,term in enumerate(("Optical instruments telescope","Modern observatories telescope")):
-                assert set(chosen[i])=={"index","text"} and chosen[i]["index"]==i
+                if summary:
+                    assert set(chosen[i])=={"index","text","source","unit"}
+                    assert chosen[i]["source"]==i+1 and chosen[i]["unit"]==[1,3][i]
+                    assert "section summary" in system["content"]
+                else:
+                    assert set(chosen[i])=={"index","text"}
+                assert chosen[i]["index"]==i
                 assert term in chosen[i]["text"]
                 matches.append(dict(index=i,excerpt=term))
             assert "contrasts" in system["content"]

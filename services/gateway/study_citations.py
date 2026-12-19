@@ -130,7 +130,9 @@ async def original(service, principal, claim, guard):
         name = material.get("title") or material.get("filename")
         if isinstance(name, str):
             item["name"] = name[:512]
-        item["raw"] = bool(material.get("has_raw_view") or material.get("extractor") == "configured-stt")
+        if material.get("extractor") == "configured-stt":
+            item["recording"] = True
+        item["raw"] = bool(material.get("has_raw_view") or item.get("recording"))
     if pointer.reference.kind == "knowledge-document":
         from knowledge_document import resolve_member
         path, version = await resolve_member(service.resolver, principal, pointer, {}, download=True)

@@ -41,37 +41,77 @@ def passages(text):
         start = end
 
 
-def columns(page, text):
-    # Reorder only unmistakable parallel prose. Preserve native spacing for
-    # short rows, tabular lists, spanning paragraphs and ambiguous layouts.
-    if len(text) < 400 or page.rotation:
-        return text
-    width = page.rect.width
-    rows = [block for block in page.get_text("blocks") if block[6] == 0 and block[4].strip()]
-    left = [b for b in rows if b[2] <= width*.48 and len(b[4].strip()) >= 70]
-    right = [b for b in rows if b[0] >= width*.52 and len(b[4].strip()) >= 70]
-    if min(len(left),len(right)) < 2:
-        return text
-    top = min(b[1] for b in left+right)
-    bottom = max(b[3] for b in left+right)
-    if min(max(b[3] for b in side) for side in (left,right)) - max(
-            min(b[1] for b in side) for side in (left,right)) < (bottom-top)*.6:
-        return text
-    regions = [[],[],[],[]]
-    for b in rows:
-        if b[3] <= top:
-            region = 0
-        elif b[1] >= bottom:
-            region = 3
-        elif b[2] <= width*.48:
-            region = 1
-        elif b[0] >= width*.52:
-            region = 2
+def parallel(rows, width, count):
+    """Require two independent prose blocks and a clear gutter in each lane."""
+    def lane(block):
+        for i in range(count):
+            if ((not i or block[0] >= width*(i/count+.015)) and
+                    (i == count-1 or block[2] <= width*((i+1)/count-.015))):
+                return i
+        return None
+
+    prose = [[] for _ in range(count)]
+    for block in rows:
+        number = lane(block)
+        if number is not None and len(block[4].strip()) >= 70:
+            prose[number].append(block)
+    if any(len(side) < 2 for side in prose):
+        return None
+    starts = [min(b[1] for b in side) for side in prose]
+    ends = [max(b[3] for b in side) for side in prose]
+    top, bottom = min(starts), max(ends)
+    if min(ends)-max(starts) < (bottom-top)*.6:
+        return None
+    groups = [[] for _ in range(count+2)]
+    short = [0]*count
+    for block in rows:
+        if block[3] <= top:
+            groups[0].append(block)
+        elif block[1] >= bottom:
+            groups[-1].append(block)
         else:
-            return text
-        regions[region].append(b)
-    ordered = [b[4].strip() for group in regions for b in sorted(group, key=lambda b:(b[1],b[0]))]
-    result = "\n\n".join(ordered)
+            number = lane(block)
+            if number is None:
+                return None
+            if len(block[4].strip()) < 70:
+                short[number] += 1
+            groups[number+1].append(block)
+    # A grid embedded in prose must not be transposed into column text.
+    if sum(n >= 2 for n in short) > 1:
+        return None
+    return [b for group in groups for b in group]
+
+
+def columns(page, text):
+    # PyMuPDF returns unrotated block coordinates even on rotated pages.
+    if len(text) < 400:
+        return text
+    width = (page.rect * page.derotation_matrix).width
+    rows = sorted((b for b in page.get_text("blocks") if b[6] == 0 and b[4].strip()),
+                  key=lambda b: (b[1], b[0]))
+    # Horizontal dividers (e.g. a figure caption or a spanning paragraph)
+    # restart the columns. Never cut through prose overlapping a divider.
+    ordered, band = [], []
+    bottom = 0
+    changed = False
+    for index, block in enumerate(rows):
+        if block[2]-block[0] > width*.49:
+            if bottom > block[1] or index+1 < len(rows) and rows[index+1][1] < block[3]:
+                return text
+            sequence = parallel(band, width, 3) or parallel(band, width, 2)
+            if sequence:
+                changed = True
+            ordered.extend(sequence or band)
+            ordered.append(block)
+            band = []
+        else:
+            band.append(block)
+        bottom = max(bottom, block[3])
+    sequence = parallel(band, width, 3) or parallel(band, width, 2)
+    if not changed and not sequence:
+        return text
+    ordered.extend(sequence or band)
+    result = "\n\n".join(b[4].strip() for b in ordered)
     # Never lose a glyph or duplicate a token to improve reading order.
     from collections import Counter
     if len(result.encode()) <= TEXT_LIMIT and Counter(result.split()) == Counter(text.split()):

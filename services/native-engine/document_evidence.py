@@ -209,8 +209,11 @@ def search(db, job, scope, first, last, query):
 
 def evidence(db, job, scope, action, options):
     first, last = bounds(job, options)
-    if action == "search":
-        result = search(db, job, scope, first, last, options["query"].strip())
-        check_hits(db, job, result["hits"])
+    if action in {"search", "overview"}:
+        from document_overview import overview
+        retrieve = overview if action == "overview" else search
+        result = retrieve(db, job, scope, first, last, options["query"].strip())
+        if action == "search":  # overview already reopens each original to restore sentence boundaries
+            check_hits(db, job, result["hits"])
         return result
     return read_page(db, job, scope, first, last, options)

@@ -1,0 +1,199 @@
+"""Read-only, bounded section digests over an already authorized edition."""
+from bisect import bisect_right
+import json
+import re
+import sqlite3
+import time
+
+from document_evidence import checked_text, citation, stride
+from document_index import Refused
+
+# Navigation words are not topic terms. An empty topic requests an overview
+# of the selected range. A missing explicit topic never broadens the query.
+FRAME = frozenset("""
+a about across all an and any are argument arguments as at be between book books by can
+central chapter chapters change changed changes compare comparison conclusions contrast
+contradict contradictions contradictory counterexample counterexamples did do does document
+each early earlier end entire evidence evolve evolves evolved explain file find for from
+give has have how i in include including is it its key later main me of on or over overview
+passages please points provide reasoning section sections show source sources start summaries
+summarize summarise summary tell text that the their themes these this through throughout
+to what where which whole work works would you ideas idea development differ differences
+point theme conclusion there claims writer author s evolution progression takeaways
+changing beginning first last final conflict conflicts conflicting views view
+""".split())
+REVISION = frozenset("""
+however instead contrary except despite unlike correction corrections corrected revised
+retract retracted refutes refuted contradicts contradicted counterexample nevertheless
+whereas mistaken erroneous disproved overturned withdrew rejected superseded caveat
+not never incorrect false invalid disproves retraction retracts erratum
+""".split())
+MARKERS = frozenset("argue argues conclusion conclude concludes therefore thus result results shows found".split())
+WORD = re.compile(r"[^\W_]+")
+SPLIT = re.compile(r"(?<=[.!?。！？])\s+|\n\s*\n")
+
+
+def regions(job, first, last):
+    outline = sorted({first} | {n for n, _ in json.loads(job["outline"]) if first < n <= last})
+    # Subdivide long unbroken chapters as well. No section ever widens scope.
+    cuts = list(outline)
+    if len(cuts) > 8:
+        cuts = [cuts[i*len(cuts)//8] for i in range(8)]
+    while len(cuts) < 8:
+        size, start = max((b-a, a) for a, b in zip(cuts, cuts[1:] + [last+1]))
+        if size < 2:
+            break
+        cuts.append(start + size//2)
+        cuts.sort()
+    return cuts, (outline if len(outline) > 1 else cuts) + [last+1]
+
+
+def windows(db, low, high, topic):
+    # Seek from BOTH ends. When a repeated claim saturates those windows,
+    # use a separate indexed query to look inside for revisions.
+    query = " OR ".join(f'"{w}"' for w in sorted(topic))
+    markers = " OR ".join(f'"{w}"' for w in sorted(REVISION))
+    targeted = f"({query}) AND ({markers})" if query else markers
+    for order, terms, limit in (("ASC", query, 256), ("DESC", query, 256), ("DESC", targeted, 64)):
+        sql = "SELECT rowid, page, offset, body FROM passages WHERE rowid BETWEEN ? AND ?"
+        params = [low, high]
+        if terms:
+            sql += " AND passages MATCH ?"
+            params.append(terms)
+        yield from db.execute(sql + f" ORDER BY rowid {order} LIMIT ?", params + [limit])
+
+
+def sentences(row, topic):
+    body = row["body"]
+    offset = 0
+    for piece in SPLIT.split(body):
+        begin = body.index(piece, offset)
+        offset = begin + len(piece)
+        text = piece.strip()
+        words = set(WORD.findall(text.casefold()))
+        shared = len(topic & words)
+        if not words or (topic and not shared):
+            continue
+        pivot = bool(words & REVISION)
+        score = (shared, bool(words & MARKERS), 38 <= len(text) <= 480,
+                 min(len(words), 28), len(text) < 650)
+        yield score, pivot, row["page"], row["offset"] + begin + len(piece)-len(piece.lstrip()), text
+
+
+def changed_number(first_values, text):
+    # A different value in the same statement merits inspection, not an
+    # inference of disagreement. Compare only topic-matched sentences.
+    key = " ".join(text.casefold().split())
+    pattern = re.sub(r"\b\d+(?:[.,]\d+)?\b", "#", key)
+    if pattern != key:
+        if pattern in first_values:
+            return first_values[pattern] != key
+        if len(first_values) < 128:
+            first_values[pattern] = key
+    return False
+
+
+def collect(db, job, first, last, topic, deadline):
+    cuts, sections = regions(job, first, last)
+    inspected, leaders = set(), []
+    first_values = {}
+    for start, stop in zip(cuts, cuts[1:]+[last+1]):
+        seen = set()
+        best = {True: {}, False: {}}
+        for row in windows(db, start*stride(job), stop*stride(job)-1, topic):
+            if time.monotonic() > deadline:
+                raise Refused(503)
+            if row["rowid"] in seen:
+                continue
+            seen.add(row["rowid"])
+            if not start <= row["page"] < stop:
+                raise Refused(410)
+            inspected.add(row["page"])
+            for candidate in sentences(row, topic):
+                score, pivot, page, offset, text = candidate
+                # Retain ordinary and contrasting sentences independently,
+                # even within the same passage of a one-unit chapter.
+                if topic and not pivot and changed_number(first_values, text):
+                    pivot = True
+                    candidate = score, pivot, page, offset, text
+                direction = 1 if pivot or (start == cuts[-1] and len(cuts)>1) else -1
+                rank = (score, direction*page, direction*offset)
+                bucket = best[pivot]
+                key = " ".join(text.casefold().split())
+                if key not in bucket or rank > bucket[key][0]:
+                    bucket[key] = rank, candidate
+                    if len(bucket) > 8:
+                        del bucket[min(bucket, key=lambda k: bucket[k][0])]
+        # Give each section a fresh choice when headings or boilerplate
+        # would otherwise use up several places with the same sentence.
+        for bucket in best.values():
+            if bucket:
+                used = {" ".join(c[4].casefold().split()) for c in leaders}
+                def relevance(key):
+                    rank, (score, *_) = bucket[key]
+                    return score[0], key not in used, rank
+                key = max(bucket, key=relevance)
+                leaders.append(bucket[key][1])
+
+    # Reserve an anchor, a potential correction and a distant passage before
+    # filling remaining slots by range coverage. No vote by repetition.
+    picked = []
+    remaining = list(leaders)
+    while remaining and len(picked) < 8:
+        def priority(row):
+            score, pivot, page, offset, _ = row
+            if not picked:
+                return not pivot, score, -page, -offset
+            distance = min(abs(page-p[2]) for p in picked)
+            return len(picked) == 1 and pivot, score[0], distance, score, page
+        choice = max(remaining, key=priority)
+        picked.append(choice)
+        remaining = [row for row in remaining if row[4].casefold().split() != choice[4].casefold().split()]
+    return picked, sections, len(inspected)
+
+
+def original_span(body, offset, text):
+    # A passage boundary can split "does not" from the predicate. Restore
+    # context within this one verified unit, never across page boundaries.
+    end = offset+len(text)
+    if body[offset:end] != text:
+        raise Refused(410)
+    low = max(0, end-1400)
+    begin = max((m.end() for m in SPLIT.finditer(body, low, offset)), default=low)
+    while begin < offset and body[begin].isspace():
+        begin += 1
+    boundary = SPLIT.search(body, end)
+    finish = min(begin+1400, boundary.start() if boundary else len(body))
+    return begin, body[begin:finish].rstrip()
+
+
+def overview(db, job, scope, first, last, query):
+    topic = set(WORD.findall(query.casefold())) - FRAME
+    if len(topic) > 40:
+        raise Refused(400)
+    deadline = time.monotonic() + 4
+    db.set_progress_handler(lambda: int(time.monotonic() > deadline), 5000)
+    try:
+        picked, sections, sampled = collect(db, job, first, last, topic, deadline)
+        hits, seen = [], set()
+        for _, pivot, page, offset, text in picked:
+            _, body = checked_text(db, job, page)
+            offset, text = original_span(body, offset, text)
+            if (page, offset) in seen:
+                continue
+            seen.add((page, offset))
+            hit = citation(db, job, scope, first, last, page, offset, text)
+            i = bisect_right(sections, page)
+            hit["section"] = dict(first=sections[i-1], last=sections[i]-1, review=pivot)
+            hits.append(hit)
+        ready = db.execute("SELECT count(*) FROM pages WHERE state='ready' AND page BETWEEN ? AND ?",
+                           (first, last)).fetchone()[0]
+        return dict(hits=hits, retrieval="section-extracts",
+                    coverage=dict(first=first, last=last, searchable=ready, sampled=sampled,
+                                  complete=ready == last-first+1))
+    except sqlite3.OperationalError as error:
+        if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT:
+            raise Refused(503) from None
+        raise
+    finally:
+        db.set_progress_handler(None, 0)

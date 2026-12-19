@@ -277,7 +277,15 @@ async function check(base,out,phase) {
             assert(await composer.evaluate(el=>(el.value||el.textContent).includes("Preserve this draft")));
           }
           await page.setViewportSize({width:1440,height:940});
-          await composer.fill("");
+          await composer.fill("Summarize the telescope across sources");
+          await composer.press("Enter");
+          await page.getByText("Section summaries",{exact:true}).waitFor({timeout:38000});
+          await page.getByText(/Source 2 · unit 3 · character/).nth(2).waitFor();
+          await page.getByText(/Source 2 · unit 3 · character/).nth(2).getByRole("link",{name:"View source"}).click();
+          await evidence.locator("mark").waitFor();
+          assert((await evidence.locator("mark").textContent()).includes("Modern observatories telescope."));
+          await closeStudy();
+          assert.equal(page.url(),address);
           await launch.click();
           await button("Disconnect collection").click();
           await button("Disconnect collection").waitFor({state:"detached"});

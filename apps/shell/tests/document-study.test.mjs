@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {knowledgeBases,knowledgeFiles,organizeSources,sourceCollections,sourceMatches,pdfOption,originalHref,evidenceOptions,documentSession,searchTogether,verifyPair,evidenceHref,fileOption} from "../lib/document-study.mjs";
+import {knowledgeBases,knowledgeFiles,organizeSources,sourceCollections,sourceMatches,pdfOption,originalHref,evidenceOptions,documentSession,searchTogether,verifyPair,evidenceHref,fileOption,cueTime,cueDescription,readingOption} from "../lib/document-study.mjs";
 import {nativePointer} from "../continuous/shared-context.mjs";
 
 test("Knowledge bases resolve on demand and open the exact nested original in scope",async t=>{
@@ -120,6 +120,28 @@ test("reopening a quotation preserves page limits without passing paths or unrel
   assert.deepEqual(evidenceOptions({...fields,session:"stale",path:"other",sha256:"x"}),fields);
 });
 
+
+test("caption sources identify real cues and only local recordings seek",()=>{
+  const item=extractor=>readingOption({material_id:"talk",render_mode:"video",unit_count:2,extractor},"A&B");
+  const recording=item("configured-stt");
+  const cue={cue:"transcript",label:"62:03",startSeconds:3723.125};
+  const link=location=>evidenceHref(recording,{location});
+  const base="/native/tutor/api/reading/materials/talk/raw?dt_workspace=A%26B";
+  assert.equal(link(cue),base+"#t=3723.125");
+  assert.equal(cueDescription(cue),"Transcribed audio · 62:03.125");
+  assert.equal(cueTime({startSeconds:0}),"0:00");
+  assert.equal(link({label:"1:11"}),base+"#t=71");
+  for (const bad of [{label:"1:73"},{startSeconds:-1},{startSeconds:Infinity},{label:"2"}])
+    assert.equal(link(bad),base);
+  for (const source of ["youtube-captions","bilibili-subtitles"]) {
+    assert.equal(item(source).captions,true);
+    assert.equal(evidenceHref(item(source),{location:cue}),null);
+  }
+  assert.equal(item("bilibili-chapters-only").markers,true);
+  assert.match(cueDescription({cue:"marker"}),/No spoken transcript/);
+  assert.ok(item("media-no-speech").unavailable);
+  assert.equal(cueDescription({cue:"captions"}),"Captions · No timestamp");
+});
 
 test("existing documents retain original grants and media never starts a transcription",()=>{
   const doc=fileOption({filename:"lab.DOCX",id:"a"},"course",false,[".docx"]);

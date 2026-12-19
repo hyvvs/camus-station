@@ -234,6 +234,17 @@ Use `--candidate macos` for the other configuration. Keep the original applicati
 
 **Reproduction in the private test environment.** Use the existing pinned local inputs for the two offline builds. Run `python deploy/desktop/prepare_guided_site.py classroom` then `python deploy/desktop/prepare_guided_site.py shell`. Supply those output directory names in **shell, classroom** order to `deploy/desktop/check_fresh_runtime.py` with `--guided-restore --private-sites SHELL CLASSROOM` in addition to the existing private document, collection and direct-lesson options. Use an off-system scratch drive. Each temporary restore volume stays in memory. Report files identify the underlying images and separate site archive hashes. A private overlay test does not qualify an installer or a live provider.
 
+### Section summaries and timed evidence · 19 December 2026
+
+**Scope** · Work 3A, S3-01 and S6-01. [ADR 0037](../adr/0037-section-summaries-and-timed-evidence.md) describes the candidate selection, coverage and cue contract. Use the existing collection controls and citation reader.
+
+1. Choose a long work in a reviewed Chat collection. Ask “Summarize the eclipse across the book” and then “Find contradictions about the eclipse”. Confirm the initial claim and the later correction survive many duplicates. Check the original links at pages 3 and 1498. Inspect the edition, actual text offset and active range. An omitted revision can appear as an additional passage to inspect. A disagreement label requires a validated model relationship.
+2. Repeat with a partial index, a narrower range, a topic with no hits and a quoted lookup. Distinguish units indexed from units sampled. Only use text within the selected range. A missing match cannot prove absence. With eight sources, check the 16-passage ceiling and preserve two distinct locations inside a long chapter. Test an edited original, an unsupported reply and invented prose. No fallback to a different edition, outside model or Memory.
+3. Check newly indexed pages with two and three columns, a spanning caption, a trailing note and all quarter turns. Retain all words. Leave short tabular rows in native order. Reopen saved originals without reindexing personal documents.
+4. In Reading, distinguish saved captions and subtitles from transcribed speech and chapter markers. Check a verified timestamp, a fractional local seek, an untimed segment, strict range navigation and refusal of missing or pending spoken evidence. Review saved links in the existing evidence view. Use local recordings only for the playback test.
+
+**Remaining** · Continue connector-specific permissions, provenance in discussions, notes and exports, and representative works including paraphrased corrections. Classroom still plans from reviewed evidence. This change does not add arbitrary whole-book generation or prove that a live model will correctly interpret every change.
+
 ### Saved citations and lesson sources · 19 December 2026
 
 **Scope** · Work 3A, S3-01, S6-01 and S6-02. [ADR 0036](../adr/0036-saved-citations-and-lesson-sources.md) records the access and storage decisions. Verify against the existing Chat, Classroom and study dialog.

@@ -129,7 +129,7 @@ async def chat_on_index(call, sha):
     sizes = []
 
     async def dispatch(service, principal, row, pointer, action, options, guard):
-        assert action in {"search","verify","page"} and options["sha256"] == sha
+        assert action in {"search","overview","verify","page"} and options["sha256"] == sha
         assert item["first"] <= options["first"] <= options["last"] <= item["last"]
         result = call(action,**options)
         if action == "verify":
@@ -141,6 +141,21 @@ async def chat_on_index(call, sha):
         data = json.loads(chat.prompt(options["question"],matches,options["mode"])[1]["content"])
         passages = data["passages"]
         assert set(data)=={"question","passages"} and 1 <= len(passages) <= 8
+        if "eclipse" in options["question"]:
+            assert all(set(p)=={"index","text","unit","source"} and p["source"]==1 for p in passages)
+            early, = [p for p in passages if p["unit"]==3]
+            late, = [p for p in passages if p["unit"]==1498]
+            assert "twelve" in early["text"] and "not twelve" in late["text"]
+            found = [dict(index=early["index"],excerpt="twelve")]
+            pairs = []
+            if "contradictions" in options["question"]:
+                found.insert(0,dict(index=late["index"],excerpt="twelve"))
+                pairs.append(dict(left=early["index"],right=late["index"],relation="contrasts"))
+            message = dict(role="assistant",content=json.dumps(dict(matches=found,relations=pairs)))
+            raw = json.dumps(dict(choices=[dict(message=message,finish_reason="stop")]))
+            answer = validate_answer(raw,engine,options["mode"],matches)
+            await verify()
+            return answer
         assert all(set(p)=={"index","text"} for p in passages)
         sizes.append(sum(len(p["text"]) for p in passages))
         found = []
@@ -176,7 +191,21 @@ async def chat_on_index(call, sha):
             original = call("page",page=number)["text"]
             offset = proof_page["start"]
             assert original[offset:offset+len(term)]==term and checked.count(number)==3
+        for query in ["Summarize the eclipse across the book", "Find contradictions about the eclipse"]:
+            reply = await ask(query)
+            assert "Section summaries" in reply and "not twelve" in reply, reply
+            assert ("Possible disagreement" in reply) == ("contradictions" in query)
+            assert ("Also check this passage" in reply) == ("Summarize" in query)
+            assert "units 1–100" in reply and "units 1401–1500" in reply
+            keys = re.findall(r"#camus-source-([a-f0-9]{64})",reply)
+            assert len(keys)==2
+            for key,number in zip(keys,[3,1498]):
+                proof_page = await lookup(service,principal,dict(recipient=recipient.to_payload(),key=key),AsyncMock())
+                assert proof_page["page"]["page"]==number
+                assert proof_page["excerpt"] in call("page",page=number)["text"]
+        print("PASS distant correction, omitted counterevidence, negation and verified summary links")
         item.update(first=1101,last=1200)
+        assert "No matching text" in await ask("Summarize the Coral")
         assert "No matching text" in await ask("Coral")
         assert len(sizes)==1 and 0<sizes[0]<=8*1400
         print("PASS whole-book Chat, reopened citations 2/750/1499 and chapter exclusion, excerpt characters",sizes[0])
@@ -188,13 +217,17 @@ def long_book(root):
     import json
     from document_routes import validate
     start = time.monotonic()
-    keys = {2: "Jasper defines the lens. See page 1499.", 748: "Table 2: Orbit   182 days",
+    keys = {3: "Our measurements show that the eclipse lasts twelve minutes.",
+            1498: "Corrected measurements show the eclipse lasts nine minutes, not twelve.",
+            2: "Jasper defines the lens. See page 1499.", 748: "Table 2: Orbit   182 days",
             750: "Crater observation log. [1] The older edition reads 181.",
             1499: "Coral index. The earlier lens is on page 2."}
     with pymupdf.open() as pdf:
         for i in range(1,1501):
             page = pdf.new_page()
             page.insert_text((32,60), f"Chapter {(i-1)//100+1}. Example {i} on reflection.")
+            if i not in keys and i != 1300:
+                page.insert_text((32,90),"The eclipse lasts twelve minutes.")
             if i in keys:
                 page.insert_text((32,90),keys[i])
             if i == 1300:
@@ -223,6 +256,9 @@ def long_book(root):
             assert call("search",query="Jasper")["hits"][0]["page"]==2
             assert not call("search",query="Coral")["hits"]
             assert not call("search",query="Coral")["coverage"]["complete"]
+            partial = call("overview",query="Summarize the whole book")
+            assert partial["coverage"]["sampled"] == partial["coverage"]["searchable"] == 12
+            assert not partial["coverage"]["complete"] and all(h["page"] <= 12 for h in partial["hits"])
     elapsed = time.monotonic()-start
     assert saved["state"]=="ready" and saved["cursor"]==1500
     assert not (folder/"source.pdf").exists() and hashlib.sha256(raw).hexdigest()==sha
@@ -262,6 +298,14 @@ def long_book(root):
         assert opened["text"]==original
         assert original[hit["start"]:hit["end"]]==hit["quote"]
     assert call("search",query="missing")["hits"]==[]
+    before = time.monotonic()
+    outline = call("overview",query="Summarize the whole book")
+    assert len(outline["hits"]) == 8 and outline["coverage"]["sampled"] == 1500, (outline["coverage"], [(h["page"],h["quote"][:60]) for h in outline["hits"]])
+    assert {3,1498} <= {h["page"] for h in call("overview",query="Summarize the eclipse")["hits"]}
+    subset = call("overview",query="Summarize the eclipse",first=1200,last=1288)
+    assert all(1200<=h["section"]["first"]<=h["page"]<=h["section"]["last"]<=1288 for h in subset["hits"])
+    assert not call("overview",query="Summarize nebula")["hits"]
+    print("PASS four overview searches, seconds",round(time.monotonic()-before,3))
     import sys
     if "--chat" in sys.argv:
         import asyncio
@@ -318,6 +362,44 @@ with idx.writer(folder.parent), idx.database(folder) as db, db:
     print("Interrupted download, uncommitted page rollback, expired spool and exact resume passed")
 
 
+def saturated_sections(root):
+    """Use a real FTS index, independent of PDF preparation time."""
+    from document_evidence import STRIDE
+    from document_worker import passages
+    folder = idx.location(root, "6"*64, "7"*64, "fixture")
+    folder.mkdir()
+    total, correction, sha = 8192, 7679, "c"*64
+    corrected = "However the corrected orbit measures 123 days."
+    with idx.database(folder, create=True) as db, db:
+        db.execute("INSERT INTO job VALUES(1,?,?,?,0,'fixture','[]')",(sha,total,total))
+        for page in range(1,total+1):
+            text = corrected if page==correction else "The orbit measures 120 days."
+            if page==total:
+                text = "Background. " * 114 + "The measured pressure does not\nincrease under cooling."
+                chunks = list(passages(text))
+                assert len(chunks)==2 and chunks[1][0].startswith("increase")
+            db.execute("INSERT INTO pages VALUES(?, '', '', 'native_pdf', 'ready', ?)",
+                       (page,hashlib.sha256(text.encode()).hexdigest()))
+            db.executemany("INSERT INTO passages(rowid,body,page,offset) VALUES(?,?,?,?)",
+                           [(page*STRIDE+i,s,page,start) for i,(s,start) in enumerate(passages(text))])
+
+    def overview(query, **options):
+        return idx.operate(root,folder,"overview",dict(sha256=sha,query=query,**options))
+
+    result = overview("Summarize the orbit")
+    assert result["coverage"]["searchable"]==total and result["coverage"]["sampled"]<total
+    match, = [h for h in result["hits"] if h["page"]==correction]
+    assert match["quote"]==corrected and match["section"]["review"]
+    assert all(h["page"]<correction for h in overview("Summarize the orbit",last=correction-1)["hits"])
+    hit, = overview("Summarize cooling", first=total)["hits"]
+    assert hit["quote"]=="The measured pressure does not\nincrease under cooling."
+    with idx.database(folder) as db, db:
+        db.execute("UPDATE passages SET body='However the corrected orbit measures 321 days.' WHERE page=?",
+                   (correction,))
+    refused(410,overview,"Summarize the orbit")
+    print("Saturated sections, internal correction, boundary negation and changed index passed",flush=True)
+
+
 def complex_layouts():
     from document_worker import extract
     with pymupdf.open() as pdf:
@@ -331,6 +413,31 @@ def complex_layouts():
         result = extract(page,False)[1]
         tokens = ["Two columns","LeftStart","LeftEnd","RightStart","RightEnd","Source note"]
         assert [result.index(t) for t in tokens] == sorted(result.index(t) for t in tokens),result
+        # A figure separates a pair of columns from a three-column band.
+        # The caption belongs between them. The endnote follows both.
+        mixed = pdf.new_page(width=600,height=900)
+        mixed.insert_text((32,32),"An observation record")
+        order = ["An observation"]
+        for y, count in ((60,2),(480,3)):
+            for column in range(count):
+                x = 25 + column*600/count
+                for row in range(2):
+                    label = f"Lane{count}{column}{row}"
+                    order.append(label)
+                    assert mixed.insert_textbox((x,y+row*140,x+600/count-50,y+125+row*140),
+                                                label+prose,fontsize=10) >= 0
+            if count == 2:
+                mixed.draw_rect((25,310,575,398))
+                order.append("Figure 8.")
+                mixed.insert_text((35,421),"Figure 8. Observations from both telescopes, measured over one full orbit.")
+        mixed.insert_text((32,850),"[1] Endnote about precision.")
+        order.append("Endnote")
+        for rotation in (0,90,180,270):
+            mixed.set_rotation(rotation)
+            body = extract(mixed,False)[1]
+            assert [body.index(t) for t in order] == sorted(body.index(t) for t in order),body
+            assert body.count("Figure 8.") == 1 and body.count("experiment.") == 10
+        print("Two and three columns, spanning caption, rotation and endnote passed",flush=True)
         # A short data grid must stay row-major.
         page=pdf.new_page()
         for i in range(24):
@@ -402,6 +509,7 @@ if __name__ == "__main__":
         with patch.object(idx, "RESERVE", 8 * 1024**2):
             check(Path(tmp))
             interruption(Path(tmp))
+            saturated_sections(root=Path(tmp))
             complex_layouts()
             scan(Path(tmp))
             long_book(Path(tmp))

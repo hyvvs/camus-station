@@ -3,13 +3,26 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import PassageTurn, {PassageBinding} from "./passage-turn.jsx";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
-import {knowledgeBases, knowledgeFiles, collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
+import {knowledgeBases, knowledgeFiles, collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, cueTime, cueDescription, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
 
 export default function DocumentStudy({study,citationKey}) {
   if (citationKey) return <div className="document-study"><SavedCitation key={citationKey}
     recipient={study.recipient} citationKey={citationKey}/></div>;
   // A workspace switch must also drop in-flight pickers and titles.
   return <WorkspaceStudy study={study} key={study.workspace}/>;
+}
+
+function locationText(page, unit=unitName(page)) {
+  const cue=cueDescription(page.location);
+  const fields=[titleCase(unit)+" "+page.page];
+  if (!cue && page.label && page.label!==String(page.page)) fields.push(page.label);
+  if (page.heading && page.heading!==page.label && (!cue || page.heading!==cueTime(page.location))) fields.push(page.heading);
+  return fields.join(" · ");
+}
+
+function Cue({page}) {
+  const label=cueDescription(page.location);
+  return label ? <small>{label}</small> : null;
 }
 
 const interpretation={supports:"The passages appear to agree",contrasts:"The passages may disagree",
@@ -77,7 +90,8 @@ function SavedCitation({recipient, citationKey}) {
       preview ? <div aria-live="polite" style={{display:"grid",gap:6,minWidth:0}}>
         {preview.item.name && <strong>{preview.item.name}</strong>}
         <div className="pdf-line">
-          <strong>{titleCase(unitName(page))} {page.page}{page.label && page.label!==String(page.page)?" · "+page.label:""}{page.heading?" · "+page.heading:""}</strong>
+          <strong>{locationText(page)}</strong>
+          <Cue page={page}/>
           <small>Character {preview.start+1} · Edition {preview.edition.slice(0,12)}{page.method==="ocr"?" · OCR text, check the scan":""}</small>
         </div>
         <div className="pdf-page" tabIndex={0}>
@@ -87,7 +101,7 @@ function SavedCitation({recipient, citationKey}) {
         {link && <a className="study-toggle" href={link} target="_blank" rel="noopener noreferrer"
           download={preview.item.base && preview.item.type!=="PDF" ? true : undefined}>
           {page.location?.pageId?"Open in Books":page.location?.recordId?"Open saved note":
-            page.location?.sceneId?"Open lesson":link.includes("#t=")?"Play from "+page.location.label:
+            page.location?.sceneId?"Open lesson":link.includes("#t=")?"Play from "+cueTime(page.location):
             preview.item.base && preview.item.type!=="PDF"?"Download original":"Open original"}
         </a>}
       </div> : (!lesson || index!==null) && <small role="status">Checking the original…</small>}
@@ -295,7 +309,7 @@ function Sources({scope,choose,exclude}) {
     </small>}
     <div className="pdf-list">{matches.map(row=>
       <button key={row.key} disabled={busy || !!row.unavailable} onClick={()=>row.baseId?browse(row):choose(row)}>
-        <span>{row.name}{row.unavailable && <small>{row.unavailable}</small>}{row.collections?.length>0 && <small>{row.collections.map(entry=>entry.label||entry.name).join(" · ")}</small>}</span><small>{row.baseId?<>Knowledge <ChevronRight size={14}/></>:row.base?"Document":row.recording?"Transcript":row.markers?"Chapter markers":["book","notebook","lesson"].includes(row.type)?titleCase(row.type):row.pointer.reference.kind==="reading-material"?"Reading":row.pointer.workspace?"Library":"Classroom"}</small>
+        <span>{row.name}{row.unavailable && <small>{row.unavailable}</small>}{row.collections?.length>0 && <small>{row.collections.map(entry=>entry.label||entry.name).join(" · ")}</small>}</span><small>{row.baseId?<>Knowledge <ChevronRight size={14}/></>:row.base?"Document":row.recording?"Transcript":row.captions?"Captions":row.markers?"Chapter markers":["book","notebook","lesson"].includes(row.type)?titleCase(row.type):row.pointer.reference.kind==="reading-material"?"Reading":row.pointer.workspace?"Library":"Classroom"}</small>
       </button>)}</div>
     {!base && more!=null && <button disabled={busy} onClick={()=>load(null)}>Load more</button>}
   </div>;
@@ -414,8 +428,9 @@ function StudySearch({study,item,back,entries,add}) {
     {proofs && <div className="study-evidence">{proofs.map((proof,i)=>
       <section key={items[i].key}>
         <strong>{items[i].name}</strong>
-        <small>{titleCase(unitName(proof))} {proof.page}{proof.label && proof.label!==String(proof.page)?" · "+proof.label:""}{proof.heading?" · "+proof.heading:""}</small>
+        <small>{locationText(proof)}</small>
         {!results[i].coverage.complete && <small>Partial index · Only available text was searched.</small>}
+        <Cue page={proof}/>
         {proof.method==="ocr" && <small>OCR text · Check the scan</small>}
         <blockquote className="pdf-page" tabIndex={0}>{proof.citation.quote}</blockquote>
         <button disabled={looking} onClick={()=>find(i,chosen[i])}>Read in context<ChevronRight size={14}/></button>
@@ -442,15 +457,16 @@ function StudySearch({study,item,back,entries,add}) {
         </select>}
         <div className="pdf-list">{hits.map(hit=>
           <button key={hit.citationId} disabled={looking} onClick={()=>find(i,hit)}>
-            <span><strong>{titleCase(unit)} {hit.page}{hit.label && hit.label!==String(hit.page)?" · "+hit.label:""}</strong>
-              {hit.heading?" · "+hit.heading:""}{hit.method==="ocr"?" · OCR":""}
+            <span><strong>{locationText(hit,unit)}</strong>{hit.method==="ocr"?" · OCR":""}
+              <Cue page={hit}/>
               <small>{hit.quote}</small></span><ChevronRight size={16}/>
           </button>)}</div>
       </section>;
     })}</div>}
     {page && <><div className="pdf-line">
       <button onClick={()=>read(null)}><ArrowLeft size={14}/>Results</button>
-      <strong className="proof-heading" ref={proofHeading} tabIndex={-1}>{items[page.index].name} · {titleCase(unitName(page))} {page.page} {page.heading}</strong>
+      <strong className="proof-heading" ref={proofHeading} tabIndex={-1}>{items[page.index].name} · {locationText(page)}</strong>
+      <Cue page={page}/>
       <small>{page.method==="ocr"?"OCR text · Check the scan":mark?"Matched to this edition":"Surrounding text"}</small>
     </div>
     {(page.adjacent?.length>0 || page.mentions?.length>0 || page.origin) && <div className="pdf-line">
@@ -465,7 +481,7 @@ function StudySearch({study,item,back,entries,add}) {
     {link && <a className="study-toggle" href={link} download={items[page.index].base && items[page.index].type!=="PDF" ? true : undefined} target="_blank" rel="noopener noreferrer">
       {page.location?.recordId?"Open saved note":page.location?.sceneId?"Open lesson":
         page.location?.pageId?"Open in Books":items[page.index].recording?
-          (link.includes("#t=")?"Play from "+page.location.label:"Open recording"):items[page.index].type==="document"?(items[page.index].base?"Download original":"Open original"):"Open original PDF · page "+page.page}</a>}
+          (link.includes("#t=")?"Play from "+cueTime(page.location):"Open recording"):items[page.index].type==="document"?(items[page.index].base?"Download original":"Open original"):"Open original PDF · page "+page.page}</a>}
     <div className="pdf-page" tabIndex={0} key={page.page}>{mark?<>{Array.from(page.text).slice(0,mark.start).join("")}
       <mark ref={node=>{if(node)node.parentNode.scrollTop=Math.max(0,node.offsetTop-56);}}>{mark.quote}</mark>
       {Array.from(page.text).slice(mark.end).join("")}</>:page.text}</div>
@@ -704,6 +720,7 @@ function SourceRange({study,item,index,report,clear,semantic}) {
         <button onClick={()=>setReview(null)}>Keep index</button>
       </> : <><small>No local index for this edition.</small><button onClick={()=>setReview(null)}>Close</button></>}
     </div>}
+    {item.captions && <small>Saved captions · Check the video in Reading for exact wording.</small>}
     {item.markers && <small>Chapter titles only. This recording has no spoken transcript.</small>}
     {item.recording && <small>Transcribed audio · Check the recording for exact wording.</small>}
     {item.type==="notebook" && <small>Saved notes may include AI responses. They are separate from the original documents.</small>}

@@ -391,7 +391,7 @@ def operate(root, folder, action, options, source=None):
             result = coverage(db, folder, job)
             if action in {"status", "step", "retry", "resume", "cancel"}:
                 result["chapters"] = chapters(job)
-            if action in {"search", "page", "verify"}:
+            if action in {"search", "overview", "page", "verify"}:
                 from document_evidence import evidence
                 result.update(evidence(db, job, folder.name, action, options))
                 if source:

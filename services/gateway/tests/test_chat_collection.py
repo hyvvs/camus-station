@@ -124,6 +124,76 @@ class CollectionTests(unittest.TestCase):
         self.assertTrue(set(pages).issubset(checked))
         self.ask(409)
 
+    def test_summary_is_scoped_rechecked_and_does_not_invent_prose(self):
+        f = self.fixture
+        old = f.service.transport
+        fault = ""
+        async def original(req):
+            if not req.url.path.endswith("/overview"):
+                return await old.handle_async_request(req)
+            args = json.loads(req.content)
+            self.assertEqual((args["first"],args["last"]), (11,12))
+            sha = args["sha256"]
+            left = sha==self.sha
+            hit = self.hit if left else self.right
+            section = dict(first=10 if fault=="outside" else 11,last=12,review=not left)
+            return httpx.Response(200,json=dict(sha256=sha,total=19,retrieval="section-extracts",
+                coverage=dict(first=11,last=12,searchable=1 if left else 2,sampled=3 if fault=="sample" else 1),
+                hits=[dict(hit,first=11,last=12,section=section,heading="private heading")]))
+
+        def provider(req):
+            system, user = json.loads(req.content)["messages"]
+            self.assertIn("section summary",system["content"])
+            self.assertEqual(json.loads(user["content"])["passages"],
+                [dict(index=i,text=h["quote"],source=i+1,unit=h["page"]) for i,h in enumerate([self.hit,self.right])])
+            self.sent.append(True)
+            self.changed = fault=="replace"
+            answer = dict(matches=[dict(index=0,excerpt="quote")])
+            if fault=="prose":
+                answer["summary"]="The chapter proved this."
+            if fault=="unsupported":
+                answer={"unsupported":True}
+            message = dict(role="assistant",content=json.dumps(answer))
+            return httpx.Response(200,json=dict(choices=[dict(message=message,finish_reason="stop")]))
+
+        f.service.transport = httpx.MockTransport(original)
+        self.submit(self.submit()["scope"])
+        self.opts["question"]='"summary"'
+        self.assertNotIn("Section summaries", self.ask()["text"])  # exact lookup
+        self.sent.clear()
+        f.app.state.provider_bridge.transport = httpx.MockTransport(provider)
+        self.opts["question"]="What is the main argument of this book?"
+        for fault in ("outside","sample"):
+            self.ask(409)
+        self.assertFalse(self.sent)
+        fault = ""
+        reply = self.ask()["text"]
+        self.assertIn("Section summaries",reply)
+        self.assertIn("Also check this passage",reply)
+        self.assertIn("1 of 2 units indexed",reply)
+        self.assertIn("fixture-quote",reply)
+        self.assertEqual(reply.count("#camus-source-"),2)
+        self.assertNotIn("Possible disagreement",reply)
+        self.assertNotIn("private heading",reply)
+        fault = "unsupported"
+        self.assertNotIn("#camus-source-",self.ask()["text"])
+        fault = "prose"
+        self.ask(422)
+        fault = "replace"
+        self.ask(409)
+        self.assertEqual(len(self.sent),4)
+
+    def test_summary_budget_keeps_two_positions_in_one_long_chapter(self):
+        from chat_collection import section_group, evidence_budget
+        hits = [dict(self.hit, first=1,last=1,page=1,start=n,
+                     section=dict(first=1,last=1,review=n==500000)) for n in [0,500000,120]]
+        group = section_group(dict(retrieval="section-extracts",hits=hits),1,1)
+        matches = evidence_budget([group]*8)
+        self.assertEqual(len(matches),16)
+        for i in range(8):
+            self.assertEqual([x["hit"]["start"] for x in matches if x["source"]==i],[0,500000])
+        self.assertTrue(all("section" not in m["hit"] for m in matches))
+
     def test_budget_is_fair_and_keeps_distant_chapters(self):
         from chat_collection import distributed, evidence_budget
         hits = [dict(self.hit, first=1,last=1500,page=p) for p in [2,21,30,31,40,748,810,1499]]

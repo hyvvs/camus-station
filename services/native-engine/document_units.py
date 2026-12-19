@@ -133,7 +133,7 @@ class Lesson(Source):
     def confirm(self, db, number):
         # The manifest covers every ordered scene revision. For exact
         # quotations and embedding, also re-read the projected original.
-        if self.action in {"search", "semantic"}:
+        if self.action in {"search", "overview", "semantic"}:
             return dict(sceneId=self.ids[number-1])
         self.require([number])
         return super().confirm(db, number)
@@ -203,6 +203,29 @@ def native_book(key, revision):
     return Source("book-page", len(ordered), signature, outline, read, locate, recheck)
 
 
+def cue_start(value):
+    """Parse native media fragments only. Never return a supplied URL."""
+    if not isinstance(value, str) or len(value) > 80:
+        return None
+    clock = r"(?:(?:\d{1,5}:)?[0-5]?\d:[0-5]\d|\d{1,9})(?:\.\d{1,6})?"
+    found = re.fullmatch(rf"#?t=(?:npt:)?({clock})(?:,({clock}))?", value, re.ASCII)
+    if not found:
+        return None
+
+    def seconds(stamp):
+        parts = stamp.split(":")
+        return sum(int(p)*60**n for n, p in enumerate(reversed(parts[:-1]), 1)) + float(parts[-1])
+
+    start = seconds(found[1])
+    if found[2] is not None and seconds(found[2]) <= start:
+        return None
+    return start
+
+
+CUES = {"configured-stt": "transcript", "youtube-captions": "captions",
+        "bilibili-subtitles": "subtitles", "bilibili-chapters-only": "marker"}
+
+
 def native_reading(key, revision):
     from deeptutor.api.routers.reading import _store, assert_learning_material
     from deeptutor.reading.models import ReadingError
@@ -227,7 +250,12 @@ def native_reading(key, revision):
     # native headings only, without invoking that migration or a full scan.
     saved = _read_json(store._dir(key) / OUTLINE_NAME)
     heads = heading_paths(saved if isinstance(saved, list) else [], total)
-    refs = {r.locator:r for r in store.unit_references(key)} if manifest.unit in ("segment","chapter") else {}
+    refs = {r.locator:r for r in store.unit_references(key)} if manifest.unit == "chapter" else {}
+    if manifest.unit == "segment":
+        # Ambiguous references must not choose an arbitrary playback time.
+        refs = {}
+        for ref in store.unit_references(key):
+            refs[ref.locator] = None if ref.locator in refs else ref
     positions = sorted(heads)
     outline = [(n, heads[n]) for n in positions]
     signature = digest(["reading", key, revision, manifest.source_hash, manifest.unit, total, manifest.extractor])
@@ -240,11 +268,14 @@ def native_reading(key, revision):
         if ref:
             if ref.title and ref.title not in heading:
                 heading = " / ".join(filter(None, (heading, ref.title)))[-400:]
-            stamp = re.search(r"(?:#|^)t=([0-9]+(?:\.[0-9]+)?)", ref.source_href or "")
-            if stamp and manifest.unit == "segment":
-                seconds = int(float(stamp[1]))
-                label = f"{seconds//60}:{seconds%60:02d}"
-        return dict(locator=number, label=label, heading=heading)
+        location = dict(locator=number, label=label, heading=heading)
+        if manifest.unit == "segment":
+            location["cue"] = CUES.get(manifest.extractor, "segment")
+            start = cue_start(ref.source_href) if ref else None
+            if start is not None:
+                seconds = int(start)
+                location.update(startSeconds=start, label=f"{seconds//60}:{seconds%60:02d}")
+        return location
 
     def read(number):
         assert_learning_material(key)

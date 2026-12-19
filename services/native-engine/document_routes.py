@@ -13,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 import document_index as index
 
 ROOT = Path("/app/data/.camus-knowledge-pages")
-ACTIONS = {"status", "step", "cancel", "resume", "retry", "search", "page", "verify", "semantic-info", "vectors", "semantic"}
+ACTIONS = {"status", "step", "cancel", "resume", "retry", "search", "overview", "page", "verify", "semantic-info", "vectors", "semantic"}
 
 
 def validate(action, opts):
@@ -21,13 +21,13 @@ def validate(action, opts):
     required = set()
     if action in {"step", "retry", "resume", "cancel"}:
         required.add("cursor")
-    if action in {"step", "retry", "resume", "page", "verify", "search", "semantic-info", "vectors", "semantic"}:
+    if action in {"step", "retry", "resume", "page", "verify", "search", "overview", "semantic-info", "vectors", "semantic"}:
         allowed.update(("first", "last"))
     if action in {"vectors", "semantic"}:
         required.add("profile")
     if action == "vectors":
         required.add("nextPassage")
-    if action in {"search", "semantic"}:
+    if action in {"search", "overview", "semantic"}:
         required.add("query")
     if action in {"page", "verify"}:
         required.add("page")
