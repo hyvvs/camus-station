@@ -42,11 +42,15 @@ def main():
     parser.add_argument('--lesson-snapshots', help='Synthetic fixture directory name from check_classroom_job_recovery')
     parser.add_argument('--collections', action='store_true', help='Check native folders and recording seek across restart')
     parser.add_argument('--direct-lesson', type=Path, help='Private Classroom test copy for offline generation')
+    parser.add_argument('--interrupt-guided', action='store_true',
+                        help='Stop two disposable services mid-lesson, then verify permission renewal')
     parser.add_argument('--guided-restore', action='store_true',
                         help='Cold-copy synthetic volumes and recheck guided courses, discussions and permission removal')
     parser.add_argument('--private-sites', nargs=2, metavar=('SHELL', 'CLASSROOM'),
                         help='Offline site build directories for the guided test only')
     args=parser.parse_args()
+    if args.interrupt_guided and not (args.guided_restore and args.private_sites):
+        parser.error('Planner interruption requires the private guided restore')
     if args.private_sites and not args.guided_restore:
         parser.error('Private test builds require --guided-restore')
     if args.guided_restore and not (args.direct_lesson and args.gateway and args.documents
@@ -337,6 +341,16 @@ class Handler(BaseHTTPRequestHandler):
         system, user = request["messages"]
         assert system["role"] == "system" and user["role"] == "user"
         data = json.loads(user["content"])
+        if "passages" in data:
+            assert set(data)=={"passages","question"} and data["question"]=="Which telescope?"
+            chosen=data["passages"]
+            assert len(chosen)==2
+            matches=[]
+            for i,term in enumerate(("Optical instruments telescope","Modern observatories telescope")):
+                assert set(chosen[i])=={"index","text"} and chosen[i]["index"]==i
+                assert term in chosen[i]["text"]
+                matches.append(dict(index=i,excerpt=term))
+            return self.reply({"matches":matches})
         assert set(data) == {"question","passage"}
         passage = data["passage"]
         if data["question"] == "Which instrument?":
@@ -353,6 +367,9 @@ class Handler(BaseHTTPRequestHandler):
             answer = {"sections":[{"excerpt":excerpt,"gap":gap}]}
         if "optional extra" in system["content"]:
             answer["extra"] = "Separate background"
+        self.reply(answer)
+    def reply(self, answer):
+        import json
         message = {"role":"assistant","content":json.dumps(answer)}
         body = json.dumps({"choices":[{"message":message,"finish_reason":"stop"}]}).encode()
         self.send_response(200)
@@ -507,6 +524,10 @@ assert (key, before) == transcript()
                                     f'http://{runtime_host}:{PORT}',str(out),phase],
                                    cwd=ROOT,timeout=210,check=True)
                 guided('prepare')
+                if args.interrupt_guided:
+                    from check_course_interruption import interrupt
+                    interrupt(project, compose, command, guided, health, catalogue)
+                    checks.append('Service loss during scene two pauses until review and resumes the same draft')
                 restored=cold_copy(stack,out,config,pending,compose,compose_file)
                 health()
                 new_ids=compose('ps','-q').stdout.decode().split()
@@ -525,6 +546,13 @@ assert (key, before) == transcript()
                 assert len(replaced)==10 and len(replaced-set(new_ids))==3
                 compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
                 guided('revoked')
+                if args.interrupt_guided:
+                    guided('collect')
+                    compose('restart','gateway',timeout=90)
+                    health()
+                    compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
+                    guided('reopen')
+                    checks.append('Two selected book ranges stayed with one native conversation across gateway restart')
                 compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
                 checks.append('Native chat, agent admission and course reference refused unrestricted passage access')
                 checks.append('Independent Memory worker still excludes scoped content after restore and disconnect')

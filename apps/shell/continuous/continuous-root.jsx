@@ -132,7 +132,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  return <ContinuousFrameContext.Provider value={true}>
   <NativeViewport engine={owner}/><NativeFieldLabels engine={owner}/><NativeModalInteractions engine={owner}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
   <div id="merge-desktop-root"><SessionContinuity contextError={rejected&&!chatUnavailable?'':contextError.message} newChat={chatUnavailable?localHref('/chat'):null} onRetryContext={()=>contextClient.retry()}/><NativeStyles engine={owner} onReady={styleReady}/>
-   <Desktop passageBound={binding?.bound} studyPanel={studyPanel} active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={homeContext}>{children}</StudyHomeContext.Provider>:null}</Desktop>
+   <Desktop passageBound={binding?.bound} sourceCount={binding?.collection?.length} studyPanel={studyPanel} active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={homeContext}>{children}</StudyHomeContext.Provider>:null}</Desktop>
    {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}
    {ready&&owner!=='shell'&&styled!==owner&&styled!=='failed'&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
   </div>

@@ -167,6 +167,8 @@ def register_documents(app, service, write_dependency, enabled, still_current):
     reader = Evidence()
     from source_comparison import register as register_comparisons
     register_comparisons(app,service,write_dependency,enabled,still_current,reader)
+    from chat_collection import register as register_collections
+    register_collections(app,service,write_dependency,enabled,still_current,reader)
     from source_course import register as register_courses
     register_courses(app)
     from source_discussion import register as register_discussion

@@ -2,23 +2,95 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import PassageTurn, {PassageBinding} from "./passage-turn.jsx";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
-import {sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
+import {collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
 
 export default function DocumentStudy({study}) {
   // A workspace switch must also drop in-flight pickers and titles.
   return <WorkspaceStudy study={study} key={study.workspace}/>;
 }
 
+function ChatCollection({study,entries,update,close}) {
+  const [outside,allow]=useState(study.binding?.mode==="allow-outside");
+  const [remember,save]=useState(!!study.binding?.remembered);
+  const [busy,wait]=useState(false);
+  const [review,confirm]=useState(null);
+  const [error,warn]=useState("");
+  const request=useRef(null);
+  const heading=useRef(null);
+  useEffect(()=>{
+    heading.current?.focus({preventScroll:true});
+    heading.current?.scrollIntoView({block:"nearest"});
+    return ()=>request.current?.abort();
+  },[]);
+  async function submit() {
+    if(request.current) return;
+    const controller=request.current=new AbortController();
+    wait(true);warn("");
+    try {
+      const result=await collectionRequest(study,entries,remember,outside,review?.scope,controller.signal);
+      if(controller.signal.aborted) return;
+      if(!review) confirm(result);
+      else {
+        window.dispatchEvent(new Event("camus:passage-changed"));
+        close();
+      }
+    } catch(e) {
+      if(!controller.signal.aborted){confirm(null);warn(e.message||"Check each source and review again.");}
+    } finally {request.current=null;wait(false);}
+  }
+  return <section className="passage-turn" aria-label="Chat collection">
+    <strong ref={heading} tabIndex={-1}>Sources for this chat · {entries.length} of 8</strong>
+    {entries.map((item,i)=><div className="pdf-line" key={item.sourceId}>
+      <span>{i+1}. {item.name} <small>Units {item.first}–{item.last} · {item.sha256.slice(0,12)}</small></span>
+      {!review && <>
+        {i>0 && <button type="button" disabled={busy} aria-label={"Move up "+item.name}
+          onClick={()=>{const next=entries.slice();next.splice(i-1,0,...next.splice(i,1));update(next);}}>Move up</button>}
+        <button type="button" disabled={busy} aria-label={"Remove "+item.name}
+          onClick={()=>entries.length===1?close():update(entries.filter((_,n)=>n!==i))}>Remove</button>
+      </>}
+    </div>)}
+    {!review && <small>Open a source below to add it or update its range. Your current chat stays unchanged until you confirm.</small>}
+    <label><input type="checkbox" checked={outside} disabled={busy||!!review}
+      onChange={event=>allow(event.target.checked)}/>Allow separate outside explanations</label>
+    <label><input type="checkbox" checked={remember} disabled={busy||!!review}
+      onChange={event=>save(event.target.checked)}/>Remember this collection after restart</label>
+    {review && <small>{review.provider} · {review.model} · {review.replacing?"Replaces the current selection. ":""}
+      Each new question searches these ranges on this device. Only your question and matching passages go to the model.
+      Charges may apply. History, tools and Memory stay out.</small>}
+    {error && <span role="alert">{error}</span>}
+    <div className="pdf-line">
+      <button type="button" disabled={busy} onClick={submit}>
+        {busy?"Checking…":review?"Use collection":"Review collection"}</button>
+      <button type="button" disabled={busy} onClick={()=>review?confirm(null):close()}>{review?"Edit":"Cancel"}</button>
+    </div>
+  </section>;
+}
+
 function WorkspaceStudy({study}) {
+  const [pending,setPending]=useState(null);
+  const collection=study.binding?.collection;
+  const chat=study.recipient?.reference.engine==="tutor";
+  const entries=pending||collection||[];
+  function add(scope) {
+    const row={...scope.run.identity,name:scope.item.name,pointer:scope.item.pointer,...scope.range,sha256:scope.sha256};
+    setPending(entries.some(entry=>entry.sourceId===row.sourceId)?
+      entries.map(entry=>entry.sourceId===row.sourceId?row:entry):[...entries,row]);
+    choose(null);
+  }
   const [open,setOpen] = useState(false);
   const [item,choose] = useState(null);
   const contents = item ?
-    <StudySearch key={study.workspace} study={study} item={item} back={()=>choose(null)}/> :
+    <StudySearch key={study.workspace} study={study} item={item} back={()=>choose(null)} add={chat?add:null} entries={entries}/> :
     <Sources scope={study.workspace} choose={choose}/>;
   if (study.recipient) return <div className="document-study">
-    <PassageBinding recipient={study.recipient} binding={study.binding}/>
-    {!item && <p>Find a passage to {study.recipient.reference.engine==="tutor" ?
-      "answer a question in this chat" : "create a recall exercise or new lesson"}. Review it before sending.</p>}
+    {!pending && (study.binding?.drafts?.length || study.binding?.bound || study.binding?.unknown) ?
+      <div className="pdf-work"><PassageBinding recipient={study.recipient} binding={study.binding}
+        edit={()=>{choose(null);setPending(collection);}}/></div> : null}
+    {pending && !item && <div className="pdf-work"><ChatCollection study={study} entries={pending}
+      update={setPending} close={()=>setPending(null)}/></div>}
+    {pending && item && <small>Editing {pending.length} sources · Return to Sources to review or cancel.</small>}
+    {!item && !pending && !study.binding?.drafts?.length && !study.binding?.bound && <p>Find a passage to {study.recipient.reference.engine==="tutor" ?
+      "answer a question, or collect sources for this chat" : "create a recall exercise or new lesson"}. Review it before sending.</p>}
     {contents}
   </div>;
   return <details className="document-study" onToggle={event=>setOpen(event.currentTarget.open)}>
@@ -126,7 +198,7 @@ function Sources({scope,choose,exclude}) {
 
 const titleCase = word => word[0].toUpperCase()+word.slice(1);
 
-function StudySearch({study,item,back}) {
+function StudySearch({study,item,back,entries,add}) {
   const [partner,pair] = useState(null);
   const [picking,pick] = useState(false);
   const [scopes,update] = useState([]);
@@ -210,6 +282,12 @@ function StudySearch({study,item,back}) {
     {semantic && <small>Preparing semantic search sends indexed passages in each selected range to your embedding provider. Searching by meaning sends your query. Quoted phrases use local text search. Provider charges may apply.</small>}
     {items.map((row,i)=><SourceRange key={row.key} item={row} index={i} study={study}
       report={report} clear={clear} semantic={semantic}/>)}
+    {add && !partner && !picking && scopes[0]?.item===item && <div className="pdf-line">
+      {entries.length<8 || entries.some(r=>r.sourceId===scopes[0].run.identity.sourceId) ?
+        <button type="button" disabled={looking} onClick={()=>add(scopes[0])}>
+          {entries.some(r=>r.sourceId===scopes[0].run.identity.sourceId)?"Update collection range":"Add range to chat collection"}
+        </button> : <small>Remove a source before adding another.</small>}
+    </div>}
     {picking && <Sources scope={study.workspace} exclude={item.key}
       choose={row=>{clear();pair(row);pick(false);}}/>}
     {error && <span role="alert">{error}</span>}
@@ -408,6 +486,8 @@ function SourceRange({study,item,index,report,clear,semantic}) {
       const guarded=(...args)=>invoke(session,args);
       guarded.turn=(...args)=>invoke(session.turn,args);
       guarded.revalidate=session.revalidate;
+      guarded.identity=session.identity;
+      guarded.comparison=(...args)=>invoke(session.comparison,args);
       run.current=guarded;
       const status = await guarded("status");
       if (current) update(status);

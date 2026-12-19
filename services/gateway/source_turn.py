@@ -92,6 +92,9 @@ def validate(raw, engine, mode, citation, *, lesson=False):
         refuse()
     if isinstance(obj, dict) and set(obj)=={"unsupported"} and obj["unsupported"] is True:
         return {"unsupported":True}
+    if isinstance(citation,list):
+        from chat_collection import validate as validate_collection
+        return validate_collection(obj,citation,mode)
     if isinstance(citation,tuple):
         from source_comparison import validate as validate_pair
         return validate_pair(obj,citation)
@@ -144,7 +147,10 @@ async def generate(service, principal, engine, model, options, citation, guard, 
     """Use the existing model bridge with no history, tool schema, memory or fallback."""
     bridge = service.app.state.provider_bridge
     mode = options["mode"]
-    if isinstance(citation,tuple):
+    if isinstance(citation,list):
+        from chat_collection import prompt as collection_prompt
+        messages = collection_prompt(options["question"],citation,mode)
+    elif isinstance(citation,tuple):
         from source_comparison import prompt as compare_prompt
         messages = compare_prompt(options["question"],citation)
     else:

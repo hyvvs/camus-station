@@ -28,12 +28,7 @@ def remove(service, principal, recipient, grant):
 
 
 def remember(service,principal,recipient,snapshot,selection,options,model,marker,prior=None):
-    citation = options["citation"]
-    values = dict(marker=digest(marker),stamp=model["stamp"],context=snapshot["context"],
-                  source=selection.references[0].to_payload(),identity=digest(dict(snapshot,revision=0)),
-                  mode=options["mode"],sha256=options["sha256"],first=options["first"],last=options["last"],
-                  location={k:citation[k] for k in ("citationId","page","start")},
-                  length=len(citation["quote"]),quoteHash=digest(citation["quote"]))
+    values = locator(snapshot, selection, options, model, marker)
     try:
         return vault(service).put(principal.owner_id,"study-permission",tag(recipient),values,
                                   prior["revision"] if prior else 0)
@@ -43,16 +38,33 @@ def remember(service,principal,recipient,snapshot,selection,options,model,marker
 
 async def restore(service,principal,recipient,marker,guard):
     """Reacquire native access for this login. The stored record alone grants nothing."""
-    from document_jobs import dispatch
     saved = permission(service,principal,recipient)
     require(saved and saved["marker"]==digest(marker))
+    async def current():
+        await guard()
+        require(permission(service,principal,recipient)==saved)
+
+    return await reopen(service, principal, recipient, saved, current)
+
+
+def locator(snapshot, selection, options, model, marker):
+    citation = options["citation"]
+    values = dict(marker=digest(marker),stamp=model["stamp"],context=snapshot["context"],
+                  source=selection.references[0].to_payload(),identity=digest(dict(snapshot,revision=0)),
+                  mode=options["mode"],sha256=options["sha256"],first=options["first"],last=options["last"],
+                  location={k:citation[k] for k in ("citationId","page","start")},
+                  length=len(citation["quote"]),quoteHash=digest(citation["quote"]))
+    return values
+
+
+async def reopen(service, principal, recipient, saved, guard):
+    from document_jobs import dispatch
     context = NativePointer.from_payload(saved["context"])
     selection = ScopedResourceSelection.from_payload({"mode":"selected","references":[saved["source"]]})
     revision = (service.context.record(principal) or {}).get("revision",0)
 
     async def current():
         await guard()
-        require(permission(service,principal,recipient)==saved)
         fresh = await service.turn_capture(principal,revision,context,selection,metadata=True)
         require(digest(dict(fresh,revision=0))==saved["identity"])
         await guard()

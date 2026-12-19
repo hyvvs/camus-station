@@ -6,6 +6,13 @@ import httpx
 import test_source_turn as fixtures
 
 
+async def step_in_worker(app, lease, quiz):
+    worker = app.state.source_courses
+    await worker.read(dict(lease, step="claim"))
+    plan = await worker.read(dict(lease, step="actions"))
+    assert plan["chapters"][-1]["content"]==quiz["content"]
+
+
 class PlannerCancellation(unittest.IsolatedAsyncioTestCase):
     async def test_poll_rechecks_permission_and_never_retries_refusal(self):
         import asyncio
@@ -50,7 +57,8 @@ class PlannerCancellation(unittest.IsolatedAsyncioTestCase):
 
         planner = Courses()
         request = dict(ticket="t"*64, owner="owner", run="run-test", step="content")
-        planner.pending[request["ticket"]] = dict(owner="owner", run="run-test",
+        from material_resolution import digest
+        planner.pending[digest(request["ticket"])] = dict(owner="owner", run="run-test",
             guard=guard, lock=asyncio.Lock(), plan={"content":"private passage"})
         async with asyncio.timeout(5):
             active = asyncio.create_task(planner.read(request))
@@ -80,7 +88,75 @@ class CourseCases(unittest.TestCase):
             self.assertNotIn("fixture-quote",res.text)
         return res
 
-    def course(self, fail=False, *, restart=False):
+    def draft(self, action, status=200, **values):
+        f = self.fixture
+        res = f.client.post("/gateway/study-context/materials/course/"+action, headers=f.headers,
+                            json=dict(stage="stage-1", **values))
+        self.assertEqual(res.status_code, status, res.text)
+        return res.json()
+
+    def test_explicit_renewal_uses_same_ticket_run_and_plan(self):
+        self.course(paused=True)
+        record, = self.vault.list(self.owner, "study-draft")
+        for private in [self.lease["ticket"], "fixture-quote", self.opts["question"]]:
+            self.assertNotIn(private, str(record))
+        draft, = self.draft("status")["drafts"]
+        data = dict(run=draft["run"], revision=draft["revision"])
+        self.post("review-draft",409,**data)
+        self.draft("resume",409,scope="absent",**data)
+        review = self.draft("review-draft",**data)
+        self.assertEqual(review["count"],1)
+        self.assertIn("fixture-quote",review["quote"])
+        self.document["scenes"][0]["content"]["edit"] = "student edit"
+        self.draft("resume",409,scope=review["scope"],**data)
+        del self.document["scenes"][0]["content"]["edit"]
+        self.assertEqual(self.retries,0)
+        review = self.draft("review-draft",**data)
+        self.assertEqual(self.draft("resume",scope=review["scope"],**data),{"lessonId":"stage-generated"})
+        self.draft("resume",409,scope=review["scope"],**data)
+        self.assertFalse(self.vault.list(self.owner,"study-draft"))
+        self.assertEqual((self.admissions,self.retries,len(self.sent)),(1,1,1))
+        self.post("discuss",**self.question)
+
+    def test_lost_completion_response_does_not_repeat_the_retry_or_model(self):
+        self.course(paused=True)
+        draft, = self.draft("status")["drafts"]
+        data = dict(run=draft["run"], revision=draft["revision"])
+        stale = self.draft("review-draft",**data)
+        self.document["scenes"].append(self.quiz)
+        self.document["outline"]["generationComplete"] = True
+        self.draft("resume",409,scope=stale["scope"],**data)
+        review = self.draft("review-draft",**data)
+        self.assertEqual(review["count"],2)
+        self.assertEqual(self.draft("resume",scope=review["scope"],**data),{"lessonId":"stage-generated"})
+        self.assertEqual((self.admissions,self.retries,len(self.sent)),(1,0,1))
+        self.assertTrue(self.post("status").json()["bound"])
+
+    def test_edition_change_after_review_keeps_the_saved_scene(self):
+        self.course(paused=True)
+        draft, = self.draft("status")["drafts"]
+        data = dict(run=draft["run"], revision=draft["revision"])
+        review = self.draft("review-draft",**data)
+        self.fixture.content = b'x'*54
+        self.draft("resume",409,scope=review["scope"],**data)
+        self.assertEqual(len(self.document["scenes"]),1)
+        self.assertEqual(self.retries,0)
+
+    def test_changed_model_and_dismissed_link_cannot_resume(self):
+        self.course(paused=True)
+        draft, = self.draft("status")["drafts"]
+        data = dict(run=draft["run"], revision=draft["revision"])
+        review = self.draft("review-draft",**data)
+        self.views["classroom"]["allowUserKeys"] = False
+        self.draft("resume",409,scope=review["scope"],**data)
+        self.draft("dismiss",**data)
+        self.views["classroom"]["allowUserKeys"] = True
+        self.draft("resume",409,scope=review["scope"],**data)
+        self.assertEqual((self.admissions,self.retries,len(self.sent)),(1,0,1))
+        self.assertEqual(len(self.document["scenes"]),1)
+
+    def course(self, fail=False, *, restart=False, paused=False):
+        self.retries = 0
         self.admissions = self.polls = self.stage_reads = 0
         self.setup_library(False)
         f = self.fixture
@@ -127,9 +203,21 @@ class CourseCases(unittest.TestCase):
                                        content=item["content"],actions=actions))
                 self.document = dict(stage=dict(id="stage-generated",agentIds=["camus-guide","camus-reader"]),
                                      scenes=scenes,outline=dict(generationComplete=True))
+                if paused:
+                    self.quiz = scenes.pop()
+                    self.document["outline"]["generationComplete"] = False
                 return httpx.Response(202,json={"id":data["run"]})
+            if path=="/api/generation-runs/run-protected/retry":
+                self.retries += 1
+                self.assertEqual(req.method,"POST")
+                await step_in_worker(f.app, self.lease, self.quiz)
+                self.document["scenes"].append(self.quiz)
+                self.document["outline"]["generationComplete"] = True
+                return httpx.Response(200,json={})
             if path=="/api/generation-runs/run-protected":
                 self.polls += 1
+                if paused and not self.retries and not self.document["outline"]["generationComplete"]:
+                    return httpx.Response(200,json=dict(run=dict(id="run-protected",stageId="stage-generated",state="paused")))
                 if restart and self.polls == 1:
                     raise httpx.ReadError("worker restarted")
                 return httpx.Response(200,json=dict(run=dict(id="run-protected",stageId="stage-generated",state="completed")))
@@ -144,9 +232,9 @@ class CourseCases(unittest.TestCase):
         self.library("course-review",400,mode="allow-outside")
         key = self.library("course-review")["scope"]
         self.library("lesson",409,scope=key)
-        result = self.library("course",409 if fail else 200,scope=key)
+        result = self.library("course",409 if fail or paused else 200,scope=key)
         self.assertFalse(f.app.state.source_courses.pending)
-        if not fail:
+        if not fail and not paused:
             self.assertEqual(result["lessonId"],"stage-generated")
         self.answer = one
         self.question = dict(question=self.opts["question"],agents=["camus-guide","camus-reader"])

@@ -34,7 +34,58 @@ export function usePassageBinding(recipient) {
   return record?.key===key ? record : null;
 }
 
-export function PassageBinding({recipient,binding}) {
+function CourseDraft({stage,draft}) {
+  const [review,setReview]=useState(null);
+  const [lesson,setLesson]=useState("");
+  const [busy,wait]=useState(false);
+  const [error,warn]=useState("");
+  const request=useRef(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  async function act(action) {
+    if(request.current) return;
+    const controller=request.current=new AbortController();
+    wait(true);warn("");
+    try {
+      const result=await gatewayPost("/study-context/materials/course/"+action,
+        {stage,run:draft.run,revision:draft.revision,...(action==="resume"?{scope:review.scope}:{})},
+        false,controller.signal);
+      if(controller.signal.aborted) return;
+      if(action==="dismiss") window.dispatchEvent(new Event(changed));
+      else if(action==="resume") setLesson(result.lessonId);
+      else setReview(result);
+    } catch (e) {
+      if(!controller.signal.aborted) {setReview(null);warn(e.message||"Check this draft again.");}
+    } finally {request.current=null;wait(false);}
+  }
+  return <section className="passage-turn" aria-label="Interrupted lesson">
+    <strong>{lesson?"Lesson ready":"Interrupted lesson"} · Unit {draft.unit}</strong>
+    {lesson ? <a href={"/classroom/"+encodeURIComponent(lesson)}>Open resumed lesson</a> : <>
+      <small>Edition {draft.edition} · Your saved work stays in Classroom.</small>
+      {review && <>
+        <blockquote>{review.quote}</blockquote>
+        <small>{review.count} saved {review.count===1?"scene":"scenes"} · {review.provider} · {review.model}</small>
+        <small>Resume this lesson and allow the Guide and Reader to use this passage again.
+          Camus reuses the saved plan. No new model request is needed to finish it.</small>
+      </>}
+      <div className="pdf-line">
+        <button type="button" disabled={busy} onClick={()=>act(review?"resume":"review-draft")}>
+          {busy?"Checking…":review?"Allow and resume":"Review draft"}</button>
+        {review ? <button type="button" disabled={busy} onClick={()=>setReview(null)}>Cancel</button> :
+          <button type="button" disabled={busy} onClick={()=>act("dismiss")}>Forget recovery link</button>}
+      </div>
+      {error && <small role="alert">{error}</small>}
+    </>}
+  </section>;
+}
+
+export function PassageBinding({recipient,binding,edit}) {
+  return <>
+    {binding?.drafts?.map(draft=><CourseDraft key={draft.run} stage={recipient.reference.id} draft={draft}/>)}
+    <CurrentBinding recipient={recipient} binding={binding} edit={edit}/>
+  </>;
+}
+
+function CurrentBinding({recipient,binding,edit}) {
   const [error,warn]=useState("");
   const [busy,wait]=useState(false);
   const course=recipient.reference.engine==="classroom";
@@ -47,6 +98,15 @@ export function PassageBinding({recipient,binding}) {
     } catch { warn("Finish any active turn and check the current passage again."); }
     finally { wait(false);window.dispatchEvent(new Event(changed)); }
   }
+  if (binding.collection) return <section className="passage-turn" aria-label="Connected collection">
+    <strong>{binding.mode==="sources-only"?"Sources only":"Separate outside explanations allowed"}{binding.remembered?" · Remembered on this device":""}</strong>
+    {binding.collection.map((entry,i)=><small key={entry.sourceId}>{i+1}. {entry.name} · Units {entry.first}–{entry.last} · {entry.sha256.slice(0,12)}</small>)}
+    <div className="pdf-line">
+      <button type="button" disabled={busy} onClick={edit}>Edit collection</button>
+      <button type="button" disabled={busy} onClick={disconnect}>Disconnect collection</button>
+    </div>
+    {error && <span role="alert">{error}</span>}
+  </section>;
   if (course) return <section className="passage-turn" aria-label="Course source">
     <strong>Guided discussion</strong>
     <small>The Guide and Reader use the saved passage. Revoking access stops future answers and keeps the course.</small>
@@ -108,6 +168,7 @@ export default function PassageTurn({recipient, source, mark}) {
       if (review) show(result.answer || result);
       else confirm(result);
     } catch (e) {
+      if (course) window.dispatchEvent(new Event(changed));
       if (!controller.signal.aborted) {confirm(null);warn(e.message || "Review this passage again.");}
     } finally {
       if (!controller.signal.aborted) {request.current=null;wait(false);}

@@ -50,7 +50,7 @@ import { AppearancePanel } from "./appearance.jsx";
 
 const PRIMARY_DOCK_ITEMS = ["home", "chat", "skills", "classroom", "library"];
 
-export function Desktop({ active, pageTitle, links, tools, children, studyPanel = null, passageBound = false, native = false }) {
+export function Desktop({ active, pageTitle, links, tools, children, studyPanel = null, passageBound = false, sourceCount = 0, native = false }) {
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [dockVisible, setDockVisible] = useState(true);
@@ -202,9 +202,9 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
-            {studyPanel && <button className={passageBound?"search-launch glass":"icon-button glass"} title={passageBound?"Manage passage access":"Study a passage"}
-              aria-label="Study a passage" aria-description={passageBound?"Passage connected. Manage access.":undefined} aria-haspopup="dialog" onClick={()=>open("passage")}>
-              <BookOpenText size={19} color={passageBound?"var(--desktop-accent)":undefined}/>{passageBound && <span>Passage</span>}
+            {studyPanel && <button className={passageBound?"search-launch glass":"icon-button glass"} title={sourceCount?"Manage chat collection":passageBound?"Manage passage access":"Study a passage"}
+              aria-label="Study a passage" aria-description={sourceCount?"Collection connected. Manage access.":passageBound?"Passage connected. Manage access.":undefined} aria-haspopup="dialog" onClick={()=>open("passage")}>
+              <BookOpenText size={19} color={passageBound?"var(--desktop-accent)":undefined}/>{passageBound && <span>{sourceCount?sourceCount+(sourceCount===1?" source":" sources"):"Passage"}</span>}
             </button>}
             {native && !["classroom", "settings"].includes(active) && <button
               className="icon-button glass" aria-label="Tutor tools"

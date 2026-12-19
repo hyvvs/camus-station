@@ -266,6 +266,7 @@ export async function documentSession(client, scope, pointer, active) {
   const {sourceId,versionId} = captured.sources[0];
   const run=(action,options={})=>gatewayPost(base+"/documents/"+action,
     {...intent,document:{sourceId,versionId,options}});
+  run.identity={sourceId,versionId};
   run.comparison=(action,partner,document,signal)=>gatewayPost(base+"/comparison/"+action,
     {...intent,selection:{mode:"selected",references:[pointer,partner]},document},false,signal);
   run.turn=(action,options,signal)=>gatewayPost(base+"/turn/"+action,
@@ -278,6 +279,19 @@ export async function documentSession(client, scope, pointer, active) {
       throw Object.assign(new Error("This edition changed. Select the source again."),{status:409});
   };
   return run;
+}
+
+export async function collectionRequest(study,entries,remember,outside,scope,signal) {
+  const snapshot=await study.client.load();
+  if (!snapshot || (snapshot.selection && contextScope(snapshot.selection)!==study.workspace))
+    throw new Error("Return to the original workspace and review this collection.");
+  const items=entries.map(({pointer,...entry})=>entry);
+  return gatewayPost(base+"/collection/"+(scope?"bind":"review"),{
+    revision:snapshot.revision,context:nativePointer("/",study.workspace),
+    selection:{mode:"selected",references:entries.map(entry=>entry.pointer)},
+    document:{recipient:study.recipient,mode:outside?"allow-outside":"sources-only",remember,items,
+      ...(scope?{scope}:{})}
+  },false,signal);
 }
 
 export function evidenceOptions({first,last,page,start,quote,citationId}) {

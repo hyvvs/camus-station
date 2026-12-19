@@ -7,6 +7,7 @@ import httpx
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from material_resolution import digest
 from study_evidence import require
 from study_lesson import prepare
 
@@ -43,12 +44,14 @@ async def _read_job(client, path, grant):
 class Courses:
     def __init__(self):
         self.pending = {}
+        self.reviews = {}
 
     async def read(self, data):
         require(isinstance(data, dict) and set(data) == {"owner","ticket","run","step"}
                 and all(isinstance(x,str) for x in data.values()), 400)
         ticket, run, step = data["ticket"], data["run"], data["step"]
-        grant = self.pending.get(ticket)
+        key = digest(ticket)
+        grant = self.pending.get(key)
         require(grant and data["owner"] == grant["owner"] and re.fullmatch(r"run-[A-Za-z0-9_-]+",run))
         require(step in {"start","claim","research","outline","agents","content","actions","narration"})
         if step == "start":
@@ -58,9 +61,11 @@ class Courses:
         # Serialize checks against the request body and principal. Only return
         # material when the native service actually needs to construct a scene.
         async with grant["lock"]:
-            require(self.pending.get(ticket) is grant)
+            require(self.pending.get(key) is grant)
             await grant["guard"]()
-            require(self.pending.get(ticket) is grant)
+            require(self.pending.get(key) is grant)
+            if step == "start":
+                grant["record"](run)
             return grant["plan"] if step in {"content","actions"} else (
                 dict(title=grant["plan"]["title"],chapters=[dict(outline=c["outline"])
                     for c in grant["plan"]["chapters"]]) if step == "outline" else {})
@@ -78,45 +83,56 @@ class Courses:
         await guard()
         ticket = secrets.token_hex(32)
         require(len(self.pending)<32,429)
-        grant = self.pending[ticket] = dict(owner="user:"+principal.subject,run=None,guard=guard,
-                                             lock=asyncio.Lock(),plan=plan)
+        from course_drafts import record
+        key = digest(ticket)
+        grant = self.pending[key] = dict(owner="user:"+principal.subject,run=None,guard=guard,
+                                        lock=asyncio.Lock(),plan=plan)
+        def save(run):
+            grant["draft"] = record(service, principal, run, key, answer, plan, snapshot, selection, options, model)
+        grant["record"] = save
         try:
             async with asyncio.timeout(110), service.resolver.classroom_client(principal) as client:
                 result = await client.post("/api/camus-source",headers={"X-Camus-Course":ticket})
                 require(result.status_code==202)
                 run = grant["run"]
                 require(run and result.json()=={"id":run})
-                while True:
-                    state = (await _read_job(client, "/api/generation-runs/"+run, grant))["run"]
-                    require(state["id"]==run)
-                    if state["state"]=="completed":
-                        break
-                    require(state["state"] in {"preparing","outlining","generating","queued"})
-                    await asyncio.sleep(.5)
-                stage = state["stageId"]
-                require(isinstance(stage,str) and re.fullmatch(r"stage-[A-Za-z0-9_-]+",stage)
-                        and stage!=options["recipient"]["reference"]["id"])
-                doc = await _read_job(client, "/api/stages/"+stage, grant)
-                require(doc["stage"]["id"]==stage and doc["outline"]["generationComplete"]
-                        and len(doc["scenes"])==len(plan["chapters"]))
-                for scene, chapter in zip(doc["scenes"],plan["chapters"]):
-                    outline = chapter["outline"]
-                    require(scene["id"]=="scene-"+outline["id"] and scene["type"]==outline["type"]
-                            and scene["content"]==chapter["content"])
-                    actions = scene.get("actions",[])
-                    require(actions==([] if scene["type"]=="quiz" else [
-                        dict(type="spotlight",id="focus-"+outline["id"],elementId="passage-"+str(outline["order"]))]))
-                await guard()
-                from source_access import remember
-                from source_discussion import course_marker, pointer
-                require(doc["stage"]["agentIds"]==["camus-guide","camus-reader"])
-                marker = course_marker(doc)
-                remember(service,principal,pointer(stage),snapshot,selection,options,model,marker)
-                return {"lessonId":stage}
+                return await self.finish(client, grant, service, principal, snapshot, selection, options, model)
         except (HTTPException,TimeoutError,httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError):
-            raise HTTPException(409,"Course creation stopped. Check Classroom for a saved draft before retrying.") from None
+            raise HTTPException(409,"Course creation stopped. Reopen Study a passage to check for a saved draft.") from None
         finally:
-            self.pending.pop(ticket,None)
+            self.pending.pop(key,None)
+
+    async def finish(self, client, grant, service, principal, snapshot, selection, options, model):
+        from course_drafts import forget
+        run, guard, plan = grant["run"], grant["guard"], grant["plan"]
+        while True:
+            state = (await _read_job(client, "/api/generation-runs/"+run, grant))["run"]
+            require(state["id"]==run)
+            if state["state"]=="completed":
+                break
+            require(state["state"] in {"preparing","outlining","generating","queued"})
+            await asyncio.sleep(.5)
+        stage = state["stageId"]
+        require(isinstance(stage,str) and re.fullmatch(r"stage-[A-Za-z0-9_-]+",stage)
+                and stage!=options["recipient"]["reference"]["id"])
+        doc = await _read_job(client, "/api/stages/"+stage, grant)
+        require(doc["stage"]["id"]==stage and doc["outline"]["generationComplete"]
+                and len(doc["scenes"])==len(plan["chapters"]))
+        for scene, chapter in zip(doc["scenes"],plan["chapters"]):
+            outline = chapter["outline"]
+            require(scene["id"]=="scene-"+outline["id"] and scene["type"]==outline["type"]
+                    and scene["content"]==chapter["content"])
+            actions = scene.get("actions",[])
+            require(actions==([] if scene["type"]=="quiz" else [
+                dict(type="spotlight",id="focus-"+outline["id"],elementId="passage-"+str(outline["order"]))]))
+        await guard()
+        from source_access import remember
+        from source_discussion import course_marker, pointer
+        require(doc["stage"]["agentIds"]==["camus-guide","camus-reader"])
+        marker = course_marker(doc)
+        remember(service,principal,pointer(stage),snapshot,selection,options,model,marker)
+        forget(service, principal, grant["draft"])
+        return {"lessonId":stage}
 
 
 def register(app):

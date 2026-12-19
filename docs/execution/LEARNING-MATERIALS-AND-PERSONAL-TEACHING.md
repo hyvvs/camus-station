@@ -234,6 +234,28 @@ Use `--candidate macos` for the other configuration. Keep the original applicati
 
 **Reproduction in the private test environment.** Use the existing pinned local inputs for the two offline builds. Run `python deploy/desktop/prepare_guided_site.py classroom` then `python deploy/desktop/prepare_guided_site.py shell`. Supply those output directory names in **shell, classroom** order to `deploy/desktop/check_fresh_runtime.py` with `--guided-restore --private-sites SHELL CLASSROOM` in addition to the existing private document, collection and direct-lesson options. Use an off-system scratch drive. Each temporary restore volume stays in memory. Report files identify the underlying images and separate site archive hashes. A private overlay test does not qualify an installer or a live provider.
 
+### Lesson recovery and chat collections · 19 December 2026
+
+**Work 3A · S3-01 and S6-01 · partial.** [ADR 0034](../adr/0034-course-renewal-and-chat-collections.md) covers interrupted lessons, explicit permission renewal and ordered ranges in ordinary Chat. Both workflows use the existing Study a passage dialog.
+
+#### Classroom
+
+1. Request a guided course from an existing lesson. Keep the owner, original source, edition, positions and plan digest in an encrypted recovery reference. The reference cannot by itself authorize a worker.
+2. Interrupt both the private Classroom service and gateway while saving the second scene. Use a short delay in the temporary PostgreSQL fixture only. Require a new lease generation and a paused run. Read the original stage ID and compare the stored first scene before and after the interruption.
+3. Return to the original lesson and choose **Study a passage → Review draft**. Show the unit, edition, passage, saved scene count and model. Cancel, check the unchanged draft, then review and choose **Allow and resume**. Use the same native run and stage. Reuse the saved model decisions through exact positions in the original. Expect one slide and one quiz. The original course must stay intact. **Forget recovery link** removes only Camus's recovery reference.
+4. Refuse stale reviews, replacement editions, changed model assignments, edited scene contents and attempts from another stage. Keep the saved work available for manual use. Test a completed run with a lost final response separately from starting a new run.
+
+#### Chat
+
+1. In a saved chat open **Study a passage**, choose an indexed document, set a range and select **Add range to chat collection**. Repeat for other sources. Let the learner change order, revise the range of an existing source and remove individual entries before confirming. The prior binding stays in force until confirmation.
+2. **Review collection** shows the destination model, sources and boundaries. Use sources only by default. Allow an optional separate outside explanation and optional persistence across restarts. Store the source pointers, labels, identities, ranges and model stamp in the encrypted vault only when requested. Preserve normal native chat controls by disconnecting. No global selection is overwritten.
+3. Search the selected ranges locally on each ordinary question. Check membership and edition before dispatch and after completion. Allow up to eight distinct originals and two ranked excerpts from each. Check that returned excerpts belong to the specified result. Show the original source label, unit, character and edition in the saved response. Expose incomplete coverage and no-match outcomes. Reject unsupported claims, repeated result IDs and unapproved outside explanations. Missing access cannot silently broaden the search.
+4. Use two saved Books with non-overlapping page ranges. Reverse their selection order, confirm, send a question through the native composer, restart the gateway and ask again. Verify both citations from each answer, then disconnect and check the independent Memory projection. Also exercise same-content files with distinct permissions, a stale replacement and loss of one collection entry.
+
+**Reproduce.** Use the preceding private cold restore command with `--interrupt-guided` and the paired private sites. This option requires the disposable restore profile. Check the exact project labels and absence of host mounts before stopping any service. The test pauses only its own synthetic database insert. No stored secrets or real model endpoint are needed. See `services/gateway/tests/test_source_course.py` and `services/gateway/tests/test_chat_collection.py` for the focused checks.
+
+**Next acceptance.** Apply these source boundaries to registered Knowledge, longer whole-work retrieval and multi-source lesson planning. Add claim-level agreement and disagreement with direct navigation to each original. Continue difficult captions and reading order. Keep L1–L4 and external acceptance separate.
+
 ### Interrupted lessons and independent workers · 19 December 2026
 
 **Work 3A, S3-01 and S6-01, partial.** [ADR 0033](../adr/0033-interrupted-lessons-and-memory.md) specifies how an accepted job survives an interruption and which client and worker paths must recheck access.

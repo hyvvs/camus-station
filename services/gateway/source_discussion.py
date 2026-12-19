@@ -56,12 +56,17 @@ def register(app,service,write_dependency,enabled,still_current):
     @app.post("/gateway/study-context/materials/course/{action}")
     async def course(request: Request, action: str, principal=Depends(write_dependency)):
         enabled(principal)
-        require(action in {"discuss","status","revoke"},404)
         data = await request.json()
         fields = {"discuss":{"question","agents"},"status":set(),"revoke":{"revision"}}
+        fields.update({"review-draft":{"run","revision"}, "resume":{"run","revision","scope"},
+                       "dismiss":{"run","revision"}})
+        require(action in fields,404)
         require(isinstance(data,dict) and set(data)=={"stage"}|fields[action]
                 and isinstance(data["stage"],str) and data["stage"].startswith("stage-"),400)
         recipient = pointer(data["stage"])
+        from course_drafts import drafts, renew
+        if action in {"review-draft","resume","dismiss"}:
+            return await renew(service,principal,recipient,action,data,request,still_current)
         saved = permission(service,principal,recipient)
         if action!="discuss":
             still_current(request,principal)
@@ -69,7 +74,10 @@ def register(app,service,write_dependency,enabled,still_current):
                 require(saved and digest(saved)==data["revision"])
                 remove(service,principal,recipient,saved)
                 saved = None
-            return {"bound":bool(saved),"revision":digest(saved)}
+            result = {"bound":bool(saved),"revision":digest(saved)}
+            if action=="status" and (pending:=drafts(service,principal,data["stage"])):
+                result["drafts"]=pending
+            return result
 
         question = data["question"]
         agents = data["agents"]

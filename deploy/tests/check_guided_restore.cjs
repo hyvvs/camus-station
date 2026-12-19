@@ -30,7 +30,7 @@ async function course(page,action,data,expected=200) {
 
 async function check(base,out,phase) {
   assert(["http://shell.localhost:18107","http://localhost:18107"].includes(base));
-  assert(["prepare","recover","revoked"].includes(phase));
+  assert(["prepare","recover","revoked","interrupt","renew","collect","reopen"].includes(phase));
   const prepare=phase==="prepare";
   const load=name=>JSON.parse(fs.readFileSync(path.join(out,name+".json"),"utf8"));
   const {chat}=load("recording"), initial=load("stage");
@@ -73,6 +73,10 @@ async function check(base,out,phase) {
         await button("Disconnect passage").waitFor();
         return;
       }
+      if(phase==="interrupt") {
+        await section.getByRole("alert").waitFor({timeout:118000});
+        return;
+      }
       const link=section.getByRole("link",{name:"Open new lesson"});
       await link.or(section.getByRole("alert")).waitFor({timeout:118000});
       assert(await link.isVisible(),(await section.innerText()).slice(-180));
@@ -81,9 +85,83 @@ async function check(base,out,phase) {
       return href.split("/").pop();
     }
     try {
+      if(phase==="collect" || phase==="reopen") {
+        await go("/chat/"+chat+"?dt_workspace=");
+        await launch.click();
+        if(phase==="collect") {
+          const add=async (name, field, value)=>{
+            await button(name).click();
+            await panel.getByText("3 of 3 pages searchable",{exact:true}).waitFor();
+            await panel.getByLabel(field).fill(value);
+            await button("Add range to chat collection").click();
+          };
+          await add(/Modern observatories/,"First page","3");
+          await add(/Optical instruments/,"Last page","1");
+          await button("Move up Optical instruments").click();
+          await panel.getByLabel("Remember this collection after restart").check();
+          await button("Review collection").click();
+          await button("Use collection").waitFor();
+          for(const width of [1440,390]) {
+            await page.setViewportSize({width,height:900});
+            await button("Use collection").scrollIntoViewIfNeeded();
+            assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            await page.screenshot({path:path.join(out,"collection-review-"+width+".png")});
+          }
+          await page.setViewportSize({width:1440,height:940});
+          await button("Use collection").click();
+        }
+        await button("Disconnect collection").waitFor();
+        const text=await panel.getByRole("region",{name:"Connected collection"}).innerText();
+        assert(text.includes("1. Optical instruments") && text.includes("2. Modern observatories"));
+        assert(text.includes("Units 1–1") && text.includes("Units 3–3"));
+        await page.keyboard.press("Escape");
+        await panel.waitFor({state:"detached"});
+        const composer=page.locator('#merge-native-content textarea:visible, #merge-native-content [contenteditable="true"]:visible').first();
+        await composer.fill("Which telescope?");
+        await composer.press("Enter");
+        const index=phase==="collect"?0:1;
+        await page.getByText(/Source 1 · unit 1 · character/).nth(index).waitFor({timeout:38000});
+        await page.getByText(/Source 2 · unit 3 · character/).nth(index).waitFor();
+        if(phase==="reopen"){
+          await launch.click();
+          await button("Disconnect collection").click();
+          await button("Disconnect collection").waitFor({state:"detached"});
+        }
+        assert.deepEqual(errors,[]);
+        console.log("Conversation collection",phase);
+        return;
+      }
       const fixture=prepare?{}:load("guided");
       await go("/classroom/"+initial);
       const original=await readStage(initial);
+      if(phase==="interrupt") {
+        await connect(true);
+        return;
+      }
+      if(phase==="renew") {
+        await launch.click();
+        await button("Review draft").click();
+        await button("Allow and resume").waitFor();
+        const draft=panel.getByRole("region",{name:"Interrupted lesson"});
+        assert((await draft.innerText()).includes("1 saved scene"));
+        assert((await draft.innerText()).includes(excerpt));
+        await page.screenshot({path:path.join(out,"draft-review.png")});
+        await button("Cancel").click();
+        await button("Review draft").click();
+        await button("Allow and resume").click();
+        const link=draft.getByRole("link",{name:"Open resumed lesson"});
+        await link.waitFor({timeout:118000});
+        const stage=(await link.getAttribute("href")).split("/").pop();
+        assert.notEqual(stage,initial);
+        assert.notEqual(stage,fixture.stage);
+        const doc=await readStage(stage);
+        assert.deepEqual(doc.scenes.map(s=>s.type),["slide","quiz"]);
+        assert.deepEqual((await readStage(initial)).scenes,original.scenes);
+        assert((await course(page,"status",{stage})).bound);
+        assert(!(await course(page,"status",{stage:initial})).drafts);
+        assert.deepEqual(errors,[]);
+        return;
+      }
       if(prepare) {
         fixture.stage=await connect(true);
         assert.notEqual(fixture.stage,initial);

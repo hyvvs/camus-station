@@ -24,6 +24,7 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-19 · **Active · Work 3A, S3-01.** [Lesson recovery and chat collections](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#lesson-recovery-and-chat-collections--19-december-2026) covers a complete Classroom and gateway interruption, explicit renewal from the original lesson and a collection of selected ranges in one native conversation. [ADR 0034](adr/0034-course-renewal-and-chat-collections.md) defines the guarantees and limits. Both upstream trees remain unchanged.
 - 2026-12-19 · **Active · Work 3A, S3-01.** [Interrupted lessons and independent workers](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#interrupted-lessons-and-independent-workers--19-december-2026) covers interrupted planner jobs, worker replacement, alternative client routes and Memory exclusion. [ADR 0033](adr/0033-interrupted-lessons-and-memory.md) specifies how expired permission and lost work are handled. Native process checks and private configuration tests are separate from installation and live provider acceptance.
 - 2026-12-19 · Work 3A, S3-01. [Restored guided study](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#restored-guided-study--19-december-2026) covers the earlier ten-service cold restore and independent permission removal.
 
@@ -280,7 +281,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: S3-01 — bounded native ingestion
 
-Continue [Interrupted lessons and independent workers](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#interrupted-lessons-and-independent-workers--19-december-2026) in Work 3A. Rehearse losing a service mid-job and a learner explicitly reopening a paused draft with renewed access. Extend source policy and prior-answer provenance to conversation-specific material sets, long works, registered Knowledge and claim-level citations. Continue difficult captions and reading order. Keep L1–L4 open until both engines and the negative cases pass.
+Continue [Lesson recovery and chat collections](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#lesson-recovery-and-chat-collections--19-december-2026) in Work 3A. Extend collection retrieval to registered Knowledge, longer works and multi-source lesson planning. Verify claim-level disagreement, direct navigation to each original and source evidence on saved outputs. Continue difficult captions and reading order. Keep L1–L4 open until both engines and the negative cases pass.
 
 ### Separate Work 2 acceptance
 

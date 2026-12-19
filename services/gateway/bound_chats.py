@@ -8,6 +8,7 @@ import httpx
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+import chat_collection
 from material_resolution import digest
 from merge_contracts.study_context import ContextError, NativePointer
 from source_access import permission, remember, remove, restore
@@ -71,12 +72,17 @@ class BoundChats:
             await self.service.resolver.context(principal,recipient,{})
 
         try:
-            snapshot,row,options,model,selection,_ = await restore(self.service,principal,recipient,handle,guard)
+            if "items" in saved:
+                await chat_collection.resolve(self.service,principal,saved,guard,status=True)
+                grant = chat_collection.Collection(principal,recipient,saved)
+            else:
+                snapshot,row,options,model,selection,_ = await restore(self.service,principal,recipient,handle,guard)
+                grant = (principal,recipient,snapshot,row,options,model["stamp"],selection)
         except (HTTPException,httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError):
             return False
         still_current(request,principal)
         require(permission(self.service,principal,recipient)==saved)
-        self.grants[handle] = (principal,recipient,snapshot,row,options,model["stamp"],selection)
+        self.grants[handle] = grant
         while len(self.grants)>256:
             self.grants.popitem(last=False)
         return True
@@ -86,21 +92,29 @@ class BoundChats:
         service = self.service
         grant = self.grants.get(handle)
         require(grant is not None)
-        principal, recipient, saved, row, options, stamp, selection = grant
+        principal, recipient = grant[:2]
         require(recipient.reference.id==sid)
         require(isinstance(question,str) and question.strip() and len(question)<=1000,400)
-        context = NativePointer.from_payload(saved["context"])
         sessions = service.app.state.gateway_sessions
 
         def active():
             require(self.grants.get(handle) is grant)
             require(sessions.native_token_for_session(principal),401)
 
-        async def current():
+        async def authorized():
             active()
             require(not await request.is_disconnected())
             require(await self.native(principal,recipient)==handle)
             await service.resolver.context(principal,recipient,{})
+            active()
+
+        if isinstance(grant,chat_collection.Collection):
+            return await chat_collection.answer(self,grant,question,authorized)
+        _, _, saved, row, options, stamp, selection = grant
+        context = NativePointer.from_payload(saved["context"])
+
+        async def current():
+            await authorized()
             # Changing tabs can update the global resume revision. Reacquire
             # the exact same workspace source, never the new resume selection.
             revision = (service.context.record(principal) or {}).get("revision",0)
@@ -163,8 +177,12 @@ def register(app, service, write_dependency, enabled, still_current):
         still_current(request,principal)
         grant = chats.grants.get(handle)
         valid = grant and grant[0].session_hash==principal.session_hash and grant[1]==recipient
-        return JSONResponse(dict(bound=handle is not None,revision=digest(handle),
-            remembered=remembered,mode=grant[4]["mode"] if valid else None),headers={"Cache-Control":"no-store"})
+        value = dict(bound=handle is not None,revision=digest(handle),remembered=remembered,mode=None)
+        if valid and isinstance(grant,chat_collection.Collection):
+            value.update(mode=grant.record["mode"],collection=chat_collection.describe(grant.record))
+        elif valid:
+            value["mode"]=grant[4]["mode"]
+        return JSONResponse(value,headers={"Cache-Control":"no-store"})
 
     @app.post("/internal/study/question",include_in_schema=False)
     async def question(request: Request):
