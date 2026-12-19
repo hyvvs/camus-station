@@ -71,7 +71,14 @@ def main():
         events = f.client.post(url,headers=f.headers,json=question)
         case.assertEqual(events.status_code,200,events.text)
         case.assertIn("fixture-quote",events.text)
+        source = "/gateway/study-context/materials/citation"
+        identity = dict(recipient=f.pointer("classroom", "stage", stage, None), index=0)
+        opened = f.client.post(source, headers=f.headers, json=identity)
+        case.assertEqual(opened.status_code, 200, opened.text)
+        case.assertEqual(opened.json()["excerpt"], "fixture-quote")
+        case.assertEqual(opened.json()["lesson"]["passages"], ["unchanged"])
         f.content = b'q'*52
+        case.assertEqual(f.client.post(source, headers=f.headers, json=identity).status_code, 409)
         case.assertEqual(f.client.post(url,headers=f.headers,json=question).status_code,409)
         case.assertEqual(len(case.sent),2)
         write(verified=True)

@@ -57,7 +57,7 @@ def prepare(sections, options, citation):
     return [*slides, dict(type="quiz", questions=questions)]
 
 
-async def save_lesson(service, principal, answer, options, citation, current):
+async def save_lesson(service, principal, answer, options, citation, current, snapshot, selection):
     if answer.get("unsupported"):
         return {"answer":answer}
     contents = prepare(answer["sections"], options, citation)
@@ -105,6 +105,11 @@ async def save_lesson(service, principal, answer, options, citation, current):
                     and saved["scenes"] == scenes
                     and saved["outline"]["generationComplete"] and not saved["stage"].get("agentIds"))
             await current()
+            from study_citations import save_lesson_sources
+            spans = [(section["start"] - (citation[i] if isinstance(citation, tuple) else citation)["start"],
+                      len(section["excerpt"])) for i, section in enumerate(answer["sections"])]
+            save_lesson_sources(service, principal, saved, snapshot, selection, options, spans,
+                                answer.get("relation"))
             return {"lessonId":stage_id}
         except (HTTPException,httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError):
             # Neither replay a potentially committed write nor remove learner work.

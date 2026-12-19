@@ -1,12 +1,97 @@
 "use client";
 import {useCallback, useEffect, useRef, useState} from "react";
+import {gatewayPost} from "../lib/gateway.mjs";
 import PassageTurn, {PassageBinding} from "./passage-turn.jsx";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
 import {knowledgeBases, knowledgeFiles, collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
 
-export default function DocumentStudy({study}) {
+export default function DocumentStudy({study,citationKey}) {
+  if (citationKey) return <div className="document-study"><SavedCitation key={citationKey}
+    recipient={study.recipient} citationKey={citationKey}/></div>;
   // A workspace switch must also drop in-flight pickers and titles.
   return <WorkspaceStudy study={study} key={study.workspace}/>;
+}
+
+const interpretation={supports:"The passages appear to agree",contrasts:"The passages may disagree",
+  qualifies:"One passage may qualify the other",uncertain:"The relationship is unclear"};
+
+function SavedCitation({recipient, citationKey}) {
+  const target=JSON.stringify(recipient);
+  const [index,select]=useState(null);
+  const [attempt,retry]=useState(0);
+  const [lesson,setLesson]=useState(null);
+  const [preview,setPreview]=useState(null);
+  const [error,warn]=useState("");
+  useEffect(()=>{
+    const controller=new AbortController();
+    const {signal}=controller;
+    function hide() {
+      if (!document.hidden) return;
+      controller.abort();
+      setPreview(null);setLesson(null);
+      warn("Recheck this citation to see the original again.");
+    }
+    document.addEventListener("visibilitychange",hide);
+    const where=citationKey?{key:citationKey}:index===null?{}:{index};
+    if (document.hidden) hide();
+    else gatewayPost("/study-context/materials/citation",{recipient:JSON.parse(target),...where},false,signal)
+      .then(result=>{
+        if (signal.aborted) return;
+        if (result.passages) setLesson(result);
+        else {
+          if (result.lesson) setLesson(result.lesson);
+          setPreview(result);
+        }
+      })
+      .catch(()=>{
+        if (!signal.aborted) {
+          setLesson(null);
+          warn("This citation couldn’t be verified. Check access to the saved work and its original edition.");
+        }
+      });
+    return ()=>{controller.abort();document.removeEventListener("visibilitychange",hide);};
+  },[target,citationKey,index,attempt]);
+
+  function check(next) {
+    setPreview(null);warn("");select(next);retry(n=>n+1);
+  }
+  const link=preview && evidenceHref(preview.item,preview.page);
+  const page=preview?.page;
+  const edited=lesson && (lesson.changed || lesson.passages.some(state=>state!=="unchanged") || lesson.quiz!=="unchanged");
+  return <section className="pdf-work" aria-label="Saved evidence">
+    {lesson && <>
+      <strong>Lesson sources</strong>
+      {edited && <small role="status">This lesson has changed. These sources document the original passages and quiz only.</small>}
+      {lesson.relation && <small>{interpretation[lesson.relation]} · Model interpretation of the original excerpts</small>}
+      <div className="pdf-line">{lesson.passages.map((state,i)=>
+        <button key={i} type="button" aria-pressed={i===index} onClick={()=>check(i)}>
+          {i===index && <span aria-hidden="true" style={{color:"var(--desktop-accent)"}}>●</span>}
+          Passage {i+1}{state==="unchanged"?"":" · "+state}<ChevronRight size={14}/>
+        </button>)}
+        <small>Quiz · {lesson.quiz}</small>
+      </div>
+    </>}
+    {error ? <div className="pdf-line"><span role="alert">{error}</span>
+      {index!==null && <button onClick={()=>check(null)} type="button"><ArrowLeft size={14}/>Lesson sources</button>}
+      <button onClick={()=>check(index)} type="button">Recheck citation</button></div> :
+      preview ? <div aria-live="polite" style={{display:"grid",gap:6,minWidth:0}}>
+        {preview.item.name && <strong>{preview.item.name}</strong>}
+        <div className="pdf-line">
+          <strong>{titleCase(unitName(page))} {page.page}{page.label && page.label!==String(page.page)?" · "+page.label:""}{page.heading?" · "+page.heading:""}</strong>
+          <small>Character {preview.start+1} · Edition {preview.edition.slice(0,12)}{page.method==="ocr"?" · OCR text, check the scan":""}</small>
+        </div>
+        <div className="pdf-page" tabIndex={0}>
+          {preview.before}<mark ref={node=>{if(node)node.parentNode.scrollTop=Math.max(0,node.offsetTop-56);}}>{preview.excerpt}</mark>{preview.after}
+        </div>
+        {index!==null && <small>Original passage {index+1} · Recall question {index+1}</small>}
+        {link && <a className="study-toggle" href={link} target="_blank" rel="noopener noreferrer"
+          download={preview.item.base && preview.item.type!=="PDF" ? true : undefined}>
+          {page.location?.pageId?"Open in Books":page.location?.recordId?"Open saved note":
+            page.location?.sceneId?"Open lesson":link.includes("#t=")?"Play from "+page.location.label:
+            preview.item.base && preview.item.type!=="PDF"?"Download original":"Open original"}
+        </a>}
+      </div> : (!lesson || index!==null) && <small role="status">Checking the original…</small>}
+  </section>;
 }
 
 function ChatCollection({study,entries,update,close}) {
@@ -83,13 +168,14 @@ function WorkspaceStudy({study}) {
     <StudySearch key={study.workspace} study={study} item={item} back={()=>choose(null)} add={chat?add:null} entries={entries}/> :
     <Sources scope={study.workspace} choose={choose}/>;
   if (study.recipient) return <div className="document-study">
+    {!item && study.binding?.hasSources && <SavedCitation recipient={study.recipient}/>}
     {!pending && (study.binding?.drafts?.length || study.binding?.bound || study.binding?.unknown) ?
       <div className="pdf-work"><PassageBinding recipient={study.recipient} binding={study.binding}
         edit={()=>{choose(null);setPending(collection);}}/></div> : null}
     {pending && !item && <div className="pdf-work"><ChatCollection study={study} entries={pending}
       update={setPending} close={()=>setPending(null)}/></div>}
     {pending && item && <small>Editing {pending.length} sources · Return to Sources to review or cancel.</small>}
-    {!item && !pending && !study.binding?.drafts?.length && !study.binding?.bound && <p>Find a passage to {study.recipient.reference.engine==="tutor" ?
+    {!item && !pending && !study.binding?.hasSources && !study.binding?.drafts?.length && !study.binding?.bound && <p>Find a passage to {study.recipient.reference.engine==="tutor" ?
       "answer a question, or collect sources for this chat" : "create a recall exercise or new lesson"}. Review it before sending.</p>}
     {contents}
   </div>;
@@ -423,8 +509,6 @@ export function ComparePassages({recipient,scopes,proofs,items,query}) {
       if (!controller.signal.aborted) {request.current=null;wait(false);}
     }
   }
-  const reading={supports:"The passages appear to agree",contrasts:"The passages may disagree",
-    qualifies:"One passage may qualify the other",uncertain:"The relationship is unclear"};
   return <section className="passage-turn" aria-label="Compare evidence">
     {!review ? <label>{lesson?"What should the lesson focus on?":"What should we compare?"}
       <textarea value={question} maxLength={1000} rows={2} disabled={busy} onChange={e=>change(e.target.value)}/>
@@ -442,7 +526,7 @@ export function ComparePassages({recipient,scopes,proofs,items,query}) {
     {review && !result && <small>{review.provider} · {review.model} · Only this question and the two passages above will be sent. This may count toward your model limits.</small>}
     {result && (result.lessonId ? <a href={"/classroom/"+encodeURIComponent(result.lessonId)}>Open paired lesson</a>
       : result.unsupported ? <p>{lesson?"One or both passages lack supporting material. No lesson was saved.":"These passages don’t give enough evidence to compare."}</p> : <>
-      <strong>{reading[result.relation]}</strong>
+      <strong>{interpretation[result.relation]}</strong>
       <small>Model interpretation of these excerpts only. Check both originals above.</small>
       {result.claims.map((claim,i)=><div key={claim.sourceId}>
         <small>{items[i].name} · Unit {claim.page} · Character {claim.start+1} · {claim.sha256.slice(0,12)}</small>

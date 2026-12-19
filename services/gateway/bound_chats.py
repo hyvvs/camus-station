@@ -146,6 +146,10 @@ class BoundChats:
         text = literal(answer["excerpt"])
         text += ("\n\nSelected passage · unit "+str(citation["page"])+" · character "+
                  str(answer["start"]+1)+" · edition "+options["sha256"][:12])
+        from study_citations import chat_link
+        item = dict(options, pointer=selection.references[0].to_payload(),
+                    identity=digest(dict(saved,revision=0)))
+        text += chat_link(service, principal, recipient, saved["context"], item, citation, answer)
         if "outsideExplanation" in answer:
             text += "\n\n**Outside explanation**\n\n"+literal(answer["outsideExplanation"])
         return text

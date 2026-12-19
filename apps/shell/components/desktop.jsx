@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { cloneElement, useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -50,7 +50,7 @@ import { AppearancePanel } from "./appearance.jsx";
 
 const PRIMARY_DOCK_ITEMS = ["home", "chat", "skills", "classroom", "library"];
 
-export function Desktop({ active, pageTitle, links, tools, children, studyPanel = null, passageBound = false, sourceCount = 0, native = false }) {
+export function Desktop({ active, pageTitle, links, tools, children, studyPanel = null, hasLessonSources = false, passageBound = false, sourceCount = 0, native = false }) {
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [dockVisible, setDockVisible] = useState(true);
@@ -73,11 +73,30 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
       library: "Library",
       settings: "Settings",
     }[active] || "Workspace";
-  function open(which) {
+  const [citation,setCitation]=useState(null);
+  const studyLabel=sourceCount ? sourceCount+(sourceCount===1?" source":" sources") :
+    passageBound?"Passage":hasLessonSources?"Sources":null;
+  function open(which, key=null) {
+    setCitation(key);
     if (!overlay) restoreFocus.current = document.activeElement;
     setQuery("");
     setOverlay(which);
   }
+  const panelKey=studyPanel?.key;
+  useEffect(()=>{
+    if (panelKey==null || overlay) return;
+    function follow(event) {
+      const anchor=event.target.closest?.("a[href]");
+      const match=anchor?.getAttribute("href")?.match(/^#camus-source-([a-f0-9]{64})$/);
+      if (!match || event.defaultPrevented || event.button!==0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      open("passage",match[1]);
+      restoreFocus.current=anchor;
+    }
+    document.addEventListener("click",follow,true);
+    return ()=>document.removeEventListener("click",follow,true);
+  },[panelKey,overlay]);
   async function close() {
     if (overlay === "appearance") await retry();
     setOverlay(null);
@@ -202,9 +221,10 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
-            {studyPanel && <button className={passageBound?"search-launch glass":"icon-button glass"} title={sourceCount?"Manage chat collection":passageBound?"Manage passage access":"Study a passage"}
-              aria-label="Study a passage" aria-description={sourceCount?"Collection connected. Manage access.":passageBound?"Passage connected. Manage access.":undefined} aria-haspopup="dialog" onClick={()=>open("passage")}>
-              <BookOpenText size={19} color={passageBound?"var(--desktop-accent)":undefined}/>{passageBound && <span>{sourceCount?sourceCount+(sourceCount===1?" source":" sources"):"Passage"}</span>}
+            {studyPanel && <button className={studyLabel?"search-launch glass":"icon-button glass"}
+              title={hasLessonSources?"View lesson sources and study a passage":sourceCount?"Manage chat collection":passageBound?"Manage passage access":"Study a passage"}
+              aria-label="Study a passage" aria-description={hasLessonSources?"Inspect original lesson sources or manage access.":sourceCount?"Collection connected. Manage access.":passageBound?"Passage connected. Manage access.":undefined} aria-haspopup="dialog" onClick={()=>open("passage")}>
+              <BookOpenText size={19} color={passageBound?"var(--desktop-accent)":undefined}/>{studyLabel && <span>{studyLabel}</span>}
             </button>}
             {native && !["classroom", "settings"].includes(active) && <button
               className="icon-button glass" aria-label="Tutor tools"
@@ -369,7 +389,7 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
                   <h2 id="desktop-dialog-title">
                     {
                       {
-                        passage: "Study a passage",
+                        passage: citation ? "Cited passage" : "Study a passage",
                         appearance: "Appearance",
                         shortcuts: "Keyboard shortcuts",
                         tools: "Learning tools",
@@ -387,7 +407,7 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
                   <X size={20} />
                 </button>
               </div>
-              {overlay === "passage" ? studyPanel : overlay === "appearance" ? (
+              {overlay === "passage" ? (studyPanel && citation ? cloneElement(studyPanel,{citationKey:citation}) : studyPanel) : overlay === "appearance" ? (
                 <>
                   <AppearancePanel compact />
                   <div className="dialog-footer"><button className="secondary-action" onClick={close}>Done</button></div>

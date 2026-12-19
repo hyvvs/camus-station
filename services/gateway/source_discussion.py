@@ -75,6 +75,9 @@ def register(app,service,write_dependency,enabled,still_current):
                 remove(service,principal,recipient,saved)
                 saved = None
             result = {"bound":bool(saved),"revision":digest(saved)}
+            from study_citations import KIND, lesson_key, vault
+            if action=="status" and vault(service).get(principal.owner_id, KIND, lesson_key(recipient)):
+                result["hasSources"] = True
             if saved and "members" in saved:
                 result["paired"] = True
             if action=="status" and (pending:=drafts(service,principal,data["stage"])):
@@ -118,6 +121,13 @@ def register(app,service,write_dependency,enabled,still_current):
             cloze = excerpt.replace(part["gap"], "▢")
             questions.append(f"Which term completes this sentence? {cloze}\n{locator}")
             readings.append(f"{excerpt}\n{locator}")
+        if paired and answer.get("relation"):
+            from source_comparison import RELATIONS
+            interpretation = RELATIONS[answer["relation"]] + " · Model interpretation of these excerpts"
+            if "camus-reader" in agents:
+                readings.append(interpretation)
+            else:
+                questions.append(interpretation)
         lines = []
         if "camus-guide" in agents:
             # The roundtable and discussion transcript render React text nodes.

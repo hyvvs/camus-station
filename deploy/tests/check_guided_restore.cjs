@@ -30,6 +30,7 @@ async function course(page,action,data,expected=200) {
     }
     assert(events[1].data.content.includes("Optical ▢ telescope"));
     assert(events[4].data.content.includes("Modern observatories telescope"));
+    assert(events[4].data.content.includes("Unclear relationship"));
     return;
   }
   assert.match(events[1].data.content,/▢ through a lens/);
@@ -64,6 +65,24 @@ async function check(base,out,phase) {
       await launch.waitFor();
     };
     const readStage=id=>page.evaluate(async key=>(await fetch("/api/stages/"+key)).json(),id);
+    const evidence=panel.getByRole("region",{name:"Saved evidence"});
+    const closeStudy=async ()=>{
+      await page.keyboard.press("Escape");
+      await panel.waitFor({state:"detached"});
+    };
+    async function inspect(phrase,book=true) {
+      await evidence.locator("mark").waitFor();
+      assert.equal(await evidence.locator("mark").textContent(),phrase);
+      const link=evidence.getByRole("link");
+      const href=await link.getAttribute("href");
+      if(book) {
+        const first=phrase==="Optical instruments telescope";
+        assert.equal(href,"/learning/books/bk_"+(first?"4":"5").repeat(32)+"/pages/pg_"+(first?"1":"3").repeat(32)+"?dt_workspace=");
+        assert(await evidence.getByText(phrase.replace(" telescope",""),{exact:true}).isVisible());
+      } else assert(href.includes("/reading/materials/") && href.includes("#t="));
+      assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      return href;
+    }
     async function connect(lesson) {
       await launch.click();
       await button(/Lens seminar/).click();
@@ -168,12 +187,43 @@ async function check(base,out,phase) {
           const paired=await readStage(saved.id);
           assert.deepEqual(paired.scenes,saved.scenes);
           assert.equal(paired.stage.description,saved.description);
+          const originals=[];
+          await launch.click();
+          await evidence.getByText(/The relationship is unclear/).waitFor();
+          for(const [i,phrase] of ["Optical instruments telescope","Modern observatories telescope"].entries()) {
+            await evidence.getByRole("button",{name:"Passage "+(i+1),exact:true}).click();
+            await evidence.locator("mark").filter({hasText:phrase}).waitFor();
+            originals.push(await inspect(phrase));
+          }
+          assert.notEqual(originals[0],originals[1]);
+          await closeStudy();
+          // Revise the disposable copy without altering the source or guided course.
+          await page.goto(base+"/",{waitUntil:"domcontentloaded"});
+          const edit=structuredClone(paired);
+          edit.scenes[1].content.canvas.elements[1].content="<p>Revised by the learner</p>";
+          assert.equal(await page.evaluate(async doc=>(await fetch("/api/stages/"+doc.stage.id,
+            {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(doc)})).status,edit),200);
+          await go("/classroom/"+saved.id);
+          await launch.click();
+          await evidence.getByText(/This lesson has changed/).waitFor();
+          await button("Passage 2 · edited").click();
+          assert.equal(await inspect("Modern observatories telescope"),originals[1]);
+          await page.screenshot({path:path.join(out,"lesson-sources-edited.png")});
+          await closeStudy();
+          assert.deepEqual((await readStage(saved.id)).scenes,edit.scenes);
           const stage=saved.guided;
           assert.deepEqual(await course(page,"status",{stage}),saved.status);
           await course(page,"discuss",{stage,agents,question:"Which telescope?"});
           await course(page,"revoke",{stage,revision:saved.status.revision});
           await course(page,"discuss",{stage,agents,question:"Which telescope?"},409);
           assert.deepEqual((await readStage(stage)).scenes.map(s=>s.content),saved.scenes.map(s=>s.content));
+          await go("/classroom/"+stage);
+          await launch.getByText("Sources",{exact:true}).waitFor();
+          await launch.click();
+          await button("Passage 1").click();
+          assert.equal(await inspect("Optical instruments telescope"),originals[0]);
+          await closeStudy();
+          assert(!(await course(page,"status",{stage})).bound);
         }
         await go("/chat/"+chat+"?dt_workspace=");
         await launch.click();
@@ -211,7 +261,23 @@ async function check(base,out,phase) {
         const index=phase==="collect"?0:1;
         await page.getByText(/Source 1 · unit 1 · character/).nth(index).waitFor({timeout:38000});
         await page.getByText(/Source 2 · unit 3 · character/).nth(index).waitFor();
+        await page.getByText(/Unclear relationship between excerpts 1 and 2/).nth(index).waitFor();
         if(phase==="reopen"){
+          const address=page.url();
+          await composer.fill("Preserve this draft");
+          // Use the previous turn's links after a real gateway restart.
+          for(const [i,phrase] of ["Optical instruments telescope","Modern observatories telescope"].entries()) {
+            await page.setViewportSize({width:i?390:1440,height:900});
+            const link=page.getByText(new RegExp("Source "+(i+1)+" · unit")).first().getByRole("link",{name:"View source"});
+            await link.click();
+            await inspect(phrase);
+            await page.screenshot({path:path.join(out,"chat-citation-"+i+".png")});
+            await closeStudy();
+            assert.equal(page.url(),address);
+            assert(await composer.evaluate(el=>(el.value||el.textContent).includes("Preserve this draft")));
+          }
+          await page.setViewportSize({width:1440,height:940});
+          await composer.fill("");
           await launch.click();
           await button("Disconnect collection").click();
           await button("Disconnect collection").waitFor({state:"detached"});
@@ -295,6 +361,9 @@ async function check(base,out,phase) {
         assert.equal(chatStatus.status(),200);
         assert.equal((await chatStatus.json()).bound,false);
         await page.getByText(/Selected passage · unit 2/).nth(2).waitFor();
+        await page.getByRole("link",{name:"View source",exact:true}).last().click();
+        await inspect(excerpt,false);
+        await closeStudy();
         await launch.click();
         await button(/Lens seminar/).waitFor();
         assert.equal(await button("Disconnect passage").count(),0);

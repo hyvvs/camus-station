@@ -161,6 +161,11 @@ def prompt(question, matches, mode):
         "quotation from that passage). Choose at most one excerpt per passage. Do not mix passages. "
         "For broad questions select relevant evidence across the supplied excerpts, including changes "
         "over the course of the work. Never infer that excerpts represent the entire work. "
+        "When two selected excerpts address the same claim, include an optional relations array of "
+        "objects with left and right (distinct passage index numbers used in matches) and relation "
+        "(supports, contrasts, qualifies or uncertain). Include contrary evidence even if it is in "
+        "the minority. Do not equate different wording, dates or contexts with disagreement. Use "
+        "uncertain if the evidence cannot settle the comparison. Never resolve a conflict by voting. "
         'If there is no support return {"unsupported":true}.'
     )
     if mode == "allow-outside":
@@ -169,8 +174,26 @@ def prompt(question, matches, mode):
     return [{"role":"system","content":instruction},{"role":"user","content":json.dumps(data,ensure_ascii=False)}]
 
 
+def compare_claims(relations, claims):
+    from source_comparison import relationship
+    if not isinstance(relations, list) or len(relations) > LIMIT * (LIMIT - 1) // 2:
+        refuse()
+    by_index = {part["index"]: part["excerpt"] for part in claims}
+    pairs = {}
+    for pair in relations:
+        if not isinstance(pair, dict) or set(pair) != {"left", "right", "relation"}:
+            refuse()
+        left, right = pair["left"], pair["right"]
+        if not all(type(i) is int and i in by_index for i in (left, right)):
+            refuse()
+        if left == right or (left,right) in pairs or (right,left) in pairs:
+            refuse()
+        pairs[left,right] = relationship(pair["relation"], by_index[left], by_index[right])
+    return [dict(left=i, right=j, relation=label) for (i,j), label in pairs.items()]
+
+
 def validate(obj, matches, mode):
-    if (not isinstance(obj,dict) or set(obj)-({"matches","extra"} if mode=="allow-outside" else {"matches"})
+    if (not isinstance(obj,dict) or set(obj)-{"relations"}-({"matches","extra"} if mode=="allow-outside" else {"matches"})
             or not isinstance(obj.get("matches"),list) or not 1<=len(obj["matches"])<=LIMIT):
         refuse()
     claims = []
@@ -188,7 +211,7 @@ def validate(obj, matches, mode):
     if not isinstance(extra,str) or len(extra)>1600:
         refuse()
     extra.encode("utf-8")
-    return {"claims":claims,"extra":extra.strip()}
+    return {"claims":claims,"extra":extra.strip(),"relations":compare_claims(obj.get("relations", []), claims)}
 
 
 def distributed(hits, first, last):
@@ -226,6 +249,7 @@ def evidence_budget(groups):
 
 async def answer(chats, grant, question, guard):
     from bound_chats import literal
+    from study_citations import chat_link
     service = chats.service
     principal, recipient, record = grant
     rows = await resolve(service,principal,record,guard)
@@ -284,14 +308,24 @@ async def answer(chats, grant, question, guard):
     if result.get("unsupported"):
         return "I couldn’t find support for that in the matched passages." + warning
     parts = []
+    if result["relations"]:
+        from source_comparison import RELATIONS
+        labels = {part["index"]:n for n, part in enumerate(result["claims"], 1)}
+        comparisons = ["**Comparing the excerpts** · Model interpretation"]
+        for pair in result["relations"]:
+            first, second = labels[pair["left"]], labels[pair["right"]]
+            comparisons.append(f"- {RELATIONS[pair['relation']]} between excerpts {first} and {second}")
+        parts.append("\n".join(comparisons))
     for claim in result["claims"]:
         match = matches[claim["index"]]
         i, hit = match["source"],match["hit"]
         item = record["items"][i]
         name = " ".join(item["name"].replace("`","’").split())[:120]
-        parts.append(literal(claim["excerpt"])+"\n\nSource "+str(i+1)+" · unit "+str(hit["page"])+
+        prefix = f"**Excerpt {labels[claim['index']]}**\n\n" if result["relations"] else ""
+        parts.append(prefix+literal(claim["excerpt"])+"\n\nSource "+str(i+1)+" · unit "+str(hit["page"])+
                      " · character "+str(claim["start"]+1)+" · edition "+item["sha256"][:12]+
-                     " · `"+name+"`")
+                     " · `"+name+"`" +
+                     chat_link(service,principal,recipient,record["context"],item,hit,claim))
     if result["extra"]:
         parts.append("**Outside explanation**\n\n"+literal(result["extra"]))
     return "\n\n".join(parts) + warning

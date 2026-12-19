@@ -158,6 +158,7 @@ class Comparison(unittest.TestCase):
     def test_paired_guidance_pauses_and_rechecks_both_originals(self):
         from test_source_course import CourseCases
         self.classroom()
+        self.answer["relation"] = "qualifies"
         CourseCases.install_planner(self, paused=True)
         review = self.lesson(guided=True)
         self.lesson(review["scope"],409)
@@ -183,10 +184,15 @@ class Comparison(unittest.TestCase):
         self.assertFalse(self.vault.list(self.owner,"study-draft"))
         status = CourseCases.post(self,"status").json()
         self.assertTrue(status["paired"])
+        self.assertTrue(status["hasSources"])
+        source, = self.vault.list(self.owner, "study-citation")
+        self.assertEqual(source["relation"], "qualifies")
+        self.assertEqual(len(source["claims"]), 2)
         question = dict(question="How do these compare?",agents=["camus-guide","camus-reader"])
         text = CourseCases.post(self,"discuss",**question).text
         self.assertIn("fixture-quote",text)
         self.assertIn("fixture-two",text)
+        self.assertIn("Possible qualification",text)
         self.changed = True
         CourseCases.post(self,"discuss",409,**question)
         self.changed = False

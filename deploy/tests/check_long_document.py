@@ -103,16 +103,33 @@ async def chat_on_index(call, sha):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
     import chat_collection as chat
+    import re
+    import secrets
+    from credential_vault import CredentialVault
+    from material_resolution import digest
+    from merge_contracts.study_context import NativePointer
     from source_turn import validate as validate_answer
+    from study_citations import lookup
 
+    workspace = dict(engine="tutor",kind="workspace",id="study")
+    context = dict(reference=workspace,workspace=None)
+    recipient = NativePointer.from_payload(dict(workspace=workspace,
+        reference=dict(engine="tutor",kind="conversation",id="long-book")))
+    pointer = dict(workspace=workspace,reference=dict(engine="tutor",kind="file",id="experiments"))
+    proof = dict(context=context,revision=0,sources=[dict(metadata={},sourceId="d"*64,versionId="c"*64)])
     model = {"stamp": "offline"}
-    item = dict(first=1,last=1500,sha256=sha,name="Experiments")
-    record = dict(items=[item],mode="sources-only",stamp=model["stamp"])
+    item = dict(first=1,last=1500,sha256=sha,name="Experiments",pointer=pointer,identity=digest(proof))
+    record = dict(items=[item],mode="sources-only",stamp=model["stamp"],context=context)
+    service = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace()),
+                              context=SimpleNamespace(record=lambda _:None),
+                              resolver=SimpleNamespace(context=AsyncMock(return_value={})),
+                              turn_capture=AsyncMock(return_value=proof))
+    principal = SimpleNamespace(owner_id="synthetic")
     checked = []
     sizes = []
 
     async def dispatch(service, principal, row, pointer, action, options, guard):
-        assert action in {"search","verify"} and options["sha256"] == sha
+        assert action in {"search","verify","page"} and options["sha256"] == sha
         assert item["first"] <= options["first"] <= options["last"] <= item["last"]
         result = call(action,**options)
         if action == "verify":
@@ -137,19 +154,32 @@ async def chat_on_index(call, sha):
         return answer
 
     async def ask(query):
-        return await chat.answer(SimpleNamespace(service=None),(None,None,record),query,AsyncMock())
+        return await chat.answer(SimpleNamespace(service=service),(principal,recipient,record),query,AsyncMock())
 
-    with patch.object(chat,"resolve",AsyncMock(return_value=[({},None)])), \
+    with tempfile.TemporaryDirectory() as folder, patch("document_jobs.dispatch", dispatch), \
             patch.object(chat,"route",AsyncMock(return_value=model)), \
             patch.object(chat,"dispatch",dispatch), patch.object(chat,"checked_generation",generate):
+        private = secrets.token_bytes(32)
+        service.app.state.connection_vault = CredentialVault(Path(folder),private)
         reply = await ask("Jasper Crater Coral")
         for page in [2,750,1499]:
             assert checked.count(page)==2 and f"unit {page} " in reply
         assert "1500 of 1500" in reply and sha[:12] in reply
+        keys = re.findall(r"#camus-source-([a-f0-9]{64})",reply)
+        assert len(keys)==3
+        service.app.state.connection_vault = CredentialVault(Path(folder),private)
+        for key,number,term in zip(keys,[2,750,1499],["Jasper","Crater","Coral"]):
+            address = dict(recipient=recipient.to_payload(),key=key)
+            proof_page = await lookup(service,principal,address,AsyncMock())
+            assert proof_page["page"]["page"]==number and proof_page["excerpt"]==term
+            assert proof_page["edition"]==sha and proof_page["item"]["pointer"]==pointer
+            original = call("page",page=number)["text"]
+            offset = proof_page["start"]
+            assert original[offset:offset+len(term)]==term and checked.count(number)==3
         item.update(first=1101,last=1200)
         assert "No matching text" in await ask("Coral")
         assert len(sizes)==1 and 0<sizes[0]<=8*1400
-        print("PASS whole-book Chat, verified pages 2/750/1499 and chapter exclusion, excerpt characters",sizes[0])
+        print("PASS whole-book Chat, reopened citations 2/750/1499 and chapter exclusion, excerpt characters",sizes[0])
 
 
 def long_book(root):

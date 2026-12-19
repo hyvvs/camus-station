@@ -55,13 +55,17 @@ def locator(snapshot, selection, options, model, marker):
             single = ScopedResourceSelection.from_payload({"mode":"selected","references":[pointer.to_payload()]})
             members.append(locator(proof, single, dict(item, mode="sources-only"), model, marker))
         return dict(marker=digest(marker), stamp=model["stamp"], members=members)
-    citation = options["citation"]
-    values = dict(marker=digest(marker),stamp=model["stamp"],context=snapshot["context"],
-                  source=selection.references[0].to_payload(),identity=digest(dict(snapshot,revision=0)),
-                  mode=options["mode"],sha256=options["sha256"],first=options["first"],last=options["last"],
-                  location={k:citation[k] for k in ("citationId","page","start")},
-                  length=len(citation["quote"]),quoteHash=digest(citation["quote"]))
-    return values
+    return dict(reference(snapshot["context"],selection.references[0].to_payload(),
+                          digest(dict(snapshot,revision=0)),options,options["citation"]),
+                marker=digest(marker),stamp=model["stamp"],mode=options["mode"])
+
+
+def reference(context, source, identity, options, citation):
+    """The location alone grants neither read nor inference access."""
+    return dict(context=context,source=source,identity=identity,
+                sha256=options["sha256"],first=options["first"],last=options["last"],
+                location={k:citation[k] for k in ("citationId","page","start")},
+                length=len(citation["quote"]),quoteHash=digest(citation["quote"]))
 
 
 async def reopen(service, principal, recipient, saved, guard):
@@ -85,6 +89,23 @@ async def reopen(service, principal, recipient, saved, guard):
         await verify_pair()
         return snapshots, rows, options, models[0], selection, verify_pair
 
+    target = recipient.reference.engine
+    model = await route(service,principal,target)
+    require(model["stamp"]==saved["stamp"])
+    snapshot,row,options,_,selection,check = await inspect_source(service,principal,saved,guard)
+
+    async def verify():
+        await check()
+        require(await route(service,principal,target)==model)
+        await guard()
+
+    require(await route(service,principal,target)==model)
+    await guard()
+    return snapshot,row,dict(options,mode=saved["mode"]),model,selection,verify
+
+
+async def inspect_source(service, principal, saved, guard):
+    """Reacquire a verified edition without selecting a model or renewing a grant."""
     from document_jobs import dispatch
     context = NativePointer.from_payload(saved["context"])
     selection = ScopedResourceSelection.from_payload({"mode":"selected","references":[saved["source"]]})
@@ -99,9 +120,6 @@ async def reopen(service, principal, recipient, saved, guard):
 
     snapshot = await current()
     row = snapshot["sources"][0]
-    target = recipient.reference.engine
-    model = await route(service,principal,target)
-    require(model["stamp"]==saved["stamp"])
     params = {k:saved[k] for k in ("first","last","sha256")}
     async def read(action,**where):
         result = await dispatch(service,principal,row,selection.references[0],action,
@@ -121,8 +139,7 @@ async def reopen(service, principal, recipient, saved, guard):
         result = await read("verify",**citation)
         require(result.get("text")==page["text"])
         require(all(result["citation"].get(k)==v for k,v in {**citation,**params}.items() if k!="sha256"))
-        require(await route(service,principal,target)==model)
         await current()
 
     await verify()
-    return snapshot,row,dict(params,mode=saved["mode"],citation=citation),model,selection,verify
+    return snapshot,row,dict(params,citation=citation),page,selection,verify

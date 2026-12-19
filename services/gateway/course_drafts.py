@@ -24,6 +24,8 @@ def record(service, principal, run, key, answer, plan, snapshot, selection, opti
         start = item["start"] - source["citation"]["start"]
         spans.append([start, len(item["excerpt"]), item["excerpt"].index(item["gap"]), len(item["gap"])])
     values = locator(snapshot, selection, options, model, plan)
+    if "relation" in answer:
+        values["relation"] = answer["relation"]
     values.update(origin=options["recipient"]["reference"]["id"], key=key, spans=spans)
     try:
         return vault(service).put(principal.owner_id, KIND, run, values, 0)

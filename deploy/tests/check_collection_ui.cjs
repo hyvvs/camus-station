@@ -24,6 +24,9 @@ async function check() {
       const root=createRoot(document.querySelector("main"));
       const client={load:async()=>({revision:1,selection:null})};
       window.study=workspace=>root.render(<DocumentStudy study={{workspace,client}}/>);
+      window.inspectCitation=()=>root.render(<DocumentStudy citationKey={"a".repeat(64)}
+        study={{workspace:"",client,recipient:{reference:{engine:"tutor",kind:"conversation",id:"example"},
+          workspace:{engine:"tutor",kind:"workspace",id:""}}}}/>);
       study("");
     `}}).outputFiles[0].text;
   const dir=fs.mkdtempSync(path.join(root,".phase0-artifacts","collection-ui-"));
@@ -49,6 +52,14 @@ async function check() {
           if(api==="/gateway/auth/csrf")return json({csrfToken:"test"});
           if(api.startsWith("/gateway/")) {
             const body=JSON.parse(options.body);
+            if(api.endsWith("/citation")) {
+              if(body.key!=="a".repeat(64) || body.recipient.reference.id!=="example" || window.revoke)
+                return json({detail:"Check source access."},{status:409});
+              return json({before:"In a vacuum, ",excerpt:"light travels in a straight line.",
+                after:" A ray bends when it enters glass at an angle.",start:13,edition:"f".repeat(64),
+                page:{page:3,heading:"Light and refraction",label:"iii"},
+                item:{pointer:{reference:{engine:"classroom",kind:"material",id:"class-notes"}}}});
+            }
             if(body.selection.references[0].collections)throw Error("Collection became authority");
             if(api.endsWith("/knowledge")){
               const id=body.selection.references[0].reference.id;
@@ -144,6 +155,25 @@ async function check() {
       await groups.waitFor();
       assert(!(await page.locator("main").textContent()).includes("Optics lecture"));
       assert.equal(await page.getByRole("button",{name:/Laboratory archive/}).count(),0);
+      await page.evaluate(()=>{window.revoke=false;window.inspectCitation();});
+      const mark=page.locator("mark");
+      await mark.waitFor();
+      assert.equal(await mark.innerText(),"light travels in a straight line.");
+      assert.equal(await page.getByRole("link",{name:"Open original"}).getAttribute("href"),
+        "/api/materials/class-notes/original#page=3");
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await capture("citation");
+      await visibility(true);
+      await mark.waitFor({state:"detached"});
+      await visibility(false);
+      await page.evaluate(()=>{window.revoke=true;});
+      await page.getByRole("button",{name:"Recheck citation"}).press("Enter");
+      await page.getByText(/couldn’t be verified/).waitFor();
+      assert.equal(await page.locator("mark, .pdf-work a").count(),0);
+      assert(!(await page.locator("main").textContent()).includes("straight line"));
+      await page.evaluate(()=>{window.revoke=false;});
+      await page.getByRole("button",{name:"Recheck citation"}).press("Enter");
+      await mark.waitFor();
       assert.deepEqual(errors,[]);
       await page.close();
     }

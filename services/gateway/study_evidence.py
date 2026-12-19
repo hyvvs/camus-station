@@ -193,7 +193,7 @@ class Evidence:
                         service,principal,answer,options,verified,checkpoint,snapshot,selection,model)
                 if lesson:
                     from study_lesson import save_lesson
-                    return await save_lesson(service,principal,answer,options,verified,current)
+                    return await save_lesson(service,principal,answer,options,verified,current,snapshot,selection)
                 return dict(output, citation=verified, answer=answer)
             finally:
                 self.running.discard(key)

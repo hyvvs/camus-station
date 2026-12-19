@@ -139,6 +139,10 @@ class Courses:
         from source_discussion import course_marker, pointer
         require(doc["stage"]["agentIds"]==["camus-guide","camus-reader"])
         marker = course_marker(doc)
+        from study_citations import save_lesson_sources
+        draft = grant["draft"]
+        save_lesson_sources(service, principal, doc, snapshot, selection, options,
+                            draft["spans"], draft.get("relation"))
         remember(service,principal,pointer(stage),snapshot,selection,options,model,marker)
         forget(service, principal, grant["draft"])
         return {"lessonId":stage}

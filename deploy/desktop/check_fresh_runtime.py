@@ -360,7 +360,8 @@ class Handler(BaseHTTPRequestHandler):
             assert "paired reading lesson" in system["content"]
             assert "Optical instruments telescope" in data["left"]
             assert "Modern observatories telescope" in data["right"]
-            return self.reply({"left":{"excerpt":"Optical instruments telescope","gap":"instruments"},
+            assert "uncertain" in system["content"]
+            return self.reply({"relation":"uncertain","left":{"excerpt":"Optical instruments telescope","gap":"instruments"},
                                "right":{"excerpt":"Modern observatories telescope","gap":"observatories"}})
         if "passages" in data:
             assert set(data)=={"passages","question"} and data["question"]=="Which telescope?"
@@ -371,7 +372,8 @@ class Handler(BaseHTTPRequestHandler):
                 assert set(chosen[i])=={"index","text"} and chosen[i]["index"]==i
                 assert term in chosen[i]["text"]
                 matches.append(dict(index=i,excerpt=term))
-            return self.reply({"matches":matches})
+            assert "contrasts" in system["content"]
+            return self.reply({"matches":matches,"relations":[{"left":0,"right":1,"relation":"uncertain"}]})
         assert set(data) == {"question","passage"}
         passage = data["passage"]
         if data["question"] == "Which instrument?":
@@ -597,6 +599,8 @@ assert (key, before) == transcript()
                     checks.append('Paired guided course, two speakers, restored discussion and explicit revocation')
                     checks.append('Paired Classroom lesson with two verified sources, slides and quiz reopened after restart')
                     checks.append('Two selected book ranges stayed with one native conversation across gateway restart')
+                    checks.append('Saved Chat citations reopen exact excerpts without affecting a draft or renewing AI access')
+                    checks.append('Paired Classroom evidence, edited slide warning and original Book links survive restart')
                 compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
                 checks.append('Native chat, agent admission and course reference refused unrestricted passage access')
                 checks.append('Independent Memory worker still excludes scoped content after restore and disconnect')
