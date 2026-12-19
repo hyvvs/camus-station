@@ -4,7 +4,6 @@ import secrets
 
 from fastapi import Depends, HTTPException, Request, Response
 
-from bound_chats import literal
 from material_resolution import digest, segment
 from merge_contracts.study_context import NativePointer
 from source_access import permission, remove, restore
@@ -16,13 +15,26 @@ def pointer(stage):
     return NativePointer.from_payload({"reference":{"engine":"classroom","kind":"stage","id":stage},"workspace":None})
 
 
+def course_marker(doc):
+    # A rename or opening the document can bump its timestamp. Those changes
+    # do not change who teaches, what they teach, or which run they came from.
+    stage, outline = doc.get("stage"), doc.get("outline")
+    require(isinstance(stage, dict) and isinstance(outline, dict)
+            and outline.get("generationComplete") is True
+            and isinstance(doc.get("scenes"), list))
+    return digest([stage.get("agentIds"), stage.get("generatedAgentConfigs"),
+                   outline.get("producerRef"), outline.get("outlines"), doc["scenes"]])
+
+
 async def stage_marker(service, principal, recipient):
     async with service.resolver.classroom_client(principal) as client:
         response = await client.get("/api/stages/"+segment(recipient.reference.id))
         require(response.status_code==200)
         doc = response.json()
-        require(doc["stage"]["id"]==recipient.reference.id and doc["outline"]["generationComplete"])
-        return digest([doc["stage"]["agentIds"],doc["scenes"]])
+        require(isinstance(doc, dict))
+        marker = course_marker(doc)
+        require(doc["stage"].get("id")==recipient.reference.id)
+        return marker
 
 
 def events(lines):
@@ -88,8 +100,10 @@ def register(app,service,write_dependency,enabled,still_current):
         locator = f"Unit {citation['page']} · Character {answer['start']+1} · Edition {options['sha256'][:12]}"
         lines = []
         if "camus-guide" in agents:
-            lines.append(("guide","Which term completes this sentence?\n\n"+
-                          literal(excerpt.replace(answer["gap"],"▢"))+"\n\n"+locator))
+            # The roundtable and discussion transcript render React text nodes.
+            # Markdown fences would be read aloud and shown as part of the exercise.
+            cloze = excerpt.replace(answer["gap"], "▢")
+            lines.append(("guide", f"Which term completes this sentence? {cloze}\n{locator}"))
         if "camus-reader" in agents:
-            lines.append(("reader",literal(excerpt)+"\n\n"+locator))
+            lines.append(("reader", f"{excerpt}\n{locator}"))
         return events(lines)

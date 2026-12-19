@@ -1,0 +1,210 @@
+// No owner browser, account, provider or installation. Disposable port only.
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const fs = require("node:fs");
+const { chromium } = require(require.resolve("playwright", {paths:[__dirname, __dirname+"/../../upstream/deeptutor/web"]}));
+const question="What happens to the light?";
+const excerpt="Refraction through a lens";
+const agents=["camus-guide","camus-reader"];
+
+async function course(page,action,data,expected=200) {
+  const result=await page.evaluate(async ({action,data})=>{
+    const {csrfToken}=await (await fetch("/gateway/auth/csrf")).json();
+    const response=await fetch("/gateway/study-context/materials/course/"+action,{
+      method:"POST",headers:{"X-CSRF-Token":csrfToken,"Content-Type":"application/json"},
+      body:JSON.stringify(data)});
+    return {status:response.status,text:await response.text()};
+  },{action,data});
+  assert.equal(result.status,expected,action+" "+result.status);
+  if(expected!==200)return;
+  if(action!=="discuss")return JSON.parse(result.text);
+  const events=result.text.split("\n\n").filter(Boolean).map(line=>JSON.parse(line.slice(6)));
+  assert.deepEqual(events.map(x=>x.type),["agent_start","text_delta","agent_end",
+    "agent_start","text_delta","agent_end","cue_user","done"]);
+  assert.deepEqual([events[0].data.agentId,events[3].data.agentId],agents);
+  assert.match(events[1].data.content,/▢ through a lens/);
+  assert(events[4].data.content.includes(excerpt));
+  for (const i of [1,4])assert.match(events[i].data.content,/Unit 2 · Character \d+ · Edition [a-f0-9]+/);
+  assert.equal(events.at(-1).data.totalActions,0);
+}
+
+async function check(base,out,phase) {
+  assert(["http://shell.localhost:18107","http://localhost:18107"].includes(base));
+  assert(["prepare","recover","revoked"].includes(phase));
+  const prepare=phase==="prepare";
+  const load=name=>JSON.parse(fs.readFileSync(path.join(out,name+".json"),"utf8"));
+  const {chat}=load("recording"), initial=load("stage");
+  const browser=await chromium.launch({executablePath:process.env.CAMUS_HEADLESS_BROWSER,headless:true,
+    args:["--no-proxy-server","--disable-background-networking","--host-resolver-rules=MAP shell.localhost 127.0.0.1"]});
+  try {
+    const page=await browser.newPage({serviceWorkers:"block",locale:"en-US",viewport:{width:1440,height:940}});
+    page.setDefaultTimeout(15500);
+    await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    const errors=[],calls=[];
+    page.on("pageerror",error=>errors.push(error.message.slice(0,100)));
+    page.on("response",response=>{
+      const url=new URL(response.url()).pathname;
+      if(url.includes("/materials/") || url.includes("/api/chat/"))calls.push([url.slice(-32),response.status()]);
+    });
+    const panel=page.locator("dialog .document-study:visible");
+    const button=name=>panel.getByRole("button",{name,exact:typeof name==="string"});
+    const launch=page.getByRole("button",{name:"Study a passage",exact:true});
+    const go=async href=>{
+      await page.goto(base+href,{waitUntil:"domcontentloaded"});
+      await launch.waitFor();
+    };
+    const readStage=id=>page.evaluate(async key=>(await fetch("/api/stages/"+key)).json(),id);
+    async function connect(lesson) {
+      await launch.click();
+      await button(/Lens seminar/).click();
+      await panel.getByText("2 of 2 segments searchable",{exact:true}).waitFor();
+      await panel.getByLabel("First segment").fill("2");
+      await panel.getByLabel("Search indexed pages").fill("Refraction");
+      await button("Search").click();
+      await button(/Refraction through a lens/).click();
+      const section=panel.getByRole("region",{name:"Passage study"});
+      await section.getByRole("textbox").fill(question);
+      await section.getByLabel(lesson?"Save a new Classroom lesson":"Use in the chat composer").check();
+      await section.getByLabel(lesson?"Include guided discussion":"Remember this passage after restart").check();
+      await button("Review request").click();
+      await section.getByText(/study-a/).waitFor();
+      await button(lesson?"Create guided course":"Use passage").click();
+      if(!lesson) {
+        await button("Disconnect passage").waitFor();
+        return;
+      }
+      const link=section.getByRole("link",{name:"Open new lesson"});
+      await link.or(section.getByRole("alert")).waitFor({timeout:118000});
+      assert(await link.isVisible(),(await section.innerText()).slice(-180));
+      const href=await link.getAttribute("href");
+      assert.match(href,/^\/classroom\/stage-[A-Za-z0-9_-]+$/);
+      return href.split("/").pop();
+    }
+    try {
+      const fixture=prepare?{}:load("guided");
+      await go("/classroom/"+initial);
+      const original=await readStage(initial);
+      if(prepare) {
+        fixture.stage=await connect(true);
+        assert.notEqual(fixture.stage,initial);
+        assert.deepEqual((await readStage(initial)).scenes,original.scenes);
+      }
+      const {stage}=fixture;
+      await go("/classroom/"+stage);
+      await page.getByText(excerpt,{exact:true}).filter({visible:true}).first().waitFor();
+      const doc=await readStage(stage);
+      assert.deepEqual(doc.stage.agentIds,agents);
+      assert.deepEqual(doc.scenes.map(s=>s.type),["slide","quiz"]);
+      assert(doc.outline.generationComplete);
+      assert.deepEqual(doc.scenes.flatMap(s=>s.actions||[]).map(a=>a.type),["spotlight"]);
+      assert(!/HiddenSolution|PrivateQuestion|Separate background/.test(JSON.stringify(doc.scenes)));
+      const status=await course(page,"status",{stage});
+      if(phase==="revoked") {
+        assert(!status.bound);
+        assert.deepEqual(doc.scenes,fixture.scenes);
+        await course(page,"discuss",{stage,agents,question},409);
+        const pending=page.waitForResponse(r=>r.url().endsWith("/materials/chat/status") &&
+          r.request().postDataJSON().recipient.reference.id===chat);
+        await go("/chat/"+chat+"?dt_workspace=");
+        const chatStatus=await pending;
+        assert.equal(chatStatus.status(),200);
+        assert.equal((await chatStatus.json()).bound,false);
+        await page.getByText(/Selected passage · unit 2/).nth(2).waitFor();
+        await launch.click();
+        await button(/Lens seminar/).waitFor();
+        assert.equal(await button("Disconnect passage").count(),0);
+        assert.deepEqual(errors,[]);
+        console.log("Revocation and saved work survive service replacement");
+        return;
+      }
+      assert(status.bound);
+      if(prepare) {
+        fixture.status=status;
+        fixture.scenes=doc.scenes;
+      } else {
+        assert.deepEqual(status,fixture.status);
+        assert.deepEqual(doc.scenes,fixture.scenes);
+      }
+      if(!prepare) {
+        // Only edit the freshly generated synthetic stage, never the source.
+        const save=async value=>assert.equal(await page.evaluate(async doc=>{
+          const response=await fetch("/api/stages/"+doc.stage.id,{method:"PUT",
+            headers:{"Content-Type":"application/json"},body:JSON.stringify(doc)});
+          return response.status;
+        },value),200);
+        const changed=structuredClone(doc);
+        changed.outline.outlines[0].title="Revised learning goal";
+        await save(changed);
+        assert.equal((await readStage(stage)).outline.outlines[0].title,"Revised learning goal");
+        await course(page,"discuss",{stage,agents,question},409);
+        await save(doc);
+        assert.deepEqual((await readStage(stage)).scenes,fixture.scenes);
+      }
+      await course(page,"revoke",{stage,revision:"stale"},409);
+      await course(page,"discuss",{stage,agents,question});
+      await page.getByRole("button",{name:"Study a passage",exact:true}).getByText("Passage").waitFor();
+      assert(await launch.evaluate(el=>el.clientHeight>=36 && el.scrollWidth<=el.clientWidth+1 &&
+        getComputedStyle(el).display.includes("flex")));
+      await page.screenshot({path:path.join(out,"guided-"+phase+".png")});
+      if(!prepare) {
+        // Use the real native roundtable shortcut, input and dispatch path.
+        await page.keyboard.press("t");
+        const box=page.locator("#merge-native-content textarea:visible").last();
+        await box.fill(question);
+        const response=page.waitForResponse(r=>r.url().endsWith("/materials/course/discuss"));
+        await box.press("Enter");
+        const reply=await response;
+        assert.equal(reply.status(),200);
+        assert.equal(reply.request().postDataJSON().stage,stage);
+        const messages=(await reply.text()).split("\n\n").filter(Boolean).map(line=>JSON.parse(line.slice(6)));
+        const texts=messages.filter(m=>m.type==="text_delta").map(m=>m.data.content);
+        assert(texts.length && texts.every(text=>text.includes("Unit 2 · Character")));
+        assert.equal(texts[0].split("\n")[0],"Which term completes this sentence? ▢ through a lens");
+        assert(!calls.some(([route])=>route.includes("/api/chat/pi")));
+        await page.getByText(/Which term completes this sentence\? ▢ through a lens/).filter({visible:true}).first().waitFor()
+          .catch(()=>errors.push("Guide's question was not visible in the roundtable"));
+        await page.screenshot({path:path.join(out,"guided-roundtable.png")});
+        await go("/classroom/"+stage);
+        await launch.click();
+        await button("Revoke passage access").click();
+        await button("Revoke passage access").waitFor({state:"detached"});
+        assert.equal((await course(page,"status",{stage})).bound,false);
+        await course(page,"discuss",{stage,agents,question},409);
+        assert.deepEqual((await readStage(stage)).scenes,fixture.scenes);
+      }
+      await go("/chat/"+chat+"?dt_workspace=");
+      if(prepare) {
+        await connect(false);
+        fs.writeFileSync(path.join(out,"guided.json"),JSON.stringify(fixture),{flag:"wx"});
+      } else {
+        const citations=page.getByText(/Selected passage · unit 2/);
+        await citations.nth(1).waitFor();
+        await launch.click();
+        await panel.getByText(/Remembered on this device/).waitFor();
+        await page.keyboard.press("Escape");
+        await panel.waitFor({state:"detached"});
+        const composer=page.locator('#merge-native-content textarea:visible, #merge-native-content [contenteditable="true"]:visible').first();
+        await composer.fill(question);
+        await composer.press("Enter");
+        await citations.nth(2).waitFor();
+        await launch.click();
+        await button("Disconnect passage").click();
+        await button("Disconnect passage").waitFor({state:"detached"});
+        await page.reload({waitUntil:"domcontentloaded"});
+        await citations.nth(2).waitFor();
+        await launch.click();
+        await button(/Lens seminar/).waitFor();
+        assert.equal(await button("Disconnect passage").count(),0);
+        await go("/classroom/"+stage);
+        await course(page,"discuss",{stage,agents,question},409);
+      }
+      assert.deepEqual(errors,[]);
+      console.log("Guided course and Chat permissions",phase);
+    } catch (error) {
+      await page.screenshot({path:path.join(out,"guided-failure.png")});
+      console.log("Guided fixture",phase,errors,calls.slice(-8),(await panel.allTextContents()).join("").slice(-220));
+      throw error;
+    } finally {await page.close();}
+  } finally {await browser.close();}
+}
+check(...process.argv.slice(2)).catch(error=>{console.error(error);process.exitCode=1;});

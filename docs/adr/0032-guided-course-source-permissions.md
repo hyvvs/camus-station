@@ -23,6 +23,12 @@ The pair operation validates two independent references in the same Library work
 
 Remembering a Chat passage is opt-in. The guided course creation review includes continuing discussion access. Use the existing owner-encrypted vault for source pointers, identity and model fingerprints, bounds, offsets and quote hashes. Keep no extra quotation, prompt, credential or transcript in the permission. Reopen the original page and verify the citation with current native credentials before restoring access. A changed marker, course content, provider, edition or missing permission stops use. Disconnect or revoke with a matching revision. Keep the saved work.
 
+## Restored installation checks
+
+Use a synthetic workspace on isolated networks. Hold the original temporary filesystems open, stop writers, then restore and verify independent copies before starting ten replacement services. Do not copy data out of an owner installation for this check. Record the three candidate hashes separately when running on immutable base images. Only remove the uniquely labelled temporary volumes after the check.
+
+The permission fingerprint also includes the planner run reference, outline entries, assigned agents and generated roles. A changed assignment, different outline or regenerated scene requires fresh review. Renames and document timestamps are independent. Treat a missing or incompatible legacy fingerprint as unverified. Keep saved work intact. Render answers as plain text in the native Classroom roundtable and history. Keep escaping specific to the renderer that needs it.
+
 ## Acceptance boundary
 
 Tests use synthetic owners and providers, pinned native sources and isolated PostgreSQL. They do not prove a rebuilt desktop release, actual provider limits, old-client protection, every cancellation or multi-worker takeover. Build paired private candidates only with adequate disk reserve. On a disposable restored store exercise native API admission, workers, navigation, discussion, permission recovery, revocation during generation, alternative clients and original native features before installation.

@@ -4,6 +4,7 @@ Uses the recorded approved local image recipe on an isolated project and port.
 No external network, real provider/login, copied account or owner volume.
 """
 from pathlib import Path
+from contextlib import ExitStack
 import argparse
 import ast
 import hashlib
@@ -41,7 +42,16 @@ def main():
     parser.add_argument('--lesson-snapshots', help='Synthetic fixture directory name from check_classroom_job_recovery')
     parser.add_argument('--collections', action='store_true', help='Check native folders and recording seek across restart')
     parser.add_argument('--direct-lesson', type=Path, help='Private Classroom test copy for offline generation')
+    parser.add_argument('--guided-restore', action='store_true',
+                        help='Cold-copy synthetic volumes and recheck guided courses, discussions and permission removal')
+    parser.add_argument('--private-sites', nargs=2, metavar=('SHELL', 'CLASSROOM'),
+                        help='Offline site build directories for the guided test only')
     args=parser.parse_args()
+    if args.private_sites and not args.guided_restore:
+        parser.error('Private test builds require --guided-restore')
+    if args.guided_restore and not (args.direct_lesson and args.gateway and args.documents
+                                    and args.candidate and not args.providers and not args.upgrade):
+        parser.error('Guided restore requires a private documents and direct lesson candidate')
     if args.direct_lesson and not args.collections:
         parser.error('Direct generation requires --collections')
     if args.collections and not (args.candidate and args.document_ui):
@@ -136,7 +146,14 @@ def main():
         raise RuntimeError('Fresh full-runtime readiness timed out')
     checks=[]
     started=False
+    stack=ExitStack()
     try:
+        if args.guided_restore:
+            from guided_restore import storage, private_sites, cold_copy
+            pending=storage(stack,config)
+            site_hashes=private_sites(stack,config,args.private_sites) if args.private_sites else {}
+            compose_file.write_text(json.dumps(config),encoding='utf-8')
+            print("Isolated course rehearsal prepared",flush=True)
         compose('config','--quiet')
         tree=ast.parse((ROOT/'deploy/provision_local_owner.py').read_text(encoding='utf-8'))
         key_bootstrap=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='KEY_BOOTSTRAP' for t in n.targets))
@@ -153,6 +170,12 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
         guard_local_desktop_storage()
         compose('up','-d','--no-build','--pull','never',timeout=180)
         health();checks.append('Actual shell/gateway/both native engines are ready on the isolated loopback port')
+        if args.guided_restore:
+            status=HTTPConnection('127.0.0.1',PORT,timeout=15)
+            status.request("GET","/chat",headers={"Host":f"{runtime_host}:{PORT}"})
+            result=status.getresponse()
+            assert result.status==200 and result.read(), f"Shell returned HTTP {result.status}"
+            status.close()
         if chat_controls:
             subprocess.run(['node',str(ROOT/'deploy/tests/check_chat_controls.cjs'),
                             f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=110,check=True)
@@ -472,6 +495,34 @@ assert before.content == find(adapters.read_chat_entities()).content
 """
                 compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
                 checks.append('Native chat, repeated turn, transcript preservation, Memory exclusion and lesson reopen')
+            if args.guided_restore:
+                def guided(phase):
+                    subprocess.run(['node',str(ROOT/'deploy/tests/check_guided_restore.cjs'),
+                                    f'http://{runtime_host}:{PORT}',str(out),phase],
+                                   cwd=ROOT,timeout=210,check=True)
+                guided('prepare')
+                restored=cold_copy(stack,out,config,pending,compose,compose_file)
+                health()
+                new_ids=compose('ps','-q').stdout.decode().split()
+                assert len(new_ids)==10 and set(new_ids).isdisjoint(container_ids)
+                recovered=json.loads(command(['docker','inspect',*new_ids]).stdout)
+                mounts={m['Name'] for v in recovered for m in v['Mounts'] if m['Type']=='volume'}
+                assert mounts.isdisjoint(pending.values()) and set(restored.values())<=mounts
+                assert not any(m['Type']=='bind' for v in recovered for m in v['Mounts'])
+                assert provider_state()==initial
+                compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
+                guided('recover')
+                compose('up','-d','--no-build','--pull','never','--no-deps','--force-recreate',
+                        'gateway','classroom','tutor-core-api',timeout=150)
+                health()
+                replaced=set(compose('ps','-q').stdout.decode().split())
+                assert len(replaced)==10 and len(replaced-set(new_ids))==3
+                compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
+                guided('revoked')
+                checks.append('New workers and browser retain permission removal, saved scenes and cited messages')
+                checks.append('New containers and eight independently restored RAM volumes, same native assignments')
+                checks.append('Guided planner, classroom discussion and remembered Chat survive cold recovery')
+                checks.append('Independent permission removal preserves the generated scenes and Chat transcript')
             if 'optionalProviders' in pointer:
                 # Save once, first change just the API, then optionally change
                 # all four versions together. Keep the same session through Undo.
@@ -536,12 +587,17 @@ assert before.content == find(adapters.read_chat_entities()).content
                 assert not command(['docker','volume','ls','-q','--filter',f'label=com.docker.compose.project={project}']).stdout.strip()
                 assert inventory()==owner
         finally:
-            env_file.unlink(missing_ok=True)
+            try:
+                stack.close()
+            finally:
+                env_file.unlink(missing_ok=True)
         print('Private fixture cleanup complete; original owner profile retained',flush=True)
     # Successful teardown and an unchanged owner profile are part of the proof.
     report.update(recipe=folder.name, composeSha256=pointer['composeSha256'],
                   images=pointer['images'], upgradeVerified=upgrade, cleanupVerified=True,
                   recipeSha256=hashlib.sha256((folder/'manifest.private.json').read_bytes()).hexdigest())
+    if args.guided_restore:
+        report.update(guidedColdRestore=True, privateSiteHashes=site_hashes)
     (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     if not candidate:
         (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')

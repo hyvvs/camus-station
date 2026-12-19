@@ -136,7 +136,10 @@ with tarfile.open('/snapshot', 'r:gz') as archive:
 """
 
 
-def restore(stack, run, prefix, volumes, paths, image):
+def hold_volumes(stack, run, prefix, volumes, image, size=160, *, sizes=None):
+    require(re.fullmatch(r"camus-restored-[0-9a-f]{12}", prefix) and prefix == "camus-restored-" + run
+            and all(name == prefix + "-" + key for key, name in volumes.items()),
+            "Only fresh test volumes are allowed")
     def remove(name):
         row, = json.loads(docker("volume", "inspect", name).stdout)
         require(row["Labels"].get(LABEL) == run and row["Options"]["type"] == "tmpfs",
@@ -146,8 +149,9 @@ def restore(stack, run, prefix, volumes, paths, image):
     mounts = []
     for key, name in volumes.items():
         require(docker("volume", "inspect", name, check=False).returncode != 0, "Volume collision")
+        limit = (sizes or {}).get(key, size)
         docker("volume", "create", "--driver", "local", "--label", LABEL + "=" + run,
-               "--opt", "type=tmpfs", "--opt", "device=tmpfs", "--opt", "o=size=160m,nosuid,nodev", name)
+               "--opt", "type=tmpfs", "--opt", "device=tmpfs", "--opt", f"o=size={limit}m,nosuid,nodev", name)
         stack.callback(remove, name)
         mounts += ["--mount", f"type=volume,source={name},target=/keep/{key},volume-nocopy"]
     # Hold the temporary filesystems open across API replacement.
@@ -158,6 +162,11 @@ def restore(stack, run, prefix, volumes, paths, image):
                  *mounts, "--entrypoint", "python", image, "-IB", "-c", "import time;time.sleep(1800)").stdout.decode().strip()
     require(re.fullmatch("[a-f0-9]{64}", cid), "Missing temporary holder")
     stack.callback(docker, "rm", "-f", cid)
+    return helper
+
+
+def restore(stack, run, prefix, volumes, paths, image, *, sizes=None):
+    helper = hold_volumes(stack, run, prefix, volumes, image, sizes=sizes)
     for key, (archive, checksum) in paths.items():
         docker(*helper, "--cap-add=CHOWN", "--cap-add=DAC_OVERRIDE", "--cap-add=FOWNER", "--user=0:0",
                "--mount", f"type=volume,source={volumes[key]},target=/restore,volume-nocopy",

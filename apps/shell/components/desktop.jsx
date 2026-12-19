@@ -202,9 +202,9 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
-            {studyPanel && <button className={passageBound?"glass":"icon-button glass"} title={passageBound?"Manage passage access":"Study a passage"}
-              aria-label="Study a passage" aria-haspopup="dialog" onClick={()=>open("passage")}>
-              <BookOpenText size={19}/>{passageBound && " Passage"}
+            {studyPanel && <button className={passageBound?"search-launch glass":"icon-button glass"} title={passageBound?"Manage passage access":"Study a passage"}
+              aria-label="Study a passage" aria-description={passageBound?"Passage connected. Manage access.":undefined} aria-haspopup="dialog" onClick={()=>open("passage")}>
+              <BookOpenText size={19} color={passageBound?"var(--desktop-accent)":undefined}/>{passageBound && <span>Passage</span>}
             </button>}
             {native && !["classroom", "settings"].includes(active) && <button
               className="icon-button glass" aria-label="Tutor tools"

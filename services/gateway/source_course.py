@@ -97,10 +97,9 @@ class Courses:
                         dict(type="spotlight",id="focus-"+outline["id"],elementId="passage-"+str(outline["order"]))]))
                 await guard()
                 from source_access import remember
-                from source_discussion import pointer
-                from material_resolution import digest
+                from source_discussion import course_marker, pointer
                 require(doc["stage"]["agentIds"]==["camus-guide","camus-reader"])
-                marker = digest([doc["stage"]["agentIds"],doc["scenes"]])
+                marker = course_marker(doc)
                 remember(service,principal,pointer(stage),snapshot,selection,options,model,marker)
                 return {"lessonId":stage}
         except (HTTPException,TimeoutError,httpx.HTTPError,ValueError,TypeError,KeyError,AttributeError):

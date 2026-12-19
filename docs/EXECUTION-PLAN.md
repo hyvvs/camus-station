@@ -24,7 +24,7 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
-- 2026-12-19 · **Active · Work 3A, S3-01.** [Guided courses and source permissions](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#guided-courses-and-source-permissions--19-december-2026) covers an opt-in native course runner, Guide and Reader turns, native spotlight, two-passage comparison and renewable, owner-scoped passage access. [ADR 0032](adr/0032-guided-course-source-permissions.md) records the verified boundary. Isolated native and gateway tests passed. Packaged integration and full unrestricted-agent parity are still open.
+- 2026-12-19 · **Active · Work 3A, S3-01.** [Restored guided study](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#restored-guided-study--19-december-2026) exercises the native planner, course roles, Classroom discussion and remembered Chat access on a matched private candidate. Eight volumes were independently restored in memory. Replacement workers retained the revocations. [ADR 0032](adr/0032-guided-course-source-permissions.md) covers the teaching and source checks. Installed releases, external providers and unrestricted agents are separate checks.
 
 - 2026-12-19 · **Active · Work 3A, S3-01.** [Source-bound Chat and saved lessons](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#source-bound-chat-and-saved-lessons--19-december-2026) covers a reviewed passage in the native Chat composer and an editable slide and quiz lesson. Restricted generation excludes agents, tools and memory. Background Chat snapshots filter both marked messages. [ADR 0031](adr/0031-source-bound-chat-and-lessons.md) records the guarantees and limits. Full native planning, tool participation and multi-source reasoning remain open.
 
@@ -279,7 +279,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: S3-01 — bounded native ingestion
 
-Continue [Guided courses and source permissions](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#guided-courses-and-source-permissions--19-december-2026) in Work 3A. Verify the matched private Classroom host, continuous client and gateway in a restored installation. Exercise cancellation, restarts, reassigned roles, regenerated scenes, older clients and independent Memory workers. Extend source policy and prior-answer provenance to multi-source conversation bindings, long works, registered Knowledge and claim-level citations. Continue difficult captions and reading order. Keep L1–L4 open until both engines and the negative cases pass.
+Continue [Restored guided study](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#restored-guided-study--19-december-2026) in Work 3A. Rehearse cancellation during actual native work and takeover across workers. Check alternative clients, role changes, regenerated scenes and independent Memory workers. Extend source policy and prior-answer provenance to multi-source conversation bindings, long works, registered Knowledge and claim-level citations. Continue difficult captions and reading order. Keep L1–L4 open until both engines and the negative cases pass.
 
 ### Separate Work 2 acceptance
 

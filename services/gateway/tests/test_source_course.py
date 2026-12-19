@@ -6,6 +6,35 @@ import httpx
 import test_source_turn as fixtures
 
 
+class PlannerCancellation(unittest.IsolatedAsyncioTestCase):
+    async def test_cancel_during_source_check_denies_queued_and_replacement_workers(self):
+        import asyncio
+        from fastapi import HTTPException
+        from source_course import Courses
+
+        entered, release = asyncio.Event(), asyncio.Event()
+
+        async def guard():
+            entered.set()
+            await release.wait()
+
+        planner = Courses()
+        request = dict(ticket="t"*64, owner="owner", run="run-test", step="content")
+        planner.pending[request["ticket"]] = dict(owner="owner", run="run-test",
+            guard=guard, lock=asyncio.Lock(), plan={"content":"private passage"})
+        async with asyncio.timeout(5):
+            active = asyncio.create_task(planner.read(request))
+            await entered.wait()
+            queued = asyncio.create_task(planner.read(dict(request,step="actions")))
+            await asyncio.sleep(0)
+            planner.pending.clear()
+            release.set()
+            results = await asyncio.gather(active, queued, Courses().read(request), return_exceptions=True)
+        for refusal in results:
+            self.assertIsInstance(refusal, HTTPException)
+            self.assertEqual(refusal.status_code, 409)
+
+
 class CourseCases(unittest.TestCase):
     setUp = fixtures.StudyGeneration.setUp
     provider_response = fixtures.StudyGeneration.provider_response
@@ -133,6 +162,66 @@ class CourseCases(unittest.TestCase):
         self.course(True)
         self.assertFalse(self.post("status").json()["bound"])
 
+    def test_course_roles_outline_and_regeneration_are_part_of_permission(self):
+        from copy import deepcopy
+        self.course()
+        original = deepcopy(self.document)
+        for area, field, value in [
+            ("stage", "agentIds", ["camus-reader"]),
+            ("stage", "generatedAgentConfigs", [{"id":"camus-guide","role":"student"}]),
+            ("outline", "producerRef", "other-run"),
+            ("outline", "outlines", [{"title":"Other lesson"}]),
+            ("outline", "generationComplete", False),
+        ]:
+            with self.subTest(field=field):
+                self.document = deepcopy(original)
+                self.document[area][field] = value
+                self.post("discuss", 409, **self.question)
+        self.assertEqual(len(self.sent),1)
+        self.document = original
+        self.document["stage"].update(name="Renamed", updatedAt=32)
+        self.document["outline"]["updatedAt"] = 32
+        self.post("discuss", **self.question)
+        self.assertEqual(len(self.sent),2)
+
+    def test_regeneration_during_answer_discards_the_reply(self):
+        self.course()
+        self.after = lambda: self.document["outline"].update(producerRef="different-run")
+        self.post("discuss", 409, **self.question)
+        self.assertEqual(len(self.sent), 2)
+        self.post("discuss", 409, **self.question)
+        self.assertEqual(len(self.sent), 2)
+
+    def test_revoke_discussion_while_provider_is_working(self):
+        import asyncio
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+
+        self.course()
+        revision = self.post("status").json()["revision"]
+        started, stopped = Event(), Event()
+
+        async def hold(request):
+            self.provider_response(request)
+            started.set()
+            try:
+                await asyncio.sleep(12)
+                self.fail("Provider outlived the revoked course permission")
+            finally:
+                stopped.set()
+
+        self.fixture.app.state.provider_bridge.transport = httpx.MockTransport(hold)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            answer = pool.submit(self.post, "discuss", 409, **self.question)
+            self.assertTrue(started.wait(5))
+            self.post("revoke", revision=revision)
+            response = answer.result(timeout=8)
+        self.assertTrue(stopped.is_set())
+        self.assertNotIn("text/event-stream", response.headers["content-type"])
+        self.assertFalse(self.post("status").json()["bound"])
+        self.post("discuss", 409, **self.question)
+        self.assertEqual(len(self.sent), 2)
+
     def test_planner_discussion_and_tools(self):
         self.course()
         self.assertEqual(len(self.sent),1)
@@ -146,7 +235,9 @@ class CourseCases(unittest.TestCase):
         self.assertEqual([x["type"] for x in events],["agent_start","text_delta","agent_end"]*2+["cue_user","done"])
         self.assertEqual(events[0]["data"]["agentId"],"camus-guide")
         self.assertEqual(events[3]["data"]["agentId"],"camus-reader")
-        self.assertIn("fixture-quote",events[4]["data"]["content"])
+        self.assertEqual(events[1]["data"]["content"].splitlines()[0],
+                         "Which term completes this sentence? ▢-quote")
+        self.assertEqual(events[4]["data"]["content"].splitlines()[0], "fixture-quote")
         self.assertNotIn("unrelated paragraph",res.text)
         self.assertEqual(len(self.sent),2)
         self.document["scenes"][0]["title"]="Edited"
