@@ -115,6 +115,11 @@ async def dispatch(service, principal, row, pointer, action, options, revalidate
     if pair[0] == "tutor":
         path = ("/files/library/" + key + "/download" if pair[1] == "file"
                 else "/api/reading/materials/" + key + "/raw")
+        if pair[1] == "knowledge-document":
+            from knowledge_document import resolve_member
+            path, version = await resolve_member(resolver, principal, pointer, {}, download=True)
+            if version != row["version"]["value"]:
+                raise HTTPException(409, ERRORS[409])
         params = {"dt_workspace": pointer.workspace.id}
         original = resolver.tutor_client
         expected = row["version"]["value"] if pair[1] == "file" else None
@@ -186,6 +191,15 @@ def register_documents(app, service, write_dependency, enabled, still_current):
             raise HTTPException(404, "Unknown study operation")
         return await operate(request, action, principal, service.turn_capture, scoped=True)
 
+    @app.post("/gateway/study-context/materials/library/knowledge")
+    async def knowledge(request: Request, principal=Depends(write_dependency)):
+        from knowledge_document import list_originals
+        enabled(principal)
+        context, selection = await material_body(request)
+        result = await list_originals(service, principal, context, selection)
+        still_current(request, principal)
+        return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
     @app.post("/gateway/study-context/materials/library/capture")
     async def library_source(request: Request, principal=Depends(write_dependency)):
         enabled(principal)
@@ -222,7 +236,7 @@ def register_documents(app, service, write_dependency, enabled, still_current):
             raise HTTPException(409, "Select this exact source and edition first")
         row = rows[index]
         ref = row["reference"]
-        if not ((ref["engine"] == "tutor" and ref["kind"] in {"file", "reading-material", "book", "notebook"}) or
+        if not ((ref["engine"] == "tutor" and ref["kind"] in {"file", "reading-material", "book", "notebook", "knowledge-document"}) or
                 (ref["engine"] == "classroom" and ref["kind"] == "stage") or
                 (ref["engine"] == "classroom" and ref["kind"] == "material" and row["metadata"]["kind"] == "source")):
             raise HTTPException(422, ERRORS[422])

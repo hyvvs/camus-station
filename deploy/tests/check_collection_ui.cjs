@@ -50,6 +50,12 @@ async function check() {
           if(api.startsWith("/gateway/")) {
             const body=JSON.parse(options.body);
             if(body.selection.references[0].collections)throw Error("Collection became authority");
+            if(api.endsWith("/knowledge")){
+              const id=body.selection.references[0].reference.id;
+              if(id==="external")return json({files:[]});
+              if(id!=="owned")throw Error("Wrong Knowledge base");
+              return json({files:[{id:"f",name:"Field notes/"+"Interference patterns ".repeat(9)+"vol 3.pdf"}]});
+            }
             if(api.endsWith("/capture"))return json({sources:[{sourceId:"s",versionId:"v"}]});
             if(api.endsWith("/status"))return json({unit:"segment",total:2,searchable:2,sha256:"sha",state:"ready",issues:[],chapters:[],failed:0});
             if(api.endsWith("/search")) {
@@ -70,6 +76,9 @@ async function check() {
             {workspace_id:"x",title:"Light",tabs:[{material:{material_id:"a"}}]},
             {workspace_id:"y",title:window.moved?"Laboratory":"Physics",tabs:[{material:{material_id:"a"}}]}]});
           if(api.endsWith("/reading/supported-formats"))return json({extensions:[".pdf"]});
+          if(api.endsWith("/knowledge-bases"))return json(url.searchParams.get("dt_workspace")?[]:[
+            {id:"owned",name:"Laboratory archive",available:true},
+            {id:"external",name:"Online papers",available:true}]);
           if(api.endsWith("/notebooks"))return json({notebooks:[]});
           if(api.endsWith("/books"))return json({books:[]});
           if(api.endsWith("/files/library/"))return json([]);
@@ -85,6 +94,18 @@ async function check() {
       assert.equal(await groups.locator("option").count(),5);
       assert.ok(await page.getByRole("button",{name:/Seminar/}).isDisabled());
       await capture("sources");
+      await page.getByRole("button",{name:/Laboratory archive/}).press("Enter");
+      const member=page.getByRole("button",{name:/Interference patterns/});
+      await member.waitFor();
+      await page.getByLabel("Filter sources").fill("vol 3");
+      assert.equal(await page.locator(".pdf-list button").count(),1);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await capture("knowledge");
+      await page.getByRole("button",{name:"All sources"}).press("Enter");
+      await page.getByRole("button",{name:/Online papers/}).press("Enter");
+      await page.getByText(/No supported local originals/).waitFor();
+      assert.equal(await page.locator(".pdf-list button").count(),0);
+      await page.getByRole("button",{name:"All sources"}).press("Enter");
       const visibility=hidden=>page.evaluate(hidden=>{
         Object.defineProperty(document,"hidden",{value:hidden,configurable:true});
         document.dispatchEvent(new Event("visibilitychange"));
@@ -122,6 +143,7 @@ async function check() {
       await page.locator("summary").click();
       await groups.waitFor();
       assert(!(await page.locator("main").textContent()).includes("Optics lecture"));
+      assert.equal(await page.getByRole("button",{name:/Laboratory archive/}).count(),0);
       assert.deepEqual(errors,[]);
       await page.close();
     }

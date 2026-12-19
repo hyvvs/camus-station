@@ -97,7 +97,9 @@ def validate(raw, engine, mode, citation, *, lesson=False):
         return validate_collection(obj,citation,mode)
     if isinstance(citation,tuple):
         from source_comparison import validate as validate_pair
-        return validate_pair(obj,citation)
+        if lesson and (engine != "classroom" or mode != "sources-only"):
+            refuse()
+        return validate_pair(obj,citation,lesson=lesson)
     if lesson:
         if (engine != "classroom" or mode != "sources-only" or not isinstance(obj, dict)
                 or set(obj) != {"sections"} or not isinstance(obj["sections"], list)
@@ -152,7 +154,7 @@ async def generate(service, principal, engine, model, options, citation, guard, 
         messages = collection_prompt(options["question"],citation,mode)
     elif isinstance(citation,tuple):
         from source_comparison import prompt as compare_prompt
-        messages = compare_prompt(options["question"],citation)
+        messages = compare_prompt(options["question"],citation,lesson=lesson)
     else:
         messages = prompt(engine,options["question"],citation["quote"],mode,lesson=lesson)
     body = json.dumps({"model":model["model"],"stream":False,"messages":messages}).encode()

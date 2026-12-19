@@ -94,6 +94,64 @@ def check(root):
     print("Physical page, printed label, heading, bounded search, coverage, quote and forged citation checks passed")
 
 
+async def chat_on_index(call, sha):
+    """Same 1,500-page index and exact quote checks through the Chat selector.
+
+    Only the session, HTTP transport and model are doubles. No external calls.
+    """
+    import json
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    import chat_collection as chat
+    from source_turn import validate as validate_answer
+
+    model = {"stamp": "offline"}
+    item = dict(first=1,last=1500,sha256=sha,name="Experiments")
+    record = dict(items=[item],mode="sources-only",stamp=model["stamp"])
+    checked = []
+    sizes = []
+
+    async def dispatch(service, principal, row, pointer, action, options, guard):
+        assert action in {"search","verify"} and options["sha256"] == sha
+        assert item["first"] <= options["first"] <= options["last"] <= item["last"]
+        result = call(action,**options)
+        if action == "verify":
+            checked.append(options["page"])
+        return result
+
+    async def generate(service,principal,engine,choice,options,matches,verify):
+        await verify()
+        data = json.loads(chat.prompt(options["question"],matches,options["mode"])[1]["content"])
+        passages = data["passages"]
+        assert set(data)=={"question","passages"} and 1 <= len(passages) <= 8
+        assert all(set(p)=={"index","text"} for p in passages)
+        sizes.append(sum(len(p["text"]) for p in passages))
+        found = []
+        for term in options["question"].split():
+            part, = [p for p in passages if term in p["text"]]
+            found.append(dict(index=part["index"],excerpt=term))
+        message = dict(role="assistant",content=json.dumps(dict(matches=found)))
+        raw = json.dumps(dict(choices=[dict(message=message,finish_reason="stop")]))
+        answer = validate_answer(raw,engine,options["mode"],matches)
+        await verify()
+        return answer
+
+    async def ask(query):
+        return await chat.answer(SimpleNamespace(service=None),(None,None,record),query,AsyncMock())
+
+    with patch.object(chat,"resolve",AsyncMock(return_value=[({},None)])), \
+            patch.object(chat,"route",AsyncMock(return_value=model)), \
+            patch.object(chat,"dispatch",dispatch), patch.object(chat,"checked_generation",generate):
+        reply = await ask("Jasper Crater Coral")
+        for page in [2,750,1499]:
+            assert checked.count(page)==2 and f"unit {page} " in reply
+        assert "1500 of 1500" in reply and sha[:12] in reply
+        item.update(first=1101,last=1200)
+        assert "No matching text" in await ask("Coral")
+        assert len(sizes)==1 and 0<sizes[0]<=8*1400
+        print("PASS whole-book Chat, verified pages 2/750/1499 and chapter exclusion, excerpt characters",sizes[0])
+
+
 def long_book(root):
     import resource
     import time
@@ -174,6 +232,10 @@ def long_book(root):
         assert opened["text"]==original
         assert original[hit["start"]:hit["end"]]==hit["quote"]
     assert call("search",query="missing")["hits"]==[]
+    import sys
+    if "--chat" in sys.argv:
+        import asyncio
+        asyncio.run(chat_on_index(call, sha))
     disk=sum(p.stat().st_size for p in folder.iterdir())
     rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
     assert disk < 64*1024**2 and rss < 384*1024 and max(durations)<4 and elapsed < 320

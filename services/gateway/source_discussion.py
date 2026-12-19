@@ -75,6 +75,8 @@ def register(app,service,write_dependency,enabled,still_current):
                 remove(service,principal,recipient,saved)
                 saved = None
             result = {"bound":bool(saved),"revision":digest(saved)}
+            if saved and "members" in saved:
+                result["paired"] = True
             if action=="status" and (pending:=drafts(service,principal,data["stage"])):
                 result["drafts"]=pending
             return result
@@ -98,20 +100,29 @@ def register(app,service,write_dependency,enabled,still_current):
         require(options["mode"]=="sources-only")
         citation = options["citation"]
         answer = await checked_generation(service,principal,"classroom",model,
-            dict(options,question=question),citation,verify)
+            dict(options,question=question),citation,verify,lesson=isinstance(citation, tuple))
         await verify()
         if answer.get("unsupported"):
             return events([(agents[0][6:],"I couldn’t find support for that in the selected passage.")])
         # These roles can run just two local operations: form a cloze from the
         # checked sentence and locate its original. No model-supplied commands.
-        excerpt = answer["excerpt"]
-        locator = f"Unit {citation['page']} · Character {answer['start']+1} · Edition {options['sha256'][:12]}"
+        paired = isinstance(citation, tuple)
+        sections = answer["sections"] if paired else [answer]
+        questions, readings = [], []
+        for i, part in enumerate(sections):
+            excerpt = part["excerpt"]
+            hit, source = (citation[i], options["items"][i]) if paired else (citation, options)
+            prefix = f"Source {i+1} · " if paired else ""
+            locator = (f"{prefix}Unit {hit['page']} · Character {part['start']+1} · "
+                       f"Edition {source['sha256'][:12]}")
+            cloze = excerpt.replace(part["gap"], "▢")
+            questions.append(f"Which term completes this sentence? {cloze}\n{locator}")
+            readings.append(f"{excerpt}\n{locator}")
         lines = []
         if "camus-guide" in agents:
             # The roundtable and discussion transcript render React text nodes.
             # Markdown fences would be read aloud and shown as part of the exercise.
-            cloze = excerpt.replace(answer["gap"], "▢")
-            lines.append(("guide", f"Which term completes this sentence? {cloze}\n{locator}"))
+            lines.append(("guide", "\n\n".join(questions)))
         if "camus-reader" in agents:
-            lines.append(("reader", f"{excerpt}\n{locator}"))
+            lines.append(("reader", "\n\n".join(readings)))
         return events(lines)

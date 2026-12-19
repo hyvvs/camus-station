@@ -48,6 +48,13 @@ async def restore(service,principal,recipient,marker,guard):
 
 
 def locator(snapshot, selection, options, model, marker):
+    if isinstance(snapshot, tuple):
+        require(len(snapshot) == len(selection.references) == len(options["items"]) == 2)
+        members = []
+        for proof, pointer, item in zip(snapshot, selection.references, options["items"]):
+            single = ScopedResourceSelection.from_payload({"mode":"selected","references":[pointer.to_payload()]})
+            members.append(locator(proof, single, dict(item, mode="sources-only"), model, marker))
+        return dict(marker=digest(marker), stamp=model["stamp"], members=members)
     citation = options["citation"]
     values = dict(marker=digest(marker),stamp=model["stamp"],context=snapshot["context"],
                   source=selection.references[0].to_payload(),identity=digest(dict(snapshot,revision=0)),
@@ -58,6 +65,26 @@ def locator(snapshot, selection, options, model, marker):
 
 
 async def reopen(service, principal, recipient, saved, guard):
+    if "members" in saved:
+        members = saved["members"]
+        require(recipient.reference.engine == "classroom" and len(members) == 2 and
+                all("members" not in m and m["mode"] == "sources-only" and
+                    m["stamp"] == saved["stamp"] and m["marker"] == saved["marker"] for m in members))
+        parts = [await reopen(service, principal, recipient, m, guard) for m in members]
+        snapshots, rows, items, models, _, checks = zip(*parts)
+        require(models[0] == models[1] and snapshots[0]["context"] == snapshots[1]["context"]
+                and rows[0]["sourceId"] != rows[1]["sourceId"])
+        selection = ScopedResourceSelection.from_payload({"mode":"selected","references":[m["source"] for m in members]})
+        options = dict(mode="sources-only", items=items, citation=tuple(item["citation"] for item in items))
+
+        async def verify_pair():
+            for check in checks:
+                await check()
+            await guard()
+
+        await verify_pair()
+        return snapshots, rows, options, models[0], selection, verify_pair
+
     from document_jobs import dispatch
     context = NativePointer.from_payload(saved["context"])
     selection = ScopedResourceSelection.from_payload({"mode":"selected","references":[saved["source"]]})

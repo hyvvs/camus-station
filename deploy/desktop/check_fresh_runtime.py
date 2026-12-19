@@ -311,6 +311,20 @@ bucket['profiles'].append(dict(id='test-embedding', name='Offline fixture',bindi
 bucket.update(active_profile_id='test-embedding',active_model_id='book-vector')
 service.save(catalog)
 """)
+            if args.interrupt_guided:
+                # A registered base participates in native service readiness.
+                # Establish it before either settings snapshot, just like embeddings.
+                compose('exec','-T','tutor-core-api','python','-B','-',input=b"""
+from deeptutor.api.routers.knowledge import get_kb_manager
+manager = get_kb_manager()
+name = "CamusOptics"
+assert name not in manager.list_knowledge_bases()
+folder = manager.base_dir / name / "raw" / "Lenses"
+folder.mkdir(parents=True, exist_ok=False)
+with (folder / "Bench notes.txt").open("x", encoding="utf-8") as file:
+    file.write("The prism splits the beam. A glass lens refracts the light.")
+manager.register_knowledge_base(name, "A synthetic optical bench")
+""")
             original_settings=provider_state()
             provider=write_setting('providers', {
                 'revision':0,'name':'Temporary study model','kind':'ollama',
@@ -341,6 +355,13 @@ class Handler(BaseHTTPRequestHandler):
         system, user = request["messages"]
         assert system["role"] == "system" and user["role"] == "user"
         data = json.loads(user["content"])
+        if "left" in data:
+            assert set(data)=={"question","left","right"} and data["question"]=="Which telescope?"
+            assert "paired reading lesson" in system["content"]
+            assert "Optical instruments telescope" in data["left"]
+            assert "Modern observatories telescope" in data["right"]
+            return self.reply({"left":{"excerpt":"Optical instruments telescope","gap":"instruments"},
+                               "right":{"excerpt":"Modern observatories telescope","gap":"observatories"}})
         if "passages" in data:
             assert set(data)=={"passages","question"} and data["question"]=="Which telescope?"
             chosen=data["passages"]
@@ -443,8 +464,22 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
                 info = json.loads(command(['docker','inspect',classroom]).stdout)[0]
                 assert info['Config']['Labels']['com.docker.compose.project']==project
                 assert info['Config']['Labels']['com.docker.compose.service']=='classroom'
-                key = generate(args.direct_lesson, connected=(info['Id'], values['GATEWAY_LOCAL_SUBJECT'],
-                                                             values['PERSISTENCE_POSTGRES_PASSWORD']))
+                # The native runner also scans this PostgreSQL queue. Give the
+                # fixture worker exclusive admission only while seeding its
+                # synthetic stage, then exercise the live runner as usual.
+                shell_id = compose('ps','-q','shell').stdout.decode().strip()
+                relay = json.loads(command(['docker','inspect',shell_id]).stdout)[0]
+                assert relay['Config']['Labels']['com.docker.compose.project']==project
+                assert relay['Config']['Labels']['com.docker.compose.service']=='shell'
+                assert info['Id'] in container_ids and relay['Id'] in container_ids
+                assert not info['State']['Paused']
+                command(['docker','pause',info['Id']])
+                try:
+                    key = generate(args.direct_lesson, connected=(relay['Id'], values['GATEWAY_LOCAL_SUBJECT'],
+                                                                 values['PERSISTENCE_POSTGRES_PASSWORD']))
+                finally:
+                    command(['docker','unpause',info['Id']])
+                health()
                 (out/'stage.json').write_text(json.dumps(key), encoding='utf-8')
             seed = (ROOT / 'deploy/tests/seed_library_recording.py').read_bytes()
             result = compose('exec','-T','-e','CAMUS_RECORDING_FIXTURE=isolated-library',
@@ -454,7 +489,8 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
 
             def collections(phase):
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_collection_runtime.cjs'),
-                                f'http://{runtime_host}:{PORT}',str(out),phase],
+                                f'http://{runtime_host}:{PORT}',str(out),phase,
+                                'registered' if args.interrupt_guided else ''],
                                cwd=ROOT,timeout=100,check=True)
             collections('before')
             if args.direct_lesson and documents:
@@ -473,6 +509,8 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             if args.direct_lesson and documents:
                 compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
             collections('after')
+            if args.interrupt_guided:
+                checks.append('Registered Knowledge original, indexed passage and exact download across restart')
             if args.direct_lesson and documents:
                 verify_evidence()
                 checks.append('Chat and Classroom destination, grant, edition, range and quotation checks')
@@ -488,7 +526,11 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
                 checks.append('Resumable native PDF indexing, scoped retrieval and verified citations in both engines')
             checks.append('Independent file and Classroom sources survive restart and reject removed material')
         if candidate:
-            assert provider_state()==initial, 'Service choices drifted during restart'
+            after_restart=provider_state()
+            assert after_restart==initial, ('Service choices drifted during restart', [
+                (name,row['id'],[k for k in row if row[k]!=current.get(k)])
+                for name,rows in initial.items() for row,current in zip(rows,after_restart[name])
+                if row!=current])
             status,body=browser_request('GET','/gateway/connections')
             assert status==200 and json.loads(body)['learning']['model']=='study-a'
             checks.append('Same session, model, 8 Chat services and 21 Classroom roles after restart, zero external calls')
@@ -552,6 +594,8 @@ assert (key, before) == transcript()
                     health()
                     compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
                     guided('reopen')
+                    checks.append('Paired guided course, two speakers, restored discussion and explicit revocation')
+                    checks.append('Paired Classroom lesson with two verified sources, slides and quiz reopened after restart')
                     checks.append('Two selected book ranges stayed with one native conversation across gateway restart')
                 compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
                 checks.append('Native chat, agent admission and course reference refused unrestricted passage access')

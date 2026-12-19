@@ -26,20 +26,30 @@ def count(row, key):
 async def resolve_catalog_material(service, principal, pointer, cache):
     ref = pointer.reference
     workspace = await service.tutor_scope(principal, pointer.workspace, cache)
-    path, id_field = CATALOGS[ref.kind]
-    key = ("tutor-catalog", ref.kind, pointer.workspace.key)
+    rows = await catalog_rows(service, principal, pointer.workspace, ref.kind, cache)
+    _, id_field = CATALOGS[ref.kind]
+    return describe(pointer, workspace, rows, id_field)
+
+
+async def catalog_rows(service, principal, workspace, kind, cache):
+    path, _ = CATALOGS[kind]
+    key = ("tutor-catalog", kind, workspace.key)
 
     async def read_catalog():
         async with service.tutor_client(principal) as client:
-            value = await metadata(client, path, {"dt_workspace": pointer.workspace.id}, shape=dict if ref.kind == "book" else list)
-        rows = value.get("books") if ref.kind == "book" else value
+            value = await metadata(client, path, {"dt_workspace": workspace.id}, shape=dict if kind == "book" else list)
+        rows = value.get("books") if kind == "book" else value
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
             raise HTTPException(502, "The original material catalogue was incomplete")
         return rows
 
     if key not in cache:
         cache[key] = asyncio.create_task(read_catalog())
-    rows = await cache[key]
+    return await cache[key]
+
+
+def describe(pointer, workspace, rows, id_field):
+    ref = pointer.reference
     matches = [row for row in rows if row.get(id_field) == ref.id]
     if not matches:
         raise HTTPException(404, "This native reference is unavailable")

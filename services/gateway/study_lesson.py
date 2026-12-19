@@ -31,8 +31,12 @@ def prepare(sections, options, citation):
             refuse()
         correct = (item["start"] + number) % (1 + len(alternatives))
         alternatives.insert(correct, gap)
-        source = (f"Unit {citation['page']} · Character {item['start']+1} · "
-                  f"Edition {options['sha256'][:12]}")
+        paired = isinstance(citation, tuple)
+        origin = citation[number-1] if paired else citation
+        edition = options["items"][number-1] if paired else options
+        prefix = f"Source {number} · " if paired else ""
+        source = (f"{prefix}Unit {origin['page']} · Character {item['start']+1} · "
+                  f"Edition {edition['sha256'][:12]}")
         questions.append(dict(id=f"recall-{number}", type="single",
             question=label(excerpt.replace(gap, "▢")), hasAnswer=True,
             options=[dict(label=label(term), value=chr(65+i)) for i,term in enumerate(alternatives)],
@@ -42,7 +46,8 @@ def prepare(sections, options, citation):
             elements.append(dict(id=f"{key}-{number}", type="text", left=72, top=top,
                 width=856, height=height, rotate=0, defaultFontName="Arial", defaultColor=color,
                 content=f'<p><span style="font-size:{size}px">{escape(text)}</span></p>'))
-        block("heading", f"PASSAGE STUDY  /  {number:02}", 58, 42, 18, "#3157a1")
+        heading = "PAIRED READING" if paired else "PASSAGE STUDY"
+        block("heading", f"{heading}  /  {number:02}", 58, 42, 18, "#3157a1")
         block("passage", excerpt, 130, 320, 24 if len(excerpt)>160 else 32, "#15243c")
         block("citation", source, 475, 45, 17, "#415671")
         slides.append(dict(type="slide",canvas=dict(id=f"slide-{number}",viewportSize=1000,
@@ -56,8 +61,13 @@ async def save_lesson(service, principal, answer, options, citation, current):
     if answer.get("unsupported"):
         return {"answer":answer}
     contents = prepare(answer["sections"], options, citation)
-    name = f"Passage study · Unit {citation['page']} · {options['sha256'][:8]}"
-    description = f"Edition {options['sha256']} · Passage {citation['citationId']}"
+    if isinstance(citation, tuple):
+        name = f"Paired reading · Units {citation[0]['page']} and {citation[1]['page']}"
+        description = "\n".join(f"Source {i} · Edition {row['sha256']} · Passage {hit['citationId']}"
+                                for i, (row, hit) in enumerate(zip(options["items"], citation), 1))
+    else:
+        name = f"Passage study · Unit {citation['page']} · {options['sha256'][:8]}"
+        description = f"Edition {options['sha256']} · Passage {citation['citationId']}"
     original = options["recipient"]["reference"]["id"]
     async with service.resolver.classroom_client(principal) as client:
         async def get(url):
@@ -91,7 +101,8 @@ async def save_lesson(service, principal, answer, options, citation, current):
             result = await client.put(url,json=document)
             require(result.status_code in (200,204))
             saved = await get(url)
-            require(saved["stage"]["id"] == stage_id and saved["scenes"] == scenes
+            require(saved["stage"]["id"] == stage_id and saved["stage"].get("description") == description
+                    and saved["scenes"] == scenes
                     and saved["outline"]["generationComplete"] and not saved["stage"].get("agentIds"))
             await current()
             return {"lessonId":stage_id}

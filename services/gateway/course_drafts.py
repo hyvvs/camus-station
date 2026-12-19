@@ -19,8 +19,9 @@ def record(service, principal, run, key, answer, plan, snapshot, selection, opti
     # The worker already has the random ticket. Retain only its digest and
     # positions in the original passage, never the ticket, question or text.
     spans = []
-    for item in answer["sections"]:
-        start = item["start"] - options["citation"]["start"]
+    for i, item in enumerate(answer["sections"]):
+        source = options["items"][i] if "items" in options else options
+        start = item["start"] - source["citation"]["start"]
         spans.append([start, len(item["excerpt"]), item["excerpt"].index(item["gap"]), len(item["gap"])])
     values = locator(snapshot, selection, options, model, plan)
     values.update(origin=options["recipient"]["reference"]["id"], key=key, spans=spans)
@@ -39,7 +40,13 @@ def forget(service, principal, draft):
 
 def drafts(service, principal, stage):
     active = service.app.state.source_courses.pending
-    return [dict(run=x["id"], unit=x["location"]["page"], edition=x["sha256"][:12], revision=digest(x))
+    def summary(x):
+        if "members" in x:
+            return dict(units=[m["location"]["page"] for m in x["members"]],
+                        editions=[m["sha256"][:12] for m in x["members"]])
+        return dict(unit=x["location"]["page"], edition=x["sha256"][:12])
+
+    return [dict(run=x["id"], revision=digest(x), **summary(x))
             for x in vault(service).list(principal.owner_id, KIND)
             if x["origin"] == stage and x["key"] not in active]
 
@@ -47,9 +54,12 @@ def drafts(service, principal, stage):
 def reconstruct(saved, options):
     citation = options["citation"]
     sections = []
-    for start, size, offset, length in saved["spans"]:
-        excerpt = citation["quote"][start:start+size]
-        sections.append(dict(excerpt=excerpt, gap=excerpt[offset:offset+length], start=citation["start"]+start))
+    if isinstance(citation, tuple):
+        require(len(saved["spans"]) == len(citation))
+    for i, (start, size, offset, length) in enumerate(saved["spans"]):
+        hit = citation[i] if isinstance(citation, tuple) else citation
+        excerpt = hit["quote"][start:start+size]
+        sections.append(dict(excerpt=excerpt, gap=excerpt[offset:offset+length], start=hit["start"]+start))
     plan = course_plan(sections, options, citation)
     require(digest(plan) == saved["marker"])
     return plan
@@ -109,7 +119,9 @@ async def renew(service, principal, recipient, action, data, request, still_curr
                 courses.reviews[token] = (binding, monotonic()+300)
                 if len(courses.reviews)>128:
                     courses.reviews.pop(next(iter(courses.reviews)))
-                return dict(scope=token, quote=options["citation"]["quote"], count=len(scenes),
+                quotes = (dict(quotes=[hit["quote"] for hit in options["citation"]])
+                          if "members" in saved else dict(quote=options["citation"]["quote"]))
+                return dict(scope=token, **quotes, count=len(scenes),
                             provider=model["provider"], model=model["model"])
             require(action == "resume" and isinstance(data["scope"], str), 400)
             expected, expires = courses.reviews.pop(data["scope"], (None, 0))

@@ -141,6 +141,9 @@ class MaterialResolution:
             if not isinstance(version,str) or not re.fullmatch('[a-f0-9]{64}',version) or type(size) is not int or size<0 or not isinstance(mime,str) or len(mime)>256:
                 raise HTTPException(502,'The native file metadata was incomplete')
             return {**pointer.to_payload(),'resolvedReference':ref.to_payload(),'resolvedWorkspace':workspace,'version':{'kind':'sha256','value':version},'metadata':{'bytes':size,'mediaType':mime,**document_format(row)},'availability':'registered'}
+        if (ref.engine, ref.kind) == ("tutor", "knowledge-document"):
+            from knowledge_document import resolve_member
+            return await resolve_member(self, principal, pointer, cache)
         if ref.engine=='tutor' and ref.kind in ('reading-material','book','knowledge-base'):
             from tutor_material_catalog import resolve_catalog_material
             return await resolve_catalog_material(self,principal,pointer,cache)

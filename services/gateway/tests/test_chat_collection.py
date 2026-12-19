@@ -73,6 +73,78 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(res.status_code,200,res.text)
         return res.json()
 
+    def test_long_range_reaches_last_chapter_and_checks_every_claim(self):
+        f = self.fixture
+        old = f.service.transport
+        pages = [2, 195, 392, 614, 750, 1054, 1273, 1499]
+        hits = [dict(self.hit, first=1, last=1500, page=p, quote=f"Chapter {p}", citationId=f"{p:064x}") for p in pages]
+        checked = []
+        changed = False
+
+        async def original(req):
+            nonlocal changed
+            if "/documents/" in req.url.path:
+                options = json.loads(req.content)
+                sha = options["sha256"]
+                if req.url.path.endswith("/verify"):
+                    page = options["page"]
+                    hit = hits[pages.index(page)]
+                    checked.append(page)
+                    return httpx.Response(200,json=dict(sha256=sha,total=1500,citation=hit,
+                        text="edited" if changed and page==1499 else hit["quote"]))
+                if req.url.path.endswith("/search"):
+                    self.assertEqual((options["first"],options["last"]),(1,1500))
+                return httpx.Response(200,json=dict(sha256=sha,total=1500,searchable=1500,
+                    hits=hits,coverage=dict(first=1,last=1500,searchable=1500)))
+            return await old.handle_async_request(req)
+
+        def provider(req):
+            nonlocal changed
+            body=json.loads(req.content)
+            data=json.loads(body["messages"][1]["content"])
+            self.assertEqual(data["passages"],[dict(index=i,text=h["quote"]) for i,h in enumerate(hits)])
+            self.assertTrue(set(pages).issubset(checked))
+            checked.clear()
+            changed=bool(self.sent)
+            self.sent.append(True)
+            answer=dict(matches=[dict(index=i,excerpt=hits[i]["quote"]) for i in [0,4,7]])
+            message=dict(role="assistant",content=json.dumps(answer))
+            return httpx.Response(200,json=dict(choices=[dict(message=message,finish_reason="stop")]))
+
+        f.service.transport = httpx.MockTransport(original)
+        f.app.state.provider_bridge.transport = httpx.MockTransport(provider)
+        self.body["selection"]["references"].pop()
+        self.body["document"]["items"].pop()
+        self.body["document"]["items"][0].update(first=1,last=1500)
+        self.submit(self.submit()["scope"])
+        reply = self.ask()["text"]
+        for page in [2,750,1499]:
+            self.assertIn(f"unit {page} ",reply)
+        self.assertIn("1500 of 1500",reply)
+        self.assertTrue(set(pages).issubset(checked))
+        self.ask(409)
+
+    def test_budget_is_fair_and_keeps_distant_chapters(self):
+        from chat_collection import distributed, evidence_budget
+        hits = [dict(self.hit, first=1,last=1500,page=p) for p in [2,21,30,31,40,748,810,1499]]
+        group = distributed(hits,1,1500)
+        self.assertEqual([x["page"] for x in group[:3]],[2,1499,748])
+        selected=evidence_budget([group]*8)
+        self.assertEqual(len(selected),16)
+        for i in range(8):
+            self.assertEqual([x["hit"]["page"] for x in selected if x["source"]==i],[2,1499])
+
+    def test_registered_source_must_still_exist_after_chat_reopens(self):
+        from test_knowledge_document import register_second_source
+        registry = register_second_source(self)
+        self.submit(self.submit()["scope"])
+        self.assertIn("fixture-two",self.ask()["text"])
+        self.fixture.app.state.bound_chats.grants.clear()
+        registry.clear()
+        self.assertFalse(self.control()["remembered"])
+        self.ask(409)
+        self.assertEqual(len(self.sent),1)
+
     def test_collection_survives_restart_only_by_choice(self):
         key=self.submit()["scope"]
         self.submit(key,409,remember=False)

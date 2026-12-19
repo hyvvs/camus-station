@@ -156,8 +156,6 @@ class CourseCases(unittest.TestCase):
         self.assertEqual(len(self.document["scenes"]),1)
 
     def course(self, fail=False, *, restart=False, paused=False):
-        self.retries = 0
-        self.admissions = self.polls = self.stage_reads = 0
         self.setup_library(False)
         f = self.fixture
         one = self.answer
@@ -166,6 +164,21 @@ class CourseCases(unittest.TestCase):
         f.response = httpx.Response(200,json=self.result)
         self.library("course-review",409)
         self.assertFalse(self.sent)
+        self.install_planner(fail, restart, paused)
+        self.library("course-review",400,mode="allow-outside")
+        key = self.library("course-review")["scope"]
+        self.library("lesson",409,scope=key)
+        result = self.library("course",409 if fail or paused else 200,scope=key)
+        self.assertFalse(f.app.state.source_courses.pending)
+        if not fail and not paused:
+            self.assertEqual(result["lessonId"],"stage-generated")
+        self.answer = one
+        self.question = dict(question=self.opts["question"],agents=["camus-guide","camus-reader"])
+
+    def install_planner(self, fail=False, restart=False, paused=False):
+        f = self.fixture
+        self.retries = 0
+        self.admissions = self.polls = self.stage_reads = 0
         original = f.service.transport
         async def handle(req):
             path = req.url.path
@@ -198,7 +211,7 @@ class CourseCases(unittest.TestCase):
                 for item in plan["chapters"]:
                     outline = item["outline"]
                     actions = [] if outline["type"]=="quiz" else [
-                        dict(type="spotlight",id="focus-"+outline["id"],elementId="passage-1")]
+                        dict(type="spotlight",id="focus-"+outline["id"],elementId="passage-"+str(outline["order"]))]
                     scenes.append(dict(id="scene-"+outline["id"],type=outline["type"],
                                        content=item["content"],actions=actions))
                 self.document = dict(stage=dict(id="stage-generated",agentIds=["camus-guide","camus-reader"]),
@@ -229,15 +242,6 @@ class CourseCases(unittest.TestCase):
             return await original.handle_async_request(req)
 
         f.service.transport = httpx.MockTransport(handle)
-        self.library("course-review",400,mode="allow-outside")
-        key = self.library("course-review")["scope"]
-        self.library("lesson",409,scope=key)
-        result = self.library("course",409 if fail or paused else 200,scope=key)
-        self.assertFalse(f.app.state.source_courses.pending)
-        if not fail and not paused:
-            self.assertEqual(result["lessonId"],"stage-generated")
-        self.answer = one
-        self.question = dict(question=self.opts["question"],agents=["camus-guide","camus-reader"])
 
     ask = fixtures.StudyGeneration.ask
 

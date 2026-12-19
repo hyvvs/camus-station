@@ -2,7 +2,7 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import PassageTurn, {PassageBinding} from "./passage-turn.jsx";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
-import {collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
+import {knowledgeBases, knowledgeFiles, collectionRequest, sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
 
 export default function DocumentStudy({study}) {
   // A workspace switch must also drop in-flight pickers and titles.
@@ -55,7 +55,7 @@ function ChatCollection({study,entries,update,close}) {
     <label><input type="checkbox" checked={remember} disabled={busy||!!review}
       onChange={event=>save(event.target.checked)}/>Remember this collection after restart</label>
     {review && <small>{review.provider} · {review.model} · {review.replacing?"Replaces the current selection. ":""}
-      Each new question searches these ranges on this device. Only your question and matching passages go to the model.
+      Each question searches the selected ranges here. Only your question and up to 8 matching excerpts per source (16 total) go to the model.
       Charges may apply. History, tools and Memory stay out.</small>}
     {error && <span role="alert">{error}</span>}
     <div className="pdf-line">
@@ -103,11 +103,13 @@ function Sources({scope,choose,exclude}) {
   const [rows,setRows] = useState([]);
   const [filter,filterBy] = useState("");
   const [group,groupBy] = useState("");
+  const [base,openBase] = useState(null);
+  const [members,setMembers] = useState([]);
   const groups = new Map();
   for (const row of rows) {
     if (row.key!==exclude) for (const entry of row.collections||[]) groups.set(entry.key,entry);
   }
-  const matches = sourceMatches(rows,filter,group,exclude);
+  const matches = sourceMatches(base?members:rows,filter,base?"":group,exclude);
   const [message,setMessage] = useState("Loading sources…");
   const [more,setMore] = useState(null);
   const [busy,setBusy] = useState(false);
@@ -117,12 +119,12 @@ function Sources({scope,choose,exclude}) {
   useEffect(()=>{
     function refresh() {
       if (uploading.current) return;
-      setRows([]);setMore(null);setBusy(false);setMessage("Loading sources…");
+      openBase(null);setMembers([]);setRows([]);setMore(null);setBusy(false);setMessage("Loading sources…");
       if (document.hidden) {++active.current; return;}
       const id = ++active.current;
       const formats=supportedDocuments(scope).catch(()=>[]);
       Promise.allSettled([listDocuments(scope,false,formats),listDocuments(scope,true,formats),readingDocuments(scope),
-        books(scope),notebooks(scope),lessons()]).then(async results=>{
+        books(scope),notebooks(scope),lessons(),knowledgeBases(scope)]).then(async results=>{
         if (id!==active.current) return;
         const items = results.flatMap(result=>result.value?.rows||[]);
         const failed=results.some(result=>result.status==="rejected");
@@ -147,6 +149,20 @@ function Sources({scope,choose,exclude}) {
     return ()=>{++active.current;document.removeEventListener("visibilitychange",refresh);};
   },[scope,exclude]);
 
+  async function browse(row) {
+    const id=++active.current;
+    filterBy("");groupBy("");setMembers([]);openBase(row);setMessage("");setBusy(!!row);
+    if (!row) return;
+    try {
+      const files=await knowledgeFiles(scope,row,supportedDocuments(scope).catch(()=>[]));
+      if (id!==active.current) return;
+      setMembers(files);
+      if (!files.length) setMessage("No supported local originals here. Open Knowledge to use connected sources.");
+    } catch {
+      if (id===active.current) setMessage("Couldn’t open this collection. Check access in Knowledge.");
+    } finally {if (id===active.current) setBusy(false);}
+  }
+
   async function load(file) {
     const id = ++active.current;
     uploading.current=!!file;
@@ -170,29 +186,32 @@ function Sources({scope,choose,exclude}) {
   }
 
   return <div className="pdf-work">
-    <div className="pdf-line"><span>Choose a source. Your chat selections stay unchanged.</span>
+    {base ? <div className="pdf-line">
+      <button onClick={()=>browse(null)}><ArrowLeft size={15}/>All sources</button>
+      <strong>{base.name}</strong><small>{busy?"Loading…":"Knowledge"}</small>
+    </div> : <div className="pdf-line"><span>Choose a source. Your chat selections stay unchanged.</span>
       <input hidden ref={picker} type="file" aria-label="Choose a document"
         onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file)void load(file);}}/>
       <button disabled={busy} onClick={()=>picker.current.click()}><Upload size={15}/>Add document</button>
-    </div>
+    </div>}
     {message && <small role="status">{message}</small>}
     {(rows.length>0 || more!=null) && <div className="pdf-line source-filters">
       <label className="study-search"><Search size={16}/><input aria-label="Filter sources" type="search"
         placeholder="Title or collection" value={filter} onChange={event=>filterBy(event.target.value)}/></label>
-      {groups.size>0 && <select aria-label="Collection" value={group} onChange={event=>groupBy(event.target.value)}>
+      {!base && groups.size>0 && <select aria-label="Collection" value={group} onChange={event=>groupBy(event.target.value)}>
         <option value="">All collections</option>
         {[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(entry=>
           <option value={entry.key} key={entry.key}>{entry.label||entry.name} · {entry.kind}</option>)}
       </select>}
     </div>}
     {!busy && rows.length>0 && !matches.length && (filter || group) && <small role="status">
-      {more!=null?"No matches in loaded sources. Load more or change the filter.":"No matching sources."}
+      {!base && more!=null?"No matches in loaded sources. Load more or change the filter.":"No matching sources."}
     </small>}
     <div className="pdf-list">{matches.map(row=>
-      <button key={row.key} disabled={busy || !!row.unavailable} onClick={()=>choose(row)}>
-        <span>{row.name}{row.unavailable && <small>{row.unavailable}</small>}{row.collections?.length>0 && <small>{row.collections.map(entry=>entry.label||entry.name).join(" · ")}</small>}</span><small>{row.recording?"Transcript":row.markers?"Chapter markers":["book","notebook","lesson"].includes(row.type)?titleCase(row.type):row.pointer.reference.kind==="reading-material"?"Reading":row.pointer.workspace?"Library":"Classroom"}</small>
+      <button key={row.key} disabled={busy || !!row.unavailable} onClick={()=>row.baseId?browse(row):choose(row)}>
+        <span>{row.name}{row.unavailable && <small>{row.unavailable}</small>}{row.collections?.length>0 && <small>{row.collections.map(entry=>entry.label||entry.name).join(" · ")}</small>}</span><small>{row.baseId?<>Knowledge <ChevronRight size={14}/></>:row.base?"Document":row.recording?"Transcript":row.markers?"Chapter markers":["book","notebook","lesson"].includes(row.type)?titleCase(row.type):row.pointer.reference.kind==="reading-material"?"Reading":row.pointer.workspace?"Library":"Classroom"}</small>
       </button>)}</div>
-    {more!=null && <button disabled={busy} onClick={()=>load(null)}>Load more</button>}
+    {!base && more!=null && <button disabled={busy} onClick={()=>load(null)}>Load more</button>}
   </div>;
 }
 
@@ -357,10 +376,10 @@ function StudySearch({study,item,back,entries,add}) {
         Page mention · {label}
       </button>)}
     </div>}
-    {link && <a className="study-toggle" href={link} target="_blank" rel="noopener noreferrer">
+    {link && <a className="study-toggle" href={link} download={items[page.index].base && items[page.index].type!=="PDF" ? true : undefined} target="_blank" rel="noopener noreferrer">
       {page.location?.recordId?"Open saved note":page.location?.sceneId?"Open lesson":
         page.location?.pageId?"Open in Books":items[page.index].recording?
-          (link.includes("#t=")?"Play from "+page.location.label:"Open recording"):items[page.index].type==="document"?"Open original":"Open original PDF · page "+page.page}</a>}
+          (link.includes("#t=")?"Play from "+page.location.label:"Open recording"):items[page.index].type==="document"?(items[page.index].base?"Download original":"Open original"):"Open original PDF · page "+page.page}</a>}
     <div className="pdf-page" tabIndex={0} key={page.page}>{mark?<>{Array.from(page.text).slice(0,mark.start).join("")}
       <mark ref={node=>{if(node)node.parentNode.scrollTop=Math.max(0,node.offsetTop-56);}}>{mark.quote}</mark>
       {Array.from(page.text).slice(mark.end).join("")}</>:page.text}</div>
@@ -372,6 +391,8 @@ function StudySearch({study,item,back,entries,add}) {
 
 export function ComparePassages({recipient,scopes,proofs,items,query}) {
   const [question,change]=useState(query);
+  const [lesson,saveLesson]=useState(false);
+  const [guided,guide]=useState(false);
   const [review,confirm]=useState(null);
   const [result,show]=useState(null);
   const [busy,wait]=useState(false);
@@ -391,7 +412,9 @@ export function ComparePassages({recipient,scopes,proofs,items,query}) {
         const {page,start,quote,citationId}=citation;
         return {sourceId,versionId,sha256,...scopes[i].range,citation:{page,start,quote,citationId}};
       });
-      const value=await scopes[0].run.comparison(review?"compare":"review",items[1].pointer,
+      const kind=guided?"course":"lesson";
+      const action=lesson?(review?kind:kind+"-review"):(review?"compare":"review");
+      const value=await scopes[0].run.comparison(action,items[1].pointer,
         {question:question.trim(),recipient,items:pairs,...(review?{scope:review.scope}:{})},controller.signal);
       if (!controller.signal.aborted) (review?show:confirm)(value);
     } catch (e) {
@@ -403,11 +426,22 @@ export function ComparePassages({recipient,scopes,proofs,items,query}) {
   const reading={supports:"The passages appear to agree",contrasts:"The passages may disagree",
     qualifies:"One passage may qualify the other",uncertain:"The relationship is unclear"};
   return <section className="passage-turn" aria-label="Compare evidence">
-    {!review ? <label>What should we compare?
+    {!review ? <label>{lesson?"What should the lesson focus on?":"What should we compare?"}
       <textarea value={question} maxLength={1000} rows={2} disabled={busy} onChange={e=>change(e.target.value)}/>
     </label> : <strong>{question}</strong>}
+    {!review && recipient.reference.engine==="classroom" && <label>
+      <input type="checkbox" checked={lesson} disabled={busy} onChange={event=>{saveLesson(event.target.checked);guide(false);}}/>
+      Save a lesson from both passages
+    </label>}
+    {lesson && !review && <label>
+      <input type="checkbox" checked={guided} disabled={busy} onChange={event=>guide(event.target.checked)}/>
+      Include guided discussion
+    </label>}
+    {lesson && !result && <small>Creates a separate lesson with two cited slides and a recall quiz.
+      {guided?" The Guide and Reader can use both passages for future questions. Revoke access in Study a passage.":" Your current lesson stays unchanged."}</small>}
     {review && !result && <small>{review.provider} · {review.model} · Only this question and the two passages above will be sent. This may count toward your model limits.</small>}
-    {result && (result.unsupported ? <p>These passages don’t give enough evidence to compare.</p> : <>
+    {result && (result.lessonId ? <a href={"/classroom/"+encodeURIComponent(result.lessonId)}>Open paired lesson</a>
+      : result.unsupported ? <p>{lesson?"One or both passages lack supporting material. No lesson was saved.":"These passages don’t give enough evidence to compare."}</p> : <>
       <strong>{reading[result.relation]}</strong>
       <small>Model interpretation of these excerpts only. Check both originals above.</small>
       {result.claims.map((claim,i)=><div key={claim.sourceId}>
@@ -419,7 +453,8 @@ export function ComparePassages({recipient,scopes,proofs,items,query}) {
     {error && <span role="alert">{error}</span>}
     <div className="pdf-line">
       {!result && <button type="button" disabled={busy || !question.trim()} onClick={submit}>
-        {busy?"Checking…":review?"Compare passages":"Review comparison"}</button>}
+        {busy?"Checking…":guided?(review?"Create paired course":"Review paired course"):
+          lesson?(review?"Create paired lesson":"Review paired lesson"):review?"Compare passages":"Review comparison"}</button>}
       {(busy || review) && <button type="button" onClick={reset}>{busy?"Cancel":result?"Another question":"Edit"}</button>}
     </div>
   </section>;

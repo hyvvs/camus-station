@@ -22,6 +22,16 @@ async function course(page,action,data,expected=200) {
   assert.deepEqual(events.map(x=>x.type),["agent_start","text_delta","agent_end",
     "agent_start","text_delta","agent_end","cue_user","done"]);
   assert.deepEqual([events[0].data.agentId,events[3].data.agentId],agents);
+  if(data.question==="Which telescope?") {
+    assert.equal(events.at(-1).data.totalActions,0);
+    for(const i of [1,4]) {
+      assert.match(events[i].data.content,/Source 1 · Unit 1 · Character \d+ · Edition [a-f0-9]+/);
+      assert.match(events[i].data.content,/Source 2 · Unit 3 · Character \d+ · Edition [a-f0-9]+/);
+    }
+    assert(events[1].data.content.includes("Optical ▢ telescope"));
+    assert(events[4].data.content.includes("Modern observatories telescope"));
+    return;
+  }
   assert.match(events[1].data.content,/▢ through a lens/);
   assert(events[4].data.content.includes(excerpt));
   for (const i of [1,4])assert.match(events[i].data.content,/Unit 2 · Character \d+ · Edition [a-f0-9]+/);
@@ -86,6 +96,85 @@ async function check(base,out,phase) {
     }
     try {
       if(phase==="collect" || phase==="reopen") {
+        const pairFile=path.join(out,"paired.json");
+        if(phase==="collect") {
+          await go("/classroom/"+initial);
+          const original=await readStage(initial);
+          await launch.click();
+          await button(/Optical instruments/).click();
+          await panel.getByText("3 of 3 pages searchable",{exact:true}).waitFor();
+          await panel.getByLabel("Last page").fill("1");
+          await button("Compare with…").click();
+          await button(/Modern observatories/).click();
+          await panel.getByText("3 of 3 pages searchable",{exact:true}).nth(1).waitFor();
+          await panel.getByLabel("First page").nth(1).fill("3");
+          await panel.getByLabel("Search indexed pages").fill("telescope");
+          await button("Compare").click();
+          await button("Verify comparison").click();
+          const section=panel.getByRole("region",{name:"Compare evidence"});
+          await section.getByLabel("Save a lesson from both passages").check();
+          await section.getByRole("textbox").fill("Which telescope?");
+          await button("Review paired lesson").click();
+          await button("Create paired lesson").waitFor();
+          for(const width of [1440,390]) {
+            await page.setViewportSize({width,height:900});
+            await button("Create paired lesson").scrollIntoViewIfNeeded();
+            assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            await page.screenshot({path:path.join(out,"paired-review-"+width+".png")});
+          }
+          await page.setViewportSize({width:1440,height:940});
+          await button("Create paired lesson").click();
+          const link=section.getByRole("link",{name:"Open paired lesson"});
+          await link.waitFor({timeout:38000});
+          const href=await link.getAttribute("href");
+          assert.match(href,/^\/classroom\/stage-[A-Za-z0-9_-]+$/);
+          const id=href.split("/").pop();
+          assert.notEqual(id,initial);
+          const paired=await readStage(id);
+          assert.deepEqual(paired.scenes.map(s=>s.type),["slide","slide","quiz"]);
+          assert(paired.outline.generationComplete);
+          assert.equal(paired.scenes[2].content.questions.length,2);
+          const sources=paired.stage.description.split("\n");
+          assert.equal(sources.length,2);
+          for(const [i,phrase] of ["Optical instruments telescope","Modern observatories telescope"].entries()) {
+            const slide=paired.scenes[i].content.canvas.elements;
+            assert(slide[1].content.includes(phrase));
+            assert(slide[2].content.includes("Source "+(i+1)+" · Unit "+(i?3:1)));
+            assert.match(sources[i],/^Source [12] · Edition [a-f0-9]{64} · Passage [a-f0-9]{64}$/);
+            assert(slide[2].content.includes(sources[i].split("Edition ")[1].slice(0,12)));
+          }
+          assert.deepEqual((await readStage(initial)).scenes,original.scenes);
+          await button("Another question").click();
+          await section.getByLabel("Include guided discussion").check();
+          await button("Review paired course").click();
+          await button("Create paired course").click();
+          await link.waitFor({timeout:118000});
+          const guided=(await link.getAttribute("href")).split("/").pop();
+          assert(guided!==id && guided!==initial);
+          const created=await readStage(guided);
+          assert.deepEqual(created.stage.agentIds,agents);
+          assert.deepEqual(created.scenes.map(s=>s.content),paired.scenes.map(s=>s.content));
+          assert(created.outline.generationComplete);
+          assert.equal(created.scenes[1].actions[0].elementId,"passage-2");
+          const status=await course(page,"status",{stage:guided});
+          assert(status.bound && status.paired);
+          await course(page,"discuss",{stage:guided,agents,question:"Which telescope?"});
+          assert.deepEqual((await readStage(initial)).scenes,original.scenes);
+          fs.writeFileSync(pairFile,JSON.stringify({id,scenes:paired.scenes,
+            description:paired.stage.description,guided,status}));
+        } else {
+          const saved=load("paired");
+          await go("/classroom/"+saved.id);
+          const paired=await readStage(saved.id);
+          assert.deepEqual(paired.scenes,saved.scenes);
+          assert.equal(paired.stage.description,saved.description);
+          const stage=saved.guided;
+          assert.deepEqual(await course(page,"status",{stage}),saved.status);
+          await course(page,"discuss",{stage,agents,question:"Which telescope?"});
+          await course(page,"revoke",{stage,revision:saved.status.revision});
+          await course(page,"discuss",{stage,agents,question:"Which telescope?"},409);
+          assert.deepEqual((await readStage(stage)).scenes.map(s=>s.content),saved.scenes.map(s=>s.content));
+        }
         await go("/chat/"+chat+"?dt_workspace=");
         await launch.click();
         if(phase==="collect") {

@@ -17,10 +17,19 @@ def course_plan(sections, options, citation):
     chapters = []
     for order, content in enumerate(contents, 1):
         title = "Recall" if content["type"] == "quiz" else f"Passage {order}"
-        point = f"Unit {citation['page']} · Edition {options['sha256'][:12]}"
+        if isinstance(citation, tuple):
+            points = [f"Source {i} · Unit {hit['page']} · Edition {row['sha256'][:12]} · {hit['citationId']}"
+                      for i, (hit, row) in enumerate(zip(citation, options["items"]), 1)
+                      if content["type"] == "quiz" or order == i]
+            description = " / ".join(points)
+        else:
+            points = [f"Unit {citation['page']} · Edition {options['sha256'][:12]}"]
+            description = f"{points[0]} · {citation['citationId']}"
         outline = dict(id=f"camus-passage-{order}", order=order, title=title, type=content["type"],
-                       description=f"{point} · {citation['citationId']}", keyPoints=[point])
+                       description=description, keyPoints=points)
         chapters.append(dict(outline=outline, content=content))
+    if isinstance(citation, tuple):
+        return dict(title=f"Paired reading · Units {citation[0]['page']} and {citation[1]['page']}", chapters=chapters)
     return dict(title=f"Passage study · Unit {citation['page']} · {options['sha256'][:8]}", chapters=chapters)
 
 

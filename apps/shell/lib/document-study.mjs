@@ -161,6 +161,37 @@ export async function readingDocuments(scope) {
   return {rows:items.map(row=>readingOption(row,scope)).filter(Boolean)};
 }
 
+export async function knowledgeBases(scope) {
+  const bases=await catalog("knowledge-bases",scope);
+  const rows=bases.filter(row=>row.available && row.id).map(row=>({
+    key:"knowledge-"+row.id, name:row.name, baseId:row.id,
+    pointer:{reference:{engine:"tutor",kind:"knowledge-base",id:row.id},workspace:workspace(scope)}
+  }));
+  const counts=new Map();
+  for (const row of rows) counts.set(row.name,(counts.get(row.name)||0)+1);
+  const seen=new Map();
+  for (const row of [...rows].sort((a,b)=>a.key.localeCompare(b.key))) {
+    if (counts.get(row.name)>1) {
+      seen.set(row.name,(seen.get(row.name)||0)+1);
+      row.name+=" ("+seen.get(row.name)+")";
+    }
+  }
+  return {rows};
+}
+
+export async function knowledgeFiles(scope,baseRow,formats) {
+  const {files}=await gatewayPost(base+"/knowledge",{context:nativePointer("/",scope),
+    selection:{mode:"selected",references:[baseRow.pointer]}});
+  const extensions=await formats;
+  return files.flatMap(({id,name})=>{
+    const pdf=/\.pdf$/i.test(name);
+    if (!pdf && (media.test(name) || !extensions.includes(name.toLowerCase().match(/\.[^.]+$/)?.[0]))) return [];
+    return [{key:"knowledge-document-"+id,name,type:pdf?"PDF":"document",raw:true,
+      base:baseRow.baseId,collections:[{key:baseRow.key,name:baseRow.name,kind:"Knowledge"}],
+      pointer:{reference:{engine:"tutor",kind:"knowledge-document",id},workspace:workspace(scope)}}];
+  });
+}
+
 export async function notebooks(scope) {
   const {notebooks} = await catalog("notebooks",scope);
   return {rows:notebooks.filter(row=>row.id && row.record_count>0 && !row.unreadable).map(row=>({
@@ -206,6 +237,13 @@ export async function uploadDocument(file,scope) {
 
 export function evidenceHref(item,page) {
   const {reference,workspace} = item.pointer;
+  if (reference.kind==="knowledge-document") {
+    const parts=[item.base,...item.name.split("/")];
+    if (parts.some(value=>!value || /[\\/\x00-\x1f]/.test(value) || [".",".."].includes(value))) return null;
+    const [baseId,...file]=parts.map(encodeURIComponent);
+    const url=native("knowledge-bases/"+baseId+"/files/"+file.join("/"),workspace.id);
+    return item.type==="PDF"?url+"#page="+page.page:url;
+  }
   if (reference.kind==="notebook") {
     const id=page.location?.recordId;
     if (![reference.id,id].every(value=>typeof value==="string" && /^[\w-]+$/.test(value))) return null;

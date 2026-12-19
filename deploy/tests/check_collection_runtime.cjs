@@ -47,6 +47,24 @@ async function check(base,out,phase) {
     assert(group.tabs.some(tab=>tab.material.material_id===material));
     assert((await stages()).stages.find(row=>row.id===stage.id).folderId);
     await panel.locator("summary").click();
+    if (process.argv[5]==="registered") {
+      await button(/CamusOptics/).click();
+      await button(/Bench notes/).click();
+      if(phase==="before")await button("Index document").click();
+      await panel.getByText(/of 1 section searchable/).waitFor();
+      await panel.getByLabel("Search indexed pages").fill("prism");
+      await button("Search").click();
+      await button(/Section 1/).click();
+      assert.match(await panel.locator("mark").textContent(),/prism splits/);
+      const link=panel.getByRole("link",{name:"Download original"});
+      const href=await link.getAttribute("href");
+      assert.match(href,/^\/native\/tutor\/api\/knowledge-bases\/[^/]+\/files\/Lenses\/Bench%20notes.txt\?dt_workspace=$/);
+      assert.equal(await page.evaluate(async url=>(await fetch(url)).text(),href),
+        "The prism splits the beam. A glass lens refracts the light.");
+      assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await page.screenshot({path:path.join(out,"knowledge-"+phase+".png")});
+      await button("Sources").click();
+    }
     const groups=panel.getByRole("combobox",{name:"Collection"});
     await groups.selectOption({label:"Seminars · Lessons"});
     const entry=panel.locator(".pdf-list button").filter({hasText:stage.name});

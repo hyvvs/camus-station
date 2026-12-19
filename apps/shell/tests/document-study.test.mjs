@@ -1,7 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {organizeSources,sourceCollections,sourceMatches,pdfOption,originalHref,evidenceOptions,documentSession,searchTogether,verifyPair,evidenceHref,fileOption} from "../lib/document-study.mjs";
+import {knowledgeBases,knowledgeFiles,organizeSources,sourceCollections,sourceMatches,pdfOption,originalHref,evidenceOptions,documentSession,searchTogether,verifyPair,evidenceHref,fileOption} from "../lib/document-study.mjs";
 import {nativePointer} from "../continuous/shared-context.mjs";
+
+test("Knowledge bases resolve on demand and open the exact nested original in scope",async t=>{
+  const scope="r & d";
+  const chosen="workspace:r:kb:science";
+  const visits=[];
+  t.mock.method(globalThis,"fetch",async (path,options)=>{
+    if(path==="/gateway/auth/mode") return Response.json({mode:"account"});
+    if(path==="/gateway/auth/csrf") return Response.json({csrfToken:"fixture"});
+    visits.push(path);
+    if(path==="/native/tutor/api/knowledge-bases?dt_workspace=r%20%26%20d") return Response.json([
+      {id:chosen,name:"Science",available:true},{id:"admin:kb:science",name:"Science",available:true},
+      {id:"missing",name:"Deleted",available:false}]);
+    assert.equal(path,"/gateway/study-context/materials/library/knowledge");
+    assert.equal(options.method,"POST");
+    const {context,selection}=JSON.parse(options.body);
+    assert.deepEqual(context,nativePointer("/",scope));
+    assert.deepEqual(selection.references,[{reference:{engine:"tutor",kind:"knowledge-base",id:chosen},
+      workspace:context.reference}]);
+    return Response.json({files:[{id:"a",name:"Folder 1/#Book.pdf"},{id:"b",name:"Notes.txt"},
+      {id:"c",name:"lecture.mp4"},{id:"d",name:"database.sqlite"}]});
+  });
+  const bases=await knowledgeBases(scope);
+  assert.equal(visits.length,1);
+  assert.deepEqual(bases.rows.map(r=>r.name),["Science (2)","Science (1)"]);
+  const rows=await knowledgeFiles(scope,bases.rows[0],[".txt",".mp4"]);
+  assert.deepEqual(rows.map(row=>row.pointer.reference.kind),["knowledge-document","knowledge-document"]);
+  const root="/native/tutor/api/knowledge-bases/workspace%3Ar%3Akb%3Ascience/files/";
+  assert.equal(evidenceHref(rows[0],{page:48}),root+"Folder%201/%23Book.pdf?dt_workspace=r%20%26%20d#page=48");
+  assert.equal(evidenceHref(rows[1],{page:1}),root+"Notes.txt?dt_workspace=r%20%26%20d");
+  assert.equal(evidenceHref({...rows[0],name:"../Book.pdf"},{page:1}),null);
+  assert.equal(sourceMatches(rows,"Science Notes","","").length,1);
+});
 
 test("identical names from Library, Reading and Classroom retain distinct return paths",()=>{
   const file=pdfOption({id:"123",filename:"Study.pdf"},"Research & theory");

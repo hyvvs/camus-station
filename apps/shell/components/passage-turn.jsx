@@ -58,13 +58,13 @@ function CourseDraft({stage,draft}) {
     } finally {request.current=null;wait(false);}
   }
   return <section className="passage-turn" aria-label="Interrupted lesson">
-    <strong>{lesson?"Lesson ready":"Interrupted lesson"} · Unit {draft.unit}</strong>
+    <strong>{lesson?"Lesson ready":"Interrupted lesson"} · {draft.units?"Units "+draft.units.join(" and "):"Unit "+draft.unit}</strong>
     {lesson ? <a href={"/classroom/"+encodeURIComponent(lesson)}>Open resumed lesson</a> : <>
-      <small>Edition {draft.edition} · Your saved work stays in Classroom.</small>
+      <small>{draft.editions?"Editions "+draft.editions.join(" and "):"Edition "+draft.edition} · Your saved work stays in Classroom.</small>
       {review && <>
-        <blockquote>{review.quote}</blockquote>
+        {(review.quotes||[review.quote]).map((quote,i)=><blockquote key={i}>{quote}</blockquote>)}
         <small>{review.count} saved {review.count===1?"scene":"scenes"} · {review.provider} · {review.model}</small>
-        <small>Resume this lesson and allow the Guide and Reader to use this passage again.
+        <small>Resume this lesson and allow the Guide and Reader to use {review.quotes?"both passages":"this passage"} again.
           Camus reuses the saved plan. No new model request is needed to finish it.</small>
       </>}
       <div className="pdf-line">
@@ -109,7 +109,7 @@ function CurrentBinding({recipient,binding,edit}) {
   </section>;
   if (course) return <section className="passage-turn" aria-label="Course source">
     <strong>Guided discussion</strong>
-    <small>The Guide and Reader use the saved passage. Revoking access stops future answers and keeps the course.</small>
+    <small>The Guide and Reader use {binding.paired?"both saved passages":"the saved passage"}. Revoking access stops future answers and keeps the course.</small>
     <button type="button" disabled={busy} onClick={disconnect}>Revoke passage access</button>
     {error && <span role="alert">{error}</span>}
   </section>;
