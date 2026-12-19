@@ -16,6 +16,7 @@ import {
   Settings2,
   Search,
   Command,
+  BookOpenText,
   Palette,
   X,
   Grid2X2,
@@ -49,7 +50,7 @@ import { AppearancePanel } from "./appearance.jsx";
 
 const PRIMARY_DOCK_ITEMS = ["home", "chat", "skills", "classroom", "library"];
 
-export function Desktop({ active, pageTitle, links, tools, children, native = false }) {
+export function Desktop({ active, pageTitle, links, tools, children, studyPanel = null, native = false }) {
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [dockVisible, setDockVisible] = useState(true);
@@ -201,6 +202,10 @@ export function Desktop({ active, pageTitle, links, tools, children, native = fa
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
+            {studyPanel && <button className="icon-button glass" title="Study a passage"
+              aria-label="Study a passage" aria-haspopup="dialog" onClick={()=>open("passage")}>
+              <BookOpenText size={19}/>
+            </button>}
             {native && !["classroom", "settings"].includes(active) && <button
               className="icon-button glass" aria-label="Tutor tools"
               aria-controls="native-workspace-tools" aria-expanded={nativeToolsOpen}
@@ -326,14 +331,15 @@ export function Desktop({ active, pageTitle, links, tools, children, native = fa
           <span>Local workspace</span>
         </footer>}
       </div>
-      <AnimatePresence>
+      {/* A rapid reopen must never recover a dismissed passage or pending submission. */}
+      <AnimatePresence key={overlay === "passage" ? "passage" : "desktop"}>
         {overlay && (
           <dialog
             aria-labelledby="desktop-dialog-title"
             ref={dialog}
             className={
               "desktop-dialog glass " +
-              (overlay === "appearance" ? "appearance-dialog" : "")
+              (overlay === "appearance" ? "appearance-dialog" : overlay === "passage" ? "passage-dialog" : "")
             }
             onCancel={(e) => {
               e.preventDefault();
@@ -363,6 +369,7 @@ export function Desktop({ active, pageTitle, links, tools, children, native = fa
                   <h2 id="desktop-dialog-title">
                     {
                       {
+                        passage: "Study a passage",
                         appearance: "Appearance",
                         shortcuts: "Keyboard shortcuts",
                         tools: "Learning tools",
@@ -380,7 +387,7 @@ export function Desktop({ active, pageTitle, links, tools, children, native = fa
                   <X size={20} />
                 </button>
               </div>
-              {overlay === "appearance" ? (
+              {overlay === "passage" ? studyPanel : overlay === "appearance" ? (
                 <>
                   <AppearancePanel compact />
                   <div className="dialog-footer"><button className="secondary-action" onClick={close}>Done</button></div>

@@ -30,10 +30,10 @@ export async function gatewayGet(path) {
   if(!response.ok)throw await failure(response,response.status===401?'Sign in to manage your workspace.':'Could not load your workspace. Try again.');
   return response.json();
 }
-export async function gatewayPost(path, body = {}, stream = false) {
+export async function gatewayPost(path, body = {}, stream = false, signal) {
   await workspaceReady();
   const {csrfToken}=await gatewayGet('/auth/csrf');
-  const response=await fetch('/gateway'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify(body)});
+  const response=await fetch('/gateway'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify(body),signal});
   if(!response.ok)throw await failure(response,'The request could not be completed.');
   if(typeof window!=='undefined' && ['/connections/activate','/connections/restore','/connections/routing'].includes(path))window.dispatchEvent(new Event('camus:engine-settings-changed'));
   return stream?response:response.json();

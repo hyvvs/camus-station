@@ -1,7 +1,7 @@
 """Short-lived, read-only passage scopes for native learning consumers.
 
-No instructions, tools, provider or answer dispatch. A scope pins the selected
-edition to one exact native destination. It never replaces a fresh grant check.
+Reader handles and reviewed generation handles are independent. Neither one
+replaces a fresh native grant, citation or destination check.
 """
 from collections import OrderedDict
 import re
@@ -34,11 +34,18 @@ class Evidence:
         # Only fingerprints and deadlines. A restart, eviction or a different
         # worker requires explicit recapture instead of falling back to Library.
         self.pending = OrderedDict()
+        self.running = set()
 
     async def read(self, service, principal, snapshot, row, action, options, revalidate, execute):
-        require(action in {"open", "search", "verify"}, 404)
+        from source_turn import checked_generation, route
+        turn = action in {"review", "generate"}
+        require(turn or action in {"open", "search", "verify"}, 404)
         required = {"recipient", "first", "last", "sha256", "mode"}
-        if action == "search":
+        if turn:
+            required.update(("question", "citation"))
+            if action == "generate":
+                required.add("scope")
+        elif action == "search":
             required.update(("scope", "query"))
         elif action == "verify":
             required.update(("scope", "citation"))
@@ -69,10 +76,17 @@ class Evidence:
             return await service.resolver.context(principal, recipient, {})
 
         destination = await target()
-        binding = digest([principal.session_hash, snapshot, row["sourceId"], destination, mode, first, last, sha])
+        purpose = "read"
+        if turn:
+            require(pair in {("tutor","conversation"), ("classroom","stage")}, 400)
+            question = options["question"]
+            require(isinstance(question, str) and question.strip() and len(question)<=1000, 400)
+            model = await route(service, principal, pair[0])
+            purpose = ["turn", options["citation"], question, model["stamp"]]
+        binding = digest([principal.session_hash, snapshot, row["sourceId"], destination, mode, first, last, sha, purpose])
 
         def check_scope():
-            if action != "open":
+            if action not in {"open", "review"}:
                 key = options["scope"]
                 require(isinstance(key, str), 400)
                 expected, until = self.pending.get(key, (None, 0))
@@ -88,22 +102,26 @@ class Evidence:
         params = dict(sha256=sha)
         if action == "search":
             params.update(query=options["query"], first=first, last=last)
-        elif action == "verify":
+        elif action == "verify" or turn:
             candidate = options["citation"]
             require(isinstance(candidate, dict) and set(candidate) == {"page","start","quote","citationId"}, 400)
             params.update(passage(dict(candidate, first=first, last=last), first, last), first=first, last=last)
-        result = await execute("status" if action == "open" else action, params, current)
+        operation = "verify" if turn else ("status" if action == "open" else action)
+        result = await execute(operation, params, current)
         await current()
         require(isinstance(result, dict) and result.get("sha256") == sha)
         require(type(result.get("total")) is int and result["total"] >= last, 416)
         output = dict(mode=mode, recipient=recipient.to_payload(), first=first, last=last, sha256=sha,
                       provenance="selected-source")
-        if action == "open":
+        def issue(ttl):
             key = secrets.token_urlsafe(32)
-            self.pending[key] = (binding, monotonic()+900)
+            self.pending[key] = (binding, monotonic()+ttl)
             while len(self.pending) > 256:
                 self.pending.popitem(last=False)
-            return dict(output, scope=key)
+            return key
+
+        if action == "open":
+            return dict(output, scope=issue(900))
         if action == "search":
             coverage = result.get("coverage")
             require(isinstance(coverage, dict) and coverage.get("first") == first and coverage.get("last") == last)
@@ -116,4 +134,27 @@ class Evidence:
         require(verified == candidate and isinstance(result.get("text"), str))
         offset = verified["start"]
         require(result["text"][offset:offset+len(verified["quote"])] == verified["quote"])
+        if action == "review":
+            return dict(output, scope=issue(300), model=model["model"], provider=model["provider"])
+        if action == "generate":
+            # Claim synchronously after the last await. A concurrent submit or
+            # retry must not produce another provider charge.
+            check_scope()
+            key = options["scope"]
+            require(key not in self.running)
+            self.running.add(key)
+            try:
+                answer = await checked_generation(service, principal, pair[0], model, options, verified, current)
+                # Reopen the original after generation, including byte checks
+                # for metadata-only Classroom files. Never trust a cached quote.
+                final = await execute("verify", params, current)
+                await current()
+                require(final.get("sha256") == sha and final.get("citation") == result["citation"])
+                require(final.get("text") == result["text"])
+                require(await route(service, principal, pair[0]) == model)
+                await current()
+                return dict(output, citation=verified, answer=answer)
+            finally:
+                self.running.discard(key)
+                self.pending.pop(key, None)
         return dict(output, citation=verified)

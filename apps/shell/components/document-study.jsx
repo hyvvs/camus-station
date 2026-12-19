@@ -1,5 +1,6 @@
 "use client";
 import {useCallback, useEffect, useRef, useState} from "react";
+import PassageTurn from "./passage-turn.jsx";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
 import {sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
 
@@ -11,11 +12,17 @@ export default function DocumentStudy({study}) {
 function WorkspaceStudy({study}) {
   const [open,setOpen] = useState(false);
   const [item,choose] = useState(null);
+  const contents = item ?
+    <StudySearch key={study.workspace} study={study} item={item} back={()=>choose(null)}/> :
+    <Sources scope={study.workspace} choose={choose}/>;
+  if (study.recipient) return <div className="document-study">
+    {!item && <p>Find a passage to {study.recipient.reference.engine==="tutor" ?
+      "answer a question in this chat" : "make a recall exercise for this lesson"}. Review it before sending.</p>}
+    {contents}
+  </div>;
   return <details className="document-study" onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary><FileSearch size={16}/>Search & compare<ChevronRight size={14}/></summary>
-    {open && (item ?
-      <StudySearch key={study.workspace} study={study} item={item} back={()=>choose(null)}/> :
-      <Sources scope={study.workspace} choose={choose}/>)}
+    {open && contents}
   </details>;
 }
 
@@ -274,7 +281,10 @@ function StudySearch({study,item,back}) {
           (link.includes("#t=")?"Play from "+page.location.label:"Open recording"):items[page.index].type==="document"?"Open original":"Open original PDF · page "+page.page}</a>}
     <div className="pdf-page" tabIndex={0} key={page.page}>{mark?<>{Array.from(page.text).slice(0,mark.start).join("")}
       <mark ref={node=>{if(node)node.parentNode.scrollTop=Math.max(0,node.offsetTop-56);}}>{mark.quote}</mark>
-      {Array.from(page.text).slice(mark.end).join("")}</>:page.text}</div></>}
+      {Array.from(page.text).slice(mark.end).join("")}</>:page.text}</div>
+    {study.recipient && mark && !looking && scopes[page.index] &&
+      <PassageTurn key={mark.citationId} recipient={study.recipient} source={scopes[page.index]} mark={mark}/>}
+    </>}
   </div>;
 }
 
@@ -326,9 +336,9 @@ function SourceRange({study,item,index,report,clear,semantic}) {
     async function open() {
       const session = await documentSession(study.client,study.workspace,item.pointer,()=>current);
       if (!current) return;
-      const guarded=async (...args)=>{
+      const invoke=async (operation,args)=>{
         try {
-          const value=await session(...args);
+          const value=await operation(...args);
           if (!current || run.current!==guarded) throw new Error("Reopen the source.");
           return value;
         } catch(e) {
@@ -336,6 +346,8 @@ function SourceRange({study,item,index,report,clear,semantic}) {
           throw e;
         }
       };
+      const guarded=(...args)=>invoke(session,args);
+      guarded.turn=(...args)=>invoke(session.turn,args);
       guarded.revalidate=session.revalidate;
       run.current=guarded;
       const status = await guarded("status");

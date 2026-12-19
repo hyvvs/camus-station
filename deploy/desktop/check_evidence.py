@@ -55,6 +55,19 @@ def check_evidence(request, csrf, chat, stage):
             assert call(index,"verify",proof)["citation"] == hit
             call(index,"verify",dict(limited,citation=hit),409)
             call(index,"verify",dict(allowed,citation=dict(hit,quote="invented")),409)
+            turn = {k:v for k,v in proof.items() if k != "scope"}
+            turn["question"] = "Which instrument?"
+            review = call(index,"review",turn)
+            assert review["model"] == "study-a"
+            confirmed = dict(turn,scope=review["scope"])
+            call(index,"generate",dict(confirmed,question="Different question"),409)
+            call(index,"generate",dict(confirmed,scope=proof["scope"]),409)
+            delivery = call(index,"generate",confirmed)
+            answer = delivery["answer"]
+            assert delivery["citation"] == hit and answer["excerpt"] == "The crimson telescope."
+            assert ("gap" in answer) == (recipient == lesson)
+            assert ("outsideExplanation" in answer) == (mode == "allow-outside")
+            call(index,"generate",confirmed,409)
             opened.append((index,proof))
         for (index, proof), (_, other) in zip(opened, reversed(opened)):
             call(index,"verify",dict(proof,citation=other["citation"]),409)

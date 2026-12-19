@@ -302,6 +302,36 @@ service.save(catalog)
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
+    def do_POST(self):
+        import json
+        assert self.path == "/v1/chat/completions"
+        request = json.loads(self.rfile.read(int(self.headers['content-length'])))
+        assert set(request) == {"model","stream","messages"}
+        assert request["model"] == "study-a" and request["stream"] is False
+        system, user = request["messages"]
+        assert system["role"] == "system" and user["role"] == "user"
+        data = json.loads(user["content"])
+        assert set(data) == {"question","passage"}
+        passage = data["passage"]
+        if data["question"] == "Which instrument?":
+            excerpt, gap = "The crimson telescope.", "crimson"
+            assert "Page 22" not in passage
+        else:
+            assert data["question"] == "What happens to the light?"
+            excerpt, gap = "Refraction through a lens", "Refraction"
+        assert excerpt in passage
+        answer = {"excerpt":excerpt}
+        if "recall exercise" in system["content"]:
+            answer["gap"] = gap
+        if "optional extra" in system["content"]:
+            answer["extra"] = "Separate background"
+        message = {"role":"assistant","content":json.dumps(answer)}
+        body = json.dumps({"choices":[{"message":message,"finish_reason":"stop"}]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
     def do_GET(self):
         if self.path != "/v1/models":
             self.send_error(404)
@@ -395,6 +425,8 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         assert result.stdout.decode().strip()==marker
         checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
         if args.collections:
+            if args.direct_lesson and documents:
+                compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
             collections('after')
             if args.direct_lesson and documents:
                 verify_evidence()
@@ -415,6 +447,10 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             status,body=browser_request('GET','/gateway/connections')
             assert status==200 and json.loads(body)['learning']['model']=='study-a'
             checks.append('Same session, model, 8 Chat services and 21 Classroom roles after restart, zero external calls')
+            if args.direct_lesson and documents:
+                subprocess.run(['node',str(ROOT/'deploy/tests/check_passage_turn.cjs'),
+                                f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=140,check=True)
+                checks.append('Saved Chat and Classroom passage turns verified with isolated model and native routing')
             if 'optionalProviders' in pointer:
                 # Save once, first change just the API, then optionally change
                 # all four versions together. Keep the same session through Undo.

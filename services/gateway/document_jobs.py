@@ -170,6 +170,12 @@ def register_documents(app, service, write_dependency, enabled, still_current):
     async def evidence(request: Request, action: str, principal=Depends(write_dependency)):
         return await operate(request, action, principal, service.capture, scoped=True)
 
+    @app.post("/gateway/study-context/materials/library/turn/{action}")
+    async def passage_turn(request: Request, action: str, principal=Depends(write_dependency)):
+        if action not in {"review", "generate"}:
+            raise HTTPException(404, "Unknown study operation")
+        return await operate(request, action, principal, service.turn_capture, scoped=True)
+
     @app.post("/gateway/study-context/materials/library/capture")
     async def library_source(request: Request, principal=Depends(write_dependency)):
         enabled(principal)
@@ -212,6 +218,8 @@ def register_documents(app, service, write_dependency, enabled, still_current):
             raise HTTPException(422, ERRORS[422])
 
         async def revalidate():
+            if scoped and await request.is_disconnected():
+                raise HTTPException(409, "Study request canceled")
             still_current(request, principal)
             if await capture(*args, metadata=True) != snapshot:
                 raise HTTPException(409, ERRORS[409])

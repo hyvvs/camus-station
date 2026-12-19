@@ -4,6 +4,7 @@ Native engines receive owner/engine-bound opaque capabilities, never OAuth or
 provider credentials. Actual keys stay encrypted in the canonical vault.
 """
 from __future__ import annotations
+import asyncio
 import hashlib
 import json
 import logging
@@ -158,7 +159,7 @@ class ProviderBridge:
                 raise ConnectionError('model_unavailable',
                                       'This model was removed. Restore it or choose another in Settings > Connections & models.', 422)
 
-    async def handle(self,request,path):
+    async def handle(self,request,path,*,before_study_send=None):
         cap=self.authenticate(request);record=self.live(cap)
         if not path or any(part in {'.','..'} for part in path.split('/')) or '\\' in path or ':' in path:
             raise ConnectionError('invalid_path','Unsupported provider route.',404)
@@ -180,6 +181,10 @@ class ProviderBridge:
                 raise ConnectionError('connection_changed', 'This provider changed. Review it before retrying.', 409)
             if request.method == 'POST' and path.rstrip('/') in {'chat/completions', 'responses', 'completions'}:
                 self.check_model(cap, record, (raw or {}).get('model'))
+            if before_study_send:
+                await before_study_send()
+                if self.live(cap)['revision'] != record['revision']:
+                    raise ConnectionError('connection_changed','Review the provider again.',409)
             return await self.proxy(request,path,cap,record,bytes(chunks),content_type)
         if request.method=='GET' and path=='models':
             models=await self.allowed_models(cap['owner'],cap['connection'])
@@ -192,12 +197,21 @@ class ProviderBridge:
         try:body=response_body(raw)
         except (KeyError,TypeError,AttributeError):raise ConnectionError('invalid_request','Invalid conversation or tool definition.') from None
         direct=path=='responses'
-        if not direct:self.replay_reasoning(cap,body)
+        if before_study_send:
+            # No retained reasoning or provider tool sessions in a scoped call.
+            body.pop("include", None)
+        elif not direct:
+            self.replay_reasoning(cap,body)
         token=await self.chatgpt.access(cap['owner'],cap['connection'])
+        if before_study_send:
+            await before_study_send()
         self.live(cap)
         client=httpx.AsyncClient(timeout=httpx.Timeout(900,connect=15),trust_env=False,follow_redirects=False,transport=self.chatgpt.transport)
         try:
             response=await client.send(client.build_request('POST',RESOURCE+'/responses',headers={'Authorization':'Bearer '+token,'Accept':'text/event-stream'},json=body),stream=True)
+        except asyncio.CancelledError:
+            await client.aclose()
+            raise
         except httpx.HTTPError:
             await client.aclose();raise ConnectionError('provider_unavailable','The model connection is unavailable. Try again.',503) from None
         if response.status_code!=200:
@@ -213,11 +227,22 @@ class ProviderBridge:
                 async for event in events(response):
                     self.live(cap)
                     validate_event(event)
+                    if before_study_send:
+                        # Some hosted tools appear only in the terminal output.
+                        # Reject them before translation could discard their type.
+                        output = (event.get('response') or {}).get('output') or []
+                        if ('item' in event and event['item'] is not None):
+                            output = [event['item'], *output]
+                        if ('_call' in event.get('type','') or any(
+                            not isinstance(item,dict) or item.get("type") not in {"message","reasoning"}
+                            for item in output
+                        )):
+                            raise ConnectionError("invalid_study_result","Unexpected operation in study response.",502)
                     if direct:
                         if event.get('type')=='response.completed':terminal=event.get('response')
                         if stream:yield 'event: '+str(event.get('type','message'))+'\ndata: '+json.dumps(event)+'\n\n'
                     else:
-                        if event.get('type')=='response.completed':self.remember_reasoning(cap,event.get('response',{}))
+                        if not before_study_send and event.get('type')=='response.completed':self.remember_reasoning(cap,event.get('response',{}))
                         for chunk in completion.feed(event):
                             if stream:yield 'data: '+json.dumps(chunk)+'\n\n'
                 if direct:
@@ -254,6 +279,9 @@ class ProviderBridge:
         client=httpx.AsyncClient(timeout=httpx.Timeout(900,connect=15),transport=transport,follow_redirects=False,trust_env=False)
         try:
             response=await client.send(client.build_request(request.method,url,headers=headers,content=body),stream=True)
+        except asyncio.CancelledError:
+            await client.aclose()
+            raise
         except httpx.HTTPError:
             await client.aclose();raise ConnectionError('provider_unavailable','The configured provider is unavailable or its address is not allowed.',503) from None
         if not 200<=response.status_code<300:

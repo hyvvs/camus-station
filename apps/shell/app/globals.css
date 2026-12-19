@@ -2695,6 +2695,22 @@ fieldset.appearance-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
   min-width:0; min-height:0;
 }
 .study-grid .study-library { grid-area:library; padding-block:16px; }
+.passage-dialog > div { display:flex; flex-direction:column; max-height:calc(82dvh - 56px); }
+.passage-dialog .dialog-heading { flex:none; margin-bottom:0; }
+.passage-dialog .document-study { overflow:auto; overscroll-behavior:contain; padding-inline:4px; }
+@media (max-width:650px) {
+  .passage-dialog > div { max-height:calc(100dvh - 72px); }
+}
+/* Keep the original accessible on reveal without giving away the missing term. */
+.passage-dialog .pdf-page:has(+ [data-recall] details:not([open])) { display:none; }
+.passage-turn details { margin-bottom:12px; }
+.passage-turn { display:grid; gap:10px; padding-top:14px; border-top:1px solid var(--rim); }
+.passage-turn :is(p,blockquote) { white-space:pre-wrap; margin:4px 0 10px; line-height:1.55; }
+.passage-turn blockquote { padding-inline:12px; border-inline-start:2px solid var(--desktop-accent); }
+.pdf-work .passage-turn label:has(textarea) { display:grid; grid-template-columns:minmax(0,1fr); }
+.passage-turn textarea { resize:vertical; width:100%; min-height:64px; border-radius:12px; border:1px solid var(--rim);
+  padding:10px; background:rgb(var(--text-rgb)/.045); font:inherit; font-size:14px; color:var(--text); }
+.passage-turn .pdf-line { margin-top:8px; }
 .document-study { margin-top:12px; padding-top:10px; border-top:1px solid var(--rim); font-size:13px; }
 .document-study summary,.pdf-work button,.pdf-line,.pdf-work label { display:flex; align-items:center; gap:8px; }
 .document-study summary { width:fit-content; cursor:pointer; padding:6px; font-weight:550; }

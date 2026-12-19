@@ -3,6 +3,7 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState,useMemo} from 'rea
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {ChatExtensionsContext} from './chat-extensions.jsx';
 import {ChatLayout} from './chat-layout.jsx';
+import DocumentStudy from '../components/document-study.jsx';
 import {Desktop} from '../components/desktop.jsx';
 import {ContinuousFrameContext,StudyHomeContext} from '../components/frame-boundary.jsx';
 import {moveWithinBook} from './book-navigation.mjs';
@@ -60,6 +61,11 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  const styleReady=useCallback(value=>setStyled(value),[]);
  const chatMatch=owner==='tutor'&&pathname.match(/^\/chat(?:\/([A-Za-z0-9_-]+))?$/);
  const [skillSlot,setSkillSlot]=useState(null);
+ const stageId=owner==='classroom' && pathname.match(/^\/classroom\/([A-Za-z0-9_-]+)$/)?.[1];
+ const recipient=stageId ? {reference:{engine:'classroom',kind:'stage',id:stageId},workspace:null}
+   : chatMatch?.[1] && !chatUnavailable ? nativePointer(pathname,workspace) : null;
+ const studyPanel=ready && typeof workspace==='string' && recipient ?
+   <DocumentStudy key={pathname+'?'+search.toString()} study={{...homeContext,recipient}}/> : null;
  const chatExtension=useMemo(()=>chatMatch?{skillSlot,setSkillSlot,unavailable:chatUnavailable?localHref('/chat'):null,retryContext:()=>contextClient.retry(),key:pathname+'?'+search.toString(),sessionId:chatMatch[1]||null,shell:'',onNavigate:href=>router.push(href)}:null,[owner,pathname,search,router,chatUnavailable,localHref,contextClient,skillSlot]);
  const [classroomSettings,setClassroomSettings]=useState(false);
  const route=owner==='shell'?{active:pathname.startsWith('/settings')?'settings':pathname==='/skills'?'skills':'home',title:undefined}:nativeRoute(owner,pathname,owner==='classroom'&&classroomSettings);
@@ -124,7 +130,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  return <ContinuousFrameContext.Provider value={true}>
   <NativeViewport engine={owner}/><NativeFieldLabels engine={owner}/><NativeModalInteractions engine={owner}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
   <div id="merge-desktop-root"><SessionContinuity contextError={rejected&&!chatUnavailable?'':contextError.message} newChat={chatUnavailable?localHref('/chat'):null} onRetryContext={()=>contextClient.retry()}/><NativeStyles engine={owner} onReady={styleReady}/>
-   <Desktop active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={homeContext}>{children}</StudyHomeContext.Provider>:null}</Desktop>
+   <Desktop studyPanel={studyPanel} active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={homeContext}>{children}</StudyHomeContext.Provider>:null}</Desktop>
    {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}
    {ready&&owner!=='shell'&&styled!==owner&&styled!=='failed'&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
   </div>

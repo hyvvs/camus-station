@@ -104,6 +104,14 @@ class MaterialSelection:
         No implicit resources, transcript access or mutation of the resume target.
         Only the document reader can consume this proof.
         """
+        return await self.single_source(principal, expected, context, selection, metadata)
+
+    async def turn_capture(self, principal, expected, context, selection, *, metadata=False):
+        """One deliberately submitted source. Do not copy or overwrite a chat's saved selection."""
+        proof = await self.single_source(principal, expected, context, selection, metadata)
+        return {**proof, "intent":"single-turn"}
+
+    async def single_source(self, principal, expected, context, selection, metadata):
         if (context is None or context.workspace is not None or
                 (context.reference.engine, context.reference.kind) != ("tutor", "workspace") or
                 selection.mode != "selected" or len(selection.references) != 1):
