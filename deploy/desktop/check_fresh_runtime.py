@@ -582,7 +582,7 @@ assert (key, before) == transcript()
             if args.guided_restore:
                 def guided(phase):
                     subprocess.run(['node',str(ROOT/'deploy/tests/check_guided_restore.cjs'),
-                                    f'http://{runtime_host}:{PORT}',str(out),phase],
+                                    f'http://{runtime_host}:{PORT}',str(out),phase,str(args.direct_lesson.resolve())],
                                    cwd=ROOT,timeout=210,check=True)
                 guided('prepare')
                 if args.interrupt_guided:
@@ -613,6 +613,7 @@ assert (key, before) == transcript()
                     health()
                     compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
                     guided('reopen')
+                    checks.append('Restored citations in scripts, both decks, resource packs, Classroom ZIP, offline HTML and notebook Markdown')
                     checks.append('Paired guided course, two speakers, restored discussion and explicit revocation')
                     checks.append('Restored discussion references, exact export and saved native notebook without renewing AI')
                     checks.append('Paired Classroom lesson with two verified sources, slides and quiz reopened after restart')

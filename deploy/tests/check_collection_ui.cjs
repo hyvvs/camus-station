@@ -59,7 +59,8 @@ async function check() {
               return json({text:"Camus ref "+"b".repeat(24)+"\\nlight travels in a straight line.",reference:"b".repeat(24)});
             }
             if(api.endsWith("/citation")) {
-              if((body.reference!=="a".repeat(64) && (body.key!=="a".repeat(64) || body.recipient.reference.id!=="example")) || window.revoke)
+              if((body.reference!=="a".repeat(64) && body.reference!=="b".repeat(24) &&
+                  (body.key!=="a".repeat(64) || body.recipient?.reference.id!=="example")) || window.revoke)
                 return json({detail:"Check source access."},{status:409});
               return json({before:"In a vacuum, ",excerpt:"light travels in a straight line.",
                 after:" A ray bends when it enters glass at an angle.",start:13,edition:"f".repeat(64),
@@ -129,6 +130,17 @@ async function check() {
       await page.locator("mark").waitFor();
       assert.equal(await page.locator("mark").innerText(),"light travels in a straight line.");
       await capture("markdown");
+      const line="Camus ref "+"b".repeat(24)+" · Unit 3 · Character 14 · Edition "+"f".repeat(64);
+      await page.getByLabel("Camus reference").fill(line);
+      await click("Check source");
+      await page.locator("mark").waitFor();
+      assert.equal(await page.locator("mark").innerText(),"light travels in a straight line.");
+      for (const ambiguous of [line+" "+exported,"Edition "+"a".repeat(64)]) {
+        await page.getByLabel("Camus reference").fill(ambiguous);
+        await click("Check source");
+        await page.getByRole("alert").waitFor();
+        assert.equal(await page.locator("mark").count(),0);
+      }
       await page.getByLabel("Camus reference").fill(exported+exported);
       await click("Check source");
       await page.getByRole("alert").waitFor();

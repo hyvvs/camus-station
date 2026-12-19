@@ -80,7 +80,7 @@ def save_lesson_sources(service, principal, doc, snapshot, selection, options, s
               stamp=lesson_stamp(doc), relation=relation))
 
 
-async def lesson_state(service, principal, recipient, saved):
+async def lesson_state(service, principal, recipient, saved, *, native_export=False):
     async with service.resolver.classroom_client(principal) as client:
         response = await client.get("/api/stages/" + segment(recipient.reference.id))
         require(response.status_code == 200)
@@ -100,6 +100,17 @@ async def lesson_state(service, principal, recipient, saved):
     discussions = recent(service, principal, recipient)
     if discussions:
         state["discussions"] = discussions
+    if native_export:
+        # The native editor hydrates legacy slides with schemaVersion 1.
+        # Derive that single additional fingerprint from the authorized
+        # document. Never trust a client-supplied migration or edit.
+        stamps = {}
+        for scene in doc["scenes"]:
+            content = scene.get("content")
+            if (scene.get("type") == "slide" and isinstance(content, dict)
+                    and "schemaVersion" not in content):
+                stamps[scene["id"]] = scene_stamp(dict(scene, content=dict(content, schemaVersion=1)))
+        state["hydrated"] = stamps
     if lesson_stamp(doc) != saved["stamp"]:
         state["changed"] = True
     return state

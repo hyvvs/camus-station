@@ -216,6 +216,65 @@ class CitationLesson(Inspector):
         stage = self.lesson(self.lesson()["scope"])["lessonId"]
         return self.fixture.pointer("classroom", "stage", stage, None)
 
+    def bundle(self, stage, scenes, status=200):
+        from study_citations import scene_stamp
+        return self.copy("/bundle",status,stage=stage["reference"]["id"],
+                         scenes=[dict(id=s["id"],stamp=scene_stamp(s)) for s in scenes])
+
+    def test_native_export_pins_scene_ids_and_rechecks_independent_grants(self):
+        stage = self.create()
+        one, two, quiz = self.document["scenes"]
+        from copy import deepcopy
+        original = deepcopy(self.document)
+        with patch("source_access.route",side_effect=AssertionError("Model access")):
+            rows = self.bundle(stage,[two,one])["sources"]
+            self.assertEqual(self.document, original)
+            self.assertEqual([r["id"] for r in rows],[one["id"],two["id"]])
+            self.assertEqual(len({r["reference"] for r in rows}),2)
+            for row in rows:
+                value = self.copy("",reference=row["reference"])
+                self.assertEqual(row["excerpt"],value["excerpt"])
+                self.assertEqual(row["character"],value["start"]+1)
+                self.assertEqual(row["edition"],value["edition"])
+                self.assertNotIn("before",row)
+            self.assertEqual(self.bundle(stage,[one])["sources"],[rows[0]])
+            self.assertFalse(self.bundle(stage,[dict(one,title="Unsaved edit"),quiz])["sources"])
+            hydrated = dict(one,content=dict(one["content"],schemaVersion=1))
+            self.assertEqual(self.bundle(stage,[hydrated])["sources"][0]["reference"], rows[0]["reference"])
+            self.assertFalse(self.bundle(stage,[dict(hydrated,title="Edit")])["sources"])
+            hydrated["content"]["schemaVersion"]=2
+            self.assertFalse(self.bundle(stage,[hydrated])["sources"])
+            self.bundle(stage,[one,one],409)
+            self.fixture.denied["/api/materials/material-1"] = 403
+            self.assertEqual(self.bundle(stage,[one,two])["sources"],[rows[1]])
+            two["title"]="Changed"
+            self.assertFalse(self.bundle(stage,original["scenes"][:2])["sources"])
+        self.assertEqual(len(self.sent),1)
+
+    def test_export_rechecks_first_source_after_second_and_stops_on_stage_edit(self):
+        stage = self.create()
+        one, two, _ = self.document["scenes"]
+        import study_citations
+        read = study_citations.original
+
+        async def change(*args):
+            value = await read(*args)
+            if args[2]["scene"] == two["id"]:
+                self.fixture.denied["/api/materials/material-1"] = 403
+            return value
+
+        with patch("study_citations.original",change):
+            only, = self.bundle(stage,[one,two])["sources"]
+            self.assertEqual(only["id"],two["id"])
+
+        async def edit(*args):
+            value = await read(*args)
+            two["title"]="New title"
+            return value
+
+        with patch("study_citations.original",edit):
+            self.bundle(stage,[two],409)
+
     def test_lesson_copy_distinguishes_edited_scenes(self):
         stage = self.create()
         item = dict(recipient=stage, index=1)

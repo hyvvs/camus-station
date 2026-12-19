@@ -93,6 +93,95 @@ def changed_number(first_values, text):
     return False
 
 
+# A small, auditable vocabulary for additional retrieval, never a verdict.
+# Each pair represents directions on one axis. Do not mix axes, infer the
+# scope of a negation, or discard a unit because it uses unfamiliar language.
+AXES = tuple((frozenset(a.split()), frozenset(b.split())) for a, b in (
+    ("higher more greater increased increases increase rose grew improved improves boosted raised rising gains",
+     "lower fewer less smaller declined decreased decreases decrease dropped fell reduced reduces cut lowered falling"),
+    ("faster sooner earlier accelerated hastened quicker",
+     "slower later delayed slowed postponed"),
+    ("allowed permits permitted enabled authorized legal",
+     "prohibited bans banned forbids forbidden barred illegal"),
+))
+VOCABULARY = (
+    "survival survive survived surviving survivors", "deaths died dying mortality fatalities",
+    "cost costs price prices expense expenses", "output yield yields production",
+    "error errors mistakes", "speed velocity", "temperature temperatures",
+    "growth grow grew growing", "risk risks likelihood probability", "rainfall precipitation rain",
+    "students learners pupils", "trees seedlings seedling saplings sapling",
+    "children child kids", "vehicles cars automobiles",
+)
+ALIASES = {word: group.split()[0] for group in VOCABULARY for word in group.split()}
+FAMILIES = {group.split()[0]: group.split() for group in VOCABULARY}
+DIRECTIONS = frozenset().union(*(side for axis in AXES for side in axis))
+NOISE = FRAME | MARKERS | REVISION | DIRECTIONS | frozenset("""
+after among around before concluded during effect effects experiment follow following had have
+if improvement into its measure measured measurements observed other report reported results
+same study studies than those trial under was were when while with without year years
+""".split())
+
+
+def concepts(words):
+    return {ALIASES.get(w, w) for w in words - NOISE if len(w) >= 3 and not w.isnumeric()}
+
+
+def opposing(words):
+    if words & {"not", "never", "no", "neither", "without", "cannot"}:
+        return None
+    directions = [other for axis in AXES for side, other in (axis, axis[::-1]) if words & side]
+    return directions[0] if len(directions) == 1 else None
+
+
+def alternatives(terms):
+    return "(" + " OR ".join(f'"{w}"' for w in sorted(terms)) + ")"
+
+
+def contrast_pair(db, job, first, last, topic, picked, inspected, deadline):
+    """Look beyond the usual windows, but only from a real topic hit."""
+    requested = concepts(topic)
+    if not requested:
+        return
+    attempted = set()
+    for seed in picked:
+        words = set(WORD.findall(seed[4].casefold()))
+        opposite = opposing(words)
+        anchors = concepts(words)
+        focus = anchors & requested
+        if not opposite or len(anchors) < 2 or not focus:
+            continue
+        key = opposite, frozenset(focus)
+        if key in attempted:
+            continue
+        attempted.add(key)
+        # One topic concept must recur, possibly in different words. Use
+        # exact FTS tokens and the same rowid interval as the original query.
+        terms = {w for k in focus for w in FAMILIES.get(k, [k])}
+        query = alternatives(terms) + " AND " + alternatives(opposite)
+        sql = ("SELECT page, offset, body FROM passages WHERE rowid BETWEEN ? AND ? "
+               "AND passages MATCH ? ORDER BY rowid DESC LIMIT 96")
+        best = None
+        for row in db.execute(sql, (first*stride(job), (last+1)*stride(job)-1, query)):
+            if time.monotonic() > deadline:
+                raise Refused(503)
+            if not first <= row["page"] <= last:
+                raise Refused(410)
+            inspected.add(row["page"])
+            for score, _, page, offset, text in sentences(row, terms):
+                other = set(WORD.findall(text.casefold()))
+                shared = anchors & concepts(other)
+                if (len(shared) < 2 or not shared & focus or not other & opposite
+                        or not opposing(other)):
+                    continue
+                rank = (len(shared & focus), len(shared), abs(page-seed[2]), score)
+                if best is None or rank > best[0]:
+                    best = rank, (score, True, page, offset, text)
+        if best:
+            return seed, best[1]
+        if len(attempted) >= 3:
+            return
+
+
 def collect(db, job, first, last, topic, deadline):
     cuts, sections = regions(job, first, last)
     inspected, leaders = set(), []
@@ -149,6 +238,14 @@ def collect(db, job, first, last, topic, deadline):
         choice = max(remaining, key=priority)
         picked.append(choice)
         remaining = [row for row in remaining if row[4].casefold().split() != choice[4].casefold().split()]
+    pair = contrast_pair(db, job, first, last, topic, picked, inspected, deadline)
+    if pair:
+        # Keep both originals visible even when the model selects just one.
+        # Preserve the same eight-slot cap and reserve an explicit revision.
+        selected = [(score, True, page, offset, text) for score, _, page, offset, text in pair]
+        keys = {" ".join(row[4].casefold().split()) for row in selected}
+        rest = [row for row in picked if " ".join(row[4].casefold().split()) not in keys]
+        picked = (selected + rest)[:8]
     return picked, sections, len(inspected)
 
 

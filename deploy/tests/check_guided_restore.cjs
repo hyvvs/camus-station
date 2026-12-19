@@ -43,7 +43,7 @@ async function course(page,action,data,expected=200) {
   assert.equal(events.at(-1).data.totalActions,0);
 }
 
-async function check(base,out,phase) {
+async function check(base,out,phase,classroomRoot) {
   assert(["http://shell.localhost:18107","http://localhost:18107"].includes(base));
   assert(["prepare","recover","revoked","interrupt","renew","collect","reopen"].includes(phase));
   const prepare=phase==="prepare";
@@ -191,6 +191,8 @@ async function check(base,out,phase) {
           const paired=await readStage(saved.id);
           assert.deepEqual(paired.scenes,saved.scenes);
           assert.equal(paired.stage.description,saved.description);
+          const {checkExports,exportsAfterEdit}=require("./check_cited_exports.cjs");
+          const {ids:exportedIds,line}=await checkExports(page,classroomRoot);
           const originals=[];
           await launch.click();
           await evidence.getByText(/The relationship is unclear/).waitFor();
@@ -200,6 +202,21 @@ async function check(base,out,phase) {
             originals.push(await inspect(phrase));
           }
           assert.notEqual(originals[0],originals[1]);
+          const opener=panel.getByText("Open a Camus reference",{exact:true});
+          await opener.click();
+          await panel.getByLabel("Camus reference").fill(line);
+          await button("Check source").click();
+          const restored=panel.getByLabel("Camus reference").locator("xpath=ancestor::details[1]").locator("mark");
+          await restored.waitFor();
+          assert.equal(await restored.textContent(),"Modern observatories telescope");
+          // An already open lesson may fill the dialog. The newly requested
+          // quote must be visible even when the opener started at the bottom.
+          await page.waitForFunction(mark=>{
+            return document.activeElement?.textContent==="Check source" &&
+              Array.from(mark.getClientRects()).some(r=>
+                document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)===mark);
+          },await restored.elementHandle());
+          await page.screenshot({path:path.join(out,"exported-reference.png")});
           await closeStudy();
           // Revise the disposable copy without altering the source or guided course.
           await page.goto(base+"/",{waitUntil:"domcontentloaded"});
@@ -214,6 +231,7 @@ async function check(base,out,phase) {
           assert.equal(await inspect("Modern observatories telescope"),originals[1]);
           await page.screenshot({path:path.join(out,"lesson-sources-edited.png")});
           await closeStudy();
+          await exportsAfterEdit(page,exportedIds);
           assert.deepEqual((await readStage(saved.id)).scenes,edit.scenes);
           const stage=saved.guided;
           assert.deepEqual(await course(page,"status",{stage}),saved.status);
@@ -260,6 +278,22 @@ async function check(base,out,phase) {
           assert.equal(notes.records.length,1);
           assert.equal(notes.records[0].metadata.camusReference,saved.refs[1]);
           assert(notes.records[0].output.includes(text.trimEnd()));
+          const second=await page.evaluate(async ({notebook,reference})=>{
+            const {csrfToken}=await (await fetch("/gateway/auth/csrf")).json();
+            const r=await fetch("/gateway/study-context/materials/citation/note",{
+              method:"POST",headers:{"X-CSRF-Token":csrfToken,"Content-Type":"application/json"},
+              body:JSON.stringify({target:{reference},notebook,workspace:""})});
+            return (await r.json()).reference;
+          },{notebook,reference:saved.refs[0]});
+          assert.equal(second,saved.refs[0]);
+          const bulk=await page.evaluate(async key=>{
+            const resp=await fetch("/native/tutor/api/notebooks/"+key+"/export?dt_workspace=");
+            if(!resp.ok)throw Error("Notebook export "+resp.status);
+            return resp.text();
+          },notebook);
+          assert(bulk.includes("Camus ref "+second) && bulk.includes("Optical instruments telescope"));
+          assert(bulk.includes("Camus ref "+saved.refs[1]) && bulk.includes(text.trimEnd()));
+          await require("./check_cited_exports.cjs").checkNoteCopies(page,classroomRoot,bulk,saved.refs);
           await page.screenshot({path:path.join(out,"discussion-reference.png")});
           await closeStudy();
           assert(!(await course(page,"status",{stage})).bound);

@@ -106,7 +106,59 @@ async def notebooks(service, principal, workspace):
     return rows
 
 
+async def export_sources(service, principal, data, guard):
+    """Project only unchanged scene claims requested by this native export."""
+    from source_discussion import pointer
+    from study_citations import KIND as LESSONS, lesson_key, lesson_state, original
+
+    require(set(data) == {"stage", "scenes"} and isinstance(data["stage"], str)
+            and isinstance(data["scenes"], list) and 1 <= len(data["scenes"]) <= 5)
+    recipient = pointer(data["stage"])
+    saved = vault(service).get(principal.owner_id, LESSONS, lesson_key(recipient))
+    require(saved)
+    selected = {}
+    for item in data["scenes"]:
+        require(isinstance(item, dict) and set(item) == {"id", "stamp"}
+                and isinstance(item["id"], str) and item["id"] not in selected
+                and re.fullmatch("[a-f0-9]{64}", item["stamp"]))
+        selected[item["id"]] = item["stamp"]
+
+    state = await lesson_state(service, principal, recipient, saved, native_export=True)
+    pending = []
+    for index, claim in enumerate(saved["claims"]):
+        if (claim["scene"] not in selected or selected[claim["scene"]] not in
+                (claim["stamp"], state["hydrated"].get(claim["scene"]))
+                or state["passages"][index] != "unchanged"):
+            continue
+        try:
+            value = await original(service, principal, claim, guard)
+        except HTTPException:
+            # One inaccessible original doesn't authorize substitutes or
+            # suppress an independent, still-accessible second passage.
+            continue
+        pending.append((index, claim, value))
+    await guard()
+    rows = []
+    for index, claim, value in pending:
+        # Recheck earlier claims after other sources have been read.
+        if len(pending) > 1:
+            try:
+                require(await original(service, principal, claim, guard) == value)
+            except HTTPException:
+                continue
+        target = dict(recipient=recipient.to_payload(), index=index)
+        key = remember(service, principal, dict(target=target))
+        rows.append(dict(id=claim["scene"], stamp=selected[claim["scene"]], reference=key,
+                         edition=value["edition"], unit=value["page"]["page"],
+                         character=value["start"]+1, excerpt=value["excerpt"],
+                         ocr=value["page"].get("method") == "ocr"))
+    require(await lesson_state(service, principal, recipient, saved, native_export=True) == state)
+    return dict(sources=rows)
+
+
 async def deliver(service, principal, data, action, guard):
+    if action == "bundle" and isinstance(data, dict):
+        return await export_sources(service, principal, data, guard)
     from study_citations import lookup
     fields = {"notebooks":{"workspace"}, "export":{"target"}, "note":{"target","workspace","notebook"}}
     require(isinstance(data, dict) and action in fields and set(data) == fields[action])

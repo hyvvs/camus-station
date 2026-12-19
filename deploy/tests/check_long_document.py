@@ -141,6 +141,18 @@ async def chat_on_index(call, sha):
         data = json.loads(chat.prompt(options["question"],matches,options["mode"])[1]["content"])
         passages = data["passages"]
         assert set(data)=={"question","passages"} and 1 <= len(passages) <= 8
+        if "survival" in options["question"]:
+            left, = [p for p in passages if p["unit"]==4]
+            right, = [p for p in passages if p["unit"]==1497]
+            assert "improved" in left["text"] and "Fewer" in right["text"]
+            # The model omits the second source. The learner must still see
+            # both sentences, without an invented model relationship.
+            selection = [dict(index=left["index"],excerpt="survival")]
+            message = dict(role="assistant",content=json.dumps(dict(matches=selection)))
+            raw = json.dumps(dict(choices=[dict(message=message,finish_reason="stop")]))
+            answer = validate_answer(raw,engine,options["mode"],matches)
+            await verify()
+            return answer
         if "eclipse" in options["question"]:
             assert all(set(p)=={"index","text","unit","source"} and p["source"]==1 for p in passages)
             early, = [p for p in passages if p["unit"]==3]
@@ -191,6 +203,16 @@ async def chat_on_index(call, sha):
             original = call("page",page=number)["text"]
             offset = proof_page["start"]
             assert original[offset:offset+len(term)]==term and checked.count(number)==3
+        reply = await ask("Find contradictions about survival")
+        assert "improved" in reply and "Fewer saplings survived" in reply, reply
+        assert "Also check this passage" in reply and "Possible disagreement" not in reply
+        assert "school" not in reply
+        refs = re.findall(r"#camus-source-([a-f0-9]{64})",reply)
+        assert len(refs)==2
+        for key,number in zip(refs,[4,1497]):
+            proof_page = await lookup(service,principal,dict(recipient=recipient.to_payload(),key=key),AsyncMock())
+            assert proof_page["page"]["page"]==number
+            assert proof_page["excerpt"] in call("page",page=number)["text"]
         for query in ["Summarize the eclipse across the book", "Find contradictions about the eclipse"]:
             reply = await ask(query)
             assert "Section summaries" in reply and "not twelve" in reply, reply
@@ -218,6 +240,9 @@ def long_book(root):
     from document_routes import validate
     start = time.monotonic()
     keys = {3: "Our measurements show that the eclipse lasts twelve minutes.",
+            4: "Seedling survival improved with drip irrigation.",
+            1496: "Fewer children survived the school outbreak.",
+            1497: "Fewer saplings survived where water arrived by drip.",
             1498: "Corrected measurements show the eclipse lasts nine minutes, not twelve.",
             2: "Jasper defines the lens. See page 1499.", 748: "Table 2: Orbit   182 days",
             750: "Crater observation log. [1] The older edition reads 181.",
@@ -305,6 +330,11 @@ def long_book(root):
     subset = call("overview",query="Summarize the eclipse",first=1200,last=1288)
     assert all(1200<=h["section"]["first"]<=h["page"]<=h["section"]["last"]<=1288 for h in subset["hits"])
     assert not call("overview",query="Summarize nebula")["hits"]
+    changes = call("overview",query="Summarize survival")
+    assert {h["page"] for h in changes["hits"] if h["section"]["review"]} == {4,1497}
+    assert [h["page"] for h in call("overview",query="Summarize survival",last=1496)["hits"]] == [4]
+    assert not call("overview",query="Summarize survival",first=5)["hits"]
+    print("Paraphrase, distracting outcome, unchanged quotes and range checks passed",flush=True)
     print("PASS four overview searches, seconds",round(time.monotonic()-before,3))
     import sys
     if "--chat" in sys.argv:
@@ -374,6 +404,28 @@ def saturated_sections(root):
         db.execute("INSERT INTO job VALUES(1,?,?,?,0,'fixture','[]')",(sha,total,total))
         for page in range(1,total+1):
             text = corrected if page==correction else "The orbit measures 120 days."
+            if page == 1:
+                text += " Production increased at the coastal wind farm."
+            elif page == 15:
+                text += " Vehicles reached the valley crossing sooner using the bridge."
+            elif page == 17:
+                text += " Students were permitted to use a calculator on the placement exam."
+            elif page == 7250:
+                text += " Cars took the bridge and arrived later at the valley crossing."
+            elif page == 7251:
+                text += " The bridge permitted cars into the valley crossing."
+            elif page == 7983:
+                text += " The placement exam banned calculator use for pupils."
+            elif page == 7984:
+                text += " Learners reached the exam room later with a calculator."
+            elif page == 7600:
+                text += " Coastal turbines delivered lower output during the winter."
+            elif page == 7601:
+                text += " Higher output at a coastal wind farm."
+            elif page == 7602:
+                text += " Lower output was observed in the northern factories."
+            elif page == 7603:
+                text += " Output was never lower at that coastal wind farm."
             if page==total:
                 text = "Background. " * 114 + "The measured pressure does not\nincrease under cooling."
                 chunks = list(passages(text))
@@ -386,6 +438,16 @@ def saturated_sections(root):
     def overview(query, **options):
         return idx.operate(root,folder,"overview",dict(sha256=sha,query=query,**options))
 
+    variation = overview("Summarize production")
+    assert sorted(h["page"] for h in variation["hits"]) == [1,7600], variation
+    assert all(h["section"]["review"] for h in variation["hits"])
+    assert [h["page"] for h in overview("Summarize production", last=7599)["hits"]] == [1]
+    for term, expected in (("vehicles", [15,7250]), ("students", [17,7983])):
+        findings = overview("Find contradictions about "+term)["hits"]
+        assert sorted(h["page"] for h in findings)==expected, findings
+        assert all(h["section"]["review"] for h in findings)
+        assert not overview("Summarize "+term,first=30)["hits"]
+    print("Opposing timing and permissions, cross-axis distractors and missing anchors passed",flush=True)
     result = overview("Summarize the orbit")
     assert result["coverage"]["searchable"]==total and result["coverage"]["sampled"]<total
     match, = [h for h in result["hits"] if h["page"]==correction]
@@ -438,6 +500,34 @@ def complex_layouts():
             assert [body.index(t) for t in order] == sorted(body.index(t) for t in order),body
             assert body.count("Figure 8.") == 1 and body.count("experiment.") == 10
         print("Two and three columns, spanning caption, rotation and endnote passed",flush=True)
+        # The main text occupies 60% of the page and crosses the midpoint.
+        # A short centered caption divides the two bands on the next page.
+        uneven = pdf.new_page(width=600,height=800)
+        for y, row in ((70,"Top"), (290,"Bottom")):
+            for x, w, side in ((24,365,"Main"),(420,151,"Inset")):
+                assert uneven.insert_textbox((x,y,x+w,y+160),side+row+prose*2,fontsize=10) >= 0
+        split = pdf.new_page(width=600,height=840)
+        expected = []
+        for y,band in ((50,"First"),(450,"Second")):
+            for x,side in ((30,"West"),(335,"East")):
+                for i in range(2):
+                    token = f"{band}{side}{i}"
+                    expected.append(token)
+                    top = y+i*130
+                    assert split.insert_textbox((x,top,x+225,top+120),token+prose,fontsize=10) >= 0
+            if y == 50:
+                split.draw_rect((55,280,545,355))
+                split.insert_text((265,380),"Fig. 2. Orbit.")
+                expected.append("Fig. 2.")
+        from collections import Counter
+        for page, order in ((pdf[-2],["MainTop","MainBottom","InsetTop","InsetBottom"]),
+                            (split,expected)):
+            for rotation in (0,90,180,270):
+                page.set_rotation(rotation)
+                body = extract(page,False)[1]
+                assert [body.index(t) for t in order] == sorted(body.index(t) for t in order),body
+                assert Counter(body.split()) == Counter(page.get_text(sort=True).split())
+        print("Asymmetric columns and short centered caption passed in four orientations",flush=True)
         # A short data grid must stay row-major.
         page=pdf.new_page()
         for i in range(24):

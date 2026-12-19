@@ -41,14 +41,36 @@ def passages(text):
         start = end
 
 
-def parallel(rows, width, count):
-    """Require two independent prose blocks and a clear gutter in each lane."""
-    def lane(block):
-        for i in range(count):
-            if ((not i or block[0] >= width*(i/count+.015)) and
-                    (i == count-1 or block[2] <= width*((i+1)/count-.015))):
-                return i
+def measured_columns(rows, width):
+    """Infer persistent whitespace from prose. Captions cannot create lanes."""
+    intervals = sorted((b[0], b[2]) for b in rows if len(b[4].strip()) >= 70)
+    if len(intervals) < 4:
         return None
+    right = intervals[0][1]
+    gutters = []
+    for left, end in intervals[1:]:
+        if left - right >= width*.03:
+            gutters.append((left + right) / 2)
+        right = max(right, end)
+    if not 1 <= len(gutters) <= 2:
+        return None
+    # Reject margin fragments. All columns must have enough space and
+    # independent sustained prose at overlapping heights.
+    if min(b-a for a,b in zip([0]+gutters, gutters+[width])) < width*.18:
+        return None
+    return parallel(rows, width, gutters)
+
+
+def parallel(rows, width, gutters):
+    """Require two independent prose blocks and a clear gutter in each lane."""
+    count = len(gutters)+1
+    def lane(block):
+        for i, cut in enumerate(gutters):
+            if block[2] <= cut-width*.015:
+                return i
+            if block[0] < cut+width*.015:
+                return None
+        return count-1
 
     prose = [[] for _ in range(count)]
     for block in rows:
@@ -89,28 +111,38 @@ def columns(page, text):
     width = (page.rect * page.derotation_matrix).width
     rows = sorted((b for b in page.get_text("blocks") if b[6] == 0 and b[4].strip()),
                   key=lambda b: (b[1], b[0]))
-    # Horizontal dividers (e.g. a figure caption or a spanning paragraph)
-    # restart the columns. Never cut through prose overlapping a divider.
-    ordered, band = [], []
-    bottom = 0
-    changed = False
-    for index, block in enumerate(rows):
-        if block[2]-block[0] > width*.49:
-            if bottom > block[1] or index+1 < len(rows) and rows[index+1][1] < block[3]:
-                return text
-            sequence = parallel(band, width, 3) or parallel(band, width, 2)
-            if sequence:
-                changed = True
-            ordered.extend(sequence or band)
-            ordered.append(block)
-            band = []
-        else:
-            band.append(block)
-        bottom = max(bottom, block[3])
-    sequence = parallel(band, width, 3) or parallel(band, width, 2)
-    if not changed and not sequence:
-        return text
-    ordered.extend(sequence or band)
+    # A wider article can legitimately cross the page midpoint. First
+    # measure its gutter across the page, then consider isolated dividers.
+    def order(band):
+        return (measured_columns(band, width)
+                or parallel(band, width, [width/3, width*2/3])
+                or parallel(band, width, [width/2]))
+
+    ordered = measured_columns(rows, width)
+    if not ordered:
+        ordered, band = [], []
+        bottom = 0
+        changed = False
+        for index, block in enumerate(rows):
+            isolated = (bottom <= block[1]
+                        and (index+1 == len(rows) or rows[index+1][1] >= block[3]))
+            # Short figure labels centered in the gutter can separate two
+            # column bands just as effectively as a full-width paragraph.
+            centered = (block[0] < width*.5 < block[2] and
+                        abs(block[0]+block[2]-width) <= width*.12)
+            if isolated and (block[2]-block[0] > width*.49 or centered):
+                sequence = order(band)
+                changed |= bool(sequence)
+                ordered.extend(sequence or band)
+                ordered.append(block)
+                band = []
+            else:
+                band.append(block)
+            bottom = max(bottom, block[3])
+        sequence = order(band)
+        if not changed and not sequence:
+            return text
+        ordered.extend(sequence or band)
     result = "\n\n".join(b[4].strip() for b in ordered)
     # Never lose a glyph or duplicate a token to improve reading order.
     from collections import Counter

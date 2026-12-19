@@ -38,7 +38,10 @@ function SourceReference({workspace}) {
     <summary>Open a Camus reference</summary>
     <form className="pdf-line" onSubmit={event=>{
       event.preventDefault();
-      const matches=[...value.matchAll(/\b(?:[a-f0-9]{24}|[a-f0-9]{64})\b/ig)];
+      // A pasted export line can contain both the reference and the
+      // edition fingerprint. The latter is never a Chat reference.
+      const codes=value.replace(/\bEdition\s+[a-f0-9]{64}\b/ig,"");
+      const matches=[...codes.matchAll(/\b(?:[a-f0-9]{24}|[a-f0-9]{64})\b/ig)];
       warn(matches.length!==1);
       if (matches.length===1) setKey(matches[0][0].toLowerCase());
     }}>
@@ -108,6 +111,17 @@ function SavedCitation({recipient, citationKey, reference, workspace}) {
   const [attempt,retry]=useState(0);
   const [lesson,setLesson]=useState(null);
   const [preview,setPreview]=useState(null);
+  const quote=useRef(null);
+  useEffect(()=>{
+    // A reference can open below an existing lesson preview. Show the
+    // requested passage without moving focus or following a late response
+    // once the learner has moved to another control.
+    const details=quote.current?.closest("details");
+    if (reference && preview && details?.open &&
+        (document.activeElement===document.body || details.contains(document.activeElement))) {
+      quote.current.scrollIntoView({block:"center",behavior:"instant"});
+    }
+  },[reference,preview]);
   const [error,warn]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
@@ -176,7 +190,7 @@ function SavedCitation({recipient, citationKey, reference, workspace}) {
           <Cue page={page}/>
           <small>Character {preview.start+1} · Edition {preview.edition.slice(0,12)}{page.method==="ocr"?" · OCR text, check the scan":""}</small>
         </div>
-        <div className="pdf-page" tabIndex={0}>
+        <div className="pdf-page" tabIndex={0} ref={quote}>
           {preview.before}<mark ref={node=>{if(node)node.parentNode.scrollTop=Math.max(0,node.offsetTop-56);}}>{preview.excerpt}</mark>{preview.after}
         </div>
         {typeof index==="number" && <small>Original passage {index+1} · Recall question {index+1}</small>}
