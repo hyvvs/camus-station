@@ -130,6 +130,41 @@ async function check(base,out,phase,classroomRoot) {
           await button("Compare with…").click();
           await button(/Modern observatories/).click();
           await panel.getByText("3 of 3 pages searchable",{exact:true}).nth(1).waitFor();
+          // Full ranges first. Switching back to a narrower scope must drop the review.
+          await panel.getByLabel("Last page").first().fill("3");
+          await panel.getByText("Study across sections",{exact:true}).click();
+          await panel.getByLabel("Lesson topic (optional)").fill("Lenswork");
+          await button("Review excerpts").click();
+          const create=button("Create section lesson");
+          await create.waitFor({timeout:38000});
+          const quotes=await panel.locator("details[open] blockquote").allTextContents();
+          assert.equal(quotes.length,5);
+          assert.equal(await panel.getByLabel("Use this incomplete sample").count(),0);
+          assert.equal(await panel.getByText(/Check for a revision/).count(),0);
+          assert(await create.isEnabled());
+          for(const width of [390,1440]) {
+            await page.setViewportSize({width,height:940});
+            await create.scrollIntoViewIfNeeded();
+            assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            await page.screenshot({path:path.join(out,"sections-"+width+".png")});
+          }
+          await create.click();
+          const completed=panel.getByRole("link",{name:"Open section lesson"});
+          await completed.waitFor({timeout:48000});
+          const synthesis=(await completed.getAttribute("href")).split("/").pop();
+          assert.notEqual(synthesis,initial);
+          const whole=await readStage(synthesis);
+          assert.deepEqual(whole.scenes.map(s=>s.type),[...Array(5).fill("slide"),"quiz"]);
+          assert.equal(whole.scenes[5].content.questions.length,5);
+          for(const [i,quote] of quotes.entries()) {
+            const elements=whole.scenes[i].content.canvas.elements;
+            assert(elements[1].content.includes(quote));
+            assert(elements[3].content.includes("3/3 indexed"));
+            if(i)assert(elements[2].content.includes("Compare with passage 1"));
+          }
+          fs.writeFileSync(path.join(out,"synthesis.json"),JSON.stringify({synthesis,quotes,scenes:whole.scenes}));
+          await panel.getByLabel("Last page").first().fill("1");
+          await completed.waitFor({state:"detached"});
           await panel.getByLabel("First page").nth(1).fill("3");
           await panel.getByLabel("Search indexed pages").fill("telescope");
           await button("Compare").click();
@@ -186,6 +221,17 @@ async function check(base,out,phase,classroomRoot) {
           fs.writeFileSync(pairFile,JSON.stringify({id,scenes:paired.scenes,
             description:paired.stage.description,guided,status,refs}));
         } else {
+          const {synthesis,quotes,scenes}=load("synthesis");
+          await go("/classroom/"+synthesis);
+          assert.deepEqual((await readStage(synthesis)).scenes,scenes);
+          await launch.click();
+          for(const [i,quote] of quotes.entries()) {
+            await evidence.getByRole("button",{name:"Passage "+(i+1),exact:true}).click();
+            await evidence.locator("mark").filter({hasText:quote}).waitFor();
+            assert.equal(await evidence.locator("mark").textContent(),quote);
+            assert((await evidence.getByRole("link").getAttribute("href")).includes("bk_"+(i<3?"4":"5").repeat(32)));
+          }
+          await closeStudy();
           const saved=load("paired");
           await go("/classroom/"+saved.id);
           const paired=await readStage(saved.id);

@@ -234,6 +234,20 @@ Use `--candidate macos` for the other configuration. Keep the original applicati
 
 **Reproduction in the private test environment.** Use the existing pinned local inputs for the two offline builds. Run `python deploy/desktop/prepare_guided_site.py classroom` then `python deploy/desktop/prepare_guided_site.py shell`. Supply those output directory names in **shell, classroom** order to `deploy/desktop/check_fresh_runtime.py` with `--guided-restore --private-sites SHELL CLASSROOM` in addition to the existing private document, collection and direct-lesson options. Use an off-system scratch drive. Each temporary restore volume stays in memory. Report files identify the underlying images and separate site archive hashes. A private overlay test does not qualify an installer or a live provider.
 
+### Classroom section lessons · 19 December 2026
+
+**Work 3A · S3-01 · L1–L4 remain open.** See [ADR 0040](../adr/0040-classroom-section-lessons.md). The existing **Study a passage** dialog in a saved Classroom lesson now includes **Study across sections**. Use the same Library picker, range controls and saved lesson citations.
+
+1. Choose an indexed title. Leave both ends at their defaults to study the whole edition. Optionally add a second edition with **Compare with…** and choose its own range. Use **Review excerpts** with a topic or leave the topic blank. Confirm which edition, unit ranges and excerpts are included before creating anything. Review alone makes no generation request.
+2. Pause indexing and review the difference between indexed units, units sampled during search and selected excerpts. Show missing ranges, possible revisions and any review candidates left out. Require **Use this incomplete sample** when applicable. Editing the topic clears consent. If coverage changes after review, require a fresh selection. Do not silently include additional text.
+3. Create a separate lesson with two to five cited reading slides, prompts to compare later passages with earlier ones and a recall quiz. Reopen each passage by its position, including several passages from one edition. Check the original unit, character, source and edition. Change a permission or edit the original and confirm that the old reference cannot lead to a different source. Preserve existing lessons, downloads and learner edits.
+4. Exercise a 1,500-page PDF during partial indexing and after completion. Include a correction near the end, contradictory findings on pages 4 and 1,497, a same-title revised edition with changed pagination and independent source identities. Verify every rendered quotation against its own PDF. Check facing titles and paired footnotes across four rotations with all tokens preserved. A locator number alone should not generate a revision warning.
+5. Keep the existing single and paired study paths, guided courses, provider selection, interruption recovery and native exports in the same regression run. Test partial consent and topic editing in both themes and at narrow and wide sizes.
+
+6. On the existing Reading export path, explicitly place a citation in a synthetic annotation. Reopen the annotated PDF and its Markdown version. Verify the page rotation, note text and original source bytes. Check that transcript Markdown retains the precise time for captions, subtitles, markers and configured speech. Previously exported copies remain unchanged.
+
+**Remaining** · Continue with PDF print and transcript-specific citation paths beyond these explicit annotation copies, complex data tables and diagrams, broader languages and challenging cross-edition reasoning. The current synthesis is a reviewed sample. Whole-work generalization, remote revocation, provider quality and installation acceptance need separate evidence.
+
 ### Native export references and section evidence · 19 December 2026
 
 **Work 3A · S3-01 · L1–L4 remain open.** See [ADR 0039](../adr/0039-native-export-references-and-section-evidence.md). Keep Home's existing Library and session entry points. Use the existing native download menus and the same Search & compare picker. No parallel export manager or automatic copy into the Library.

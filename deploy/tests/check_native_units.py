@@ -113,6 +113,16 @@ def reader_test():
             sha, proof = check(run, "Prism", "locator", 2)
             loc = run("verify", **proof)["location"]
             assert loc == dict(locator=2, label="62:03", heading="Prism caption", cue=cue, startSeconds=3723.125),loc
+            from deeptutor.reading.export import export_material
+            from deeptutor.reading.models import Annotation
+            from study_trace import locator
+            note = locator(dict(item=dict(name="Interview"),page=dict(page=2,location=loc),
+                                edition=sha,start=proof["start"]),"a"*24)
+            store.save_annotation(m.material_id, Annotation(annotation_id="a"*32,locator=2,kind="citation",
+                                  quote=proof["quote"],note=note))
+            saved = export_material(store,m.material_id,fmt="markdown").data.decode()
+            assert "## Segment 2" in saved and note in saved and "3723.125 seconds" in saved, saved
+            assert run("verify", **proof)["location"] == loc
             assert run("page",sha256=sha,page=2,first=2,last=2)["adjacent"] == []
             assert "startSeconds" not in run("page",sha256=sha,page=3)["location"]
         for n, extractor in enumerate(("youtube-no-captions","bilibili-no-subtitles","media-no-speech","media-pending")):
@@ -154,6 +164,38 @@ def reader_test():
         assert run("page", sha256=sha, page=2)["text"] == "nextchapter"
         grant.side_effect = PermissionError()
         refused(404, lambda: run("status"))
+
+
+def annotated_publication():
+    """Pass an explicit learner copy through the native PDF and notes exporters."""
+    import pymupdf
+    from deeptutor.reading.models import Annotation
+    from deeptutor.reading.export import export_material
+    from study_trace import locator
+    with pymupdf.open() as pdf:
+        pdf.new_page().insert_text((50,64),"Field measurements")
+        page = pdf.new_page()
+        page.insert_text((55,75),"Corrected result on the second page.")
+        page.set_rotation(90)
+        raw = pdf.tobytes()
+    sha = hashlib.sha256(raw).hexdigest()
+    material = store.ingest_units(sha,filename="Measurements.pdf",unit="page",
+        units=["Field measurements","Corrected result on the second page."],
+        mime="application/pdf", render_mode="pdf", raw_data=raw)
+    assert export_material(store,sha).data == raw
+    note = locator(dict(item=dict(name="Measurements"),page=dict(page=2),
+                        edition=sha,start=0),"b"*24)
+    mark = store.save_annotation(sha,Annotation(annotation_id="7"*32,kind="note",locator=2,
+                                 quote="Corrected result",note=note,material_revision=material.revision))
+    with pymupdf.open(stream=export_material(store,sha).data,filetype="pdf") as restored:
+        assert restored.page_count == 2 and restored[1].rotation == 90
+        assert not list(restored[0].annots())
+        second = restored[1]
+        assert [a.info["content"] for a in second.annots()] == [note]
+        assert "Corrected result" in second.get_text()
+    assert note in export_material(store,sha,fmt="markdown").data.decode()
+    assert store.raw_path(sha).read_bytes() == raw and store.annotations(sha) == [mark]
+    print("Explicit citation note on rotated PDF and Markdown preserved original bytes")
 
 
 def edition_test():
@@ -601,6 +643,7 @@ if __name__ == "__main__":
     samples()
     book_test()
     reader_test()
+    annotated_publication()
     edition_test()
     original_test()
     recovery_test()

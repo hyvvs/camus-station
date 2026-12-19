@@ -84,6 +84,10 @@ def changed_number(first_values, text):
     # A different value in the same statement merits inspection, not an
     # inference of disagreement. Compare only topic-matched sentences.
     key = " ".join(text.casefold().split())
+    # Page furniture and citations often vary only in a locator. Retain the
+    # noun so the same numerical claim can still be compared across chapters.
+    key = re.sub(r"\b(chapter|section|page|table|figure|fig\.|p\.|vol\.)\s+\d+(?:\.\d+)*\b",
+                 r"\1 @", key)
     pattern = re.sub(r"\b\d+(?:[.,]\d+)?\b", "#", key)
     if pattern != key:
         if pattern in first_values:
@@ -182,8 +186,13 @@ def contrast_pair(db, job, first, last, topic, picked, inspected, deadline):
             return
 
 
-def collect(db, job, first, last, topic, deadline):
+def collect(db, job, first, last, topic, deadline, available):
     cuts, sections = regions(job, first, last)
+    if available:
+        # Indexing can be prioritized anywhere. Spread the same eight search
+        # windows over ready pages, retaining the original outline for display.
+        count = min(len(available), 8)
+        cuts = [first] + [available[i * len(available) // count] for i in range(1, count)]
     inspected, leaders = set(), []
     first_values = {}
     for start, stop in zip(cuts, cuts[1:]+[last+1]):
@@ -271,7 +280,20 @@ def overview(db, job, scope, first, last, query):
     deadline = time.monotonic() + 4
     db.set_progress_handler(lambda: int(time.monotonic() > deadline), 5000)
     try:
-        picked, sections, sampled = collect(db, job, first, last, topic, deadline)
+        ready = db.execute("SELECT count(*) FROM pages WHERE state='ready' AND page BETWEEN ? AND ?",
+                           (first, last)).fetchone()[0]
+        available, gaps = [], []
+        if ready < last-first+1:
+            next_page = first
+            for (page,) in db.execute("SELECT page FROM pages WHERE state='ready' AND page BETWEEN ? AND ? "
+                                      "ORDER BY page", (first, last)):
+                if page > next_page and len(gaps) < 4:
+                    gaps.append([next_page, page-1])
+                available.append(page)
+                next_page = page+1
+            if next_page <= last and len(gaps) < 4:
+                gaps.append([next_page, last])
+        picked, sections, sampled = collect(db, job, first, last, topic, deadline, available)
         hits, seen = [], set()
         for _, pivot, page, offset, text in picked:
             _, body = checked_text(db, job, page)
@@ -283,10 +305,8 @@ def overview(db, job, scope, first, last, query):
             i = bisect_right(sections, page)
             hit["section"] = dict(first=sections[i-1], last=sections[i]-1, review=pivot)
             hits.append(hit)
-        ready = db.execute("SELECT count(*) FROM pages WHERE state='ready' AND page BETWEEN ? AND ?",
-                           (first, last)).fetchone()[0]
         return dict(hits=hits, retrieval="section-extracts",
-                    coverage=dict(first=first, last=last, searchable=ready, sampled=sampled,
+                    coverage=dict(first=first, last=last, searchable=ready, sampled=sampled, gaps=gaps,
                                   complete=ready == last-first+1))
     except sqlite3.OperationalError as error:
         if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT:

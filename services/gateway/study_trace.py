@@ -74,7 +74,11 @@ def label(value):
     page = value["page"]
     location = page.get("location") or {}
     seconds = location.get("startSeconds")
-    cue = f"{seconds:g} seconds" if isinstance(seconds, (int, float)) else None
+    # Native media fragments carry up to six decimal places, even after
+    # hours of recording. Significant-digit formatting drops later digits.
+    cue = None
+    if type(seconds) in (int, float):
+        cue = f"{seconds:.6f}".rstrip("0").rstrip(".") + " seconds"
     fields = [value["item"].get("name"), "Unit "+str(page["page"]), page.get("label"), cue,
               page.get("heading"), "Character "+str(value["start"]+1)]
     return " · ".join(dict.fromkeys(" ".join(str(item).split())[:160] for item in fields if item))

@@ -93,6 +93,11 @@ def validate(raw, engine, mode, citation, *, lesson=False):
     if isinstance(obj, dict) and set(obj)=={"unsupported"} and obj["unsupported"] is True:
         return {"unsupported":True}
     if isinstance(citation,list):
+        if lesson:
+            if engine != "classroom" or mode != "sources-only":
+                refuse()
+            from section_lesson import validate as validate_lesson
+            return validate_lesson(obj, citation)
         from chat_collection import validate as validate_collection
         return validate_collection(obj,citation,mode)
     if isinstance(citation,tuple):
@@ -149,7 +154,12 @@ async def generate(service, principal, engine, model, options, citation, guard, 
     """Use the existing model bridge with no history, tool schema, memory or fallback."""
     bridge = service.app.state.provider_bridge
     mode = options["mode"]
-    if isinstance(citation,list):
+    if lesson and isinstance(citation, list):
+        if engine != "classroom" or mode != "sources-only":
+            refuse()
+        from section_lesson import prompt as lesson_prompt
+        messages = lesson_prompt(options["question"], citation, options["coverage"])
+    elif isinstance(citation,list):
         from chat_collection import prompt as collection_prompt
         messages = collection_prompt(options["question"],citation,mode)
     elif isinstance(citation,tuple):

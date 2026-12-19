@@ -341,6 +341,8 @@ export async function documentSession(client, scope, pointer, active) {
   const run=(action,options={})=>gatewayPost(base+"/documents/"+action,
     {...intent,document:{sourceId,versionId,options}});
   run.identity={sourceId,versionId};
+  run.synthesis=(action,references,document,signal)=>gatewayPost(base+"/synthesis/"+action,
+    {...intent,selection:{mode:"selected",references},document},false,signal);
   run.comparison=(action,partner,document,signal)=>gatewayPost(base+"/comparison/"+action,
     {...intent,selection:{mode:"selected",references:[pointer,partner]},document},false,signal);
   run.turn=(action,options,signal)=>gatewayPost(base+"/turn/"+action,

@@ -618,6 +618,10 @@ function StudySearch({study,item,back,entries,add}) {
         onChange={e=>{clear();change(e.target.value);}}/></label>
       <button disabled={!query.trim()||looking} type="submit">{looking?"Checking…":partner?"Compare":"Search"}</button>
     </form>}
+    {!picking && ready && study.recipient?.reference.engine==="classroom" &&
+      <SectionLesson key={JSON.stringify([study.recipient,...scopes.slice(0,items.length).map(s=>
+        [s.run.identity,s.sha256,s.range,s.job.searchable])])}
+        recipient={study.recipient} scopes={scopes.slice(0,items.length)}/>}
     {results && !page && partner && <div className="pdf-line">
       {proofs ? <>
         <button onClick={()=>compare(null)}><ArrowLeft size={14}/>Back to matches</button>
@@ -691,6 +695,79 @@ function StudySearch({study,item,back,entries,add}) {
       <PassageTurn key={mark.citationId} recipient={study.recipient} source={scopes[page.index]} mark={mark}/>}
     </>}
   </div>;
+}
+
+function SectionLesson({recipient,scopes}) {
+  const [topic,change]=useState("");
+  const [review,preview]=useState(null);
+  const [consent,accept]=useState(false);
+  const [result,show]=useState(null);
+  const [error,warn]=useState("");
+  const [busy,wait]=useState(false);
+  const request=useRef(null);
+  const reset=useCallback(()=>{
+    request.current?.abort();request.current=null;
+    preview(null);accept(false);show(null);warn("");wait(false);
+  },[]);
+  useEffect(()=>{
+    function hide(){if(document.hidden) reset();}
+    document.addEventListener("visibilitychange",hide);
+    return ()=>{request.current?.abort();document.removeEventListener("visibilitychange",hide);};
+  },[reset]);
+  const question=topic.trim()||"Summarize the sections";
+  async function submit(){
+    if (request.current || (review?.incomplete && !consent)) return;
+    const controller=request.current=new AbortController();
+    wait(true);warn("");
+    try {
+      const items=scopes.map(({run,range,sha256})=>({...run.identity,...range,sha256}));
+      const payload={recipient,question,items,...(review?{scope:review.scope,allowPartial:consent}:{})};
+      const value=await scopes[0].run.synthesis(review?"create":"review",
+        scopes.map(s=>s.item.pointer),payload,controller.signal);
+      if (!controller.signal.aborted) (review?show:preview)(value);
+    } catch (e) {
+      if (!controller.signal.aborted) {preview(null);accept(false);warn(e.message||"Check the selected editions again.");}
+    } finally {
+      if (!controller.signal.aborted) {request.current=null;wait(false);}
+    }
+  }
+  return <details className="pdf-work" onToggle={e=>{if(!e.currentTarget.open)reset();}}>
+    <summary><FileSearch size={16}/>Study across sections<ChevronRight size={14}/></summary>
+    <div className="passage-turn">
+      {result ? <>{result.lessonId ? <a href={"/classroom/"+encodeURIComponent(result.lessonId)}>Open section lesson</a>
+        : <p>The excerpts didn’t support this topic. No lesson was saved.</p>}</>
+        : !review ? <>
+          <small>Compare up to five excerpts in a new lesson with a recall quiz. Leave the topic blank to sample the selected ranges.</small>
+          <label>Lesson topic (optional)<textarea rows={1} maxLength={512} value={topic}
+            disabled={busy} onChange={event=>change(event.target.value)}/></label>
+        </> : <>
+          <strong>{question}</strong>
+          {review.coverage.map((row,i)=><div key={i} style={{display:"grid",gap:4}}>
+            <strong>Source {i+1} · {scopes[i].item.name}</strong>
+            <small title={scopes[i].sha256}>Edition {scopes[i].sha256.slice(0,12)} · Units {row.first}–{row.last} of {row.total}</small>
+            <small>{row.searchable} of {row.last-row.first+1} indexed · {row.sampled} sampled · {row.selected} selected</small>
+            {row.partial && <small>Missing units {row.gaps.map(([a,b])=>a===b?a:a+"–"+b).join(", ")}{row.moreGaps?"…":""}.
+              Check indexing before relying on this sample.</small>}
+            {row.omittedReviews>0 && <small>Possible revisions left out of this sample · {row.omittedReviews}</small>}
+            {review.passages.filter(m=>m.source===i).map(({hit,section})=><div key={hit.citationId}>
+              <small>Unit {hit.page} · Character {hit.start+1}{section.review?" · Check for a revision":""}</small>
+              <blockquote>{hit.quote}</blockquote>
+            </div>)}
+          </div>)}
+          <small>{review.provider} · {review.model} will receive the topic, excerpts and coverage details.
+            Other sections may change the interpretation. Model limits apply.</small>
+          {review.incomplete && <label><input type="checkbox" checked={consent} disabled={busy}
+            onChange={event=>accept(event.target.checked)}/>Use this incomplete sample</label>}
+        </>}
+      {error && <span role="alert">{error}</span>}
+      <div className="pdf-line">
+        {!result && <button type="button" disabled={busy||(review?.incomplete&&!consent)} onClick={submit}>
+          {busy?(review?"Creating lesson…":"Checking sections…"):review?"Create section lesson":"Review excerpts"}
+        </button>}
+        {(busy||review) && <button type="button" onClick={reset}>{busy?"Cancel":result?"Another lesson":"Edit topic"}</button>}
+      </div>
+    </div>
+  </details>;
 }
 
 export function ComparePassages({recipient,scopes,proofs,items,query}) {
@@ -824,6 +901,7 @@ function SourceRange({study,item,index,report,clear,semantic}) {
       guarded.turn=(...args)=>invoke(session.turn,args);
       guarded.revalidate=session.revalidate;
       guarded.identity=session.identity;
+      guarded.synthesis=(...args)=>invoke(session.synthesis,args);
       guarded.comparison=(...args)=>invoke(session.comparison,args);
       run.current=guarded;
       const status = await guarded("status");

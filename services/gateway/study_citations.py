@@ -68,8 +68,10 @@ def save_lesson_sources(service, principal, doc, snapshot, selection, options, s
     scenes = doc["scenes"]
     require(len(scenes) == len(spans) + 1 and scenes[-1]["type"] == "quiz")
     for i, (start, length, *_) in enumerate(spans):
-        proof = snapshot[i] if paired else snapshot
-        ref = selection.references[i if paired else 0]
+        # A section lesson may cite the same edition on several slides.
+        index = options["synthesis"][i]["source"] if "synthesis" in options else (i if paired else 0)
+        proof = snapshot[index] if paired else snapshot
+        ref = selection.references[index]
         item = options["items"][i] if paired else options
         origin = reference(proof["context"], ref.to_payload(), digest(dict(proof, revision=0)),
                            item, item["citation"])

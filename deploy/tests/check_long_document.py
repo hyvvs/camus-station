@@ -233,6 +233,83 @@ async def chat_on_index(call, sha):
         print("PASS whole-book Chat, reopened citations 2/750/1499 and chapter exclusion, excerpt characters",sizes[0])
 
 
+def edition_lessons(root, call, sha):
+    """Same title, repaginated revision. Check every rendered claim against its own PDF."""
+    from section_lesson import sample, validate
+    from study_lesson import prepare
+    from html import escape
+    import re
+    with pymupdf.open() as pdf:
+        pdf.set_metadata({"title":"Field measurements"})
+        for sentence in ("The eclipse lasts nine minutes.", "Archive of observations.",
+                         "Revision. Corrected eclipse duration is eight minutes at this site."):
+            pdf.new_page().insert_text((32,60),sentence)
+        raw = pdf.tobytes()
+    folder = idx.location(root, "b"*64, "7"*64, "fixture")
+    folder.mkdir()
+    second = hashlib.sha256(raw).hexdigest()
+    with idx.writer(root) as lock:
+        (folder/"incoming").write_bytes(raw)
+        idx.prepare(lock,folder,second)
+
+    def revised(action, **options):
+        return idx.operate(root, folder, action, dict(sha256=second, **options))
+
+    assert revised("step",cursor=0)["searchable"] == 3
+    assert sha != second
+    for readers, focus in [([call], "survival"), ([call,revised], "eclipse")]:
+        results = [read("overview",query=focus) for read in readers]
+        originals = [dict(first=1,last=r["total"],sha256=r["sha256"]) for r in results]
+        coverage, matches = sample(results, originals)
+        assert not any(c["partial"] for c in coverage)
+        clues, items = [], []
+        for i, match in enumerate(matches):
+            hit = match["hit"]
+            words = re.findall("[a-zA-Z]+", hit["quote"])
+            term = next(w for w in words if len(w)>=4 and hit["quote"].lower().count(w.lower())==1)
+            part = dict(index=i,gap=term)
+            if i:
+                part.update(link=0,relation="qualifies")
+            clues.append(part)
+            items.append(dict(originals[match["source"]],citation=hit))
+        sections = validate(dict(sections=clues),matches)["sections"]
+        scenes = prepare(sections,dict(synthesis=matches,coverage=coverage,items=items),
+                         tuple(m["hit"] for m in matches))
+        locations = set()
+        for i, match in enumerate(matches):
+            hit, source = match["hit"], match["source"]
+            locations.add((source, hit["page"]))
+            verified = readers[source]("verify",first=1,last=items[i]["last"],**hit)
+            assert verified["text"][hit["start"]:hit["start"]+len(hit["quote"])] == hit["quote"]
+            rendered = scenes[i]["canvas"]["elements"]
+            assert escape(hit["quote"]) in rendered[1]["content"]
+            assert f"Source {source+1} · Unit {hit['page']}" in rendered[-1]["content"]
+            assert verified["sha256"][:12] in rendered[-1]["content"]
+            if i:
+                assert "limit the earlier claim" in rendered[2]["content"]
+        assert len(scenes[-1]["questions"]) == len(matches)
+        if focus == "survival":
+            assert locations == {(0,4),(0,1497)}
+        else:
+            assert {(0,3),(0,1498),(1,1),(1,3)} <= locations, locations
+            # Same physical page number is insufficient to reopen an old citation.
+            old = next(m["hit"] for m in matches if m["source"]==0 and m["hit"]["page"]==3)
+            refused(409, lambda: revised("verify",first=1,last=3,**old))
+    print("Synthesis, qualifying evidence and same-title revised edition with repagination passed")
+
+
+def check_sections(result, partial=False):
+    import sys
+    if "--chat" not in sys.argv:
+        return []
+    from section_lesson import sample
+    rows, matches = sample([result], [dict(first=1,last=result["total"],sha256=result["sha256"])])
+    assert rows[0]["partial"] is partial and rows[0]["selected"] == len(matches)
+    pages = [match["hit"]["page"] for match in matches]
+    assert 2 <= len(pages) <= 5 and pages == sorted(pages)
+    return pages
+
+
 def long_book(root):
     import resource
     import time
@@ -248,6 +325,7 @@ def long_book(root):
             750: "Crater observation log. [1] The older edition reads 181.",
             1499: "Coral index. The earlier lens is on page 2."}
     with pymupdf.open() as pdf:
+        pdf.set_metadata({"title":"Field measurements"})
         for i in range(1,1501):
             page = pdf.new_page()
             page.insert_text((32,60), f"Chapter {(i-1)//100+1}. Example {i} on reflection.")
@@ -282,6 +360,8 @@ def long_book(root):
             assert not call("search",query="Coral")["hits"]
             assert not call("search",query="Coral")["coverage"]["complete"]
             partial = call("overview",query="Summarize the whole book")
+            assert partial["coverage"]["gaps"] == [[13,1500]]
+            assert all(p <= 12 for p in check_sections(partial, True))
             assert partial["coverage"]["sampled"] == partial["coverage"]["searchable"] == 12
             assert not partial["coverage"]["complete"] and all(h["page"] <= 12 for h in partial["hits"])
     elapsed = time.monotonic()-start
@@ -325,6 +405,9 @@ def long_book(root):
     assert call("search",query="missing")["hits"]==[]
     before = time.monotonic()
     outline = call("overview",query="Summarize the whole book")
+    pages = check_sections(outline)
+    if pages:
+        assert len(pages) == 5 and pages[-1] - pages[0] >= 1000, pages
     assert len(outline["hits"]) == 8 and outline["coverage"]["sampled"] == 1500, (outline["coverage"], [(h["page"],h["quote"][:60]) for h in outline["hits"]])
     assert {3,1498} <= {h["page"] for h in call("overview",query="Summarize the eclipse")["hits"]}
     subset = call("overview",query="Summarize the eclipse",first=1200,last=1288)
@@ -332,6 +415,9 @@ def long_book(root):
     assert not call("overview",query="Summarize nebula")["hits"]
     changes = call("overview",query="Summarize survival")
     assert {h["page"] for h in changes["hits"] if h["section"]["review"]} == {4,1497}
+    if pages:
+        assert check_sections(changes) == [4,1497]
+        print("Section lesson selection on partial, whole and contradictory ranges passed",flush=True)
     assert [h["page"] for h in call("overview",query="Summarize survival",last=1496)["hits"]] == [4]
     assert not call("overview",query="Summarize survival",first=5)["hits"]
     print("Paraphrase, distracting outcome, unchanged quotes and range checks passed",flush=True)
@@ -340,6 +426,7 @@ def long_book(root):
     if "--chat" in sys.argv:
         import asyncio
         asyncio.run(chat_on_index(call, sha))
+        edition_lessons(root, call, sha)
     disk=sum(p.stat().st_size for p in folder.iterdir())
     rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
     assert disk < 64*1024**2 and rss < 384*1024 and max(durations)<4 and elapsed < 320
@@ -396,6 +483,13 @@ def saturated_sections(root):
     """Use a real FTS index, independent of PDF preparation time."""
     from document_evidence import STRIDE
     from document_worker import passages
+    from document_overview import changed_number
+    values = {}
+    for number in (1, 2, 19):
+        assert not changed_number(values, f"Lenswork in this chapter {number}.")
+        assert not changed_number(values, f"See Fig. {number}.2 for the orbit.")
+        assert not changed_number(values, f"Chapter {number} measures an orbit of 39 days.")
+    assert changed_number(values, "Chapter 20 measures an orbit of 38 days.")
     folder = idx.location(root, "6"*64, "7"*64, "fixture")
     folder.mkdir()
     total, correction, sha = 8192, 7679, "c"*64
@@ -462,7 +556,7 @@ def saturated_sections(root):
     print("Saturated sections, internal correction, boundary negation and changed index passed",flush=True)
 
 
-def complex_layouts():
+def complex_layouts(root):
     from document_worker import extract
     with pymupdf.open() as pdf:
         page = pdf.new_page(width=600,height=800)
@@ -528,13 +622,54 @@ def complex_layouts():
                 assert [body.index(t) for t in order] == sorted(body.index(t) for t in order),body
                 assert Counter(body.split()) == Counter(page.get_text(sort=True).split())
         print("Asymmetric columns and short centered caption passed in four orientations",flush=True)
+        spread = pdf.new_page(width=700,height=740)
+        spread.insert_text((32,28),"Comparative edition")
+        for i,side in enumerate(("Left","Right")):
+            x = 26+350*i
+            spread.insert_text((x,68+17*i),side+"Title",fontsize=12)
+            for y,part in ((105,"Opening"), (260,"Closing")):
+                assert spread.insert_textbox((x,y,x+285,y+110),side+part+prose*2,fontsize=10) >= 0
+            spread.insert_text((x,337+17*i),"[1] "+side+"Note",fontsize=10)
+        spread.insert_text((275,698),"End of volume")
+        sequence = (["Comparative"] + [side+part for side in ("Left","Right")
+                     for part in ("Title","Opening","Closing","Note")] + ["End of volume"])
+        for rotation in (0,90,180,270):
+            spread.set_rotation(rotation)
+            body = extract(spread,False)[1]
+            assert [body.index(t) for t in sequence] == sorted(body.index(t) for t in sequence),body
+            assert Counter(body.split()) == Counter(spread.get_text(sort=True).split())
+        print("Parallel titles, paired source notes and independent page furniture passed",flush=True)
         # A short data grid must stay row-major.
         page=pdf.new_page()
         for i in range(24):
             page.insert_text((35,50+i*25),f"Trial {i} pressure")
             page.insert_text((350,50+i*25),f"Result {i}")
         assert extract(page,False)[1] == page.get_text(sort=True).strip()
+        raw = pdf.tobytes()
+        expected_text = [extract(page, False)[1] for page in pdf]
     print("Two-column order, trailing footnote and table fallback passed",flush=True)
+    # Exercise the serialized PDF in the real worker, then check exact citations
+    # to the marginal note, inset, caption and the existing row-major grid.
+    folder = idx.location(root, "8"*64, "9"*64, "fixture")
+    folder.mkdir()
+    sha = hashlib.sha256(raw).hexdigest()
+    with idx.writer(root) as lock:
+        (folder/"incoming").write_bytes(raw)
+        idx.prepare(lock,folder,sha)
+    def call(action, **options):
+        return idx.operate(root,folder,action,dict(sha256=sha,**options))
+    assert call("step",cursor=0)["searchable"] == len(expected_text)
+    for number, token in enumerate(("LeftEnd","Figure","InsetBottom","Orbit","RightNote","pressure"), 1):
+        params = dict(first=number,last=number)
+        found = call("search",query=token,**params)["hits"]
+        assert found, token
+        hit = found[0]
+        anchor = {k:hit[k] for k in ("citationId","page","start","quote")}
+        verified = call("verify",**params,**anchor)
+        assert hit["page"] == number and token in hit["quote"]
+        assert verified["text"] == expected_text[number-1], (token, verified["text"][:150])
+        assert verified["text"][hit["start"]:hit["end"]] == hit["quote"]
+    print("Reopened exact note, table, column and caption evidence from a six-page publication")
 
 
 def scan(root):
@@ -600,6 +735,6 @@ if __name__ == "__main__":
             check(Path(tmp))
             interruption(Path(tmp))
             saturated_sections(root=Path(tmp))
-            complex_layouts()
+            complex_layouts(Path(tmp))
             scan(Path(tmp))
             long_book(Path(tmp))

@@ -26,6 +26,8 @@ async function check() {
       const root=createRoot(document.querySelector("main"));
       const client={load:async()=>({revision:1,selection:null})};
       window.study=workspace=>root.render(<DocumentStudy study={{workspace,client}}/>);
+      window.sectionStudy=()=>root.render(<DocumentStudy key="chapter" study={{workspace:"",client,
+        recipient:{reference:{engine:"classroom",kind:"stage",id:"stage-original"},workspace:null}}}/>);
       window.inspectCitation=()=>root.render(<DocumentStudy citationKey={"a".repeat(64)}
         study={{workspace:"",client,recipient:{reference:{engine:"tutor",kind:"conversation",id:"example"},
           workspace:{engine:"tutor",kind:"workspace",id:""}}}}/>);
@@ -85,6 +87,17 @@ async function check() {
               return json({files:[{id:"f",name:"Field notes/"+"Interference patterns ".repeat(9)+"vol 3.pdf"}]});
             }
             if(api.endsWith("/capture"))return json({sources:[{sourceId:"s",versionId:"v"}]});
+            if(api.endsWith("/status")&&window.partial)return json({unit:"segment",total:8,searchable:4,
+              pending:4,cursor:4,sha256:"f".repeat(64),state:"canceled",issues:[],chapters:[],failed:0});
+            if(api.endsWith("/synthesis/review"))return json({scope:"review",provider:"Fixture",model:"Local",
+              incomplete:true,coverage:[{first:1,last:8,total:8,partial:true,searchable:4,sampled:3,
+                gaps:[[2,3],[6,7]],selected:2,omittedReviews:1}],
+              passages:["Light follows a straight line.","However, refraction changes that path."].map((quote,i)=>({
+                source:0,hit:{quote,page:i?8:1,start:0,citationId:"c"+i},section:{review:!!i}}))});
+            if(api.endsWith("/synthesis/create")) {
+              window.payload=body;
+              return json({lessonId:"stage-new"});
+            }
             if(api.endsWith("/status"))return json({unit:"segment",total:2,searchable:2,sha256:"sha",state:"ready",issues:[],chapters:[],failed:0});
             if(api.endsWith("/search")) {
               if(window.revoke)return json({detail:"Check source access."},{status:403});
@@ -231,6 +244,31 @@ async function check() {
       await page.evaluate(()=>{window.revoke=false;});
       await page.getByRole("button",{name:"Recheck citation"}).press("Enter");
       await mark.waitFor();
+      await page.evaluate(()=>{window.partial=true;window.sectionStudy();});
+      await page.getByRole("button",{name:/Optics lecture/}).click();
+      await page.getByText("Study across sections",{exact:true}).click();
+      await click("Review excerpts");
+      const save=page.getByRole("button",{name:"Create section lesson",exact:true});
+      await save.waitFor();
+      assert(await save.isDisabled());
+      await page.getByText(/Missing units 2–3, 6–7/).waitFor();
+      const consent=page.getByLabel("Use this incomplete sample");
+      await consent.scrollIntoViewIfNeeded();
+      await capture("coverage");
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!window.payload));
+      await consent.check();
+      await click("Edit topic");
+      await click("Review excerpts");
+      assert(await save.isDisabled());
+      await consent.check();
+      await save.click();
+      assert.equal(await page.getByRole("link",{name:"Open section lesson"}).getAttribute("href"),"/classroom/stage-new");
+      const submitted=await page.evaluate(()=>window.payload);
+      assert.equal(submitted.document.allowPartial,true);
+      assert.equal(submitted.document.scope,"review");
+      assert.equal(submitted.selection.references.length,1);
+      assert.equal(submitted.document.recipient.reference.id,"stage-original");
+      assert(!JSON.stringify(submitted).includes("refraction"));
       assert.deepEqual(errors,[]);
       await page.close();
     }

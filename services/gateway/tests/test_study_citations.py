@@ -11,6 +11,15 @@ import test_source_comparison as paired
 from test_knowledge_document import register_second_source
 
 
+class TranscriptLabel(unittest.TestCase):
+    def test_long_recording_seconds_keep_native_precision(self):
+        from study_trace import label
+        for seconds, expected in ((0.0, "0"), (12340.0, "12340"), (3723.125, "3723.125"),
+                                  (0.000001, "0.000001"), (174923.123456, "174923.123456")):
+            value = dict(item={},page=dict(page=1,location=dict(startSeconds=seconds)),start=0)
+            self.assertIn(" · "+expected+" seconds · ", label(value))
+
+
 class Inspector(unittest.TestCase):
     def copy(self, action, status=200, **data):
         f = self.fixture

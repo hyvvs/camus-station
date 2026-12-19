@@ -101,6 +101,36 @@ def parallel(rows, width, gutters):
     # A grid embedded in prose must not be transposed into column text.
     if sum(n >= 2 for n in short) > 1:
         return None
+    # Facing pages and parallel translations often put a separate title
+    # immediately above each column. Bind a matched row to its own lane.
+    # A running header, a lone caption, footers and grids stay independent.
+    for top_edge in (True, False):
+        edge = groups[0] if top_edge else groups[-1]
+        if len(edge) < count:
+            continue
+        band = edge[-count:] if top_edge else edge[:count]
+        if {lane(b) for b in band} != set(range(count)):
+            continue
+        if max(b[1] for b in band) - min(b[1] for b in band) > width*.04:
+            continue
+        if any(len(b[4].strip()) >= 70 or not any(c.isalpha() for c in b[4]) for b in band):
+            continue
+        if not top_edge and any(not b[4].lstrip().casefold().startswith(
+                ("[", "note ", "fig.", "figure ", "source ", "source:", "table ")) for b in band):
+            continue
+        gap = top - min(b[3] for b in band) if top_edge else max(b[1] for b in band) - bottom
+        if gap > width*.075:
+            continue
+        if len(edge) > count:
+            neighbor = edge[-count-1] if top_edge else edge[count]
+            separation = (min(b[1] for b in band) - neighbor[3] if top_edge
+                          else neighbor[1] - max(b[3] for b in band))
+            if lane(neighbor) is not None and separation < max(b[3]-b[1] for b in band):
+                continue
+        for block in band:
+            column = groups[lane(block)+1]
+            column.insert(0 if top_edge else len(column), block)
+            edge.remove(block)
     return [b for group in groups for b in group]
 
 

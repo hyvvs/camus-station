@@ -368,6 +368,20 @@ class Handler(BaseHTTPRequestHandler):
             assert "uncertain" in system["content"]
             return self.reply({"relation":"uncertain","left":{"excerpt":"Optical instruments telescope","gap":"instruments"},
                                "right":{"excerpt":"Modern observatories telescope","gap":"observatories"}})
+        if "coverage" in data:
+            assert set(data)=={"passages","question","coverage"} and data["question"]=="Lenswork"
+            assert "every passage" in system["content"].lower()
+            assert all(row["searchable"]==row["total"]==3 for row in data["coverage"])
+            assert [p["source"] for p in data["passages"]]==[1,1,1,2,2]
+            sections=[]
+            for i, passage in enumerate(data["passages"]):
+                assert set(passage)=={"index","source","unit","section","text"}
+                assert passage["index"]==i and "Lenswork" in passage["text"]
+                part={"index":i,"gap":"Lenswork"}
+                if i:
+                    part.update(link=0,relation="uncertain")
+                sections.append(part)
+            return self.reply({"sections":sections})
         if "passages" in data:
             assert set(data)=={"passages","question"}
             summary=data["question"]=="Summarize the telescope across sources"
@@ -458,7 +472,7 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
                 script = (seed.replace("bk_"+"1"*32, "bk_"+number*32)
                          .replace("A saved study book with a long title for responsive navigation", name)
                          .replace("Compare an explanation", name+" telescope. Compare an explanation"))
-                compose("exec","-T","-e","CAMUS_SAVED_BOOK_FIXTURE=isolated-native-ui",
+                compose("exec","-T","-e","CAMUS_SAVED_BOOK_FIXTURE=isolated-native-ui","-e","CAMUS_SECTION_SAMPLE=1",
                         "tutor-core-api","python","-B","-",input=script.encode())
             from check_document_jobs import book
             # Distinct bytes from the API fixture, which deliberately starts
@@ -613,6 +627,7 @@ assert (key, before) == transcript()
                     health()
                     compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
                     guided('reopen')
+                    checks.append('Section lesson from two entire Books, five original citations and quiz after restart')
                     checks.append('Restored citations in scripts, both decks, resource packs, Classroom ZIP, offline HTML and notebook Markdown')
                     checks.append('Paired guided course, two speakers, restored discussion and explicit revocation')
                     checks.append('Restored discussion references, exact export and saved native notebook without renewing AI')

@@ -15,6 +15,22 @@ def label(value):
     return re.sub(r"([!#*+\-./:<>@\[\]\\^`_{|}~$])", r"\\\1", value)
 
 
+LINKS = {
+    "supports": "Where do the claims agree?",
+    "qualifies": "What might limit the earlier claim?",
+    "contrasts": "Do the claims conflict under the same conditions?",
+    "uncertain": "What would you need to connect the two claims?",
+}
+
+
+def scope_note(row):
+    warning = "Partial index" if row["partial"] else "Sample"
+    if row["omittedReviews"]:
+        warning += " · review candidates omitted"
+    return (f"{warning} · {row['searchable']}/{row['last'] - row['first'] + 1} indexed"
+            f" · {row['sampled']} sampled · {row['selected']} selected")
+
+
 def prepare(sections, options, citation):
     """Use only the original words, including distractors. Never ask an AI grader."""
     slides, questions = [], []
@@ -34,7 +50,9 @@ def prepare(sections, options, citation):
         paired = isinstance(citation, tuple)
         origin = citation[number-1] if paired else citation
         edition = options["items"][number-1] if paired else options
-        prefix = f"Source {number} · " if paired else ""
+        sample = options.get("synthesis")
+        index = sample[number-1]["source"] if sample else number - 1
+        prefix = f"Source {index+1} · " if paired else ""
         source = (f"{prefix}Unit {origin['page']} · Character {item['start']+1} · "
                   f"Edition {edition['sha256'][:12]}")
         questions.append(dict(id=f"recall-{number}", type="single",
@@ -46,10 +64,23 @@ def prepare(sections, options, citation):
             elements.append(dict(id=f"{key}-{number}", type="text", left=72, top=top,
                 width=856, height=height, rotate=0, defaultFontName="Arial", defaultColor=color,
                 content=f'<p><span style="font-size:{size}px">{escape(text)}</span></p>'))
-        heading = "PAIRED READING" if paired else "PASSAGE STUDY"
-        block("heading", f"{heading}  /  {number:02}", 58, 42, 18, "#3157a1")
-        block("passage", excerpt, 130, 320, 24 if len(excerpt)>160 else 32, "#15243c")
-        block("citation", source, 475, 45, 17, "#415671")
+        if sample:
+            region = sample[number-1]["section"]
+            heading = f"SECTION STUDY  /  {number:02}    ·    Units {region['first']}–{region['last']}"
+            if region["review"]:
+                heading += "    ·    Check for a revision"
+            task = (f"Compare with passage {item['link']+1}   ·   {LINKS[item['relation']]}"
+                    if "link" in item else "Which claim should you test against the next passage?")
+            block("heading", heading, 36, 36, 18, "#3157a1")
+            block("passage", excerpt, 92, 250, 20 if len(excerpt)>160 else 26, "#15243c")
+            block("compare", task, 354, 65, 20, "#3157a1")
+            block("coverage", scope_note(options["coverage"][index]), 432, 40, 16, "#415671")
+            block("citation", source, 480, 45, 17, "#415671")
+        else:
+            heading = "PAIRED READING" if paired else "PASSAGE STUDY"
+            block("heading", f"{heading}  /  {number:02}", 58, 42, 18, "#3157a1")
+            block("passage", excerpt, 130, 320, 24 if len(excerpt)>160 else 32, "#15243c")
+            block("citation", source, 475, 45, 17, "#415671")
         slides.append(dict(type="slide",canvas=dict(id=f"slide-{number}",viewportSize=1000,
             viewportRatio=0.5625, elements=elements, background=dict(type="solid",color="#f5f7fb"),
             theme=dict(backgroundColor="#f5f7fb",themeColors=["#3157a1","#415671","#15243c"],
@@ -61,7 +92,17 @@ async def save_lesson(service, principal, answer, options, citation, current, sn
     if answer.get("unsupported"):
         return {"answer":answer}
     contents = prepare(answer["sections"], options, citation)
-    if isinstance(citation, tuple):
+    if "synthesis" in options:
+        rows = options["coverage"]
+        name = "Section study · " + ("Two sources" if len(rows) == 2 else
+                                     f"Units {rows[0]['first']}–{rows[0]['last']}")
+        description = "\n".join(
+            f"Source {i} · Units {row['first']}–{row['last']} of {row['total']} · {scope_note(row)}"
+            for i, row in enumerate(rows, 1))
+        for i, (item, hit) in enumerate(zip(options["items"], citation)):
+            source = options["synthesis"][i]["source"] + 1
+            description += (f"\nSource {source} · Edition {item['sha256']} · Passage {hit['citationId']}")
+    elif isinstance(citation, tuple):
         name = f"Paired reading · Units {citation[0]['page']} and {citation[1]['page']}"
         description = "\n".join(f"Source {i} · Edition {row['sha256']} · Passage {hit['citationId']}"
                                 for i, (row, hit) in enumerate(zip(options["items"], citation), 1))

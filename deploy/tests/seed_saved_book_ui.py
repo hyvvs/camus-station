@@ -15,6 +15,8 @@ for number, title in enumerate(['Previous chapter', 'Current chapter', 'Next cha
     chapter=Chapter(title=title,order=number,page_ids=[page.id]);page.chapter_id=chapter.id;chapters.append(chapter)
     for section in range(1, 4):
         paragraph = '\n\n'.join('Reading section '+str(section)+', paragraph '+str(row)+'. '+('Compare an explanation with its evidence and write down a question. '*12) for row in range(1, 8))
+        if os.environ.get("CAMUS_SECTION_SAMPLE") == "1":
+            paragraph += f"\n\nLenswork in {book.title} chapter {number}."
         page.blocks.append(Block(type=BlockType.TEXT, status=BlockStatus.READY, title='Section '+str(section), payload={'body':paragraph}))
     storage.save_page(page)
 storage.save_spine(Spine(book_id=book.id,chapters=chapters))
