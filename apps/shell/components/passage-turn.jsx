@@ -1,10 +1,59 @@
 "use client";
 import {useEffect, useRef, useState} from "react";
 
-// A one-use interaction in the current study dialog. No chat draft, lesson
-// editor, history, tool configuration or learner memory is read or written.
+import {gatewayPost} from "../lib/gateway.mjs";
+
+const bindingPath="/study-context/materials/chat/";
+const changed="camus:passage-changed";
+
+export function usePassageBinding(recipient) {
+  const key=recipient?.reference.engine==="tutor" ? JSON.stringify(recipient) : null;
+  const [record,set]=useState(null);
+  useEffect(()=>{
+    if (!key) {set(null);return;}
+    let request;
+    function refresh() {
+      request?.abort();
+      const controller=request=new AbortController();
+      gatewayPost(bindingPath+"status",{recipient:JSON.parse(key)},false,controller.signal)
+        .then(value=>{if (!controller.signal.aborted) set({key,...value});})
+        .catch(()=>{if (!controller.signal.aborted) set({key,unknown:true});});
+    }
+    refresh();
+    window.addEventListener(changed,refresh);
+    window.addEventListener("focus",refresh);
+    return ()=>{
+      request?.abort();
+      window.removeEventListener(changed,refresh);
+      window.removeEventListener("focus",refresh);
+    };
+  },[key]);
+  return record?.key===key ? record : null;
+}
+
+export function PassageBinding({recipient,binding}) {
+  const [error,warn]=useState("");
+  const [busy,wait]=useState(false);
+  if (!binding?.bound) return binding?.unknown ? <small>Couldn’t check the passage for this chat.</small> : null;
+  async function disconnect() {
+    wait(true);warn("");
+    try {
+      await gatewayPost(bindingPath+"disconnect",{recipient,revision:binding.revision});
+    } catch { warn("Finish any active turn and check the current passage again."); }
+    finally { wait(false);window.dispatchEvent(new Event(changed)); }
+  }
+  return <section className="passage-turn" aria-label="Chat source">
+    <strong>{binding.mode ? "This chat uses a passage" : "Choose the passage again to continue"}</strong>
+    <small>{binding.mode==="allow-outside" ? "Outside explanations are allowed." : "Passage only."}
+      {" "}Disconnect to resume regular chat with its history, tools and memory.</small>
+    <button type="button" disabled={busy} onClick={disconnect}>Disconnect passage</button>
+    {error && <span role="alert">{error}</span>}
+  </section>;
+}
 export default function PassageTurn({recipient, source, mark}) {
   const lesson = recipient.reference.engine==="classroom";
+  const [save,setSave] = useState(false);
+  const pin = save && !lesson;
   const [question,change] = useState("");
   const [outside,allow] = useState(false);
   const [review,confirm] = useState(null);
@@ -14,6 +63,7 @@ export default function PassageTurn({recipient, source, mark}) {
   const request = useRef(null);
   const status = useRef(null);
   const {page,start,quote,citationId} = mark;
+  const prompt = pin ? "Use this passage for new text questions in this chat." : question.trim();
 
   useEffect(()=>()=>request.current?.abort(),[]);
   useEffect(()=>{
@@ -27,18 +77,20 @@ export default function PassageTurn({recipient, source, mark}) {
   }
 
   async function submit() {
-    if (request.current || !question.trim()) return;
+    if (request.current || !prompt) return;
     const controller=request.current=new AbortController();
     wait(true);warn("");
     try {
       const options={
         recipient, ...source.range, sha256:source.sha256, citation:{page,start,quote,citationId},
-        mode:outside?"allow-outside":"sources-only", question:question.trim(),
+        mode:outside?"allow-outside":"sources-only", question:prompt,
         ...(review ? {scope:review.scope} : {})
       };
-      const result=await source.run.turn(review?"generate":"review",options,controller.signal);
+      const action=pin?"pin":save?"lesson":null;
+      const result=await source.run.turn(review?(action||"generate"):action?action+"-review":"review",options,controller.signal);
+      if (result.bound) window.dispatchEvent(new Event(changed));
       if (controller.signal.aborted) return;
-      if (review) show(result.answer);
+      if (review) show(result.answer || result);
       else confirm(result);
     } catch (e) {
       if (!controller.signal.aborted) {confirm(null);warn(e.message || "Review this passage again.");}
@@ -50,25 +102,30 @@ export default function PassageTurn({recipient, source, mark}) {
   return <section className="passage-turn" aria-label="Passage study" data-recall={answer?.gap ? "true":undefined}>
     <strong>{lesson?"Recall exercise":"Ask this passage"}</strong>
     {!review ? <>
-      <label>{lesson?"Topic to practise":"Question"}
+      <label><input type="checkbox" checked={save} disabled={busy}
+        onChange={event=>{setSave(event.target.checked);if(lesson)allow(false);}}/>
+        {lesson?"Save a new Classroom lesson":"Use in the chat composer"}</label>
+      {!pin && <label>{lesson?"Topic to practise":"Question"}
         <textarea value={question} maxLength={1000} rows={2} disabled={busy}
           onChange={event=>change(event.target.value)}/>
-      </label>
-      <label><input type="checkbox" checked={outside} disabled={busy}
-        onChange={event=>allow(event.target.checked)}/>Include a separate explanation from outside the passage</label>
-      <small>Only your prompt and the highlighted text go to the model. No chat history, memory or tools.
-        Closing this view clears the result.</small>
+      </label>}
+      {!(save && lesson) && <label><input type="checkbox" checked={outside} disabled={busy}
+        onChange={event=>allow(event.target.checked)}/>Include a separate explanation from outside the passage</label>}
+      <small>Only your prompt and the highlighted text go to the model. No chat history, memory or tools.</small>
     </> : <>
       <small>{review.provider} · {review.model} · {outside?"Outside explanation allowed":"Passage only"}</small>
-      <p>{question.trim()}</p>
-      {!answer && <><blockquote>{quote}</blockquote><small>Sending this request may count toward your model limits.</small></>}
+      <p>{prompt}</p>
+      {!answer && <><blockquote>{quote}</blockquote><small>{pin?"Each future question":"Sending this request"} may count toward your model limits.</small></>}
     </>}
+    {!answer && <small>{pin ? "Applies until disconnected. Each reply is saved in this conversation. After a restart, review the passage again." :
+      save ? "Create slides and a quiz from the passage. Your current lesson stays unchanged. This restriction applies to generation only." :
+      "Closing this view clears the result."}</small>}
     <div ref={status} aria-live="polite">
       {error && <span role="alert">{error}</span>}
       {answer && <Result answer={answer}/>}
       <div className="pdf-line">
-        {!answer && <button type="button" disabled={busy || !question.trim()} onClick={submit}>
-          {busy ? (review?"Working…":"Checking…") : !review ? "Review request" : lesson ? "Create exercise" : "Find answer"}
+        {!answer && <button type="button" disabled={busy || !prompt} onClick={submit}>
+          {busy ? (review?"Working…":"Checking…") : !review ? "Review request" : pin ? "Use passage" : save ? "Save lesson" : lesson ? "Create exercise" : "Find answer"}
         </button>}
         {(busy || review) && <button type="button" onClick={reset}>
           {busy?"Cancel":answer?"Another question":"Edit"}
@@ -79,6 +136,8 @@ export default function PassageTurn({recipient, source, mark}) {
 }
 
 function Result({answer}) {
+  if (answer.bound) return <p>Passage connected. Close this panel and ask in Chat.</p>;
+  if (answer.lessonId) return <a href={"/classroom/"+encodeURIComponent(answer.lessonId)}>Open new lesson</a>;
   if (answer.unsupported) return <p>This passage doesn’t answer that. Try another question or source.</p>;
   const {excerpt,gap,outsideExplanation}=answer;
   return <>

@@ -19,12 +19,22 @@ sys.path.insert(0,str(ROOT))
 SERVICES={'caddy','shell','gateway','tutor-core-api','tutor-core-web','classroom','postgres','redis','sandbox-runner-core','manim-worker'}
 
 
-def generate(platform, *, gateway_image=None, provider_image=None, shell_image=None):
+def generate(platform, *, gateway_image=None, provider_image=None, shell_image=None, tutor_image=None):
     if platform not in ('windows','macos'):
         raise ValueError('Unknown desktop platform')
     hostname='localhost' if platform=='macos' else 'shell.localhost'
-    receipt=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-candidate.private.json').read_text(encoding='utf-8'))
+    candidate='desktop-runtime-candidate.private.json'
+    if tutor_image is not None:
+        if provider_image or not re.fullmatch(r"sha256:[0-9a-f]{64}",tutor_image):
+            raise ValueError('Expected a single immutable local tutor image ID')
+        candidate='desktop-runtime-'+tutor_image[7:]+'.private.json'
+    receipt=json.loads((ROOT/'.phase0-artifacts'/candidate).read_text(encoding='utf-8'))
+    if tutor_image is not None and receipt['images']['tutor']['image']!=tutor_image:
+        raise ValueError('Candidate does not match the reviewed tutor image')
     assert receipt['scope']=='private-local-personal-only' and receipt['publicRedistributionCleared'] is False
+    from deploy.source_hooks import chat_hooks
+    if receipt.get('chatHooks') != chat_hooks():
+        raise ValueError('Rebuild the private runtime with the current Chat hooks')
     for name,value in receipt['firstPartyInputs'].items():
         assert name=='deploy/Caddyfile' or (name.startswith('services/native-engine/') and Path(name).suffix=='.py' and len(Path(name).parts)==3)
         assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==value

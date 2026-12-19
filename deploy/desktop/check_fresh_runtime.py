@@ -28,6 +28,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate', choices=['windows','macos'],
                         help='Generate and check a private candidate without replacing desktop setup receipts')
+    parser.add_argument('--tutor', help='Local candidate Chat API ID for isolated deployment checks')
     parser.add_argument('--shell', help='Local candidate shell ID for isolated deployment checks')
     parser.add_argument('--gateway', help='Local candidate gateway ID, only for isolated deployment checks')
     parser.add_argument('--providers', help='Full private API image ID for optional provider checks')
@@ -64,6 +65,8 @@ def main():
         subprocess.run(['docker','image','inspect',*previous.values()],check=True,capture_output=True,timeout=25)
     if args.providers and not args.candidate:
         parser.error('--providers requires --candidate')
+    if args.tutor and (not args.candidate or args.providers):
+        parser.error('--tutor requires an isolated candidate without an optional provider override')
     if args.shell and not args.candidate:
         parser.error('--shell requires --candidate')
     if args.gateway and not args.candidate:
@@ -73,7 +76,7 @@ def main():
     guard_local_desktop_storage()
     if candidate:
         from generate_recipe import generate
-        pointer=generate(candidate,gateway_image=args.gateway,provider_image=args.providers,shell_image=args.shell)
+        pointer=generate(candidate,gateway_image=args.gateway,provider_image=args.providers,shell_image=args.shell,tutor_image=args.tutor)
     else:
         pointer=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').read_text(encoding='utf-8'))
     assert pointer['scope']=='private-local-personal-only' and pointer['publicRedistributionCleared'] is False
@@ -323,6 +326,8 @@ class Handler(BaseHTTPRequestHandler):
         answer = {"excerpt":excerpt}
         if "recall exercise" in system["content"]:
             answer["gap"] = gap
+        if "lesson sections" in system["content"]:
+            answer = {"sections":[{"excerpt":excerpt,"gap":gap}]}
         if "optional extra" in system["content"]:
             answer["extra"] = "Separate background"
         message = {"role":"assistant","content":json.dumps(answer)}
@@ -450,7 +455,23 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             if args.direct_lesson and documents:
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_passage_turn.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=140,check=True)
-                checks.append('Saved Chat and Classroom passage turns verified with isolated model and native routing')
+                memory_check = b"""
+import sys
+from source_chat import install_memory_filter
+from deeptutor.services.memory.snapshot import adapters
+sid = sys.argv[1]
+def find(rows):
+    return next(row for row in rows if row.metadata.get('session_id')==sid)
+before = find(adapters.read_chat_entities())
+assert 'What happens to the light?' in before.content and 'Refraction through a lens' in before.content
+install_memory_filter()
+visible = find(adapters.read_entities('chat'))
+assert visible.metadata['message_count']==0 and not visible.content
+assert visible.fingerprint == before.fingerprint
+assert before.content == find(adapters.read_chat_entities()).content
+"""
+                compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
+                checks.append('Native chat, repeated turn, transcript preservation, Memory exclusion and lesson reopen')
             if 'optionalProviders' in pointer:
                 # Save once, first change just the API, then optionally change
                 # all four versions together. Keep the same session through Undo.

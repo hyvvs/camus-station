@@ -1,6 +1,6 @@
 "use client";
 import {useCallback, useEffect, useRef, useState} from "react";
-import PassageTurn from "./passage-turn.jsx";
+import PassageTurn, {PassageBinding} from "./passage-turn.jsx";
 import {ChevronRight, FileSearch, Upload, ArrowLeft, Search} from "lucide-react";
 import {sourceCollections, sourceMatches, documentSession, evidenceOptions, listDocuments, supportedDocuments, uploadDocument, readingDocuments, books, notebooks, lessons, evidenceHref, unitName, searchTogether, verifyPair} from "../lib/document-study.mjs";
 
@@ -16,8 +16,9 @@ function WorkspaceStudy({study}) {
     <StudySearch key={study.workspace} study={study} item={item} back={()=>choose(null)}/> :
     <Sources scope={study.workspace} choose={choose}/>;
   if (study.recipient) return <div className="document-study">
+    <PassageBinding recipient={study.recipient} binding={study.binding}/>
     {!item && <p>Find a passage to {study.recipient.reference.engine==="tutor" ?
-      "answer a question in this chat" : "make a recall exercise for this lesson"}. Review it before sending.</p>}
+      "answer a question in this chat" : "create a recall exercise or new lesson"}. Review it before sending.</p>}
     {contents}
   </div>;
   return <details className="document-study" onToggle={event=>setOpen(event.currentTarget.open)}>

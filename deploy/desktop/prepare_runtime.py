@@ -14,6 +14,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'deploy'))
 from prepare_continuous_context import guard_local_desktop_storage
+from source_hooks import chat_hooks
 
 BASE='sha256:ba1f214b5a8805f2c5cd52ca9e576fe6811bb7a2b4e7a28dc56c607841e345ac'
 PROXY='caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d'
@@ -52,6 +53,7 @@ def main():
     assert data.count(marker)==1,'Review the proxy matcher before packaging'
     packaged_proxy=data.replace(marker,marker+b' localhost')
     (out/'Caddyfile').write_bytes(packaged_proxy)
+    hooks=chat_hooks(out/'turns')
     images={}
     for role,base in [('tutor',BASE),('proxy',PROXY)]:
         guard_local_desktop_storage()
@@ -77,11 +79,13 @@ def main():
             raise RuntimeError('Original engine layers were not preserved.')
         images[role]={'image':built['Id'],'base':parent['Id'],'originalRuntimeConfigurationPreserved':True}
     assert inventory()==before,'Owner container inventory changed during packaging'
-    receipt={'scope':'private-local-personal-only','images':images,'firstPartyInputs':inputs,
+    receipt={'scope':'private-local-personal-only','images':images,'firstPartyInputs':inputs,'chatHooks':hooks,
              'ownerContainersAndMountsUnchanged':True,'publicRedistributionCleared':False,
              'packagedProxySha256':hashlib.sha256(packaged_proxy).hexdigest(),
              'loopbackHosts':['shell.localhost','localhost']}
     (out/'receipt.private.json').write_text(json.dumps(receipt,indent=2),encoding='utf-8')
+    copy=ROOT/'.phase0-artifacts'/('desktop-runtime-'+images['tutor']['image'][7:]+'.private.json')
+    copy.write_text(json.dumps({'folder':str(out),**receipt},indent=2),encoding='utf-8')
     (ROOT/'.phase0-artifacts/desktop-runtime-candidate.private.json').write_text(json.dumps({'folder':str(out),**receipt},indent=2),encoding='utf-8')
     print(json.dumps({'privateRuntimeImagesBuilt':len(images),'originalRuntimeConfigurationPreserved':True,'ownerContainersUnchanged':True,'evidence':str(out.relative_to(ROOT))}))
 

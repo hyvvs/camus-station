@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-19 · **Active · Work 3A, S3-01.** [Source-bound Chat and saved lessons](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#source-bound-chat-and-saved-lessons--19-december-2026) covers a reviewed passage in the native Chat composer and an editable slide and quiz lesson. Restricted generation excludes agents, tools and memory. Background Chat snapshots filter both marked messages. [ADR 0031](adr/0031-source-bound-chat-and-lessons.md) records the guarantees and limits. Full native planning, tool participation and multi-source reasoning remain open.
+
 - 2026-12-19 · **Active · Work 3A, S3-01.** [Reviewed passage generation](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#reviewed-passage-generation--19-december-2026) adds an explicit single-passage answer in Chat and recall exercise in Classroom with a one-use model review and no tools or memory. Extending the same policy across ordinary turns, agents and lesson generation remains open.
 
 - 2026-12-19 · **Active · Work 3A, S3-01.** [Connected sources and scoped evidence](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#connected-sources-and-scoped-evidence--19-december-2026) covers generated lesson reuse through the actual API, recording playback and recovery, mixed scan extraction, explicit range enforcement and cross-engine quotation checks. [ADR 0029](adr/0029-scoped-study-evidence.md) defines the destination and authorization checks. Full enforcement at every model and tool call remains open. Private candidates only.
@@ -275,7 +277,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: S3-01 — bounded native ingestion
 
-Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) with durable per-conversation source mode and captured evidence in ordinary Chat and full Classroom generation. Enforce it on agent steps, tool dispatch, memory reads and writes, retries, source changes and reopening prior answers. Test conflicting sources, reasoning over multiple passages and revocation during dependent work. Continue difficult captions and reading-order checks. Extend the configured Knowledge path to whole-work synthesis with claim-level evidence. Keep L1–L4 open until both engines and the negative cases pass.
+Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#source-bound-chat-and-saved-lessons--19-december-2026) with source policy across the complete native Classroom planner, follow-ups, regeneration, agent actions, tools and independent Memory workers. Verify source-mode changes, revocation during dependent work and prior-answer provenance. Expand from one passage to retrieved evidence across long works, including conflicting claims, registered Knowledge and claim-level citations. Continue difficult captions and reading order. Keep L1–L4 open until both engines and the negative cases pass.
 
 ### Separate Work 2 acceptance
 

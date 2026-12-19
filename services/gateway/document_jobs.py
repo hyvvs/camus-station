@@ -165,6 +165,8 @@ async def dispatch(service, principal, row, pointer, action, options, revalidate
 def register_documents(app, service, write_dependency, enabled, still_current):
     from study_evidence import Evidence
     reader = Evidence()
+    from bound_chats import register as register_chats
+    register_chats(app, service, write_dependency, enabled, still_current)
 
     @app.post("/gateway/study-context/materials/evidence/{action}")
     async def evidence(request: Request, action: str, principal=Depends(write_dependency)):
@@ -172,7 +174,7 @@ def register_documents(app, service, write_dependency, enabled, still_current):
 
     @app.post("/gateway/study-context/materials/library/turn/{action}")
     async def passage_turn(request: Request, action: str, principal=Depends(write_dependency)):
-        if action not in {"review", "generate"}:
+        if action not in {"review", "generate", "pin-review", "pin", "lesson-review", "lesson"}:
             raise HTTPException(404, "Unknown study operation")
         return await operate(request, action, principal, service.turn_capture, scoped=True)
 
@@ -231,7 +233,7 @@ def register_documents(app, service, write_dependency, enabled, still_current):
         try:
             if scoped:
                 result = await reader.read(service, principal, snapshot, row, action, doc["options"],
-                                           revalidate, execute)
+                                           revalidate, execute, selection=selection)
             else:
                 result = await execute(action, doc["options"], revalidate)
         except (httpx.HTTPError, ValueError, UnicodeError, RecursionError):

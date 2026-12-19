@@ -50,7 +50,7 @@ import { AppearancePanel } from "./appearance.jsx";
 
 const PRIMARY_DOCK_ITEMS = ["home", "chat", "skills", "classroom", "library"];
 
-export function Desktop({ active, pageTitle, links, tools, children, studyPanel = null, native = false }) {
+export function Desktop({ active, pageTitle, links, tools, children, studyPanel = null, passageBound = false, native = false }) {
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [dockVisible, setDockVisible] = useState(true);
@@ -202,9 +202,9 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
-            {studyPanel && <button className="icon-button glass" title="Study a passage"
+            {studyPanel && <button className={passageBound?"glass":"icon-button glass"} title={passageBound?"Manage this chat’s passage":"Study a passage"}
               aria-label="Study a passage" aria-haspopup="dialog" onClick={()=>open("passage")}>
-              <BookOpenText size={19}/>
+              <BookOpenText size={19}/>{passageBound && " Passage"}
             </button>}
             {native && !["classroom", "settings"].includes(active) && <button
               className="icon-button glass" aria-label="Tutor tools"

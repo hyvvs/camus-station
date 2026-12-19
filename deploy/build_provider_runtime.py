@@ -12,6 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
 from native_rollout import API_IMAGE
+from source_hooks import chat_hooks
 
 GROUPS = {"matrix": ("matrix",), "light": ("light",), "graph": ("graph", "arrow", "graph-runtime")}
 TOKENIZER = "fb374d419588a4632f3f557e76b4b70aebbca790"
@@ -135,8 +136,10 @@ def assemble(sdk, profiles):
             if hashlib.sha256(data).hexdigest() != digest:
                 raise RuntimeError("Changed source")
             target.write_bytes(data)
+        hooks = chat_hooks(context / "turns")
         (context / "Dockerfile").write_text(
             f"FROM {tag}\nCOPY workers/ /opt/camus-workers/\nCOPY bridge/ /bridge/\n"
+            "COPY turns/ /app/deeptutor/services/\n"
             'LABEL app.camus.runtime.scope="local-personal-only"\n', encoding="utf-8")
         result = Path(work) / "id"
         subprocess.run(["docker", "build", "--network=none", "--pull=false",
@@ -144,7 +147,7 @@ def assemble(sdk, profiles):
         image = result.read_text().strip()
     verify_sdk(image, profiles)
     receipt = {"sdk": sdk, "base": API_IMAGE, "image": image, "profiles": sorted(profiles),
-               "inputs": sources, "scope": "private-local-personal-only"}
+               "inputs": sources, "chatHooks": hooks, "scope": "private-local-personal-only"}
     (scratch / ("providers-" + image.split(":")[1] + ".json")).write_text(json.dumps(receipt, indent=2))
     return image
 
@@ -156,7 +159,7 @@ def verified_receipt(image):
     filename = ROOT / ".phase0-artifacts" / ("providers-" + image.split(":")[1] + ".json")
     receipt = json.loads(filename.read_bytes())
     if (receipt["base"] != API_IMAGE or receipt["scope"] != "private-local-personal-only"
-            or receipt["image"] != image or receipt["inputs"] != inputs()):
+            or receipt["image"] != image or receipt["inputs"] != inputs() or receipt.get("chatHooks") != chat_hooks()):
         raise ValueError("Rebuild the private providers for the current checkout")
     if not receipt["profiles"] or not set(receipt["profiles"]) <= GROUPS.keys():
         raise ValueError("Unexpected provider profile")

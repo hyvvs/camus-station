@@ -43,3 +43,6 @@ install_word_structure()
 
 from document_routes import install_document_routes
 install_document_routes(app, require_learning_surface, lambda: native_auth().AUTH_ENABLED)
+
+from source_chat import install_source_chat
+install_source_chat(app, require_learning_surface, lambda: native_auth().AUTH_ENABLED)

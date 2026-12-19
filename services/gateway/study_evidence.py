@@ -36,14 +36,19 @@ class Evidence:
         self.pending = OrderedDict()
         self.running = set()
 
-    async def read(self, service, principal, snapshot, row, action, options, revalidate, execute):
+    async def read(self, service, principal, snapshot, row, action, options, revalidate, execute, *, selection=None):
         from source_turn import checked_generation, route
-        turn = action in {"review", "generate"}
+        pin = action in {"pin-review","pin"}
+        lesson = action in {"lesson-review","lesson"}
+        review = action in {"review","pin-review","lesson-review"}
+        turn = pin or lesson or action in {"review","generate"}
+        if pin or lesson:
+            require(snapshot.get("intent")=="single-turn",400)
         require(turn or action in {"open", "search", "verify"}, 404)
         required = {"recipient", "first", "last", "sha256", "mode"}
         if turn:
             required.update(("question", "citation"))
-            if action == "generate":
+            if not review:
                 required.add("scope")
         elif action == "search":
             required.update(("scope", "query"))
@@ -83,10 +88,20 @@ class Evidence:
             require(isinstance(question, str) and question.strip() and len(question)<=1000, 400)
             model = await route(service, principal, pair[0])
             purpose = ["turn", options["citation"], question, model["stamp"]]
+            if pin:
+                require(pair[0]=="tutor",400)
+                prior = await service.app.state.bound_chats.native(principal,recipient)
+                require(selection is not None and len(selection.references)==1,400)
+                # Retain the requested pointer as well as the resolved identity.
+                # General's empty workspace ID resolves to a concrete native ID.
+                purpose.extend(["pin", prior, selection.references[0].to_payload()])
+            if lesson:
+                require(pair[0]=="classroom" and mode=="sources-only",400)
+                purpose.append("lesson")
         binding = digest([principal.session_hash, snapshot, row["sourceId"], destination, mode, first, last, sha, purpose])
 
         def check_scope():
-            if action not in {"open", "review"}:
+            if action!="open" and not review:
                 key = options["scope"]
                 require(isinstance(key, str), 400)
                 expected, until = self.pending.get(key, (None, 0))
@@ -134,9 +149,9 @@ class Evidence:
         require(verified == candidate and isinstance(result.get("text"), str))
         offset = verified["start"]
         require(result["text"][offset:offset+len(verified["quote"])] == verified["quote"])
-        if action == "review":
+        if review:
             return dict(output, scope=issue(300), model=model["model"], provider=model["provider"])
-        if action == "generate":
+        if action in {"generate","pin","lesson"}:
             # Claim synchronously after the last await. A concurrent submit or
             # retry must not produce another provider charge.
             check_scope()
@@ -144,7 +159,13 @@ class Evidence:
             require(key not in self.running)
             self.running.add(key)
             try:
-                answer = await checked_generation(service, principal, pair[0], model, options, verified, current)
+                if pin:
+                    require(await route(service,principal,"tutor")==model)
+                    await current()
+                    return await service.app.state.bound_chats.bind(
+                        principal, recipient, snapshot, row, options, model, prior, selection)
+                answer = await checked_generation(service, principal, pair[0], model, options, verified, current,
+                                                  lesson=lesson)
                 # Reopen the original after generation, including byte checks
                 # for metadata-only Classroom files. Never trust a cached quote.
                 final = await execute("verify", params, current)
@@ -153,6 +174,9 @@ class Evidence:
                 require(final.get("text") == result["text"])
                 require(await route(service, principal, pair[0]) == model)
                 await current()
+                if lesson:
+                    from study_lesson import save_lesson
+                    return await save_lesson(service,principal,answer,options,verified,current)
                 return dict(output, citation=verified, answer=answer)
             finally:
                 self.running.discard(key)

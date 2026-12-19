@@ -275,3 +275,179 @@ class StudyGeneration(unittest.TestCase):
             self.call("generate",409,scope=key)
         self.call("review",400,recipient=self.session)
         self.assertFalse(self.sent)
+
+    def setup_library(self, chat=True):
+        f = self.fixture
+        f.body["selection"]["references"] = f.body["selection"]["references"][:1]
+        if chat:
+            f.body["context"] = f.pointer("tutor","workspace","study",None)
+            self.opts["recipient"] = f.pointer("tutor","conversation","chat-1","study")
+            self.answer = {"excerpt":"fixture-quote"}
+        self.handle = None
+        self.created = []
+        self.document = None
+
+        def handle(request):
+            path = request.url.path
+            if path == "/internal/camus/source-chat":
+                data = json.loads(request.content)
+                self.assertEqual(data["session"],"chat-1")
+                self.assertEqual(data["workspace"],"study")
+                if "handle" in data:
+                    self.assertEqual(data["expected"],self.handle)
+                    self.handle = data["handle"]
+                return httpx.Response(200,json={"handle":self.handle})
+            if path == "/api/stages" and request.method=="GET":
+                return httpx.Response(200,json={"stages":[{"id":"stage-1"}]})
+            if path == "/api/stages" and request.method=="POST":
+                stage = dict(json.loads(request.content),id="stage-new")
+                self.created.append(stage)
+                self.document = dict(stage=stage,scenes=[],outline=dict(outlines=[],generationComplete=False))
+                return httpx.Response(201,json={"stage":stage})
+            if path == "/api/stages/stage-new":
+                if request.method=="GET" and getattr(self,"draft_edited",False):
+                    self.document["scenes"] = [{"title":"Learner edit"}]
+                if request.method=="PUT":
+                    self.document = json.loads(request.content)
+                return httpx.Response(200,json=self.document)
+            return f.handle(request)
+
+        f.service.transport = httpx.MockTransport(handle)
+        f.response = httpx.Response(200,json=self.result)
+
+    def library(self,action,status=200,**changes):
+        f = self.fixture
+        f.body["document"]["options"] = {**self.opts,**changes}
+        response = f.client.post("/gateway/study-context/materials/library/turn/"+action,
+                                 headers=f.headers,json=f.body)
+        self.assertEqual(response.status_code,status,response.text)
+        return response.json()
+
+    def pin(self):
+        self.setup_library()
+        key = self.library("pin-review")["scope"]
+        self.library("generate",409,scope=key)
+        self.assertTrue(self.library("pin",scope=key)["bound"])
+        self.assertFalse(self.sent)
+
+    def ask(self,status=200,**changes):
+        f = self.fixture
+        data = dict(handle=self.handle,session="chat-1",question=self.opts["question"])
+        response = f.client.post("/internal/study/question",json={**data,**changes},
+            headers={"X-Gateway-Internal-Secret":f.config.internal_secret})
+        self.assertEqual(response.status_code,status,response.text)
+        return response.json()
+
+    def test_native_bound_turns_are_separate_from_memory_and_tools(self):
+        self.pin()
+        self.ask(409,session="other")
+        for field in ("tools","messages","agent","memory","workspace","model","web_search"):
+            self.ask(400,**{field:[]})
+        self.assertFalse(self.sent)
+        for _ in range(2):
+            self.assertIn("fixture-quote",self.ask()["text"])
+        self.assertEqual(len(self.sent),2)
+        self.assertEqual(self.original,self.fixture.record())
+        self.fields["tool_calls"] = [{"name":"lookup"}]
+        self.ask(422)
+        self.fixture.content = b"y"*52
+        self.ask(409)
+        self.assertEqual(len(self.sent),3)
+
+    def test_grant_replacement_and_service_restart_are_closed(self):
+        self.pin()
+        old = self.handle
+        key = self.library("pin-review")["scope"]
+        self.handle = "d"*64
+        self.library("pin",409,scope=key)
+        self.ask(409,handle=old)
+        self.handle = old
+        self.fixture.app.state.bound_chats.grants.clear()
+        self.ask(409)
+        self.assertFalse(self.sent)
+        f = self.fixture
+        path = "/gateway/study-context/materials/chat/"
+        data = {"recipient":self.opts["recipient"]}
+        status = f.client.post(path+"status",json=data,headers=f.headers).json()
+        self.assertTrue(status["bound"])
+        self.assertIsNone(status["mode"])
+        self.assertNotIn(old,str(status))
+        self.assertEqual(f.client.post(path+"disconnect",json=data,headers=f.headers).status_code,409)
+        data["revision"] = status["revision"]
+        self.assertFalse(f.client.post(path+"disconnect",json=data,headers=f.headers).json()["bound"])
+
+    def test_bound_route_drift_and_revocation_during_call(self):
+        self.pin()
+        self.views["tutor"]["changed"] = True
+        self.ask(409)
+        self.assertFalse(self.sent)
+        self.views["tutor"].pop("changed")
+        self.after = self.fixture.app.state.bound_chats.grants.clear
+        self.ask(409)
+        self.assertEqual(len(self.sent),1)
+
+    def test_lesson_is_a_new_verified_document_without_agents(self):
+        self.setup_library(False)
+        self.answer = {"sections":[self.answer]}
+        self.library("lesson-review",400,mode="allow-outside")
+        self.library("lesson",409,scope=self.library("review")["scope"])
+        key = self.library("lesson-review")["scope"]
+        self.assertFalse(self.sent)
+        self.assertEqual(self.library("lesson",scope=key)["lessonId"],"stage-new")
+        self.library("lesson",409,scope=key)
+        self.assertEqual(len(self.created),1)
+        self.assertEqual(self.document["stage"]["agentIds"],[])
+        self.assertEqual([s["type"] for s in self.document["scenes"]],["slide","quiz"])
+        self.assertTrue(all(not s["actions"] for s in self.document["scenes"]))
+        self.assertIn("fixture-quote",json.dumps(self.document))
+        self.assertNotIn("unrelated paragraph",json.dumps(self.document))
+        self.assertEqual(self.original,self.fixture.record())
+
+    def test_signed_out_chat_cannot_use_an_old_binding(self):
+        self.pin()
+        self.fixture.app.state.gateway_sessions.revoke_all(self.fixture.config.local_subject)
+        self.ask(401)
+        self.assertFalse(self.sent)
+
+    def test_lesson_changed_draft_is_preserved(self):
+        self.setup_library(False)
+        self.answer = {"sections":[self.answer]}
+        self.draft_edited = True
+        key = self.library("lesson-review")["scope"]
+        failed = self.library("lesson",409,scope=key)
+        self.assertIn("draft",failed["detail"])
+        self.assertEqual(self.document["scenes"],[{"title":"Learner edit"}])
+        self.assertEqual(len(self.created),1)
+        self.library("lesson",409,scope=key)
+        self.assertEqual(len(self.created),1)
+        self.assertEqual(len(self.sent),1)
+
+    def test_lesson_selections_prove_offsets_and_escape_source_markup(self):
+        from source_turn import validate
+        from study_lesson import prepare
+        first = {"excerpt":"Read <em>carefully</em>.","gap":"carefully"}
+        second = {"excerpt":"Find supporting evidence.","gap":"evidence"}
+        hit = dict(self.hit,quote=first["excerpt"]+" "+second["excerpt"],start=41)
+        content = json.dumps({"sections":[first,second]})
+        raw = json.dumps({"choices":[{"finish_reason":"stop",
+                                      "message":{"role":"assistant","content":content}}]})
+        sections = validate(raw,"classroom","sources-only",hit,lesson=True)["sections"]
+        self.assertEqual([s["start"] for s in sections],[41,42+len(first["excerpt"])])
+        slides = prepare(sections,self.opts,hit)
+        self.assertEqual([s["type"] for s in slides],["slide","slide","quiz"])
+        self.assertIn("&lt;em&gt;",slides[0]["canvas"]["elements"][1]["content"])
+        self.assertEqual(len(slides[-1]["questions"]),2)
+        for q, item in zip(slides[-1]["questions"],[first,second]):
+            terms = {o["value"]:o["label"] for o in q["options"]}
+            self.assertEqual(terms[q["answer"][0]], item["gap"])
+
+    def test_lesson_rejects_unverified_content_before_writing(self):
+        self.setup_library(False)
+        item = self.answer
+        for items in ([],[item,item],[dict(item,gap="external")],[dict(item,extra="not verified")],
+                      [dict(item,actions=["invoke"])],[dict(item,excerpt="unrelated paragraph")]):
+            self.answer = {"sections":items}
+            self.library("lesson",422,scope=self.library("lesson-review")["scope"])
+        self.answer = {"unsupported":True}
+        self.assertTrue(self.library("lesson",scope=self.library("lesson-review")["scope"])["answer"]["unsupported"])
+        self.assertFalse(self.created)

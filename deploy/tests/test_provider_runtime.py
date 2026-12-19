@@ -75,6 +75,10 @@ class Packaging(unittest.TestCase):
             self.assertEqual(service, original)
             receipt["inputs"] = {"source":"hash"}
             filename.write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError, "Rebuild"):
+                runtime.configure(service, image)
+            receipt["chatHooks"] = runtime.chat_hooks()
+            filename.write_text(json.dumps(receipt))
             for profiles in ([], ["unreviewed"]):
                 filename.write_text(json.dumps({**receipt, "profiles": profiles}))
                 with self.assertRaisesRegex(ValueError, "provider profile"):

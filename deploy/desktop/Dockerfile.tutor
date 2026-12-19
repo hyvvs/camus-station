@@ -3,4 +3,5 @@
 ARG CAMUS_TUTOR_BASE
 FROM ${CAMUS_TUTOR_BASE}
 COPY bridge/ /bridge/
+COPY turns/ /app/deeptutor/services/
 LABEL app.camus.runtime.scope="local-personal-only"
