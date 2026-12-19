@@ -224,6 +224,8 @@ class TurnRequestPreparer:
             raise RuntimeError("Conversation not found in this workspace.")
         session = await self.store.ensure_session(payload.get("session_id"))
         preferences = session.get("preferences") or {}
+        if (handle := preferences.get("camus_passage")) is not None:
+            payload, raw_config, routing_enabled = self.restrict_turn(payload, handle, replace_assistant_message_id)
         # A conversation-level choice wins over the account default that the
         # browser sends on every turn. Only the selector's explicit field may
         # change or clear this durable override (#1511).
