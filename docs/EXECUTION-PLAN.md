@@ -24,6 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
+- 2026-12-19 · **Active · Work 3A, S3-01.** [Connected sources and scoped evidence](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#connected-sources-and-scoped-evidence--19-december-2026) covers generated lesson reuse through the actual API, recording playback and recovery, mixed scan extraction, explicit range enforcement and cross-engine quotation checks. [ADR 0029](adr/0029-scoped-study-evidence.md) defines the destination and authorization checks. Full enforcement at every model and tool call remains open. Private candidates only.
+
 - 2026-12-18 · **Active · Work 3A, S3-01.** [Native collections and direct reuse](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#native-collections-and-direct-reuse--18-december-2026) covers the picker, assignment withdrawal, large stream checks, timed transcripts, physical slide numbering and a generated stage reused from its original test store. [ADR 0028](adr/0028-collections-and-direct-lessons.md) records how membership and authorization remain independent. Live stack acceptance remains open.
 
 - 2026-12-18 · **Work 3A, S3-01.** [Generated lessons and edition recovery](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#generated-lessons-and-edition-recovery--18-december-2026) covers Classroom generation, saved scenes after restart, Word and PDF structure, interrupted edition replacement, selection changes and damaged index refusal. [ADR 0027](adr/0027-generated-lessons-and-editions.md) records compatibility and verification limits. These are private candidates.
@@ -271,7 +273,7 @@ For visible changes, exercise a fresh workspace, an empty Library with many sess
 
 ## Current next ticket: S3-01 — bounded native ingestion
 
-Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) by running the new code in the isolated connected services. Recheck membership and grant changes during active work and after restart, exercise remaining recording, slide and scan cases, and follow a freshly generated lesson through the actual API and Library. Check original playback and partial coverage. Then extend the configured Knowledge path to whole-work synthesis with claim-level evidence. Apply strict and supplemented source rules to actual Chat and Classroom turns and tools. Keep L1–L4 open until both engines and the negative cases pass.
+Continue [Work 3A](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-3a--source-identity-and-ingestion) with the actual Chat and Classroom turn adapters. Carry explicit selection, source mode, revision and unit range through tools, memory, agent subrequests, retries and generation. Block unsupported restricted operations before dispatch. Verify revocation while a tool runs, two simultaneous conversations, contradictory sources, instructions inside a document, missing evidence and explicit outside-source labeling. Continue difficult captions and reading-order checks. Extend the configured Knowledge path to whole-work synthesis with claim-level evidence. Keep L1–L4 open until both engines and the negative cases pass.
 
 ### Separate Work 2 acceptance
 

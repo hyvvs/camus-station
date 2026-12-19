@@ -261,6 +261,32 @@ def scan(root):
         _, text, method = extract(p, False)
         assert method == "ocr" and "Page 19" in text and "ORBIT" in text.upper(), (method,text[:90])
         print("Sparse digital header plus scanned body recovered")
+    with pymupdf.open() as src, pymupdf.open() as pdf:
+        # Page scanners can write several independent image strips behind
+        # selectable headers and footers. Keep both and recover the middle.
+        for rotated in (False, True):
+            page = pdf.new_page(width=600,height=800)
+            for offset, word in [(0, "SOLAR"), (400, "ORBIT")]:
+                strip = src.new_page(width=600,height=400)
+                strip.insert_text((100,185),"CAMUS " + word,fontsize=36)
+                page.insert_image((0,offset,600,offset+400),pixmap=strip.get_pixmap(dpi=144))
+            page.insert_text((30,24),"Chapter One", fontsize=12)
+            page.insert_text((30,784),"Page 20", fontsize=12)
+            if rotated:
+                page.set_rotation(90)
+            _, text, method = extract(page,False)
+            assert page.rotation == (90 if rotated else 0)
+            assert method == "ocr", (rotated, method, text[:120])
+            for token in ("CHAPTER", "SOLAR", "ORBIT", "PAGE"):
+                assert text.upper().split().count(token) == 1, (rotated,token,text[:160])
+        # Overlapping duplicate decorations are not full-page scans.
+        page = pdf.new_page(width=600,height=800)
+        for _ in range(3):
+            page.insert_image((0,0,600,400),pixmap=strip.get_pixmap(dpi=100))
+        page.insert_text((30,750),"Small diagram")
+        _, text, method = extract(page,False)
+        assert method == "native_pdf" and text == "Small diagram"
+        print("Split scans, page rotation, header and footer, overlapping images passed")
     folder = idx.location(root,"e"*64,"a"*64,"fixture")
     folder.mkdir()
     sha = hashlib.sha256(raw).hexdigest()

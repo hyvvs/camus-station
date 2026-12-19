@@ -89,7 +89,7 @@ def install_document_routes(app, require_learning, auth_enabled):
               dependencies=[Depends(private), Depends(require_learning)])
     async def documents(request: Request, action: str):
         from deeptutor.services.rag.source_pages import SOURCE_SCHEMA_VERSION
-        parser = f"native-pdf-{version('PyMuPDF')}/pages-{SOURCE_SCHEMA_VERSION}/passages-2"
+        parser = f"native-pdf-{version('PyMuPDF')}/pages-{SOURCE_SCHEMA_VERSION}/passages-3"
         try:
             kind = request.headers.get("x-document-kind")
             if kind and action not in {"storage","clear-cache"}:

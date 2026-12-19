@@ -38,7 +38,13 @@ def main():
     parser.add_argument('--documents', action='store_true', help='Exercise resumable cross-engine PDF evidence')
     parser.add_argument('--document-ui', action='store_true', help='Exercise PDF search from the existing library')
     parser.add_argument('--lesson-snapshots', help='Synthetic fixture directory name from check_classroom_job_recovery')
+    parser.add_argument('--collections', action='store_true', help='Check native folders and recording seek across restart')
+    parser.add_argument('--direct-lesson', type=Path, help='Private Classroom test copy for offline generation')
     args=parser.parse_args()
+    if args.direct_lesson and not args.collections:
+        parser.error('Direct generation requires --collections')
+    if args.collections and not (args.candidate and args.document_ui):
+        parser.error('Collection checks require a private --candidate and --document-ui')
     lesson_snapshots=args.lesson_snapshots
     if lesson_snapshots and not (args.candidate and (args.source_capture or args.documents)):
         parser.error('Lesson verification requires a private candidate and source capture')
@@ -109,9 +115,9 @@ def main():
     assert verifier.startswith('scrypt$16384$8$1$')
     values['GATEWAY_LOCAL_PASSWORD_SCRYPT']=verifier
     env_file=out/'synthetic.env';env_file.write_text(''.join(f'{key}=\'{value}\'\n' for key,value in values.items()),encoding='utf-8')
-    args=['docker','compose','--env-file',str(env_file),'-f',str(compose_file),'-p',project]
-    for profile in ['local','identity','tutor-core','classroom']:args+=['--profile',profile]
-    def compose(*parts,**kwargs):return command([*args,*parts],**kwargs)
+    compose_args=['docker','compose','--env-file',str(env_file),'-f',str(compose_file),'-p',project]
+    for profile in ['local','identity','tutor-core','classroom']:compose_args+=['--profile',profile]
+    def compose(*parts,**kwargs):return command([*compose_args,*parts],**kwargs)
     def health():
         end=time.monotonic()+150
         while time.monotonic()<end:
@@ -354,6 +360,31 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         if lesson_snapshots:
             from check_lesson_reuse import check_lesson
             verify_lesson=check_lesson(browser_request,csrf,lesson_snapshots)
+        if args.collections:
+            if args.direct_lesson:
+                sys.path.insert(0,str(ROOT/'deploy/tests'))
+                from check_direct_lesson import main as generate
+                classroom = compose('ps','-q','classroom').stdout.decode().strip()
+                info = json.loads(command(['docker','inspect',classroom]).stdout)[0]
+                assert info['Config']['Labels']['com.docker.compose.project']==project
+                assert info['Config']['Labels']['com.docker.compose.service']=='classroom'
+                key = generate(args.direct_lesson, connected=(info['Id'], values['GATEWAY_LOCAL_SUBJECT'],
+                                                             values['PERSISTENCE_POSTGRES_PASSWORD']))
+                (out/'stage.json').write_text(json.dumps(key), encoding='utf-8')
+            seed = (ROOT / 'deploy/tests/seed_library_recording.py').read_bytes()
+            result = compose('exec','-T','-e','CAMUS_RECORDING_FIXTURE=isolated-library',
+                             'tutor-core-api','python','-B','-',input=seed)
+            recording = json.loads(result.stdout.splitlines()[-1])
+            (out/'recording.json').write_text(json.dumps(recording), encoding='utf-8')
+
+            def collections(phase):
+                subprocess.run(['node',str(ROOT/'deploy/tests/check_collection_runtime.cjs'),
+                                f'http://{runtime_host}:{PORT}',str(out),phase],
+                               cwd=ROOT,timeout=100,check=True)
+            collections('before')
+            if args.direct_lesson and documents:
+                from check_evidence import check_evidence
+                verify_evidence=check_evidence(browser_request,csrf,recording['chat'],key)
         marker=secrets.token_hex(32)
         compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; import sys; Path('/app/data/.camus-packaging-marker').write_text(sys.stdin.read())",input=marker.encode())
         volumes={m['Name'] for v in details for m in v['Mounts'] if m['Type']=='volume'}
@@ -363,6 +394,14 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         result=compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
         assert result.stdout.decode().strip()==marker
         checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
+        if args.collections:
+            collections('after')
+            if args.direct_lesson and documents:
+                verify_evidence()
+                checks.append('Chat and Classroom destination, grant, edition, range and quotation checks')
+            if args.direct_lesson:
+                checks.append('Direct generation to native PostgreSQL, API and Library citations survive restart')
+            checks.append('Reading and lesson folders, scoped recording seek and unchanged originals across restart')
         if lesson_snapshots:
             verify_lesson()
             checks.append('Generated scenes, revision change, same title isolation and exact resume after restart')

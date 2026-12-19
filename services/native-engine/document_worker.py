@@ -79,6 +79,51 @@ def columns(page, text):
     return text
 
 
+def scan_coverage(page):
+    """Fraction covered by raster tiles, without double counting overlays."""
+    import pymupdf
+    # Image bboxes use the page's original, unrotated coordinate system.
+    frame = page.rect * page.derotation_matrix
+    area = frame.get_area()
+    if not area:
+        return 0
+    tiles = []
+    for image in page.get_image_info():
+        tile = pymupdf.Rect(image["bbox"]) & frame
+        if tile.get_area() >= area*.7:
+            return 1
+        if not tile.is_empty and len(tiles) < 64:
+            tiles.append(tile)
+    # Sweep the small set of tile edges. A page with many decorative
+    # objects can only qualify if the bounded subset already covers it.
+    edges = sorted({x for t in tiles for x in (t.x0,t.x1)})
+    union = 0
+    for start, end in zip(edges, edges[1:]):
+        intervals = sorted((t.y0, t.y1) for t in tiles if t.x0 <= start and t.x1 >= end)
+        bottom = frame.y0
+        for top, y in intervals:
+            union += (end-start) * max(0, y-max(top, bottom))
+            bottom = max(bottom, y)
+    return union / area
+
+
+def ocr_text(page, *, full):
+    # PyMuPDF renders OCR images with page rotation but returns text
+    # positions in original coordinates. Normalize only the worker's
+    # in-memory page for this call and never save the document.
+    # Full-page scans may rely on the display rotation for legibility.
+    rotation = 0 if full else page.rotation
+    try:
+        if rotation:
+            page.set_rotation(0)
+        layer = page.get_textpage_ocr(language="eng", dpi=144, full=full,
+                                      tessdata=os.environ["TESSDATA_PREFIX"])
+        return page.get_text(textpage=layer, sort=True).strip()
+    finally:
+        if rotation:
+            page.set_rotation(rotation)
+
+
 def extract(page, retry):
     # Same physical order, label and text fallback as native source_pages.
     label = (page.get_label() or "")[:128]
@@ -94,23 +139,22 @@ def extract(page, retry):
             pass
     if os.getenv("TESSDATA_PREFIX") and 0 < area <= 3_000_000:
         if not text and retry:
-            ocr = page.get_textpage_ocr(language="eng", dpi=144, full=True,
-                                        tessdata=os.environ["TESSDATA_PREFIX"])
-            text = page.get_text(textpage=ocr, sort=True).strip()
+            text = ocr_text(page, full=True)
             method = "ocr"
         elif text and len(text) <= 80:
             # A header or page number can hide a full scanned page from
             # the ordinary empty-page retry. OCR only the image layer.
-            import pymupdf
             try:
-                if any((pymupdf.Rect(image["bbox"]) & page.rect).get_area() >= area*.7
-                       for image in page.get_image_info()):
-                    ocr = page.get_textpage_ocr(language="eng", dpi=144, full=False,
-                                                tessdata=os.environ["TESSDATA_PREFIX"])
-                    richer = page.get_text(textpage=ocr, sort=True).strip()
-                    if (text in richer and len(richer)>len(text) and "\x00" not in richer
-                            and len(richer.encode()) <= TEXT_LIMIT):
-                        text, method = richer, "ocr"
+                if scan_coverage(page) >= .7:
+                    richer = ocr_text(page, full=False)
+                    # OCR can put new words between a header and footer.
+                    # Accept only when all digital words survive in order.
+                    if "\x00" not in richer and len(richer.encode()) <= TEXT_LIMIT:
+                        words = richer.split()
+                        original = text.split()
+                        remaining = iter(words)
+                        if len(words) > len(original) and all(word in remaining for word in original):
+                            text, method = richer, "ocr"
             except (RuntimeError, ValueError, OverflowError, OSError):
                 pass
     if len(text.encode()) > TEXT_LIMIT or "\x00" in text:

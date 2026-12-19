@@ -10,7 +10,7 @@ import tempfile
 from check_classroom_job_recovery import ROOT, SUITE, MARKER, isolated_environment
 
 
-def main(app, collections=False):
+def main(app, collections=False, *, connected=None):
     app = app.resolve(strict=True)
     tests = (app / "tests").resolve(strict=True)
     if not app.is_relative_to((ROOT / ".phase0-artifacts").resolve(strict=True)) or not tests.is_relative_to(app):
@@ -30,7 +30,8 @@ def main(app, collections=False):
         config.write_text("import config from '../../vitest.config';\n"
                           "export default { ...config, envDir: false };\n", encoding="utf-8")
         case = directory / "direct.test.ts"
-        case.write_text(fixture + Path(__file__).with_name("classroom_direct_lesson.ts").read_text(
+        name = "classroom_connected_lesson.ts" if connected else "classroom_direct_lesson.ts"
+        case.write_text(fixture + Path(__file__).with_name(name).read_text(
             encoding="utf-8"), encoding="utf-8")
         env = isolated_environment(directory, "postgres://localhost:1/camus_offline")
         env.pop("PG_CONTRACT_URL", None)
@@ -40,6 +41,18 @@ def main(app, collections=False):
                        "services/gateway", "services/gateway/tests", "packages/contracts/python",
                        "services/native-engine", "upstream/deeptutor", "deploy/tests"]))
         files = [case.relative_to(app).as_posix()]
+        if connected:
+            container, subject, password = connected
+            stage = directory / "stage.txt"
+            env.update(CAMUS_TEST_CONTAINER=container, CAMUS_TEST_OWNER="user:"+subject,
+                       CAMUS_TEST_PASSWORD=password, CAMUS_TEST_STAGE=str(stage))
+            test = subprocess.run([shutil.which("node"), "node_modules/vitest/vitest.mjs", "run",
+                                   "--config", config.relative_to(app).as_posix(), "--maxWorkers=1", *files],
+                                  env=env, cwd=app, timeout=115, capture_output=True)
+            if test.returncode:
+                error = (test.stdout+test.stderr).decode(errors="replace")
+                raise RuntimeError(error.replace(password, "<password>").replace(subject, "<subject>")[-2000:])
+            return stage.read_text(encoding="utf-8")
         if collections:
             for name in ("material-library", "material-library-schema-upgrade", "stage-access-fidelity",
                          "stage-meta-tenancy"):

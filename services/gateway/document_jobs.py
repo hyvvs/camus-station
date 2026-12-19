@@ -163,6 +163,13 @@ async def dispatch(service, principal, row, pointer, action, options, revalidate
 
 
 def register_documents(app, service, write_dependency, enabled, still_current):
+    from study_evidence import Evidence
+    reader = Evidence()
+
+    @app.post("/gateway/study-context/materials/evidence/{action}")
+    async def evidence(request: Request, action: str, principal=Depends(write_dependency)):
+        return await operate(request, action, principal, service.capture, scoped=True)
+
     @app.post("/gateway/study-context/materials/library/capture")
     async def library_source(request: Request, principal=Depends(write_dependency)):
         enabled(principal)
@@ -179,11 +186,11 @@ def register_documents(app, service, write_dependency, enabled, still_current):
     async def documents(request: Request, action: str, principal=Depends(write_dependency)):
         return await operate(request, action, principal, service.capture)
 
-    async def operate(request, action, principal, capture):
+    async def operate(request, action, principal, capture, *, scoped=False):
         enabled(principal)
         if action in {"storage", "clear-cache"} and capture != service.library_capture:
             raise HTTPException(404, "Open the source in your library to manage its index")
-        if action not in {"storage", "clear-cache", "prepare", "status", "step", "cancel", "resume", "retry", "page", "search", "verify",
+        if not scoped and action not in {"storage", "clear-cache", "prepare", "status", "step", "cancel", "resume", "retry", "page", "search", "verify",
                            "semantic-info", "vectors", "semantic"}:
             raise HTTPException(404, "Unknown document operation")
         context, selection, revision, doc = await material_body(request, with_revision=True, with_document=True)
@@ -210,12 +217,21 @@ def register_documents(app, service, write_dependency, enabled, still_current):
                 raise HTTPException(409, ERRORS[409])
             still_current(request, principal)
 
+        async def execute(operation, options, guard):
+            return await dispatch(service, principal, row, selection.references[index], operation, options, guard)
+
         try:
-            result = await dispatch(service, principal, row, selection.references[index], action,
-                                    doc["options"], revalidate)
+            if scoped:
+                result = await reader.read(service, principal, snapshot, row, action, doc["options"],
+                                           revalidate, execute)
+            else:
+                result = await execute(action, doc["options"], revalidate)
         except (httpx.HTTPError, ValueError, UnicodeError, RecursionError):
             raise HTTPException(503, "Document service unavailable. Retry this batch") from None
-        # Never deliver text, counts or locators after a grant/revision change.
-        await revalidate()
+        # The scoped reader already rechecked the selection and destination.
+        if scoped:
+            still_current(request, principal)
+        else:
+            await revalidate()
         return JSONResponse({**result, "sourceId": row["sourceId"], "versionId": row["versionId"],
                              "revision": revision}, headers={"Cache-Control": "private, no-store"})
