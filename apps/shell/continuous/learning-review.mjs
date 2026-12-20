@@ -13,7 +13,7 @@ function unique(rows, key) {
   return index;
 }
 
-function objectiveRows(report) {
+export function objectiveRows(report) {
   if (!id(report?.id) || !Array.isArray(report.attempts) || !Array.isArray(report.evidence)) return null;
   // Some attempts are retained after a void. The native correction path
   // removes their linked evidence. Never count from the attempt log alone.
@@ -33,7 +33,8 @@ function objectiveRows(report) {
     const assisted = attempt.independent === false || event.hints_used > 0 || event.visual_context?.hints_used > 0;
     const independent = attempt.independent === true && event.hints_used === 0 &&
       (event.visual_context?.hints_used ?? 0) === 0;
-    rows.push({ event:event.evidence_id, question:event.question_id, at: attempt.at, result: event.result,
+    rows.push({ event:event.evidence_id, question:event.question_id, at: attempt.at,
+      session:event.session_id, assessed:event.timestamp, error:attempt.error_type, result: event.result,
       help: assisted ? "assisted" : independent ? "independent" : "unknown" });
   }
   return rows.sort((a,b) => a.at-b.at);

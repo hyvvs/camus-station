@@ -44,7 +44,7 @@ class Evidence:
         return key
 
     async def read(self, service, principal, snapshot, row, action, options, revalidate, execute, *, selection=None):
-        from source_turn import checked_generation, route
+        from source_turn import GenerationGuard, checked_generation, route
         pin = action in {"pin-review","pin"}
         course = action in {"course-review","course"}
         lesson = course or action in {"lesson-review","lesson"}
@@ -171,29 +171,30 @@ class Evidence:
                     await current()
                     return await service.app.state.bound_chats.bind(
                         principal, recipient, snapshot, row, options, model, prior, selection)
-                answer = await checked_generation(service, principal, pair[0], model, options, verified, current,
+                guarded = GenerationGuard(current)
+                answer = await checked_generation(service, principal, pair[0], model, options, verified, guarded,
                                                   lesson=lesson, recipient=recipient)
                 # Reopen the original after generation, including byte checks
                 # for metadata-only Classroom files. Never trust a cached quote.
-                final = await execute("verify", params, current)
-                await current()
+                final = await execute("verify", params, guarded)
+                await guarded()
                 require(final.get("sha256") == sha and final.get("citation") == result["citation"])
                 require(final.get("text") == result["text"])
                 require(await route(service, principal, pair[0]) == model)
-                await current()
+                await guarded()
                 if course:
                     async def checkpoint():
-                        await current()
+                        await guarded()
                         require(await route(service,principal,"classroom")==model)
-                        reopened = await execute("verify",params,current)
+                        reopened = await execute("verify",params,guarded)
                         require(reopened.get("sha256")==sha and reopened.get("citation")==result["citation"])
                         require(reopened.get("text")==result["text"])
-                        await current()
+                        await guarded()
                     return await service.app.state.source_courses.start(
                         service,principal,answer,options,verified,checkpoint,snapshot,selection,model)
                 if lesson:
                     from study_lesson import save_lesson
-                    return await save_lesson(service,principal,answer,options,verified,current,snapshot,selection)
+                    return await save_lesson(service,principal,answer,options,verified,guarded,snapshot,selection)
                 return dict(output, citation=verified, answer=answer)
             finally:
                 self.running.discard(key)

@@ -24,6 +24,13 @@ function nativeReports(image){
 
 async function check(){
   const reports=nativeReports(process.argv[2]);
+  const {sessionsForObjective}=await import("../../apps/shell/continuous/session-review.mjs");
+  const original=sessionsForObjective(reports[0],1000,200000);
+  assert.equal(original.count,3);
+  assert.equal(original.kind,"recovery");
+  assert.equal(original.helped,1);
+  assert.equal(sessionsForObjective(reports[0],101000,200000).status,"few");
+  assert.equal(sessionsForObjective(reports.at(-1),1000,200000).status,"incomplete");
   const files=(await esbuild.build({
     platform:"browser",bundle:true,write:false,outdir:"review",jsx:"automatic",
     define:{"process.env.NODE_ENV":'"production"'},
@@ -46,6 +53,7 @@ async function check(){
         export class QuizRetryProgressedError extends Error {}
         export const activeWorkspaceId=()=>"study", fetchObjectiveReport=async()=>window.examples[0];
         export const camusQuizSnapshot=async()=>window.savedQuiz.state;
+        export const camusQuizHistory=async()=>null;
         export const loadQuizAttemptState=async()=>window.savedQuiz;
         export const createQuizAttemptWriter=()=>({flushDraft(){},cancelDraft(){},
           async recordPhase(r){window.writes.push(r.phase)}});

@@ -25,11 +25,19 @@ exports.beforeRestart = async page => {
   const report={recipient:{reference:{engine:"tutor",kind:"workspace",id:""},workspace:null},fingerprint:"a".repeat(64)};
   const {revision,accessRevision,proof,subject}=await teaching(page,"review",report);
   await teaching(page,"decline",{...report,revision,accessRevision,proof,subject});
+  const enable=async recommendations=>{
+    const {reviewRevision,accessRevision}=await teaching(page,"inspect");
+    await teaching(page,"recommendations",{recommendations,accessRevision,reviewRevision});
+  };
+  await enable(true);
+  const win=await teaching(page,"window",{recipient:report.recipient});
+  await teaching(page,"dismiss",{...report,window:win.window});
+  await enable(false);
   await teaching(page,"enable",{enabled:false,accessRevision:1});
   console.log("Prepared explicit learner correction and decline before gateway restart");
 };
 
-exports.check = async (page, out, closeStudy, chat) => {
+exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
   const editor = await page.context().newPage();
   const origin = new URL(page.url()).origin;
   await editor.route("**/*",route=>new URL(route.request().url()).origin===origin ? route.continue() : route.abort());
@@ -82,6 +90,13 @@ exports.check = async (page, out, closeStudy, chat) => {
     assert((await switchAll()).enabled);
     const report={recipient:{reference:{engine:"tutor",kind:"workspace",id:""},workspace:null},fingerprint:"a".repeat(64)};
     assert((await teaching(page,"review",report)).handled);
+    const setting=profile.getByRole("switch",{name:"Study recommendations"});
+    assert.equal(await setting.getAttribute("aria-checked"),"false");
+    await turn(editor,"recommendations",()=>setting.click());
+    const win=await teaching(page,"window",{recipient:report.recipient});
+    assert.equal((await teaching(page,"recommend",{...report,window:win.window})).available,false);
+    await turn(editor,"recommendations",()=>setting.click());
+    console.log("Explicit review dismissal survived a gateway restart");
     await button("Add subject").click();
     await profile.getByLabel("Subject name").fill("Geometry");
     await field("Start with").selectOption("principle");
@@ -163,6 +178,25 @@ exports.check = async (page, out, closeStudy, chat) => {
     await area.getByText("Question 2",{exact:true}).waitFor();
     await control(area,"Review attempts").click();
     console.log("Restored private decline, quiz suggestion, ignore, edit, apply, undo and replay passed");
+    const rec = profile.getByRole("switch",{name:"Study recommendations"});
+    await turn(editor,"recommendations",()=>rec.click());
+    for (let attempt=1; attempt<=2; attempt++) {
+      await retryQuiz();
+      await control(area,"Review attempts").click();
+      await turn(page,"window",()=>control(area,"Compare attempts").click());
+      if (attempt===1) await area.getByText(/Complete two new graded sessions/).waitFor();
+    }
+    await area.getByText(/Across 2 attempts/).waitFor();
+    await area.getByText(/This item needed another look/).waitFor();
+    await control(area,"Start practice").click();
+    await area.getByRole("textbox").fill("Private practice");
+    await page.screenshot({path:path.join(out,"quiz-retries.png")});
+    await turn(editor,"recommendations",()=>rec.click());
+    await area.getByRole("textbox").waitFor({state:"detached"});
+    await control(area,"Compare attempts").click();
+    await area.getByText(/Enable guided study/).waitFor();
+    await control(area,"Review attempts").click();
+    console.log("Restored classroom two completed retries, prior result exclusion and practice opt-out passed");
     await switchAll();
     await button("Clear teaching choices").click();
     await turn(editor,"clear",()=>button("Confirm clear").click());

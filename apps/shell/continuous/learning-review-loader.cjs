@@ -11,6 +11,13 @@ module.exports = function learningReview(source) {
 export async function camusQuizSnapshot(stageId: string, sceneId: string) {
   return readLatestQuizAttemptState({stageId,sceneId}, getRuntimeStore(), await getLearnerKey());
 }
+export async function camusQuizHistory(stageId: string, sceneId: string, since: number, signal?: AbortSignal) {
+  const { quizHistory } = await import("@camus/continuous/session-review.mjs");
+  const key = await getLearnerKey();
+  const result = await quizHistory(getRuntimeStore(), asQuizPayload, stageId, sceneId, key,
+    quizAttemptId(stageId,sceneId,key), since, signal);
+  return key === await getLearnerKey() ? result : null;
+}
 `;
   }
   if (/(?:LearningBoard|ModuleOutline)\.tsx$/.test(this.resourcePath)) {
@@ -24,7 +31,7 @@ export async function camusQuizSnapshot(stageId: string, sceneId: string) {
   if (!start.test(source)) throw Error("Review native learning evidence placement");
   const imports = tutor ?
     'import {fetchObjectiveReport as latestObjective} from "@/lib/learning-api";\nimport {activeWorkspaceId} from "@/lib/workspace-scope";' :
-    'import {camusQuizSnapshot} from "@/lib/quiz/runtime";';
+    'import {camusQuizSnapshot,camusQuizHistory} from "@/lib/quiz/runtime";';
   if (tutor) {
     once("function ObjectiveDetail({","function ObjectiveDetail({ pathId,");
     once("report: ObjectiveReport;","pathId?: string; report: ObjectiveReport;");
@@ -32,7 +39,7 @@ export async function camusQuizSnapshot(stageId: string, sceneId: string) {
   }
   const component = tutor
     ? '<LearningReview key={JSON.stringify([workspace,pathId,report.id])} report={report} pathId={pathId} workspace={workspace} readCurrent={async()=>pathId && workspace===activeWorkspaceId() ? {report:await latestObjective(pathId,report.id),workspace:activeWorkspaceId()} : null} zh={zh} />'
-    : '{attemptId && <LearningReview key={JSON.stringify([stageId,sceneId,attemptId])} quiz={{stageId,sceneId,attemptId,questions,results,answers,phase}} readCurrent={()=>camusQuizSnapshot(stageId,sceneId)} zh={locale.startsWith("zh")} />}';
+    : '{attemptId && <LearningReview key={JSON.stringify([stageId,sceneId,attemptId])} quiz={{stageId,sceneId,attemptId,questions,results,answers,phase}} readCurrent={()=>camusQuizSnapshot(stageId,sceneId)} readHistory={(since:number,signal:AbortSignal)=>camusQuizHistory(stageId,sceneId,since,signal)} zh={locale.startsWith("zh")} />}';
   once(anchor,anchor+"\n"+component);
   return source.replace(start,'$&\nimport LearningReview from "@camus/continuous/learning-review.jsx";\n'+imports);
 };

@@ -36,6 +36,16 @@ async function main(){
         evidence:events.map((result,i)=>({question_id:"q"+i,timestamp:i+1,source:"mastery_path",assessment_type:"quiz",
           knowledge_point_id:"point",evidence_id:"",result,hints_used:0}))};
       window.activeReport=structuredClone(report);
+      window.practice=()=>{
+        for (const r of [report,window.activeReport]){
+          r.name="Similar triangles";
+          r.evidence.forEach((e,i)=>{
+            e.session_id="session-"+i;
+            e.timestamp=r.attempts[i].at=(Date.now()-10+i)/1000;
+          });
+        }
+        window.activeReport=structuredClone(report);
+      };
       const readCurrent=async()=>({workspace:"study",report:window.activeReport});
       createRoot(document.querySelector("main")).render(<><LearnerSettings/><Personalization recipient={chat}/>
         <LearningReview report={report} workspace="study" pathId="geometry" readCurrent={readCurrent}/></>);
@@ -64,7 +74,7 @@ async function main(){
      if(u.pathname==="/gateway/auth/mode")return route.fulfill({json:{mode:"account"}});
      if(u.pathname==="/gateway/auth/csrf")return route.fulfill({json:{csrfToken:"test"}});
      if(!u.pathname.startsWith("/gateway/study-context/teaching/"))return route.abort();
-     assert.doesNotMatch(req.postData(),/private answer|incorrect|mastery_path|point"/);
+     assert.doesNotMatch(req.postData(),/private answer|private scratch|Similar triangles|session-0|incorrect|mastery_path|point"/);
      opened++;
      const [status,json]=await new Promise(resolve=>{
        queue.push(resolve);
@@ -90,7 +100,7 @@ async function main(){
    const field=(root,name)=>root.getByRole("combobox",{name:new RegExp("^"+name)});
    const control=(root,name)=>root.getByRole("button",{name,exact:true});
    const save=async p=>{await control(p,"Save guidance").click();await p.getByText("Guidance saved.",{exact:true}).waitFor();};
-   const toggle=page.getByRole("switch");
+   const toggle=page.getByRole("switch",{name:"Personalize guided study"});
    await toggle.click();
    await page.getByText(/On for guided study/).waitFor();
    await field(page,"Pace").selectOption("concise");
@@ -146,6 +156,43 @@ async function main(){
    await page.getByText("Correction history",{exact:true}).click();
    await page.getByText("Suggestion declined",{exact:true}).waitFor();
    await page.getByText("A principle · A concise overview · A hint first",{exact:true}).waitFor();
+   const compare=()=>control(review,"Compare sessions").click();
+   await compare();
+   await review.getByText(/Enable guided study/).waitFor();
+   const rec=page.getByRole("switch",{name:"Study recommendations"});
+   await rec.click();
+   await page.getByText(/On for new results/).waitFor();
+   await compare();
+   await review.getByText(/Complete two new graded sessions/).waitFor();
+   await page.evaluate(()=>window.practice());
+   await compare();
+   await review.getByText(/Across 3 sessions/).waitFor();
+   await control(review,"Start practice").click();
+   await review.getByRole("textbox").fill("private scratch");
+   await page.setViewportSize({width:320,height:900});
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.screenshot({path:path.join(out,"practice.png"),fullPage:true});
+   const plan=()=>page.evaluate(()=>Object.entries(localStorage)
+     .filter(([k])=>k.startsWith("merge-kit.home-plan.v1:")).flatMap(([,v])=>JSON.parse(v)));
+   assert.deepEqual(await plan(),[]);
+   await control(review,"Add to plan").click();
+   await review.getByText("Added to your plan.").waitFor();
+   await control(review,"Add to plan").click();
+   await review.getByText("Already in your plan.").waitFor();
+   assert.deepEqual((await plan()).map(t=>t.text),["Revisit Similar triangles"]);
+   await control(review,"Snooze a day").click();
+   await review.getByText(/Snoozed for one day/).waitFor();
+   await compare();
+   await review.getByText(/Snoozed for one day/).waitFor();
+   await page.evaluate(()=>window.practice());
+   await compare();
+   await control(review,"Dismiss").click();
+   await review.getByText(/Dismissed for these results/).waitFor();
+   await compare();
+   await review.getByText(/Dismissed for these results/).waitFor();
+   await rec.click();
+   await page.getByText(/Review suggestions off/).waitFor();
+   assert.equal((await plan()).length,1);
    await page.emulateMedia({media:"print"});
    assert.equal(await review.isVisible(),false);
    assert.equal(await page.locator("details:visible").count(),0);

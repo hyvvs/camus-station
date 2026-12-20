@@ -56,7 +56,12 @@ async function reviewRestoredQuiz(page,scenes,out) {
   const confirm=page.getByRole("alertdialog").getByRole("button",{name:"Confirm",exact:true});
   await start.or(confirm).filter({visible:true}).first().waitFor();
   if(await confirm.isVisible())await confirm.click();
-  await start.click();
+  await gradeQuiz(page,scenes,out);
+}
+
+async function gradeQuiz(page,scenes,out,retry=false) {
+  if (retry) await page.getByRole("button",{name:"Retry",exact:true}).click();
+  await page.getByRole("button",{name:"Start Quiz",exact:true}).click();
   const questions=scenes.at(-1).content.questions;
   assert.equal(questions.length,5);
   for (const q of questions) {
@@ -76,10 +81,14 @@ async function reviewRestoredQuiz(page,scenes,out) {
   await page.getByRole("button",{name:"Submit Answers",exact:true}).click();
   // On the last scene the native summary appears asynchronously and takes focus.
   const summary=page.getByTestId("course-end-card");
-  await summary.waitFor();
-  assert.equal((await summary.getByTestId("course-end-result").innerText()).trim(),"4 / 5 correct");
-  await summary.getByTestId("course-end-close").click();
-  await summary.waitFor({state:"detached"});
+  if (retry) await page.locator("[data-camus-learning-review]:visible").waitFor();
+  if (!retry || await summary.isVisible()) {
+    await summary.waitFor();
+    assert.equal((await summary.getByTestId("course-end-result").innerText()).trim(),"4 / 5 correct");
+    await summary.getByTestId("course-end-close").click();
+    await summary.waitFor({state:"detached"});
+  }
+  if (retry) return;
   const playback=page.locator('button[data-toolbar-control="play"]:visible');
   assert.equal(await playback.getAttribute("aria-label"),"Play");
   const review=page.locator("[data-camus-learning-review]:visible");
@@ -332,7 +341,7 @@ async function check(base,out,phase,classroomRoot) {
           await closeStudy();
           if(process.env.CAMUS_CHECK_LEARNING_REVIEW==="1")await reviewRestoredQuiz(page,scenes,out);
           if(process.env.CAMUS_CHECK_TEACHING==="1")
-            await require("./check_learner_settings.cjs").check(page,out,closeStudy,chat);
+            await require("./check_learner_settings.cjs").check(page,out,closeStudy,chat,()=>gradeQuiz(page,scenes,out,true));
           const saved=load("paired");
           await go("/classroom/"+saved.id);
           const paired=await readStage(saved.id);

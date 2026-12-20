@@ -36,7 +36,7 @@ function useTeaching(recipient, dirty=false) {
         if (action === "pause" && !result.paused && result.enabled) result = await post("state", {});
       }
       if (task.signal.aborted) return;
-      setRecord(prev => action === "enable" ? {...prev, ...result} : result);
+      setRecord(prev => action === "enable" || action === "recommendations" ? {...prev, ...result} : result);
       setNotice(message);
       return result;
     } catch (reason) {
@@ -148,6 +148,18 @@ function Editor() {
     <p>These choices guide passage and practice selection in Chat and Classroom.
       When on, the model receives teaching instructions. Subject names stay here.
       Regular chats, Memory and grades are separate.</p>
+    <div className={css.line}>
+      <strong>Study recommendations</strong>
+      <button type="button" role="switch" aria-label="Study recommendations" aria-checked={!!record.recommendations}
+        disabled={busy} onClick={()=>run("recommendations", {accessRevision, reviewRevision:record.reviewRevision,
+          recommendations:!record.recommendations}, record.recommendations ? "Review suggestions off." :
+          "On for new results when guided study is enabled.")}>
+        {record.recommendations ? "On" : "Off"}
+      </button>
+    </div>
+    <p>Use Compare sessions in Review attempts after two new graded sessions on one objective or quiz.
+      Comparisons run here when you ask. Pauses exclude earlier results on resume.
+      {record.recommendations && !enabled && " Paused with guided study."}</p>
     <div className={css.line}>
       <label>Guidance for
         <select value={key ?? "new"} disabled={busy || !!draft || !!confirm} onChange={event=>reset(event.target.value)}>

@@ -200,10 +200,29 @@ async def generate(service, principal, engine, model, options, citation, guard, 
         raise HTTPException(502, "Study generation stopped. Check Connections & models and try again.") from None
 
 
+class GenerationGuard:
+    """Carry the request's consent fence through later source checks and worker claims."""
+
+    def __init__(self, verify):
+        self.verify = verify
+        self.check_preferences = None
+
+    async def __call__(self):
+        if self.check_preferences:
+            self.check_preferences()
+        await self.verify()
+        if self.check_preferences:
+            self.check_preferences()
+
+
 async def checked_generation(service, principal, engine, model, options, citation, current, *, lesson=False, recipient=None):
     guidance, check_settings = await service.app.state.teaching_settings.guidance(principal, recipient)
 
+    if isinstance(current, GenerationGuard):
+        current.check_preferences = check_settings
+
     async def guard():
+        check_settings()
         if await route(service, principal, engine) != model:
             raise HTTPException(409, "The selected model changed. Review this request again.")
         await current()
@@ -219,10 +238,12 @@ async def checked_generation(service, principal, engine, model, options, citatio
                     await guard()
             result = task.result()
             await guard()
-            return result
     except TimeoutError:
         raise HTTPException(504, "The study request timed out. Review it before retrying.") from None
     finally:
         if not task.done():
             task.cancel()
         await asyncio.gather(task, return_exceptions=True)
+    # The final cancellation drain can itself yield to a privacy change.
+    check_settings()
+    return result

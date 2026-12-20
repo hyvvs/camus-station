@@ -277,13 +277,78 @@ class TeachingSettings:
         self.app.state.study_context.check_actor(record, actor)
         return record or dict(history=[], excluded=[], revision=0)
 
-    def store(self, principal, actor, record, value, requires=None, decisions=None):
+    def recommendations(self, principal, actor):
+        value = self.vault.get(principal.subject, KIND, "recommendations")
+        self.app.state.study_context.check_actor(value, actor)
+        return value or dict(enabled=False, since=0, resumed={}, hidden={}, revision=0)
+
+    def suggestions(self, principal, actor, key, access, action, data):
+        # Consent precedes even reading the outcome history in the browser.
+        active = access["enabled"] and key not in access["paused"]
+        if action != "recommendations" and not active:
+            if action != "window":
+                raise HTTPException(409, CHANGED)
+            exact(data)
+            return {"available": False}
+        settings = self.recommendations(principal, actor)
+        if action == "recommendations":
+            exact(data, "accessRevision", "reviewRevision", "recommendations")
+            writable(data, access)
+            valid(type(data["recommendations"]) is bool)
+            if type(data["reviewRevision"]) is not int or data["reviewRevision"] != settings["revision"]:
+                raise HTTPException(409, CHANGED)
+            if settings["enabled"] != data["recommendations"]:
+                settings["enabled"] = data["recommendations"]
+                settings["since"] = time.time_ns() // 1_000_000 + 1
+                settings["resumed"] = {}
+                settings = self.store(principal, actor, "recommendations", settings, ("access", access["revision"]))
+            return dict(recommendations=settings["enabled"], reviewRevision=settings["revision"])
+        if not settings["enabled"]:
+            if action != "window":
+                raise HTTPException(409, CHANGED)
+            exact(data)
+            return {"available": False}
+        now = time.time_ns() // 1_000_000
+        since = max(settings["since"], settings["resumed"].get(key, 0))
+        choices_revision = self.vault.revision(principal.subject, KIND, "choices")
+        window = digest([principal.session_hash, key, access["revision"], choices_revision,
+                         settings["revision"], since])
+        if action == "window":
+            exact(data)
+            return dict(available=True, since=since, now=now, window=window)
+        exact(data, "window", "fingerprint")
+        valid(isinstance(data["fingerprint"], str) and re.fullmatch("[a-f0-9]{64}", data["fingerprint"]))
+        if data["window"] != window or not 0 < since < now:
+            raise HTTPException(409, CHANGED)
+        # A suppression is an explicit decision, scoped to this set of
+        # outcomes. No learner work, source identifiers or scores are saved.
+        tag = digest([key, data["fingerprint"]])
+        hidden = settings["hidden"]
+        until = hidden.get(tag, 0)
+        if until == -1 or until > now:
+            return dict(available=False, snoozed=until > now)
+        if action == "recommend":
+            profile = self.profile(principal, actor)
+            if profile["revision"] != choices_revision or self.vault.revision(
+                    principal.subject, KIND, "access") != access["revision"]:
+                raise HTTPException(409, CHANGED)
+            # Only the effective, closed practice controls for this destination.
+            practice = effective(profile, profile["assignments"].get(key, ""))
+            return dict(available=True, ownerId=principal.owner_id, practice=practice)
+        settings["hidden"] = {k:v for k,v in hidden.items() if v == -1 or v > now}
+        settings["hidden"][tag] = -1 if action == "dismiss" else now + 86_400_000
+        # While opted in, every access transition advances this same
+        # settings revision in the access transaction. Also fence corrections.
+        self.store(principal, actor, "recommendations", settings, ("choices", choices_revision))
+        return dict(available=False, snoozed=action == "snooze")
+
+    def store(self, principal, actor, record, value, requires=None, decisions=None, related="decisions"):
         value["nativeActor"] = {"engine": "tutor", "id": actor.native_id}
         try:
             companion = None
             if decisions is not None:
                 decisions["nativeActor"] = value["nativeActor"]
-                companion = ("decisions", decisions)
+                companion = (related, decisions)
             return self.vault.put(principal.subject, KIND, record, value, value["revision"],
                                   requires=requires, companion=companion)
         except RevisionConflict:
@@ -292,7 +357,8 @@ class TeachingSettings:
     async def edit(self, principal, action, data, check):
         valid(isinstance(data, dict))
         key = None
-        reviewing = action in {"review", "apply", "decline"}
+        comparing = action in {"window", "recommend", "snooze", "dismiss"}
+        reviewing = comparing or action in {"review", "apply", "decline"}
         if reviewing or action in ("state", "pause", "select"):
             try:
                 recipient = NativePointer.from_payload(data.pop("recipient", None))
@@ -311,11 +377,14 @@ class TeachingSettings:
         access = self.access(principal)
         if access["revision"]:
             self.app.state.study_context.check_actor(access, actor)
+        if comparing or action == "recommendations":
+            return self.suggestions(principal, actor, key, access, action, data)
         if action in ("enable", "pause"):
             field = "enabled" if action == "enable" else "paused"
             exact(data, "accessRevision", field)
             writable(data, access)
             valid(type(data[field]) is bool)
+            changes_scope = data[field] != (access["enabled"] if not key else key in access["paused"])
             if action == "enable":
                 access["enabled"] = data[field]
             else:
@@ -325,8 +394,17 @@ class TeachingSettings:
                 else:
                     paused.discard(key)
                 access["paused"] = sorted(paused)
-            saved = self.store(principal, actor, "access", access)
-            return access_state(saved, key)
+            settings = self.recommendations(principal, actor)
+            if settings["enabled"] and changes_scope:
+                stamp = time.time_ns() // 1_000_000 + 1
+                if key:
+                    settings["resumed"][key] = stamp
+                else:
+                    settings["since"] = stamp
+                    settings["resumed"] = {}
+            saved = self.store(principal, actor, "access", access, decisions=settings, related="recommendations")
+            return dict(access_state(saved, key), reviewRevision=settings["revision"] + 1,
+                        recommendations=settings["enabled"])
         if action in ("state", "inspect"):
             exact(data)
         if key and (not access["enabled"] or key in access["paused"]):
@@ -365,6 +443,8 @@ class TeachingSettings:
         result = describe(access, profile, key, focus)
         if key is None:
             result.update(decision_view(decisions, profile))
+            settings = self.recommendations(principal, actor)
+            result.update(reviewRevision=settings["revision"], recommendations=settings["enabled"])
         return result
 
     async def guidance(self, principal, recipient):
@@ -380,8 +460,12 @@ class TeachingSettings:
         if key in access["paused"]:
             return "", lambda: None
 
+        # Workers keep only the current owner and revision fence. They cannot
+        # reconstruct a profile from the callback or consult it after a pause.
+        vault, owner, consent = self.vault, principal.subject, access["revision"]
+
         def check_access():
-            if self.vault.revision(principal.subject, KIND, "access") != access["revision"]:
+            if vault.revision(owner, KIND, "access") != consent:
                 raise HTTPException(409, CHANGED)
 
         check_access()
@@ -390,10 +474,12 @@ class TeachingSettings:
         if not values:
             return "", lambda: None
 
+        expected = profile["revision"]
+
         def current():
-            if self.vault.revision(principal.subject, KIND, "choices") != profile["revision"]:
-                raise HTTPException(409, CHANGED)
             check_access()
+            if vault.revision(owner, KIND, "choices") != expected:
+                raise HTTPException(409, CHANGED)
 
         hints = " ".join(CUES[field][values[field]] for field in CUES if field in values)
         return ("\nWhen choosing evidence or a recall target, apply these preferences only if "
@@ -409,7 +495,8 @@ def register_learner_settings(app, write_dependency, json_body, enabled, still_c
     async def teaching(action: str, request: Request, principal=Depends(write_dependency)):
         enabled(principal)
         if action not in {"inspect", "state", "pause", "enable", "select", "save", "move",
-                          "forget", "clear", "undo", "review", "apply", "decline"}:
+                          "forget", "clear", "undo", "review", "apply", "decline",
+                          "recommendations", "window", "recommend", "dismiss", "snooze"}:
             raise HTTPException(404, "Not found")
         data = await json_body(request)
         result = await service.edit(principal, action, data, lambda: still_current(request, principal))

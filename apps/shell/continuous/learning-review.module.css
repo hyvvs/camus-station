@@ -52,6 +52,12 @@
   padding:6px 10px; border-radius:9px; text-overflow:ellipsis;
 }
 .decision select {width:100%}
+.decision textarea {
+  box-sizing:border-box; width:100%; min-width:0; resize:vertical;
+  background:color-mix(in srgb,currentColor 5%,transparent);
+  color:inherit; font:inherit; padding:8px;
+  border:1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius:9px;
+}
 .decision option {color:CanvasText;background:Canvas}
 .decision :disabled {opacity:.65}
 .decision :focus-visible {outline:2px solid currentColor;outline-offset:2px}

@@ -11,7 +11,7 @@ from chat_collection import allocate, linked_match, section_group
 from material_resolution import digest, material_body
 from merge_contracts.study_context import ContextError, NativePointer, ScopedResourceSelection
 from source_comparison import compare_sections, reading_guide, evidence_relation, topic_links
-from source_turn import checked_generation, extract, refuse, route
+from source_turn import GenerationGuard, checked_generation, extract, refuse, route
 from study_evidence import require
 from study_lesson import save_lesson
 
@@ -200,14 +200,15 @@ async def run(service, principal, context, selection, revision, doc, action, req
         async def verify():
             require(await inspect() == (coverage, matches))
 
+        guarded = GenerationGuard(verify)
         answer = await checked_generation(service, principal, "classroom", model,
-            dict(mode="sources-only", question=question, coverage=coverage), matches, verify, lesson=True, recipient=recipient)
+            dict(mode="sources-only", question=question, coverage=coverage), matches, guarded, lesson=True, recipient=recipient)
         if answer.get("unsupported"):
             return answer
         options = dict(recipient=recipient.to_payload(), synthesis=matches, coverage=coverage,
                        items=[dict(items[m["source"]], citation=m["hit"]) for m in matches])
         return await save_lesson(service, principal, answer, options, tuple(m["hit"] for m in matches),
-                                 verify, tuple(s for _, s in sources), selection)
+                                 guarded, tuple(s for _, s in sources), selection)
     finally:
         if not review:
             reader.running.discard(key)

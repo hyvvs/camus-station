@@ -7,7 +7,7 @@ from fastapi import Depends, HTTPException, Request, Response
 from material_resolution import digest, segment
 from merge_contracts.study_context import NativePointer
 from source_access import permission, remove, restore
-from source_turn import checked_generation
+from source_turn import GenerationGuard, checked_generation
 from study_evidence import require
 
 
@@ -102,9 +102,10 @@ def register(app,service,write_dependency,enabled,still_current):
         _,_,options,model,_,verify = await restore(service,principal,recipient,marker,current)
         require(options["mode"]=="sources-only")
         citation = options["citation"]
+        guarded = GenerationGuard(verify)
         answer = await checked_generation(service,principal,"classroom",model,
-            dict(options,question=question),citation,verify,lesson=isinstance(citation, tuple), recipient=recipient)
-        await verify()
+            dict(options,question=question),citation,guarded,lesson=isinstance(citation, tuple), recipient=recipient)
+        await guarded()
         if answer.get("unsupported"):
             return events([(agents[0][6:],"I couldn’t find support for that in the selected passage.")])
         # These roles can run just two local operations: form a cloze from the

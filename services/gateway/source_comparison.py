@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from material_resolution import digest, material_body
 from merge_contracts.study_context import ContextError, NativePointer, ScopedResourceSelection
-from source_turn import checked_generation, extract, refuse, route
+from source_turn import GenerationGuard, checked_generation, extract, refuse, route
 from study_evidence import passage, require
 
 
@@ -517,18 +517,19 @@ async def run_pair(service,principal,context,selection,revision,doc,action,reque
     reader.running.add(key)
     try:
         await verify()
+        guarded = GenerationGuard(verify)
         answer = await checked_generation(service,principal,engine,model,
-            dict(mode="sources-only",question=question),tuple(citations),verify,lesson=lesson, recipient=recipient)
-        await verify()
+            dict(mode="sources-only",question=question),tuple(citations),guarded,lesson=lesson, recipient=recipient)
+        await guarded()
         if guided and not answer.get("unsupported"):
             options = dict(mode="sources-only", recipient=recipient.to_payload(),
                            items=doc["items"], citation=tuple(citations))
             return await service.app.state.source_courses.start(
-                service, principal, answer, options, tuple(citations), verify,
+                service, principal, answer, options, tuple(citations), guarded,
                 tuple(s[1] for s in sources), selection, model)
         if lesson and not answer.get("unsupported"):
             from study_lesson import save_lesson
-            return await save_lesson(service,principal,answer,doc,tuple(citations),verify,
+            return await save_lesson(service,principal,answer,doc,tuple(citations),guarded,
                                      tuple(s[1] for s in sources),selection)
         for index,claim in enumerate(answer.get("claims",[])):
             claim.update({k:doc["items"][index][k] for k in ("sourceId","versionId","sha256")})

@@ -101,6 +101,7 @@ class Courses:
         grant["record"] = save
         try:
             async with asyncio.timeout(110), service.resolver.classroom_client(principal) as client:
+                await guard()
                 result = await client.post("/api/camus-source",headers={"X-Camus-Course":ticket})
                 require(result.status_code==202)
                 run = grant["run"]

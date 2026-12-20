@@ -27,7 +27,7 @@ def reports():
 
     for n,(answer,helped) in enumerate([("B",False),("A",True),("A",False)]):
         service._apply_grade(progress, question_id=f"q{n}", knowledge_point_id="kp",
-                             module_id="m",user_answer=answer,expected_answer="A",
+                             module_id="m",user_answer=answer,expected_answer="A",session_id=f"practice-{n}",
                              question_type="single_choice",assistance_used=helped,
                              verdict={"result":"correct" if answer=="A" else "incorrect"})
         progress.quiz_attempts[-1].timestamp = progress.learning_evidence[-1].timestamp = 100+n

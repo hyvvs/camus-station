@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { objectiveReview, classroomReview } from "./learning-review.mjs";
+import SessionReview from "./session-review.jsx";
 import TeachingSuggestion from "./teaching-suggestion.jsx";
 import css from "./learning-review.module.css";
 
@@ -37,7 +38,7 @@ function Breakdown({ report, quiz, zh }) {
   </>;
 }
 
-export default function LearningReview({ report, quiz, zh, pathId, workspace, readCurrent }) {
+export default function LearningReview({ report, quiz, zh, pathId, workspace, readCurrent, readHistory }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   if (report && !report.attempts?.length && !report.evidence?.length) return null;
@@ -55,6 +56,7 @@ export default function LearningReview({ report, quiz, zh, pathId, workspace, re
     </button>
     <div id={panel} hidden={!open}>{open && <>
       <Breakdown report={report} quiz={quiz} zh={zh} />
+      {(pathId || readHistory) && <SessionReview {...{report, quiz, zh, pathId, workspace, readCurrent, readHistory}}/>}
       {(pathId || quiz) && <TeachingSuggestion {...{report, quiz, zh, pathId, workspace, readCurrent}}/>}
     </>}</div>
   </div>;
