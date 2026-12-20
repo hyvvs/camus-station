@@ -321,7 +321,7 @@ async function check(base,out,phase,classroomRoot) {
           const refs=await course(page,"discuss",{stage:guided,agents,question:"Which telescope?"});
           assert.deepEqual((await readStage(initial)).scenes,original.scenes);
           if(process.env.CAMUS_CHECK_TEACHING==="1")
-            await require("./check_learner_settings.cjs").beforeRestart(page);
+            await require("./check_learner_settings.cjs").beforeRestart(page,out);
           fs.writeFileSync(pairFile,JSON.stringify({id,scenes:paired.scenes,
             description:paired.stage.description,guided,status,refs}));
         } else {

@@ -530,6 +530,18 @@ Follow **See Section 4.2** in the original context. Check the original file link
 
 **Remaining** · Reconcile native path guidance with confirmed subject choices and reassessment in other contexts. Verify independent later transfer, unrelated subjects and edited question identity. Expand isolation checks across additional agents, exports, disconnected tabs, clocks and replay. Obtain owner review before persisting inferred observations or changing any data format. No ordinary-chat enrollment.
 
+### Subject choices and delayed reassessment · 20 December 2026
+
+**Work 3C · S3-03, S6-03 · L6–L8 partial.** [ADR 0051](../adr/0051-subject-path-review.md) extends the previous comparison. No changes to the native scheduler, profile, quiz history, storage formats or installed data.
+
+- In an objective, open **Review attempts → Path preferences**. Assign an existing subject or return to General. Pause and resume independently of a chat, a lesson or another path. The current native topic must belong to the requested workspace and path. An assignment never copies one path’s instructions into another.
+- Show a one-exercise choice when an explicit native request differs from the effective subject or general choices. Leave ambiguous requests at the source. Never treat a free-text note, a tentative observation or a default strategy as an explicit preference. Reviewable preference changes and their correction history stay separate.
+- Compare eligible objective sessions, including earlier results outside the latest 20 when the native aggregate and current report agree. The longer read requires opt-in, an explicit request and a current revision. Never send earlier answers, comments, other subjects or session identifiers back in the projection. Keep the original report accessible if an extended comparison is unavailable.
+- Use whole elapsed days, the learner’s latest result and the native due date. Distinguish delayed independent success from assistance, a later miss and a quiz with no help tracking. After 30 days ask for a new check before raising difficulty. This is a practice rule with no automatic scheduling or grade changes.
+- On tab return, verify the active review before revealing the draft. Keep a draft for the same consent window. Discard a stale preview. Block late history after a pause. Test that private profile content stays outside generated discussions, interrupted drafts, print and bulk citation bundles.
+
+**Remaining** · Verify edited quiz identity, later demonstration on a distinct objective, isolation across additional skill and agent destinations, clock changes and disconnected devices. Reconcile richer native path requests only with learner control. Require owner review before persistent inferred observations. Ordinary-chat participation, live model evaluation, installed builds and device checks stay separate.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

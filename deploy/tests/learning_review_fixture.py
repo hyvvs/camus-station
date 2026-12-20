@@ -54,7 +54,7 @@ def bounded_report():
             for n in range(23):
                 service._apply_grade(progress, question_id=f'q{n}', knowledge_point_id='kp',
                                      module_id='m',user_answer='B' if n == 1 else 'A',expected_answer='A',
-                                     question_type='single_choice',assistance_used=n==7,
+                                     question_type='single_choice',assistance_used=n==7,session_id=f"practice-{n}",
                                      verdict={'result':'incorrect' if n == 1 else 'correct'})
                 progress.quiz_attempts[-1].timestamp = progress.learning_evidence[-1].timestamp = 100+n
             tx.touch()
@@ -68,8 +68,8 @@ def bounded_report():
             report = result["objective"]
             assert report["evidence_count"] == total and len(report["evidence"]) == 20
             assert len(report["attempts"]) == 23
-            return report
+            return report, asyncio.run(mastery_path.get_progress("sample"))
 
 
 if __name__ == "__main__":
-    print(json.dumps([*reports(), bounded_report()]))
+    print(json.dumps([*reports(), *bounded_report()]))

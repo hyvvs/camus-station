@@ -1,12 +1,62 @@
 import { objectiveRows, objectiveReview, classroomReview } from "./learning-review.mjs";
 
+// A one-off choice changes the exercise itself. Keep pace, support and
+// emphasis effective even when an opening approach is also specified.
+export function exercise({kind, practice={}, repeated, recent}, t) {
+  const {challenge, pace, support, approach}=practice;
+  const start={
+    question:t("What would you predict before looking at the explanation?","阅读解释前你会如何预测？"),
+    principle:t("Read the rule, then restate it without looking.","先读规则，再合上书用自己的话复述。"),
+    example:t("Study a concrete example and pick out the key step.","阅读具体例子并找出关键步骤。")
+  }[approach];
+  const help={
+    worked:t("Follow a worked example and predict the next line.","对照完整例题，预测下一行。"),
+    hint:t("Use one hint before checking the solution.","核对解答前只看一条提示。")
+  }[support];
+  const paceCue={
+    step:t("Check one step at a time.","逐步核对。"),
+    concise:t("Sum it up in one sentence.","用一句话概括。")
+  }[pace];
+  const fallback = {
+    recovery:t("Try it once from memory. What changed between your earlier attempt and the last one?",
+      "试着回忆解法。上次和之前的尝试有何不同？"),
+    mixed:t("Compare one answer that worked with one that didn’t. Which step made the difference?",
+      "比较一次答对和一次未答对的过程，哪一步造成了差异？"),
+    retry:t("Break the problem into steps. Write the first step, then check it against the original.",
+      "将问题分步，先写第一步，再对照原题检查。"),
+    support:t("Try the first step without a hint. If you get stuck, uncover one cue and retry.",
+      "先独立完成第一步，遇到困难再看一条提示并重试。"),
+    transfer:t("Change one assumption. Predict the result and explain why it changes or stays the same.",
+      "改变一个条件，预测结果并解释原因。"),
+    recall:t("Explain the key idea from memory, then check your answer against the original.",
+      "凭记忆解释核心概念，然后对照原题检查。")
+  }[kind];
+  // Keep the requested emphasis on a refresh, at the same difficulty.
+  const emphasis={
+    foundation:t("Explain the first step that uses the rule.","解释首次用到规则的步骤。"),
+    transfer:t("Apply it to a new case at the same level.","用难度相同的新例子检验。")
+  }[challenge];
+  let task;
+  if (kind==="refresh")
+    task=emphasis || t("Try a fresh example before relying on older results.","先用新例子检验当前掌握情况。");
+  else if (emphasis) task=emphasis;
+  else if (recent && (repeated || pace==="step" || support==="hint"))
+    task=t("Retry the first uncertain step.","重试首个不确定的步骤。");
+  else if (kind==="support" && help)
+    task=t("Identify where you needed help last time.","找出上次需要帮助的步骤。");
+  else if (start || help)
+    task=recent ? t("Find and correct one mistake.","找出并纠正一个错误。") :
+      t("Explain why the answer works.","说明答案为何成立。");
+  return [start, task || fallback, help, paceCue].filter(Boolean).join(" ");
+}
+
 const valid = v => typeof v === "string" && !!v.trim();
 const present = (t, since, now) => Number.isFinite(t) && t > since && t <= now;
 const stamp = value => typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) ? Date.parse(value) : NaN;
 
 // Never order overlapping sessions by the last grade, or vote by number
 // of questions. A single contrary grade blocks a claim of consistent success.
-function summarize(groups, quiz) {
+function summarize(groups, quiz, now) {
   groups.sort((a,b)=>a.first-b.first);
   if (groups.length < 2) return {status:"few"};
   if (groups.some((g,i)=>i && groups[i-1].last >= g.first)) return {status:"unclear"};
@@ -26,7 +76,16 @@ function summarize(groups, quiz) {
     last.rows.find(r=>!r.pass) || groups.flatMap(g=>g.rows).findLast(r=>!r.pass) || last.rows[0];
   const kind = misses ? (clean(last) ? "recovery" : wins ? "mixed" : "retry")
     : !quiz && groups.every(clean) ? "transfer" : helped > 1 ? "support" : "recall";
-  return {status:"ready", count:groups.length, wins, misses, helped, recent, kind,
+  // Elapsed days describe the observed spacing only. Do not adjust the
+  // native scheduler, infer inactivity elsewhere, or turn a retry into transfer.
+  const day=86400000;
+  const gapDays=Math.floor((last.first-groups.at(-2).last)/day);
+  const ageDays=Math.floor((now-last.last)/day);
+  const prior=groups.slice(0,-1).some(clean);
+  const followup=recent ? (prior ? "setback" : "miss") :
+    quiz ? "correct" : clean(last) ? "independent" : "uncertain";
+  return {status:"ready", count:groups.length, wins, misses, helped, recent,
+    kind:ageDays>=30 ? "refresh" : kind, ageDays, gapDays, followup,
     itemMisses:quiz ? repeated.get(target.item) || 0 : undefined,
     itemRecovered:quiz && repeated.has(target.item) &&
       last.rows.some(r=>r.item===target.item && r.pass),
@@ -50,7 +109,12 @@ export function sessionsForObjective(report, since, now) {
     groups.set(row.session,g);
   }
   for (const k of missing) groups.delete(k);
-  const result = summarize([...groups.values()],false);
+  const result = summarize([...groups.values()],false,now);
+  const due=report.review?.due_at;
+  if (result.status==="ready" && Number.isFinite(due) && due*1000>since && due*1000<=now) {
+    result.due=true;
+    if (result.kind==="transfer") result.kind="refresh";
+  }
   if (result.kind==="transfer" && report.gate==="qualitative") result.kind="recall";
   return result;
 }
@@ -100,7 +164,7 @@ export function sessionsForQuiz(quiz, history, latest, since, now) {
     }
     groups.push({first:h.first,last:h.last,id:h.id,rows});
   }
-  const result=summarize(groups,true);
+  const result=summarize(groups,true,now);
   return result.status==="ready" && groups.at(-1).id!==latest ? unknown : result;
 }
 
@@ -110,7 +174,28 @@ export async function digest(value) {
     n=>n.toString(16).padStart(2,"0")).join("");
 }
 
-export async function compareSessions({quiz,report,pathId,workspace,readCurrent,readHistory}, since, now, signal) {
+// The native objective report carries all attempts but only 20 evidence
+// records. Join an authorized, same-revision projection by position and time.
+// The server never returns other objectives or native session identifiers.
+export function extendedReport(report, history) {
+  if (!history || history.count!==report.evidence_count || history.count!==report.attempts?.length ||
+      !Array.isArray(history.entries)) return null;
+  const attempts=[], evidence=[], seen=new Set();
+  for (const row of history.entries) {
+    const attempt=report.attempts[row.index];
+    if (!Number.isSafeInteger(row.index) || seen.has(row.index) || !attempt || attempt.at!==row.at ||
+        !Number.isSafeInteger(row.group) || row.group<0 ||
+        attempt.is_correct!==(row.result==="correct")) return null;
+    seen.add(row.index);
+    attempts.push(attempt);
+    evidence.push({question_id:attempt.question_id, knowledge_point_id:report.id,source:"mastery_path",
+      assessment_type:"review", session_id:"group-"+row.group, timestamp:row.assessed,
+      result:row.result, hints_used:row.hints});
+  }
+  return {...report,attempts,evidence,evidence_count:evidence.length};
+}
+
+export async function compareSessions({quiz,report,pathId,workspace,readCurrent,readHistory}, since, now, signal, historyWindow) {
   signal?.throwIfAborted();
   const current=await readCurrent();
   signal?.throwIfAborted();
@@ -118,12 +203,16 @@ export async function compareSessions({quiz,report,pathId,workspace,readCurrent,
   if (!current) return changed;
   let result, lineage, facts;
   if (report) {
-    const snapshot=r=>[r?.id,r?.gate,r?.name,objectiveRows(r)];
+    const snapshot=r=>[r?.id,r?.gate,r?.name,r?.evidence_count,r?.review?.due_at,objectiveRows(r),
+      r?.attempts?.map(x=>[x.question_id,x.at,x.is_correct,x.independent,x.error_type])];
     if (!valid(pathId) || current.workspace!==workspace ||
         JSON.stringify(snapshot(report))!==JSON.stringify(snapshot(current.report))) return changed;
-    result=sessionsForObjective(current.report,since,now);
+    const source=historyWindow ? extendedReport(current.report,historyWindow) : current.report;
+    if (!source) return changed;
+    result=sessionsForObjective(source,since,now);
+    if (historyWindow && result.status==="ready") result.expanded=true;
     lineage=["objective",workspace,pathId,report.id];
-    facts=objectiveRows(current.report)?.filter(r=>r.at*1000>since && r.assessed*1000>since);
+    facts=objectiveRows(source)?.filter(r=>r.at*1000>since && r.assessed*1000>since);
   } else {
     const snapshot=r=>r.results?.map(g=>[g.questionId,g.correct,g.earned,g.status]).sort();
     if (current.phase!=="reviewed" || !valid(current.sessionId) ||

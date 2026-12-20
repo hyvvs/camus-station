@@ -14,7 +14,10 @@ async function teaching(page, action, data={}) {
   return result.result;
 }
 
-exports.beforeRestart = async page => {
+const fs = require("node:fs");
+const pathNames=out=>path.join(out,"review-paths.private.json");
+
+exports.beforeRestart = async (page,out) => {
   const initial = await teaching(page,"inspect");
   assert.equal(initial.revision,0);
   assert.equal(initial.accessRevision,0);
@@ -33,7 +36,24 @@ exports.beforeRestart = async page => {
   const win=await teaching(page,"window",{recipient:report.recipient});
   await teaching(page,"dismiss",{...report,window:win.window});
   await enable(false);
-  await teaching(page,"enable",{enabled:false,accessRevision:1});
+  // Named, synthetic topics in this disposable installation avoid AI naming.
+  const paths=await page.evaluate(async()=>{
+    const ids=[];
+    for(const name of ["Geometry","Ethics"]) {
+      const result=await fetch("/native/tutor/api/mastery-paths/topics?dt_workspace=",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,goal:"Practice "+name})});
+      if(!result.ok)throw Error("Create test path "+result.status);
+      ids.push((await result.json()).path_id);
+    }
+    return ids;
+  });
+  assert(paths[0] && paths[1] && paths[0]!==paths[1]);
+  const first={pathId:paths[0],recipient:report.recipient};
+  assert((await teaching(page,"state",first)).pathVersion);
+  const paused=await teaching(page,"pause",{...first,paused:true,accessRevision:1});
+  assert(paused.paused);
+  fs.writeFileSync(pathNames(out),JSON.stringify(paths));
+  await teaching(page,"enable",{enabled:false,accessRevision:paused.accessRevision});
   console.log("Prepared explicit learner correction and decline before gateway restart");
 };
 
@@ -103,6 +123,19 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
     const {focus} = await save();
     assert(focus);
     await profile.getByText("Guidance saved.",{exact:true}).waitFor();
+    const [geometry,ethics]=JSON.parse(fs.readFileSync(pathNames(out),"utf8"))
+      .map(pathId=>({pathId,recipient:report.recipient}));
+    const stopped=await teaching(page,"state",geometry);
+    assert(stopped.paused && !stopped.values);
+    assert.equal((await teaching(page,"state",ethics)).paused,false);
+    await teaching(page,"pause",{...geometry,paused:false,accessRevision:stopped.accessRevision});
+    const {revision,accessRevision,pathVersion}=await teaching(page,"state",geometry);
+    const bound=await teaching(page,"select",{...geometry,revision,accessRevision,pathVersion,subject:focus});
+    assert.equal(bound.values.approach,"principle");
+    assert.equal((await teaching(page,"state",ethics)).values.approach,"example");
+    await open();
+    await field("Guidance for").selectOption(focus);
+    console.log("Independent native paths retained separate subjects and pause through restart");
     for(const width of [1366,390,320])await capture(width);
     await editor.setViewportSize({width:1366,height:960});
     assert.equal((await start()).subject,"");

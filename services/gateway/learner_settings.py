@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from credential_vault import RevisionConflict
 from material_resolution import digest
+from teaching_path import older_results, path_scope, practice_options, read_path
 from merge_contracts.study_context import ContextError, NativePointer
 
 
@@ -217,23 +218,25 @@ def journal(profile, record, action, data):
     return focus
 
 
-def proposal(access, profile, record, key, fingerprint, session, action, data):
+def proposal(access, profile, record, key, fingerprint, session, action, data, path=None, legacy=None):
     # A decision belongs to this learner and native scope, regardless of
     # a later rename, undo, or subject reassignment. Never return the exclusions.
     valid(isinstance(fingerprint, str) and re.fullmatch("[a-f0-9]{64}", fingerprint))
     exclusion = digest([key, fingerprint])
-    handled = exclusion in record["excluded"]
+    handled = exclusion in record["excluded"] or (
+        legacy is not None and digest([legacy, fingerprint]) in record["excluded"])
     selected = data.get("subject", profile["assignments"].get(key, ""))
     valid(isinstance(selected, str))
     if selected:
         subject(profile, selected)
-    proof = digest([session, exclusion, selected, access["revision"], profile["revision"]])
+    proof = digest([session, exclusion, selected, access["revision"], profile["revision"], path])
     if action == "review":
         valid(set(data) <= {"subject"})
         if handled:
             return dict(access_state(access, key), handled=True)
         return dict(describe(access, profile, key), proof=proof, handled=False,
-                    subject=selected, values=effective(profile, selected))
+                    subject=selected, values=effective(profile, selected),
+                    **practice_options(effective(profile, selected), path))
     fields = ("revision", "accessRevision", "proof", "subject")
     exact(data, *fields, *(("field", "value") if action == "apply" else ()))
     writable(data, access, profile)
@@ -282,7 +285,7 @@ class TeachingSettings:
         self.app.state.study_context.check_actor(value, actor)
         return value or dict(enabled=False, since=0, resumed={}, hidden={}, revision=0)
 
-    def suggestions(self, principal, actor, key, access, action, data):
+    def suggestions(self, principal, actor, key, access, action, data, path=None, legacy=None):
         # Consent precedes even reading the outcome history in the browser.
         active = access["enabled"] and key not in access["paused"]
         if action != "recommendations" and not active:
@@ -312,7 +315,7 @@ class TeachingSettings:
         since = max(settings["since"], settings["resumed"].get(key, 0))
         choices_revision = self.vault.revision(principal.subject, KIND, "choices")
         window = digest([principal.session_hash, key, access["revision"], choices_revision,
-                         settings["revision"], since])
+                         settings["revision"], since, path])
         if action == "window":
             exact(data)
             return dict(available=True, since=since, now=now, window=window)
@@ -324,7 +327,8 @@ class TeachingSettings:
         # outcomes. No learner work, source identifiers or scores are saved.
         tag = digest([key, data["fingerprint"]])
         hidden = settings["hidden"]
-        until = hidden.get(tag, 0)
+        previous = hidden.get(digest([legacy, data["fingerprint"]]), 0) if legacy else 0
+        until = hidden.get(tag, previous)
         if until == -1 or until > now:
             return dict(available=False, snoozed=until > now)
         if action == "recommend":
@@ -334,7 +338,8 @@ class TeachingSettings:
                 raise HTTPException(409, CHANGED)
             # Only the effective, closed practice controls for this destination.
             practice = effective(profile, profile["assignments"].get(key, ""))
-            return dict(available=True, ownerId=principal.owner_id, practice=practice)
+            return dict(available=True, ownerId=principal.owner_id, practice=practice,
+                        **practice_options(practice, path))
         settings["hidden"] = {k:v for k,v in hidden.items() if v == -1 or v > now}
         settings["hidden"][tag] = -1 if action == "dismiss" else now + 86_400_000
         # While opted in, every access transition advances this same
@@ -356,7 +361,8 @@ class TeachingSettings:
 
     async def edit(self, principal, action, data, check):
         valid(isinstance(data, dict))
-        key = None
+        key = path = legacy = None
+        scoped = "pathId" in data
         comparing = action in {"window", "recommend", "snooze", "dismiss"}
         reviewing = comparing or action in {"review", "apply", "decline"}
         if reviewing or action in ("state", "pause", "select"):
@@ -364,10 +370,14 @@ class TeachingSettings:
                 recipient = NativePointer.from_payload(data.pop("recipient", None))
             except (ContextError, TypeError, AttributeError):
                 raise HTTPException(400, "Choose an existing chat or lesson.") from None
-            if reviewing and recipient.reference.engine == "tutor":
+            if scoped or (reviewing and recipient.reference.engine == "tutor"):
+                valid(recipient.reference.engine == "tutor")
                 valid(recipient.reference.kind == "workspace" and recipient.workspace is None)
                 proof = await self.app.state.material_resolution.context(principal, recipient, {})
                 key = digest(["objective", principal.subject, proof["resolvedWorkspace"]])
+                if scoped:
+                    identifier = data.pop("pathId")
+                    legacy, key = key, path_scope(key, identifier)
             else:
                 if reviewing:
                     valid(recipient.reference.engine == "classroom")
@@ -377,8 +387,40 @@ class TeachingSettings:
         access = self.access(principal)
         if access["revision"]:
             self.app.state.study_context.check_actor(access, actor)
+        objective = None
+        if scoped:
+            valid(key is not None)
+            if action == "window" and "objective" in data:
+                objective = data.pop("objective")
+                valid(isinstance(objective, str) and 0 < len(objective.strip()) <= 512)
+            active = access["enabled"] and key not in access["paused"]
+            # Do not open the native learner profile for a pause, a disabled
+            # destination or when the independent review switch is off.
+            consent = self.recommendations(principal, actor) if active and comparing else None
+            if active and action != "pause" and (not comparing or consent["enabled"]):
+                path = await read_path(self.app, principal, recipient.reference.id, identifier)
+                check()
+                if self.vault.revision(principal.subject, KIND, "access") != access["revision"]:
+                    raise HTTPException(409, CHANGED)
+                if comparing and self.vault.revision(principal.subject, KIND, "recommendations") != consent["revision"]:
+                    raise HTTPException(409, CHANGED)
+                if action == "select" and data.pop("pathVersion", None) != digest([key, path]):
+                    raise HTTPException(409, CHANGED)
         if comparing or action == "recommendations":
-            return self.suggestions(principal, actor, key, access, action, data)
+            response = self.suggestions(principal, actor, key, access, action, data, path, legacy)
+            if objective and response["available"]:
+                if not path:
+                    raise HTTPException(409, CHANGED)
+                history = await older_results(self.app, principal, recipient.reference.id, identifier,
+                                              path["revision"], objective, response["since"], response["now"])
+                check()
+                if self.vault.revision(principal.subject, KIND, "access") != access["revision"]:
+                    raise HTTPException(409, CHANGED)
+                refreshed = self.suggestions(principal, actor, key, access, action, {}, path, legacy)
+                if refreshed.get("window") != response["window"]:
+                    raise HTTPException(409, CHANGED)
+                response["history"] = history
+            return response
         if action in ("enable", "pause"):
             field = "enabled" if action == "enable" else "paused"
             exact(data, "accessRevision", field)
@@ -419,7 +461,7 @@ class TeachingSettings:
             decisions = self.decisions(principal, actor)
         if reviewing:
             result = proposal(access, profile, decisions, key, data.pop("fingerprint", None),
-                              principal.session_hash, action, data)
+                              principal.session_hash, action, data, path, legacy)
             if result is not None:
                 return result
             check()
@@ -441,6 +483,8 @@ class TeachingSettings:
             check()
             profile = self.store(principal, actor, "choices", profile, ("access", access["revision"]), decisions)
         result = describe(access, profile, key, focus)
+        if path:
+            result.update(pathVersion=digest([key, path]), **practice_options(result["values"], path))
         if key is None:
             result.update(decision_view(decisions, profile))
             settings = self.recommendations(principal, actor)

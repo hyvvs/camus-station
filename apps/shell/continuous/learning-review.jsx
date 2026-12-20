@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { objectiveReview, classroomReview } from "./learning-review.mjs";
+import {PathPreferences} from "../components/learner-settings.jsx";
 import SessionReview from "./session-review.jsx";
 import TeachingSuggestion from "./teaching-suggestion.jsx";
 import css from "./learning-review.module.css";
@@ -56,6 +57,7 @@ export default function LearningReview({ report, quiz, zh, pathId, workspace, re
     </button>
     <div id={panel} hidden={!open}>{open && <>
       <Breakdown report={report} quiz={quiz} zh={zh} />
+      {pathId && <PathPreferences {...{pathId, workspace, zh}}/>}
       {(pathId || readHistory) && <SessionReview {...{report, quiz, zh, pathId, workspace, readCurrent, readHistory}}/>}
       {(pathId || quiz) && <TeachingSuggestion {...{report, quiz, zh, pathId, workspace, readCurrent}}/>}
     </>}</div>

@@ -2,44 +2,10 @@
 
 import {useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
-import {channelName} from "../lib/teaching-fields.mjs";
-import {compareSessions} from "./session-review.mjs";
+import {channelName, labelChoices} from "../lib/teaching-fields.mjs";
+import {compareSessions, exercise} from "./session-review.mjs";
 import {addReviewTask} from "./review-plan.mjs";
 import css from "./learning-review.module.css";
-
-function exercise({kind, practice={}, repeated, recent}, t) {
-  // Explicit choices win over a possible next challenge inferred from a grade.
-  const {challenge, pace, support, approach}=practice;
-  if (kind==="transfer" && (challenge==="foundation" || pace==="step"))
-    return t("Name the rule you used. Show the first step where it matters.",
-      "说出所用规则，并指出用到它的第一步。");
-  if (support==="worked" && (recent || kind==="support"))
-    return t("Follow a worked example. Cover the next line, predict it and check your reasoning.",
-      "对照例题，遮住下一行并预测，再检查推理。");
-  if (recent && (repeated || pace==="step" || support==="hint"))
-    return t("Try just the first uncertain step. Check one clue, then explain the step in your own words.",
-      "从第一个不确定的步骤开始。查看一条提示，再用自己的话解释。");
-  if (approach==="example" && kind!=="transfer")
-    return t("Choose a concrete example. Explain which steps work and check the tricky one against the original.",
-      "选择一个具体例子，说明有效步骤，再对照原题检查难点。");
-  if (approach==="principle" && kind!=="transfer")
-    return t("State the rule from memory. Which part explains your latest result?",
-      "凭记忆说出规则，其中哪部分能解释最近的结果？");
-  return {
-    recovery:t("Try it once from memory. What changed between your earlier attempt and the last one?",
-      "试着回忆解法。上次和之前的尝试有何不同？"),
-    mixed:t("Compare one answer that worked with one that didn’t. Which step made the difference?",
-      "比较一次答对和一次未答对的过程，哪一步造成了差异？"),
-    retry:t("Break the problem into steps. Write the first step, then check it against the original.",
-      "将问题分步，先写第一步，再对照原题检查。"),
-    support:t("Try the first step without a hint. If you get stuck, uncover one cue and retry.",
-      "先独立完成第一步，遇到困难再看一条提示并重试。"),
-    transfer:t("Change one assumption. Predict the result and explain why it changes or stays the same.",
-      "改变一个条件，预测结果并解释原因。"),
-    recall:t("Explain the key idea from memory, then check your answer against the original.",
-      "凭记忆解释核心概念，然后对照原题检查。")
-  }[kind];
-}
 
 export default function SessionReview(props) {
   const {quiz,report,workspace,zh}=props;
@@ -65,7 +31,35 @@ export default function SessionReview(props) {
   const recipient=quiz ?
     {reference:{engine:"classroom",kind:"stage",id:quiz.stageId},workspace:null} :
     {reference:{engine:"tutor",kind:"workspace",id:workspace},workspace:null};
+  // A sleeping tab can miss a cross-tab message. Hide the exercise on
+  // return until the same owner, path and consent window are confirmed.
+  const [checking,setChecking]=useState(false);
+  useEffect(()=>{
+    if (!view) {setChecking(false);return;}
+    let probe;
+    const verify=async()=>{
+      probe?.abort();
+      setChecking(true);
+      if (document.hidden) return;
+      const task=new AbortController();
+      probe=task;
+      try {
+        const consent=await gatewayPost("/study-context/teaching/window",
+          {recipient,pathId:props.pathId},false,task.signal);
+        if (!task.signal.aborted && consent.window!==view.window) {
+          request.current?.abort(); setView(null); say(changed);
+        }
+      } catch {
+        if (!task.signal.aborted) {request.current?.abort(); setView(null); say(changed);}
+      } finally {if (!task.signal.aborted) setChecking(false);}
+    };
+    document.addEventListener("visibilitychange",verify);
+    if (document.hidden) void verify();
+    else setChecking(false);
+    return ()=>{probe?.abort();document.removeEventListener("visibilitychange",verify);};
+  },[view]);
   const item=view?.item;
+  const choosing=view?.conflict && !view.choice;
   const topic=quiz ? t("quiz question ","测验题 ")+item : report?.name || t("This objective","本学习目标");
   const task=(t("Revisit ","复习 ")+topic).slice(0,180);
   const statuses={
@@ -85,16 +79,17 @@ export default function SessionReview(props) {
     const job=new AbortController();
     request.current=job;
     setBusy(true); say("");
-    const post=(path,data={})=>gatewayPost("/study-context/teaching/"+path,{recipient,...data},false,job.signal);
+    const post=(path,data={})=>gatewayPost("/study-context/teaching/"+path,{recipient,pathId:props.pathId,...data},false,job.signal);
     const stop=message=>{if (!job.signal.aborted) {setView(null); say(message);}};
     try {
       const check=async()=>{
-        const consent=await post("window");
+        const extended=report?.evidence_count>report?.evidence?.length;
+        const consent=await post("window",extended ? {objective:report.id} : {});
         if (job.signal.aborted) return;
         if (!consent.available) return stop(t("Enable guided study and Study recommendations in your learner profile, and resume this lesson if paused.",
           "请在学习档案中启用个性化学习和学习推荐，并恢复已暂停的课程。"));
         if (action!=="compare" && view?.window!==consent.window) return stop(changed);
-        const result=await compareSessions(props, consent.since, consent.now, job.signal);
+        const result=await compareSessions(props, consent.since, consent.now, job.signal, consent.history);
         if (job.signal.aborted) return;
         if (result.status!=="ready") return stop(statuses[result.status]);
         if (action!=="compare" && view?.fingerprint!==result.fingerprint) return stop(changed);
@@ -115,7 +110,13 @@ export default function SessionReview(props) {
               {key:"merge-kit.home-plan.v1:"+decision.ownerId}));
           } catch { saved="blocked"; }
           say(statuses[saved]);
-        } else setView({...result,practice:decision.practice,window:consent.window,started:action==="start"});
+        } else {
+          const choice=action==="path" || action==="profile" ? action :
+            action==="start" ? view.choice : null;
+          const practice=choice==="profile" ? decision.practice : decision.pathPractice ?? decision.practice;
+          setView({...result,choice,practice,conflict:decision.conflict,unresolved:decision.unresolved,
+            path:decision.pathPractice,profile:decision.practice,window:consent.window,started:action==="start"});
+        }
       };
       if (action==="plan" && navigator.locks)
         await navigator.locks.request("camus-add-review",{signal:job.signal},check);
@@ -129,7 +130,7 @@ export default function SessionReview(props) {
     {!view && <button type="button" disabled={busy} onClick={()=>run("compare")}>
       {quiz ? t("Compare attempts","比较作答") : t("Compare sessions","比较会话")}
     </button>}
-    {view && <>
+    {view && <div hidden={checking} className={css.practice}>
       <strong>{task}</strong>
       <p>{quiz ? <>
         {t(`Across ${view.count} attempts on this quiz, question ${item} was missed or partial ${view.itemMisses} ${view.itemMisses===1?"time":"times"}.`,
@@ -144,20 +145,50 @@ export default function SessionReview(props) {
         {view.kind==="recovery" && t(" The latest was correct."," 最近一次已答对。")}
         {view.recent && t(" The latest still had a gap."," 最近一次仍有未掌握的内容。")}
       </>}</p>
+      {view.expanded && <p>{t("Includes earlier graded sessions beyond the latest 20 records.",
+        "包括最近二十条记录之前的已评分会话。")}</p>}
+      {view.gapDays>0 && <p>
+        {t(`Latest check after ${view.gapDays} ${view.gapDays===1?"day":"days"} · `,
+          `最近两次间隔 ${view.gapDays} 天 · `)}
+        {{setback:t("A miss after earlier success. Recheck the difficult step.","此前成功，本次有误。请复查难点。"),
+          miss:t("There was still a missed or partial answer.","仍有错题或未完全答对。"),
+          independent:t("Correct without help on that check.","此次独立答对。"),
+          uncertain:t("Independent recall is still unconfirmed.","能否独立回忆仍待确认。"),
+          correct:t("Correct on this attempt. Help was not tracked.","此次答对。未记录是否使用提示。")}[view.followup]}
+      </p>}
+      {view.ageDays>=30 && <p>{t(`Last result ${view.ageDays} days ago. Check again before increasing difficulty.`,
+        `距上次结果已有 ${view.ageDays} 天。提高难度前请再测一次。`)}</p>}
+      {view.due && <p>{t("Your learning path has a review due.","此路径有一项到期复习。")}</p>}
       {view.started && quiz && <strong>{quiz.questions[item-1]?.question}</strong>}
-      <p>{exercise(view,t)}</p>
+      {view.unresolved && <p>{t("Unrecognized path requests stay in the path. Only matched choices are used here.",
+        "未识别的要求保留在原路径中，此处仅使用已匹配的选项。")}</p>}
+      {choosing ? <>
+        <p>{t("Which approach should this exercise use? Your saved choices will stay the same.",
+          "本次练习使用哪种方式？不会改变已保存的偏好。")}</p>
+        <div>
+          <button type="button" disabled={busy} onClick={()=>run("path")}>
+            {t("Path","路径")} · {labelChoices(view.path,zh)}</button>
+          <button type="button" disabled={busy} onClick={()=>run("profile")}>
+            {t("Profile","档案")} · {labelChoices(view.profile,zh)}</button>
+        </div>
+      </> : <>
+        {view.choice && <p>{view.choice==="path" ? t("Path","路径") : t("Profile","档案")} · {labelChoices(view.practice,zh)}</p>}
+        <p>{exercise(view,t)}</p>
+      </>}
       {view.started && <label>
         {t("Practice here. Your draft clears when you leave this review.","在此练习，离开分析时清除草稿。")}
         <textarea rows={3} autoComplete="off" spellCheck={false} onKeyDown={e=>e.stopPropagation()}/>
       </label>}
       <div>
-        <button type="button" disabled={busy} onClick={()=>run(view.started?"compare":"start")}>
-          {view.started ? t("Back to review","返回分析") : t("Start practice","开始练习")}</button>
+        {!choosing && <button type="button" disabled={busy} onClick={()=>run(view.started?"compare":"start")}>
+          {view.started ? t("Back to review","返回分析") : t("Start practice","开始练习")}</button>}
+        {view.choice && !view.started && <button type="button" disabled={busy} onClick={()=>run("compare")}>
+          {t("Change approach","更改方式")}</button>}
         <button type="button" disabled={busy} onClick={()=>run("plan")}>{t("Add to plan","加入计划")}</button>
         <button type="button" disabled={busy} onClick={()=>run("snooze")}>{t("Snooze a day","推迟一天")}</button>
         <button type="button" disabled={busy} onClick={()=>run("dismiss")}>{t("Dismiss","忽略")}</button>
       </div>
-    </>}
-    <p role="status">{notice}</p>
+    </div>}
+    <p role="status">{checking ? t("Checking…","正在核对…") : notice}</p>
   </section>;
 }

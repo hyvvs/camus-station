@@ -41,6 +41,8 @@
 .review p { margin:6px 0 0; font-size:12px; }
 .decision {margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .decision div {display:flex;gap:6px;flex-wrap:wrap}
+.decision .practice {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.decision .practice[hidden] {display:none}
 .decision p {margin:0}
 .decision p:empty {display:none}
 .decision label {display:grid;gap:3px;grid-template-columns:minmax(0,1fr)}

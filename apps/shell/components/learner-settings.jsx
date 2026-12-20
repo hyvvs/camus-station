@@ -6,9 +6,9 @@ import {ChevronDown, SlidersHorizontal} from "lucide-react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import css from "./learner-settings.module.css";
 
-import {fields, options, channelName} from "../lib/teaching-fields.mjs";
+import {fields, options, channelName, labelChoices} from "../lib/teaching-fields.mjs";
 
-function useTeaching(recipient, dirty=false) {
+function useTeaching(recipient, dirty=false, pathId) {
   const [record, setRecord] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -16,7 +16,7 @@ function useTeaching(recipient, dirty=false) {
   const controller = useRef(null);
   const channel = useRef(null);
   const pending = useRef(false);
-  const scope = JSON.stringify(recipient || null);
+  const scope = JSON.stringify([recipient || null,pathId]);
   const stale = "Another window changed teaching settings. Reload to review your saved choices.";
   async function run(action, data={}, message="") {
     if (controller.current) return;
@@ -28,7 +28,7 @@ function useTeaching(recipient, dirty=false) {
     setNotice("");
     try {
       const post = (name, body) => gatewayPost("/study-context/teaching/"+name,
-        recipient ? {...body, recipient} : body, false, task.signal);
+        recipient ? {...body, recipient, pathId} : body, false, task.signal);
       let result = await post(action, data);
       if (task.signal.aborted) return;
       if (action !== "inspect" && action !== "state") {
@@ -45,7 +45,8 @@ function useTeaching(recipient, dirty=false) {
       if (controller.current === task) {
         controller.current = null;
         setBusy(false);
-        if (pending.current) setError(stale);
+        if (pending.current && recipient) {setRecord(null);void load();}
+        else if (pending.current) setError(stale);
       }
     }
   }
@@ -257,6 +258,47 @@ function MoveChoice({movable, busy, label, move}) {
 export function Personalization({recipient}) {
   if (!["conversation","stage"].includes(recipient?.reference?.kind)) return null;
   return <Disclosure title="Personalization"><Scope recipient={recipient}/></Disclosure>;
+}
+
+export function PathPreferences({workspace,pathId,zh}) {
+  const recipient = {reference:{engine:"tutor",kind:"workspace",id:workspace},workspace:null};
+  return <Disclosure title={zh ? "路径偏好" : "Path preferences"}>
+    <PathScope {...{recipient,pathId,zh}}/>
+  </Disclosure>;
+}
+
+function PathScope({recipient,pathId,zh}) {
+  const api = useTeaching(recipient,false,pathId);
+  const {record,busy,run} = api;
+  const t=(en,cn)=>zh ? cn : en;
+  if (!record) return <Messages api={api} reload={api.load}/>;
+  const {enabled,paused,subjects,subject,values,accessRevision,revision,pathVersion}=record;
+  return <div className={css.body}>
+    {enabled && !paused && subjects && <>
+      <label>{t("Subject for this path","此路径的科目")}
+        <select value={subject} disabled={busy} onChange={event=>run("select",
+          {subject:event.target.value,revision,accessRevision,pathVersion},t("Saved for this path.","此路径已保存。"))}>
+          <option value="">{t("General","通用")}</option>
+          {Object.entries(subjects).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+        </select>
+      </label>
+      <p>{labelChoices(values,zh) ||
+        t("No saved choices for this subject.","此科目未设置偏好。")}</p>
+      {record.conflict && <p>{t("Some path and profile choices differ. Choose which to use when you practice.",
+        "路径与档案的偏好不同，请在练习时选择。")}</p>}
+      {record.unresolved && <p>{t("Some path requests need interpretation. They stay in the original path.",
+        "部分路径要求需要解释，仍保留在原路径中。")}</p>}
+    </>}
+    {!enabled && <p>{t("Personalization is off everywhere.","个性化已全局关闭。")}</p>}
+    {paused && <p>{t("Paused for this path.","此路径已暂停。")}</p>}
+    <div className={css.actions}>
+      {enabled && <button type="button" disabled={busy} onClick={()=>run("pause",
+        {paused:!paused,accessRevision})}>{paused ? t("Resume for this path","恢复此路径") :
+          t("Pause for this path","暂停此路径")}</button>}
+      <Link href="/settings/progress">{t("Learner profile","学习档案")}</Link>
+    </div>
+    <Messages api={api} reload={api.load}/>
+  </div>;
 }
 
 function Scope({recipient}) {

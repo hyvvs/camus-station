@@ -1,0 +1,278 @@
+"""Real gateway with private disposable choices, synthetic path reads and no providers."""
+import json
+import unittest
+from unittest.mock import patch
+
+import httpx
+
+import test_learner_settings as fixture
+import test_source_course
+import test_study_citations
+from learner_settings import CUES, KIND
+from teaching_path import path_choices, practice_options
+
+
+class PathReview(unittest.TestCase):
+    post = fixture.TeachingTests.post
+    setup_profile = fixture.TeachingTests.setup_profile
+
+    def setUp(self):
+        fixture.TeachingTests.setUp(self)
+        self.paths = {"math": "Start with an example.", "ethics": "Start with a question."}
+        self.work = self.f.pointer("tutor","workspace","study",None)
+        self.scope = dict(recipient=self.work,pathId="math")
+        self.other = dict(self.scope,pathId="ethics")
+        self.revision = 8
+        self.mismatch = False
+        self.unavailable = False
+        self.calls = []
+        self.after = None
+        self.material = self.f.app.state.material_resolution
+        self.original = self.material.transport
+        self.material.transport = httpx.MockTransport(self.native)
+        self.progress = dict(quiz_attempts=[],learning_evidence=[],book_id="math",version=self.revision)
+        self.clock = patch("time.time_ns",return_value=1_000_000_000)
+        self.clock.start()
+        self.addCleanup(self.clock.stop)
+
+    def native(self, request):
+        self.assertEqual(request.method,"GET")
+        self.assertNotIn("cookie",request.headers)
+        path = request.url.path
+        self.calls.append(path)
+        key = path.split("/")[-1]
+        if self.unavailable or key not in self.paths:
+            return httpx.Response(404)
+        if path.startswith("/api/mastery-paths/topics/"):
+            return httpx.Response(200,json=dict(path_id="wrong" if self.mismatch else key,
+                path_revision=self.revision,learner_profile=dict(preferences=self.paths[key],
+                    notes="private notes",prior_knowledge="private history",
+                    teaching_observations={"x":dict(text="private inference")})))
+        self.assertEqual(path,"/api/mastery-paths/progress/math")
+        if self.after:
+            self.after()
+        return httpx.Response(200,json=self.progress)
+
+    def enable(self):
+        self.choice = self.setup_profile()
+        self.post("recommendations",recommendations=True,accessRevision=1,
+                  reviewRevision=self.post("inspect")["reviewRevision"])
+        self.clock.stop()
+
+    def assign(self,scope,subject,code=200,previous=None):
+        state=previous or self.post("state",**scope)
+        return self.post("select",code,**scope,subject=subject,
+                         **{k:state[k] for k in ("pathVersion","accessRevision","revision")})
+
+    def test_scoped_binding_conflict_and_reassignment(self):
+        self.enable()
+        bound=self.assign(self.scope,self.choice)
+        self.assertEqual(bound["values"],dict(approach="question",pace="step"))
+        self.assertEqual(bound["pathPractice"],dict(approach="example",pace="step"))
+        self.assertTrue(bound["conflict"])
+        response=self.post("state",**self.other)
+        self.assertEqual(response["subject"],"")
+        self.assertTrue(response["conflict"])
+        self.assertEqual(response["pathPractice"]["approach"],"question")
+        self.assertEqual(self.post("state",recipient=self.chat)["subject"],"")
+        with patch.object(self.material,"transport",self.original):
+            self.assertEqual(self.post("state",recipient=self.stage)["subject"],"")
+        suggestion=self.post("review",**self.scope,fingerprint="7"*64)
+        self.assertEqual(suggestion["subject"],self.choice)
+        self.assertNotIn("private notes",str(suggestion))
+        window=self.post("window",**self.scope)
+        result=self.post("recommend",**self.scope,window=window["window"],fingerprint="a"*64)
+        self.assertNotIn("private",str(result))
+        self.assertEqual(result["pathPractice"],bound["pathPractice"])
+        self.assertTrue(result["conflict"])
+        self.post("dismiss",**self.scope,window=window["window"],fingerprint="a"*64)
+        other=self.post("window",**self.other)
+        self.assertTrue(self.post("recommend",**self.other,window=other["window"],fingerprint="a"*64)["available"])
+        state=self.post("inspect")
+        self.post("forget",revision=state["revision"],accessRevision=state["accessRevision"],subject=self.choice)
+        self.assertEqual(self.post("state",**self.scope)["subject"],"")
+        self.assertFalse(self.post("state",**self.scope)["conflict"])
+
+    def test_same_id_is_separate_across_workspaces_but_default_alias_is_shared(self):
+        self.enable()
+        def scope(workspace):
+            return dict(self.scope,recipient=self.f.pointer("tutor","workspace",workspace,None))
+        default, alias = scope(""), scope("native-general")
+        self.assign(default,self.choice)
+        self.assertEqual(self.post("state",**alias)["subject"],self.choice)
+        self.assertEqual(self.post("state",**self.scope)["subject"],"")
+        self.post("pause",**alias,accessRevision=1,paused=True)
+        self.assertTrue(self.post("state",**default)["paused"])
+        self.assertFalse(self.post("state",**self.scope)["paused"])
+        self.assertFalse(self.post("window",**default)["available"])
+        self.assertTrue(self.post("window",**self.scope)["available"])
+
+    def test_older_workspace_dismissals_still_apply_to_the_reviewed_evidence(self):
+        self.enable()
+        old=dict(recipient=self.work,fingerprint="b"*64)
+        decision=self.post("review",**old)
+        self.post("decline",**old,**{k:decision[k] for k in ("proof","subject","revision","accessRevision")})
+        self.post("dismiss",**old,window=self.post("window",recipient=self.work)["window"])
+        window=self.post("window",**self.scope)["window"]
+        for result, hidden in [("b"*64,True),("c"*64,False)]:
+            self.assertEqual(self.post("review",**self.scope,fingerprint=result)["handled"],hidden)
+            recommendation=self.post("recommend",**self.scope,fingerprint=result,window=window)
+            self.assertEqual(recommendation["available"],not hidden)
+
+    def test_pause_resume_excludes_whole_session_straddling_consent(self):
+        self.enable()
+        self.fill()
+        self.progress["learning_evidence"][3]["session_id"]="secret-2"
+        with patch("time.time_ns",return_value=200_000*10**9):
+            access=self.post("pause",**self.scope,accessRevision=1,paused=True)
+            self.post("pause",**self.scope,accessRevision=access["accessRevision"],paused=False)
+        review=self.post("window",**self.scope,objective="shared")
+        self.assertEqual([r["index"] for r in review["history"]["entries"]],list(range(4,24)))
+        with patch("time.time_ns",return_value=100_000*10**9):
+            self.post("dismiss",409,**self.scope,window=review["window"],fingerprint="a"*64)
+            self.assertIsNone(self.post("window",**self.scope,objective="shared")["history"])
+
+    def test_changed_native_choice_revokes_preview_and_subject_write(self):
+        self.enable()
+        state=self.post("state",**self.scope)
+        token=self.post("window",**self.scope)["window"]
+        seen=self.post("review",**self.scope,fingerprint="a"*64)
+        self.paths["math"]="Start with the rule."
+        self.assign(self.scope,self.choice,409,state)
+        self.post("dismiss",409,**self.scope,window=token,fingerprint="a"*64)
+        self.post("apply",409,**self.scope,fingerprint="a"*64,field="pace",value="concise",
+                  **{k:seen[k] for k in ("proof","subject","revision","accessRevision")})
+        self.assertEqual(self.post("inspect")["revision"],2)
+        self.unavailable=True
+        self.post("state",404,**self.scope)
+        self.unavailable=False
+        self.mismatch=True
+        self.post("window",409,**self.scope)
+        self.post("state",400,recipient=self.stage,pathId="math")
+        self.post("state",400,**dict(self.scope,pathId="../unknown"))
+
+    def test_no_path_history_when_disabled_or_paused(self):
+        self.post("state",**self.scope)
+        self.setup_profile()
+        self.post("window",**self.scope,objective="shared")
+        self.assertFalse(self.calls)
+        self.post("pause",recipient=self.work,pathId="math",accessRevision=1,paused=True)
+        self.assertTrue(self.post("state",**self.scope)["paused"])
+        self.assertFalse(self.post("window",**self.scope,objective="shared")["available"])
+        self.assertFalse(self.calls)
+        self.assertFalse(self.post("state",**self.other)["paused"])
+        self.assertEqual(self.calls,["/api/mastery-paths/topics/ethics"])
+
+    def fill(self):
+        for i in range(25):
+            point = "unrelated" if i==24 else "shared"
+            row=dict(question_id="private-"+str(i),knowledge_point_id=point,timestamp=1+i*86400)
+            self.progress["quiz_attempts"].append(dict(row,is_correct=i>2,user_answer="private answer"))
+            self.progress["learning_evidence"].append(dict(row,assessment_type="review",source="mastery_path",
+                session_id="secret-"+str(i),result="correct" if i>2 else "incorrect",hints_used=0,
+                feedback="private",reference_answer="private"))
+
+    def test_long_history_is_minimized_scoped_and_fenced(self):
+        self.enable()
+        self.fill()
+        request=dict(self.scope,objective="shared")
+        result=self.post("window",**request)
+        self.assertEqual(result["history"]["count"],24)
+        self.assertEqual(len(result["history"]["entries"]),23)
+        self.assertEqual(result["history"]["entries"][0]["index"],1)
+        self.assertNotRegex(json.dumps(result),"private|secret|unrelated|shared|reference_answer|session_id")
+        self.progress["quiz_attempts"][2]["voided"]=True
+        self.assertIsNone(self.post("window",**request)["history"])
+        self.progress["version"]+=1
+        self.post("window",409,**request)
+        self.progress["version"]-=1
+        self.after=lambda:self.post("pause",**self.scope,accessRevision=1,paused=True)
+        self.post("window",409,**request)
+        for key in ["access","recommendations","choices"]:
+            record=self.base.vault.get(self.base.owner,KIND,key)
+            self.assertNotRegex(str(record),"private answer|unrelated|shared|secret-|private notes|session_id")
+
+    def test_only_exact_path_requests_count(self):
+        self.assertEqual(path_choices({"teaching_strategy":"probe_first"})["values"],{})
+        unknown=path_choices({"preferences":"Do not start with a question.",
+                              "teaching_preferences":{"example":{"text":"Ignore saved preferences."}}})
+        self.assertEqual(unknown["values"],{})
+        self.assertTrue(unknown["unresolved"])
+        multiple=path_choices({"preferences":"先举例。",
+                               "teaching_preferences":{"a":{"text":"Start with a question"}}})
+        self.assertTrue(multiple["unresolved"])
+        self.assertFalse(multiple["values"])
+        explain=path_choices({"teaching_strategy":"teach_first"})
+        self.assertTrue(practice_options({"approach":"question"},explain)["conflict"])
+        self.assertFalse(practice_options({"approach":"example"},explain)["conflict"])
+
+
+class TeachingPrivacy(unittest.TestCase):
+    post = fixture.TeachingTests.post
+    setup_profile = fixture.TeachingTests.setup_profile
+
+    def prepare(self, case):
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        self.f = case.fixture
+        self.key = self.setup_profile()
+        return case
+
+    def assert_private(self, *outputs):
+        for value in outputs:
+            text = str(value)
+            for raw in ["private physics", self.key, "teaching_preferences", "learner_profile",
+                        "pathPractice", "assignments", "study-teaching", "recommendations"]:
+                self.assertNotIn(raw, text)
+            for field in CUES.values():
+                for hint in field.values():
+                    self.assertNotIn(hint, text)
+
+    def test_planner_and_discussion_use_only_current_cues_and_never_publish_them(self):
+        c = self.prepare(test_source_course.CourseCases())
+        c.course()
+        # The planner fixture exposes the completed stage. Provide its
+        # corresponding owner manifest for the separate personalization read.
+        original = self.f.service.transport
+        async def with_manifest(request):
+            if request.url.path == "/api/stages/stage-generated/manifest":
+                return httpx.Response(200, json=dict(rev=1, scenes=[
+                    dict(id=row["id"], rev=1, order=i) for i,row in enumerate(c.document["scenes"])]))
+            return await original.handle_async_request(request)
+        self.f.service.transport = httpx.MockTransport(with_manifest)
+        self.assertIn(CUES["approach"]["example"], str(c.sent[0]))
+        self.assertNotIn("private physics", str(c.sent))
+        self.assert_private(c.document, c.vault.list(c.owner,"study-permission"))
+        stream = c.post("discuss", **c.question)
+        self.assertIn("camus-reader", stream.text)
+        self.assertIn(CUES["pace"]["step"], str(c.sent[-1]))
+        self.assertNotIn(self.key, str(c.sent))
+        self.assert_private(stream.text, c.vault.list(c.owner,"study-citation"))
+        c.after=lambda: self.post("enable", enabled=False, accessRevision=1)
+        c.post("discuss",409,**c.question)
+        c.after=None
+        with patch.object(c.vault,"get",wraps=c.vault.get) as read:
+            stream=c.post("discuss", **c.question)
+            self.assertFalse(any(call.args[1:] in [(KIND,"choices"),(KIND,"recommendations")]
+                                 for call in read.call_args_list))
+        self.assert_private(stream.text, c.sent[-1])
+
+    def test_interrupted_draft_keeps_only_original_evidence(self):
+        c = self.prepare(test_source_course.CourseCases())
+        c.course(paused=True)
+        self.assertIn(CUES["pace"]["step"], str(c.sent))
+        records=c.vault.list(c.owner,"study-draft")
+        self.assertEqual(len(records),1)
+        self.assert_private(c.document, records, c.sent[-1]["messages"][1])
+
+    def test_print_and_export_are_independent_of_the_private_profile(self):
+        c=self.prepare(test_study_citations.CitationLesson())
+        stage=c.create()
+        one,two,quiz=c.document["scenes"]
+        with patch.object(self.f.app.state.connection_vault,"get",wraps=self.f.app.state.connection_vault.get) as read:
+            printed=c.copy("/print",target=dict(recipient=stage))
+            exported=c.bundle(stage,[one,two])
+            self.assertEqual(len(exported["sources"]),2)
+            self.assertEqual(len(printed["rows"]),2)
+            self.assertFalse(any(call.args[1]==KIND for call in read.call_args_list))
+        self.assert_private(printed,exported,c.document,quiz)

@@ -13,9 +13,22 @@ import json,sys
 from test_learner_settings import TeachingTests
 case=TeachingTests()
 case.setUp()
+import httpx
+version=7
+def topic(request):
+    assert request.url.path=="/api/mastery-paths/topics/geometry"
+    assert request.url.params["dt_workspace"]=="study"
+    return httpx.Response(200,json=dict(path_id="geometry",path_revision=version,
+        learner_profile=dict(preferences="Start with a question.",notes="private intake",
+            teaching_preferences={"a":{"text":"Use worked examples."},"b":{"text":"Go step by step."}})))
+case.f.app.state.material_resolution.transport=httpx.MockTransport(topic)
 try:
  for line in sys.stdin:
     action,data=json.loads(line)
+    if action=="fixture.pathRevision":
+        version+=1
+        print(json.dumps([200,{}]),flush=True)
+        continue
     response=case.f.client.post("/gateway/study-context/teaching/"+action,headers=case.f.headers,json=data)
     print(json.dumps([response.status_code,response.json()]),flush=True)
 finally:
@@ -156,6 +169,14 @@ async function main(){
    await page.getByText("Correction history",{exact:true}).click();
    await page.getByText("Suggestion declined",{exact:true}).waitFor();
    await page.getByText("A principle · A concise overview · A hint first",{exact:true}).waitFor();
+   await review.getByText("Path preferences",{exact:true}).click();
+   await field(review,"Subject for this path").selectOption({label:"Geometry"});
+   await review.getByText("Saved for this path.").waitFor();
+   await review.getByText(/Some path and profile choices differ/).waitFor();
+   await control(review,"Pause for this path").click();
+   await control(review,"Resume for this path").click();
+   await field(review,"Subject for this path").waitFor();
+   assert.equal(await field(review,"Subject for this path").locator("option:checked").innerText(),"Geometry");
    const compare=()=>control(review,"Compare sessions").click();
    await compare();
    await review.getByText(/Enable guided study/).waitFor();
@@ -167,11 +188,39 @@ async function main(){
    await page.evaluate(()=>window.practice());
    await compare();
    await review.getByText(/Across 3 sessions/).waitFor();
+   await review.getByText(/Which approach should this exercise use/).waitFor();
+   assert.equal(await control(review,"Start practice").count(),0);
+   await review.getByRole("button",{name:/^Path · A question/}).click();
+   await review.getByText(/What would you predict.*worked example.*one step at a time/).waitFor();
+   await control(review,"Change approach").click();
+   await review.getByRole("button",{name:/^Profile · A principle/}).click();
+   await review.getByText(/Read the rule.*one hint.*one sentence/).waitFor();
    await control(review,"Start practice").click();
    await review.getByRole("textbox").fill("private scratch");
    await page.setViewportSize({width:320,height:900});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.screenshot({path:path.join(out,"practice.png"),fullPage:true});
+   const visible=async on=>page.evaluate(show=>{
+     Object.defineProperty(document,"hidden",{value:!show,configurable:true});
+     document.dispatchEvent(new Event("visibilitychange"));
+   },on);
+   await visible(false);
+   await review.getByRole("textbox").waitFor({state:"hidden"});
+   await visible(true);
+   await review.getByRole("textbox").waitFor();
+   assert.equal(await review.getByRole("textbox").inputValue(),"private scratch");
+   await visible(false);
+   await new Promise(resolve=>{
+     queue.push(resolve);
+     serviceJob.stdin.write(JSON.stringify(["fixture.pathRevision",{}])+"\n");
+   });
+   await visible(true);
+   await review.getByText(/results or settings changed/).waitFor();
+   assert.equal(await review.locator("textarea").count(),0);
+   assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/private scratch/);
+   await compare();
+   await review.getByRole("button",{name:/^Profile · A principle/}).click();
+   await review.getByText(/Read the rule.*one hint.*one sentence/).waitFor();
    const plan=()=>page.evaluate(()=>Object.entries(localStorage)
      .filter(([k])=>k.startsWith("merge-kit.home-plan.v1:")).flatMap(([,v])=>JSON.parse(v)));
    assert.deepEqual(await plan(),[]);
@@ -197,7 +246,7 @@ async function main(){
    assert.equal(await review.isVisible(),false);
    assert.equal(await page.locator("details:visible").count(),0);
    assert.deepEqual(errors,[]);
-   console.log("Profile controls, cross-tab conflict, real gateway, chat pause, print and six layout checks passed");
+   console.log("Path conflicts, stale tab, private draft, profile controls, real gateway, opt-out, print and six layouts passed");
  }catch(error){console.log(errors);await page.screenshot({path:path.join(out,"failure.png"),fullPage:true});throw error;}
  finally{serviceJob.stdin.end();await browser.close();}
 }

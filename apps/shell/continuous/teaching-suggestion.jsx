@@ -2,7 +2,7 @@
 
 import {useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
-import {channelName, fields} from "../lib/teaching-fields.mjs";
+import {channelName, fields, chinese} from "../lib/teaching-fields.mjs";
 import {outcomeChoice, reviewFingerprint} from "./learning-review.mjs";
 import css from "./learning-review.module.css";
 
@@ -24,11 +24,7 @@ const reasons = {
   recall:["These answers were correct. Try recalling the idea with a question before reading the explanation.",
     "这些题目已答对。可以先用问题回忆，再阅读解释。"],
 };
-const chinese = {
-  approach:"开始方式", example:"例子", principle:"原理", question:"问题",
-  pace:"节奏", step:"分步学习", concise:"简明概述", challenge:"侧重",
-  foundation:"打好基础", transfer:"迁移应用", support:"帮助", hint:"先看提示", worked:"完整示例",
-};
+
 
 export default function TeachingSuggestion(props) {
   const {report, quiz, zh} = props;
@@ -50,10 +46,15 @@ function Decision({choice, props, zh}) {
   useEffect(()=>{
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(channelName) : null;
     bus.current = channel;
-    if (channel) channel.onmessage=()=>{
-      if (!request.current) show(old=>old ? {stale:true} : null);
+    const invalidate=()=>{
+      request.current?.abort();
+      request.current=null;
+      setBusy(false);
+      show(old=>old ? {stale:true} : null);
     };
-    return ()=>{request.current?.abort(); channel?.close();};
+    if (channel) channel.onmessage=invalidate;
+    window.addEventListener("pagehide",invalidate);
+    return ()=>{request.current?.abort(); channel?.close();window.removeEventListener("pagehide",invalidate);};
   },[]);
   const field = choice.field;
   const [label, list] = fields[field];
@@ -69,6 +70,14 @@ function Decision({choice, props, zh}) {
     setBusy(true);
     status("");
     try {
+      const scope={recipient,pathId:props.pathId};
+      const state=await gatewayPost("/study-context/teaching/state",scope,false,controller.signal);
+      if (controller.signal.aborted) return;
+      if (!state.enabled || state.paused) {
+        show(null);
+        status(t("Personalization is off here. Your results remain available.","此处未启用个性化，仍可查看成绩。"));
+        return;
+      }
       const fingerprint = await reviewFingerprint(props);
       if (controller.signal.aborted) return;
       if (!fingerprint || (preview?.fingerprint && preview.fingerprint!==fingerprint)) {
@@ -76,7 +85,7 @@ function Decision({choice, props, zh}) {
         status(stale);
         return;
       }
-      const payload = {recipient, fingerprint, subject};
+      const payload = {recipient, fingerprint, subject, pathId:props.pathId};
       if (action !== "review") {
         const {revision, accessRevision, proof} = preview;
         Object.assign(payload, {revision, accessRevision, proof});
@@ -84,6 +93,10 @@ function Decision({choice, props, zh}) {
       }
       const result = await gatewayPost("/study-context/teaching/"+action,payload,false,controller.signal);
       if (controller.signal.aborted) return;
+      if (action==="review" && result.enabled && !result.handled && !result.paused &&
+          (state.accessRevision!==result.accessRevision || state.revision!==result.revision)) {
+        show(null);status(stale);return;
+      }
       if (action !== "review") {
         bus.current?.postMessage("refresh");
         show(null);
@@ -118,6 +131,8 @@ function Decision({choice, props, zh}) {
       <p>{reasons[choice.reason][zh ? 1 : 0]}</p>
       <p>{t("Only your chosen preference is saved. This won’t change grades or assign a subject to a lesson.",
         "仅保存你选择的偏好，不会更改成绩或指定课程科目。")}</p>
+      {preview.conflict && <p>{t("This path has a different request. Saving here leaves that request unchanged.",
+        "此路径另有要求。在此保存不会更改原路径。")}</p>}
       <label>{t("Save preference for","偏好范围")}
         <select value={preview.subject} disabled={busy} onChange={event=>run("review",event.target.value)}>
           <option value="">{t("General","通用")}</option>

@@ -1,7 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {quizHistory,sessionsForObjective,sessionsForQuiz,compareSessions} from "../continuous/session-review.mjs";
+import {quizHistory,sessionsForObjective,sessionsForQuiz,compareSessions,extendedReport,exercise} from "../continuous/session-review.mjs";
 import {addReviewTask} from "../continuous/review-plan.mjs";
+
+test("all four exercise choices remain effective together, including reassessment",()=>{
+  for (const kind of ["support","mixed","refresh","transfer","recovery","recall","retry"]) {
+    const practice={approach:"principle",pace:"concise",support:"hint",challenge:"foundation"};
+    const run=(changes={},lang=en=>en)=>exercise({kind,practice:{...practice,...changes}},lang);
+    const initial=run();
+    assert.match(initial,/Read the rule.*first step.*one hint.*one sentence/);
+    for (const change of [{approach:"example"},{pace:"step"},{support:"worked"},{challenge:"transfer"}]) {
+      assert.notEqual(run(change),initial);
+      const zh=(en,cn)=>cn;
+      assert.notEqual(run(change,zh),run({},zh));
+    }
+    assert.match(run({challenge:"transfer"}),/same level/);
+  }
+});
 
 function report(...events) {
   return {id:"point",gate:"quantitative",
@@ -83,6 +98,54 @@ test("only terminal grades for the current learner, stage and quiz after consent
   assert.equal(await history([a],{a:[record(a,true),{...record(a,false),seq:2,payload:{phase:"draft"}}]}),null);
   assert.equal(await history([a,a],{}),null);
   assert.equal(await history([a],{a:[record(a,true),record(a,false)]}),null);
+});
+
+test("long gaps, fresh contrary evidence and due reviews qualify the exercise",()=>{
+  const day=86400;
+  const assess=(pass,help,age=0,due=false)=>{
+    const data=report(["earlier",true],["later",pass,help]);
+    data.attempts[1].at=data.evidence[1].timestamp=2+day*14;
+    if (due) data.review={due_at:day*13};
+    return sessionsForObjective(data,1000,(day*(14+age)+3)*1000);
+  };
+  assert.equal(assess(false,false).followup,"setback");
+  assert.equal(assess(false,false).kind,"mixed");
+  assert.equal(assess(true,true).followup,"uncertain");
+  assert.equal(assess(true,false).gapDays,14);
+  assert.equal(assess(true,false).followup,"independent");
+  assert.equal(assess(true,false,30).kind,"refresh");
+  assert.equal(assess(true,false,0,true).kind,"refresh");
+  assert.equal(assess(true,false,0,true).due,true);
+  const review=sessionsForQuiz(quiz,[
+    {...grade(true),first:10,last:11,id:"first"},
+    {...grade(true),first:day*1000+12,last:day*1000+13,id:"last"}],"last",1,day*1000+14);
+  assert.equal(review.followup,"correct");
+  assert.equal(review.gapDays,1);
+  assert.equal(review.kind,"recall");
+});
+
+test("extended windows reconcile attempt order without hiding a distant contradiction",async()=>{
+  const data=report(...Array.from({length:24},(_,i)=>["visit"+i,i!==1]));
+  const history={count:24,entries:data.evidence.map((r,index)=>({at:r.timestamp,assessed:r.timestamp,
+    index,group:index,result:r.result,hints:r.hints_used}))};
+  data.evidence_count=24;
+  data.evidence.splice(0,4);
+  const props={pathId:"math",workspace:"study",report:data,readCurrent:async()=>({workspace:"study",report:data})};
+  const compare=async h=>compareSessions(props,1000,30000,undefined,h);
+  assert.equal((await compare()).status,"incomplete");
+  const reviewed=await compare(history);
+  assert.equal(reviewed.misses,1);
+  assert.equal(reviewed.kind,"recovery");
+  assert(reviewed.expanded);
+  for (const edit of [h=>h.count++, h=>h.entries[0].at++, h=>h.entries[1].index=0,
+    h=>h.entries[1].result="correct",h=>h.entries[1].group=-1]) {
+    const next=structuredClone(history);
+    edit(next);
+    assert.equal(extendedReport(data,next),null);
+  }
+  const different=await compareSessions({...props,pathId:"ethics"},1000,30000,undefined,history);
+  assert.notEqual(different.source,reviewed.source);
+  assert.notEqual(different.fingerprint,reviewed.fingerprint);
 });
 
 test("a privacy change cancels a scan and stale retries invalidate the review",async()=>{

@@ -24,7 +24,21 @@ function nativeReports(image){
 
 async function check(){
   const reports=nativeReports(process.argv[2]);
-  const {sessionsForObjective}=await import("../../apps/shell/continuous/session-review.mjs");
+  const progress=reports.pop();
+  const {sessionsForObjective,extendedReport}=await import("../../apps/shell/continuous/session-review.mjs");
+  const python=process.env.CAMUS_TEST_PYTHON || (process.platform==="win32"
+    ? path.resolve(root,".venv-deeptutor/Scripts/python.exe") : "python3");
+  const projection=execFileSync(python,["-B","-c",[
+    "import json,sys","from teaching_path import evidence_window",
+    "print(json.dumps(evidence_window(json.load(sys.stdin),'kp',1000,200000)))",
+  ].join("\n")],{input:JSON.stringify(progress),encoding:"utf8"});
+  assert.doesNotMatch(projection,/practice-|user_answer|question_id|feedback|reference_answer/);
+  const expanded=extendedReport(reports.at(-1),JSON.parse(projection));
+  const history=sessionsForObjective(expanded,1000,200000);
+  assert.equal(history.count,23);
+  assert.equal(history.misses,1);
+  assert.equal(history.helped,1);
+  assert.equal(history.kind,"recovery");
   const original=sessionsForObjective(reports[0],1000,200000);
   assert.equal(original.count,3);
   assert.equal(original.kind,"recovery");
@@ -103,7 +117,7 @@ async function check(){
       await page.setContent('<main style="width:min(720px,94vw);margin:24px auto"></main>');
       await page.addStyleTag({content:fs.readFileSync(path.join(app,"app/globals.css"),"utf8")});
       await page.addStyleTag({content:"body {display:block;overflow:auto;background:var(--backdrop-base)} main {font:14px Arial,sans-serif;color:var(--text);padding:16px;border:1px solid var(--rim);border-radius:16px}"});
-      await page.evaluate(({reports,theme})=>{window.examples=reports;window.theme=theme;window.fetch=()=>{throw Error("unexpected fetch")}}, {reports,theme});
+      await page.evaluate(({reports,theme})=>{window.process={env:{NODE_ENV:"production"}};window.examples=reports;window.theme=theme;window.fetch=()=>{throw Error("unexpected fetch")}}, {reports,theme});
       await page.addStyleTag({content:files.find(f=>f.path.endsWith(".css")).text});
       await page.addScriptTag({content:files.find(f=>f.path.endsWith(".js")).text});
       const area=page.locator("[data-camus-learning-review]");
