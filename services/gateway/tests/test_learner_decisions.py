@@ -43,6 +43,52 @@ class Decisions(unittest.TestCase):
         self.assertNotIn("excluded", self.post("inspect"))
         self.assertNotIn("history", self.post("state", recipient=self.stage))
 
+    def test_restored_decisions_suppress_only_the_rejected_results(self):
+        import sqlite3
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from credential_vault import CredentialVault
+
+        self.setup_profile()
+        self.post("recommendations", accessRevision=1, reviewRevision=self.post("inspect")["reviewRevision"],
+                  recommendations=True)
+        self.post("decline", **self.form(self.preview()))
+        preferences = self.post("inspect")
+
+        def window():
+            return self.post("window", recipient=self.stage)["window"]
+
+        def recommend(fingerprint, action="recommend"):
+            return self.post(action, recipient=self.stage, window=window(), fingerprint=fingerprint*64)
+
+        recommend("a", "dismiss")
+        recommend("b", "snooze")
+        original = self.base.vault.list(self.base.owner, KIND)
+        with TemporaryDirectory() as root:
+            # SQLite's snapshot includes committed WAL pages. Reopen through
+            # a new service instance using only the synthetic installation.
+            source = sqlite3.connect(self.base.vault.path)
+            dest = sqlite3.connect(Path(root) / "connections.sqlite3")
+            try:
+                source.backup(dest)
+            finally:
+                dest.close()
+                source.close()
+            restored = CredentialVault(Path(root), self.f.config.session_secret)
+            with patch.object(self.f.app.state,"connection_vault",restored):
+                self.assertEqual(preferences["history"], self.post("inspect")["history"])
+                self.assertTrue(self.preview()["handled"])
+                self.assertFalse(self.preview("b")["handled"])
+                self.assertFalse(recommend("a")["available"])
+                self.assertTrue(recommend("b")["snoozed"])
+                self.assertTrue(recommend("c")["available"])
+                with patch("time.time_ns", return_value=9_000_000_000_000_000_000):
+                    self.assertTrue(recommend("b")["available"])
+                    self.assertFalse(recommend("a")["available"])
+                    self.assertTrue(self.preview()["handled"])
+                self.assertEqual(original, restored.list(self.base.owner, KIND))
+        self.assertEqual(original, self.base.vault.list(self.base.owner, KIND))
+
     def test_explicit_correction_and_undo_preserve_scope(self):
         key = self.setup_profile()
         scoped = self.preview(subject=key)

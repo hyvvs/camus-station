@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, labelChoices, watchTeaching} from "../lib/teaching-fields.mjs";
 import {methodLabels, compareSessions, exercise, sameObjective} from "./session-review.mjs";
@@ -40,13 +40,21 @@ export default function SessionReview(props) {
   const [notice,say]=useState("");
   const request=useRef(null), bus=useRef(null);
   const changed=t("The results or settings changed. Compare again.","记录或设置已变更，请重新比较。");
-  useEffect(()=>{
+  const previous = useRef(null), resume = useRef(false);
+  useLayoutEffect(()=>{
     const reset=()=>{
       request.current?.abort();
       request.current=null;
       setView(null); setBusy(false); say("");
     };
-    reset();
+    // React Activity pauses these subscriptions when changing engines
+    // without changing document.visibilityState. Do not revive a comparison.
+    // Keep an unfinished exercise mounted, hidden until its consent is verified.
+    const identity=[report,quiz?.results,quiz?.questions,workspace,props.pathId,quiz?.stageId,quiz?.attemptId];
+    resume.current=!!view?.started && identity.every((item,i)=>item===previous.current?.[i]);
+    previous.current=identity;
+    if (resume.current) {setChecking(true);setBusy(false);say("");}
+    else reset();
     const channel=typeof BroadcastChannel!=="undefined" ? new BroadcastChannel(channelName) : null;
     bus.current=channel;
     if (channel) channel.onmessage=reset;
@@ -54,11 +62,11 @@ export default function SessionReview(props) {
     window.addEventListener("pagehide",reset);
     window.addEventListener("offline",interrupt);
     return ()=>{
-      request.current?.abort(); channel?.close();
+      request.current?.abort(); request.current=null; channel?.close();
       window.removeEventListener("pagehide",reset);
       window.removeEventListener("offline",interrupt);
     };
-  },[report,quiz?.results,quiz?.questions,workspace,props.pathId,quiz?.stageId]);
+  },[report,quiz?.results,quiz?.questions,workspace,props.pathId,quiz?.stageId,quiz?.attemptId]);
   const recipient=quiz ?
     {reference:{engine:"classroom",kind:"stage",id:quiz.stageId},workspace:null} :
     {reference:{engine:"tutor",kind:"workspace",id:workspace},workspace:null};
@@ -85,9 +93,18 @@ export default function SessionReview(props) {
       const task=new AbortController();
       probe=task;
       try {
-        const consent=await gatewayPost("/study-context/teaching/window",
-          {recipient,pathId:props.pathId},false,task.signal);
-        if (!task.signal.aborted && consent.window!==view.window) {
+        const verifyWindow=extra=>gatewayPost("/study-context/teaching/window",
+          {recipient,pathId:props.pathId,...extra},false,task.signal);
+        const consent=await verifyWindow(view.expanded ? {objective:report.id} : {});
+        let current=consent.window===view.window;
+        if (current && !quiet && view.fingerprint && !task.signal.aborted) {
+          // A grade can change while the page is asleep without a change
+          // to teaching preferences. Verify both sides of the native read.
+          const result=await compareSessions(props,consent.since,consent.now,task.signal,consent.history);
+          current=result.fingerprint===view.fingerprint && !task.signal.aborted &&
+            (await verifyWindow()).window===view.window;
+        }
+        if (!task.signal.aborted && !current) {
           request.current?.abort(); setView(null); say(changed);
         } else if (!task.signal.aborted) setDisconnected(false);
       } catch (reason) {
@@ -106,8 +123,9 @@ export default function SessionReview(props) {
     document.addEventListener("visibilitychange",verify);
     window.addEventListener("offline",verify);
     window.addEventListener("online",verify);
-    if (document.hidden || disconnected || navigator.onLine===false) void verify();
+    if (resume.current || document.hidden || disconnected || navigator.onLine===false) void verify();
     else setChecking(false);
+    resume.current=false;
     return ()=>{
       probe?.abort();
       stop?.();

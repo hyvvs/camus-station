@@ -90,6 +90,8 @@ async function main(){
     define:{"process.env.NODE_ENV":'"production"'},
     stdin:{resolveDir:app,loader:"jsx",contents:`
       import {createRoot} from "react-dom/client";
+      import {Activity} from "react";
+      import {flushSync} from "react-dom";
       import {LearnerSettings,Personalization} from "./components/learner-settings.jsx";
       const chat={reference:{engine:"tutor",kind:"conversation",id:"chat-1"},workspace:{engine:"tutor",kind:"workspace",id:"study"}};
       import LearningReview from "./continuous/learning-review.jsx";
@@ -125,8 +127,11 @@ async function main(){
           readHistory={async()=>[older,later,latest]}/>);
       };
       const readCurrent=async()=>({workspace:"study",report:window.activeReport});
-      createRoot(document.querySelector("main")).render(<><LearnerSettings/><Personalization recipient={chat}/>
-        <LearningReview report={report} workspace="study" pathId="geometry" readCurrent={readCurrent}/></>);
+      const root=createRoot(document.querySelector("main"));
+      const work=<><LearnerSettings/><Personalization recipient={chat}/>
+        <LearningReview report={report} workspace="study" pathId="geometry" readCurrent={readCurrent}/></>;
+      window.route=mode=>flushSync(()=>root.render(<Activity mode={mode}>{work}</Activity>));
+      window.route("visible");
     `}
  })).outputFiles;
  const browser=await chromium.launch({executablePath:process.env.CAMUS_HEADLESS_BROWSER,headless:true,
@@ -274,6 +279,10 @@ async function main(){
    const preview=()=>control(review,"Review teaching suggestion").click();
    await preview();
    await review.getByText(/Your latest answer was independent/).waitFor();
+   await page.evaluate(()=>{window.route("hidden");window.route("visible");});
+   await review.getByText(/The review changed/).waitFor();
+   assert.equal(await control(review,"Save preference").count(),0);
+   await preview();
    await field(review,"Save preference for").selectOption({label:"Geometry"});
    await review.getByText("Current choice · A principle",{exact:true}).waitFor();
    await page.screenshot({path:path.join(out,"objective-proposal.png"),fullPage:true});
@@ -401,6 +410,16 @@ async function main(){
    await control(review,"Start practice").click();
    await review.getByRole("textbox").fill("private scratch");
    const count=writes.length;
+   // A route change suspends React effects even though the tab stays visible.
+   assert(await page.evaluate(()=>{
+     window.route("hidden");
+     window.route("visible");
+     const draft=document.querySelector("[data-camus-learning-review] textarea");
+     return draft && !draft.getClientRects().length;
+   }));
+   await review.getByRole("textbox").waitFor();
+   assert.equal(await review.getByRole("textbox").inputValue(),"private scratch");
+   assert.equal(writes.length,count);
    unreachable=true;
    await notify("offline");
    await review.getByText(/Practice is hidden/).waitFor();
@@ -424,6 +443,20 @@ async function main(){
    await visible(true);
    await review.getByRole("textbox").waitFor();
    assert.equal(await review.getByRole("textbox").inputValue(),"private scratch");
+   // A delayed correction can arrive independently of any settings save.
+   await page.evaluate(()=>{
+     window.route("hidden");
+     window.activeReport.evidence[1].voided=true;
+     window.route("visible");
+   });
+   await review.getByText(/results or settings changed/).waitFor();
+   assert.equal(await review.locator("textarea").count(),0);
+   assert.equal(writes.length,count);
+   await page.evaluate(()=>delete window.activeReport.evidence[1].voided);
+   await compare();
+   await review.getByRole("button",{name:/^Profile · A principle/}).click();
+   await control(review,"Start practice").click();
+   await review.getByRole("textbox").fill("private scratch");
    await visible(false);
    await new Promise(resolve=>{
      queue.push(resolve);
@@ -489,6 +522,9 @@ async function main(){
    assert.deepEqual(errors,[]);
    console.log("Transfer, cross-subject results, method preview, exclusion, restore, reconnect, path conflicts, private draft, profile, print and six layouts passed");
  }catch(error){console.log(errors);await page.screenshot({path:path.join(out,"failure.png"),fullPage:true});throw error;}
- finally{serviceJob.stdin.end();await browser.close();}
+ finally{
+   try {await page.context().unrouteAll({behavior:"wait"});await browser.close();}
+   finally {serviceJob.stdin.end();}
+ }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,5 +1,45 @@
 import {gatewayPost} from '../lib/gateway.mjs';
 
+// Only structured teaching records are private here. Preserve normal lesson
+// text (even when it discusses these names), binary assets and extension data.
+// Copy changed branches only. The original scene is also used for citation checks.
+const privateKeys = new Set([
+  "learner_profile", "learnerProfile", "teaching_preferences", "teachingPreferences",
+  "teaching_observations", "teachingObservations", "camus_teaching", "camusTeaching",
+]);
+
+function privateRecord(value) {
+  return value && typeof value === "object" && (
+    (Number.isInteger(value.accessRevision) && typeof value.enabled === "boolean" &&
+      typeof value.paused === "boolean") ||
+    (typeof value.window === "string" && value.available === true &&
+      Number.isFinite(value.since) && Number.isFinite(value.now)) ||
+    (typeof value.recommendations === "boolean" && Number.isInteger(value.reviewRevision)) ||
+    (Number.isInteger(value.revision) && Object.hasOwn(value, "updated") &&
+      ["general","subjects","assignments"].every(key=>value[key] && typeof value[key] === "object" &&
+        !Array.isArray(value[key])))
+  );
+}
+
+export function sharedLesson(value) {
+  if (!value || typeof value !== "object") return value;
+  if (privateRecord(value)) return {};
+  const array = Array.isArray(value);
+  if (!array && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)
+    return value;
+  let copy;
+  for (const [key, child] of Object.entries(value)) {
+    const omit = key === "learner_profile_prompt" || key === "learnerProfilePrompt" ||
+      (privateKeys.has(key) && child && typeof child === "object") || privateRecord(child);
+    const next = omit ? undefined : sharedLesson(child);
+    if (!omit && next === child) continue;
+    copy ??= array ? value.slice() : {...value};
+    if (omit && !array) delete copy[key];
+    else copy[key] = omit ? null : next;
+  }
+  return copy ?? value;
+}
+
 // Match study_citations.scene_stamp over the serialized native scene. Exclude
 // order and timestamps, which change when the user simply reopens the lesson.
 function canonical(value) {

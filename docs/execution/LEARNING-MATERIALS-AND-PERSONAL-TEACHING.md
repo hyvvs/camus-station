@@ -583,6 +583,32 @@ Follow **See Section 4.2** in the original context. Check the original file link
 
 **Remaining** · Continue L6–L8 with delayed and conflicting observations, exports, collaborator and shared-channel boundaries, and broader recovery checks. Keep ordinary-chat participation undecided. Review any new persistent inference mapping before storage changes. Track real providers, installed acceptance and physical devices separately.
 
+#### Private teaching across shared work · 21 December 2026
+
+**L8** · [ADR 0056](../adr/0056-private-teaching-across-shared-work.md) covers Classroom sharing and downloads, Partner group discussion, message history, full model replay, channel delivery and suspended browser views. Check structured records in the manifest, agent and scene data, whiteboards, nested activity events, cached tool exchanges and completed message metadata. Keep the file bytes, citations, roles, thread routing, transcript, explicit skills and authored content. A live external channel is a separate acceptance check.
+
+**L6 and L7** · Use the earlier attempt and grading interval when describing later recovery. Test 42 sessions across two opposing reports, delayed partial credit, reversed delivery and ambiguous ordering. Recheck stale proposals with the current assessment. Reopen a copy of the synthetic vault and verify permanent dismissal, snooze expiry, history and independent results. Restore the private test services to exercise a declined outcome, another path using the same outcome key, an old apply request and a native report correction.
+
+**Repeat** · Run gateway and deployment discovery, `deploy/tests/check_material_acceptance.py`, `check_learner_ui.cjs` and `check_learning_review.cjs`. In isolated runtime projects run interrupted guided restore with teaching and review checks, then `--method-recovery`. Inspect the exported documents, citation links, cleanup and runtime hashes. No external provider, live classroom or messaging account is required.
+
+**Remaining** · Continue L6–L8 with attribution and review of emerging patterns across subjects and source revisions. Keep uncertain or sensitive interpretations out of durable settings without confirmation. Document the smallest useful persistent design for owner review before introducing storage. Track ordinary-chat participation, real destinations and physical devices separately.
+
+#### Minimal observation mapping for review
+
+This is a proposal for the next part of 3C. It introduces no storage or permission change. Start with a current, private calculation from the existing evidence. Only consider an additional record if the behavior cannot be delivered from the original history and explicit decisions.
+
+| Question | Authority and boundary | What can persist today |
+|---|---|---|
+| What has the learner requested? | Use the current owner, active path or lesson, subject assignment and general choices. Explicit corrections win. Keep conflicting path and profile requests visible as a choice. | Existing guidance, assignment and correction records only. |
+| What did the learner demonstrate? | Join a verified attempt to the current grade in the same objective or quiz revision. Deduplicate by native attempt identity, count one session once and separate independent, assisted, unknown and missed work. | Native grades stay in their original engine. Recompute the summary on demand. |
+| Did the method help? | Require an explicit, dated report and a later check on the same objective. Stop at a contrary or intervening report. Show the observed sequence and contrary results. Unattributed results can still support practice. | Keep feedback with the original report. Never turn correlation into a stored preference. |
+| Does this carry over to another source? | Require currently readable, versioned source links and an independently supported earlier result. A new edition, changed quiz or lost grant requires a fresh check. Preserve each subject separately. | Leave links with their source owners. Drop transient comparisons on invalidation. |
+| What if the learner disagrees? | Offer review, edit, rescope, decline, ignore and forget on the private surface. Do not infer identity, health, ability labels or motives from learning behavior. | Save only explicit decisions. A decline keeps a private suppression key. Ignoring a suggestion makes no change. |
+
+**Conditional extension, pending review.** If the learner needs the same *reviewed* observation after a restart and it cannot be reconstructed, propose a separate versioned record in the existing owner vault. Bind it to owner and native scope, objective, original attempt and source revisions, observation type, provenance, applicable consent interval, review state and superseding decision. Use opaque references and closed values. Exclude prompt text, answers, quotations, collaborator names and free-form model deductions. A reader must resolve current evidence and permission before use. A missing original invalidates the association. Preserve an explicit preference independently.
+
+**Before changing storage** · Compare replay from originals with the smallest extension using synthetic copies. Test independent subjects, repeated errors followed by improvement, delayed corrections, source withdrawal, multiple sessions, deletion and downgrade. Require owner review under AGENTS.md §5 for a format change. The default keeps the current format. An extension must be removable without changing grades or assignments. Disable its readers and writers first, verify the old version can reopen the same original data and retain learner corrections. Never repopulate from paused intervals or previously declined evidence.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

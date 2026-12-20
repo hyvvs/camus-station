@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, fields, chinese, watchTeaching} from "../lib/teaching-fields.mjs";
 import {outcomeChoice, reviewFingerprint} from "./learning-review.mjs";
@@ -43,7 +43,8 @@ function Decision({choice, props, zh}) {
   const request = useRef(null);
   const bus = useRef(null);
   const stale = t("The review changed. Reopen the result and check again.","记录已变更，请重新打开并核对。");
-  useEffect(()=>{
+  useLayoutEffect(()=>{
+    // Re-entering a retained engine must not revive an old decision proof.
     const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(channelName) : null;
     bus.current = channel;
     const invalidate=()=>{
@@ -52,6 +53,9 @@ function Decision({choice, props, zh}) {
       setBusy(false);
       show(old=>old ? {stale:true} : null);
     };
+    invalidate();
+    const hide=()=>{if (document.hidden) invalidate();};
+    document.addEventListener("visibilitychange",hide);
     if (channel) channel.onmessage=invalidate;
     window.addEventListener("pagehide",invalidate);
     window.addEventListener("offline",invalidate);
@@ -59,6 +63,7 @@ function Decision({choice, props, zh}) {
     return ()=>{
       request.current?.abort();
       channel?.close();
+      document.removeEventListener("visibilitychange",hide);
       window.removeEventListener("pagehide",invalidate);
       window.removeEventListener("offline",invalidate);
       window.removeEventListener("online",invalidate);

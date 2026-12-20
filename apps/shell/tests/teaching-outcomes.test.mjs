@@ -31,6 +31,19 @@ test("a later recovery and a later miss both retain the contrary evidence",()=>{
   assert.equal(outcomeChoice(report(miss)),null);
 });
 
+test("delayed grading keeps the conflict without claiming later independent recovery",async()=>{
+  for (const timestamp of [3,4]) {
+    const late=structuredClone(mixed);
+    late.evidence[0].timestamp=timestamp;
+    assert.equal(outcomeChoice(late).reason,"mixed");
+    assert.equal(await reviewFingerprint({report:mixed,workspace:"study",pathId:"path",
+      readCurrent:async()=>({workspace:"study",report:late})}),null);
+  }
+  const corrected=report(win,win);
+  corrected.attempts[1].visual_context={hints_used:1};
+  assert.equal(outcomeChoice(corrected),null);
+});
+
 test("incomplete, ambiguous or voided native attempts cannot create a proposal",()=>{
   for (const edit of [
     r=>r.evidence[0].voided=true, r=>r.evidence_count=20,

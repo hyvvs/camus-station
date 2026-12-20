@@ -62,7 +62,7 @@ def main():
             raise RuntimeError("Missing shell checks")
         subprocess.run(["node", "--test", *tests], cwd=ROOT / "apps/shell", env=env, check=True)
 
-    for name in ("check_native_collections", "check_native_units", "check_long_document"):
+    for name in ("check_teaching_privacy", "check_native_collections", "check_native_units", "check_long_document"):
         reserve()
         print(f"Running {name} on {image}", flush=True)
         # Collection imports check for 2 GiB of free space before writing.

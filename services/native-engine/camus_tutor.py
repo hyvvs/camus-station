@@ -46,3 +46,8 @@ install_document_routes(app, require_learning_surface, lambda: native_auth().AUT
 
 from source_chat import install_source_chat
 install_source_chat(app, require_learning_surface, lambda: native_auth().AUTH_ENABLED)
+
+from os import environ
+if environ.get("CAMUS_LOCAL_WORKSPACE") == "1":
+    from teaching_privacy import install as install_teaching_privacy
+    install_teaching_privacy()

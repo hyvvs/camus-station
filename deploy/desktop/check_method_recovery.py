@@ -123,6 +123,22 @@ def prepare_review(project, request, compose):
         assert 'token' not in row
         return dict(query,point='method-demo',scope=preview['scope'])
 
+    # The outcome proof is bound to the session. A deliberate rejection
+    # belongs to this path and must outlive the session and the worker.
+    outcome=dict(recipient=scope["recipient"],pathId=path,fingerprint="a"*64)
+    preview=teaching("review",**outcome)
+    assert not preview["handled"]
+    stale=dict(outcome,**{k:preview[k] for k in ("revision","accessRevision","proof","subject")})
+    assert teaching("decline",**stale)["handled"]
+    target=dict(recipient=scope["recipient"],pathId=path)
+
+    def recommend(action="recommend"):
+        return teaching(action,window=teaching("window",**target)["window"],**outcome)
+
+    assert recommend()["available"]
+    assert not recommend("dismiss")["available"]
+    history=teaching("inspect")["history"]
+
     compare()
     row,choice=evidence()
     assert row['method']=='analogy' and row['report']=='helped'
@@ -136,6 +152,14 @@ def prepare_review(project, request, compose):
 
     def after_restart():
         assert post('/gateway/workspace/open',{})['authenticated']
+        signal=teaching("changes")
+        assert teaching("review",**outcome)["handled"]
+        assert not teaching("review",**dict(outcome,pathId=peer))["handled"]
+        assert not recommend()["available"]
+        teaching("apply",409,field="pace",value="concise",**stale)
+        assert history==teaching("inspect")["history"]
+        assert teaching("changes")==signal
+        print("Decline and dismissal survived volume restore. Stale application refused, other path unaffected.")
         hidden,restore=evidence()
         assert hidden['excluded'] and set(hidden)=={'token','excluded'}
         teaching('method-choice',409,**choice,excluded=False)
@@ -154,6 +178,8 @@ def prepare_review(project, request, compose):
         revised,_=evidence()
         assert revised['method']=='example' and revised['report']=='not_helped'
         assert revised['checks']==0
+        assert teaching("review",**outcome)["handled"]
+        assert not recommend()["available"]
         live = teaching('changes')
         previous = compare()
         set_access(False)

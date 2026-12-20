@@ -32,9 +32,9 @@ export function objectiveRows(report) {
     if (!attempt || attempt.voided || !time(attempt.at) ||
         attempt.is_correct !== (event.result === "correct")) continue;
     // attempt_count is cumulative for the objective, not hints on this item.
-    const assisted = attempt.independent === false || event.hints_used > 0 || event.visual_context?.hints_used > 0;
-    const independent = attempt.independent === true && event.hints_used === 0 &&
-      (event.visual_context?.hints_used ?? 0) === 0;
+    const hints = [event.hints_used, event.visual_context?.hints_used ?? 0, attempt.visual_context?.hints_used ?? 0];
+    const assisted = attempt.independent === false || hints.some(n=>n>0);
+    const independent = attempt.independent === true && hints.every(n=>n===0);
     rows.push({ event:event.evidence_id, question:event.question_id, at: attempt.at,
       session:event.session_id, assessed:event.timestamp, error:attempt.error_type, result: event.result,
       help: assisted ? "assisted" : independent ? "independent" : "unknown" });
@@ -54,7 +54,8 @@ export function objectiveReview(report) {
   // Describe a sequence, never a diagnosis. No tie-breaking on equal times.
   const last = rows.at(-1);
   const recovery = last?.result === "correct" && last.help === "independent" &&
-    rows.at(-2)?.at < last.at && rows.some(r => r.result !== "correct");
+    rows.some(r => r.result !== "correct") && rows.slice(0,-1).every(row =>
+      Math.max(row.at,row.assessed) < Math.min(last.at,last.assessed));
   return { counts, recovery: Boolean(recovery), matched: rows.length,
     incomplete: rows.length !== report.evidence.length || rows.length < report.attempts.length ||
       report.evidence_count > report.evidence.length };
@@ -146,7 +147,8 @@ export async function reviewFingerprint({report, quiz, pathId, workspace, readCu
   let lineage;
   if (report) {
     if (!id(pathId) || typeof workspace !== "string" ||
-        current.workspace !== workspace || revision(current.report) !== snapshot) return null;
+        current.workspace !== workspace || revision(current.report) !== snapshot ||
+        outcomeChoice(current.report)?.reason !== outcomeChoice(report).reason) return null;
     lineage = ["objective", pathId];
   } else {
     if (current.phase !== "reviewed" || !id(current.sessionId) ||

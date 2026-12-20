@@ -291,6 +291,30 @@ class PathReview(unittest.TestCase):
         self.assertEqual(row["latest"],"miss")
         self.assertNotIn("methods",self.post("window",**self.scope))
 
+    def test_long_history_delayed_contradiction_and_reassessment(self):
+        self.method_fixture()
+        for day in range(1, 41):
+            self.grade(day,"check-"+str(day))
+        # Late feedback belongs to the day of the attempt. A newer
+        # contradictory report is a separate interval, even after replay.
+        self.notes["revision"]=dict(self.notes["private key"],updated_at=100+20.5*86400,
+                                    session_id="revision",turn_id="turn-2",outcome="not_helped")
+        self.grade(20.25,"miss","incorrect")
+        self.grade(41,"last","partial")
+        before,after=self.methods()
+        self.assertEqual((before["report"], before["checks"], before["delayed"], before["latest"]),
+                         ("helped",21,20,"miss"))
+        self.assertEqual((after["report"],after["checks"],after["delayed"],after["delayedMisses"]),
+                         ("not_helped",21,19,1))
+        self.assertEqual(after["latest"],"miss")
+        self.progress["quiz_attempts"].reverse()
+        self.progress["learning_evidence"].reverse()
+        self.assertEqual(self.methods(),[before,after])
+        # Moving the last assessment across another session makes ordering
+        # ambiguous. Neither interval can support a timely comparison.
+        self.progress["learning_evidence"][0]["timestamp"]=100+39*86400
+        self.assertIsNone(self.methods())
+
     def test_reports_segment_outcomes_and_unverified_feedback_ends_attribution(self):
         self.method_fixture()
         self.grade(.2,"early")

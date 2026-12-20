@@ -41,17 +41,22 @@ module.exports = function exportSources(input) {
     ].join('\n'));
   } else if (name === 'use-export-html.ts') {
     patch('await buildStandaloneHtmlExport(stage, scenes, {',
-          'await buildStandaloneHtmlExport(stage, offlineScenes(scenes, await nativeEvidence(stage.id, scenes, toast)), {');
+          'await buildStandaloneHtmlExport(sharedLesson(stage), sharedLesson(offlineScenes(scenes, await nativeEvidence(stage.id, scenes, toast))), {');
   } else if (name === 'use-export-pptx.ts') {
     const create = '  const pptx = new PptxGen();';
-    patch(create, create + '\n  const refs = await nativeEvidence(stageId, slideScenes, toast);');
+    patch(create, create + '\n  const refs = await nativeEvidence(stageId, slideScenes, toast);' +
+          '\n  slides = sharedLesson(slides);\n  slideScenes = sharedLesson(slideScenes);');
     patch('const notes = buildSpeakerNotes(scene);',
           "const notes = [buildSpeakerNotes(scene), refs.get(scene.id)?.locator].filter(Boolean).join('\\n\\n');");
   } else {
+    // The snapshot is used for sharing as well as file downloads.
+    patch("  const exportStage = stage;", "  const exportStage = sharedLesson(stage);");
+    patch("  const exportScenes = documentScenes;", "  const exportScenes = sharedLesson(documentScenes);");
+    patch("    manifest,\n    files,", "    manifest: sharedLesson(manifest),\n    files,");
     const manifest = "  zip.file('manifest.json', JSON.stringify(snapshot.manifest, null, 2));";
     patch(manifest, manifest + '\n' +
       '  const references = archiveReferences(scenes, await nativeEvidence(stage.id, scenes, toast));\n' +
       "  if (references) zip.file('Camus references.txt', references);");
   }
-  return source + '\nimport {isReading, nativeEvidence, citedScripts, archiveReferences, offlineScenes} from "@camus/continuous/export-sources.mjs";\n';
+  return source + '\nimport {isReading, nativeEvidence, citedScripts, archiveReferences, offlineScenes, sharedLesson} from "@camus/continuous/export-sources.mjs";\n';
 };

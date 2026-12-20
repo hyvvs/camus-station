@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import Link from "next/link";
 import {ChevronDown, SlidersHorizontal} from "lucide-react";
 import {gatewayPost} from "../lib/gateway.mjs";
@@ -75,10 +75,19 @@ function useTeaching(recipient, dirty=false, pathId, resetDraft) {
     }
   }
   function load(retainDraft=false) { return run(recipient ? "state" : "inspect",{},"",retainDraft===true); }
-  useEffect(() => {
-    viewId.current=null;
-    setRecord(null);
-    void load();
+  // React Activity can retain the draft while suspending subscriptions.
+  // Hide old guidance before the first paint. Keep the original write
+  // versions until the gateway confirms this is still the same session.
+  const previousScope = useRef(null);
+  useLayoutEffect(() => {
+    const returning = previousScope.current === scope;
+    previousScope.current = scope;
+    if (!returning) {
+      viewId.current=null;
+      setRecord(null);
+    }
+    lock(true);
+    void load(returning);
     return () => {
       controller.current?.abort();
       controller.current = null;
