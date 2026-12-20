@@ -21,7 +21,12 @@ exports.beforeRestart = async page => {
   const scope = {subject:"",name:"",accessRevision:0};
   await teaching(page,"save",{...scope,revision:0,values:{pace:"step",support:"hint"}});
   await teaching(page,"save",{...scope,revision:1,values:{pace:"step"}});
-  console.log("Prepared explicit learner correction before gateway restart");
+  await teaching(page,"enable",{enabled:true,accessRevision:0});
+  const report={recipient:{reference:{engine:"tutor",kind:"workspace",id:""},workspace:null},fingerprint:"a".repeat(64)};
+  const {revision,accessRevision,proof,subject}=await teaching(page,"review",report);
+  await teaching(page,"decline",{...report,revision,accessRevision,proof,subject});
+  await teaching(page,"enable",{enabled:false,accessRevision:1});
+  console.log("Prepared explicit learner correction and decline before gateway restart");
 };
 
 exports.check = async (page, out, closeStudy, chat) => {
@@ -68,11 +73,15 @@ exports.check = async (page, out, closeStudy, chat) => {
     assert.equal(initial.enabled,false);
     assert.deepEqual(initial.subjects,{});
     assert.deepEqual(initial.general,{pace:"step"});
-    assert.equal(initial.revision,2);
+    assert.equal(initial.revision,3);
+    assert.equal(initial.history[0].action,"decline");
+    assert.deepEqual(initial.history[1].changes.support,["hint",null]);
     await field("Start with").selectOption("example");
     await field("Pace").selectOption("concise");
     assert.equal((await save()).enabled,false);
     assert((await switchAll()).enabled);
+    const report={recipient:{reference:{engine:"tutor",kind:"workspace",id:""},workspace:null},fingerprint:"a".repeat(64)};
+    assert((await teaching(page,"review",report)).handled);
     await button("Add subject").click();
     await profile.getByLabel("Subject name").fill("Geometry");
     await field("Start with").selectOption("principle");
@@ -131,6 +140,29 @@ exports.check = async (page, out, closeStudy, chat) => {
     await turn(editor,"forget",()=>button("Confirm removal").click());
     await section.locator('select:has(option:checked[value=""])').first().waitFor();
     await closeStudy();
+    const area=page.locator("[data-camus-learning-review]:visible");
+    await control(area,"Review attempts").click();
+    const proposal=()=>turn(page,"review",()=>control(area,"Review teaching suggestion").click());
+    const before = await proposal();
+    assert.equal(before.subject,"");
+    await area.getByText(/Some answers were correct/).waitFor();
+    await area.getByRole("combobox",{name:/^Start with/}).selectOption("principle");
+    await control(area,"Not now").click();
+    assert.equal((await proposal()).revision,before.revision);
+    await page.screenshot({path:path.join(out,"review-suggestion.png")});
+    await area.getByRole("combobox",{name:/^Start with/}).selectOption("principle");
+    await turn(page,"apply",()=>control(area,"Save preference").click());
+    await area.getByText("Saved in your learner profile.",{exact:true}).waitFor();
+    await profile.locator("summary",{hasText:"Correction history"}).click();
+    await profile.getByText("Suggestion saved · General",{exact:true}).waitFor();
+    await button("Undo last edit").scrollIntoViewIfNeeded();
+    await editor.screenshot({path:path.join(out,"correction-history.png")});
+    const undone=await turn(editor,"undo",()=>button("Undo last edit").click());
+    assert.equal(undone.general.approach,"example");
+    assert((await proposal()).handled);
+    await area.getByText("Question 2",{exact:true}).waitFor();
+    await control(area,"Review attempts").click();
+    console.log("Restored private decline, quiz suggestion, ignore, edit, apply, undo and replay passed");
     await switchAll();
     await button("Clear teaching choices").click();
     await turn(editor,"clear",()=>button("Confirm clear").click());
@@ -138,6 +170,7 @@ exports.check = async (page, out, closeStudy, chat) => {
     assert.equal(final.enabled,false);
     assert.deepEqual(final.general,{});
     assert.deepEqual(final.subjects,{});
+    assert.deepEqual(final.history,[]);
     assert.deepEqual(errors,[]);
     console.log("Restored learner settings, guidance, corrections and independent pauses passed");
   } catch(error) {

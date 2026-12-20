@@ -29,7 +29,16 @@ async function main(){
       import {createRoot} from "react-dom/client";
       import {LearnerSettings,Personalization} from "./components/learner-settings.jsx";
       const chat={reference:{engine:"tutor",kind:"conversation",id:"chat-1"},workspace:{engine:"tutor",kind:"workspace",id:"study"}};
-      createRoot(document.querySelector("main")).render(<><LearnerSettings/><Personalization recipient={chat}/></>);
+      import LearningReview from "./continuous/learning-review.jsx";
+      const events=["incorrect","correct","correct"];
+      const report={id:"point",gate:"quantitative",attempts:events.map((result,i)=>({
+        question_id:"q"+i,at:i+1,independent:true,is_correct:result==="correct",answer:"private answer"})),
+        evidence:events.map((result,i)=>({question_id:"q"+i,timestamp:i+1,source:"mastery_path",assessment_type:"quiz",
+          knowledge_point_id:"point",evidence_id:"",result,hints_used:0}))};
+      window.activeReport=structuredClone(report);
+      const readCurrent=async()=>({workspace:"study",report:window.activeReport});
+      createRoot(document.querySelector("main")).render(<><LearnerSettings/><Personalization recipient={chat}/>
+        <LearningReview report={report} workspace="study" pathId="geometry" readCurrent={readCurrent}/></>);
     `}
  })).outputFiles;
  const browser=await chromium.launch({executablePath:process.env.CAMUS_HEADLESS_BROWSER,headless:true,
@@ -50,11 +59,12 @@ async function main(){
  try{
    await context.route("**/*",async route=>{
      const req=route.request(),u=new URL(req.url());
-     if(u.origin!=="http://teaching.invalid")return route.abort();
+     if(u.origin!=="https://teaching.invalid")return route.abort();
      if(u.pathname==="/")return route.fulfill({contentType:"text/html",body:"<main></main>"});
      if(u.pathname==="/gateway/auth/mode")return route.fulfill({json:{mode:"account"}});
      if(u.pathname==="/gateway/auth/csrf")return route.fulfill({json:{csrfToken:"test"}});
      if(!u.pathname.startsWith("/gateway/study-context/teaching/"))return route.abort();
+     assert.doesNotMatch(req.postData(),/private answer|incorrect|mastery_path|point"/);
      opened++;
      const [status,json]=await new Promise(resolve=>{
        queue.push(resolve);
@@ -64,7 +74,7 @@ async function main(){
    });
    const setup=async p=>{
      p.on("pageerror",error=>errors.push(String(error).slice(0,200)));
-     await p.goto("http://teaching.invalid/");
+     await p.goto("https://teaching.invalid/");
      await p.addStyleTag({content:"*{box-sizing:border-box} body{font-family:system-ui;margin:16px;background:Canvas;color:CanvasText} main{max-width:640px;margin:auto}"});
      await p.addStyleTag({content:files.find(f=>f.path.endsWith(".css")).text});
      await p.addScriptTag({content:"window.process={env:{NODE_ENV:'production'}}"});
@@ -116,7 +126,28 @@ async function main(){
    await other.close();
    await control(page,"Resume for this chat").click();
    await page.getByText("A principle · A concise overview · A hint first",{exact:true}).waitFor();
+   const review=page.locator("[data-camus-learning-review]");
+   await control(review,"Review attempts").click();
+   const preview=()=>control(review,"Review teaching suggestion").click();
+   await preview();
+   await review.getByText(/Your latest answer was independent/).waitFor();
+   await field(review,"Save preference for").selectOption({label:"Geometry"});
+   await review.getByText("Current choice · A principle",{exact:true}).waitFor();
+   await page.screenshot({path:path.join(out,"objective-proposal.png"),fullPage:true});
+   await page.evaluate(()=>window.activeReport.evidence[0].voided=true);
+   await control(review,"Save preference").click();
+   await review.getByText(/The review changed/).waitFor();
+   await page.evaluate(()=>window.activeReport.evidence[0].voided=false);
+   await preview();
+   await control(review,"Decline").click();
+   await review.getByText(/Declined/).waitFor();
+   await preview();
+   await review.getByText(/Already reviewed/).waitFor();
+   await page.getByText("Correction history",{exact:true}).click();
+   await page.getByText("Suggestion declined",{exact:true}).waitFor();
+   await page.getByText("A principle · A concise overview · A hint first",{exact:true}).waitFor();
    await page.emulateMedia({media:"print"});
+   assert.equal(await review.isVisible(),false);
    assert.equal(await page.locator("details:visible").count(),0);
    assert.deepEqual(errors,[]);
    console.log("Profile controls, cross-tab conflict, real gateway, chat pause, print and six layout checks passed");

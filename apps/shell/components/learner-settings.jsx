@@ -6,14 +6,7 @@ import {ChevronDown, SlidersHorizontal} from "lucide-react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import css from "./learner-settings.module.css";
 
-const fields = {
-  approach: ["Start with", {example:"An example", principle:"A principle", question:"A question"}],
-  pace: ["Pace", {step:"One step at a time", concise:"A concise overview"}],
-  support: ["Help", {hint:"A hint first", worked:"A worked example"}],
-  challenge: ["Emphasis", {foundation:"Build foundations", transfer:"Apply in a new case"}],
-};
-const options = Object.entries(fields);
-const channelName = "camus-teaching-change";
+import {fields, options, channelName} from "../lib/teaching-fields.mjs";
 
 function useTeaching(recipient, dirty=false) {
   const [record, setRecord] = useState(null);
@@ -191,7 +184,7 @@ function Editor() {
     {!draft && (ids.length > 0 || Object.keys(general).length > 0) && (confirm ?
       <div className={css.confirm}>
         <p>{confirm === "forget" ? "Remove "+label(key)+"? Linked chats and lessons will use General." :
-          "Clear all teaching choices, subjects and their assignments? Pauses, grades, chats and lessons stay as they are."}</p>
+          "Clear choices, subjects, assignments and correction history? Pauses and reminders to hide reviewed suggestions stay in place. Your grades, chats and lessons are unchanged."}</p>
         <div className={css.actions}>
           <button type="button" disabled={busy} onClick={()=>edit(confirm, confirm === "forget"
             ? {subject:key} : {confirm:"clear teaching preferences"}, "Teaching choices updated.")}>
@@ -203,8 +196,33 @@ function Editor() {
         {key && <button type="button" disabled={busy} onClick={()=>setConfirm("forget")}>Remove subject</button>}
         <button type="button" disabled={busy} onClick={()=>setConfirm("clear")}>Clear teaching choices</button>
       </div>)}
+    {!draft && !confirm && record.history?.length > 0 &&
+      <CorrectionHistory record={record} busy={busy} label={label}
+        undo={()=>edit("undo", {}, "Previous choices restored.")}/>}
     {feedback}
   </div>;
+}
+
+function CorrectionHistory({record, busy, label, undo}) {
+  const title = {create:"Subject added", rename:"Subject renamed", edit:"Choices edited",
+    apply:"Suggestion saved", decline:"Suggestion declined", move:"Preference moved", undo:"Edit undone"};
+  return <details>
+    <summary>Correction history</summary>
+    <p>Up to 32 recent decisions. A declined suggestion stays hidden for the same results.</p>
+    <ol className={css.history}>
+      {record.history.map((entry, index)=><li key={entry.revision}>
+        <strong>{title[entry.action]}{entry.subject !== undefined && " · "+(label(entry.subject)||"Removed subject")}</strong>
+        <p>{new Date(entry.at*1000).toLocaleString()}</p>
+        {entry.action==="move" && <p>{fields[entry.field][0]} · {label(entry.source)} → {label(entry.subject)}</p>}
+        {Object.entries(entry.changes || {}).map(([key,[before,after]])=>{
+          const [name, values]=fields[key];
+          const fallback=entry.subject ? "General" : "No preference";
+          return <p key={key}>{name} · {values[before]||fallback} → {values[after]||fallback}</p>;
+        })}
+        {index===0 && record.canUndo && <button type="button" disabled={busy} onClick={undo}>Undo last edit</button>}
+      </li>)}
+    </ol>
+  </details>;
 }
 
 function MoveChoice({movable, busy, label, move}) {

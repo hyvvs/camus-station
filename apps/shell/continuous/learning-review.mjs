@@ -13,7 +13,7 @@ function unique(rows, key) {
   return index;
 }
 
-export function objectiveReview(report) {
+function objectiveRows(report) {
   if (!id(report?.id) || !Array.isArray(report.attempts) || !Array.isArray(report.evidence)) return null;
   // Some attempts are retained after a void. The native correction path
   // removes their linked evidence. Never count from the attempt log alone.
@@ -33,10 +33,15 @@ export function objectiveReview(report) {
     const assisted = attempt.independent === false || event.hints_used > 0 || event.visual_context?.hints_used > 0;
     const independent = attempt.independent === true && event.hints_used === 0 &&
       (event.visual_context?.hints_used ?? 0) === 0;
-    rows.push({ at: attempt.at, result: event.result,
+    rows.push({ event:event.evidence_id, question:event.question_id, at: attempt.at, result: event.result,
       help: assisted ? "assisted" : independent ? "independent" : "unknown" });
   }
-  rows.sort((a,b) => a.at-b.at);
+  return rows.sort((a,b) => a.at-b.at);
+}
+
+export function objectiveReview(report) {
+  const rows = objectiveRows(report);
+  if (!rows) return null;
   const counts = { independent:0, assisted:0, unknown:0, partial:0, revisit:0 };
   for (const row of rows) {
     if (row.result === "correct") counts[row.help]++;
@@ -77,4 +82,75 @@ export function classroomReview({questions, results, answers, attemptId, stageId
   });
   // This native schema does not attest unaided work. Do not assign mastery.
   return groups;
+}
+
+// Offer a practice choice only. A grade never writes a diagnosis or overrides
+// a learner's preference. Contradictions take priority over a majority vote.
+export function outcomeChoice(report, quiz) {
+  if (report) {
+    const summary = objectiveReview(report);
+    if (!summary?.matched || summary.incomplete) return null;
+    const rows = objectiveRows(report);
+    // Native quiz events often leave evidence_id empty, even when the
+    // objective has a qualitative gate. Require a unique current question
+    // matched to an attempt in this path. Never use a qualitative verdict.
+    if (rows.length < 2 || new Set(rows.map(r=>r.at)).size !== rows.length) return null;
+    const wins = summary.counts.independent;
+    const misses = summary.counts.revisit + summary.counts.partial;
+    if (misses && misses < rows.length) return {
+      reason:summary.recovery ? "recovery" : "mixed", field:"approach", value:"question"
+    };
+    if (wins === rows.length) return report.gate === "qualitative"
+      ? {reason:"recall", field:"approach", value:"question"}
+      : {reason:"independent", field:"challenge", value:"transfer"};
+    if (misses === rows.length) return {reason:"revisit", field:"pace", value:"step"};
+    if (summary.counts.assisted >= 2 && !wins && !summary.counts.unknown)
+      return {reason:"assisted", field:"support", value:"hint"};
+    return null;
+  }
+  const scores = classroomReview(quiz);
+  if (!scores || scores.skipped.length || scores.ungraded.length || quiz.questions.length < 2 ||
+      quiz.results.length !== quiz.questions.length) return null;
+  const grades = unique(quiz.results, "questionId");
+  if (quiz.questions.some(q=>{
+    const result = grades.get(q.id);
+    return result.correct ? result.earned !== (q.points ?? 1) : result.earned === (q.points ?? 1);
+  })) return null;
+  const misses = scores.revisit.length + scores.partial.length;
+  if (misses === quiz.questions.length) return {reason:"practice", field:"pace", value:"step"};
+  if (misses) return {reason:"contrast", field:"approach", value:"question"};
+  return {reason:"recall", field:"approach", value:"question"};
+}
+
+// Only an opaque fingerprint leaves the browser. Do not copy prompts,
+// answers, commentary, topic names or the local learner key into a request.
+function revision(report, quiz) {
+  if (!outcomeChoice(report, quiz)) return null;
+  if (report) return JSON.stringify([report.id, objectiveRows(report).map(
+    ({event, question, result, help, at})=>[event, question, result, help, at])]);
+  const grades = unique(quiz.results, "questionId");
+  return JSON.stringify([quiz.stageId, quiz.sceneId, quiz.questions.map(q=>{
+    const grade = grades.get(q.id);
+    return [q.id, q.points ?? 1, grade.correct, grade.earned];
+  }).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)]);
+}
+
+export async function reviewFingerprint({report, quiz, pathId, workspace, readCurrent}) {
+  const snapshot = revision(report, quiz);
+  if (!snapshot || !readCurrent) return null;
+  const current = await readCurrent();
+  if (!current) return null;
+  let lineage;
+  if (report) {
+    if (!id(pathId) || typeof workspace !== "string" ||
+        current.workspace !== workspace || revision(current.report) !== snapshot) return null;
+    lineage = ["objective", pathId];
+  } else {
+    if (current.phase !== "reviewed" || !id(current.sessionId) ||
+        revision(null, {...quiz, answers:current.answers, results:current.results}) !== snapshot) return null;
+    lineage = ["quiz", current.sessionId];
+  }
+  const bytes = new TextEncoder().encode(JSON.stringify([lineage, snapshot]));
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+    n=>n.toString(16).padStart(2,"0")).join("");
 }

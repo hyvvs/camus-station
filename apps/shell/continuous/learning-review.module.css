@@ -39,4 +39,21 @@
 }
 .review dd { font-variant-numeric:tabular-nums; font-weight:600; }
 .review p { margin:6px 0 0; font-size:12px; }
+.decision {margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.decision div {display:flex;gap:6px;flex-wrap:wrap}
+.decision p {margin:0}
+.decision p:empty {display:none}
+.decision label {display:grid;gap:3px;grid-template-columns:minmax(0,1fr)}
+.decision :is(button,select) {
+  max-width:100%; min-width:0; justify-self:start;
+  font:inherit; color:inherit; cursor:pointer;
+  border:1px solid color-mix(in srgb,currentColor 20%,transparent);
+  background:color-mix(in srgb,currentColor 6%,transparent);
+  padding:6px 10px; border-radius:9px; text-overflow:ellipsis;
+}
+.decision select {width:100%}
+.decision option {color:CanvasText;background:Canvas}
+.decision :disabled {opacity:.65}
+.decision :focus-visible {outline:2px solid currentColor;outline-offset:2px}
+.decision button:hover {border-color:currentColor}
 @media print { .review { display:none !important; } }

@@ -141,6 +141,109 @@ def describe(access, profile, key=None, focus=None):
     return state
 
 
+def scope_values(profile, key):
+    return subject(profile, key)["values"] if key else profile["general"]
+
+
+def decision_view(record, profile):
+    history = record["history"]
+    latest = history[0] if history else None
+    undo = bool(latest and latest["revision"] == profile["revision"] and
+                latest["action"] in {"edit", "apply"} and latest.get("changes"))
+    return dict(history=history, canUndo=undo)
+
+
+def journal(profile, record, action, data):
+    """Only explicit actions. No speculative text, source identifiers or grades."""
+    history = record["history"]
+    entry = dict(at=int(time.time()), revision=profile["revision"] + 1)
+    if action == "clear":
+        focus = update(profile, action, data)
+        history.clear()
+        return focus
+    if action == "forget":
+        focus = update(profile, action, data)
+        key = data["subject"]
+        history[:] = [row for row in history if key not in (row.get("subject"), row.get("source"))]
+        return focus
+    if action == "move":
+        focus = update(profile, action, data)
+        entry.update(action=action, source=data["source"], subject=focus, field=data["field"])
+    elif action == "undo":
+        exact(data, "revision", "accessRevision")
+        if not decision_view(record, profile)["canUndo"]:
+            raise HTTPException(409, CHANGED)
+        latest = history[0]
+        focus = latest["subject"]
+        values = scope_values(profile, focus)
+        prior = dict(values)
+        for field, pair in latest["changes"].items():
+            old, new = pair
+            if values.get(field) != new:
+                raise HTTPException(409, CHANGED)
+            if old is None:
+                values.pop(field, None)
+            else:
+                values[field] = old
+        choices(values)
+        target = subject(profile, focus) if focus else profile
+        target["updated"] = entry["at"]
+        entry.update(action="undo", subject=focus,
+                     changes={field:[prior.get(field), values.get(field)] for field in latest["changes"]})
+    elif action == "decline":
+        entry.update(action="decline")
+        focus = ""
+    else:
+        valid(action in {"save", "apply"} and "subject" in data)
+        key = data["subject"]
+        before = dict(scope_values(profile, key)) if key is not None else {}
+        name = subject(profile, key)["name"] if key else ""
+        if action == "apply":
+            valid(isinstance(key, str) and isinstance(data["field"], str))
+            change = choices({data["field"]:data["value"]})
+            focus = update(profile, "save", dict(revision=data["revision"], accessRevision=data["accessRevision"],
+                                                subject=key, name=name, values={**before, **change}))
+        else:
+            focus = update(profile, "save", data)
+        after = scope_values(profile, focus)
+        changes = {field: [before.get(field), after.get(field)]
+                   for field in CUES if before.get(field) != after.get(field)}
+        label = "apply" if action == "apply" else "create" if key is None else "edit"
+        if key and name != subject(profile, key)["name"] and not changes:
+            label = "rename"
+        entry.update(action=label, subject=focus, changes=changes)
+    history.insert(0, entry)
+    del history[32:]
+    return focus
+
+
+def proposal(access, profile, record, key, fingerprint, session, action, data):
+    # A decision belongs to this learner and native scope, regardless of
+    # a later rename, undo, or subject reassignment. Never return the exclusions.
+    valid(isinstance(fingerprint, str) and re.fullmatch("[a-f0-9]{64}", fingerprint))
+    exclusion = digest([key, fingerprint])
+    handled = exclusion in record["excluded"]
+    selected = data.get("subject", profile["assignments"].get(key, ""))
+    valid(isinstance(selected, str))
+    if selected:
+        subject(profile, selected)
+    proof = digest([session, exclusion, selected, access["revision"], profile["revision"]])
+    if action == "review":
+        valid(set(data) <= {"subject"})
+        if handled:
+            return dict(access_state(access, key), handled=True)
+        return dict(describe(access, profile, key), proof=proof, handled=False,
+                    subject=selected, values=effective(profile, selected))
+    fields = ("revision", "accessRevision", "proof", "subject")
+    exact(data, *fields, *(("field", "value") if action == "apply" else ()))
+    writable(data, access, profile)
+    if handled or data["proof"] != proof:
+        raise HTTPException(409, CHANGED)
+    record["excluded"].append(exclusion)
+    journal(profile, record, action, data)
+    return None
+
+
 class TeachingSettings:
     def __init__(self, app):
         self.app = app
@@ -169,22 +272,40 @@ class TeachingSettings:
         proof = await self.app.state.material_resolution.context(principal, recipient, {})
         return digest(["teaching", principal.subject, proof["resolvedReference"], proof["resolvedWorkspace"]])
 
-    def store(self, principal, actor, record, value, requires=None):
+    def decisions(self, principal, actor):
+        record = self.vault.get(principal.subject, KIND, "decisions")
+        self.app.state.study_context.check_actor(record, actor)
+        return record or dict(history=[], excluded=[], revision=0)
+
+    def store(self, principal, actor, record, value, requires=None, decisions=None):
         value["nativeActor"] = {"engine": "tutor", "id": actor.native_id}
         try:
-            return self.vault.put(principal.subject, KIND, record, value, value["revision"], requires=requires)
+            companion = None
+            if decisions is not None:
+                decisions["nativeActor"] = value["nativeActor"]
+                companion = ("decisions", decisions)
+            return self.vault.put(principal.subject, KIND, record, value, value["revision"],
+                                  requires=requires, companion=companion)
         except RevisionConflict:
             raise HTTPException(409, CHANGED) from None
 
     async def edit(self, principal, action, data, check):
         valid(isinstance(data, dict))
         key = None
-        if action in ("state", "pause", "select"):
+        reviewing = action in {"review", "apply", "decline"}
+        if reviewing or action in ("state", "pause", "select"):
             try:
                 recipient = NativePointer.from_payload(data.pop("recipient", None))
             except (ContextError, TypeError, AttributeError):
                 raise HTTPException(400, "Choose an existing chat or lesson.") from None
-            key = await self.scope(principal, recipient)
+            if reviewing and recipient.reference.engine == "tutor":
+                valid(recipient.reference.kind == "workspace" and recipient.workspace is None)
+                proof = await self.app.state.material_resolution.context(principal, recipient, {})
+                key = digest(["objective", principal.subject, proof["resolvedWorkspace"]])
+            else:
+                if reviewing:
+                    valid(recipient.reference.engine == "classroom")
+                key = await self.scope(principal, recipient)
         actor = await self.owner(principal)
         check()
         access = self.access(principal)
@@ -209,11 +330,23 @@ class TeachingSettings:
         if action in ("state", "inspect"):
             exact(data)
         if key and (not access["enabled"] or key in access["paused"]):
-            if action == "select":
+            if action in {"select", "apply", "decline"}:
                 raise HTTPException(409, CHANGED)
             return access_state(access, key)
         profile = self.profile(principal, actor)
         focus = None
+        if action in ("state", "select"):
+            decisions = None
+        else:
+            decisions = self.decisions(principal, actor)
+        if reviewing:
+            result = proposal(access, profile, decisions, key, data.pop("fingerprint", None),
+                              principal.session_hash, action, data)
+            if result is not None:
+                return result
+            check()
+            self.store(principal, actor, "choices", profile, ("access", access["revision"]), decisions)
+            return {"handled": True}
         if action not in ("inspect", "state"):
             writable_fields = ("revision", "accessRevision")
             valid(all(k in data for k in writable_fields))
@@ -226,9 +359,13 @@ class TeachingSettings:
                     subject(profile, data["subject"])
                     profile["assignments"][key] = data["subject"]
             else:
-                focus = update(profile, action, data)
-            profile = self.store(principal, actor, "choices", profile, ("access", access["revision"]))
-        return describe(access, profile, key, focus)
+                focus = journal(profile, decisions, action, data)
+            check()
+            profile = self.store(principal, actor, "choices", profile, ("access", access["revision"]), decisions)
+        result = describe(access, profile, key, focus)
+        if key is None:
+            result.update(decision_view(decisions, profile))
+        return result
 
     async def guidance(self, principal, recipient):
         """Keep the request snapshot local. Never add choices to persisted source options."""
@@ -271,7 +408,8 @@ def register_learner_settings(app, write_dependency, json_body, enabled, still_c
     @app.post("/gateway/study-context/teaching/{action}")
     async def teaching(action: str, request: Request, principal=Depends(write_dependency)):
         enabled(principal)
-        if action not in {"inspect", "state", "pause", "enable", "select", "save", "move", "forget", "clear"}:
+        if action not in {"inspect", "state", "pause", "enable", "select", "save", "move",
+                          "forget", "clear", "undo", "review", "apply", "decline"}:
             raise HTTPException(404, "Not found")
         data = await json_body(request)
         result = await service.edit(principal, action, data, lambda: still_current(request, principal))

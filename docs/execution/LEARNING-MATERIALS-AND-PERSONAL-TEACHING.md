@@ -503,6 +503,22 @@ Follow **See Section 4.2** in the original context. Check the original file link
 
 **Still open** · Apply existing path preferences and independently graded subject evidence without confusing one with the other. Resolve contradictory attempts, support evidence-linked suggestions, safe undo and explicit rejections that survive replay. Check paused jobs, agent handoffs, tool exclusion and independent recommendation consent. Review any new persistence format before storing observations. Ordinary-chat participation is undecided. Live provider and installed-device checks remain separate.
 
+#### Outcome review and correction history · 20 December 2026
+
+**Work 3C · S3-03 and S6-03 · L6–L8 partial.** [ADR 0049](../adr/0049-explicit-learner-decisions.md) describes the read boundary, exclusions and correction history. These controls live in **Review attempts** and **Learner profile**. Ordinary chat behavior is unchanged.
+
+| Evidence | Decision in the current review |
+|---|---|
+| Mastery | Only current, uniquely matched quiz and review attempts for the selected objective. Require at least two matches. Distinguish repeated independent success, success with help, a later recovery and results that still disagree. A correct answer with help cannot establish independent success. A qualitative gate with correct quiz answers can support a recall question. It cannot establish that the gate was passed. |
+| Conflicting or incomplete evidence | Keep the positive and contrary counts side by side. A new success after a miss can suggest a practice question. A later miss also prevents treating a majority of correct answers as proof of mastery. A missing or ambiguous match, void, tied attempt times or truncated evidence disables the suggestion. Native quiz records may omit an evidence ID. A unique question, objective, path, workspace and timestamp still distinguish valid attempts. |
+| Classroom | Compare confirmed submitted answers within a single saved quiz. Require two or more questions. An omission, unknown verdict, incompatible points or incomplete grade blocks suggestions. Read the latest attempt through the native store. Do not initialize a new attempt, repair a legacy session or infer unaided work. |
+
+**Review** · Open a result and choose **Review teaching suggestion**. The private form shows the rationale, existing effective choice and proposed change. Select General or an existing subject and edit the choice. Only **Save preference** changes guidance. **Not now** writes nothing. **Decline** prevents the same evidence from generating a second suggestion. Keep decisions separate from subject assignment and model routing. On every preview and decision, recheck current evidence locally and recheck owner, destination, consent and revisions at the gateway. A later correction to native work can supply a different review. No durable pending suggestion or speculative diagnosis.
+
+**Corrections** · In **Learning progress → Learner profile → Correction history**, review up to 32 recent explicit changes and decisions. Undo restores the previous field values for the latest eligible change at the same revision. A later change, moving a choice or removing a subject cannot silently undo a newer selection. Removing a subject drops its entries. Clearing choices also clears visible history. Opaque replay exclusions survive undo, log rotation and clearing. They are never supplied to a model.
+
+**Open** · Outcome review is limited to the currently opened objective or quiz. Compare evidence across sessions and subjects against path preferences and later independent checks. Check delayed jobs and independent recommendation consent. Review a new mapping with the owner before persisting inferred observations. Keep ordinary-chat participation, live model evaluation, installed builds and device checks separate.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

@@ -56,4 +56,8 @@
   .grid {grid-template-columns:minmax(0,1fr)}
   .line > label {flex-basis:100%}
 }
+.history {margin:0; padding:0; list-style:none; max-height:19rem; overflow:auto}
+.history li {padding:.75rem .25rem; border-block-start:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.history li p {margin:.2rem 0}
+.history li button {margin-block-start:.4rem}
 @media print {.box {display:none}}

@@ -44,6 +44,8 @@ async function check(){
         export const renderQuizMathText=text=>[{type:"text",value:text}];
         export const writeDraftRecovery=()=>{},emitQuizReviewed=()=>{};
         export class QuizRetryProgressedError extends Error {}
+        export const activeWorkspaceId=()=>"study", fetchObjectiveReport=async()=>window.examples[0];
+        export const camusQuizSnapshot=async()=>window.savedQuiz.state;
         export const loadQuizAttemptState=async()=>window.savedQuiz;
         export const createQuizAttemptWriter=()=>({flushDraft(){},cancelDraft(){},
           async recordPhase(r){window.writes.push(r.phase)}});
@@ -63,7 +65,7 @@ async function check(){
       html.style.colorScheme="only "+mode;
       html.classList.toggle("dark",mode==="dark");
       const root=createRoot(document.querySelector("main"));
-      window.report=(n,zh=false)=>root.render(<ObjectiveDetail report={window.examples[n]} zh={zh}/>);
+      window.report=(n,zh=false)=>root.render(<ObjectiveDetail pathId="fixture" report={window.examples[n]} zh={zh}/>);
       const questions=["one","two","three","four"].map((id,i)=>({
         id,type:"single",question:"Sample "+(i+1),options:[{label:"A",value:"A"},{label:"B",value:"B"}],answer:"A",points:1
       }));
@@ -97,7 +99,7 @@ async function check(){
       await page.addStyleTag({content:files.find(f=>f.path.endsWith(".css")).text});
       await page.addScriptTag({content:files.find(f=>f.path.endsWith(".js")).text});
       const area=page.locator("[data-camus-learning-review]");
-      const toggle=area.getByRole("button");
+      const toggle=area.getByRole("button",{name:"Review attempts",exact:true});
       async function open(kind){
         if(errors.length)throw Error(errors[0]);
         await toggle.waitFor();
@@ -117,6 +119,7 @@ async function check(){
       }
       const value=label=>area.getByText(label,{exact:true}).locator("..").locator("dd").innerText();
       await open("objective");
+      await area.getByRole("button",{name:"Review teaching suggestion",exact:true}).waitFor();
       assert.equal(await value("Correct independently"),"1");
       assert.equal(await value("Correct with help"),"1");
       assert.equal(await value("Try again"),"1");

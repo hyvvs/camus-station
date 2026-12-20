@@ -78,13 +78,16 @@ class CredentialVault:
             rows = db.execute("SELECT id,revision,cipher FROM records WHERE owner=? AND kind=? ORDER BY rowid", (owner, kind)).fetchall()
         return [self.decode(owner, kind, *row) for row in rows]
 
-    def put(self, owner, kind, id, value, expected, *, requires=None):
-        value = {key: value for key, value in value.items() if key not in ("id", "revision")}
+    def _encode(self, owner, kind, id, value):
         raw = json.dumps(value, separators=(",", ":")).encode()
         if len(raw) > 2 * 1024 * 1024:
             raise ValueError("Connection record is too large")
         nonce = os.urandom(12)
-        encrypted = nonce + self.cipher.encrypt(nonce, raw, self.aad(owner, kind, id))
+        return nonce + self.cipher.encrypt(nonce, raw, self.aad(owner, kind, id))
+
+    def put(self, owner, kind, id, value, expected, *, requires=None, companion=None):
+        value = {key: value for key, value in value.items() if key not in ("id", "revision")}
+        encrypted = self._encode(owner, kind, id, value)
         with self.connect() as db:
             # A preference edit may depend on the state of a separate
             # switch in this same owner namespace. Check both under one lock.
@@ -97,7 +100,23 @@ class CredentialVault:
             current = db.execute("SELECT revision FROM records WHERE owner=? AND kind=? AND id=?", (owner, kind, id)).fetchone()
             if (current[0] if current else 0) != expected:
                 raise RevisionConflict("The connection changed. Reload before saving.")
-            db.execute("INSERT INTO records VALUES(?,?,?,?,?) ON CONFLICT(owner,kind,id) DO UPDATE SET revision=excluded.revision,cipher=excluded.cipher", (owner, kind, id, expected + 1, encrypted))
+            sql = ("INSERT INTO records VALUES(?,?,?,?,?) ON CONFLICT(owner,kind,id) "
+                   "DO UPDATE SET revision=excluded.revision,cipher=excluded.cipher")
+            db.execute(sql, (owner, kind, id, expected + 1, encrypted))
+            # Explicit preference corrections and their audit entry must
+            # commit together. Any exception here rolls back the first edit.
+            if companion is not None:
+                other, record = companion
+                if other == id:
+                    raise ValueError("A separate setting is required")
+                row = db.execute("SELECT revision FROM records WHERE owner=? AND kind=? AND id=?",
+                                 (owner, kind, other)).fetchone()
+                version = record["revision"]
+                if (row[0] if row else 0) != version:
+                    raise RevisionConflict("The related setting changed.")
+                payload = {k: v for k, v in record.items() if k not in ("id", "revision")}
+                encoded = self._encode(owner, kind, other, payload)
+                db.execute(sql, (owner, kind, other, version + 1, encoded))
         return {**value, "id": id, "revision": expected + 1}
 
     def delete(self, owner, kind, id, expected):

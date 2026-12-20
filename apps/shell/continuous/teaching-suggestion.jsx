@@ -1,0 +1,144 @@
+"use client";
+
+import {useEffect, useRef, useState} from "react";
+import {gatewayPost} from "../lib/gateway.mjs";
+import {channelName, fields} from "../lib/teaching-fields.mjs";
+import {outcomeChoice, reviewFingerprint} from "./learning-review.mjs";
+import css from "./learning-review.module.css";
+
+const reasons = {
+  recovery:["Your latest answer was independent after an earlier miss. Try a question first to check whether the idea carries over.",
+    "最近一次独立答对，之前有失误。先尝试一个问题，检验能否迁移。"],
+  mixed:["The attempts point in different directions. Try starting with a question to check which part needs attention.",
+    "多次作答结果不一致。可先用问题找出需要关注的部分。"],
+  independent:["You answered independently more than once. Try applying the idea in another setting.",
+    "你有多次独立答对的记录。可以尝试在另一情境中应用。"],
+  revisit:["Several attempts need another look. Try working through one step at a time.",
+    "多次作答值得回顾。可尝试分步学习。"],
+  assisted:["Several correct answers used help. Try a hint before the full explanation.",
+    "你在帮助下多次答对。可以先看提示，再看完整解释。"],
+  contrast:["Some answers were correct and others need review. Try opening with a question to compare them.",
+    "部分答对，部分值得回顾。可先用一个问题来对比。"],
+  practice:["Several questions need another try. Try one step at a time.",
+    "多道题值得重试。可以尝试分步学习。"],
+  recall:["These answers were correct. Try recalling the idea with a question before reading the explanation.",
+    "这些题目已答对。可以先用问题回忆，再阅读解释。"],
+};
+const chinese = {
+  approach:"开始方式", example:"例子", principle:"原理", question:"问题",
+  pace:"节奏", step:"分步学习", concise:"简明概述", challenge:"侧重",
+  foundation:"打好基础", transfer:"迁移应用", support:"帮助", hint:"先看提示", worked:"完整示例",
+};
+
+export default function TeachingSuggestion(props) {
+  const {report, quiz, zh} = props;
+  const choice = outcomeChoice(report, quiz);
+  if (!choice) return null;
+  return <Decision key={choice.reason} {...{choice, props, zh}}/>;
+}
+
+function Decision({choice, props, zh}) {
+  const t = (en,cn)=>zh ? cn : en;
+  const {quiz, workspace} = props;
+  const [preview, show] = useState(null);
+  const [value, choose] = useState(choice.value);
+  const [busy, setBusy] = useState(false);
+  const [message, status] = useState("");
+  const request = useRef(null);
+  const bus = useRef(null);
+  const stale = t("The review changed. Reopen the result and check again.","记录已变更，请重新打开并核对。");
+  useEffect(()=>{
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(channelName) : null;
+    bus.current = channel;
+    if (channel) channel.onmessage=()=>{
+      if (!request.current) show(old=>old ? {stale:true} : null);
+    };
+    return ()=>{request.current?.abort(); channel?.close();};
+  },[]);
+  const field = choice.field;
+  const [label, list] = fields[field];
+  const format = id=>zh ? chinese[id] : list[id];
+  const recipient = quiz ?
+    {reference:{engine:"classroom",kind:"stage",id:quiz.stageId},workspace:null} :
+    {reference:{engine:"tutor",kind:"workspace",id:workspace},workspace:null};
+
+  async function run(action, subject) {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    status("");
+    try {
+      const fingerprint = await reviewFingerprint(props);
+      if (controller.signal.aborted) return;
+      if (!fingerprint || (preview?.fingerprint && preview.fingerprint!==fingerprint)) {
+        show(null);
+        status(stale);
+        return;
+      }
+      const payload = {recipient, fingerprint, subject};
+      if (action !== "review") {
+        const {revision, accessRevision, proof} = preview;
+        Object.assign(payload, {revision, accessRevision, proof});
+        if (action === "apply") Object.assign(payload, {field, value});
+      }
+      const result = await gatewayPost("/study-context/teaching/"+action,payload,false,controller.signal);
+      if (controller.signal.aborted) return;
+      if (action !== "review") {
+        bus.current?.postMessage("refresh");
+        show(null);
+        status(action === "apply" ? t("Saved in your learner profile.","已保存到学习档案。") :
+          t("Declined. These results won’t prompt this suggestion again.","已拒绝，不会根据相同结果再次建议。"));
+      } else if (result.handled || !result.enabled || result.paused) {
+        show(null);
+        status(result.handled ? t("Already reviewed. Your choices are unchanged.","已处理，设置未改变。") :
+          t("Personalization is off here. Your results remain available.","此处未启用个性化，仍可查看成绩。"));
+      } else {
+        show({...result, fingerprint});
+        if (!preview) choose(choice.value);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        show(null);
+        status(error.status===409 ? stale : t("Couldn’t verify this result. Reopen it and try again.","暂时无法核对，请重新打开后重试。"));
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        request.current=null;
+        setBusy(false);
+      }
+    }
+  }
+
+  return <div className={css.decision} onKeyDown={event=>{
+    if (quiz && [" ","Spacebar","ArrowRight","ArrowLeft","ArrowUp","ArrowDown","Enter"].includes(event.key))
+      event.stopPropagation();
+  }}>
+    {preview && !preview.stale ? <>
+      <p>{reasons[choice.reason][zh ? 1 : 0]}</p>
+      <p>{t("Only your chosen preference is saved. This won’t change grades or assign a subject to a lesson.",
+        "仅保存你选择的偏好，不会更改成绩或指定课程科目。")}</p>
+      <label>{t("Save preference for","偏好范围")}
+        <select value={preview.subject} disabled={busy} onChange={event=>run("review",event.target.value)}>
+          <option value="">{t("General","通用")}</option>
+          {Object.entries(preview.subjects).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+        </select>
+      </label>
+      <label>{zh ? chinese[field] : label}
+        <select value={value} disabled={busy} onChange={event=>choose(event.target.value)}>
+          {Object.keys(list).map(id=><option key={id} value={id}>{format(id)}</option>)}
+        </select>
+      </label>
+      <p>{t("Current choice","当前偏好")} · {format(preview.values[field]) || t("No preference","未指定")}</p>
+      <div>
+        <button type="button" disabled={busy} onClick={()=>run("apply",preview.subject)}>
+          {t("Save preference","保存偏好")}</button>
+        <button type="button" disabled={busy} onClick={()=>run("decline",preview.subject)}>
+          {t("Decline","拒绝")}</button>
+        <button type="button" disabled={busy} onClick={()=>show(null)}>{t("Not now","暂不处理")}</button>
+      </div>
+    </> : <button type="button" disabled={busy} onClick={()=>run("review")}>
+      {t("Review teaching suggestion","查看教学建议")}</button>}
+    <p role="status">{busy ? t("Checking…","正在核对…") : preview?.stale ? stale : message}</p>
+  </div>;
+}
