@@ -388,10 +388,13 @@ class TeachingSettings:
         if access["revision"]:
             self.app.state.study_context.check_actor(access, actor)
         objective = None
+        linked = False
         if scoped:
             valid(key is not None)
             if action == "window" and "objective" in data:
                 objective = data.pop("objective")
+                linked = data.pop("linked", False)
+                valid(type(linked) is bool)
                 valid(isinstance(objective, str) and 0 < len(objective.strip()) <= 512)
             active = access["enabled"] and key not in access["paused"]
             # Do not open the native learner profile for a pause, a disabled
@@ -412,14 +415,14 @@ class TeachingSettings:
                 if not path:
                     raise HTTPException(409, CHANGED)
                 history = await older_results(self.app, principal, recipient.reference.id, identifier,
-                                              path["revision"], objective, response["since"], response["now"])
+                                              path["revision"], objective, response["since"], response["now"], linked=linked)
                 check()
                 if self.vault.revision(principal.subject, KIND, "access") != access["revision"]:
                     raise HTTPException(409, CHANGED)
                 refreshed = self.suggestions(principal, actor, key, access, action, {}, path, legacy)
                 if refreshed.get("window") != response["window"]:
                     raise HTTPException(409, CHANGED)
-                response["history"] = history
+                response["linked" if linked else "history"] = history
             return response
         if action in ("enable", "pause"):
             field = "enabled" if action == "enable" else "paused"
@@ -543,5 +546,13 @@ def register_learner_settings(app, write_dependency, json_body, enabled, still_c
                           "recommendations", "window", "recommend", "dismiss", "snooze"}:
             raise HTTPException(404, "Not found")
         data = await json_body(request)
+        # A form opened before a local session change must not write into the
+        # next session, even if both revision numbers happen to match.
+        view = digest(["teaching-view", principal.subject, principal.session_hash])
+        if isinstance(data, dict) and data.pop("viewId", view) != view:
+            raise HTTPException(409, CHANGED)
         result = await service.edit(principal, action, data, lambda: still_current(request, principal))
+        still_current(request, principal)
+        if action in ("inspect", "state"):
+            result = dict(result, viewId=view)
         return JSONResponse(result, headers={"Cache-Control": "no-store"})

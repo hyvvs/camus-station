@@ -57,10 +57,17 @@ def bounded_report():
                                      question_type='single_choice',assistance_used=n==7,session_id=f"practice-{n}",
                                      verdict={'result':'incorrect' if n == 1 else 'correct'})
                 progress.quiz_attempts[-1].timestamp = progress.learning_evidence[-1].timestamp = 100+n
+            follow = KnowledgePoint(id="follow",name="Apply in context",type="concept",module_id="m",
+                                    prerequisite_ids=["kp"])
+            progress.modules[0].knowledge_points.append(follow)
+            service._apply_grade(progress, question_id="different",knowledge_point_id="follow",module_id="m",
+                                 user_answer="A",expected_answer="A",question_type="single_choice",
+                                 assistance_used=False,session_id="follow-session",verdict={"result":"correct"})
+            progress.quiz_attempts[-1].timestamp = progress.learning_evidence[-1].timestamp = 130
             tx.touch()
         reopened = LearningStore(root=pathlib.Path(root))
         state, batch, total = reopened.load_with_learning_evidence('sample', 'kp', limit=20)
-        assert total == len(state.quiz_attempts) == 23 and len(batch) == 20
+        assert total == 23 and len(state.quiz_attempts) == 24 and len(batch) == 20
         from deeptutor.api.routers import mastery_path
         from unittest.mock import patch
         with patch.object(mastery_path,'LearningStore',return_value=reopened):

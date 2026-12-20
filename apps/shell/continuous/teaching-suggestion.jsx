@@ -54,7 +54,15 @@ function Decision({choice, props, zh}) {
     };
     if (channel) channel.onmessage=invalidate;
     window.addEventListener("pagehide",invalidate);
-    return ()=>{request.current?.abort(); channel?.close();window.removeEventListener("pagehide",invalidate);};
+    window.addEventListener("offline",invalidate);
+    window.addEventListener("online",invalidate);
+    return ()=>{
+      request.current?.abort();
+      channel?.close();
+      window.removeEventListener("pagehide",invalidate);
+      window.removeEventListener("offline",invalidate);
+      window.removeEventListener("online",invalidate);
+    };
   },[]);
   const field = choice.field;
   const [label, list] = fields[field];

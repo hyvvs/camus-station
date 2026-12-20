@@ -69,13 +69,16 @@ test("no backfill, ambiguous grades, missing session ids, latest corrections and
   assert.notEqual(second.fingerprint,first.fingerprint);
 });
 
-const quiz={questions:[{id:"q",points:2}],stageId:"st",sceneId:"sc",phase:"reviewing",attemptId:"a"};
+import {quizVersion} from "../continuous/quiz-version.mjs";
+const quiz={questions:[{id:"q",type:"single",question:"Which?",answer:["a"],points:2}],stageId:"st",sceneId:"sc",phase:"reviewing",attemptId:"a"};
+const version=await quizVersion(quiz.questions);
 const grade=correct=>({answers:{q:["a"]},phase:"reviewed",
   results:[{questionId:"q",correct,earned:correct?2:0,status:correct?"correct":"incorrect"}]});
 const session=(id,t)=>({id,learnerKey:"me",stageId:"st",kind:"quizAttempt",
   status:"completed",createdAt:new Date(t).toISOString()});
 const a=session("a",10), b=session("a:retry:1",20);
-const record=(s,pass)=>({sessionId:s.id,seq:1,sceneId:"sc",createdAt:s.createdAt,payload:grade(pass)});
+const record=(s,pass)=>({sessionId:s.id,subAnchor:version,seq:1,sceneId:"sc",createdAt:s.createdAt,payload:grade(pass)});
+const complete=(s,pass)=>[{...record(s,pass),seq:0,payload:{phase:"submitted",answers:{q:["a"]}}},record(s,pass)];
 const history=(sessions,records)=>quizHistory({
   listSessions:async()=>sessions, listRecords:async id=>records[id] ?? assert.fail("out of scope")
 },r=>r.payload,"st","sc","me","a",5);
@@ -83,13 +86,13 @@ const history=(sessions,records)=>quizHistory({
 test("only terminal grades for the current learner, stage and quiz after consent",async()=>{
   const results=await history([session("a:retry:3",1),session("aa",10),{...a,status:"active"},
     {...a,learnerKey:"other"},{...b,stageId:"different"},a,b],
-    {a:[record(a,false)],[b.id]:[record(b,true)]});
+    {a:complete(a,false),[b.id]:complete(b,true)});
   assert.equal(results.length,2);
   const compare=()=>sessionsForQuiz(quiz,results,b.id,5,30);
   assert.equal(compare().kind,"recovery");
   assert.equal(sessionsForQuiz(quiz,results,a.id,5,30).status,"incomplete");
   const props={quiz:{...quiz,...grade(true),phase:"reviewing"},
-    readCurrent:async()=>({...grade(true),sessionId:b.id}),readHistory:async()=>results};
+    readCurrent:async()=>({...grade(true),version,sessionId:b.id}),readHistory:async()=>results};
   const result=await compareSessions(props,5,30);
   assert.equal(result.item,1);
   assert.match(result.fingerprint,/^[a-f0-9]{64}$/);
@@ -98,6 +101,35 @@ test("only terminal grades for the current learner, stage and quiz after consent
   assert.equal(await history([a],{a:[record(a,true),{...record(a,false),seq:2,payload:{phase:"draft"}}]}),null);
   assert.equal(await history([a,a],{}),null);
   assert.equal(await history([a],{a:[record(a,true),record(a,false)]}),null);
+});
+
+test("edits under reused quiz IDs never mix attempts, even with identical grades",async()=>{
+  const question=quiz.questions[0];
+  const saved=await history([a,b],{a:complete(a,false),[b.id]:complete(b,true)});
+  const review={quiz:{...quiz,...grade(true),phase:"reviewing"},
+    readCurrent:async()=>({...grade(true),version,sessionId:b.id}),readHistory:async()=>saved};
+  const source=(await compareSessions(review,5,30)).source;
+  for (const edit of [{question:"Which one?"},{type:"multiple"},{options:[{label:"New",value:"a"}]},
+    {answer:["b"]},{points:3},{commentPrompt:"Grade differently"},{hasAnswer:false},{analysis:"new"}]) {
+    const questions=[{...question,...edit}],v=await quizVersion(questions);
+    assert.notEqual(v,version);
+    assert.equal((await compareSessions({...review,quiz:{...review.quiz,questions}},5,30)).status,"revision");
+  }
+  for(const old of [null,await quizVersion([{...question,question:"Older wording"}])]){
+    const older=complete(a,false);
+    older[0].subAnchor=old;
+    const mixed=await history([a,b],{a:older,[b.id]:complete(b,true)});
+    assert.equal(mixed[0].version,null);
+    assert.equal((await compareSessions({...review,readHistory:async()=>mixed},5,30)).status,"revision");
+    const filtered=await compareSessions({...review,readHistory:async()=>[...mixed.slice(0,1),...saved]},5,30);
+    assert.equal(filtered.count,2);
+    assert.equal(filtered.filtered,true);
+    assert.equal(filtered.source,source);
+  }
+  let count=0;
+  const replaced=await compareSessions({...review,readCurrent:async()=>({...await review.readCurrent(),
+    version:count++ ? null : version})},5,30);
+  assert.equal(replaced.status,"changed");
 });
 
 test("long gaps, fresh contrary evidence and due reviews qualify the exercise",()=>{
@@ -159,7 +191,7 @@ test("a privacy change cancels a scan and stale retries invalidate the review",a
   assert.deepEqual(read,[a.id]);
   let latest=a.id;
   const result=await compareSessions({quiz:{...quiz,...grade(true),phase:"reviewing"},
-    readCurrent:async()=>({...grade(true),sessionId:latest}),readHistory:async()=>{latest=b.id;return [];}},5,30);
+    readCurrent:async()=>({...grade(true),version,sessionId:latest}),readHistory:async()=>{latest=b.id;return [];}},5,30);
   assert.equal(result.status,"changed");
 });
 

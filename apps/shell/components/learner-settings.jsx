@@ -8,7 +8,9 @@ import css from "./learner-settings.module.css";
 
 import {fields, options, channelName, labelChoices} from "../lib/teaching-fields.mjs";
 
-function useTeaching(recipient, dirty=false, pathId) {
+function useTeaching(recipient, dirty=false, pathId, resetDraft) {
+  const viewId=useRef(null);
+  const [locked,lock]=useState(false);
   const [record, setRecord] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -18,8 +20,9 @@ function useTeaching(recipient, dirty=false, pathId) {
   const pending = useRef(false);
   const scope = JSON.stringify([recipient || null,pathId]);
   const stale = "Another window changed teaching settings. Reload to review your saved choices.";
-  async function run(action, data={}, message="") {
-    if (controller.current) return;
+  async function run(action, data={}, message="", retainDraft=false) {
+    const reading=action==="state" || action==="inspect";
+    if (controller.current || (!reading && (locked || !viewId.current))) return;
     const task = new AbortController();
     controller.current = task;
     pending.current = false;
@@ -29,9 +32,20 @@ function useTeaching(recipient, dirty=false, pathId) {
     try {
       const post = (name, body) => gatewayPost("/study-context/teaching/"+name,
         recipient ? {...body, recipient, pathId} : body, false, task.signal);
-      let result = await post(action, data);
+      let result = await post(action, reading ? data : {...data,viewId:viewId.current});
       if (task.signal.aborted) return;
-      if (action !== "inspect" && action !== "state") {
+      if (reading) {
+        const previous=viewId.current;
+        viewId.current=result.viewId;
+        if (previous && previous!==result.viewId) resetDraft?.();
+        else if (retainDraft && dirty && record) {
+          lock(false);
+          if (record.revision!==result.revision || record.accessRevision!==result.accessRevision ||
+              record.reviewRevision!==result.reviewRevision) setError(stale);
+          return;
+        }
+        lock(false);
+      } else {
         channel.current?.postMessage("refresh");
         if (action === "pause" && !result.paused && result.enabled) result = await post("state", {});
       }
@@ -40,7 +54,10 @@ function useTeaching(recipient, dirty=false, pathId) {
       setNotice(message);
       return result;
     } catch (reason) {
-      if (!task.signal.aborted) setError(reason.message || "Unable to update teaching preferences.");
+      if (!task.signal.aborted) {
+        if (reading || !reason.status || [401,403].includes(reason.status)) lock(true);
+        setError(reason.message || "Unable to update teaching preferences.");
+      }
     } finally {
       if (controller.current === task) {
         controller.current = null;
@@ -50,8 +67,9 @@ function useTeaching(recipient, dirty=false, pathId) {
       }
     }
   }
-  function load() { return run(recipient ? "state" : "inspect"); }
+  function load(retainDraft=false) { return run(recipient ? "state" : "inspect",{},"",retainDraft===true); }
   useEffect(() => {
+    viewId.current=null;
     setRecord(null);
     void load();
     return () => {
@@ -67,16 +85,32 @@ function useTeaching(recipient, dirty=false, pathId) {
       else if (dirty) { setNotice(""); setError(stale); }
       else void load();
     }
-    function refresh() { if (!dirty && !controller.current) void load(); }
+    function refresh() { if (!document.hidden && (!dirty || locked) && !controller.current) void load(true); }
+    function reconnect() {
+      // The app can still reach a local gateway without internet. Check it
+      // directly. Never queue a private write or replay an interrupted one.
+      controller.current?.abort();
+      controller.current=null;
+      lock(true);
+      if (!document.hidden) void load(true);
+    }
     if (bus) bus.onmessage = invalidate;
     window.addEventListener("focus", refresh);
+    window.addEventListener("offline", reconnect);
+    window.addEventListener("online", reconnect);
+    window.addEventListener("pagehide", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
     return () => {
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("offline", reconnect);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("pagehide", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
       bus?.close();
       channel.current = null;
     };
-  }, [scope, dirty]);
-  return {record, busy, error, notice, run, load, setNotice};
+  }, [scope, dirty, locked, record]);
+  return {record:locked ? null : record, busy, error, notice, run, load, setNotice};
 }
 
 function Messages({api, reload, dirty}) {
@@ -104,7 +138,7 @@ function Editor() {
   const [focus, setFocus] = useState("");
   const [draft, setDraft] = useState(null);
   const [confirm, setConfirm] = useState("");
-  const api = useTeaching(null, !!draft || !!confirm);
+  const api = useTeaching(null, !!draft || !!confirm, undefined, ()=>reset());
   const {record, busy, run} = api;
   function reset(next="") {
     setDraft(null);

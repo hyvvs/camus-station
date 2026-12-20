@@ -15,7 +15,13 @@ case=TeachingTests()
 case.setUp()
 import httpx
 version=7
+attempts,evidence=[],[]
 def topic(request):
+    if request.url.path=="/api/mastery-paths/progress/geometry":
+        return httpx.Response(200,json=dict(book_id="geometry",version=version,
+            modules=[dict(knowledge_points=[dict(id="point",name="Similar triangles"),
+                         dict(id="scale",name="Scale drawings",prerequisite_ids=["point"])])],
+            quiz_attempts=attempts,learning_evidence=evidence))
     assert request.url.path=="/api/mastery-paths/topics/geometry"
     assert request.url.params["dt_workspace"]=="study"
     return httpx.Response(200,json=dict(path_id="geometry",path_revision=version,
@@ -25,6 +31,18 @@ case.f.app.state.material_resolution.transport=httpx.MockTransport(topic)
 try:
  for line in sys.stdin:
     action,data=json.loads(line)
+    if action=="fixture.example":
+        import time
+        version+=1
+        start=time.time()-0.05
+        for index, key in enumerate(("point","scale","scale")):
+            item=dict(knowledge_point_id=key,question_id="demo"+str(index),timestamp=start+index*0.01)
+            attempts.append(dict(item,is_correct=index<2,independent=True))
+            evidence.append(dict(item,result="correct" if index<2 else "partial",
+                                 hints_used=0,source="mastery_path",assessment_type="quiz",
+                                 session_id="check"+str(index)))
+        print(json.dumps([200,{}]),flush=True)
+        continue
     if action=="fixture.pathRevision":
         version+=1
         print(json.dumps([200,{}]),flush=True)
@@ -78,7 +96,8 @@ async function main(){
  const page=await context.newPage();
  context.setDefaultTimeout(4500);
  const errors=[];
- let opened=0;
+ let opened=0,unreachable=false;
+ const writes=[];
  try{
    await context.route("**/*",async route=>{
      const req=route.request(),u=new URL(req.url());
@@ -87,7 +106,14 @@ async function main(){
      if(u.pathname==="/gateway/auth/mode")return route.fulfill({json:{mode:"account"}});
      if(u.pathname==="/gateway/auth/csrf")return route.fulfill({json:{csrfToken:"test"}});
      if(!u.pathname.startsWith("/gateway/study-context/teaching/"))return route.abort();
-     assert.doesNotMatch(req.postData(),/private answer|private scratch|Similar triangles|session-0|incorrect|mastery_path|point"/);
+     assert.doesNotMatch(req.postData(),/private answer|private scratch|Similar triangles|session-0|incorrect|mastery_path/);
+     if(req.postData().includes('point"')) {
+       assert.equal(req.postDataJSON().linked,true);
+       assert.equal(req.postDataJSON().objective,"point");
+     }
+     if (unreachable) return route.abort("connectionfailed");
+     if (!["state","inspect","window","review","recommend"].includes(u.pathname.split("/").pop()))
+       writes.push(u.pathname);
      opened++;
      const [status,json]=await new Promise(resolve=>{
        queue.push(resolve);
@@ -120,6 +146,17 @@ async function main(){
    await save(page);
    await control(page,"Add subject").click();
    await page.getByLabel("Subject name").fill("Geometry");
+   const notify=type=>page.evaluate(name=>window.dispatchEvent(new Event(name)),type);
+   const writesBefore=writes.length;
+   unreachable=true;
+   await notify("offline");
+   await page.getByRole("alert").waitFor();
+   assert.equal(await page.getByLabel("Subject name").count(),0);
+   unreachable=false;
+   await notify("online");
+   await page.getByLabel("Subject name").waitFor();
+   assert.equal(await page.getByLabel("Subject name").inputValue(),"Geometry");
+   assert.equal(writes.length,writesBefore);
    await field(page,"Start with").selectOption("principle");
    await save(page);
    await page.getByText("Personalization",{exact:true}).click();
@@ -183,6 +220,22 @@ async function main(){
    const rec=page.getByRole("switch",{name:"Study recommendations"});
    await rec.click();
    await page.getByText(/On for new results/).waitFor();
+   await control(review,"Check linked objectives").click();
+   await review.getByText(/Leads to · Scale drawings/).waitFor();
+   await review.getByText(/No clear sequence yet/).waitFor();
+   await control(review,"Back to review").click();
+   await new Promise(resolve=>{
+     queue.push(resolve);
+     serviceJob.stdin.write(JSON.stringify(["fixture.example",{}])+"\n");
+   });
+   await control(review,"Check linked objectives").click();
+   await review.getByText(/Later sessions · 2.*Correct without help · 1.*Missed or partial · 1.*Revisit/).waitFor();
+   for (const width of [1440,320]) {
+     await page.setViewportSize({width,height:900});
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await review.screenshot({path:path.join(out,"linked-"+width+".png")});
+   }
+   await control(review,"Back to review").click();
    await compare();
    await review.getByText(/Complete two new graded sessions/).waitFor();
    await page.evaluate(()=>window.practice());
@@ -197,6 +250,18 @@ async function main(){
    await review.getByText(/Read the rule.*one hint.*one sentence/).waitFor();
    await control(review,"Start practice").click();
    await review.getByRole("textbox").fill("private scratch");
+   const count=writes.length;
+   unreachable=true;
+   await notify("offline");
+   await review.getByText(/Practice is hidden/).waitFor();
+   assert.equal(await review.getByRole("textbox").count(),0);
+   assert.equal(await page.getByText("Subject name",{exact:true}).count(),0);
+   unreachable=false;
+   await notify("online");
+   await review.getByRole("textbox").waitFor();
+   assert.equal(await review.getByRole("textbox").inputValue(),"private scratch");
+   assert.equal(writes.length,count);
+   await field(review,"Subject for this path").waitFor();
    await page.setViewportSize({width:320,height:900});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.screenshot({path:path.join(out,"practice.png"),fullPage:true});

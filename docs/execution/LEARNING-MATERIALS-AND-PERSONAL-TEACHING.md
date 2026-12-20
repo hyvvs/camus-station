@@ -542,6 +542,16 @@ Follow **See Section 4.2** in the original context. Check the original file link
 
 **Remaining** · Verify edited quiz identity, later demonstration on a distinct objective, isolation across additional skill and agent destinations, clock changes and disconnected devices. Reconcile richer native path requests only with learner control. Require owner review before persistent inferred observations. Ordinary-chat participation, live model evaluation, installed builds and device checks stay separate.
 
+### Linked objectives, quiz revisions and reconnecting · 20 December 2026
+
+**Work 3C · L6–L8 partial.** [ADR 0052](../adr/0052-linked-objectives-and-quiz-revisions.md) records the scopes, evidence rules, native version anchor and compatibility limits.
+
+- With both learner switches on, open an objective and use **Review attempts → Check linked objectives**. A separate action compares the most recent independent prerequisite check with later sessions on a directly linked objective. A newer setback on the prerequisite blocks an older success from standing in for it. Keep independent and assisted or uncertain outcomes distinct. Ask what the learner reused. No permanent claim of transfer.
+- In Classroom, retain the native grade and retry history. **Compare attempts** uses only verified, completed attempts on the same quiz definition. Check the displayed version again for a preference proposal and a decision. A retry that repeats every answer must still reach a separate completed record.
+- Keep the skill catalogue and attached turns separate from private choices. Check the data received by both discussion agents and what appears in shared output. On connection changes, suspend private views until the local gateway verifies the same context. Recheck authority after delayed reads and refuse stale writes. Preserve valid temporary drafts without auto-submission.
+
+**Remaining** · Test evidence for specific teaching methods over time, including conflicting evidence across independent tasks. Check learner corrections and dismissal through broader skill and agent handoffs, simultaneous devices and deferred work. Review any persistent inference mapping with the owner before introducing it. No change to ordinary chats. Keep live providers, physical devices, installed acceptance and G2 separate.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

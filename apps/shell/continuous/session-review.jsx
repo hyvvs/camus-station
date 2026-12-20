@@ -3,9 +3,30 @@
 import {useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, labelChoices} from "../lib/teaching-fields.mjs";
-import {compareSessions, exercise} from "./session-review.mjs";
+import {compareSessions, exercise, sameObjective} from "./session-review.mjs";
 import {addReviewTask} from "./review-plan.mjs";
 import css from "./learning-review.module.css";
+
+function RelatedChecks({rows, t}) {
+  if (!rows.length) return <p>{t("This path has no direct prerequisite links for this objective.",
+    "此目标暂无直接关联的前置或后续目标。")}</p>;
+  return <>
+    <strong>{t("Linked objectives","关联目标")}</strong>
+    <p>{t("Compare your last unaided success on a prerequisite with later sessions on a new objective. Which step did you reuse?",
+      "对照前置目标的独立答对记录和后续目标的表现。你在哪一步运用了以前的方法？")}</p>
+    {rows.map((row,i)=><div key={i}>
+      <strong>{row.prerequisite ? t("Builds on","前置目标") : t("Leads to","后续目标")} · {row.name}</strong>
+      {!row.latest ? <p>{t("No clear sequence yet. Check the prerequisite independently, then try the linked objective in a different session.",
+        "证据尚不足。请先独立完成前置目标，再在另一次学习中尝试后续目标。")}</p> :
+        <p>{t(`Later sessions · ${row.checks}. Correct without help · ${row.independent}. Missed or partial · ${row.misses}.`,
+          `后续共 ${row.checks} 次，独立答对 ${row.independent} 次，有错误或部分答对 ${row.misses} 次。`)}
+          {" "}{row.latest==="miss" ? t("Revisit the step connecting the two.","请复习两者的衔接步骤。") :
+            row.latest==="uncertain" ? t("Independent use is still unconfirmed.","能否独立运用仍待确认。") :
+            t("Try explaining the connection without a hint.","试着不用提示说明两者的联系。")}
+        </p>}
+    </div>)}
+  </>;
+}
 
 export default function SessionReview(props) {
   const {quiz,report,workspace,zh}=props;
@@ -34,12 +55,18 @@ export default function SessionReview(props) {
   // A sleeping tab can miss a cross-tab message. Hide the exercise on
   // return until the same owner, path and consent window are confirmed.
   const [checking,setChecking]=useState(false);
+  const [disconnected,setDisconnected]=useState(false);
+  const [retry,recheck]=useState(0);
   useEffect(()=>{
-    if (!view) {setChecking(false);return;}
+    if (!view) {setChecking(false);setDisconnected(false);return;}
     let probe;
     const verify=async()=>{
       probe?.abort();
+      request.current?.abort();
+      request.current=null;
+      setBusy(false);
       setChecking(true);
+      setDisconnected(false);
       if (document.hidden) return;
       const task=new AbortController();
       probe=task;
@@ -49,20 +76,32 @@ export default function SessionReview(props) {
         if (!task.signal.aborted && consent.window!==view.window) {
           request.current?.abort(); setView(null); say(changed);
         }
-      } catch {
-        if (!task.signal.aborted) {request.current?.abort(); setView(null); say(changed);}
+      } catch (reason) {
+        if (!task.signal.aborted) {
+          if (!reason.status || reason.status>=500) setDisconnected(true);
+          else {setView(null);say(changed);}
+        }
       } finally {if (!task.signal.aborted) setChecking(false);}
     };
     document.addEventListener("visibilitychange",verify);
-    if (document.hidden) void verify();
+    window.addEventListener("offline",verify);
+    window.addEventListener("online",verify);
+    if (document.hidden || disconnected) void verify();
     else setChecking(false);
-    return ()=>{probe?.abort();document.removeEventListener("visibilitychange",verify);};
-  },[view]);
+    return ()=>{
+      probe?.abort();
+      document.removeEventListener("visibilitychange",verify);
+      window.removeEventListener("offline",verify);
+      window.removeEventListener("online",verify);
+    };
+  },[view,retry]);
   const item=view?.item;
   const choosing=view?.conflict && !view.choice;
   const topic=quiz ? t("quiz question ","测验题 ")+item : report?.name || t("This objective","本学习目标");
   const task=(t("Revisit ","复习 ")+topic).slice(0,180);
   const statuses={
+    revision:t("Compare two completed attempts on this version. Earlier or unverified versions stay in your quiz history.",
+      "需要当前版本的两次完整作答。旧版或无法核实版本的作答仍保留在测验历史中。"),
     few:t("Complete two new graded sessions on this objective or quiz after turning recommendations on or resuming.",
       "开启或恢复推荐后，请在同一目标或测验中完成两次评分。"),
     incomplete:t("Some grades, session details or dates are unavailable. A comparison would be unreliable.",
@@ -84,10 +123,21 @@ export default function SessionReview(props) {
     try {
       const check=async()=>{
         const extended=report?.evidence_count>report?.evidence?.length;
-        const consent=await post("window",extended ? {objective:report.id} : {});
+        const consent=await post("window",action==="linked" ? {objective:report.id,linked:true} :
+          extended ? {objective:report.id} : {});
         if (job.signal.aborted) return;
         if (!consent.available) return stop(t("Enable guided study and Study recommendations in your learner profile, and resume this lesson if paused.",
           "请在学习档案中启用个性化学习和学习推荐，并恢复已暂停的课程。"));
+        if (action==="linked") {
+          if (!Array.isArray(consent.linked)) return stop(statuses.incomplete);
+          if (!sameObjective(report,await props.readCurrent(),workspace) || job.signal.aborted)
+            return stop(changed);
+          const latest=await post("window");
+          if (job.signal.aborted) return;
+          if (latest.window!==consent.window) return stop(changed);
+          setView({linked:consent.linked,window:consent.window});
+          return;
+        }
         if (action!=="compare" && view?.window!==consent.window) return stop(changed);
         const result=await compareSessions(props, consent.since, consent.now, job.signal, consent.history);
         if (job.signal.aborted) return;
@@ -127,10 +177,23 @@ export default function SessionReview(props) {
 
   return <section className={css.decision} aria-busy={busy}
     onKeyDown={e=>{if (quiz && [" ","Spacebar"].includes(e.key)) e.stopPropagation();}}>
-    {!view && <button type="button" disabled={busy} onClick={()=>run("compare")}>
-      {quiz ? t("Compare attempts","比较作答") : t("Compare sessions","比较会话")}
-    </button>}
-    {view && <div hidden={checking} className={css.practice}>
+    {!view && <div>
+      <button type="button" disabled={busy} onClick={()=>run("compare")}>
+        {quiz ? t("Compare attempts","比较作答") : t("Compare sessions","比较会话")}
+      </button>
+      {report && <button type="button" disabled={busy} onClick={()=>run("linked")}>
+        {t("Check linked objectives","查看关联目标")}
+      </button>}
+    </div>}
+    {disconnected && <div role="status">
+      {t("Practice is hidden until Camus reconnects.","重新连接前，练习内容已隐藏。")}
+      <button type="button" onClick={()=>recheck(n=>n+1)}>{t("Check again","重新检查")}</button>
+    </div>}
+    {view?.linked && <div hidden={checking || disconnected} className={css.practice}>
+      <RelatedChecks rows={view.linked} t={t}/>
+      <div><button type="button" onClick={()=>setView(null)}>{t("Back to review","返回分析")}</button></div>
+    </div>}
+    {view && !view.linked && <div hidden={checking || disconnected} className={css.practice}>
       <strong>{task}</strong>
       <p>{quiz ? <>
         {t(`Across ${view.count} attempts on this quiz, question ${item} was missed or partial ${view.itemMisses} ${view.itemMisses===1?"time":"times"}.`,
@@ -145,6 +208,7 @@ export default function SessionReview(props) {
         {view.kind==="recovery" && t(" The latest was correct."," 最近一次已答对。")}
         {view.recent && t(" The latest still had a gap."," 最近一次仍有未掌握的内容。")}
       </>}</p>
+      {view.filtered && <p>{t("Only attempts matching this version are included.","仅比较当前版本的作答。")}</p>}
       {view.expanded && <p>{t("Includes earlier graded sessions beyond the latest 20 records.",
         "包括最近二十条记录之前的已评分会话。")}</p>}
       {view.gapDays>0 && <p>

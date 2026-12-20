@@ -1,3 +1,4 @@
+import {quizVersion, attemptVersion} from "./quiz-version.mjs";
 import { objectiveRows, objectiveReview, classroomReview } from "./learning-review.mjs";
 
 // A one-off choice changes the exercise itself. Keep pace, support and
@@ -141,7 +142,7 @@ export async function quizHistory(store, decode, stageId, sceneId, learnerKey, r
     const payload=decode(record);
     if (payload?.phase!=="reviewed") return null;
     history.push({first:stamp(s.createdAt), last:stamp(record.createdAt), id:s.id,
-      results:payload.results, answers:payload.answers});
+      version:attemptVersion(records,decode), results:payload.results, answers:payload.answers});
   }
   return history;
 }
@@ -195,6 +196,13 @@ export function extendedReport(report, history) {
   return {...report,attempts,evidence,evidence_count:evidence.length};
 }
 
+export function sameObjective(report, current, workspace) {
+  const snapshot=r=>[r?.id,r?.gate,r?.name,r?.evidence_count,r?.review?.due_at,objectiveRows(r),
+    r?.attempts?.map(x=>[x.question_id,x.at,x.is_correct,x.independent,x.error_type])];
+  return current?.workspace===workspace && !!current?.report &&
+    JSON.stringify(snapshot(report))===JSON.stringify(snapshot(current.report));
+}
+
 export async function compareSessions({quiz,report,pathId,workspace,readCurrent,readHistory}, since, now, signal, historyWindow) {
   signal?.throwIfAborted();
   const current=await readCurrent();
@@ -203,10 +211,7 @@ export async function compareSessions({quiz,report,pathId,workspace,readCurrent,
   if (!current) return changed;
   let result, lineage, facts;
   if (report) {
-    const snapshot=r=>[r?.id,r?.gate,r?.name,r?.evidence_count,r?.review?.due_at,objectiveRows(r),
-      r?.attempts?.map(x=>[x.question_id,x.at,x.is_correct,x.independent,x.error_type])];
-    if (!valid(pathId) || current.workspace!==workspace ||
-        JSON.stringify(snapshot(report))!==JSON.stringify(snapshot(current.report))) return changed;
+    if (!valid(pathId) || !sameObjective(report,current,workspace)) return changed;
     const source=historyWindow ? extendedReport(current.report,historyWindow) : current.report;
     if (!source) return changed;
     result=sessionsForObjective(source,since,now);
@@ -217,15 +222,22 @@ export async function compareSessions({quiz,report,pathId,workspace,readCurrent,
     const snapshot=r=>r.results?.map(g=>[g.questionId,g.correct,g.earned,g.status]).sort();
     if (current.phase!=="reviewed" || !valid(current.sessionId) ||
         JSON.stringify(snapshot(current))!==JSON.stringify(snapshot(quiz))) return changed;
-    const history=await readHistory(since,signal);
+    const version=await quizVersion(quiz.questions);
+    if (!version || current.version!==version) return {status:"revision"};
+    const attempts=await readHistory(since,signal);
+    const history=attempts?.filter(h=>h.version===version);
     signal?.throwIfAborted();
     const latest=await readCurrent();
-    if (latest?.phase!=="reviewed" || latest.sessionId!==current.sessionId ||
+    if (latest?.phase!=="reviewed" || latest.sessionId!==current.sessionId || latest.version!==version ||
         JSON.stringify(snapshot(latest))!==JSON.stringify(snapshot(current))) return changed;
     result=sessionsForQuiz(quiz,history,current.sessionId,since,now);
     if (result.status==="ready" &&
         JSON.stringify(snapshot(history.find(h=>h.id===current.sessionId)))!==JSON.stringify(snapshot(quiz))) return changed;
-    lineage=["quiz",quiz.stageId,quiz.sceneId];
+    if (attempts && history.length<attempts.length) {
+      if (result.status==="few") return {status:"revision"};
+      result.filtered=true;
+    }
+    lineage=["quiz",quiz.stageId,quiz.sceneId,version];
     facts=history?.map(h=>[h.id,h.first,h.last,snapshot(h)]).sort();
   }
   if (result.status!=="ready") return result;

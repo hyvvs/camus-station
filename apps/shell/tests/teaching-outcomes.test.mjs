@@ -14,8 +14,9 @@ function report(...events) {
 }
 const win=["correct"], assisted=["correct",true], miss=["incorrect"], partial=["partial"];
 const mixed=report(miss,assisted,win);
+import {quizVersion} from "../continuous/quiz-version.mjs";
 const quiz = {phase:"reviewing",stageId:"s",sceneId:"x",attemptId:"a",
-  questions:[{id:"q"},{id:"r"}],answers:{q:"a",r:"b"},
+  questions:[{id:"q",question:"Q"},{id:"r",question:"R"}],answers:{q:"a",r:"b"},
   results:[{questionId:"q",correct:true,status:"correct",earned:1},
     {questionId:"r",correct:false,status:"incorrect",earned:0}]};
 
@@ -62,12 +63,13 @@ test("workspace/path and source versions isolate decisions without answers or pr
 
 test("Classroom contrasts results without assigning independence, detects retries and changed grades",async()=>{
   const read=state=>reviewFingerprint({quiz,readCurrent:async()=>({answers:quiz.answers,results:quiz.results,
-    phase:"reviewed",sessionId:"current",...state})});
+    phase:"reviewed",sessionId:"current",version:await quizVersion(quiz.questions),...state})});
   assert.equal(outcomeChoice(null,quiz).reason,"contrast");
   const key=await read({});
   assert.match(key,/^[a-f0-9]{64}$/);
   assert.notEqual(await read({sessionId:"retry"}),key);
   assert.equal(await read({phase:"draft"}),null);
+  assert.equal(await read({version:null}),null);
   assert.equal(await read({answers:{}}),null);
   assert.equal(await read({results:[]}),null);
   for(const grade of [{correct:null},{earned:1},{earned:-1},{correct:true,status:"correct",earned:0}])
@@ -85,7 +87,9 @@ test("the two objective hosts forward their native path and the quiz reads witho
     assert.equal(result.replace("<ObjectiveDetail pathId={pathId}", "<ObjectiveDetail"),source);
   }
   const [source,result]=adapt("openmaic/lib/quiz/runtime.ts");
-  assert(result.startsWith(source));
-  assert.match(result.slice(source.length),/return readLatestQuizAttemptState/);
-  assert.doesNotMatch(result.slice(source.length),/recordQuizAttempt|migrateLegacy/);
+  const adapter=result.slice(result.indexOf("export async function camusQuizSnapshot"));
+  assert.match(adapter,/await readLatestQuizAttemptState/);
+  assert.doesNotMatch(adapter,/recordQuizAttempt|migrateLegacy/);
+  assert.match(result,/subAnchor:anchor/);
+  assert.equal(result.split("store.appendRecord(").length,source.split("store.appendRecord(").length);
 });

@@ -96,13 +96,13 @@ def practice_options(values, path):
                 unresolved=path["unresolved"])
 
 
-def evidence_window(progress, objective, since, now):
+def evidence_window(progress, objective, since, now, *, grouped=False):
     """Match native report positions without exposing answers, ids or other objectives."""
     def rows(name):
         items = progress.get(name)
         if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
             return []
-        return [r for r in items if r.get("knowledge_point_id") == objective]
+        return items if grouped else [r for r in items if r.get("knowledge_point_id") == objective]
 
     def stamp(t):
         return type(t) in (float, int) and 0 < t <= now / 1000 and math.isfinite(t)
@@ -112,7 +112,7 @@ def evidence_window(progress, objective, since, now):
 
     attempts = rows("quiz_attempts")
     events = rows("learning_evidence")
-    if len(events) <= 20 or len(events) != len(attempts) or len(events) > 4096:
+    if (not grouped and len(events) <= 20) or len(events) != len(attempts) or len(events) > 4096:
         return None
     questions, seen, old = {}, set(), set()
     for event in events:
@@ -156,10 +156,125 @@ def evidence_window(progress, objective, since, now):
     return dict(count=len(attempts), entries=selected)
 
 
-async def older_results(app, principal, workspace, path, version, objective, since, now):
+def linked_results(progress, objective, since, now):
+    """Compare only direct curriculum edges. Related performance is not proof of method."""
+    from graphlib import CycleError, TopologicalSorter
+
+    points = {}
+    modules = progress.get("modules")
+    if not isinstance(modules, list):
+        return None
+    for module in modules:
+        rows = module.get("knowledge_points") if isinstance(module, dict) else None
+        if not isinstance(rows, list):
+            return None
+        for row in rows:
+            key = row.get("id") if isinstance(row, dict) else None
+            if not isinstance(key, str) or not key.strip() or key in points:
+                return None
+            points[key] = row
+    if objective not in points:
+        return None
+    edges = {}
+    for key, row in points.items():
+        parents = row.get("prerequisite_ids", [])
+        if (not isinstance(parents, list) or
+                any(not isinstance(p, str) or p not in points for p in parents) or
+                len(set(parents)) != len(parents)):
+            return None
+        edges[key] = parents
+    try:
+        TopologicalSorter(edges).prepare()
+    except CycleError:
+        return None
+    pairs = [(p, objective) for p in edges[objective]]
+    pairs.extend((objective, k) for k, parents in edges.items() if objective in parents)
+    if not pairs:
+        return []
+    # Partition once. Never infer a relationship from text or from a shared ID.
+    scoped = {key: {"quiz_attempts": [], "learning_evidence": []} for pair in pairs for key in pair}
+    shared = set()
+    seen_sessions = {}
+    seen_events = set()
+    for field in ("quiz_attempts", "learning_evidence"):
+        rows = progress.get(field)
+        if not isinstance(rows, list):
+            return None
+        seen = set()
+        for row in rows:
+            key = row.get("knowledge_point_id") if isinstance(row, dict) else None
+            if not isinstance(key, str):
+                return None
+            if key not in scoped:
+                continue
+            q = row.get("question_id")
+            if not isinstance(q, str) or q in seen:
+                return None
+            seen.add(q)
+            if field == "learning_evidence":
+                uid = row.get("evidence_id")
+                if uid and (not isinstance(uid, str) or uid in seen_events):
+                    return None
+                if uid:
+                    seen_events.add(uid)
+                session = row.get("session_id")
+                if not isinstance(session, str) or not session.strip():
+                    return None
+                if seen_sessions.setdefault(session, key) != key:
+                    shared.add(session)
+            scoped[key][field].append(row)
+
+    def sessions(data):
+        # A session spanning objectives cannot be an independent later check.
+        if any(event["session_id"] in shared for event in data["learning_evidence"]):
+            return []
+        window = evidence_window(data, None, since, now, grouped=True)
+        if window is None:
+            return []
+        groups = {}
+        for record in window["entries"]:
+            attempt = data["quiz_attempts"][record["index"]]
+            start, end = sorted([record["at"], record["assessed"]])
+            group = groups.setdefault(record["group"], dict(start=start, end=end, independent=True, miss=False))
+            group["start"] = min(group["start"], start)
+            group["end"] = max(group["end"], end)
+            group["miss"] |= record["result"] != "correct"
+            group["independent"] &= (attempt.get("independent") is True and record["hints"] == 0
+                                     and record["result"] == "correct")
+        ordered = sorted(groups.values(), key=lambda g: g["start"])
+        if any(a["end"] >= b["start"] for a, b in zip(ordered, ordered[1:])):
+            return []
+        return ordered
+
+    history = {key: sessions(data) for key, data in scoped.items()}
+    result = []
+    for source, target in pairs:
+        related = target if source == objective else source
+        title = points[related].get("name")
+        if not isinstance(title, str) or not title.strip():
+            return None
+        row = dict(name=title[:160], prerequisite=target == objective)
+        before, after = history[source], history[target]
+        if before and after:
+            # Use the most recent prerequisite check. A setback or hint on
+            # that check prevents an older success from carrying the claim.
+            baseline = before[-1]
+            later = [g for g in after if g["start"] > baseline["end"]]
+            if baseline["independent"] and later:
+                row.update(independent=sum(g["independent"] for g in later),
+                           misses=sum(g["miss"] for g in later), checks=len(later),
+                           days=int((later[-1]["start"] - baseline["end"]) // 86400),
+                           latest="miss" if later[-1]["miss"] else
+                           "independent" if later[-1]["independent"] else "uncertain")
+        result.append(row)
+    return result
+
+
+async def older_results(app, principal, workspace, path, version, objective, since, now, *, linked=False):
     async with app.state.material_resolution.tutor_client(principal) as client:
         value = await metadata(client, "/api/mastery-paths/progress/" + segment(path),
                                params={"dt_workspace":workspace})
     if value.get("book_id") != path or value.get("version") != version:
         raise HTTPException(409, "The learning path changed. Reopen this objective.")
-    return evidence_window(value, objective, since, now)
+    project = linked_results if linked else evidence_window
+    return project(value, objective, since, now)

@@ -22,6 +22,92 @@ function nativeReports(image){
   return JSON.parse(run("learning_review_fixture.py"));
 }
 
+// Real append-only native writer, retry identifiers, grade payloads and
+// browser database. The old and revised definitions intentionally reuse IDs.
+async function checkQuizVersions(browser) {
+  const sources=path.join(classroom,"packages/@openmaic");
+  const runtime=path.join(classroom,"lib/quiz/runtime.ts");
+  const [file]=(await esbuild.build({
+    platform:"browser",bundle:true,write:false,
+    alias:{"@camus":app,"@openmaic/dsl":path.join(sources,"dsl/src/index.ts"),
+      "@openmaic/storage":path.join(sources,"storage/src/runtime/types.ts"),
+      "native-browser-store":path.join(sources,"storage/src/runtime/browser.ts")},
+    plugins:[{name:"quiz-writer",setup(build){
+      build.onLoad({filter:/[\\/]quiz[\\/]runtime\.ts$/},({path:file})=>({
+        contents:adapt.call({resourcePath:file},fs.readFileSync(file,"utf8")),loader:"ts"
+      }));
+      build.onResolve({filter:/^@\/lib\//},()=>({namespace:"fixture",path:"actor"}));
+      build.onLoad({filter:/.*/,namespace:"fixture"},()=>({contents:`
+        import {BrowserRuntimeStore} from "native-browser-store";
+        const store=new BrowserRuntimeStore({dbName:"private-quiz"});
+        export const getRuntimeStore=()=>store,getLearnerKey=async()=>"learner";
+        export const clearDraftRecovery=()=>{},clearLegacyQuizStateSnapshot=()=>{};
+        export function readLegacyQuizStateSnapshot(){throw Error("unexpected migration");}
+      `,resolveDir:classroom}));
+    }}],
+    stdin:{resolveDir:classroom,contents:`
+      import {createQuizAttemptWriter,quizAttemptId,camusQuizSnapshot,camusQuizHistory,camusRetryTarget} from "./lib/quiz/runtime.ts";
+      import {getRuntimeStore} from "@/lib/runtime/store";
+      import {compareSessions} from "@camus/continuous/session-review.mjs";
+      const writer=createQuizAttemptWriter();
+      const stageId="stage",sceneId="quiz",attemptId=quizAttemptId(stageId,sceneId,"learner");
+      const props={stageId,sceneId,attemptId};
+      const readCurrent=()=>camusQuizSnapshot(stageId,sceneId);
+      const readHistory=(since,signal)=>camusQuizHistory(stageId,sceneId,since,signal);
+      const questions=text=>[{id:"same",question:text,type:"single",points:1,answer:["a"]}];
+      const answers={same:"a"},results=[{questionId:"same",correct:true,status:"correct",earned:1}];
+      window.grade=async text=>{
+        if(await readCurrent()) {
+          await writer.recordPhase({...props,answers:{},phase:"draft",startNewAttempt:true});
+          props.attemptId=await camusRetryTarget(stageId,sceneId);
+        }
+        const data={...props,answers,camusQuestions:questions(text)};
+        await writer.recordPhase({...data,phase:"submitted"});
+        await writer.recordPhase({...data,phase:"reviewed",results});
+      };
+      window.inspect=async text=>{
+        const quiz={...props,answers,results,questions:questions(text),phase:"reviewing"};
+        const result=await compareSessions({quiz,readCurrent,readHistory},1,Date.now());
+        const history=await readHistory(1);
+        const records=await getRuntimeStore().listRecords((await readCurrent()).sessionId,{sceneId});
+        const rec=records.at(-1);
+        return {result,attempts:history.length,status:(await readCurrent()).phase,keys:Object.keys(rec.payload).sort(),anchor:rec.subAnchor};
+      };
+    `}
+  })).outputFiles;
+  const page=await browser.newPage({serviceWorkers:"block"});
+  try {
+    await page.route("**/*",route=>route.request().url()==="https://quiz.invalid/" ?
+      route.fulfill({contentType:"text/html",body:"<main></main>"}) : route.abort());
+    const reopen=async()=>{
+      await page.goto("https://quiz.invalid/");
+      await page.addScriptTag({content:file.text});
+    };
+    const grade=text=>page.evaluate(q=>window.grade(q),text);
+    const inspect=text=>page.evaluate(q=>window.inspect(q),text);
+    await reopen();
+    await grade("Original wording");
+    await grade("Original wording");
+    await reopen();
+    const before=await inspect("Original wording");
+    assert.equal(before.result.count,2,JSON.stringify(before));
+    assert.deepEqual(before.keys,["answers","payloadVersion","phase","results"]);
+    assert.equal((await inspect("Revised wording")).result.status,"revision");
+    await grade("Revised wording");
+    assert.equal((await inspect("Revised wording")).result.status,"revision");
+    await grade("Revised wording");
+    await reopen();
+    const after=await inspect("Revised wording");
+    assert.equal(after.attempts,4);
+    assert.equal(after.result.count,2);
+    assert.equal(after.result.filtered,true);
+    assert.notEqual(after.result.source,before.result.source);
+    assert.notEqual(after.anchor,before.anchor);
+    assert.doesNotMatch(JSON.stringify(after),/wording|learner/);
+    console.log("Native quiz edits, four attempts and reopened version isolation passed");
+  } finally {await page.close();}
+}
+
 async function check(){
   const reports=nativeReports(process.argv[2]);
   const progress=reports.pop();
@@ -33,6 +119,12 @@ async function check(){
     "print(json.dumps(evidence_window(json.load(sys.stdin),'kp',1000,200000)))",
   ].join("\n")],{input:JSON.stringify(progress),encoding:"utf8"});
   assert.doesNotMatch(projection,/practice-|user_answer|question_id|feedback|reference_answer/);
+  const links=execFileSync(python,["-B","-c",[
+    "import json,sys","from teaching_path import linked_results",
+    "print(json.dumps(linked_results(json.load(sys.stdin),'kp',1000,200000)))",
+  ].join("\n")],{input:JSON.stringify(progress),encoding:"utf8"});
+  assert.deepEqual(JSON.parse(links),[{name:"Apply in context",prerequisite:false,
+    independent:1,misses:0,checks:1,days:0,latest:"independent"}]);
   const expanded=extendedReport(reports.at(-1),JSON.parse(projection));
   const history=sessionsForObjective(expanded,1000,200000);
   assert.equal(history.count,23);
@@ -67,6 +159,7 @@ async function check(){
         export class QuizRetryProgressedError extends Error {}
         export const activeWorkspaceId=()=>"study", fetchObjectiveReport=async()=>window.examples[0];
         export const camusQuizSnapshot=async()=>window.savedQuiz.state;
+        export const camusRetryTarget=async()=>"retry-id";
         export const camusQuizHistory=async()=>null;
         export const loadQuizAttemptState=async()=>window.savedQuiz;
         export const createQuizAttemptWriter=()=>({flushDraft(){},cancelDraft(){},
@@ -108,6 +201,7 @@ async function check(){
   const browser=await chromium.launch({executablePath:process.env.CAMUS_HEADLESS_BROWSER,headless:true,
     args:["--disable-background-networking","--no-proxy-server"]});
   try{
+    await checkQuizVersions(browser);
     for(const theme of ["graphite","snow"]) for(const width of [1440,390,320]){
       const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:"block"});
       page.setDefaultTimeout(5000);

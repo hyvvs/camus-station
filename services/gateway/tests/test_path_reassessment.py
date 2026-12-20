@@ -172,6 +172,20 @@ class PathReview(unittest.TestCase):
                 session_id="secret-"+str(i),result="correct" if i>2 else "incorrect",hints_used=0,
                 feedback="private",reference_answer="private"))
 
+    def test_reconnected_settings_cannot_replay_an_edit_from_another_session(self):
+        self.enable()
+        state=self.post("inspect")
+        self.assertRegex(state["viewId"],"^[a-f0-9]{64}$")
+        self.post("enable",409,enabled=False,viewId="b"*64,accessRevision=1)
+        self.assertTrue(self.post("inspect")["enabled"])
+        self.assertFalse(self.post("enable",enabled=False,viewId=state["viewId"],accessRevision=1)["enabled"])
+
+    def test_logout_while_checking_related_grades_rejects_the_projection(self):
+        self.enable()
+        self.fill()
+        self.after=lambda:self.f.app.state.gateway_sessions.revoke_all(self.f.config.local_subject)
+        self.post("window",401,**self.scope,objective="shared",linked=True)
+
     def test_long_history_is_minimized_scoped_and_fenced(self):
         self.enable()
         self.fill()
@@ -191,6 +205,42 @@ class PathReview(unittest.TestCase):
         for key in ["access","recommendations","choices"]:
             record=self.base.vault.get(self.base.owner,KIND,key)
             self.assertNotRegex(str(record),"private answer|unrelated|shared|secret-|private notes|session_id")
+
+    def test_direct_transfer_requires_separate_independent_checks_and_current_consent(self):
+        self.enable()
+        self.fill()
+        self.progress["modules"]=[dict(knowledge_points=[
+            dict(id="shared",name="Foundation"),dict(id="next",name="New context",prerequisite_ids=["shared"]),
+            dict(id="unrelated",name="private unrelated")])]
+        # A new check in another session, then a later setback.
+        for n in (22,23):
+            for field in ("quiz_attempts","learning_evidence"):
+                self.progress[field][n]["knowledge_point_id"]="next"
+        for attempt in self.progress["quiz_attempts"]:
+            attempt["independent"]=True
+        def links(key="shared", code=200):
+            result=self.post("window",code,**self.scope,objective=key,linked=True)
+            self.assertNotRegex(str(result),"unrelated|secret|private|session_id|question_id")
+            return result.get("linked")
+        self.assertEqual(links(),[dict(name="New context",prerequisite=False,independent=2,
+                                      misses=0,checks=2,days=2,latest="independent")])
+        self.assertTrue(links("next")[0]["prerequisite"])
+        self.assertEqual(links("unrelated"),[])
+        self.progress["learning_evidence"][23]["hints_used"]=1
+        self.assertEqual(links()[0]["latest"],"uncertain")
+        self.progress["learning_evidence"][23]["result"]="incorrect"
+        self.progress["quiz_attempts"][23]["is_correct"]=False
+        self.assertEqual(links()[0]["latest"],"miss")
+        self.assertEqual(links()[0]["independent"],1)
+        self.progress["quiz_attempts"][21]["independent"]=False
+        self.assertNotIn("latest",links()[0])
+        self.progress["quiz_attempts"][21]["independent"]=True
+        self.progress["learning_evidence"][21]["session_id"]="secret-22"
+        self.assertNotIn("latest",links()[0])
+        self.progress["modules"][0]["knowledge_points"][0]["prerequisite_ids"]=["next"]
+        self.assertIsNone(links())
+        self.after=lambda:self.post("pause",**self.scope,accessRevision=1,paused=True)
+        links(code=409)
 
     def test_only_exact_path_requests_count(self):
         self.assertEqual(path_choices({"teaching_strategy":"probe_first"})["values"],{})
@@ -243,8 +293,15 @@ class TeachingPrivacy(unittest.TestCase):
         self.assertIn(CUES["approach"]["example"], str(c.sent[0]))
         self.assertNotIn("private physics", str(c.sent))
         self.assert_private(c.document, c.vault.list(c.owner,"study-permission"))
+        # A discussion may pass on a closed teaching cue to its model.
+        # No tool, skill or collaborator can supply a private context layer.
+        for key in ("tools","skills","learner_profile","guidance","memory","history"):
+            c.post("discuss",400,**c.question,**{key:["private physics"]})
+        self.assertEqual(len(c.sent),1)
         stream = c.post("discuss", **c.question)
         self.assertIn("camus-reader", stream.text)
+        self.assertIn("camus-guide", stream.text)
+        self.assert_private(c.sent[-1]["messages"][1:])
         self.assertIn(CUES["pace"]["step"], str(c.sent[-1]))
         self.assertNotIn(self.key, str(c.sent))
         self.assert_private(stream.text, c.vault.list(c.owner,"study-citation"))
@@ -256,6 +313,43 @@ class TeachingPrivacy(unittest.TestCase):
             self.assertFalse(any(call.args[1:] in [(KIND,"choices"),(KIND,"recommendations")]
                                  for call in read.call_args_list))
         self.assert_private(stream.text, c.sent[-1])
+
+    def test_skill_catalogue_and_attached_turns_never_read_or_receive_a_profile(self):
+        import test_skill_library
+        import test_skill_turns
+        from skill_registry import SkillRegistry
+
+        library = test_skill_library.SkillLibraryTests()
+        library.setUp()
+        self.addCleanup(library.doCleanups)
+        self.f = library
+        library.headers = {"Origin":library.config.authority_origin,
+                           "X-CSRF-Token":library.client.get("/gateway/auth/csrf").json()["csrfToken"]}
+        self.key = self.setup_profile()
+        vault = library.app.state.connection_vault
+        before = vault.get(library.config.local_subject,KIND,"choices")
+        self.assertIn(self.key,str(before))
+        turns = test_skill_turns.TurnSelectionTests()
+        turns.setUp()
+        self.addCleanup(turns.doCleanups)
+        turns.owner = library.config.local_subject
+        turns.workspace = "study"
+        turns.registry = SkillRegistry(library.config.state_dir / "skills")
+        turns.turns.registry = turns.registry
+        turns.sample = turns.install("sample",{"network"})
+        with patch.object(vault,"get",wraps=vault.get) as read:
+            library.install()
+            catalogue = library.catalog("study")
+            self.assertEqual(catalogue.status_code,200)
+            self.assertTrue(catalogue.json()["complete"])
+            chat = turns.create("sample")
+            turns.policy.decide(turns.owner,turns.workspace,chat,turns.sample,"allow")
+            request = turns.prepare(chat,"Use this method again")
+            self.assertEqual(request["skills"][0]["guidance"],"Original synthetic tutoring guidance.")
+            self.assert_private(request,catalogue.json(),library.seen,
+                                turns.chats.active_for_turn(turns.owner,turns.workspace,chat))
+            self.assertFalse(any(call.args[1]==KIND for call in read.call_args_list))
+        self.assertEqual(before,vault.get(library.config.local_subject,KIND,"choices"))
 
     def test_interrupted_draft_keeps_only_original_evidence(self):
         c = self.prepare(test_source_course.CourseCases())

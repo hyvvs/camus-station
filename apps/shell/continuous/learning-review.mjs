@@ -1,3 +1,5 @@
+import {quizVersion} from "./quiz-version.mjs";
+
 // A projection of one open, native result. Never append to the history or
 // emit identifiers, answers, topics, model comments or free-form text.
 const id = value => typeof value === "string" && value.trim().length > 0;
@@ -149,7 +151,9 @@ export async function reviewFingerprint({report, quiz, pathId, workspace, readCu
   } else {
     if (current.phase !== "reviewed" || !id(current.sessionId) ||
         revision(null, {...quiz, answers:current.answers, results:current.results}) !== snapshot) return null;
-    lineage = ["quiz", current.sessionId];
+    const version=await quizVersion(quiz.questions);
+    if (!version || version!==current.version) return null;
+    lineage = ["quiz", current.sessionId,version];
   }
   const bytes = new TextEncoder().encode(JSON.stringify([lineage, snapshot]));
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
