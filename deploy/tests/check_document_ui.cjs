@@ -47,6 +47,18 @@ async function run(base, out) {
     await button("Resume indexing").click();
     await panel.getByText("25 of 25 pages searchable",{exact:true}).waitFor();
     await panel.getByLabel("First page").fill("21");
+    if (process.argv.includes("--outline")) {
+      await panel.getByLabel("Search indexed pages").fill("Calibration");
+      await button("Search").click();
+      const contents=button(/Contents · Section 4\.2: Calibration/);
+      await contents.waitFor();
+      assert.equal(await panel.locator(".pdf-list button").count(),0);
+      await contents.click();
+      await panel.getByRole("link",{name:/Open original PDF/}).waitFor();
+      assert.equal(await panel.locator("mark").count(),0);
+      assert.match(await panel.getByRole("link",{name:/Open original PDF/}).getAttribute("href"),/#page=21$/);
+      await button("Results").click();
+    }
     await panel.getByLabel("Search indexed pages").fill("crimson telescope");
     await button("Search").click();
     const hit = button(/Page 23/);
@@ -69,6 +81,16 @@ async function run(base, out) {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await capture("page-"+width);
+    }
+    if (process.argv.includes("--outline")) {
+      await button("See Section 4.2").click();
+      await button("Return to passage").waitFor();
+      assert.match(await panel.getByRole("link",{name:/Open original PDF/}).getAttribute("href"),/#page=21$/);
+      assert.equal(await panel.locator("mark").count(),0);
+      await capture("referenced-section");
+      await button("Return to passage").click();
+      await panel.locator("mark").waitFor();
+      assert.match(await panel.locator("mark").textContent(),/crimson telescope/);
     }
     await button("Next page").click();
     await button("Return to passage").waitFor();

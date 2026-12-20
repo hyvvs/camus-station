@@ -477,10 +477,13 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             from check_document_jobs import book
             # Distinct bytes from the API fixture, which deliberately starts
             # without a checkpoint in General. Native deduplication is by hash.
-            (out/'synthetic.pdf').write_bytes(book().replace(b'celestial', b'planetary'))
+            (out/'synthetic.pdf').write_bytes(book(outline=bool(args.private_sites)).replace(b'celestial', b'planetary'))
             subprocess.run(['node',str(ROOT/'deploy/tests/check_document_ui.cjs'),
-                            f'http://{runtime_host}:{PORT}',str(out),*(['--vectors'] if candidate and documents else [])],
+                            f'http://{runtime_host}:{PORT}',str(out),*(['--vectors'] if candidate and documents else []),
+                            *(['--outline'] if args.private_sites else [])],
                            cwd=ROOT,timeout=180,check=True)
+            if args.private_sites:
+                checks.append('Heading lookup, section navigation and verified return in a clipped PDF range')
             checks.append('Library PDF and Markdown, two Book ranges, verified citations and comparisons at two widths')
         if source_capture:
             from check_source_capture import prepare

@@ -317,6 +317,9 @@ async def answer(chats, grant, question, guard):
     if not terms:
         return "Use words from your sources to search this collection."
     query = " ".join(terms[:40])[:512]
+    # The native reader tokenizes combining vowels and unspaced scripts.
+    if not question.isascii() and len(question) <= 512 and len(terms) <= 40:
+        query = question
     quoted = question.startswith('"') and question.endswith('"')
     broad = not quoted and bool(BROAD.search(question))
     if quoted and len(question)<=512 and len(terms)<=40:
@@ -343,6 +346,9 @@ async def answer(chats, grant, question, guard):
             coverage_notes.append(f"Source {i+1} · {coverage['searchable']} of {last-first+1} units searched"
                                   f" ({first}–{last})")
 
+    if broad and len(groups) > 1:
+        from source_comparison import compare_sections
+        groups = compare_sections(groups)
     matches = evidence_budget(groups)
 
     async def verify():

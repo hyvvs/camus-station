@@ -61,7 +61,7 @@ def book_test():
         spine.chapters.append(chapter)
         page = Page(id=chapter.page_ids[0], book_id=book.id, chapter_id=chapter.id, title="Test",
                     status=PageStatus.READY, order=n)
-        page.blocks = [Block(type=BlockType.TEXT, status=BlockStatus.READY, payload={"body": f"Mass example{n}"}),
+        page.blocks = [Block(type=BlockType.TEXT, status=BlockStatus.READY, payload={"body": f"Mass example{n}" + (" See Part 2." if n == 3 else "")}),
                        Block(type=BlockType.TEXT, status=BlockStatus.HIDDEN, payload={"body":"private"})]
         page.blocks.append(Block(type=BlockType.CODE, status=BlockStatus.READY,
                                  payload={"code":"print(0)\n"*300 + "finalsymbol" + "\n" + "x "*665 + "prism\nrefraction " + "y "*280}))
@@ -79,8 +79,15 @@ def book_test():
         assert run("verify", sha256=sha, **args)["citation"]["quote"] == crossing["quote"]
         assert run("status")["failed"] == 1
         assert run("search", sha256=sha, query="private")["hits"] == []
+        assert not run("page",sha256=sha,page=1)["mentions"]
+        assert not run("search",sha256=sha,query="Part 2")["contents"]
         pages[page.id] = missing
         assert run("retry", sha256=sha, cursor=run("status")["cursor"])["searchable"] == 3
+        target = dict(page=3, label="Part 2", kind="heading")
+        assert run("page",sha256=sha,page=1)["mentions"] == [target]
+        assert run("search",sha256=sha,query="Part 2")["contents"] == [target]
+        reopened = run("page",sha256=sha,page=target["page"])
+        assert reopened["location"]["pageId"] == missing.id and "example2" in reopened["text"]
         pages[spine.chapters[0].page_ids[0]].blocks[0].payload["body"] = "Different edition"
         refused(409, lambda: run("verify", **proof))
         book.revision += 1
@@ -132,6 +139,26 @@ def reader_test():
                                    raw_data=b"recording" if extractor.startswith("media-") else None)
             refused(409, lambda: session(m.material_id, m.revision)("prepare"))
         print("Verified captions, subtitles, markers, timed speech, missing and malformed cues passed")
+        # Words separated only by script, vowel marks, bidirectional runs
+        # and a search term crossing a storage chunk boundary.
+        for n, (phrase, query, expected) in enumerate((
+            ("試料を保存。屈折率を測定した。", "屈折率", "屈折率を測定した。"),
+            ("يركز الضَّوْء على السطح", "الضوء", "الضَّوْء"),
+            ("העדשה שוברת אור 2024", "שוברת אור", "שוברת אור"),
+            ("दूरबीन और प्रकाश की गति।", "प्रकाश", "प्रकाश"),
+            ("กฎการหักเหของแสง", "หักเห", "หักเห"),
+            ("質"*1398+"光学実験結果。", "光学実験", "光学実験"),
+        )):
+            m = store.ingest_units(str(n+61)*32,filename="Text",unit="section",
+                                   units=["Prelude", phrase,"Postscript"],extractor="text")
+            run = session(m.material_id, m.revision)
+            sha, proof = check(run, '"'+query+'"', "locator", 2)
+            assert expected in proof["quote"], proof
+            assert not run("search",sha256=sha,query=query,first=1,last=1)["hits"]
+            hits = run("overview",sha256=sha,query=query,first=2,last=2)["hits"]
+            assert hits and expected in hits[0]["quote"], (query,hits)
+            assert run("page",sha256=sha,page=2)["text"]==phrase
+        print("Multilingual literal and section search, range isolation and exact original offsets passed")
         # A long single chapter can hold dissent many passage boundaries away.
         opening, closing = "The radius measures 51 km.", "The radius measures 63 km."
         chapter = opening + " " + ("Telescope observations. " * 4000) + closing
@@ -513,7 +540,9 @@ def semantic_test():
         url = f"http://127.0.0.1:{server.server_port}/v1/embeddings"
         config = EmbeddingConfig(model="test", api_key="synthetic", base_url=url, effective_url=url,
                                  binding="openai", dim=3, batch_size=12)
-        m = store.ingest_units("4"*64, filename="Essay", units=[
+        from deeptutor.reading.models import OutlineEntry
+        m = store.ingest_units("4"*64, filename="Essay", outline=[
+            OutlineEntry(1,"Chapter 1: Train"), OutlineEntry(2,"Chapter 2: Train")], units=[
             "outside", "locomotive", *["topic "+str(i) for i in range(14)], "outside"])
         with patch("deeptutor.api.routers.reading._store", return_value=store), patch(
                 "deeptutor.api.routers.reading.assert_learning_material"), patch.object(
@@ -545,11 +574,13 @@ def semantic_test():
             info = first
             assert step()["embedded"] == 15
             result = run("semantic", query="train", **args)
+            assert result["contents"] == [dict(page=2,label="Chapter 2: Train",kind="heading")]
             assert [h["page"] for h in result["hits"]] == [2]
             assert result["hits"][0]["quote"] == "locomotive"
             assert run("search", sha256=sha, query="train")["hits"] == []
             count = len(calls)
-            assert not run("semantic", query='"train"', **args)["hits"] and len(calls)==count
+            quoted = run("semantic", query='"train"', **args)
+            assert not quoted["hits"] and not quoted["contents"] and len(calls)==count
             selection["model_id"] = "other"
             refused(412, lambda: run("semantic", query="train", **args))
             assert run("semantic-info", sha256=sha)["embedded"] == 0

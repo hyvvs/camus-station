@@ -131,7 +131,29 @@ def parallel(rows, width, gutters):
             column = groups[lane(block)+1]
             column.insert(0 if top_edge else len(column), block)
             edge.remove(block)
+    # Reverse only the lanes, never individual words, headers or endnotes.
+    if all(sum(has_rtl(b[4]) for b in lane)*2 > len(lane) for lane in prose):
+        groups[1:-1] = reversed(groups[1:-1])
     return [b for group in groups for b in group]
+
+
+def has_rtl(text):
+    import unicodedata
+    return not text.isascii() and any(unicodedata.bidirectional(c) in ("R","AL","RLE","RLO","RLI") for c in text)
+
+
+def logical_lines(page, text):
+    # Geometric sorting reverses words within an RTL run. Keep the text
+    # layer's logical order inside blocks, including Latin names and numbers.
+    if not has_rtl(text):
+        return text
+    from collections import Counter
+    blocks = sorted((b for b in page.get_text("blocks") if b[6]==0 and b[4].strip()),
+                    key=lambda b:(b[1],-b[2] if has_rtl(b[4]) else b[0]))
+    result = "\n\n".join(b[4].strip() for b in blocks)
+    if len(result.encode()) <= TEXT_LIMIT and Counter(result.split()) == Counter(text.split()):
+        return result
+    return text
 
 
 def columns(page, text, clip=None):
@@ -181,9 +203,71 @@ def columns(page, text, clip=None):
     return text
 
 
+def scan_edges(page):
+    """Measure straight rules in an OCR image, independent of its text boxes."""
+    import pymupdf
+    import re
+    if page.rotation or max(page.rect.width, page.rect.height) > 4000:
+        return None
+    scale = 1.5
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(scale,scale), colorspace=pymupdf.csGRAY,
+                          alpha=False, annots=False)
+    pixels = pix.samples
+
+    def rules(length, count, step, stride):
+        # Merge the parallel dark runs making up a thick stroke. Lines
+        # shorter than 36 points are too easy to confuse with printed text.
+        edges = []
+        for i in range(count):
+            start = i*stride
+            scan = pixels[start:start+length*step:step]
+            for match in re.finditer(rb"[\x00-\x96]{54,}",scan):
+                a,b = match.span()
+                for edge in reversed(edges):
+                    if edge[3] >= i-1 and abs(edge[1]-a) <= 5 and abs(edge[2]-b) <= 5:
+                        edge[3] = i
+                        break
+                else:
+                    if len(edges) >= 160:
+                        return []
+                    edges.append([i,a,b,i])
+        return [((lo+hi+1)/(2*scale),a/scale-1,b/scale+1)
+                for lo,a,b,hi in edges if hi-lo <= 7]
+
+    horizontal = rules(pix.width,pix.height,1,pix.stride)
+    if len(horizontal) < 3:
+        return None
+    vertical = rules(pix.height,pix.width,pix.stride,1)
+    if len(vertical) >= 3:
+        return horizontal, vertical
+    return None
+
+
+def label_band(page, connectors, tips):
+    """Separate short labels around aligned connectors. Never interpret direction."""
+    if not 2 <= len(connectors) <= 7:
+        return None
+    centers = []
+    center = connectors[0][0]
+    for y,left,right in sorted(connectors, key=lambda edge:edge[1]):
+        if abs(y-center)>2 or right-left<16 or (centers and left-centers[-1]<32):
+            return None
+        # Both strokes of an arrowhead must meet the same endpoint.
+        if not any(all(any(abs(tx-x)<1 and abs(ty-y)<1 and sign*dy>1
+                           for tx,ty,dy in tips) for sign in (-1,1)) for x in (left,right)):
+            return None
+        centers.append((left+right)/2)
+    rect = page.rect * page.derotation_matrix
+    top,bottom = center-36,center+36
+    if top<rect.y0 or bottom>rect.y1:
+        return None
+    return ([(top,rect.x0,rect.x1), (bottom,rect.x0,rect.x1)],
+            [(x,top,bottom) for x in [rect.x0,*centers,rect.x1]])
+
+
 def ruled_edges(page):
     """Bound vector work before matching word boxes to closed rectangles."""
-    horizontal, vertical = [], []
+    horizontal, vertical, tips = [], [], []
     count = 0
     for path in page.get_cdrawings():
         count += len(path["items"])
@@ -203,6 +287,8 @@ def ruled_edges(page):
                     horizontal.append((y,min(x,u),max(x,u)))
                 elif x == u and abs(y-v) >= 8:
                     vertical.append((x,min(y,v),max(y,v)))
+                elif 2 <= abs(x-u) <= 18 and 1 <= abs(y-v) <= 12:
+                    tips.extend([(x,y,v-y), (u,v,y-v)])
 
     def join(lines):
         # Neighboring cells often share a border made of multiple strokes.
@@ -213,6 +299,8 @@ def ruled_edges(page):
             else:
                 edges.append([pos,start,end])
         return edges
+    if not vertical and tips:
+        return label_band(page,horizontal,tips)
     if len(horizontal) < 2 or len(vertical) < 3:
         return None
     return join(horizontal), join(vertical)
@@ -229,17 +317,16 @@ def enclosure(lines, x, y):
     return before, after
 
 
-def ruled_text(page, text):
+def ruled_text(page, text, layer=None):
     """Read closed cells and boxed labels together, never infer an arrow or relation."""
-    edges = ruled_edges(page)
+    edges = ruled_edges(page) if layer is None else scan_edges(page)
     if not edges:
         return None
     horizontal, vertical = edges
     # Do not impose left-to-right order on scripts with another direction.
-    import unicodedata
-    if any(unicodedata.bidirectional(ch) in ("R","AL","RLE","RLO","RLI") for ch in text):
+    if has_rtl(text):
         return None
-    words = page.get_text("words")
+    words = page.get_text("words",textpage=layer)
     if len(words) * (len(horizontal)+len(vertical)) > 350_000:
         return None
     cells, outside = {}, []
@@ -275,6 +362,13 @@ def ruled_text(page, text):
     rect = page.rect * page.derotation_matrix
     result = []
     def prose(start, end):
+        if layer is not None:
+            # TextPage ignores clip. Select only the original OCR lines outside cells.
+            lines = {}
+            for word in outside:
+                if start <= word[1] and word[3] <= end:
+                    lines.setdefault(word[5:7],[]).append(word[4])
+            return "\n".join(" ".join(line) for line in lines.values())
         clip = (rect.x0,start,rect.x1,end)
         segment = page.get_text(sort=True,clip=clip).strip()
         return columns(page, segment, clip)
@@ -354,7 +448,13 @@ def ocr_text(page, *, full):
             page.set_rotation(0)
         layer = page.get_textpage_ocr(language="eng", dpi=144, full=full,
                                       tessdata=os.environ["TESSDATA_PREFIX"])
-        return page.get_text(textpage=layer, sort=True).strip()
+        text = page.get_text(textpage=layer, sort=True).strip()
+        if text and len(text.encode()) <= TEXT_LIMIT:
+            try:
+                return ruled_text(page,text,layer) or text
+            except (RuntimeError, ValueError, OverflowError, TypeError, KeyError, AttributeError):
+                pass
+        return text
     finally:
         if rotation:
             page.set_rotation(rotation)
@@ -370,6 +470,7 @@ def extract(page, retry):
         raise ValueError()
     if text:
         try:
+            text = logical_lines(page, text)
             structured = ruled_text(page, text)
         except (RuntimeError, ValueError, OverflowError, TypeError, KeyError, AttributeError):
             # Unusual vector streams must not disable ordinary text extraction.

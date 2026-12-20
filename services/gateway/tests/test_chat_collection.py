@@ -317,7 +317,7 @@ class CollectionTests(unittest.TestCase):
         self.assertGreater(text.index("Additional context"),text.index("Source 1"))
         self.assertNotIn("Additional context",str(self.control()))
 
-    def test_two_chats_keep_separate_choices_after_restart_and_disconnect(self):
+    def add_second_chat(self):
         f = self.fixture
         original = f.service.transport
         other = None
@@ -340,12 +340,58 @@ class CollectionTests(unittest.TestCase):
 
         f.app.state.native_context_resolver.transport = httpx.MockTransport(metadata)
         f.service.transport = httpx.MockTransport(service)
+        return lambda: other
+
+    def test_same_book_policy_and_evidence_survive_independent_mode_change(self):
+        second_handle = self.add_second_chat()
+        f = self.fixture
+        first = dict(self.body, selection=dict(mode="selected", references=self.body["selection"]["references"][:1]),
+                     document=dict(self.body["document"], items=self.body["document"]["items"][:1]))
+        second = dict(first, document=dict(first["document"], mode="allow-outside",
+                                            recipient=f.pointer("tutor","conversation","chat-2","study")))
+
+        def provider(req):
+            data = json.loads(req.content)
+            self.assertEqual(set(data),{"messages","model","stream"})
+            self.assertEqual(json.loads(data["messages"][1]["content"])["passages"],
+                             [dict(index=0,text="fixture-quote")])
+            self.sent.append(True)
+            msg = dict(role="assistant",content=json.dumps(self.answer))
+            return httpx.Response(200,json=dict(choices=[dict(message=msg,finish_reason="stop")]))
+
+        f.app.state.provider_bridge.transport = httpx.MockTransport(provider)
+        for self.body in (first,second):
+            self.submit(self.submit()["scope"])
+        other = dict(handle=second_handle(),session="chat-2")
+        before = self.control()
+        self.assertEqual(before["mode"],"allow-outside")
+        self.answer = dict(matches=[dict(index=0,excerpt="quote")])
+        original = self.ask()["text"]
+        self.assertIn("#camus-source-",original)
+        self.assertNotIn("Outside explanation",original)
+        self.answer["extra"] = "Separate background"
+        self.assertIn("**Outside explanation**",self.ask(**other)["text"])
+        self.body = first
+        self.assertEqual(self.control()["mode"],"sources-only")
+        self.submit(self.submit(mode="allow-outside")["scope"],mode="allow-outside")
+        f.app.state.bound_chats.grants.clear()
+        self.assertEqual(self.control()["mode"],"allow-outside")
+        self.assertIn("**Outside explanation**",self.ask()["text"])
+        self.body = second
+        self.assertEqual(self.control(),before)
+        self.assertIn("**Outside explanation**",self.ask(**other)["text"])
+        self.assertEqual(len(self.sent),4)
+
+    def test_two_chats_keep_separate_choices_after_restart_and_disconnect(self):
+        f = self.fixture
+        second_handle = self.add_second_chat()
         first = self.body
         self.submit(self.submit()["scope"])
         self.body = dict(first,selection=dict(mode="selected", references=first["selection"]["references"][1:]),
             document=dict(first["document"],recipient=f.pointer("tutor","conversation","chat-2","study"),
                           items=first["document"]["items"][1:]))
         self.submit(self.submit()["scope"])
+        other = second_handle()
         self.assertNotEqual(other,self.handle)
         f.app.state.bound_chats.grants.clear()
         second = self.control()

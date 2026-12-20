@@ -1,7 +1,7 @@
 """Cross-engine PDF indexing and citation acceptance on disposable accounts."""
 
 
-def book():
+def book(*, outline=False):
     # Build a small deterministic, multi-page PDF without adding dependencies.
     pages = 25
     objects = [
@@ -11,11 +11,21 @@ def book():
     ]
     for i in range(pages):
         text = f"Page {i+1} on celestial mechanics." + (" The crimson telescope." if i == 22 else "")
+        if outline and i == 22:
+            text += " See Section 4.2."
         stream = f"BT /F1 14 Tf 50 750 Td ({text}) Tj ET"
         objects += [
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources "
             f"<< /Font << /F1 3 0 R >> >> /Contents {i*2+5} 0 R >>",
             f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+        ]
+    if outline:
+        root = len(objects)+1
+        dest = 20*2+4  # First page inside the 21..25 selection.
+        objects[0] = f"<< /Type /Catalog /Pages 2 0 R /Outlines {root} 0 R >>"
+        objects += [
+            f"<< /Type /Outlines /First {root+1} 0 R /Last {root+1} 0 R /Count 1 >>",
+            f"<< /Title (Section 4.2: Calibration) /Parent {root} 0 R /Dest [{dest} 0 R /Fit] >>",
         ]
     pdf = "%PDF-1.4\n"
     offsets = []

@@ -5,7 +5,7 @@ import re
 import sqlite3
 import time
 
-from document_evidence import checked_text, citation, stride
+from document_evidence import SCRIPT, checked_text, citation, folded, script_rows, stride, terms
 from document_index import Refused
 
 # Navigation words are not topic terms. An empty topic requests an overview
@@ -30,7 +30,7 @@ not never incorrect false invalid disproves retraction retracts erratum
 """.split())
 MARKERS = frozenset("argue argues conclusion conclude concludes therefore thus result results shows found".split())
 WORD = re.compile(r"[^\W_]+")
-SPLIT = re.compile(r"(?<=[.!?。！？])\s+|\n\s*\n")
+SPLIT = re.compile(r"(?<=[.!?])\s+|(?<=[。！？।؟])\s*|\n\s*\n")
 
 
 def regions(job, first, last):
@@ -48,7 +48,11 @@ def regions(job, first, last):
     return cuts, (outline if len(outline) > 1 else cuts) + [last+1]
 
 
-def windows(db, low, high, topic):
+def windows(db, low, high, topic, deadline):
+    if any(SCRIPT.search(term) for term in topic):
+        for reverse in (False, True):
+            yield from script_rows(db, low, high, topic, deadline, reverse=reverse, limit=256)
+        return
     # Seek from BOTH ends. When a repeated claim saturates those windows,
     # use a separate indexed query to look inside for revisions.
     query = " OR ".join(f'"{w}"' for w in sorted(topic))
@@ -72,6 +76,9 @@ def sentences(row, topic):
         text = piece.strip()
         words = set(WORD.findall(text.casefold()))
         shared = len(topic & words)
+        if any(SCRIPT.search(term) for term in topic):
+            view = folded(text)
+            shared = sum(term in view for term in topic)
         if not words or (topic and not shared):
             continue
         pivot = bool(words & REVISION)
@@ -198,7 +205,7 @@ def collect(db, job, first, last, topic, deadline, available):
     for start, stop in zip(cuts, cuts[1:]+[last+1]):
         seen = set()
         best = {True: {}, False: {}}
-        for row in windows(db, start*stride(job), stop*stride(job)-1, topic):
+        for row in windows(db, start*stride(job), stop*stride(job)-1, topic, deadline):
             if time.monotonic() > deadline:
                 raise Refused(503)
             if row["rowid"] in seen:
@@ -274,7 +281,7 @@ def original_span(body, offset, text):
 
 
 def overview(db, job, scope, first, last, query):
-    topic = set(WORD.findall(query.casefold())) - FRAME
+    topic = set(terms(query) if SCRIPT.search(query) else WORD.findall(query.casefold())) - FRAME
     if len(topic) > 40:
         raise Refused(400)
     deadline = time.monotonic() + 4

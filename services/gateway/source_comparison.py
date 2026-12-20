@@ -21,12 +21,90 @@ RELATIONS = {
 }
 
 
+# Retrieval hints only. Compare like sentences, retaining sites, dates,
+# denominators, conditions and qualifiers. Never equate editions by title.
+_LENGTH = {"mm":1, "cm":10, "m":1000, "km":1000000}
+_TIME = {"second":1, "minute":60, "hour":3600}
+_MEASURE = re.compile(
+    r"(?<![\w.,/+\-])(\d{1,12}(?:\.\d{1,10})?)\s*"
+    r"(millimet(?:er|re)s?|centimet(?:er|re)s?|kilomet(?:er|re)s?|met(?:er|re)s?|"
+    r"mm|cm|km|m|hours?|minutes?|seconds?|percent|%)(?!\w)")
+_LANGUAGE = re.compile(r"\b(is|are|was|were|can|will|may|must)( not)?\b"
+                       r"|\b(increased|decreased|rose|fell|permitted|prohibited)\b")
+_AXES = {"increased":"change","decreased":"change","rose":"trend","fell":"trend",
+         "permitted":"permission","prohibited":"permission"}
+
+
+def claim_signature(text):
+    """Fingerprint a comparable frame and its values without changing a quotation."""
+    from decimal import Decimal
+    if len(text)>1400 or any(c in text for c in "{}"):
+        return None
+    content = " ".join(text.casefold().split()).rstrip(".")
+    content = re.sub(r"^(?:p\.|page|chapter|fig\.|figure|table|section)\s*\d+(?:\.\d+)*\s*[:.]\s*",
+                     "", content)
+    values = []
+
+    def measure(match):
+        n = Decimal(match[1])
+        unit = match[2].rstrip("s")
+        if unit.endswith(("meter","metre")):
+            unit = {"milli":"mm","centi":"cm","kilo":"km","":"m"}[unit[:-5]]
+        if unit in _LENGTH:
+            dimension, value = "length", n * _LENGTH[unit]
+        elif unit in _TIME:
+            dimension, value = "time", n * _TIME[unit]
+        else:
+            dimension, value = "percent", n
+        values.append(value)
+        return "{"+dimension+"}"
+
+    def qualifier(match):
+        word = match[1] or match[3]
+        values.append(match[0])
+        return "{"+_AXES.get(word, "modality" if word in ("must","may") else word)+"}"
+
+    frame = _LANGUAGE.sub(qualifier, _MEASURE.sub(measure, content))
+    anchors = re.findall(r"[^\W\d_]+", re.sub(r"\{[a-z]+\}", "", frame))
+    if not values or len({w for w in anchors if len(w)>2 and w not in {"the","and","for"}}) < 2:
+        return None
+    return frame, tuple(values)
+
+
+def compare_sections(groups):
+    """Reserve independent evidence slots before the Chat and lesson budgets."""
+    frames = {}
+    for i,group in enumerate(groups):
+        for hit in group:
+            signature = claim_signature(hit["quote"])
+            if signature:
+                frame, values = signature
+                frames.setdefault(frame, []).append((i, values, hit))
+    marked = set()
+    for rows in frames.values():
+        for i,values,hit in rows:
+            if any(j != i and other != values for j,other,_ in rows):
+                marked.add((i, hit["citationId"]))
+    result = []
+    for i,group in enumerate(groups):
+        revised, rest = [], []
+        for hit in group:
+            if (i, hit["citationId"]) in marked:
+                revised.append(dict(hit, section=dict(hit["section"], review=True)))
+            else:
+                rest.append(hit)
+        result.append(revised + rest)
+    return result
+
+
 def relationship(value, left, right):
     if not isinstance(value, str) or value not in RELATIONS:
         refuse()
     # Do not present identical text as independent evidence of a conflict.
-    if value in ("contrasts", "qualifies") and left.casefold().split() == right.casefold().split():
-        return "uncertain"
+    if value in ("contrasts", "qualifies"):
+        first = claim_signature(left)
+        if left.casefold().split() == right.casefold().split() or (first and first == claim_signature(right)):
+            return "uncertain"
     return value
 
 

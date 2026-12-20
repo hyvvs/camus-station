@@ -234,6 +234,23 @@ Use `--candidate macos` for the other configuration. Keep the original applicati
 
 **Reproduction in the private test environment.** Use the existing pinned local inputs for the two offline builds. Run `python deploy/desktop/prepare_guided_site.py classroom` then `python deploy/desktop/prepare_guided_site.py shell`. Supply those output directory names in **shell, classroom** order to `deploy/desktop/check_fresh_runtime.py` with `--guided-restore --private-sites SHELL CLASSROOM` in addition to the existing private document, collection and direct-lesson options. Use an off-system scratch drive. Each temporary restore volume stays in memory. Report files identify the underlying images and separate site archive hashes. A private overlay test does not qualify an installer or a live provider.
 
+### Local materials checks · 20 December 2026
+
+**Work 3A implementation checkpoint · S3-01 and S6-01.** The agreed local ingestion changes now cover mixed scripts, scanned tables over multiple pages, unboxed labels and comparison of changed claims across editions. [ADR 0042](../adr/0042-indexed-sources-and-outline-links.md) defines fallback, evidence and rollback behavior. The next implementation ticket is [Work 3B](#work-3b--long-books-retrieval-and-citations). The following results describe the tested cases. Retain the full acceptance criteria in the [ledger](#acceptance-ledger).
+
+| Check | Local evidence | What it establishes |
+|---|---|---|
+| L1 · Ingestion | Native collection, unit and long-document scripts plus gateway and restored lesson tests | Original book, PDF scan, office formats, notes, slide and recording locators, imported and generated lessons. Membership removal keeps source bytes, positions, bookmarks and annotations. Verify independent retries, duplicate deliveries, stale versions, unsupported inputs, missing originals, canceled work and low storage. |
+| L2 · Evidence | Synthetic 1,500-page book, two editions, nine native document formats, rotated publication and continued scans | Reopen hits on 2, 748, 750, 1300 and 1499 against the source. Save and reopen Chat references on 2, 750 and 1499. Keep distant counterexamples on 3/1498 and 4/1497. Check table columns, notes, diagrams, scope, measurements, script boundaries and quote offsets. |
+| L3 · Source policy | Same-book Chat bindings, the chapter 12 search, isolated model replies, native lesson and permission checks | Independent strict and outside modes. Test a mode change, reload, old evidence, explicit outside labels, an embedded instruction and refusal on unavailable answers. Simultaneous queries on the same book return the answer on page 1201 only to the selection that includes chapter 13. The range 1101–1200 still excludes it after a mode change. No selected passages can grant tools or expand the range. |
+| L4 · Recovery | Assignment and registration withdrawal, changed edition, worker restart, interruption, cancellation and cold restore | Withhold stale answers and previews. Keep grants and drafts separate, including equal hashes. Require deliberate approval on resumption. Verify the saved scene and revoked state after service replacement. |
+
+**Repeat the local group.** From the repository root in the gateway test environment, run `python -B deploy/desktop/prepare_runtime.py` with the approved private bases already available. Pass the resulting immutable Tutor ID to `python -B deploy/tests/check_material_acceptance.py --tutor <sha256-ID>`. The runner checks source hashes, executes the material gateway tests and shell suite, then runs the three native scripts in separate read-only containers with networking disabled. Temporary files use the repository scratch directory and RAM. Keep the system-drive reserve, including when a test fails. The simulated low-space rejection applies to test data alone.
+
+**Additional local checks.** Use `node deploy/tests/check_collection_ui.cjs` with the private headless Chromium binary. Run the existing private site rehearsal with `--document-ui --documents --collections --guided-restore --interrupt-guided` and the matching sites. The [handoff](../STATUS.md) records exact inputs. The 1,500-page check uses two CPUs, a 2 GiB container limit, under 320 seconds to index, under four seconds per measured keyword query, under 384 MiB peak child RSS and under 64 MiB derivative storage. Count characters in the selected excerpts independently of the prompt. Synthetic reply fixtures do not measure paid token usage or real model reasoning.
+
+**External and installed acceptance.** Track provider quality and usage, external connector permissions and revocation, actual speech and non-English OCR packs, physical macOS and print dialogs, and installed upgrade checks separately. Keep [Work 2 provider status](SETTINGS-ROUTING-02.md#remaining-configured-checks) and its live-use approvals independent. No live credentials are needed here. Difficult publications and meaning beyond the tested claims remain quality limits for retrieval. The personal teacher is still Work 3C.
+
 ### Printing and timed evidence · 20 December 2026
 
 **Scope** · Work 3A, S3-01 and S6-01. [ADR 0041](../adr/0041-printing-and-timed-evidence.md) defines the print, cue and reading order checks. Reuse the saved evidence view in Chat, Classroom and Library.
@@ -375,6 +392,14 @@ The native Knowledge pipeline is the shared educational retrieval authority. Pre
 - **Allow outside knowledge.** Search the selected material first. Clearly distinguish source-supported content from additional explanation or outside sources. Identify external references when available and flag disagreement. A mode change grants no new network, provider, file or tool permissions. Do not send private passages to web tools as search queries.
 - **Both modes.** Bind each material-derived claim to its supporting passages. Verify cited locations belong to the authorized version and range. Check quotations against the original. Withhold or qualify an unsupported claim and surface missing evidence. Never fabricate page numbers or cite only an intermediate summary. Test entailment and source coverage separately from link validity.
 
+#### First 3B reader increment · 20 December 2026
+
+**Search & compare** now uses the selected edition's contents as a navigation aid. Try an unquoted title such as “Calibration” or a heading such as “Section 4.2”. A contents result can open a ready page with no matching prose. Searching the same phrase in double quotes searches body text alone. Only actual, verified passages can enter an answer or lesson.
+
+Follow **See Section 4.2** in the original context. Check the original file link and **Return to passage**. The first navigation proof goes from page 23 to 21 and back within pages 21–25. The 1,200-page test covers unavailable targets, repeated titles, ambiguous numbers and nested headings. The native Book test follows spine order after reindexing one missing page. The hybrid fixture uses two identical titles on opposite sides of a range boundary. Only the authorized title appears. Quoted phrases make no embedding request. Keep exact heading search distinct from related-idea retrieval.
+
+**Next in 3B** · Use the chapter path to rank original passages for conceptual questions, then check links across independently selected works. Evaluate supporting and contrary evidence on the same fixtures, with incomplete coverage, repeated chapter names and unavailable targets. Recheck both endpoints after access changes. Keep the existing scope, readiness, provider, quote and cost limits.
+
 ### Work 3C — Learner evidence and control
 
 **S3-03, S6-03.** Use the original Memory and Mastery APIs, assessment records, annotations and native event identities. Keep the personal teaching view separate from transient agent context, private transcripts and task completion. Reuse supported native fields where possible. If an extension is required, propose a reviewed reversible mapping before any persistence change.
@@ -415,7 +440,7 @@ Integrate the same Library records, conversations, course outputs and review act
 
 ## Acceptance ledger
 
-All checks below are **pending**. Each needs a recorded production build, reproducible inputs, actual engine behavior, saved readback, failure handling and recovery evidence. A selected badge, prompt template, screenshot or metadata round trip cannot prove execution. Record exact failures and gaps. Do not mark the entire feature complete from one successful journey.
+L1–L4 have [local evidence](#local-materials-checks--20-december-2026). Full sign-off remains open for those four. L5–L12 remain pending. Each needs a recorded production build, reproducible inputs, actual engine behavior, saved readback, failure handling and recovery evidence. A selected badge, prompt template, screenshot or metadata round trip cannot prove execution. Record exact failures and gaps. Do not mark the entire feature complete from one successful journey.
 
 | ID | Tasks | Required check and pass condition |
 |---|---|---|

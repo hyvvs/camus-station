@@ -611,14 +611,13 @@ function StudySearch({study,item,back,entries,add}) {
     } catch(e) {if (active()) {show(null);warn(e.message);}}
     finally {if (active()) searching(false);}
   }
-  async function context(number) {
-    const index=page.index;
+  async function context(number,index=page.index) {
     const scope=scopes[index];
     const id=++sequence.current;
     searching(true);warn("");
     try {
       const next=await scope.run("page",{sha256:scope.sha256,...scope.range,page:number});
-      if (id===sequence.current) read({...next,index,origin:page.origin||page.citation});
+      if (id===sequence.current) read({...next,index,origin:page?.origin||page?.citation});
     } catch(e) {if (id===sequence.current) {read(null);show(null);warn(e.message);}}
     finally {if (id===sequence.current) searching(false);}
   }
@@ -687,7 +686,11 @@ function StudySearch({study,item,back,entries,add}) {
         {!coverage.complete && <small>At search time, {coverage.searchable} of {coverage.last-coverage.first+1} {unit}s in this range were searchable.</small>}
         {coverage.complete && coverage.last-coverage.first>=8 && <small>Searched all {coverage.last-coverage.first+1} {unit}s in range · Up to 8 excerpts</small>}
         {semantic && response.retrieval==="hybrid" && <small>{response.embedded} of {response.passages} passages searched by meaning. Keyword search covers all indexed text in range.</small>}
-        {!hits.length && <small>No matches in the searchable {unit}s.</small>}
+        {response.contents?.map(({page:n,label})=><button key={n} className="study-toggle"
+          disabled={looking} onClick={()=>context(n,i)}>
+          <span>Contents · {label} · {unit} {n}</span><ChevronRight size={14}/>
+        </button>)}
+        {!hits.length && <small>{response.contents?.length ? "No matching passages" : "No matches"} in the searchable {unit}s.</small>}
         {partner && hits.length>1 && <select aria-label={"Passage to compare from "+items[i].name}
           disabled={looking} value={chosen[i].citationId}
           onChange={event=>{const next=chosen.slice();next[i]=hits.find(h=>h.citationId===event.target.value);select(next);}}>
@@ -714,8 +717,8 @@ function StudySearch({study,item,back,entries,add}) {
       {page.adjacent?.map(n=><button key={n} disabled={looking} onClick={()=>context(n)}>
         {n<page.page?"Previous":"Next"} {unitName(page)}
       </button>)}
-      {page.mentions?.map(({page:n,label})=><button key={label} disabled={looking} onClick={()=>context(n)}>
-        Page mention · {label}
+      {page.mentions?.map(({page:n,label,kind})=><button key={n} disabled={looking} onClick={()=>context(n)}>
+        {kind==="heading" ? "See "+label : "Page mention · "+label}
       </button>)}
     </div>}
     {link && <a className="study-toggle" href={link} download={items[page.index].base && items[page.index].type!=="PDF" ? true : undefined} target="_blank" rel="noopener noreferrer">

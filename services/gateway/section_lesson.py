@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from chat_collection import section_group
 from material_resolution import digest, material_body
 from merge_contracts.study_context import ContextError, NativePointer, ScopedResourceSelection
-from source_comparison import relationship
+from source_comparison import compare_sections, relationship
 from source_turn import checked_generation, extract, refuse, route
 from study_evidence import require
 from study_lesson import save_lesson
@@ -43,10 +43,14 @@ def sample(results, items):
                     and not any(low <= h["page"] <= high for h in hits))
             cursor, missing = high+1, missing+high-low+1
         require(missing <= size-ready)
-        groups.append(eligible)
+        groups.append(hits)
         coverage.append(dict(first=first, last=last, total=total, searchable=ready, sampled=inspected,
                              partial=ready < size, gaps=gaps, moreGaps=missing < size-ready,
-                             omittedReviews=sum(h["section"]["review"] for h in hits)))
+                             omittedReviews=0))
+    groups = compare_sections(groups)
+    for i,group in enumerate(groups):
+        coverage[i]["omittedReviews"] = sum(h["section"]["review"] for h in group)
+        groups[i] = [h for h in group if len(h["quote"]) <= 320]
     selected = [[] for _ in groups]
     slots = 5
     for rank in range(max(map(len, groups))):

@@ -1,10 +1,59 @@
 """Section lessons on the native source, provider and saved-citation boundaries."""
 import json
+import unittest
 import httpx
 import test_study_citations as citations
 import test_source_comparison as paired
 from source_turn import validate
 from fastapi import HTTPException
+
+
+class EditionReview(unittest.TestCase):
+    def test_compare_like_claims_without_confusing_conversions(self):
+        from source_comparison import claim_signature, relationship
+        for a,b in [("1.2 metres","120 cm"), ("3000 millimeters","3 m"),
+                    ("0.1 kilometres","100 meters"), ("2 hours","7200 seconds"),
+                    ("1 minute","60 seconds"), ("25%","25 percent")]:
+            before = "Page 3: The northern station reports " + a + "."
+            after = "Page 40: The northern station reports " + b + "."
+            self.assertEqual(relationship("contrasts",before,after),"uncertain")
+        for a,b in [("is permitted","is prohibited"), ("rose","fell"), ("may open","must open"),
+                    ("is safe","is not safe"), ("was 10 cm","was 101 mm")]:
+            left,right = [claim_signature("The northern access gate "+x+".") for x in (a,b)]
+            self.assertEqual(left[0],right[0])
+            self.assertNotEqual(left[1],right[1])
+        frame = claim_signature("The northern station measured 5 km in 2024.")[0]
+        for other in ["southern station measured 1 km in 2024","northern station measured 5 km in 2021",
+                      "northern station measured 6 km per hour in 2024","northern station measured 5% in 2024"]:
+            self.assertNotEqual(frame,claim_signature("The "+other+".")[0])
+
+    def test_both_edition_changes_reach_chat_and_bounded_lesson(self):
+        from section_lesson import sample
+        from source_comparison import compare_sections
+        from chat_collection import section_group, evidence_budget, section_digest
+        items, results = [], []
+        for i,value in enumerate(["120 centimetres","1.4 meters"]):
+            sha = str(i+1)*64
+            items.append(dict(first=1,last=4,sha256=sha))
+            hits = [dict(first=1,last=4,page=k,start=0,citationId=f"{i*4+k:064x}",
+                         quote=f"Reading {k}.",section=dict(first=1,last=4,review=False))
+                    for k in range(1,5)]
+            hits[-1]["quote"] = f"The northern telescope focal length is {value}."
+            results.append(dict(total=4,sha256=sha,hits=hits,retrieval="section-extracts",
+                                coverage=dict(first=1,last=4,searchable=4,sampled=4,complete=True)))
+        pristine = json.dumps(results)
+        coverage, selected = sample(results,items)
+        self.assertEqual(len(selected),5)
+        self.assertEqual([x["omittedReviews"] for x in coverage],[0,0])
+        expected = [r["hits"][-1]["quote"] for r in results]
+        self.assertEqual([m["hit"]["quote"] for m in selected if m["section"]["review"]],expected)
+        groups = [section_group(r,1,4) for r in results]
+        digest = section_digest(dict(claims=[dict(index=0)]), evidence_budget(compare_sections(groups)))
+        self.assertEqual([v["excerpt"] for v in digest if v["related"]],expected)
+        self.assertEqual(json.dumps(results),pristine)
+        for result in results:
+            result["hits"][-1]["quote"] += " " + "Long appendix. "*26
+        self.assertEqual([x["omittedReviews"] for x in sample(results,items)[0]],[1,1])
 
 
 class SectionLesson(citations.Inspector):

@@ -34,6 +34,77 @@ def citation(db, job, scope, first, last, page, start, quote):
                 start=start, end=end, quote=quote, pageSha256=meta["fingerprint"])
 
 
+# Explicit references use the last component only. A parent title repeated
+# in a nested heading is not a second destination. Never assign chapter
+# numbers by position or confuse 4, 4.1 and 4.10.
+REFERENCE = re.compile(r"\b(chapter|section|part|appendix)[ \t]+"
+                       r"([1-9][0-9]{0,5}(?:\.[0-9]{1,5}){0,5}|[a-z])"
+                       r"(?![\w/]|[.\u2013\u2014-][0-9])", re.I)
+
+
+DIRECTED = re.compile(r"\b(?:see(?: also)?|refer to|in|compare(?: with)?|from|as in|turn to)\s+"
+                      + REFERENCE.pattern, re.I)
+
+
+def heading_key(value):
+    return " ".join(folded(value).split())
+
+
+def reference(match):
+    if not match:
+        return None
+    kind, number = match.groups()
+    if number.isalpha() and kind.lower() != "appendix":
+        return None
+    return kind.title() + " " + number.upper()
+
+
+def outline_links(db, job, first, last, *, query=None, text=None, exclude=()):
+    """Return bounded navigation targets only. Each click reopens a scoped original."""
+    if query is None:
+        requested = {}
+        for match in DIRECTED.finditer(text):
+            key = reference(match)
+            if key:
+                requested.setdefault(key, set())
+                if len(requested) == 16:
+                    break
+        if not requested:
+            return []
+    else:
+        needle = heading_key(query)
+        if not needle:
+            return []
+    found = {}
+    for number, path in json.loads(job["outline"]):
+        if query is not None and not first <= number <= last:
+            continue
+        title = path.rsplit(" / ", 1)[-1].strip()
+        match = REFERENCE.match(title)
+        key = reference(match)
+        if query is None:
+            if key in requested:
+                requested[key].add(number)
+        else:
+            names = [title]
+            if key:
+                names.extend([key, title[match.end():].lstrip(" .:–—-")])
+            if any(needle == heading_key(v) for v in names):
+                found.setdefault(number, title)
+    if query is None:
+        for key, pages in requested.items():
+            if len(pages) == 1:
+                found.setdefault(next(iter(pages)), key)
+    links = []
+    for number, label in found.items():
+        if first <= number <= last and number not in exclude and db.execute(
+                "SELECT 1 FROM pages WHERE page=? AND state='ready'", (number,)).fetchone():
+            links.append(dict(page=number, label=label, kind="heading"))
+            if len(links) == 4:
+                break
+    return links
+
+
 def context_pages(db, job, number, first, last, text):
     # Return locators only. Fetching any text requires a fresh authorized read.
     adjacent = [row[0] for row in db.execute(
@@ -60,6 +131,9 @@ def context_pages(db, job, number, first, last, text):
                 links.append(dict(page=target, label=label))
             if len(links) == 4 or len(seen) == 16:
                 break
+    if len(links) < 4:
+        excluded = {number, *adjacent, *(link["page"] for link in links)}
+        links.extend(outline_links(db, job, first, last, text=text, exclude=excluded)[:4-len(links)])
     return dict(adjacent=adjacent, mentions=links)
 
 
@@ -159,9 +233,60 @@ def across_boundary(db, match, low, high, deadline):
                 break
 
 
+# unicode61 treats an entire unspaced paragraph as one token and splits
+# some scripts at vowel signs. Match a temporary view, never rewrite offsets.
+SCRIPT = re.compile(r"[\u0590-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff"
+                    r"\u3400-\u9fff\uac00-\ud7af\ufb1d-\ufeff\U00020000-\U000323af]")
+OPTIONAL_MARKS = re.compile(r"[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7"
+                            r"\u0640\u064b-\u0652\u0670]")
+
+
+def folded(value):
+    import unicodedata
+    value = unicodedata.normalize("NFKC", value).casefold()
+    return OPTIONAL_MARKS.sub("", value)
+
+
+def terms(value):
+    """Keep combining vowels with their base, including in a mixed query."""
+    import unicodedata
+    value = folded(value)
+    return "".join(ch if ch.isalnum() or unicodedata.category(ch).startswith("M")
+                   else " " for ch in value).split()
+
+
+def script_rows(db, low, high, needles, deadline, *, reverse=False, limit=96):
+    # Seek only inside the authorized interval. A small overlapping window
+    # covers terms split across two chunks of the same original unit.
+    order = "DESC" if reverse else "ASC"
+    rows = db.execute("SELECT rowid, page, offset, body FROM passages "
+                      f"WHERE rowid BETWEEN ? AND ? ORDER BY rowid {order}", (low, high))
+    previous = None
+    for row in rows:
+        if time.monotonic() > deadline:
+            raise Refused(503)
+        parts = [(row["offset"],row["body"])]
+        if previous is not None and previous["page"] == row["page"]:
+            a,b = (row,previous) if reverse else (previous,row)
+            if a["offset"] + len(a["body"]) == b["offset"]:
+                cut = max(0,len(a["body"])-700)
+                parts.append((a["offset"]+cut,a["body"][cut:]+b["body"][:700]))
+        previous = row
+        for offset,body in parts:
+            view = " ".join(folded(body).split())
+            found = sum(needle in view for needle in needles)
+            if found:
+                yield dict(rowid=row["rowid"],page=row["page"],offset=offset,body=body,score=-found)
+                limit -= 1
+                if not limit:
+                    return
+                break
+
+
 def search(db, job, scope, first, last, query):
     # No user query syntax crosses the FTS boundary. Quotes request a phrase.
-    words = list(dict.fromkeys(re.findall(r"[^\W_]+", query, re.UNICODE)))
+    complex_script = SCRIPT.search(query)
+    words = list(dict.fromkeys(terms(query) if complex_script else re.findall(r"[^\W_]+", query)))
     if not words or len(words) > 40:
         raise Refused(400)
     quoted = query.startswith('"') and query.endswith('"')
@@ -176,13 +301,17 @@ def search(db, job, scope, first, last, query):
     try:
         for begin, end in zip(starts, starts[1:]+[last+1]):
             low, high = begin*stride(job), end*stride(job)-1
-            rows = db.execute("""
-                SELECT body, page, offset, bm25(passages) AS score FROM passages
-                WHERE passages MATCH ? AND rowid BETWEEN ? AND ?
-                ORDER BY score, rowid LIMIT 96
-            """, (match, low, high))
+            if complex_script:
+                needles = [" ".join(folded(query[1:-1]).split())] if quoted else words
+                rows = script_rows(db, low, high, needles, deadline)
+            else:
+                rows = db.execute("""
+                    SELECT body, page, offset, bm25(passages) AS score FROM passages
+                    WHERE passages MATCH ? AND rowid BETWEEN ? AND ?
+                    ORDER BY score, rowid LIMIT 96
+                """, (match, low, high))
             used = set()
-            for group in (rows, across_boundary(db, match, low, high, deadline) if quoted else ()):
+            for group in (rows, across_boundary(db, match, low, high, deadline) if quoted and not complex_script else ()):
                 if len(used) >= 8:
                     break
                 for row in group:
@@ -197,7 +326,10 @@ def search(db, job, scope, first, last, query):
                 for row in spread(ranked, starts)]
         ready = db.execute("SELECT count(*) FROM pages WHERE state='ready' AND page BETWEEN ? AND ?",
                            (first, last)).fetchone()[0]
-        return dict(hits=hits, retrieval="page-keywords",
+        # A heading match opens the original. It is never a quotation,
+        # embedding, or model input, even when there are no body hits.
+        contents = [] if quoted else outline_links(db, job, first, last, query=query)
+        return dict(hits=hits, contents=contents, retrieval="page-keywords",
                     coverage=dict(first=first, last=last, searchable=ready, complete=ready == last-first+1))
     except sqlite3.OperationalError as error:
         if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT:

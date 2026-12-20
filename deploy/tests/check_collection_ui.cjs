@@ -117,10 +117,20 @@ async function check() {
             if(api.endsWith("/status"))return json({unit:"segment",total:2,searchable:2,sha256:"sha",state:"ready",issues:[],chapters:[],failed:0});
             if(api.endsWith("/search")) {
               if(window.revoke)return json({detail:"Check source access."},{status:403});
+              if(body.document.options.query==="Wavefronts")return json({hits:[],
+                contents:[{page:1,label:"Chapter 1. Wavefronts",kind:"heading"}],
+                coverage:{first:1,last:2,complete:true},sha256:"sha"});
               return json({hits:[{page:2,label:"1:13",start:0,end:10,quote:"Refraction",citationId:"proof",first:1,last:2}],
                 coverage:{first:1,last:2,complete:true},sha256:"sha"});
             }
-            if(api.endsWith("/verify"))return json({page:2,unit:"segment",text:"Refraction",location:{label:"1:13",startSeconds:73.125,cue:"transcript"},citation:{...body.document.options,end:10}});
+            if(api.endsWith("/page")) {
+              const {sha256,first,last,page}=body.document.options;
+              if(window.revoke||sha256!=="sha"||page!==1||first!==1||last!==2)
+                return json({detail:"Check source access."},{status:403});
+              return json({page:1,unit:"segment",text:"First principles",heading:"Chapter 1. Wavefronts"});
+            }
+            if(api.endsWith("/verify"))return json({page:2,unit:"segment",text:"Refraction",
+              mentions:[{page:1,label:"Chapter 1",kind:"heading"}],location:{label:"1:13",startSeconds:73.125,cue:"transcript"},citation:{...body.document.options,end:10}});
           }
           if(api==="/api/materials")return json({materials:[{kind:"source",materialId:"c",originalName:"Field notes.pdf"}]});
           if(api==="/api/materials/library")return json({materials:[{materialId:"c",folderId:"x",folderName:"Lab"}]});
@@ -225,6 +235,19 @@ async function check() {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       assert.equal(await page.locator(".pdf-page").textContent(),"Refraction");
       await capture("transcript");
+      await click("See Chapter 1");
+      await page.getByText("First principles",{exact:true}).waitFor();
+      assert.equal(await page.locator("mark").count(),0);
+      await click("Return to passage");
+      await page.locator("mark").waitFor();
+      await search.fill("Wavefronts");
+      await click("Search");
+      assert.equal(await page.locator(".pdf-list button").count(),0);
+      await page.getByRole("button",{name:/Contents · Chapter 1/}).click();
+      await page.getByText("First principles",{exact:true}).waitFor();
+      assert.equal(await page.locator("mark").count(),0);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await search.fill("refraction");
       await page.evaluate(()=>{window.revoke=true;});
       await click("Search");
       await page.getByText("Source unavailable",{exact:true}).waitFor();

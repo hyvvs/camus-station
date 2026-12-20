@@ -205,5 +205,6 @@ def semantic(db, job, folder, action, options, source):
         if source:
             for hit in hits:
                 hit["location"] = source.confirm(db, hit["page"])
-        result.update(hits=hits, coverage=lexical["coverage"], retrieval="page-keywords" if exact else "hybrid")
+        result.update(hits=hits, contents=lexical["contents"], coverage=lexical["coverage"],
+                      retrieval="page-keywords" if exact else "hybrid")
     return result
