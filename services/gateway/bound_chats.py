@@ -137,7 +137,7 @@ class BoundChats:
         citation = await original()
         model = await route(service,principal,"tutor")
         require(model["stamp"]==stamp)
-        answer = await checked_generation(service,principal,"tutor",model,dict(options,question=question),citation,current)
+        answer = await checked_generation(service,principal,"tutor",model,dict(options,question=question),citation,current, recipient=recipient)
         await original()
         require(await route(service,principal,"tutor")==model)
         active()

@@ -492,6 +492,17 @@ Follow **See Section 4.2** in the original context. Check the original file link
 
 **Next** · Check the learner's general choices alongside path preferences and evidence for each subject. Exercise opposite preferences with shared objective identifiers, stale edits, opt-out during a job, rejection and subsequent replay. Preserve explicit corrections across restarts. Review any necessary persistent mapping before a format change. Keep ordinary chats out of this work until the owner decides. L6–L8 remain open.
 
+#### Editable teaching preferences · 20 December 2026
+
+**Work 3C · S3-03 and S6-03 · L6–L8 partial.** [ADR 0048](../adr/0048-teaching-preferences.md) describes the two owner settings and rollback. This slice is about explicit learner choices. The attempt review above remains read-only. Grade changes, scores, timing and native Memory content never create teaching preferences.
+
+1. Open **Settings → Learning → Learning progress → Learner profile**. New owners start with personalization off. The editor can still show and save explicit choices. Only the learner can turn on their use. Save a general preference for a starting point, pace, type of help or degree of challenge. Leaving a field blank supplies no instruction.
+2. **Add subject** creates a subject with its own identity. Each field shows the inherited choice until explicitly overridden. Change one value, revert it to General, or move a choice between scopes where it would overwrite nothing. Renaming a subject preserves its assignments. Removing it after confirmation returns affected sessions to General. Clearing all teaching choices requires separate confirmation and keeps local pauses and native work intact.
+3. In a saved conversation or lesson, open **Study a passage → Personalization**. Select a subject or stay on General. The teaching settings use a verified conversation and canonical workspace or verified lesson identifier, never the displayed name. Pause or resume this destination independently. Global Off takes priority and remembers local pauses. Changes affect future guided requests. A request already delivered to a provider cannot be recalled.
+4. Supported source requests include scoped Chat turns and collections, paired evidence, section lessons and guided discussion. At the model boundary the only new input is a fixed instruction for each effective choice. Source access, current instructions, existing response schema and citation validation take priority. No profile injection for ordinary chat, anonymous readers or workspace-only study without a verified conversation or stage. No profile content in shared materials or exports.
+
+**Still open** · Apply existing path preferences and independently graded subject evidence without confusing one with the other. Resolve contradictory attempts, support evidence-linked suggestions, safe undo and explicit rejections that survive replay. Check paused jobs, agent handoffs, tool exclusion and independent recommendation consent. Review any new persistence format before storing observations. Ordinary-chat participation is undecided. Live provider and installed-device checks remain separate.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

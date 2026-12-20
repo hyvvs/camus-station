@@ -1,0 +1,126 @@
+// Synthetic repeated visits through the real gateway app with no server ports or external requests.
+const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
+const {spawn}=require("node:child_process");
+const root=path.resolve(__dirname,"../..");
+process.chdir(root);
+const python=process.env.CAMUS_TEST_PYTHON || (process.platform==="win32"
+  ? path.resolve(".venv-deeptutor/Scripts/python.exe") : "python3");
+const app=path.resolve("apps/shell");
+const {chromium}=require(require.resolve("playwright",{paths:[path.resolve("upstream/deeptutor/web")]}));
+const esbuild=require(require.resolve("esbuild",{paths:[app]}));
+const service = `
+import json,sys
+from test_learner_settings import TeachingTests
+case=TeachingTests()
+case.setUp()
+try:
+ for line in sys.stdin:
+    action,data=json.loads(line)
+    response=case.f.client.post("/gateway/study-context/teaching/"+action,headers=case.f.headers,json=data)
+    print(json.dumps([response.status_code,response.json()]),flush=True)
+finally:
+ case.doCleanups()
+`;
+async function main(){
+ const files=(await esbuild.build({
+    platform:"browser",bundle:true,write:false,outdir:"profile",jsx:"automatic",
+    define:{"process.env.NODE_ENV":'"production"'},
+    stdin:{resolveDir:app,loader:"jsx",contents:`
+      import {createRoot} from "react-dom/client";
+      import {LearnerSettings,Personalization} from "./components/learner-settings.jsx";
+      const chat={reference:{engine:"tutor",kind:"conversation",id:"chat-1"},workspace:{engine:"tutor",kind:"workspace",id:"study"}};
+      createRoot(document.querySelector("main")).render(<><LearnerSettings/><Personalization recipient={chat}/></>);
+    `}
+ })).outputFiles;
+ const browser=await chromium.launch({executablePath:process.env.CAMUS_HEADLESS_BROWSER,headless:true,
+    args:["--no-proxy-server","--disable-background-networking"]});
+ const serviceJob=spawn(python,["-B","-u","-c",service],
+   {stdio:["pipe","pipe","inherit"],windowsHide:true,env:{...process.env,
+     PYTHONPATH:["packages/contracts/python","services/gateway","services/gateway/tests"].join(path.delimiter)}});
+ const queue=[];
+ require("node:readline").createInterface({input:serviceJob.stdout}).on("line",s=>queue.shift()(JSON.parse(s)));
+ fs.mkdirSync(".phase0-artifacts",{recursive:true});
+ const out=fs.mkdtempSync(path.resolve(".phase0-artifacts","teaching-ui-"));
+ console.log(path.basename(out));
+ const context=await browser.newContext({serviceWorkers:"block"});
+ const page=await context.newPage();
+ context.setDefaultTimeout(4500);
+ const errors=[];
+ let opened=0;
+ try{
+   await context.route("**/*",async route=>{
+     const req=route.request(),u=new URL(req.url());
+     if(u.origin!=="http://teaching.invalid")return route.abort();
+     if(u.pathname==="/")return route.fulfill({contentType:"text/html",body:"<main></main>"});
+     if(u.pathname==="/gateway/auth/mode")return route.fulfill({json:{mode:"account"}});
+     if(u.pathname==="/gateway/auth/csrf")return route.fulfill({json:{csrfToken:"test"}});
+     if(!u.pathname.startsWith("/gateway/study-context/teaching/"))return route.abort();
+     opened++;
+     const [status,json]=await new Promise(resolve=>{
+       queue.push(resolve);
+       serviceJob.stdin.write(JSON.stringify([u.pathname.split("/").pop(),req.postDataJSON()])+"\n");
+     });
+     return route.fulfill({status,json});
+   });
+   const setup=async p=>{
+     p.on("pageerror",error=>errors.push(String(error).slice(0,200)));
+     await p.goto("http://teaching.invalid/");
+     await p.addStyleTag({content:"*{box-sizing:border-box} body{font-family:system-ui;margin:16px;background:Canvas;color:CanvasText} main{max-width:640px;margin:auto}"});
+     await p.addStyleTag({content:files.find(f=>f.path.endsWith(".css")).text});
+     await p.addScriptTag({content:"window.process={env:{NODE_ENV:'production'}}"});
+     await p.addScriptTag({content:files.find(f=>f.path.endsWith(".js")).text});
+     const summary=p.locator("summary").first();
+     await summary.waitFor();
+     return summary;
+   };
+   const head=await setup(page);
+   assert.equal(opened,0);
+   await head.focus();
+   await page.keyboard.press("Enter");
+   const field=(root,name)=>root.getByRole("combobox",{name:new RegExp("^"+name)});
+   const control=(root,name)=>root.getByRole("button",{name,exact:true});
+   const save=async p=>{await control(p,"Save guidance").click();await p.getByText("Guidance saved.",{exact:true}).waitFor();};
+   const toggle=page.getByRole("switch");
+   await toggle.click();
+   await page.getByText(/On for guided study/).waitFor();
+   await field(page,"Pace").selectOption("concise");
+   await save(page);
+   await control(page,"Add subject").click();
+   await page.getByLabel("Subject name").fill("Geometry");
+   await field(page,"Start with").selectOption("principle");
+   await save(page);
+   await page.getByText("Personalization",{exact:true}).click();
+   await field(page,"Subject for this chat").selectOption({label:"Geometry"});
+   await page.getByText("A principle · A concise overview",{exact:true}).waitFor();
+   for(const dark of [true,false]){
+     await page.evaluate(value=>document.documentElement.style.colorScheme=value,dark?"dark":"light");
+     for(const width of [320,390,1366]){
+       await page.setViewportSize({width,height:920});
+       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
+         Array.from(document.querySelectorAll("details[open]")).every(d=>d.scrollWidth<=d.clientWidth+1)));
+       await page.screenshot({path:path.join(out,(dark?"dark":"light")+width+".png"),fullPage:true});
+     }
+   }
+   await control(page,"Pause for this chat").click();
+   await control(page,"Resume for this chat").waitFor();
+   const other=await context.newPage();
+   await (await setup(other)).click();
+   await field(other,"Help").selectOption("worked");
+   await field(page,"Help").selectOption("hint");
+   await save(page);
+   await other.getByRole("alert").waitFor();
+   await control(other,"Save guidance").click();
+   await other.getByText(/Reload them before trying again/).waitFor();
+   await control(other,"Discard edits and reload").click();
+   await other.locator("select:has(option:checked[value=concise])").waitFor();
+   await other.close();
+   await control(page,"Resume for this chat").click();
+   await page.getByText("A principle · A concise overview · A hint first",{exact:true}).waitFor();
+   await page.emulateMedia({media:"print"});
+   assert.equal(await page.locator("details:visible").count(),0);
+   assert.deepEqual(errors,[]);
+   console.log("Profile controls, cross-tab conflict, real gateway, chat pause, print and six layout checks passed");
+ }catch(error){console.log(errors);await page.screenshot({path:path.join(out,"failure.png"),fullPage:true});throw error;}
+ finally{serviceJob.stdin.end();await browser.close();}
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

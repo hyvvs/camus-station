@@ -150,7 +150,7 @@ def extract(obj, engine, mode, citation):
         result["outsideExplanation"] = extra.strip()
     return result
 
-async def generate(service, principal, engine, model, options, citation, guard, *, lesson=False):
+async def generate(service, principal, engine, model, options, citation, guard, *, lesson=False, guidance=""):
     """Use the existing model bridge with no history, tool schema, memory or fallback."""
     bridge = service.app.state.provider_bridge
     mode = options["mode"]
@@ -167,6 +167,8 @@ async def generate(service, principal, engine, model, options, citation, guard, 
         messages = compare_prompt(options["question"],citation,lesson=lesson)
     else:
         messages = prompt(engine,options["question"],citation["quote"],mode,lesson=lesson)
+    if guidance:
+        messages[0]["content"] += guidance
     body = json.dumps({"model":model["model"],"stream":False,"messages":messages}).encode()
 
     async def receive():
@@ -198,13 +200,17 @@ async def generate(service, principal, engine, model, options, citation, guard, 
         raise HTTPException(502, "Study generation stopped. Check Connections & models and try again.") from None
 
 
-async def checked_generation(service, principal, engine, model, options, citation, current, *, lesson=False):
+async def checked_generation(service, principal, engine, model, options, citation, current, *, lesson=False, recipient=None):
+    guidance, check_settings = await service.app.state.teaching_settings.guidance(principal, recipient)
+
     async def guard():
         if await route(service, principal, engine) != model:
             raise HTTPException(409, "The selected model changed. Review this request again.")
         await current()
+        check_settings()
 
-    task = asyncio.create_task(generate(service, principal, engine, model, options, citation, guard, lesson=lesson))
+    task = asyncio.create_task(generate(service, principal, engine, model, options, citation, guard,
+                                        lesson=lesson, guidance=guidance))
     try:
         async with asyncio.timeout(90):
             while not task.done():

@@ -540,7 +540,7 @@ async def answer(chats, grant, question, guard):
     model = await route(service,principal,"tutor")
     require(model["stamp"]==record["stamp"])
     result = await checked_generation(service,principal,"tutor",model,
-        dict(mode=record["mode"],question=question),matches,verify)
+        dict(mode=record["mode"],question=question),matches,verify, recipient=recipient)
     # checked_generation rechecks all originals before dispatch and after
     # the provider responds, including a final check on unsupported replies.
     if result.get("unsupported"):

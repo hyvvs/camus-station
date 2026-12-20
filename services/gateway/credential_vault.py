@@ -61,6 +61,13 @@ class CredentialVault:
         value = json.loads(self.cipher.decrypt(cipher[:12], cipher[12:], self.aad(owner, kind, id)))
         return {"id": id, "revision": revision, **value}
 
+    def revision(self, owner, kind, id):
+        """Check freshness without opening the encrypted settings."""
+        with self.connect() as db:
+            row = db.execute("SELECT revision FROM records WHERE owner=? AND kind=? AND id=?",
+                             (owner, kind, id)).fetchone()
+        return row[0] if row else 0
+
     def get(self, owner, kind, id):
         with self.connect() as db:
             row = db.execute("SELECT revision,cipher FROM records WHERE owner=? AND kind=? AND id=?", (owner, kind, id)).fetchone()
@@ -71,7 +78,7 @@ class CredentialVault:
             rows = db.execute("SELECT id,revision,cipher FROM records WHERE owner=? AND kind=? ORDER BY rowid", (owner, kind)).fetchall()
         return [self.decode(owner, kind, *row) for row in rows]
 
-    def put(self, owner, kind, id, value, expected):
+    def put(self, owner, kind, id, value, expected, *, requires=None):
         value = {key: value for key, value in value.items() if key not in ("id", "revision")}
         raw = json.dumps(value, separators=(",", ":")).encode()
         if len(raw) > 2 * 1024 * 1024:
@@ -79,6 +86,14 @@ class CredentialVault:
         nonce = os.urandom(12)
         encrypted = nonce + self.cipher.encrypt(nonce, raw, self.aad(owner, kind, id))
         with self.connect() as db:
+            # A preference edit may depend on the state of a separate
+            # switch in this same owner namespace. Check both under one lock.
+            if requires is not None:
+                sibling, version = requires
+                row = db.execute("SELECT revision FROM records WHERE owner=? AND kind=? AND id=?",
+                                 (owner, kind, sibling)).fetchone()
+                if (row[0] if row else 0) != version:
+                    raise RevisionConflict("The linked setting changed.")
             current = db.execute("SELECT revision FROM records WHERE owner=? AND kind=? AND id=?", (owner, kind, id)).fetchone()
             if (current[0] if current else 0) != expected:
                 raise RevisionConflict("The connection changed. Reload before saving.")

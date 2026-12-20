@@ -518,7 +518,7 @@ async def run_pair(service,principal,context,selection,revision,doc,action,reque
     try:
         await verify()
         answer = await checked_generation(service,principal,engine,model,
-            dict(mode="sources-only",question=question),tuple(citations),verify,lesson=lesson)
+            dict(mode="sources-only",question=question),tuple(citations),verify,lesson=lesson, recipient=recipient)
         await verify()
         if guided and not answer.get("unsupported"):
             options = dict(mode="sources-only", recipient=recipient.to_payload(),

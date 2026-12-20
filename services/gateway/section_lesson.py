@@ -201,7 +201,7 @@ async def run(service, principal, context, selection, revision, doc, action, req
             require(await inspect() == (coverage, matches))
 
         answer = await checked_generation(service, principal, "classroom", model,
-            dict(mode="sources-only", question=question, coverage=coverage), matches, verify, lesson=True)
+            dict(mode="sources-only", question=question, coverage=coverage), matches, verify, lesson=True, recipient=recipient)
         if answer.get("unsupported"):
             return answer
         options = dict(recipient=recipient.to_payload(), synthesis=matches, coverage=coverage,

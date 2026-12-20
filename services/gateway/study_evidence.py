@@ -172,7 +172,7 @@ class Evidence:
                     return await service.app.state.bound_chats.bind(
                         principal, recipient, snapshot, row, options, model, prior, selection)
                 answer = await checked_generation(service, principal, pair[0], model, options, verified, current,
-                                                  lesson=lesson)
+                                                  lesson=lesson, recipient=recipient)
                 # Reopen the original after generation, including byte checks
                 # for metadata-only Classroom files. Never trust a cached quote.
                 final = await execute("verify", params, current)

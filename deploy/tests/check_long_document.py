@@ -179,7 +179,9 @@ async def chat_on_index(call, sha):
             # Restoring the original permission reopens the existing link.
             assert (await lookup(service,principal,address,AsyncMock()))["edition"]==sha
 
-    async def generate(service,principal,engine,choice,options,matches,verify):
+    async def generate(service,principal,engine,choice,options,matches,verify,*,recipient):
+        assert (recipient.reference.engine, recipient.reference.kind) == ("tutor", "conversation")
+        assert recipient.workspace.to_payload() == workspace
         await verify()
         data = json.loads(chat.prompt(options["question"],matches,options["mode"])[1]["content"])
         passages = data["passages"]

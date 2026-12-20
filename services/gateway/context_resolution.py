@@ -37,6 +37,23 @@ class TutorContextResolver:
         except (httpx.HTTPError, ValueError):
             raise HTTPException(503, "The learning engine is unavailable. Try again") from None
 
+    def owner_client(self, principal):
+        token = self.app.state.gateway_sessions.native_token_for_session(principal)
+        if not token:
+            raise HTTPException(401, "The native session is unavailable")
+        try:
+            return DeepTutorClient(self.config.deeptutor_api_origin, token, transport=self.transport)
+        except (TutorUnavailable, ValueError):
+            raise HTTPException(503, "The learning engine connection is unavailable") from None
+
+    async def verify_owner(self, client, principal):
+        status = await self._read(client, "/api/auth/status")
+        if (status.get("enabled") is not True or status.get("authenticated") is not True
+            or status.get("username") != self.config.local_username
+            or not isinstance(status.get("user_id"), str) or not status["user_id"]):
+            raise HTTPException(401, "The native owner could not be verified")
+        return NativeActorBinding(principal.subject, status["user_id"])
+
     async def resolve(self, principal, reference, workspace):
         if reference.engine != "tutor" or reference.kind not in ("workspace", "conversation"):
             raise HTTPException(409, "This native reference kind is not available in shared context yet")
@@ -51,20 +68,8 @@ class TutorContextResolver:
         if reference.kind == "conversation" and reference.id in (".", ".."):
             # URL libraries normalize these path segments before the native API.
             raise HTTPException(404, "This native conversation is unavailable")
-        token = self.app.state.gateway_sessions.native_token_for_session(principal)
-        if not token:
-            raise HTTPException(401, "The native session is unavailable")
-        try:
-            native = DeepTutorClient(self.config.deeptutor_api_origin, token, transport=self.transport)
-        except (TutorUnavailable, ValueError):
-            raise HTTPException(503, "The learning engine connection is unavailable") from None
-        async with native.http() as client:
-            status = await self._read(client, "/api/auth/status")
-            if (status.get("enabled") is not True or status.get("authenticated") is not True
-                or status.get("username") != self.config.local_username
-                or not isinstance(status.get("user_id"), str) or not status["user_id"]):
-                raise HTTPException(401, "The native owner could not be verified")
-            actor = NativeActorBinding(principal.subject, status["user_id"])
+        async with self.owner_client(principal).http() as client:
+            actor = await self.verify_owner(client, principal)
             catalog = await self._read(client, "/api/settings/workspace/registrations")
             rows = catalog.get("workspaces")
             if not isinstance(rows, list) or not all(isinstance(row, dict) and isinstance(row.get("workspace_id"), str) for row in rows):
@@ -137,6 +142,9 @@ def register_context_resolution(app, config, session_dependency, write_dependenc
         # Revocation/expiry while the original engine resolves must fail closed.
         still_current(request, principal)
         return result
+
+    from learner_settings import register_learner_settings
+    register_learner_settings(app, write_dependency, json_body, enabled, still_current)
 
     from material_resolution import register_material_resolution
     register_material_resolution(app,config,write_dependency,enabled,still_current)

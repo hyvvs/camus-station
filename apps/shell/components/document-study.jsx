@@ -1,5 +1,6 @@
 "use client";
 import {useCallback, useEffect, useRef, useState} from "react";
+import {Personalization} from "./learner-settings.jsx";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {printCitations} from "../lib/print-citations.mjs";
 import PassageTurn, {PassageBinding} from "./passage-turn.jsx";
@@ -356,6 +357,7 @@ function WorkspaceStudy({study}) {
     <StudySearch key={study.workspace} study={study} item={item} back={()=>choose(null)} add={chat?add:null} entries={entries}/> :
     <Sources study={study} scope={study.workspace} choose={choose}/>;
   if (study.recipient) return <div className="document-study">
+    {!item && !pending && <Personalization key={JSON.stringify(study.recipient)} recipient={study.recipient}/>}
     {!item && study.binding?.hasSources && <SavedCitation workspace={study.workspace} recipient={study.recipient}/>}
     {!pending && (study.binding?.drafts?.length || study.binding?.bound || study.binding?.unknown) ?
       <div className="pdf-work"><PassageBinding recipient={study.recipient} binding={study.binding}

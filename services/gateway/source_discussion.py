@@ -103,7 +103,7 @@ def register(app,service,write_dependency,enabled,still_current):
         require(options["mode"]=="sources-only")
         citation = options["citation"]
         answer = await checked_generation(service,principal,"classroom",model,
-            dict(options,question=question),citation,verify,lesson=isinstance(citation, tuple))
+            dict(options,question=question),citation,verify,lesson=isinstance(citation, tuple), recipient=recipient)
         await verify()
         if answer.get("unsupported"):
             return events([(agents[0][6:],"I couldn’t find support for that in the selected passage.")])

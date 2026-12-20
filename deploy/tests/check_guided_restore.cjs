@@ -106,7 +106,8 @@ async function check(base,out,phase,classroomRoot) {
   const browser=await chromium.launch({executablePath:process.env.CAMUS_HEADLESS_BROWSER,headless:true,
     args:["--no-proxy-server","--disable-background-networking","--host-resolver-rules=MAP shell.localhost 127.0.0.1"]});
   try {
-    const page=await browser.newPage({serviceWorkers:"block",locale:"en-US",viewport:{width:1440,height:940}});
+    const context=await browser.newContext({serviceWorkers:"block",locale:"en-US",viewport:{width:1440,height:940}});
+    const page=await context.newPage();
     page.setDefaultTimeout(15500);
     await page.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
     const errors=[],calls=[];
@@ -310,6 +311,8 @@ async function check(base,out,phase,classroomRoot) {
           assert(status.bound && status.paired);
           const refs=await course(page,"discuss",{stage:guided,agents,question:"Which telescope?"});
           assert.deepEqual((await readStage(initial)).scenes,original.scenes);
+          if(process.env.CAMUS_CHECK_TEACHING==="1")
+            await require("./check_learner_settings.cjs").beforeRestart(page);
           fs.writeFileSync(pairFile,JSON.stringify({id,scenes:paired.scenes,
             description:paired.stage.description,guided,status,refs}));
         } else {
@@ -328,6 +331,8 @@ async function check(base,out,phase,classroomRoot) {
           }
           await closeStudy();
           if(process.env.CAMUS_CHECK_LEARNING_REVIEW==="1")await reviewRestoredQuiz(page,scenes,out);
+          if(process.env.CAMUS_CHECK_TEACHING==="1")
+            await require("./check_learner_settings.cjs").check(page,out,closeStudy,chat);
           const saved=load("paired");
           await go("/classroom/"+saved.id);
           const paired=await readStage(saved.id);
