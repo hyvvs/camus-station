@@ -61,6 +61,13 @@ class CredentialVault:
         value = json.loads(self.cipher.decrypt(cipher[:12], cipher[12:], self.aad(owner, kind, id)))
         return {"id": id, "revision": revision, **value}
 
+    def revisions(self, owner, kind, ids):
+        """Read a related set of revision counters in one snapshot, without decrypting records."""
+        with self.connect() as db:
+            rows = dict(db.execute("SELECT id,revision FROM records WHERE owner=? AND kind=?",
+                                   (owner, kind)))
+        return tuple(rows.get(key, 0) for key in ids)
+
     def revision(self, owner, kind, id):
         """Check freshness without opening the encrypted settings."""
         with self.connect() as db:

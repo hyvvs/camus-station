@@ -127,14 +127,22 @@ def prepare_review(project, request, compose):
     row,choice=evidence()
     assert row['method']=='analogy' and row['report']=='helped'
     assert (row['checks'],row['independent'],row['misses'],row['latest'])==(3,1,1,'miss')
+    before_exclusion = teaching('changes')
+    assert set(before_exclusion) == {'changeId'}
     assert teaching('method-choice',**choice,excluded=True)['changed']
+    after_exclusion = teaching('changes')
+    assert after_exclusion != before_exclusion
     print('Native method feedback and later checks verified before restart')
 
     def after_restart():
         assert post('/gateway/workspace/open',{})['authenticated']
         hidden,restore=evidence()
         assert hidden['excluded'] and set(hidden)=={'token','excluded'}
+        teaching('method-choice',409,**choice,excluded=False)
+        signal = teaching('changes')
+        assert teaching('inspect',watchChanges=True)['changeId'] == signal['changeId']
         assert teaching('method-choice',**restore,excluded=False)['changed']
+        assert teaching('changes') != signal
         restored,old=evidence()
         assert restored['checks']==3 and restored['latest']=='miss'
         previous=compare()
@@ -146,7 +154,11 @@ def prepare_review(project, request, compose):
         revised,_=evidence()
         assert revised['method']=='example' and revised['report']=='not_helped'
         assert revised['checks']==0
+        live = teaching('changes')
+        previous = compare()
         set_access(False)
+        assert teaching('changes') != live
+        teaching('compare',409,**previous)
         assert teaching('window',**scope,methods=True)=={'available':False}
         print('Method exclusion, restore, correction, old decision rejection and opt-out passed')
 

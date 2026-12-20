@@ -1,3 +1,52 @@
+import {gatewayPost} from "./gateway.mjs";
+
+// A single metadata check for all visible teaching surfaces in this document.
+// BroadcastChannel covers the same browser. Other devices have their own sessions.
+const observers = new Set();
+let timer, pending;
+
+async function checkChanges() {
+  if (document.hidden || pending || !observers.size) return;
+  const snapshot = [...observers];
+  const task = new AbortController();
+  pending = task;
+  const timeout = setTimeout(()=>task.abort(), 8000);
+  let current;
+  try {
+    const result = await gatewayPost("/study-context/teaching/changes", {}, false, task.signal);
+    current = result.changeId;
+  } catch {
+    // No answer is not proof of consent. The surface owns its recovery UI.
+  } finally {
+    clearTimeout(timeout);
+    if (pending === task) pending = null;
+  }
+  for (const entry of snapshot) {
+    if (observers.has(entry) && current !== entry.changeId) entry.invalidate(!!current);
+  }
+}
+
+export function watchTeaching(changeId, invalidate) {
+  if (!changeId) return;
+  const entry = {changeId, invalidate};
+  observers.add(entry);
+  if (observers.size === 1) {
+    timer = setInterval(checkChanges, 12000);
+    window.addEventListener("focus", checkChanges);
+    document.addEventListener("visibilitychange", checkChanges);
+  }
+  return ()=>{
+    observers.delete(entry);
+    if (!observers.size) {
+      clearInterval(timer);
+      pending?.abort();
+      pending = null;
+      window.removeEventListener("focus", checkChanges);
+      document.removeEventListener("visibilitychange", checkChanges);
+    }
+  };
+}
+
 export const fields = {
   approach: ["Start with", {example:"An example", principle:"A principle", question:"A question"}],
   pace: ["Pace", {step:"One step at a time", concise:"A concise overview"}],

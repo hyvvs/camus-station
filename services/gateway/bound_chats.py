@@ -12,7 +12,7 @@ import chat_collection
 from material_resolution import digest
 from merge_contracts.study_context import ContextError, NativePointer
 from source_access import permission, remember, remove, restore
-from source_turn import checked_generation, route
+from source_turn import GenerationGuard, checked_generation, route
 from study_evidence import require
 
 
@@ -137,9 +137,14 @@ class BoundChats:
         citation = await original()
         model = await route(service,principal,"tutor")
         require(model["stamp"]==stamp)
-        answer = await checked_generation(service,principal,"tutor",model,dict(options,question=question),citation,current, recipient=recipient)
+        guarded = GenerationGuard(current)
+        answer = await checked_generation(service,principal,"tutor",model,dict(options,question=question),
+                                          citation,guarded, recipient=recipient)
         await original()
         require(await route(service,principal,"tutor")==model)
+        # Reopening the exact citation and checking the route both yield.
+        # Discard stale work before returning text or publishing a citation.
+        guarded.check_settings()
         active()
         if answer.get("unsupported"):
             return "This passage does not answer that question. Choose another passage or ask a different question."

@@ -572,6 +572,17 @@ Follow **See Section 4.2** in the original context. Check the original file link
 
 **Remaining** · Check deferred work after corrections and opt-out, additional skill and agent destinations, and simultaneous devices. Keep unverified links, assistance and causation uncertain. Review any persistent inference mapping with the owner before storage changes. Ordinary chats remain undecided.
 
+### Corrections during active study · 21 December 2026
+
+**Work 3C · S3-03 and S6-03 · L6–L8 partial.** [ADR 0055](../adr/0055-corrections-during-active-study.md) defines what to recheck when a learner changes their mind during a session.
+
+1. **Queued lessons.** Interrupt the original outline and queue agent, outline, content, action and narration reads behind a busy worker. Change guidance or toggle consent off and back on. Check refusal, draft retention and clean grant release.
+2. **Resumed work.** Invalidate old reviews, reopen the saved draft under the current choice, and verify that no additional model call is made. Change consent after generating a Chat answer, before returning its citation. Retain the source permission and let the next neutral turn reopen it.
+3. **Skills and agents.** Keep explicit methods separate from teaching choices. Recheck an attached skill after setup and on dispatch. Test both discussion roles across a correction, then a lesson pause, without changing scenes.
+4. **Independent sessions.** Race updates to one revision and accept one. Keep unsaved edits separate, close stale suggestions and exercises, and refresh clean settings across separate browser sessions. Verify that exclusions and subsequent corrections survive cold restore and stale decisions fail.
+
+**Remaining** · Continue L6–L8 with delayed and conflicting observations, exports, collaborator and shared-channel boundaries, and broader recovery checks. Keep ordinary-chat participation undecided. Review any new persistent inference mapping before storage changes. Track real providers, installed acceptance and physical devices separately.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

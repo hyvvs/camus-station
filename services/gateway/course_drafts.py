@@ -77,6 +77,15 @@ async def renew(service, principal, recipient, action, data, request, still_curr
     require(saved and saved["origin"] == recipient.reference.id and digest(saved) == data["revision"])
     key = saved["key"]
     require(key not in courses.pending)
+    # Only the current review is disposable. A new review can still rebuild
+    # the identical source plan without reopening a profile or charging a model.
+    settings = service.app.state.teaching_settings
+    version = settings.revision(principal)
+
+    def check_review():
+        if settings.revision(principal) != version:
+            raise HTTPException(409, "Teaching settings changed. Review the saved draft again.")
+
     lease, holder = "renew:"+run, secrets.token_hex(16)
     require(db.acquire(owner, lease, holder, seconds=160))
     try:
@@ -84,6 +93,8 @@ async def renew(service, principal, recipient, action, data, request, still_curr
             still_current(request, principal)
             require(not await request.is_disconnected())
             require(db.get(owner, KIND, run) == saved)
+            if action != "dismiss":
+                check_review()
 
         await guard()
         if action == "dismiss":
@@ -114,7 +125,7 @@ async def renew(service, principal, recipient, action, data, request, still_curr
                             scene["content"] == chapter["content"])
             else:
                 scenes = []
-            binding = digest([principal.session_hash, saved, state, scenes])
+            binding = digest([principal.session_hash, version, saved, state, scenes])
             if action == "review-draft":
                 await guard()
                 token = secrets.token_hex(24)
@@ -128,10 +139,15 @@ async def renew(service, principal, recipient, action, data, request, still_curr
             require(action == "resume" and isinstance(data["scope"], str), 400)
             expected, expires = courses.reviews.pop(data["scope"], (None, 0))
             require(expected == binding and monotonic() < expires)
-            await verify()
+            async def current():
+                check_review()
+                await verify()
+                check_review()
+
+            await current()
             require(key not in courses.pending and len(courses.pending)<32)
             grant = courses.pending[key] = dict(owner="user:"+principal.subject, run=run,
-                plan=plan, lock=asyncio.Lock(), guard=verify, draft=saved)
+                plan=plan, lock=asyncio.Lock(), guard=current, draft=saved)
             try:
                 if state["state"] == "paused":
                     retry = await client.post(path+"/retry", json={"commandId": holder})

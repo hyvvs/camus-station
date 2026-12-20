@@ -2,7 +2,7 @@
 
 import {useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
-import {channelName, labelChoices} from "../lib/teaching-fields.mjs";
+import {channelName, labelChoices, watchTeaching} from "../lib/teaching-fields.mjs";
 import {methodLabels, compareSessions, exercise, sameObjective} from "./session-review.mjs";
 import MethodReview from "./method-review.jsx";
 import TransferReview from "./transfer-review.jsx";
@@ -97,6 +97,11 @@ export default function SessionReview(props) {
         }
       } finally {if (probe===task) {probe=null; setChecking(false);}}
     };
+    const stop=watchTeaching(view.changeId, available=>{
+      if (request.current) return;
+      if (!available) setDisconnected(true);
+      else {probe?.abort(); setView(null); say(changed);}
+    });
     const timer=view.methods || view.transfer || view.linked ? setInterval(()=>verify("poll"),30000) : null;
     document.addEventListener("visibilitychange",verify);
     window.addEventListener("offline",verify);
@@ -105,6 +110,7 @@ export default function SessionReview(props) {
     else setChecking(false);
     return ()=>{
       probe?.abort();
+      stop?.();
       clearInterval(timer);
       document.removeEventListener("visibilitychange",verify);
       window.removeEventListener("offline",verify);
@@ -134,7 +140,8 @@ export default function SessionReview(props) {
     const job=new AbortController();
     request.current=job;
     setBusy(true); say("");
-    const post=(path,data={})=>gatewayPost("/study-context/teaching/"+path,{recipient,pathId:props.pathId,...data},false,job.signal);
+    const post=(path,data={})=>gatewayPost("/study-context/teaching/"+path,
+      {recipient,pathId:props.pathId,...data,...(path==="window" ? {watchChanges:true} : {})},false,job.signal);
     const stop=message=>{if (!job.signal.aborted) {setView(null); say(message);}};
     try {
       const check=async()=>{
@@ -154,7 +161,7 @@ export default function SessionReview(props) {
         if (!consent.available) return stop(t("Enable guided study and Study recommendations in your learner profile, and resume this lesson if paused.",
           "请在学习档案中启用个性化学习和学习推荐，并恢复已暂停的课程。"));
         if (action==="transfer") {
-          setView({transfer:true,window:consent.window});
+          setView({transfer:true,window:consent.window,changeId:consent.changeId});
           return;
         }
         if (extra) {
@@ -164,7 +171,7 @@ export default function SessionReview(props) {
           const latest=await post("window");
           if (job.signal.aborted) return;
           if (latest.window!==consent.window) return stop(changed);
-          setView({[action]:consent[action],window:consent.window});
+          setView({[action]:consent[action],window:consent.window,changeId:consent.changeId});
           if (row) say(row.excluded ? t("Report restored.","已恢复反馈。") : t("Report excluded.","已排除反馈。"));
           return;
         }
@@ -195,7 +202,7 @@ export default function SessionReview(props) {
             action==="start" ? view.choice : null;
           const practice=choice==="profile" ? decision.practice : decision.pathPractice ?? decision.practice;
           setView({...result,choice,practice,conflict:decision.conflict,unresolved:decision.unresolved,
-            path:decision.pathPractice,profile:decision.practice,window:consent.window,started:action==="start"});
+            path:decision.pathPractice,profile:decision.practice,window:consent.window,changeId:consent.changeId,started:action==="start"});
         }
       };
       if (action==="plan" && navigator.locks)

@@ -2,7 +2,7 @@
 
 import {useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
-import {channelName, fields, chinese} from "../lib/teaching-fields.mjs";
+import {channelName, fields, chinese, watchTeaching} from "../lib/teaching-fields.mjs";
 import {outcomeChoice, reviewFingerprint} from "./learning-review.mjs";
 import css from "./learning-review.module.css";
 
@@ -64,6 +64,9 @@ function Decision({choice, props, zh}) {
       window.removeEventListener("online",invalidate);
     };
   },[]);
+  useEffect(()=>watchTeaching(preview?.changeId, ()=>{
+    if (!request.current) show({stale:true});
+  }), [preview?.changeId]);
   const field = choice.field;
   const [label, list] = fields[field];
   const format = id=>zh ? chinese[id] : list[id];
@@ -94,6 +97,7 @@ function Decision({choice, props, zh}) {
         return;
       }
       const payload = {recipient, fingerprint, subject, pathId:props.pathId};
+      if (action === "review") payload.watchChanges = true;
       if (action !== "review") {
         const {revision, accessRevision, proof} = preview;
         Object.assign(payload, {revision, accessRevision, proof});

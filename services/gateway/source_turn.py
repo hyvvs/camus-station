@@ -207,12 +207,14 @@ class GenerationGuard:
         self.verify = verify
         self.check_preferences = None
 
+    def check_settings(self):
+        if self.check_preferences:
+            self.check_preferences()
+
     async def __call__(self):
-        if self.check_preferences:
-            self.check_preferences()
+        self.check_settings()
         await self.verify()
-        if self.check_preferences:
-            self.check_preferences()
+        self.check_settings()
 
 
 async def checked_generation(service, principal, engine, model, options, citation, current, *, lesson=False, recipient=None):

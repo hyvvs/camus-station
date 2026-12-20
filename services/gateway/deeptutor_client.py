@@ -137,7 +137,7 @@ class DeepTutorClient:
             if row.get("nativeSessionId") and row["nativeSessionId"]!=sid:raise TutorUnavailable("Native conversation changed.")
             return sid
 
-    async def stream(self, *, text: str, active: bool, native_session_id: str | None):
+    async def stream(self, *, text: str, active: bool, native_session_id: str | None, before_send=None):
         ordinary, use_skill = ordinary_message(text, active)
         async with self.http() as client:
             await self.verify(client)
@@ -153,6 +153,8 @@ class DeepTutorClient:
         # Native auth reads the cookie, not the query string; avoid token URLs.
         async with self.connector(self.ws_origin + "/ws", additional_headers={"Cookie": "dt_token=" + self.token},
                                   proxy=None, open_timeout=10, max_size=8 * 1024 * 1024) as ws:
+            if before_send is not None:
+                before_send()
             await ws.send(json.dumps(command))
             async with asyncio.timeout(300):
                 async for raw in ws:

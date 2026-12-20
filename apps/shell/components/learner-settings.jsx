@@ -6,7 +6,7 @@ import {ChevronDown, SlidersHorizontal} from "lucide-react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import css from "./learner-settings.module.css";
 
-import {fields, options, channelName, labelChoices} from "../lib/teaching-fields.mjs";
+import {fields, options, channelName, labelChoices, watchTeaching} from "../lib/teaching-fields.mjs";
 
 function useTeaching(recipient, dirty=false, pathId, resetDraft) {
   const viewId=useRef(null);
@@ -19,7 +19,7 @@ function useTeaching(recipient, dirty=false, pathId, resetDraft) {
   const channel = useRef(null);
   const pending = useRef(false);
   const scope = JSON.stringify([recipient || null,pathId]);
-  const stale = "Another window changed teaching settings. Reload to review your saved choices.";
+  const stale = "Teaching settings changed elsewhere. Reload to review your saved choices.";
   async function run(action, data={}, message="", retainDraft=false) {
     const reading=action==="state" || action==="inspect";
     if (controller.current || (!reading && (locked || !viewId.current))) return;
@@ -30,8 +30,10 @@ function useTeaching(recipient, dirty=false, pathId, resetDraft) {
     setError("");
     setNotice("");
     try {
-      const post = (name, body) => gatewayPost("/study-context/teaching/"+name,
-        recipient ? {...body, recipient, pathId} : body, false, task.signal);
+      const post = (name, body) => gatewayPost("/study-context/teaching/"+name, {
+        ...body, ...(recipient ? {recipient, pathId} : {}),
+        ...(["state","inspect"].includes(name) ? {watchChanges:true} : {})
+      }, false, task.signal);
       let result = await post(action, reading ? data : {...data,viewId:viewId.current});
       if (task.signal.aborted) return;
       if (reading) {
@@ -39,6 +41,10 @@ function useTeaching(recipient, dirty=false, pathId, resetDraft) {
         viewId.current=result.viewId;
         if (previous && previous!==result.viewId) resetDraft?.();
         else if (retainDraft && dirty && record) {
+          // Keep the edit and its original write versions. Reflect a remote
+          // opt-out immediately without silently rebasing the unsaved work.
+          setRecord({...record, enabled:result.enabled, recommendations:result.recommendations,
+            changeId:result.changeId});
           lock(false);
           if (record.revision!==result.revision || record.accessRevision!==result.accessRevision ||
               record.reviewRevision!==result.reviewRevision) setError(stale);
@@ -50,7 +56,8 @@ function useTeaching(recipient, dirty=false, pathId, resetDraft) {
         if (action === "pause" && !result.paused && result.enabled) result = await post("state", {});
       }
       if (task.signal.aborted) return;
-      setRecord(prev => action === "enable" || action === "recommendations" ? {...prev, ...result} : result);
+      setRecord(prev => action === "enable" || action === "recommendations" ? {...prev, ...result} :
+        {changeId:prev?.changeId, ...result});
       setNotice(message);
       return result;
     } catch (reason) {
@@ -94,6 +101,13 @@ function useTeaching(recipient, dirty=false, pathId, resetDraft) {
       lock(true);
       if (!document.hidden) void load(true);
     }
+    const stop = watchTeaching(record?.changeId, available=>{
+      if (controller.current || document.hidden) return;
+      if (!available) {
+        lock(true);
+        setError("Unable to verify teaching settings. Reload to try again.");
+      } else void load(true);
+    });
     if (bus) bus.onmessage = invalidate;
     window.addEventListener("focus", refresh);
     window.addEventListener("offline", reconnect);
@@ -106,6 +120,7 @@ function useTeaching(recipient, dirty=false, pathId, resetDraft) {
       window.removeEventListener("online", reconnect);
       window.removeEventListener("pagehide", reconnect);
       document.removeEventListener("visibilitychange", reconnect);
+      stop?.();
       bus?.close();
       channel.current = null;
     };
@@ -145,6 +160,10 @@ function Editor() {
     setFocus(next);
     setConfirm("");
     api.setNotice("");
+  }
+  function cancelEdit(next) {
+    reset(next);
+    if (api.error) void api.load();
   }
   const feedback = <Messages api={api} dirty={!!draft} reload={()=>{reset(); void api.load();}}/>;
   if (!record) return feedback;
@@ -224,7 +243,7 @@ function Editor() {
         onClick={()=>edit("save", {subject:key, name, values}, enabled ? "Guidance saved." : "Saved. Personalization is off.")}>
         Save guidance
       </button>
-      <button type="button" disabled={busy} onClick={()=>reset(key || "")}>Cancel</button>
+      <button type="button" disabled={busy} onClick={()=>cancelEdit(key || "")}>Cancel</button>
     </div> : saved.updated ? <p>Set by you · {new Date(saved.updated*1000).toLocaleString()}</p> : null}
     {!draft && !confirm && movable.length > 0 && <MoveChoice key={key+":"+revision} {...{movable, busy, label}}
       move={item=>edit("move", {...item, source:key}, "Moved to "+label(item.target)+".")}/>}
@@ -237,7 +256,7 @@ function Editor() {
             ? {subject:key} : {confirm:"clear teaching preferences"}, "Teaching choices updated.")}>
             {confirm === "forget" ? "Confirm removal" : "Confirm clear"}
           </button>
-          <button type="button" disabled={busy} onClick={()=>setConfirm("")}>Cancel</button>
+          <button type="button" disabled={busy} onClick={()=>cancelEdit(key || "")}>Cancel</button>
         </div>
       </div> : <div className={css.actions}>
         {key && <button type="button" disabled={busy} onClick={()=>setConfirm("forget")}>Remove subject</button>}

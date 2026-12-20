@@ -246,8 +246,30 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
     await control(area,"Start practice").click();
     await area.getByRole("textbox").fill("Private practice");
     await page.screenshot({path:path.join(out,"quiz-retries.png")});
-    await turn(editor,"recommendations",()=>rec.click());
-    await area.getByRole("textbox").waitFor({state:"detached"});
+    // Another device cannot rely on this browser's session or channel.
+    // Wait for the real visibility-aware poll, without a reload or focus event.
+    const device = await page.context().browser().newContext({serviceWorkers:"block"});
+    try {
+      await device.route("**/*",route=>new URL(route.request().url()).origin===origin ? route.continue() : route.abort());
+      const peer = await device.newPage();
+      await peer.goto(origin+"/settings/progress",{waitUntil:"domcontentloaded"});
+      await peer.getByRole("heading",{name:"Learning progress",exact:true}).first().waitFor();
+      const before = await teaching(page,"inspect",{watchChanges:true});
+      const independent = await teaching(peer,"inspect",{watchChanges:true});
+      assert.notEqual(before.viewId,independent.viewId);
+      assert.notEqual(before.changeId,independent.changeId);
+      assert.deepEqual(before.general,independent.general);
+      assert(independent.recommendations);
+      await teaching(peer,"recommendations",{recommendations:false,
+        accessRevision:independent.accessRevision,reviewRevision:independent.reviewRevision});
+      await area.getByRole("textbox").waitFor({state:"detached",timeout:28000});
+      await profile.getByRole("switch",{name:"Study recommendations",checked:false}).waitFor({timeout:28000});
+      const after = await teaching(page,"inspect",{watchChanges:true});
+      assert.notEqual(after.changeId,before.changeId);
+      assert.deepEqual(after.history,before.history);
+      assert.deepEqual(after.general,before.general);
+      console.log("Independent device opt-out closed Classroom practice and refreshed the profile without changing guidance");
+    } finally { await device.close(); }
     await control(area,"Compare attempts").click();
     await area.getByText(/Enable guided study/).waitFor();
     await control(area,"Review attempts").click();

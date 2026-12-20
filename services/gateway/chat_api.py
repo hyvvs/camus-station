@@ -165,7 +165,10 @@ def make_chat_router(require_session, require_csrf):
                 if value.nativeSessionId:
                     existing=next((row for row in chats.list(owner,WORKSPACE) if row.get("nativeSessionId")==value.nativeSessionId),None)
                     if existing:
-                        async with locks.setdefault((owner,existing["chatId"]),asyncio.Lock()):return await project(request,principal,existing)
+                        async with locks.setdefault((owner,existing["chatId"]),asyncio.Lock()):
+                            # A queued reopen must not undo a pause or removal
+                            # committed while another device held the lock.
+                            return await project(request,principal,chats.get(owner,WORKSPACE,existing["chatId"]))
                 tutor=native(request,principal)
                 # A browser cannot bind another account's session: native auth
                 # must first confirm this exact session via metadata-only GET.
@@ -258,6 +261,23 @@ def make_chat_router(require_session, require_csrf):
                 raise HTTPException(409, "This conversation has no active Socratic skill.")
             version = active["versionRef"]
             body = verified(registry, owner, version)
+            skill = registry.detail(owner, SKILL, workspace=WORKSPACE)
+
+            def still_selected():
+                # This channel only sends an explicit skill. It must not
+                # inspect or depend on the learner profile.
+                try:
+                    latest = registry.detail(owner, SKILL, workspace=WORKSPACE)
+                    current = chats.get(owner, WORKSPACE, chat_id)
+                except (ChatNotFound, SkillNotFound, ValueError):
+                    return False
+                cookie = request.app.state.gateway_config.session_cookie
+                live = request.app.state.gateway_sessions.principal(request.cookies.get(cookie), principal.origin)
+                return (latest["enabled"] and latest["versionRef"] == version
+                        and latest["enablementRevision"] == skill["enablementRevision"]
+                        and current["revision"] == row["revision"]
+                        and live is not None and live.session_hash == principal.session_hash)
+
             resolver = lambda o, s, v: ReviewedManifest(MANIFEST, ReviewedSkill(s, v, frozenset(), starter_pack=True)) if (
                 o == owner and s == SKILL and v == version) else None
             selection = SkillTurns(registry, chats, permissions, prefs, resolver).prepare_turn(
@@ -265,24 +285,32 @@ def make_chat_router(require_session, require_csrf):
             if not any(s["skillId"] == SKILL and s["status"] == "approved" for s in selection["skills"]):
                 raise HTTPException(409, "This skill is not enabled for the conversation.")
             await tutor.ensure_starter(body)
+            if not still_selected():
+                raise HTTPException(409, "Conversation or skill changed. Reopen it before sending.")
         except HTTPException:
             lock.release()
             raise
-        except (httpx.HTTPError, TutorUnavailable, SelectionError, ValueError):
+        except (httpx.HTTPError, TutorUnavailable, SkillNotFound, SelectionError, ValueError):
             lock.release()
             raise HTTPException(503, "The tutor or reviewed skill is unavailable.") from None
         except BaseException:
             lock.release()
             raise
 
+        def before_send():
+            if not still_selected():
+                raise RevisionConflict("Skill selection changed before dispatch.")
+
         async def events():
             try:
-                async for event in tutor.stream(text=message.text, active=True,
+                async for event in tutor.stream(text=message.text, active=True, before_send=before_send,
                                                 native_session_id=row.get("nativeSessionId")):
                     if event["type"] == "session":
                         chats.bind_upstream_session(owner, WORKSPACE, chat_id, event["sessionId"])
                     yield json.dumps(event, ensure_ascii=False) + "\n"
-            except (httpx.HTTPError, TutorUnavailable, WebSocketException, TimeoutError, ValueError, RevisionConflict):
+            except RevisionConflict:
+                yield json.dumps({"type": "error", "message": "Conversation or skill changed. Reopen it before sending."}) + "\n"
+            except (httpx.HTTPError, TutorUnavailable, WebSocketException, TimeoutError, ValueError):
                 yield json.dumps({"type": "error", "message": "The tutor connection ended. Check model settings and reload the conversation."}) + "\n"
             finally:
                 lock.release()

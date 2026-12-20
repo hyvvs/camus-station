@@ -265,6 +265,12 @@ class TeachingSettings:
         async with resolver.owner_client(principal).http() as client:
             return await resolver.verify_owner(client, principal)
 
+    def revision(self, principal):
+        # A session-scoped change signal. Polls and deferred work must never
+        # fetch preferences, subject names, history or recommendation evidence.
+        counters = self.vault.revisions(principal.subject, KIND, ("access", "choices", "recommendations"))
+        return digest(["teaching-revision", principal.session_hash, principal.subject, counters])
+
     def access(self, principal):
         return self.vault.get(principal.subject, KIND, "access") or dict(
             enabled=False, paused=[], revision=0)
@@ -337,8 +343,9 @@ class TeachingSettings:
             return dict(available=False, snoozed=until > now)
         if action == "recommend":
             profile = self.profile(principal, actor)
-            if profile["revision"] != choices_revision or self.vault.revision(
-                    principal.subject, KIND, "access") != access["revision"]:
+            if profile["revision"] != choices_revision or self.vault.revisions(
+                    principal.subject, KIND, ("access", "choices", "recommendations")) != (
+                    access["revision"], choices_revision, settings["revision"]):
                 raise HTTPException(409, CHANGED)
             # Only the effective, closed practice controls for this destination.
             practice = effective(profile, profile["assignments"].get(key, ""))
@@ -582,10 +589,10 @@ class TeachingSettings:
         expected = profile["revision"]
 
         def current():
-            check_access()
-            if vault.revision(owner, KIND, "choices") != expected:
+            if vault.revisions(owner, KIND, ("access", "choices")) != (consent, expected):
                 raise HTTPException(409, CHANGED)
 
+        current()
         hints = " ".join(CUES[field][values[field]] for field in CUES if field in values)
         return ("\nWhen choosing evidence or a recall target, apply these preferences only if "
                 "consistent with the current request, evidence and output constraints. "
@@ -599,6 +606,11 @@ def register_learner_settings(app, write_dependency, json_body, enabled, still_c
     @app.post("/gateway/study-context/teaching/{action}")
     async def teaching(action: str, request: Request, principal=Depends(write_dependency)):
         enabled(principal)
+        if action == "changes":
+            exact(await json_body(request))
+            change_id = service.revision(principal)
+            still_current(request, principal)
+            return JSONResponse({"changeId": change_id}, headers={"Cache-Control": "no-store"})
         if action not in {"inspect", "state", "pause", "enable", "select", "save", "move",
                           "forget", "clear", "undo", "review", "apply", "decline",
                           "recommendations", "window", "method-choice", "compare", "recommend", "dismiss", "snooze"}:
@@ -609,12 +621,24 @@ def register_learner_settings(app, write_dependency, json_body, enabled, still_c
         view = digest(["teaching-view", principal.subject, principal.session_hash])
         if isinstance(data, dict) and data.pop("viewId", view) != view:
             raise HTTPException(409, CHANGED)
+        # A watched result and its change signal must describe the same
+        # snapshot, even if a different device writes during native reads.
+        reading = action in {"inspect", "state", "window", "review", "recommend"}
+        watch = isinstance(data, dict) and "watchChanges" in data
+        if watch:
+            valid(reading and data.pop("watchChanges") is True)
+        watched = service.revision(principal) if reading else None
         if action == "compare":
             from teaching_transfer import compare
             result = await compare(service, principal, data, lambda: still_current(request, principal))
         else:
             result = await service.edit(principal, action, data, lambda: still_current(request, principal))
         still_current(request, principal)
+        if watched:
+            if service.revision(principal) != watched:
+                raise HTTPException(409, CHANGED)
+            if watch:
+                result = dict(result, changeId=watched)
         if action in ("inspect", "state"):
             result = dict(result, viewId=view)
         return JSONResponse(result, headers={"Cache-Control": "no-store"})

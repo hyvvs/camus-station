@@ -155,7 +155,7 @@ class CourseCases(unittest.TestCase):
         self.assertEqual((self.admissions,self.retries,len(self.sent)),(1,0,1))
         self.assertEqual(len(self.document["scenes"]),1)
 
-    def course(self, fail=False, *, restart=False, paused=False):
+    def course(self, fail=False, *, restart=False, paused=False, stop_at_outline=False):
         self.setup_library(False)
         f = self.fixture
         one = self.answer
@@ -164,7 +164,7 @@ class CourseCases(unittest.TestCase):
         f.response = httpx.Response(200,json=self.result)
         self.library("course-review",409)
         self.assertFalse(self.sent)
-        self.install_planner(fail, restart, paused)
+        self.install_planner(fail, restart, paused, stop_at_outline)
         self.library("course-review",400,mode="allow-outside")
         key = self.library("course-review")["scope"]
         self.library("lesson",409,scope=key)
@@ -175,7 +175,7 @@ class CourseCases(unittest.TestCase):
         self.answer = one
         self.question = dict(question=self.opts["question"],agents=["camus-guide","camus-reader"])
 
-    def install_planner(self, fail=False, restart=False, paused=False):
+    def install_planner(self, fail=False, restart=False, paused=False, stop_at_outline=False):
         f = self.fixture
         self.retries = 0
         self.admissions = self.polls = self.stage_reads = 0
@@ -201,6 +201,9 @@ class CourseCases(unittest.TestCase):
                     await step("claim",409,run="run-foreign")
                     await step("search_web",409)
                     self.assertEqual(await step("claim"),{})
+                    if stop_at_outline:
+                        await step("outline", 409)
+                        return httpx.Response(409)
                     self.assertNotIn("fixture-quote",str(await step("outline")))
                     plan = await step("content")
                     if fail:

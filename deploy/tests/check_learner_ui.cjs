@@ -13,6 +13,10 @@ import json,sys
 from test_learner_settings import TeachingTests
 case=TeachingTests()
 case.setUp()
+from test_teaching_handoffs import Handoffs
+other = Handoffs()
+other.f = case.f
+device = other.device()
 import httpx
 version=7
 attempts,evidence,notes=[],[],{}
@@ -71,9 +75,13 @@ try:
         version+=1
         print(json.dumps([200,{}]),flush=True)
         continue
-    response=case.f.client.post("/gateway/study-context/teaching/"+action,headers=case.f.headers,json=data)
+    if action.startswith("device."):
+        response=device(action[7:], **data)
+    else:
+        response=case.f.client.post("/gateway/study-context/teaching/"+action,headers=case.f.headers,json=data)
     print(json.dumps([response.status_code,response.json()]),flush=True)
 finally:
+ other.doCleanups()
  case.doCleanups()
 `;
 async function main(){
@@ -135,7 +143,7 @@ async function main(){
  const page=await context.newPage();
  context.setDefaultTimeout(4500);
  const errors=[];
- let opened=0,unreachable=false;
+ let opened=0,unreachable=false,remote;
  const writes=[];
  try{
    await context.route("**/*",async route=>{
@@ -151,12 +159,13 @@ async function main(){
        assert.equal(req.postDataJSON().objective,"point");
      }
      if (unreachable) return route.abort("connectionfailed");
-     if (!["state","inspect","window","review","recommend","compare"].includes(u.pathname.split("/").pop()))
+     if (!["state","inspect","window","review","recommend","compare","changes"].includes(u.pathname.split("/").pop()))
        writes.push(u.pathname);
      opened++;
      const [status,json]=await new Promise(resolve=>{
        queue.push(resolve);
-       serviceJob.stdin.write(JSON.stringify([u.pathname.split("/").pop(),req.postDataJSON()])+"\n");
+       const device=req.frame().page()===remote ? "device." : "";
+       serviceJob.stdin.write(JSON.stringify([device+u.pathname.split("/").pop(),req.postDataJSON()])+"\n");
      });
      assert.doesNotMatch(JSON.stringify(json),/private-key|private observation|private source/);
      return route.fulfill({status,json});
@@ -226,6 +235,40 @@ async function main(){
    await other.close();
    await control(page,"Resume for this chat").click();
    await page.getByText("A principle · A concise overview · A hint first",{exact:true}).waitFor();
+   // A second authenticated session has neither cookies nor BroadcastChannel
+   // in common with the first. Advance only its teaching poll, without focus.
+   remote=await context.newPage();
+   await remote.addInitScript(()=>{
+     Object.defineProperty(window,"BroadcastChannel",{value:undefined});
+     const interval=window.setInterval.bind(window);
+     window.setInterval=(callback,ms,...rest)=>{
+       if (ms===12000) window.pollTeaching=callback;
+       return interval(callback,ms,...rest);
+     };
+   });
+   await (await setup(remote)).click();
+   await field(remote,"Pace").selectOption("step");
+   const remoteReview=remote.locator("[data-camus-learning-review]");
+   await control(remoteReview,"Review attempts").click();
+   await control(remoteReview,"Review teaching suggestion").click();
+   await control(remoteReview,"Save preference").waitFor();
+   await toggle.click();
+   await page.getByText(/Paused everywhere/).waitFor();
+   const beforePoll=writes.length;
+   await remote.evaluate(()=>window.pollTeaching());
+   await remoteReview.getByText(/The review changed/).waitFor();
+   await remote.getByRole("alert").waitFor();
+   assert.equal(await remote.getByRole("switch",{name:"Personalize guided study"}).isChecked(),false);
+   assert.equal(await field(remote,"Pace").inputValue(),"step");
+   assert.equal(await control(remoteReview,"Save preference").count(),0);
+   assert.equal(writes.length,beforePoll);
+   await control(remote,"Discard edits and reload").click();
+   await remote.locator("select:has(option:checked[value=concise])").waitFor();
+   await toggle.click();
+   await page.getByText(/On for guided study/).waitFor();
+   await remote.evaluate(()=>window.pollTeaching());
+   await remote.getByRole("switch",{name:"Personalize guided study",checked:true}).waitFor();
+   await remote.close();
    const review=page.locator("[data-camus-learning-review]");
    await control(review,"Review attempts").click();
    const preview=()=>control(review,"Review teaching suggestion").click();
