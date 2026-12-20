@@ -187,6 +187,56 @@ def check_hits(db, job, hits):
             raise Refused(410)
 
 
+_SUPER = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+_MARK = re.compile(r"\[([1-9]\d{0,3})\]|(["+_SUPER+r"]{1,4})(?!["+_SUPER+r"])")
+_NOTE = re.compile(r"^[ \t]*(?:\[(\d{1,4})\]|(["+_SUPER+r"]{1,4})|(?:footnote|note) +(\d{1,4})[.:])"
+                   r"[ \t]+(?=\S)", re.I|re.M)
+
+
+def note_number(match):
+    return next(s for s in match.groups() if s).translate(str.maketrans(_SUPER,"0123456789"))
+
+
+def footnotes(text, start, quote):
+    """Only explicit, uniquely numbered notes on this verified unit.
+
+    Resolve after reconstructing the unit, so an FTS split cannot detach
+    an exception. Never follow a note into the next page or edition.
+    """
+    refs = set()
+    for m in _MARK.finditer(quote):
+        before = quote[:m.start()].rstrip()
+        if not before or (m[2] and (before[-1].isdigit() or len(before.split()[-1])==1)):
+            continue  # a definition, or a likely math exponent
+        refs.add(note_number(m))
+    if not refs:
+        return [],0
+    if len(refs)>4:
+        return [],len(refs)
+    definitions = list(_NOTE.finditer(text))
+    spans = {}
+    seen = set()
+    for i,m in enumerate(definitions):
+        key = note_number(m)
+        if key not in refs:
+            continue
+        if key in seen:
+            spans.pop(key,None)
+            continue
+        seen.add(key)
+        if m.start() < start+len(quote):
+            continue
+        stop = definitions[i+1].start() if i+1<len(definitions) else len(text)
+        paragraph = re.search(r"\n[ \t]*\n",text[m.end():stop])
+        if paragraph:
+            stop = m.end()+paragraph.start()
+        note = text[m.start():stop].strip()
+        if 0 < len(note) <= 1400 and note.endswith((".", "!", "?", "。", "”", '"', ")")):
+            offset = text.index(note,m.start(),stop)
+            spans[key] = (offset,offset+len(note))
+    return sorted(spans.values()),len(refs)-len(spans)
+
+
 def read_page(db, job, scope, first, last, options):
     number = options["page"]
     if not first <= number <= last:
@@ -201,6 +251,10 @@ def read_page(db, job, scope, first, last, options):
         if hit["citationId"] != options["citationId"] or text[start:hit["end"]] != quote:
             raise Refused(409)
         result["citation"] = hit
+        spans, missing = footnotes(text,start,quote)
+        if spans or missing:
+            result["noteSpans"] = [list(pair) for pair in spans]
+            result["unresolvedNotes"] = missing
         result["reading"] = reading_links(db, job, number, first, last, quote, result["adjacent"])
     return result
 

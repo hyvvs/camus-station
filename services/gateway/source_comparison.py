@@ -127,6 +127,55 @@ def paired(rows):
                 yield kind, i, j
 
 
+_POPULATIONS = {word: group.split()[0] for group in (
+    "children child kids pediatric paediatric", "adults adult", "infants infant newborns",
+    "adolescents adolescent teenagers teens", "elderly seniors",
+    "students learners pupils", "teachers educators instructors", "novices beginners",
+    "experts professionals", "women females", "men males", "patients patient",
+    "mice mouse", "rats rat", "humans human",
+) for word in group.split()}
+
+
+def populations(text):
+    return {_POPULATIONS[w] for w in re.findall(r"[^\W_]+",text.casefold()) if w in _POPULATIONS}
+
+
+def concept_pairs(rows):
+    """Strongest topical match per pair of selections. No cross-book retrieval."""
+    prepared = [(i,src,row,set(row.get("topics",()))) for i,(src,row) in enumerate(rows)
+                if row.get("topics") and not row.get("connection")]
+    best = {}
+    for pos,(i,src,a,left) in enumerate(prepared):
+        for j,dst,b,right in prepared[pos+1:]:
+            shared = len(left & right)
+            if shared < 2 or a["quote"].casefold().split()==b["quote"].casefold().split():
+                continue
+            if src == dst and a["section"]["first"] == b["section"]["first"]:
+                continue
+            # Existing comparable frames have a more specific interpretation.
+            if src!=dst and signal(fingerprints(a["quote"]),fingerprints(b["quote"])):
+                continue
+            key = src,dst
+            changed = populations(a["quote"]) != populations(b["quote"])
+            rank = (shared, not changed, -len(left|right), -i, -j)
+            if key not in best or rank > best[key][0]:
+                best[key] = rank, (i,j,changed)
+    for _,pair in sorted(best.values(),reverse=True)[:8]:
+        yield pair
+
+
+def topic_links(matches):
+    return concept_pairs((m["source"],dict(m,quote=m["hit"]["quote"])) for m in matches)
+
+
+def note_pairs(matches):
+    positions = {(row["source"],row["hit"]["citationId"]): n for n,row in enumerate(matches)
+                 if row.get("footnote")}
+    for i,row in enumerate(matches):
+        for key in row.get("notes",()):
+            yield i,positions[row["source"],key]
+
+
 def connected_passages(matches):
     # Passage IDs are edition-bound. Still resolve only inside this selection
     # row. Two authorized ranges can refer to the same document.
@@ -177,6 +226,11 @@ def lesson_link(matches, left, right):
                 return f"Why does passage {i+1} point to the section in passage {j+1}?"
             if role:
                 return f"How does the possible {role} in passage {j+1} relate to passage {i+1}?"
+    for i,j,changed in topic_links(matches):
+        if {left,right} == {i,j}:
+            prompt = ("Which groups does each study describe?" if changed else
+                      "What idea do the authors describe differently?")
+            return f"Compare with passage {left+1}   ·   {prompt}"
     return None
 
 
@@ -186,6 +240,17 @@ def reading_guide(matches):
     links = [f"{i} to {j} ({kind})" for i,j,kind in connected_passages(matches)]
     guide = (" Consider these passage links: "+", ".join(links[:8])+
              ". Check both texts. A reference or neighboring sentence alone proves no relationship.") if links else ""
+    notes = [f"{i} with {j}" for i,j in note_pairs(matches)]
+    if notes:
+        guide += (" Keep each claim with its footnote: "+", ".join(notes)+
+                  ". Read all qualifications. Do not generalize beyond the stated population.")
+    if any(m.get("unresolvedNotes") for m in matches):
+        guide += " Some references are unresolved. Do not infer their content."
+    topics = [f"{i} and {j}" for i,j,_ in topic_links(matches)]
+    if topics:
+        guide += (" Read "+", ".join(topics)+" for a possible shared topic. "
+                  "Shared topics alone establish neither agreement nor disagreement. "
+                  "Check populations and exceptions before comparing.")
     if not pairs:
         return guide
     indexes = ", ".join(f"{i} and {j}" for _,i,j in pairs[:8])
@@ -197,16 +262,35 @@ def compare_sections(groups):
     """Promote competing claims before similar passages and general hits."""
     rows = [(i,hit) for i,group in enumerate(groups) for hit in group]
     differing, similar = set(), set()
+    related = {n for i,j,_ in concept_pairs(rows) for n in (i,j)}
     for kind,i,j in paired(rows):
         (differing if kind == "different" else similar).update((i,j))
     result = [[] for _ in groups]
+    # The five-slide limit can otherwise retain only incidental number
+    # changes and discard both sides of a comparison with their exceptions.
+    # A directly competing pair still has first priority.
+    qualified = {n for n in related if rows[n][1].get("notes")}
     for pos in sorted(range(len(rows)), key=lambda n: (
-            n not in differing, not rows[n][1]["section"]["review"], n not in similar)):
+            n not in differing, n not in qualified, not rows[n][1]["section"]["review"],
+            n not in similar, n not in related)):
         source, hit = rows[pos]
         if pos in differing:
             hit = dict(hit, section=dict(hit["section"], review=True))
         result[source].append(hit)
     return result
+
+
+def evidence_relation(value, matches, i, j, left, right, originals=None):
+    decision = relationship(value,left,right,originals)
+    # A note may narrow an otherwise identical claim. A lexical bridge
+    # supplies a reading cue, never sufficient proof of either direction.
+    a,b = matches[i],matches[j]
+    if any(m.get("notes") or m.get("unresolvedNotes") or m.get("footnote") for m in (a,b)):
+        return "uncertain"
+    if (len(set(a.get("topics",())) & set(b.get("topics",())))>=2
+            and not signal(fingerprints(left),fingerprints(right)) and left.casefold()!=right.casefold()):
+        return "uncertain"
+    return decision
 
 
 def relationship(value, left, right, originals=None):
@@ -224,6 +308,8 @@ def relationship(value, left, right, originals=None):
             if (text.count(excerpt) != 1 or re.search(r"\d|[%/]", outside)
                     or (_SCOPE | _TRENDS.keys()).intersection(re.findall(r"\w+", outside.casefold()))):
                 return "uncertain"
+    if value in ("supports","contrasts") and populations(left)!=populations(right):
+        return "uncertain"
     hint = signal(fingerprints(left), fingerprints(right))
     identical = left.casefold().split() == right.casefold().split()
     if value in ("contrasts", "qualifies") and (identical or hint == "similar"):

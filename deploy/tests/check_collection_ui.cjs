@@ -123,9 +123,12 @@ async function check() {
               pending:4,cursor:4,sha256:"f".repeat(64),state:"canceled",issues:[],chapters:[],failed:0});
             if(api.endsWith("/synthesis/review"))return json({scope:"review",provider:"Fixture",model:"Local",
               incomplete:true,coverage:[{first:1,last:8,total:8,partial:true,searchable:4,sampled:3,
-                gaps:[[2,3],[6,7]],selected:2,omittedReviews:1}],
-              passages:["Light follows a straight line.","However, refraction changes that path."].map((quote,i)=>({
-                source:0,hit:{quote,page:i?8:1,start:0,citationId:"c"+i},section:{review:!!i}}))});
+                gaps:[[2,3],[6,7]],selected:3,candidates:5,omittedReviews:1}],
+              connections:[{left:1,right:3,differentGroups:false}],
+              passages:["Light follows a straight line [1].","[1] Only in a uniform medium.",
+                "However, refraction changes that path."].map((quote,i)=>({
+                source:0,notes:i===0?["c1"]:undefined,footnote:i===1,
+                hit:{quote,page:i===2?8:1,start:i===1?150:0,citationId:"c"+i},section:{review:i===2}}))});
             if(api.endsWith("/synthesis/create")) {
               window.payload=body;
               return json({lessonId:"stage-new"});
@@ -351,6 +354,10 @@ async function check() {
       await save.waitFor();
       assert(await save.isDisabled());
       await page.getByText(/Missing units 2–3, 6–7/).waitFor();
+      await page.getByText(/3 of 5 passages selected/).waitFor();
+      await page.getByText(/Read with note 2/).waitFor();
+      await page.getByText(/Footnote 2 · Unit 1/).waitFor();
+      await page.getByText(/Passages 1 and 3 · Look for a shared idea/).waitFor();
       const consent=page.getByLabel("Use this incomplete sample");
       await consent.scrollIntoViewIfNeeded();
       await capture("coverage");

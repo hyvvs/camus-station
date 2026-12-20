@@ -6,7 +6,7 @@ import sqlite3
 import time
 
 from document_evidence import ChapterQuery, SCRIPT, checked_text, citation, folded, script_rows, stride, terms
-from document_evidence import DIRECTED, local_span, outline_links
+from document_evidence import DIRECTED, _MARK, footnotes, local_span, outline_links
 from document_index import Refused
 
 # Navigation words are not topic terms. An empty topic requests an overview
@@ -105,7 +105,7 @@ def changed_number(first_values, text):
     key = " ".join(text.casefold().split())
     # Page furniture and citations often vary only in a locator. Retain the
     # noun so the same numerical claim can still be compared across chapters.
-    key = re.sub(r"\b(chapter|section|page|table|figure|fig\.|p\.|vol\.)\s+\d+(?:\.\d+)*\b",
+    key = re.sub(r"\b(chapter|section|appendix|page|table|figure|fig\.|p\.|volume|vol\.)\s+\d+(?:\.\d+)*\b",
                  r"\1 @", key)
     pattern = re.sub(r"\b\d+(?:[.,]\d+)?\b", "#", key)
     if pattern != key:
@@ -205,7 +205,73 @@ def contrast_pair(db, job, first, last, topic, picked, inspected, deadline):
             return
 
 
-def collect(db, job, first, last, topic, deadline, available, plan, compare, original):
+# Build the same small concept sets from the question in each edition.
+# A phrase counts as one concept, never as independent evidence for each
+# of its words. Only positions in the question plan leave this process.
+BROAD_SUMMARY = re.compile(r"\b(?:summari[sz]e|summar(?:y|ies)|overview)\b",re.I)
+METHODS = (
+    ("retrieval practice", "active recall", "practice testing", "self testing", "testing effect"),
+    ("spaced practice", "distributed practice", "spaced repetition", "spacing effect"),
+    ("massed practice", "cramming"),
+    ("worked examples", "solved examples", "worked solutions"),
+    ("drip irrigation", "trickle irrigation"),
+)
+OUTCOMES = (
+    "memory retention retain retains retained remember remembers remembered remembering",
+    "comprehension understanding understand understood",
+    "performance achievement attainment",
+    "scores score grades marks",
+    "adults adult",
+)
+OUTCOMES = tuple(tuple(words.split()) for words in OUTCOMES)
+GENERIC = set("their them might through help helps helped using used research paper different "
+              "results author explanation explain participants group people topic discuss "
+              "studied paper compare connection link links practice example examples also".split())
+
+
+class QueryTopics:
+    def __init__(self, body, topic):
+        text = self.normal(body)
+        fields, remaining = [], concepts(topic) - GENERIC
+        for group in METHODS:
+            if any(f" {phrase} " in text for phrase in group):
+                fields.append(group)
+                for phrase in group:
+                    remaining -= concepts(set(phrase.split()))
+        self.methods = len(fields)
+        for group in OUTCOMES:
+            if remaining.intersection(group):
+                fields.append(group)
+                remaining.difference_update(group)
+        for word in sorted(remaining):
+            fields.append(tuple(FAMILIES.get(word, (word,))))
+        self.fields = fields if 2 <= len(fields) <= 8 and any(len(g)>1 for g in fields) else []
+        self.probe = ""
+        if self.fields:
+            # Search for a concept together with another, so a very
+            # frequent subject cannot bury a distant paraphrase.
+            main = max(self.fields, key=len) if not self.methods else fields[0]
+            others = {term for group in fields if group != main for term in group}
+            self.probe = alternatives(main)+" AND "+alternatives(others)
+
+    @staticmethod
+    def normal(text):
+        return " "+" ".join(WORD.findall(text.casefold()))+" "
+
+    def positions(self, quote):
+        text = self.normal(quote)
+        slots = [i for i,group in enumerate(self.fields) if any(f" {term} " in text for term in group)]
+        if len(slots) < 2 or (self.methods and slots[0] >= self.methods):
+            return []
+        return slots
+
+    def rows(self, db, low, high):
+        return db.execute("SELECT rowid, page, offset, body FROM passages WHERE "
+                          "rowid BETWEEN ? AND ? AND passages MATCH ? ORDER BY rowid LIMIT 48",
+                          (low, high, self.probe))
+
+
+def collect(db, job, first, last, topic, deadline, available, plan, compare, original, topics):
     anchors = concepts(original) if compare and original != topic else set()
     cuts, sections = regions(job, first, last)
     if available:
@@ -219,6 +285,8 @@ def collect(db, job, first, last, topic, deadline, available, plan, compare, ori
         seen = set()
         best = {True: {}, False: {}}
         def candidates():
+            if topics and topics.probe:
+                yield from topics.rows(db,start*stride(job),stop*stride(job)-1)
             for lo,hi,_,rest in plan.focus:
                 if max(lo,start) < min(hi+1,stop):
                     yield from windows(db,max(lo,start)*stride(job),min(hi+1,stop)*stride(job)-1,rest,deadline)
@@ -233,9 +301,17 @@ def collect(db, job, first, last, topic, deadline, available, plan, compare, ori
             if not start <= row["page"] < stop:
                 raise Refused(410)
             inspected.add(row["page"])
-            for candidate in sentences(row, topic):
+            probe = topics and topics.probe
+            for candidate in sentences(row, set() if probe else topic):
                 score, pivot, page, offset, text = candidate
-                if len(anchors) >= 2:
+                slots = topics.positions(text) if probe else []
+                if probe:
+                    literal = topic.intersection(WORD.findall(text.casefold()))
+                    if not slots and not literal:
+                        continue
+                    score = (len(literal)+2*len(slots), *score[1:])
+                    candidate = score, pivot, page, offset, text
+                if len(anchors) >= 2 and not slots:
                     words = set(WORD.findall(text.casefold()))
                     # An alias alone is weak. Require two distinct concepts
                     # for a passage containing none of the original terms.
@@ -334,6 +410,17 @@ POINTER = re.compile(r"^(?:see(?: also)?|refer to|turn to|compare(?: with)?)\s+"
                      r"(?:chapter|section|part|appendix)\s+", re.I)
 CUE = re.compile(r"\b(?:because|therefore|thus|due to|as a result|for (?:example|instance)|"
                  r"this (?:means|explains|happens|occurs)|however|unless|by contrast|instead)\b", re.I)
+
+
+def include_markers(body, start, text):
+    # A typesetter may put markers just after the full stop. Include
+    # only a trailing marker run, never the beginning of a definition.
+    end = start+len(text)
+    following = body[end:]
+    extra = re.match(r"(?:[ \t]+(?:"+_MARK.pattern+r")){1,4}(?=[ \t]*(?:\n|$))",following)
+    if extra and len(text)+extra.end()<=1400:
+        return text+extra[0]
+    return text
 
 
 def include_pointer(body, start, text):
@@ -451,15 +538,64 @@ def link_passages(db, job, scope, first, last, plan, hits, sampled, deadline):
     return kept
 
 
+def attach_notes(db,job,scope,first,last,hits):
+    """Keep an annotated claim and its notes together inside eight slots."""
+    bundles, notes = [], {}
+    for hit in hits:
+        refs = []
+        if _MARK.search(hit["quote"]):
+            _, body = checked_text(db,job,hit["page"])
+            spans,missing = footnotes(body,hit["start"],hit["quote"])
+            if missing:
+                hit["unresolvedNotes"] = missing
+            for start,end in spans:
+                key = (hit["page"],start)
+                if key not in notes:
+                    note = citation(db,job,scope,first,last,hit["page"],start,body[start:end])
+                    note.update(footnote=True,section=dict(hit["section"],review=False))
+                    notes[key] = note
+                refs.append(notes[key])
+            if refs:
+                hit["notes"] = [ref["citationId"] for ref in refs]
+        bundles.append((hit,refs))
+    if not notes:
+        return hits,0
+    kept, seen, omitted = [], set(), 0
+    # When a note matched the query on its own, replace that fragment
+    # with the complete definition and its own exact citation only once.
+    # Preserve a direct multi-concept answer even when a run of incidental
+    # numbers fills all remaining review slots. Keep revisions ahead of
+    # other candidates, including less relevant mentions of a single term.
+    leader = next((h for h,_ in bundles if h.get("topics")),None)
+    for hit,refs in sorted(bundles,key=lambda pair: (
+            pair[0] is not leader, not pair[0]["section"]["review"])):
+        if any(n["page"]==hit["page"] and n["start"] <= hit["start"] < n["end"] for n in notes.values()):
+            continue
+        extra = [n for n in refs if n["citationId"] not in seen]
+        if len(kept)+1+len(extra)>8:
+            omitted += 1
+            continue
+        kept.extend([hit,*extra])
+        seen.update(r["citationId"] for r in [hit,*extra])
+    for hit in kept:
+        if hit.get("connection",{}).get("anchor") not in seen:
+            hit.pop("connection",None)
+    return kept,omitted
+
+
 def overview(db, job, scope, first, last, query):
     plan = ChapterQuery(job,first,last,query)
     topic = set(terms(plan.body) if SCRIPT.search(plan.body) else WORD.findall(plan.body.casefold())) - FRAME
     explain = bool(EXPLAIN.search(query)) and not (query.startswith('"') and query.endswith('"'))
     if explain:
         topic -= PROMPT_WORDS
+    if topic - {"footnote","footnotes","exception","exceptions","limitations"}:
+        topic -= {"footnote","footnotes","exception","exceptions","limitations"}
     if len(topic) > 40:
         raise Refused(400)
     compare = bool(COMPARISON.search(query) and not SCRIPT.search(query))
+    topics = (QueryTopics(plan.body,topic) if not SCRIPT.search(query) and
+              (explain or compare or not BROAD_SUMMARY.search(query)) and not query.startswith('"') else None)
     expanded = comparison_terms(topic) if compare else topic
     # A single broad synonym ("learners" for "students") can retrieve an
     # unrelated finding. Prefer a literal anchor and its checked opposing
@@ -484,10 +620,10 @@ def overview(db, job, scope, first, last, query):
         groups, sampled = [], set()
         for lo,hi in plan.ranges:
             pages = [n for n in available if lo <= n <= hi]
-            picked, boundaries, count = collect(db,job,lo,hi,primary,deadline,pages,plan,compare,topic)
+            picked, boundaries, count = collect(db,job,lo,hi,primary,deadline,pages,plan,compare,topic,topics)
             if not picked and primary != expanded:
                 sampled.update(count)
-                picked, boundaries, count = collect(db,job,lo,hi,expanded,deadline,pages,plan,compare,topic)
+                picked, boundaries, count = collect(db,job,lo,hi,expanded,deadline,pages,plan,compare,topic,topics)
             groups.append([(row,boundaries) for row in picked])
             sampled.update(count)
         # Round-robin across explicitly requested chapters without
@@ -498,6 +634,7 @@ def overview(db, job, scope, first, last, query):
         for (_, pivot, page, offset, text), sections in selected[:8]:
             _, body = checked_text(db, job, page)
             offset, text = original_span(body, offset, text)
+            text = include_markers(body,offset,text)
             if explain:
                 text = include_pointer(body,offset,text)
                 if any(h["page"] == page and h["start"] <= offset < h["end"] for h in hits):
@@ -511,8 +648,14 @@ def overview(db, job, scope, first, last, query):
             hits.append(hit)
         if explain and hits:
             hits = link_passages(db,job,scope,first,last,plan,hits,sampled,deadline)
+        if topics and topics.probe:
+            for hit in hits:
+                if slots := topics.positions(hit["quote"]):
+                    hit["topics"] = slots
+        hits,omitted = attach_notes(db,job,scope,first,last,hits)
         return dict(hits=hits, retrieval="section-extracts",
                     coverage=dict(first=first, last=last, searchable=ready, sampled=len(sampled), gaps=gaps,
+                                  **({"omittedBundles":omitted} if omitted else {}),
                                   complete=ready == last-first+1))
     except sqlite3.OperationalError as error:
         if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT:

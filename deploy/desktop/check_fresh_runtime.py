@@ -384,6 +384,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"sections":sections})
         if "passages" in data:
             assert set(data)=={"passages","question"}
+            if data["question"]=="Explain retrieval practice and memory in students":
+                rows = data["passages"]
+                assert [p["source"] for p in rows]==[1,1,2]
+                assert [p["unit"] for p in rows]==[1,1,3]
+                assert all(set(p)=={"index","text","source","unit"} for p in rows)
+                assert "retrieval practice" in rows[0]["text"] and "Beginners were excluded" in rows[1]["text"]
+                assert "Active recall" in rows[2]["text"] and "0 with 1" in system["content"]
+                assert "0 and 2" in system["content"]
+                return self.reply({"matches":[{"index":0,"excerpt":"Students retained more facts"}]})
             summary=data["question"]=="Summarize the telescope across sources"
             assert summary or data["question"]=="Which telescope?"
             chosen=data["passages"]

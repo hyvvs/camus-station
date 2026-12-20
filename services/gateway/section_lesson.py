@@ -7,10 +7,10 @@ import httpx
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from chat_collection import linked_match, section_group
+from chat_collection import allocate, linked_match, section_group
 from material_resolution import digest, material_body
 from merge_contracts.study_context import ContextError, NativePointer, ScopedResourceSelection
-from source_comparison import compare_sections, reading_guide, relationship
+from source_comparison import compare_sections, reading_guide, evidence_relation, topic_links
 from source_turn import checked_generation, extract, refuse, route
 from study_evidence import require
 from study_lesson import save_lesson
@@ -46,23 +46,19 @@ def sample(results, items):
         groups.append(hits)
         coverage.append(dict(first=first, last=last, total=total, searchable=ready, sampled=inspected,
                              partial=ready < size, gaps=gaps, moreGaps=missing < size-ready,
-                             omittedReviews=0))
+                             omittedBundles=meta.get("omittedBundles",0)))
+        require(type(coverage[-1]["omittedBundles"]) is int and 0<=coverage[-1]["omittedBundles"]<=8)
     groups = compare_sections(groups)
-    for i,group in enumerate(groups):
-        coverage[i]["omittedReviews"] = sum(h["section"]["review"] for h in group)
-        groups[i] = [h for h in group if len(h["quote"]) <= 320]
-    selected = [[] for _ in groups]
-    slots = 5
-    for rank in range(max(map(len, groups))):
-        for i, group in enumerate(groups):
-            if slots and rank < len(group):
-                hit = group[rank]
-                selected[i].append(hit)
-                coverage[i]["omittedReviews"] -= int(hit["section"]["review"])
-                slots -= 1
+    selected = allocate(groups,5,max_length=320)
     matches = []
     for i, group in enumerate(selected):
-        coverage[i]["selected"] = len(group)
+        if not group:
+            raise HTTPException(422, "A passage and its footnotes must fit together. Narrow the topic or study that passage directly.")
+        omitted = [h for h in groups[i] if h not in group]
+        coverage[i].update(selected=len(group), candidates=len(groups[i]),
+                           omittedReviews=sum(h["section"]["review"] for h in omitted),
+                           omittedNotes=sum(bool(h.get("notes")) for h in omitted),
+                           unresolvedNotes=sum(h.get("unresolvedNotes",0) for h in group))
         for hit in sorted(group, key=lambda h: (h["page"], h["start"])):
             matches.append(linked_match(hit,i))
     if len(matches) < 2:
@@ -105,7 +101,8 @@ def validate(obj, matches):
             link = part["link"]
             if type(link) is not int or not 0 <= link < i:
                 refuse()
-            section.update(link=link, relation=relationship(part["relation"], sections[link]["excerpt"], hit["quote"]))
+            section.update(link=link, relation=evidence_relation(
+                part["relation"],matches,link,i,sections[link]["excerpt"],hit["quote"]))
         sections.append(section)
     return dict(sections=sections)
 
@@ -189,10 +186,13 @@ async def run(service, principal, context, selection, revision, doc, action, req
         binding = digest(["section-lesson", principal.session_hash, destination, recipient.to_payload(),
                           model["stamp"], question, items, [s for _, s in sources],
                           [p.to_payload() for p in selection.references], coverage, matches])
-        incomplete = any(row["partial"] or row["omittedReviews"] for row in coverage)
+        incomplete = any(row["partial"] or row["omittedReviews"] or row["omittedBundles"]
+                         or row["omittedNotes"] or row["unresolvedNotes"] for row in coverage)
         if review:
             return dict(scope=reader.issue(binding, 300), model=model["model"], provider=model["provider"],
-                        coverage=coverage, passages=matches, incomplete=incomplete)
+                        coverage=coverage, passages=matches, incomplete=incomplete,
+                        connections=[dict(left=a+1,right=b+1,differentGroups=changed)
+                                     for a,b,changed in topic_links(matches)])
         require(reader.pending.get(key, (None,))[0] == binding)
         if doc["allowPartial"] is not incomplete:
             raise HTTPException(422, "Confirm the coverage shown in a new review.")

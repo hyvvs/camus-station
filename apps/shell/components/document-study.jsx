@@ -822,15 +822,28 @@ function SectionLesson({recipient,scopes}) {
           {review.coverage.map((row,i)=><div key={i} style={{display:"grid",gap:4}}>
             <strong>Source {i+1} · {scopes[i].item.name}</strong>
             <small title={scopes[i].sha256}>Edition {scopes[i].sha256.slice(0,12)} · Units {row.first}–{row.last} of {row.total}</small>
-            <small>{row.searchable} of {row.last-row.first+1} indexed · {row.sampled} sampled · {row.selected} selected</small>
+            <small>{row.searchable} of {row.last-row.first+1} indexed · {row.sampled} sampled · {row.selected}{row.candidates?" of "+row.candidates:""} passages selected</small>
             {row.partial && <small>Missing units {row.gaps.map(([a,b])=>a===b?a:a+"–"+b).join(", ")}{row.moreGaps?"…":""}.
               Check indexing before relying on this sample.</small>}
             {row.omittedReviews>0 && <small>Possible revisions left out of this sample · {row.omittedReviews}</small>}
-            {review.passages.filter(m=>m.source===i).map(({hit,section})=><div key={hit.citationId}>
-              <small>Unit {hit.page} · Character {hit.start+1}{section.review?" · Check for a revision":""}</small>
-              <blockquote>{hit.quote}</blockquote>
-            </div>)}
+            {(row.omittedNotes>0 || row.omittedBundles>0) &&
+              <small>Some passages could not fit with their notes. Narrow the topic to review them.</small>}
+            {row.unresolvedNotes>0 && <small>Some note references are unclear. Check the original before using these claims.</small>}
+            {review.passages.map(({hit,section,source,footnote,notes,unresolvedNotes},n)=>{
+              if(source!==i)return null;
+              const refs=review.passages.flatMap((m,k)=>m.source===i && notes?.includes(m.hit.citationId)?[k+1]:[]);
+              return <div key={hit.citationId}>
+                <small>{footnote?"Footnote":"Passage"} {n+1} · Unit {hit.page} · Character {hit.start+1}
+                  {section.review?" · Check for a revision":""}
+                  {refs.length?" · Read with "+(refs.length>1?"notes ":"note ")+refs.join(", "):""}
+                  {unresolvedNotes?" · Check original note":""}</small>
+                <blockquote>{hit.quote}</blockquote>
+              </div>;
+            })}
           </div>)}
+          {review.connections?.map(({left,right,differentGroups})=>
+            <small key={left+"-"+right}>Passages {left} and {right} · {differentGroups?
+              "Check which groups each finding applies to.":"Look for a shared idea expressed in different words."}</small>)}
           <small>{review.provider} · {review.model} will receive the topic, excerpts and coverage details.
             Other sections may change the interpretation. Model limits apply.</small>
           {review.incomplete && <label><input type="checkbox" checked={consent} disabled={busy}

@@ -152,7 +152,19 @@ async function check(base,out,phase,classroomRoot) {
           // Full ranges first. Switching back to a narrower scope must drop the review.
           await panel.getByLabel("Last page").first().fill("3");
           await panel.getByText("Study across sections",{exact:true}).click();
-          await panel.getByLabel("Lesson topic (optional)").fill("Lenswork");
+          const lessonTopic=panel.getByLabel("Lesson topic (optional)");
+          await lessonTopic.fill("Explain retrieval practice and memory in students");
+          await button("Review excerpts").click();
+          await panel.getByText(/Passages 1 and 3 · Look for a shared idea/).waitFor({timeout:38000});
+          await panel.getByText(/Read with note 2/).waitFor();
+          await panel.getByText(/Footnote 2 · Unit 1/).waitFor();
+          const related=await panel.locator("details[open] blockquote").allTextContents();
+          assert.equal(related.length,3);
+          assert(related[1].includes("Beginners were excluded.") && related[2].includes("Active recall"));
+          await button("Edit topic").scrollIntoViewIfNeeded();
+          await page.screenshot({path:path.join(out,"concept-review.png")});
+          await button("Edit topic").click();
+          await lessonTopic.fill("Lenswork");
           await button("Review excerpts").click();
           const create=button("Create section lesson");
           await create.waitFor({timeout:38000});
@@ -403,9 +415,17 @@ async function check(base,out,phase,classroomRoot) {
         await page.keyboard.press("Escape");
         await panel.waitFor({state:"detached"});
         const composer=page.locator('#merge-native-content textarea:visible, #merge-native-content [contenteditable="true"]:visible').first();
-        await composer.fill("Which telescope?");
-        await composer.press("Enter");
+        // A restored collection can be visible before the previous turn
+        // and the controlled editor are ready. Keep the keyboard path and
+        // wait for the real Send control. Never retry a submission.
         const index=phase==="collect"?0:1;
+        if(index) await page.getByText(/Source 2 · unit 3 · character/).first().waitFor();
+        const ask = async question => {
+          await composer.fill(question);
+          await page.locator('#merge-native-content button[aria-label="Send"]:enabled:visible').first().waitFor();
+          await composer.press("Enter");
+        };
+        await ask("Which telescope?");
         await page.getByText(/Source 1 · unit 1 · character/).nth(index).waitFor({timeout:38000});
         await page.getByText(/Source 2 · unit 3 · character/).nth(index).waitFor();
         await page.getByText(/Unclear relationship between excerpts 1 and 2/).nth(index).waitFor();
@@ -427,13 +447,23 @@ async function check(base,out,phase,classroomRoot) {
             assert(await composer.evaluate(el=>(el.value||el.textContent).includes("Preserve this draft")));
           }
           await page.setViewportSize({width:1440,height:940});
-          await composer.fill("Summarize the telescope across sources");
-          await composer.press("Enter");
+          await ask("Summarize the telescope across sources");
           await page.getByText("Section summaries",{exact:true}).waitFor({timeout:38000});
           await page.getByText(/Source 2 · unit 3 · character/).nth(2).waitFor();
           await page.getByText(/Source 2 · unit 3 · character/).nth(2).getByRole("link",{name:"View source"}).click();
           await evidence.locator("mark").waitFor();
           assert((await evidence.locator("mark").textContent()).includes("Modern observatories telescope."));
+          await closeStudy();
+          assert.equal(page.url(),address);
+          await ask("Explain retrieval practice and memory in students");
+          await page.getByText("Possible connections",{exact:true}).waitFor({timeout:38000});
+          await page.getByText(/Footnote to excerpt 1/).waitFor();
+          await page.getByText(/Active recall helped pupils/).waitFor();
+          await page.getByText(/2 of 2 passages selected · 2 cited/).waitFor();
+          const footnote=page.getByText(/Source 1 · unit 1 · character/).last().getByRole("link",{name:"View source"});
+          await footnote.click();
+          await evidence.locator("mark").filter({hasText:"Beginners were excluded."}).waitFor();
+          await page.screenshot({path:path.join(out,"cited-footnote.png")});
           await closeStudy();
           assert.equal(page.url(),address);
           await launch.click();

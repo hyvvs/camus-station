@@ -163,6 +163,15 @@ async def chat_on_index(call, sha):
         data = json.loads(chat.prompt(options["question"],matches,options["mode"])[1]["content"])
         passages = data["passages"]
         assert set(data)=={"question","passages"} and 1 <= len(passages) <= 8
+        if options["question"]=="Explain retention":
+            assert [p["unit"] for p in passages]==[105,105],passages
+            assert "Children were excluded" in passages[1]["text"]
+            answer = dict(matches=[dict(index=0,excerpt="improved retention")])
+            message = dict(role="assistant",content=json.dumps(answer))
+            raw = json.dumps(dict(choices=[dict(message=message,finish_reason="stop")]))
+            reply = validate_answer(raw,engine,options["mode"],matches)
+            await verify()
+            return reply
         if options["question"]=="Explain birefringence":
             assert [p["unit"] for p in passages] == [8,8,1401]
             assert sum(len(p["text"]) for p in passages) < 160
@@ -242,6 +251,17 @@ async def chat_on_index(call, sha):
             original = call("page",page=number)["text"]
             offset = proof_page["start"]
             assert original[offset:offset+len(term)]==term and checked.count(number)==3
+        reply = await ask("Explain retention")
+        assert "Footnote to excerpt 1" in reply and "Read with footnote 2" in reply
+        assert "2 of 2 passages selected · 2 cited" in reply and "different page" not in reply
+        refs = re.findall(r"#camus-source-([a-f0-9]{64})",reply)
+        assert len(refs)==2
+        service.app.state.connection_vault = CredentialVault(Path(folder),private)
+        for key,phrase in zip(refs,["Testing improved retention","Children were excluded"]):
+            address = dict(recipient=recipient.to_payload(),key=key)
+            proof = await lookup(service,principal,address,AsyncMock())
+            assert proof["page"]["page"]==105 and phrase in proof["excerpt"]
+        print("Reopened a claim and its footnote exception despite a partial model selection")
         reply = await ask("Explain birefringence")
         assert "speeds differ" in reply and "calcite" in reply and "possible reason" in reply, reply
         refs = re.findall(r"#camus-source-([a-f0-9]{64})",reply)
@@ -478,6 +498,217 @@ def chapter_intersections():
     print(checks,"chapter scope intersections passed")
 
 
+def note_evidence(root, chat=False):
+    from document_evidence import footnotes
+    from document_overview import include_markers
+    claim = "The revisiting method improved retention [1]."
+    note = "[1] Only experienced readers participated. Beginners were excluded."
+    plain = "The revisiting method improved retention."
+    marked = plain+" [4] [5]"
+    assert include_markers(marked+"\n[4] Additional note.",0,plain) == marked
+    assert include_markers(plain+" [4] Another observation.",0,plain) == plain
+    cross = marked+"\n[4] First exception.\n[5] Second exception."
+    assert len(footnotes(cross,0,marked)[0])==2
+    # No ambiguous or partial definition and no accidental exponent.
+    for marker, meaning in (("[7]","[7]"),("¹","1"),("[1]","[1]")):
+        sentence = "The method worked "+marker+"."
+        label = "Footnote 1:" if marker=="¹" else meaning
+        body = sentence+"\n\n"+label+" Except in dim light."
+        spans, missing = footnotes(body,0,sentence)
+        assert not missing and len(spans)==1 and body[slice(*spans[0])].endswith("Except in dim light.")
+        assert footnotes(body+"\n"+label+" Another exception.",0,sentence) == ([],1)
+        assert footnotes(body[:-1],0,sentence) == ([],1)
+        assert footnotes(sentence,0,sentence) == ([],1)
+    assert footnotes("The area is x².",0,"The area is x².")==([],0)
+
+    with pymupdf.open() as pdf:
+        for i in range(1,9):
+            page = pdf.new_page()
+            page.insert_text((32,60),claim if i==1 else ("The revisiting method held [3]." if i==6 else plain))
+            if i==1:
+                page.insert_text((32,700),note)
+            if i==2:
+                page.insert_text((32,700),"[1] Identical label but a different page.")
+            if i==7:
+                page.insert_text((32,700),"[3] Must not follow to an unrelated page.")
+        pdf.set_toc([[1,"Chapter 1: Learning",1],[1,"Chapter 2: Repetition",5]])
+        raw = pdf.tobytes()
+    folder = idx.location(root,"9"*64,"d"*64,"footnotes")
+    folder.mkdir()
+    sha = hashlib.sha256(raw).hexdigest()
+    with idx.writer(root) as lock:
+        (folder/"incoming").write_bytes(raw)
+        idx.prepare(lock,folder,sha)
+    def fetch(action,**options):
+        return idx.operate(root,folder,action,dict(sha256=sha,**options))
+    assert not fetch("step",cursor=0)["pending"]
+    result = fetch("overview",query="Explain revisiting",last=1)
+    assert [h["quote"] for h in result["hits"]]==[claim,note],result
+    lead, foot = result["hits"]
+    assert lead["notes"] == [foot["citationId"]] and foot["footnote"]
+    assert "unresolvedNotes" not in lead
+    missing, = fetch("overview",query="Summarize revisiting",first=6,last=6)["hits"]
+    assert missing["unresolvedNotes"]==1 and not missing.get("notes")
+    if chat:
+        import chat_collection as collection
+        import section_lesson as lesson
+        from study_lesson import prepare
+        from source_comparison import note_pairs
+        coverage,matches = lesson.sample([result],[dict(first=1,last=1,sha256=sha)])
+        assert list(note_pairs(matches))==[(0,1)]
+        assert matches==collection.evidence_budget([collection.section_group(result,1,1)])
+        proofs = [fetch("verify",first=1,last=1,**m["hit"]) for m in matches]
+        collection.verify_links(matches,proofs)
+        assert "0 with 1" in collection.prompt("Explain revisiting",matches,"sources-only")[0]["content"]
+        for index in (0,1):
+            found = collection.section_digest(dict(claims=[dict(index=index)]),matches)
+            assert [v["excerpt"] for v in found] == [claim,note]
+        answer = lesson.validate(dict(sections=[dict(index=0,gap="retention"),
+            dict(index=1,gap="Beginners",link=0,relation="supports")]),matches)
+        assert answer["sections"][1]["relation"] == "uncertain"
+        slides = prepare(answer["sections"],dict(coverage=coverage,synthesis=matches,items=[dict(sha256=sha)]*2),
+                         tuple(m["hit"] for m in matches))
+        assert "Read with footnote 2" in str(slides[0]) and "Footnote for 1" in str(slides[1])
+    print("Numbered and superscript exceptions, exact offsets, ambiguity, split claims and two-way preservation passed")
+
+
+def crowded_readings(root, chat=False):
+    """Measure which originals survive retrieval, both budgets and a one-claim answer."""
+    from document_overview import changed_number
+    values = {}
+    assert not changed_number(values,"Appendix 7 lists a gain of 6 percent.")
+    assert not changed_number(values,"Appendix 11 lists a gain of 6 percent.")
+    assert changed_number(values,"Appendix 12 lists a gain of 7 percent.")
+    query = "Explain how spaced practice affects performance"
+    gold = (
+        (7, "Spaced practice improved performance [1].", "[1] Only advanced learners were included."),
+        (74, "Distributed practice raised achievement [1].", "[1] The sample excluded beginners."),
+    )
+    items, results = [], []
+    for i,(target,claim,note) in enumerate(gold):
+        with pymupdf.open() as pdf:
+            for number in range(1,81):
+                page = pdf.new_page()
+                if number == target:
+                    page.insert_text((32,60),claim)
+                    page.insert_text((32,700),note)
+                else:
+                    page.insert_text((32,60),f"Appendix {number} lists dates for the musical performance.")
+            pdf.set_toc([[1,f"Chapter {k+1}",10*k+1] for k in range(8)])
+            raw = pdf.tobytes()
+        folder = idx.location(root, str(i+1)*64, "f"*64, "crowded")
+        folder.mkdir()
+        sha = hashlib.sha256(raw).hexdigest()
+        with idx.writer(root) as lock:
+            (folder/"incoming").write_bytes(raw)
+            idx.prepare(lock,folder,sha)
+        def fetch(action,**kwargs):
+            return idx.operate(root,folder,action,dict(sha256=sha,**kwargs))
+        state = fetch("step",cursor=0)
+        while state["pending"]:
+            state = fetch("step",cursor=state["cursor"])
+        result = fetch("overview",query=query)
+        assert len(result["hits"])==8
+        for expected in (claim,note):
+            hit, = [h for h in result["hits"] if h["quote"]==expected]
+            assert hit["page"]==target
+            proof = fetch("verify",first=1,last=80,**{k:hit[k] for k in ("citationId","page","start","quote")})
+            assert proof["citation"]["quote"] == expected
+        items.append(dict(sha256=sha,first=1,last=80))
+        results.append(result)
+    if chat:
+        import chat_collection as collection
+        import section_lesson as lesson
+        from source_comparison import compare_sections, topic_links
+        groups = compare_sections([collection.section_group(r,1,80) for r in results])
+        chat_matches = collection.evidence_budget(groups)
+        _,slides = lesson.sample(results,items)
+        assert len(chat_matches)==16 and len(slides)==5
+        required = {(i,p,q) for i,(p,c,n) in enumerate(gold) for q in (c,n)}
+        for matches in (chat_matches,slides):
+            assert required <= {(m["source"],m["hit"]["page"],m["hit"]["quote"]) for m in matches}
+            (a,b,_), = topic_links(matches)
+            assert [matches[j]["hit"]["quote"] for j in (a,b)] == [row[1] for row in gold]
+        for lead in (0,1):
+            choice = next(i for i,m in enumerate(chat_matches) if m["hit"]["quote"]==gold[lead][1])
+            digest = collection.section_digest(dict(claims=[dict(index=choice)]),chat_matches)
+            assert {(chat_matches[r["index"]]["source"],chat_matches[r["index"]]["hit"]["page"],r["excerpt"])
+                    for r in digest} == required
+        # Even with unpaired revision candidates in the other slots, keep
+        # both connected, annotated claims. Disclose the omitted reviews.
+        for r in results:
+            for h in r["hits"]:
+                if not h.get("topics") and not h.get("footnote"):
+                    h["section"]["review"] = True
+        coverage,review = lesson.sample(results,items)
+        assert required <= {(m["source"],m["hit"]["page"],m["hit"]["quote"]) for m in review}
+        assert sum(row["omittedReviews"] for row in coverage)==11
+        print("Crowded books: 4/4 originals in both budgets and both one-claim answers, no spurious link")
+
+
+def implied_evidence(root, chat=False):
+    """Only the question crosses editions. No shared literal query term in book two."""
+    query = "Explain how retrieval practice affects memory in students"
+    books = ("Students retained more facts after retrieval practice.",
+             "Active recall helped pupils remember the material.",
+             "Practice testing helped adults remember the material.")
+    items, results, readers = [], [], []
+    for i,statement in enumerate(books):
+        with pymupdf.open() as pdf:
+            pdf.set_metadata({"title":"Learning"})
+            for number in range(1,21):
+                page = pdf.new_page()
+                sentence = "Pupils attended school regularly." if number%2 else "Active volcanoes threaten towns."
+                if number == 11:
+                    sentence = statement
+                page.insert_text((32,60),sentence)
+            pdf.set_toc([[1,"Chapter 1: Introduction",1],[1,"Chapter 2: Results",10]])
+            raw = pdf.tobytes()
+        folder = idx.location(root, str(i+4)*64, "f"*64, "implied")
+        folder.mkdir()
+        sha = hashlib.sha256(raw).hexdigest()
+        with idx.writer(root) as lock:
+            (folder/"incoming").write_bytes(raw)
+            idx.prepare(lock,folder,sha)
+        def fetch(action,folder=folder,sha=sha,**kwargs):
+            return idx.operate(root,folder,action,dict(sha256=sha,**kwargs))
+        state = fetch("step",cursor=0)
+        while state["pending"]:
+            state = fetch("step",cursor=state["cursor"])
+        assert not fetch("overview",query=query+" in Chapter 1")["hits"]
+        assert not fetch("overview",query=query,first=12)["hits"]
+        if i:
+            assert not fetch("search",query='"retrieval practice"')["hits"]
+        result = fetch("overview",query=query)
+        assert [h["quote"] for h in result["hits"]] == [statement],result["hits"]
+        assert len(result["hits"][0]["topics"]) >= 2
+        items.append(dict(sha256=sha,first=1,last=20))
+        readers.append(fetch)
+        results.append(result)
+    if chat:
+        import chat_collection as collection
+        import section_lesson as lesson
+        from source_comparison import compare_sections, topic_links, reading_guide, lesson_link
+        for other in (1,2):
+            subset = [results[0],results[other]]
+            _,matches = lesson.sample(subset,[items[0],items[other]])
+            groups = compare_sections([collection.section_group(r,1,20) for r in subset])
+            assert collection.evidence_budget(groups) == matches
+            assert list(topic_links(matches)) == [(0,1,other==2)]
+            assert "possible shared topic" in reading_guide(matches)
+            assert "Compare with passage 1" in lesson_link(matches,0,1)
+            assert [v["excerpt"] for v in collection.section_digest(
+                dict(claims=[dict(index=0)]),matches)] == [books[0],books[other]]
+            for pos,match in zip((0,other),matches):
+                proof = readers[pos]("verify",first=1,last=20,**match["hit"])
+                assert proof["citation"]["quote"] == books[pos]
+            if other==2:
+                pair = dict(matches=[dict(index=k,excerpt=m["hit"]["quote"]) for k,m in enumerate(matches)],
+                            relations=[dict(left=0,right=1,relation="supports")])
+                assert collection.validate(pair,matches,"sources-only")["relations"][0]["relation"]=="uncertain"
+    print("Independent concept search, one-term distractions, permissions and changed populations passed")
+
+
 def linked_context(root, chat=False):
     """The reason, cross-reference and qualification do not repeat the search phrase."""
     question = "Explain prism dispersion"
@@ -668,6 +899,8 @@ def long_book(root):
     keys = {3: "Our measurements show that the eclipse lasts twelve minutes.",
             4: "Seedling survival improved with drip irrigation.",
             8: "Birefringence splits a wave. See Part 15. This happens because speeds differ.",
+            105: "Testing improved retention [2].",
+            106: "[2] This is a different page and cannot qualify the result.",
             1401: "For example, a wave can split in calcite.",
             1496: "Fewer children survived the school outbreak.",
             1497: "Fewer saplings survived where water arrived by drip.",
@@ -686,6 +919,8 @@ def long_book(root):
                 page.insert_text((32,90),"The eclipse lasts twelve minutes.")
             if i in keys:
                 page.insert_text((32,90),keys[i])
+            if i==105:
+                page.insert_text((32,700),"[2] Only adults participated. Children were excluded.")
             if i == 1300:
                 page.insert_textbox((32,100,540,770), "Reflection. "*250+"Shadow marker.", fontsize=10)
         pdf.set_toc([[1, f"Part {n+1}", n*100+1] for n in range(15)])
@@ -1241,6 +1476,9 @@ if __name__ == "__main__":
             chapter_intersections()
             chapter_retrieval(Path(tmp))
             import sys
+            note_evidence(Path(tmp), "--chat" in sys.argv)
+            implied_evidence(Path(tmp), "--chat" in sys.argv)
+            crowded_readings(Path(tmp), "--chat" in sys.argv)
             linked_context(Path(tmp), "--chat" in sys.argv)
             cross_book_review(Path(tmp), "--chat" in sys.argv)
             long_book(Path(tmp))

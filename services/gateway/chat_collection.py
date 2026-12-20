@@ -159,7 +159,7 @@ BROAD = re.compile(
     r"(?:across|throughout) (?:the |this |these )?(?:book|work|chapters?|text|sources?)s?|"
     r"(?:whole|entire) (?:book|document|work|text)|(?:key|main|central) (?:idea|theme|argument|point)s?|"
     r"conflicting (?:evidence|claims|views)|key takeaways|"
-    r"compare (?:the )?chapters|how (?:did|does|do) [^?]{1,140} (?:change|evolve))\b", re.I)
+    r"footnotes?|exceptions?|limitations?|compare (?:the )?chapters|how (?:did|does|do) [^?]{1,140} (?:change|evolve))\b", re.I)
 
 
 COMPARE = re.compile(
@@ -182,6 +182,23 @@ def section_group(result, first, last):
                 and type(section["review"]) is bool and type(section["first"]) is int
                 and type(section["last"]) is int
                 and first <= section["first"] <= hit["page"] <= section["last"] <= last)
+        if "notes" in raw:
+            ids = raw["notes"]
+            require(isinstance(ids,list) and 1 <= len(ids) <= 4 and all(isinstance(k,str) for k in ids)
+                    and len(ids)==len(set(ids)))
+            hit["notes"] = ids
+        if "footnote" in raw:
+            require(raw["footnote"] is True and not any(k in raw for k in ("connection","notes","topics")))
+            hit["footnote"] = True
+        if "unresolvedNotes" in raw:
+            count = raw["unresolvedNotes"]
+            require(type(count) is int and 0<count<=1400)
+            hit["unresolvedNotes"] = count
+        if "topics" in raw:
+            slots = raw["topics"]
+            require(isinstance(slots,list) and 2 <= len(slots) <= 8
+                    and all(type(n) is int and 0 <= n < 8 for n in slots) and slots == sorted(set(slots)))
+            hit["topics"] = slots
         if "connection" in raw:
             link = raw["connection"]
             require(isinstance(link,dict) and set(link)=={"anchor","kind"}
@@ -189,7 +206,13 @@ def section_group(result, first, last):
             hit["connection"] = link
         group.append(dict(hit, section=section))
     anchors = {h["citationId"] for h in group if "connection" not in h}
-    if any("connection" in h for h in group):
+    notes = {h["citationId"]:h for h in group if h.get("footnote")}
+    require(set(notes)=={k for h in group for k in h.get("notes",())})
+    for hit in group:
+        for key in hit.get("notes",()):
+            note = notes[key]
+            require(note["page"]==hit["page"] and note["start"]>=hit["start"]+len(hit["quote"]))
+    if notes or any("connection" in h for h in group):
         require(len({h["citationId"] for h in group}) == len(group))
     require(all(h["connection"]["anchor"] in anchors for h in group if "connection" in h))
     return group
@@ -200,8 +223,13 @@ def section_digest(result, matches):
     # or qualifications around the model's substring. Surface any omitted
     # revision candidates separately without declaring them contradictions.
     chosen = {c["index"] for c in result["claims"]}
-    from source_comparison import connected_passages
-    related = {n for a,b,_ in connected_passages(matches) if a in chosen or b in chosen for n in (a,b)}
+    from source_comparison import connected_passages, topic_links, note_pairs
+    related = {n for a,b,_ in topic_links(matches) if a in chosen or b in chosen for n in (a,b)}
+    visible = chosen | related
+    related.update(n for a,b,_ in connected_passages(matches) if a in visible or b in visible for n in (a,b))
+    visible = chosen | related | {i for i,m in enumerate(matches) if m["section"]["review"]}
+    related.update(a for a,b in note_pairs(matches) if b in visible)
+    related.update(b for a,b in note_pairs(matches) if a in visible or a in related)
     claims = []
     for i, match in enumerate(matches):
         if i in chosen or i in related or match["section"]["review"]:
@@ -246,7 +274,7 @@ def prompt(question, matches, mode):
 
 
 def compare_claims(relations, claims, matches):
-    from source_comparison import relationship
+    from source_comparison import evidence_relation
     if not isinstance(relations, list) or len(relations) > LIMIT * (LIMIT - 1) // 2:
         refuse()
     by_index = {part["index"]: part["excerpt"] for part in claims}
@@ -259,7 +287,7 @@ def compare_claims(relations, claims, matches):
             refuse()
         if left == right or (left,right) in pairs or (right,left) in pairs:
             refuse()
-        pairs[left,right] = relationship(pair["relation"], by_index[left], by_index[right],
+        pairs[left,right] = evidence_relation(pair["relation"],matches,left,right,by_index[left],by_index[right],
                                          (matches[left]["hit"], matches[right]["hit"]))
     return [dict(left=i, right=j, relation=label) for (i,j), label in pairs.items()]
 
@@ -314,6 +342,9 @@ def linked_match(row, source):
     section = hit.pop("section", None)
     link = hit.pop("connection", None)
     match = dict(source=source, hit=hit)
+    for field in ("topics","notes","footnote","unresolvedNotes"):
+        if field in hit:
+            match[field] = hit.pop(field)
     if section:
         match["section"] = section
     if link:
@@ -322,7 +353,11 @@ def linked_match(row, source):
 
 
 def verify_links(matches, originals):
-    from source_comparison import connected_passages
+    from source_comparison import connected_passages, note_pairs
+    for i,j in note_pairs(matches):
+        note = matches[j]["hit"]
+        start = note["start"]
+        require([start,start+len(note["quote"])] in originals[i].get("noteSpans",[]))
     for i,j,kind in connected_passages(matches):
         anchor, target = matches[i]["hit"], matches[j]["hit"]
         a,b = anchor["page"], target["page"]
@@ -342,16 +377,38 @@ def verify_links(matches, originals):
             require(not originals[left]["text"][start:].strip() and not originals[right]["text"][:end].strip())
 
 
-def evidence_budget(groups):
-    # The original ceiling was 2 excerpts x 8 sources. Reallocate unused
-    # slots fairly, without increasing the maximum text sent to the model.
+def allocate(groups, slots, *, max_length=1400):
+    """Round robin with indivisible claim and footnote sets."""
     selected = [[] for _ in groups]
-    remaining = 2 * LIMIT
-    for rank in range(LIMIT):
-        for index, group in enumerate(groups):
-            if remaining and rank < len(group):
-                selected[index].append(group[rank])
-                remaining -= 1
+    pending = []
+    for group in groups:
+        notes = {h["citationId"]:h for h in group if h.get("footnote")}
+        rows = []
+        for hit in group:
+            if hit.get("footnote"):
+                continue
+            bundle = [hit, *(notes[k] for k in hit.get("notes",()))]
+            if all(len(row["quote"]) <= max_length for row in bundle):
+                rows.append(bundle)
+        pending.append(rows)
+    for _ in range(LIMIT):
+        for i, rows in enumerate(pending):
+            # Leave enough space for at least one complete example from
+            # each remaining source whenever it fits.
+            reserve = sum(min(map(len,other)) for j,other in enumerate(pending)
+                          if j>i and other and not selected[j])
+            for bundle in rows:
+                extra = [row for row in bundle if row not in selected[i]]
+                if len(extra) <= max(slots-reserve,0):
+                    selected[i].extend(extra)
+                    slots -= len(extra)
+                    rows.remove(bundle)
+                    break
+    return selected
+
+
+def evidence_budget(groups):
+    selected = allocate(groups,2*LIMIT)
     matches = []
     for i, group in enumerate(selected):
         for row in sorted(group, key=lambda h: (h["page"], h["start"])):
@@ -368,6 +425,7 @@ async def answer(chats, grant, question, guard):
     groups = []
     coverage_notes = []
     partial = False
+    omitted = []
     terms = list(dict.fromkeys(re.findall(r"[^\W_]+",question)))
     if not terms:
         return "Use words from your sources to search this collection."
@@ -398,6 +456,9 @@ async def answer(chats, grant, question, guard):
             sampled = coverage.get("sampled")
             require(type(sampled) is int and len({h["page"] for h in group}) <= sampled <= coverage["searchable"])
             groups.append(group)
+            skipped = coverage.get("omittedBundles",0)
+            require(type(skipped) is int and 0<=skipped<=8)
+            omitted.append(skipped)
             coverage_notes.append(f"Source {i+1} · {coverage['searchable']} of {last-first+1} units indexed"
                                   f" ({first}–{last}) · sampled text from {sampled} units")
         else:
@@ -411,11 +472,22 @@ async def answer(chats, grant, question, guard):
         from source_comparison import compare_sections
         groups = compare_sections(groups)
     matches = evidence_budget(groups)
+    if broad:
+        for i, group in enumerate(groups):
+            sent = [m for m in matches if m["source"]==i]
+            ids = {m["hit"]["citationId"] for m in sent}
+            left = sum(bool(h.get("notes")) and h["citationId"] not in ids for h in group)
+            coverage_notes[i] += f" · {len(sent)} of {len(group)} passages selected"
+            if omitted[i] or left:
+                coverage_notes[i] += ". Some passages did not fit with their notes."
+            if any(m.get("unresolvedNotes") for m in sent):
+                coverage_notes[i] += ". Some note references could not be resolved. Check the original."
 
     async def verify():
         await resolve(service,principal,record,guard)
-        from source_comparison import connected_passages
+        from source_comparison import connected_passages, note_pairs
         linked = {n for i,j,_ in connected_passages(matches) for n in (i,j)}
+        linked.update(a for a,b in note_pairs(matches))
         originals = {}
         for index,match in enumerate(matches):
             i, hit = match["source"], match["hit"]
@@ -427,23 +499,33 @@ async def answer(chats, grant, question, guard):
                     result["text"][offset:offset+len(quote)]==quote and
                     all(result["citation"].get(k)==v for k,v in params.items() if k!="sha256"))
             if index in linked:
-                originals[index] = {"reading":result.get("reading",[]),"text":result["text"]}
+                originals[index] = {k:result[k] for k in ("reading","noteSpans","text") if k in result}
+            if "section" in match:
+                require(match.get("unresolvedNotes",0)==result.get("unresolvedNotes",0))
+                require(len(match.get("notes",()))==len(result.get("noteSpans",())))
         verify_links(matches, originals)
         # A collection can change while a later source is being checked.
         await resolve(service,principal,record,guard)
 
     warning = "\n\nSome selected units are still unavailable. Only indexed text was searched." if partial else ""
-    if coverage_notes:
-        warning += "\n\n" + "\n\n".join(coverage_notes)
+    def coverage_report(indexes=()):
+        if not coverage_notes:
+            return warning
+        rows = list(coverage_notes)
+        if broad:
+            for i,line in enumerate(rows):
+                cited = [matches[n]["hit"]["page"] for n in indexes if matches[n]["source"]==i]
+                rows[i] = line + f" · {len(cited)} cited"
         if matches:
-            warning += "\n\nOnly selected excerpts went to the model. Matches may omit relevant sections."
+            rows.append("Only selected excerpts went to the model. Matches may omit relevant sections.")
+        return warning+"\n\n"+"\n\n".join(rows)
     if not matches:
         await verify()
         if named and not quoted:
-            return "No matching text in the requested chapter or section. Check its number or select its pages." + warning
+            return "No matching text in the requested chapter or section. Check its number or select its pages." + coverage_report()
         if broad:
-            return "No matching text in the sampled sections. Try a term from the original." + warning
-        return "No matching text in this collection. Try a term from the original." + warning
+            return "No matching text in the sampled sections. Try a term from the original." + coverage_report()
+        return "No matching text in this collection. Try a term from the original." + coverage_report()
     model = await route(service,principal,"tutor")
     require(model["stamp"]==record["stamp"])
     result = await checked_generation(service,principal,"tutor",model,
@@ -451,7 +533,7 @@ async def answer(chats, grant, question, guard):
     # checked_generation rechecks all originals before dispatch and after
     # the provider responds, including a final check on unsupported replies.
     if result.get("unsupported"):
-        return "I couldn’t find support for that in the matched passages." + warning
+        return "I couldn’t find support for that in the matched passages." + coverage_report()
     parts = []
     claims = section_digest(result, matches) if broad else result["claims"]
     labels = {part["index"]:n for n, part in enumerate(claims, 1)}
@@ -464,7 +546,19 @@ async def answer(chats, grant, question, guard):
             comparisons.append(f"- {RELATIONS[pair['relation']]} between excerpts {first} and {second}")
         parts.append("\n".join(comparisons))
     if broad:
-        from source_comparison import paired
+        from source_comparison import paired, topic_links, note_pairs
+        for a,b in note_pairs(matches):
+            if a in labels and b in labels:
+                roles[b] = (roles[b]+", "+str(labels[a]) if b in roles else f"Footnote to excerpt {labels[a]}")
+                roles[a] = (roles[a]+", "+str(labels[b]) if a in roles else f"Read with footnote {labels[b]}")
+        topics = []
+        for i,j,changed in topic_links(matches):
+            if i in labels and j in labels:
+                reason = "The groups described differ. Check who each finding applies to." if changed else (
+                    "Look for the same idea in different wording. Check the conditions in each passage.")
+                topics.append(f"- Excerpts {labels[i]} and {labels[j]} · {reason}")
+        if topics:
+            parts.append("**Possible connections**\n\n"+"\n".join(topics))
         linked = {tuple(sorted((p["left"],p["right"]))) for p in result["relations"]}
         checks = [f"{labels[i]} and {labels[j]}" for kind,i,j in paired(
             (m["source"],m["hit"]) for m in matches)
@@ -484,7 +578,7 @@ async def answer(chats, grant, question, guard):
             from source_comparison import connected_passages, explain_links, passage_role
             links = explain_links(matches,labels)
             for a,b,kind in connected_passages(matches):
-                if a in labels and b in labels:
+                if a in labels and b in labels and b not in roles:
                     role = passage_role(matches[b]["hit"]["quote"])
                     roles[b] = ("Possible "+role if role else
                                 "Referenced section" if kind=="reference" else "Nearby context")
@@ -492,7 +586,7 @@ async def answer(chats, grant, question, guard):
                 parts.append("**How the passages connect**\n\n"+"\n".join("- "+line for line in links))
             elif len(labels) < 2:
                 parts.append("I found only one supporting passage. Select more material to check this explanation.")
-            elif not result["relations"]:
+            elif not result["relations"] and not topics and not roles:
                 parts.append("These passages address the question, but their relationship is uncertain.")
             parts.append("**Supporting passages** · In reading order")
         else:
@@ -510,6 +604,8 @@ async def answer(chats, grant, question, guard):
             note = " · Also check this passage" if claim["related"] else ""
             if claim["index"] in roles:
                 note = " · "+roles[claim["index"]]
+            if match.get("unresolvedNotes"):
+                note += " · Check the original note"
             prefix = f"**Excerpt {labels[claim['index']]}** · Source {i+1}, {region}{note}\n\n"
         parts.append(prefix+literal(claim["excerpt"])+"\n\nSource "+str(i+1)+" · unit "+str(hit["page"])+
                      " · character "+str(claim["start"]+1)+" · edition "+item["sha256"][:12]+
@@ -517,4 +613,4 @@ async def answer(chats, grant, question, guard):
                      chat_link(service,principal,recipient,record["context"],item,hit,claim))
     if result["extra"]:
         parts.append("**Outside explanation**\n\n"+literal(result["extra"]))
-    return "\n\n".join(parts) + warning
+    return "\n\n".join(parts) + coverage_report(labels)

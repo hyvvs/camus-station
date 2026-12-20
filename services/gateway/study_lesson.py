@@ -25,6 +25,8 @@ LINKS = {
 
 def scope_note(row):
     warning = "Partial index" if row["partial"] else "Sample"
+    if row.get("omittedBundles") or row.get("omittedNotes") or row.get("unresolvedNotes"):
+        warning += " · check missing notes"
     if row["omittedReviews"]:
         warning += " · review candidates omitted"
     return (f"{warning} · {row['searchable']}/{row['last'] - row['first'] + 1} indexed"
@@ -74,6 +76,15 @@ def prepare(sections, options, citation):
             if "link" in item and item["relation"] == "uncertain":
                 from source_comparison import lesson_link
                 task = lesson_link(sample,item["link"],number-1) or task
+            from source_comparison import note_pairs
+            sources = [str(a+1) for a,b in note_pairs(sample) if b == number-1]
+            notes = [str(b+1) for a,b in note_pairs(sample) if a == number-1]
+            if sources:
+                task = "Footnote for "+", ".join(sources)+" · How does this limit the claim?"
+            elif notes:
+                task = "Read with footnote "+", ".join(notes)+" · What conditions matter?"
+            elif sample[number-1].get("unresolvedNotes"):
+                task = "Check the unresolved note in the original before applying this claim."
             block("heading", heading, 36, 36, 18, "#3157a1")
             block("passage", excerpt, 92, 250, 20 if len(excerpt)>160 else 26, "#15243c")
             block("compare", task, 354, 65, 20, "#3157a1")

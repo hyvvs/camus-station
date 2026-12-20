@@ -243,6 +243,97 @@ class SectionLesson(citations.Inspector):
         self.assertIn("review candidates omitted",str(self.document["scenes"][0]))
         self.assertNotIn("Observation",str(self.sent))
 
+    def test_footnotes_consume_real_slots_and_cannot_be_separated(self):
+        from chat_collection import evidence_budget, section_digest, section_group, verify_links
+        from section_lesson import sample
+        from source_comparison import note_pairs
+        groups, items, results = [], [], []
+        for i in range(8):
+            sha = f"{i+1:064x}"
+            hits = [dict(first=1,last=7,page=max(1,k),start=0,citationId=f"{i*8+k:064x}",
+                         quote=f"Background {i} {k}.",section=dict(first=1,last=7,review=False))
+                    for k in range(8)]
+            hits[0].update(quote=f"Result {i} applied to everyone [1].",notes=[hits[1]["citationId"]])
+            hits[1].update(quote="[1] Except beginners.",footnote=True,start=100)
+            result = dict(total=7,sha256=sha,hits=hits,retrieval="section-extracts",
+                          coverage=dict(first=1,last=7,searchable=7,sampled=7,complete=True))
+            items.append(dict(sha256=sha,first=1,last=7))
+            results.append(result)
+            groups.append(section_group(result,1,7))
+        matches = evidence_budget(groups)
+        self.assertEqual(len(matches),16)
+        self.assertEqual(list(note_pairs(matches)),[(2*i,2*i+1) for i in range(8)])
+        originals = {i:dict(noteSpans=[[100,121]]) for i in range(0,16,2)}
+        verify_links(matches,originals)
+        originals[0]["noteSpans"] = [[101,122]]
+        with self.assertRaises(HTTPException):
+            verify_links(matches,originals)
+        # One chosen claim per book must reopen with all eight qualifications.
+        claims = section_digest(dict(claims=[dict(index=i) for i in range(0,16,2)]),matches)
+        self.assertEqual(len(claims),16)
+        self.assertEqual(sum("Except" in c["excerpt"] for c in claims),8)
+        coverage, slides = sample(results[:2],items[:2])
+        self.assertEqual([m["selected"] for m in coverage],[3,2])
+        self.assertEqual([m["candidates"] for m in coverage],[8,8])
+        self.assertEqual(list(note_pairs(slides)),[(0,1),(3,4)])
+        # A long exception can never be silently clipped off a shorter claim.
+        results[1]["hits"][1]["quote"] += " Still excluded."*30
+        coverage, slides = sample(results[:2],items[:2])
+        self.assertEqual(coverage[1]["omittedNotes"],1)
+        self.assertFalse(any(m["source"]==1 and "Result" in m["hit"]["quote"] for m in slides))
+        results[1]["hits"]=results[1]["hits"][:2]
+        with self.assertRaises(HTTPException) as error:
+            sample(results[:2],items[:2])
+        self.assertEqual(error.exception.status_code,422)
+        for key in ("notes","topics"):
+            malformed = dict(results[0]["hits"][0])
+            malformed[key] = ["1"*64] if key=="notes" else [True,1]
+            with self.assertRaises(HTTPException):
+                section_group(dict(results[0],hits=[malformed]),1,7)
+
+    def test_shared_footnote_counts_once_per_selection_even_when_the_ids_repeat(self):
+        from chat_collection import allocate, linked_match, section_digest
+        from source_comparison import note_pairs
+        section = dict(first=1,last=1,review=False)
+        # Repeated original IDs can occur in overlapping authorized ranges.
+        # Both claims refer to the same definition, listed before the claims.
+        note = dict(citationId="a"*64, page=1, start=80, quote="[1] Adults only.",
+                    footnote=True, section=section)
+        group = [note, *(dict(citationId=str(i)*64, page=1, start=i*25, section=section,
+                              quote=f"Result {i} [1].", notes=[note["citationId"]]) for i in (1,2))]
+        for slots in (5,16):
+            for count in range(1,9):
+                selected = allocate([group]*count,slots)
+                matches = [linked_match(row,i) for i,rows in enumerate(selected) for row in rows]
+                self.assertLessEqual(len(matches),slots)
+                if slots >= count*2:
+                    self.assertTrue(all(selected))
+                self.assertEqual(sum(m.get("footnote",False) for m in matches), sum(map(bool,selected)))
+                for a,b in note_pairs(matches):
+                    self.assertEqual(matches[a]["source"],matches[b]["source"])
+                    cited = section_digest(dict(claims=[dict(index=b)]),matches)
+                    self.assertEqual({row["index"] for row in cited},
+                                     {n for n,m in enumerate(matches) if m["source"]==matches[a]["source"]})
+
+    def test_unclear_notes_require_deliberate_review(self):
+        old = self.fixture.service.transport
+        async def route(req):
+            response = await old.handle_async_request(req)
+            if req.url.path.endswith("/overview"):
+                result = response.json()
+                result["hits"][0]["unresolvedNotes"] = 1
+                return httpx.Response(200,json=result)
+            return response
+        self.partial = False
+        self.fixture.service.transport = httpx.MockTransport(route)
+        preview = self.submit()
+        self.assertTrue(preview["incomplete"])
+        self.assertEqual(preview["coverage"][0]["unresolvedNotes"],1)
+        self.submit(preview,422,allowPartial=False)
+        self.assertFalse(self.sent or self.created)
+        self.submit(self.submit())
+        self.assertIn("check missing notes",str(self.document["scenes"][0]))
+
     def test_invalid_missing_ranges_and_duplicate_hits_cannot_reach_review(self):
         from section_lesson import sample
         item = self.body["document"]["items"][0]
