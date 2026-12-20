@@ -11,7 +11,10 @@ from study_evidence import require
 
 
 def label(value):
-    # Native quiz fields render Markdown. Keep source markup literal.
+    # QuizMathText and the exported quiz show ordinary punctuation verbatim.
+    # Preserve the existing escapes for markup, list prefixes, links and math.
+    if not re.search(r"[#*+/:<>@\[\]\\^`_{|}~$]|^\s*(?:-|\d+[.)]\s)|\w\.[^\W\d_]", value, re.M):
+        return value
     return re.sub(r"([!#*+\-./:<>@\[\]\\^`_{|}~$])", r"\\\1", value)
 
 

@@ -43,6 +43,60 @@ async function course(page,action,data,expected=200) {
   assert.equal(events.at(-1).data.totalActions,0);
 }
 
+// Operates only on the synthetic restored stage in this private rehearsal.
+// Submit real choice grades, then verify the review has no side effects.
+async function reviewRestoredQuiz(page,scenes,out) {
+  const item=page.getByTestId("scene-item").nth(scenes.length-1);
+  const expand=page.getByRole("button",{name:"Expand rail",exact:true});
+  // The collapsed rail keeps scene nodes mounted before its toggle in DOM order.
+  await item.waitFor({state:"attached"});
+  if(await expand.isVisible())await expand.click();
+  await item.click();
+  const start=page.getByRole("button",{name:"Start Quiz",exact:true});
+  const confirm=page.getByRole("alertdialog").getByRole("button",{name:"Confirm",exact:true});
+  await start.or(confirm).filter({visible:true}).first().waitFor();
+  if(await confirm.isVisible())await confirm.click();
+  await start.click();
+  const questions=scenes.at(-1).content.questions;
+  assert.equal(questions.length,5);
+  for (const q of questions) {
+    assert(!q.question.includes("\\.") && q.question.endsWith("."));
+    await page.getByText(q.question,{exact:true}).first().waitFor();
+  }
+  const grids=page.locator("div.grid.gap-2:visible").filter({has:page.locator("button > span.rounded-full")});
+  await grids.nth(questions.length-1).waitFor();
+  assert.equal(await grids.count(),questions.length);
+  for(const [i,q] of questions.entries()){
+    const pick=q.options.findIndex(option=>q.answer.includes(option.value)===(i!==1));
+    assert(pick>=0 && q.type==="single");
+    const choice=grids.nth(i).getByRole("button").nth(pick);
+    assert.equal((await choice.locator("span").first().innerText()).trim(),q.options[pick].value);
+    await choice.click();
+  }
+  await page.getByRole("button",{name:"Submit Answers",exact:true}).click();
+  // On the last scene the native summary appears asynchronously and takes focus.
+  const summary=page.getByTestId("course-end-card");
+  await summary.waitFor();
+  assert.equal((await summary.getByTestId("course-end-result").innerText()).trim(),"4 / 5 correct");
+  await summary.getByTestId("course-end-close").click();
+  await summary.waitFor({state:"detached"});
+  const playback=page.locator('button[data-toolbar-control="play"]:visible');
+  assert.equal(await playback.getAttribute("aria-label"),"Play");
+  const review=page.locator("[data-camus-learning-review]:visible");
+  const button=review.getByRole("button",{name:"Review attempts",exact:true});
+  await button.waitFor();
+  assert.equal(await button.getAttribute("aria-expanded"),"false");
+  await button.press("Enter");
+  await review.getByText("Question 2",{exact:true}).waitFor();
+  assert.equal(await review.locator("dd").count(),1);
+  await page.screenshot({path:path.join(out,"reviewed-quiz.png")});
+  await button.press("Space");
+  await review.locator("dd").waitFor({state:"detached"});
+  assert.equal(await button.getAttribute("aria-expanded"),"false");
+  assert.equal(await playback.getAttribute("aria-label"),"Play");
+  console.log("Restored Classroom submitted five choice grades and isolated the single missed question");
+}
+
 async function check(base,out,phase,classroomRoot) {
   assert(["http://shell.localhost:18107","http://localhost:18107"].includes(base));
   assert(["prepare","recover","revoked","interrupt","renew","collect","reopen"].includes(phase));
@@ -273,6 +327,7 @@ async function check(base,out,phase,classroomRoot) {
             assert((await evidence.getByRole("link").getAttribute("href")).includes("bk_"+(i<3?"4":"5").repeat(32)));
           }
           await closeStudy();
+          if(process.env.CAMUS_CHECK_LEARNING_REVIEW==="1")await reviewRestoredQuiz(page,scenes,out);
           const saved=load("paired");
           await go("/classroom/"+saved.id);
           const paired=await readStage(saved.id);

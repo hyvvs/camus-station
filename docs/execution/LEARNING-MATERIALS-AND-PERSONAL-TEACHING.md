@@ -451,6 +451,14 @@ Follow **See Section 4.2** in the original context. Check the original file link
 
 **Boundaries** · These results cover the local examples. The adapters cannot infer a missing note anchor, exhaustively translate arbitrary terms or prove that a paraphrase follows from its sources. Indirect conclusions and unmarked exceptions still require checking the originals. Keep provider quality, registered live connectors, physical hardware, installed acceptance and G2 in separate tracks.
 
+#### Indirect claims and ambiguous references · 20 December 2026
+
+**Work 3B local checkpoint.** [ADR 0047](../adr/0047-learner-evidence-review.md) separates evidence for a claim from a reason to compare passages. Reproduce in `deploy/tests/check_long_document.py --chat` using the private Tutor image and the gateway adapters.
+
+- **Indirect reasoning.** Keep linked passages together. A suggested explanation is a reading cue. A rejected cause can qualify the claim. Leave unsupported hypotheses and questions neutral. In the prism examples both engines retained both originals and withheld all 24 proposed judgments of agreement or disagreement, including reversed Chat pairs. Direct contrasts and explicit qualifications remain covered by the existing comparisons.
+- **Ambiguous references.** Require a unique printed page label across the ready edition and permission to open the target. A clipped range cannot make duplicate labels or chapter note groups unique. A change of note scope stops the prior assignment from continuing on the next page. Show an unresolved note and retain the original when a target is missing, unready, ambiguous or outside the range. Recheck the citation on reuse. Test both narrow and full grants, an unfinished edition and the valid unique case. All 81 contiguous selections in the two-edition test retained their link and citation boundaries.
+- **Limit.** These deterministic checks cover the tested frames, anchors and languages. Unmarked exceptions, unfamiliar forms of negation and arbitrary indirect arguments can still require reading the source. Keep model quality, registered connectors, installed upgrades and hardware acceptance on their separate tracks. Continue with 3C.
+
 ### Work 3C — Learner evidence and control
 
 **S3-03, S6-03.** Use the original Memory and Mastery APIs, assessment records, annotations and native event identities. Keep the personal teaching view separate from transient agent context, private transcripts and task completion. Reuse supported native fields where possible. If an extension is required, propose a reviewed reversible mapping before any persistence change.
@@ -471,6 +479,18 @@ Follow **See Section 4.2** in the original context. Check the original file link
 **Correction and opt-out.** Re-read revision and consent before using or writing observations, including delayed jobs. A correction invalidates stale suggestions and cached teaching context in both engines. Reject conflicting stale writes and preserve later user decisions. Prevent reconstruction of a rejected inference from unchanged historical evidence. When disabled, exclude the profile from future turns, agents and follow-up work and stop further profile writes. Suppress stale queued updates. Already delivered requests cannot be recalled. Preserve the original learning records and explicit lesson controls. Turning personalization back on does not authorize retrospective processing of paused sessions.
 
 **Privacy by destination.** Give each teaching agent only the minimum relevant guidance, such as “ask for a prediction first”. Exclude private evidence, history, learner identity and raw profile content from classmates, collaborators, shared materials, generated slides, exports, channels, skill files and tool arguments. A skill cannot read the full profile or write a purported learning fact. Recheck permissions before any handoff. Offer generic teaching when personalization is unavailable, with a clear explanation if an enabled preference cannot be used.
+
+#### Reviewing attempts · 20 December 2026
+
+**Work 3C started · S3-03 and S6-03 · L6/L7 partial.** [ADR 0047](../adr/0047-learner-evidence-review.md) maps current data ownership and the review boundary. Inside an existing objective or submitted quiz, open **Review attempts** to inspect what this result can support. Closing the disclosure discards the breakdown. No new history, personalization, profile writes, cross-session inference or transfer to a model.
+
+| Check | Local evidence | Still open |
+|---|---|---|
+| Mastery | Link unique current evidence to attempts. Separate independent, assisted and unknown help. Update after a correction. Ignore a void even when history retains the attempt. A reopened synthetic path with 23 attempts returned 20 evidence rows. The review counted 19 independent and one assisted success, disclosed the limit and drew no conclusion from the excluded miss. | Cross-session progress needs current revisions, full provenance, learner control and counterevidence. |
+| Classroom | Separate questions to revisit, partial answers, omissions and unavailable grades. A null short-answer judgment with provisional points produces no confirmed grade. Confirm keyboard opening and closing, unchanged results and the native retry action. Keep Space on the focused disclosure from starting playback. Verify plain punctuation in new source questions after restore. | The quiz lacks a reliable indication of assistance. Preserve that uncertainty when combining records. |
+| Path teaching data | In isolated native stores, two paths with overlapping keys retained separate preferences. Correcting a preference, replaying it, rejecting stale edits, withdrawing it, checking observation scope, enforcing capacity atomically and clearing intake with an explicit request survived the relevant checks. An untouched path had no profile. | This proves behavior of the existing path service only. Global controls, subject mapping, withdrawal across workers and exclusion from private or shared destinations need independent verification. |
+
+**Next** · Check the learner's general choices alongside path preferences and evidence for each subject. Exercise opposite preferences with shared objective identifiers, stale edits, opt-out during a job, rejection and subsequent replay. Preserve explicit corrections across restarts. Review any necessary persistent mapping before a format change. Keep ordinary chats out of this work until the owner decides. L6–L8 remain open.
 
 ### Work 4 — Apply the layers in both engines
 

@@ -197,6 +197,13 @@ def connected_passages(matches):
 
 
 def passage_role(text):
+    # Keep a question, hypothesis or rejected explanation in context
+    # without presenting it as a cause of the preceding observation.
+    if re.search(r"\b(?:not|never|neither|cannot|isn't|wasn't|can't)\b.{0,60}"
+                 r"\b(?:because|due to|as a result|an? example|explains?)\b",text,re.I):
+        return "qualification"
+    if "?" in text or re.search(r"\b(?:might|perhaps|hypothesis|speculate|uncertain|unknown)\b",text,re.I):
+        return None
     if re.search(r"\b(?:however|unless|by contrast|instead|except|correction)\b", text, re.I):
         return "qualification"
     if re.search(r"\b(?:for (?:example|instance)|such as)\b", text, re.I):
@@ -295,8 +302,11 @@ def evidence_relation(value, matches, i, j, left, right, originals=None):
     a,b = matches[i],matches[j]
     if any(m.get("notes") or m.get("unresolvedNotes") or m.get("footnote") for m in (a,b)):
         return "uncertain"
-    if (len(set(a.get("topics",())) & set(b.get("topics",())))>=2
-            and not signal(fingerprints(left),fingerprints(right)) and left.casefold()!=right.casefold()):
+    # Proximity or an explicit pointer can illuminate a claim without
+    # independently confirming it. Use the same rule for either link order.
+    indirect = any({u,v}=={i,j} for u,v,_ in connected_passages(matches))
+    if (indirect or len(set(a.get("topics",())) & set(b.get("topics",())))>=2) and (
+            not signal(fingerprints(left),fingerprints(right)) and left.casefold()!=right.casefold()):
         return "uncertain"
     return decision
 

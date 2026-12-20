@@ -437,9 +437,20 @@ class StudyGeneration(unittest.TestCase):
         self.assertEqual([s["type"] for s in slides],["slide","slide","quiz"])
         self.assertIn("&lt;em&gt;",slides[0]["canvas"]["elements"][1]["content"])
         self.assertEqual(len(slides[-1]["questions"]),2)
+        self.assertEqual(slides[-1]["questions"][1]["question"], "Find supporting ▢.")
+        self.assertTrue(slides[-1]["questions"][1]["analysis"].startswith(second["excerpt"]+" — "))
+        self.assertIn(r"\<em\>", slides[-1]["questions"][0]["question"])
         for q, item in zip(slides[-1]["questions"],[first,second]):
             terms = {o["value"]:o["label"] for o in q["options"]}
             self.assertEqual(terms[q["answer"][0]], item["gap"])
+
+    def test_quiz_prose_retains_punctuation_without_enabling_markup(self):
+        from study_lesson import label
+        for text in ("Read ▢ in chapter 1.", "It’s a two-part finding!", "A 2.5% increase.", "¡Qué pasó!"):
+            self.assertEqual(label(text), text)
+        for text in ("1. Numbered", "- bullet", "www.example.org", "[Title](file)",
+                     "<strong>term</strong>", "$x$", "*example*", "a_b", "C:\\book"):
+            self.assertNotEqual(label(text), text)
 
     def test_lesson_rejects_unverified_content_before_writing(self):
         self.setup_library(False)

@@ -1,0 +1,176 @@
+// Existing native views + Camus build loader. Use throwaway grades only.
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const { execFileSync }=require("node:child_process");
+const root=path.resolve(__dirname,"../..");
+const app=path.join(root,"apps/shell");
+const web=path.join(root,"upstream/deeptutor/web");
+const classroom=path.join(root,"upstream/openmaic");
+const {chromium}=require(require.resolve("playwright",{paths:[web]}));
+const esbuild=require(require.resolve("esbuild",{paths:[app]}));
+const adapt=require("../../apps/shell/continuous/learning-review-loader.cjs");
+
+function nativeReports(image){
+  assert.match(image,/^sha256:[a-f0-9]{64}$/);
+  const run=(file)=>execFileSync("docker",["run","--rm","--pull=never","--network=none",
+    "--read-only","--tmpfs","/tmp:rw,size=128m","-e","HOME=/tmp","-e","PYTHONPATH=/app:/bridge",
+    "--label","com.docker.compose.project=camus-isolated-learning-review","--mount",
+    "type=bind,source="+path.join(__dirname,file)+",target=/fixture.py,readonly","--entrypoint","python",image,
+    "-B","/fixture.py"],{encoding:"utf8",timeout:60000});
+  run("check_learner_profiles.py");
+  return JSON.parse(run("learning_review_fixture.py"));
+}
+
+async function check(){
+  const reports=nativeReports(process.argv[2]);
+  const files=(await esbuild.build({
+    platform:"browser",bundle:true,write:false,outdir:"review",jsx:"automatic",
+    define:{"process.env.NODE_ENV":'"production"'},
+    alias:{"@camus":app,react:path.join(app,"node_modules/react"),"react-dom":path.join(app,"node_modules/react-dom"),
+      "motion":path.join(app,"node_modules/motion"),"lucide-react":path.join(app,"node_modules/lucide-react")},
+    plugins:[{name:"native-views",setup(b){
+      b.onLoad({filter:/(?:ObjectiveDetail|quiz-view)\.tsx$/},({path:file})=>({
+        contents:adapt.call({resourcePath:file},fs.readFileSync(file,"utf8")),loader:"tsx"
+      }));
+      b.onResolve({filter:/^@\/lib\/quiz\/(grading|view-state)$/},({path:name})=>({path:path.join(classroom,name.slice(2)+".ts")}));
+      b.onResolve({filter:/^(@\/|react-i18next$|\.\/format$)/},()=>({namespace:"fixture",path:"services"}));
+      // Host services are synthetic. Grading, the review state transition,
+      // both result renderers and the new sibling use their real source.
+      b.onLoad({filter:/.*/,namespace:"fixture"},()=>({contents:`
+        export const useI18n=()=>({t:key=>key,locale:window.locale??"en"}),useTranslation=useI18n;
+        export const formatRelative=()=>"Recently",formatAbsolute=()=>"Today";
+        export const cn=(...args)=>args.join(" "),SpeechButton=()=>null,createLogger=()=>console;
+        export const renderQuizMathText=text=>[{type:"text",value:text}];
+        export const writeDraftRecovery=()=>{},emitQuizReviewed=()=>{};
+        export class QuizRetryProgressedError extends Error {}
+        export const loadQuizAttemptState=async()=>window.savedQuiz;
+        export const createQuizAttemptWriter=()=>({flushDraft(){},cancelDraft(){},
+          async recordPhase(r){window.writes.push(r.phase)}});
+      `}));
+    }}],
+    stdin:{resolveDir:app,loader:"jsx",contents:`
+      import {createRoot} from "react-dom/client";
+      import {ObjectiveDetail} from "../../upstream/deeptutor/web/components/space/learning/ObjectiveDetail.tsx";
+      import {QuizView} from "../../upstream/openmaic/components/scene-renderers/quiz-view.tsx";
+      import {gradeChoiceQuestions} from "../../upstream/openmaic/lib/quiz/grading.ts";
+      import {DEFAULT_APPEARANCE} from "./lib/desktop.mjs";
+      import {themeVariables} from "./lib/themes.mjs";
+      const {mode,vars}=themeVariables({...DEFAULT_APPEARANCE,theme:window.theme,background:"none"});
+      const html=document.documentElement;
+      for(const [name,value] of Object.entries(vars)) html.style.setProperty(name,value);
+      html.dataset.themeMode=mode;
+      html.style.colorScheme="only "+mode;
+      html.classList.toggle("dark",mode==="dark");
+      const root=createRoot(document.querySelector("main"));
+      window.report=(n,zh=false)=>root.render(<ObjectiveDetail report={window.examples[n]} zh={zh}/>);
+      const questions=["one","two","three","four"].map((id,i)=>({
+        id,type:"single",question:"Sample "+(i+1),options:[{label:"A",value:"A"},{label:"B",value:"B"}],answer:"A",points:1
+      }));
+      const answers={one:"A",two:"B",four:"private answer"};
+      const results=gradeChoiceQuestions(questions,answers);
+      questions[3].type="short_answer";
+      results[3]={questionId:"four",correct:null,status:"incorrect",earned:0,aiComment:"private comment"};
+      window.savedQuiz={attemptId:"sample",state:{phase:"reviewed",answers,results}};
+      window.writes=[];
+      window.quiz=(locale="en")=>{
+        window.locale=locale;
+        root.render(<QuizView key={locale} questions={questions} stageId="s" sceneId="q"/>);
+      };
+      window.report(0);
+    `}
+  })).outputFiles;
+  const dir=fs.mkdtempSync(path.join(root,".phase0-artifacts","learning-ui-"));
+  const browser=await chromium.launch({executablePath:process.env.CAMUS_HEADLESS_BROWSER,headless:true,
+    args:["--disable-background-networking","--no-proxy-server"]});
+  try{
+    for(const theme of ["graphite","snow"]) for(const width of [1440,390,320]){
+      const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:"block"});
+      page.setDefaultTimeout(5000);
+      const errors=[];
+      page.on("pageerror",err=>errors.push(err.message));
+      await page.route("**/*",route=>route.abort());
+      await page.setContent('<main style="width:min(720px,94vw);margin:24px auto"></main>');
+      await page.addStyleTag({content:fs.readFileSync(path.join(app,"app/globals.css"),"utf8")});
+      await page.addStyleTag({content:"body {display:block;overflow:auto;background:var(--backdrop-base)} main {font:14px Arial,sans-serif;color:var(--text);padding:16px;border:1px solid var(--rim);border-radius:16px}"});
+      await page.evaluate(({reports,theme})=>{window.examples=reports;window.theme=theme;window.fetch=()=>{throw Error("unexpected fetch")}}, {reports,theme});
+      await page.addStyleTag({content:files.find(f=>f.path.endsWith(".css")).text});
+      await page.addScriptTag({content:files.find(f=>f.path.endsWith(".js")).text});
+      const area=page.locator("[data-camus-learning-review]");
+      const toggle=area.getByRole("button");
+      async function open(kind){
+        if(errors.length)throw Error(errors[0]);
+        await toggle.waitFor();
+        assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+        assert.equal(await area.locator("dl").count(),0);
+        await toggle.press("Enter");
+        await area.locator("dl").waitFor();
+        assert(await area.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().right<=innerWidth));
+        assert.equal(await area.count(),1);
+        assert(await toggle.evaluate(b=>b===document.activeElement&&b.nextElementSibling.id===b.getAttribute("aria-controls")));
+        await area.screenshot({path:path.join(dir,kind+"-"+theme+"-"+width+".png")});
+        await page.emulateMedia({media:"print"});
+        await area.waitFor({state:"hidden"});
+        await page.emulateMedia({media:"screen"});
+        await area.locator("dl").waitFor();
+        assert.doesNotMatch(await area.innerText(),/private answer|private comment/);
+      }
+      const value=label=>area.getByText(label,{exact:true}).locator("..").locator("dd").innerText();
+      await open("objective");
+      assert.equal(await value("Correct independently"),"1");
+      assert.equal(await value("Correct with help"),"1");
+      assert.equal(await value("Try again"),"1");
+      await area.getByText(/After an earlier miss/).waitFor();
+      await page.evaluate(()=>window.report(1));
+      await area.getByText("Try again",{exact:true}).waitFor({state:"detached"});
+      assert.equal(await value("Correct independently"),"2");
+      await page.evaluate(()=>window.report(2));
+      await area.getByText(/Only attempts with matching evidence/).waitFor();
+      assert.equal(await value("Correct independently"),"1");
+      await page.evaluate(()=>window.report(3));
+      await area.getByText("19",{exact:true}).waitFor();
+      assert.equal(await value("Correct independently"),"19");
+      assert.equal(await value("Correct with help"),"1");
+      assert.equal(await area.getByText("Try again",{exact:true}).count(),0);
+      assert.equal(await area.getByText(/After an earlier miss/).count(),0);
+      await area.getByText(/Only attempts with matching evidence/).waitFor();
+      await toggle.press("Space");
+      await area.locator("dl").waitFor({state:"detached"});
+      await page.evaluate(()=>window.report(0,true));
+      await area.getByRole("button",{name:"查看作答分析"}).press("Enter");
+      assert.equal(await value("独立答对"),"1");
+      assert.equal(await value("借助提示答对"),"1");
+      await page.evaluate(()=>window.quiz("zh-CN"));
+      await page.getByText("quiz.quizReport").waitFor();
+      await area.getByRole("button",{name:"查看作答分析"}).press("Enter");
+      assert.equal(await value("暂无确认成绩"),"题号 4");
+      await page.evaluate(()=>window.quiz());
+      await area.getByRole("button",{name:"Review attempts",exact:true}).waitFor();
+      await open("classroom");
+      // Mirror the host window shortcut that would otherwise consume a focused Space.
+      await page.evaluate(()=>{
+        window.addEventListener("keydown",event=>{
+          if(event.key===" "){
+            event.preventDefault();
+            window.writes.push("playback");
+          }
+        });
+      });
+      await toggle.press("Space");
+      await area.locator("dl").waitFor({state:"detached"});
+      await toggle.press("Space");
+      await area.locator("dl").waitFor();
+      assert.equal(await value("Try again"),"Question 2");
+      assert.equal(await value("No answer"),"Question 3");
+      assert.equal(await value("No confirmed grade"),"Question 4");
+      assert.deepEqual(await page.evaluate(()=>window.writes),[]);
+      await page.getByRole("button",{name:"quiz.retry"}).click();
+      await area.waitFor({state:"detached"});
+      assert.deepEqual(await page.evaluate(()=>window.writes),["draft"]);
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
+    console.log("Native result views, corrections, void, provisional grade, 20-row window, language, print, retry and 12 captures passed",dir);
+  }finally{await browser.close()}
+}
+check().catch(error=>{console.error(error);process.exitCode=1});

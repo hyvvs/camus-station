@@ -678,7 +678,7 @@ def crowded_readings(root, chat=False):
         print("Crowded books: 4/4 originals in both budgets and both one-claim answers, no spurious link")
 
 
-def indexed_fixture(root, name, pages, outline=(), pending=()):
+def indexed_fixture(root, name, pages, outline=(), pending=(), labels=None):
     """Exercise the real index with controlled text, including non-Latin characters."""
     import json
     from document_evidence import STRIDE
@@ -695,6 +695,8 @@ def indexed_fixture(root, name, pages, outline=(), pending=()):
                 continue
             db.execute("INSERT INTO pages VALUES(?, '', '', 'native_pdf', 'ready', ?)",
                        (number,hashlib.sha256(text.encode()).hexdigest()))
+            if labels and number in labels:
+                db.execute("UPDATE pages SET label=? WHERE page=?",(labels[number],number))
             db.executemany("INSERT INTO passages(rowid,body,page,offset) VALUES(?,?,?,?)",
                            [(number*STRIDE+i,s,number,offset) for i,(s,offset) in enumerate(passages(text))])
 
@@ -767,6 +769,10 @@ def distant_exceptions(root,chat):
     check("clipped",pages+[note],chap,None,last=4)
     check("partial",pages+[note],chap,None,pending=(5,))
     check("ambiguous",pages,chap[:1]+[(2,"Chapter 1")]+chap[2:],None)
+    check("clipped-duplicate",pages+[note],chap+[(5,"Notes for Chapter 1")],None,last=4)
+    check("different-scope",pages[:3]+["Chapter 2\n[8] Different chapter.",note],chap,None)
+    check("different-scope-inline",pages[:3]+["[2] Earlier text.\nChapter 2",note],chap,None)
+    check("changed-page",pages[:3]+["Notes for page 91\n[8] Another note.",note],chap,None)
     check("printed",pages[:3]+["Chapter 1\n"+note],chap[:2]+[(4,"Endnotes")],(4,note))
     check("printed-other",pages[:3]+["Chapter 2\n"+note],chap,None)
     check("conflicting-label",pages[:3]+["Chapter 1\n"+note],chap[:2]+[(4,"Notes to Chapter 2")],None)
@@ -1092,6 +1098,59 @@ def implied_evidence(root, chat=False):
                             relations=[dict(left=0,right=1,relation="supports")])
                 assert collection.validate(pair,matches,"sources-only")["relations"][0]["relation"]=="uncertain"
     print("Independent concept search, one-term distractions, permissions and changed populations passed")
+
+
+def indirect_checks(root,chat):
+    # The same page number can refer to the front matter and main text.
+    # A range hides the duplicate, but cannot confer uniqueness.
+    claim = "Prism dispersion separates colors [1]."
+    note = "[1] Only at room temperature."
+    for name,labels,pending,valid in [
+            ("clear",{1:"7"},(),True),("duplicate",{1:"7",5:"7"},(),False),
+            ("pending",{1:"7"},(5,),False)]:
+        _,read = indexed_fixture(root,name+"-labels",
+            [claim,"Other text.","See page 7.","Notes for page 7\n"+note,"Index."],
+            [(1,"Chapter 1"),(4,"Endnotes"),(5,"Index")],pending,labels)
+        for last in (4,5):
+            menu = read("page",page=3,first=1,last=last)
+            assert [r["page"] for r in menu["mentions"]]==([1] if valid else [])
+            result = read(query="Explain prism dispersion",first=1,last=last)
+            anchor = result["hits"][0]
+            assert bool(anchor.get("notes"))==valid
+            assert anchor.get("unresolvedNotes",0)==int(not valid)
+            proof = read("verify",query="Explain prism dispersion",
+                         **{k:anchor[k] for k in ("citationId","first","last","page","start","quote")})
+            assert proof["unresolvedNotes"]==int(not valid)
+            assert bool(proof["noteTargets"])==valid
+
+    if not chat:
+        return
+    import chat_collection as cc
+    import section_lesson as lesson
+    from source_comparison import passage_role
+    for i,(neighbor,role) in enumerate([
+            ("This happens because different wavelengths travel at different speeds.","reason"),
+            ("This is not because the speed changed.","qualification"),
+            ("This might happen because of pressure.",None),
+            ("Therefore, a new hypothesis is needed.",None)]):
+        anchor = "Prism dispersion separates colors."
+        item,read = indexed_fixture(root,f"indirect-{i}",[anchor,neighbor])
+        result = read(query="Explain prism dispersion")
+        _,slides = lesson.sample([result],[item])
+        matches = cc.evidence_budget([cc.section_group(result,1,2)])
+        assert matches==slides and [m["hit"]["quote"] for m in matches]==[anchor,neighbor]
+        assert passage_role(neighbor)==role
+        cc.verify_links(matches,[read("verify",first=1,last=2,**m["hit"]) for m in matches])
+        for proposed in ("supports","contrasts"):
+            for left,right in ((0,1),(1,0)):
+                parts = [dict(index=j,excerpt=m["hit"]["quote"]) for j,m in enumerate(matches)]
+                pairs = [dict(left=left,right=right,relation=proposed)]
+                out = cc.validate(dict(matches=parts,relations=pairs),matches,"sources-only")
+                assert out["relations"][0]["relation"]=="uncertain"
+            steps = [dict(index=0,gap="colors"),
+                     dict(index=1,gap=neighbor.split()[-1].strip("."),link=0,relation=proposed)]
+            assert lesson.validate(dict(sections=steps),slides)["sections"][1]["relation"]=="uncertain"
+    print("Both engines retained indirect context, withheld 24 unsupported judgments and rejected ambiguous labels")
 
 
 def linked_context(root, chat=False):
@@ -1872,6 +1931,7 @@ if __name__ == "__main__":
             edition_positions(Path(tmp), "--chat" in sys.argv)
             implied_evidence(Path(tmp), "--chat" in sys.argv)
             crowded_readings(Path(tmp), "--chat" in sys.argv)
+            indirect_checks(Path(tmp), "--chat" in sys.argv)
             linked_context(Path(tmp), "--chat" in sys.argv)
             cross_book_review(Path(tmp), "--chat" in sys.argv)
             long_book(Path(tmp))

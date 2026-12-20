@@ -3,7 +3,7 @@
   "plan": "docs/EXECUTION-PLAN.md",
   "requirements": 118,
   "tasks": 32,
-  "nextTicket": "S3-01",
+  "nextTicket": "S3-03",
   "mandatoryChangeGates": [
     "native_functionality",
     "state_and_permissions",

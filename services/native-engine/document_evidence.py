@@ -111,6 +111,22 @@ def outline_links(db, job, first, last, *, query=None, text=None, exclude=()):
     return links
 
 
+def printed_target(db, label, first, last, *, physical=False):
+    """A clipped grant cannot make duplicate printed numbers unique."""
+    # Consult only label/readiness metadata for ambiguity. The target and
+    # every page of text we open still have to belong to the selection.
+    if db.execute("SELECT 1 FROM pages WHERE state!='ready' LIMIT 1").fetchone():
+        return None
+    rows = db.execute("SELECT page FROM pages WHERE label=? LIMIT 2",(label,)).fetchall()
+    if rows:
+        number = rows[0][0] if len(rows)==1 else None
+    elif physical and not db.execute("SELECT 1 FROM pages WHERE label!='' LIMIT 1").fetchone():
+        number = int(label)
+    else:
+        return None
+    return number if number and first<=number<=last else None
+
+
 def context_pages(db, job, number, first, last, text):
     # Return locators only. Fetching any text requires a fresh authorized read.
     adjacent = [row[0] for row in db.execute(
@@ -126,13 +142,7 @@ def context_pages(db, job, number, first, last, text):
             if label in seen:
                 continue
             seen.add(label)
-            rows = db.execute("SELECT page FROM pages WHERE label=? AND page BETWEEN ? AND ? "
-                              "AND state='ready' LIMIT 2", (label, first, last)).fetchall()
-            target = rows[0][0] if len(rows) == 1 else None
-            if not rows and first <= int(label) <= last:
-                physical = db.execute("SELECT label FROM pages WHERE page=? AND state='ready'", (int(label),)).fetchone()
-                if physical and not physical[0]:
-                    target = int(label)
+            target = printed_target(db,label,first,last,physical=True)
             if target and target != number and target not in adjacent:
                 links.append(dict(page=target, label=label))
             if len(links) == 4 or len(seen) == 16:
@@ -286,6 +296,10 @@ def distant_notes(db,job,first,last,page,refs):
                for _,path in outline)!=1:
             chapter = None
 
+    # Repeated chapter note blocks remain ambiguous even when only one
+    # falls in this grant. Do not fetch a second block to disambiguate.
+    if chapter and sum(note_chapter(path)==chapter for _,path in outline)>1:
+        return {}
     blocks = []
     for i,(start,path) in enumerate(outline):
         if not page < start <= last:
@@ -304,6 +318,7 @@ def distant_notes(db,job,first,last,page,refs):
             destinations.setdefault(page+1,"")
     remaining = 256*1024
     found = {}
+    detached = set()
     for n,path in sorted(destinations.items()):
         if not db.execute("SELECT 1 FROM pages WHERE page=? AND state='ready'",(n,)).fetchone():
             if path:
@@ -314,30 +329,38 @@ def distant_notes(db,job,first,last,page,refs):
         if remaining<0:
             return {}
         first_line = note_title(body.lstrip().split("\n",1)[0])
-        relevant = bool(chapter and note_chapter(path)==chapter)
-        # A detached list requires a page backlink or a matching chapter.
-        # A plain bibliography or a repeated number never suffices.
-        if n==page+1 and _PREVIOUS.fullmatch(first_line):
-            relevant = True
-        if chapter and note_chapter(first_line):
-            relevant = note_chapter(first_line)==chapter
-        # Some books use a general Endnotes bookmark with a separate
-        # chapter heading printed at the start of each notes page.
+        # A printed scope change can invalidate the rest of a bookmarked
+        # block. Never resume its old numbering on an unlabelled next page.
+        declared = note_chapter(path)
+        printed = note_chapter(first_line)
         heading = re.fullmatch(r"Chapter (\d{1,6})[.:]?",first_line,re.I)
-        if heading:
-            relevant = bool(path) and int(heading[1])==chapter and note_chapter(path) in (None,chapter)
+        if heading and path:
+            printed = int(heading[1])
+        if declared and printed and declared!=printed:
+            return {}
+        previous = _PREVIOUS.fullmatch(first_line)
         page_label = _PAGE_NOTES.fullmatch(first_line)
-        if page_label:
-            labels = db.execute("SELECT page FROM pages WHERE label=? AND page BETWEEN ? AND ? LIMIT 2",
-                                (page_label[1],first,last)).fetchall()
-            relevant = len(labels)==1 and labels[0][0]==page
-        if not relevant:
-            continue
-        # A change in numbering scope inside a unit makes it ambiguous.
+        if page_label or previous:
+            if path:
+                detached.add(path)
+            if page_label:
+                relevant = printed_target(db,page_label[1],first,last)==page
+            else:
+                relevant = n==page+1
+        elif printed:
+            relevant = printed==chapter
+        else:
+            relevant = bool(declared and declared==chapter and path not in detached)
+        # Multiple scopes on one page make a detached number unreliable.
         if any(note_chapter(line) or _PAGE_NOTES.fullmatch(note_title(line)) or
+               _PREVIOUS.fullmatch(note_title(line)) or
                re.fullmatch(r"Chapter \d+[.:]?",note_title(line),re.I)
                for line in body.strip().splitlines()[1:]):
-            return {}
+            if relevant or declared:
+                return {}
+            continue
+        if not relevant:
+            continue
         for key,span in definitions(body,refs,0,_NUMBERED).items():
             found[key] = (n,*span) if span and key not in found else None
     return {k:v for k,v in found.items() if v}
