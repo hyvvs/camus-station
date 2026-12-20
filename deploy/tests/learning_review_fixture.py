@@ -75,7 +75,33 @@ def bounded_report():
             report = result["objective"]
             assert report["evidence_count"] == total and len(report["evidence"]) == 20
             assert len(report["attempts"]) == 23
-            return report, asyncio.run(mastery_path.get_progress("sample"))
+            async def current():
+                return await mastery_path.get_progress("sample")
+
+            before = asyncio.run(current())
+            native = LearningService(reopened)
+            update = dict(kind="observation", key="teaching", op="upsert", basis="learner_report",
+                          knowledge_point_id="kp", text="private teaching observation", strategy="Worked example",
+                          outcome="helped", evidence="A worked example helped.")
+            def change(prior, op, stamp):
+                from deeptutor.learning.models import TeachingObservation
+                # Align the otherwise real clock with the synthetic grade dates.
+                def dated(**fields):
+                    return TeachingObservation(updated_at=stamp, **fields)
+                with patch("deeptutor.learning.teaching.TeachingObservation", dated):
+                    native.record_learner_profile("sample", fields={}, session_id="lesson", turn_id="teaching-turn",
+                        teaching_updates=[op], learner_message=op.get("evidence", ""),
+                        expected_revision=prior["version"])
+                return asyncio.run(current())
+
+            first = change(before, update, 89)
+            corrected = change(first, dict(update, strategy="类比", outcome="not_helped",
+                               evidence="I meant that the analogy didn't help."), 120.5)
+            removed = change(corrected, dict(kind="observation", key="teaching", op="remove"), 124)
+            for record in (first, corrected, removed):
+                assert record["quiz_attempts"] == before["quiz_attempts"]
+                assert record["learning_evidence"] == before["learning_evidence"]
+            return report, [before, first, corrected, removed]
 
 
 if __name__ == "__main__":

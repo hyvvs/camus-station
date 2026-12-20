@@ -110,10 +110,28 @@ async function checkQuizVersions(browser) {
 
 async function check(){
   const reports=nativeReports(process.argv[2]);
-  const progress=reports.pop();
+  const versions=reports.pop();
+  const [progress]=versions;
   const {sessionsForObjective,extendedReport}=await import("../../apps/shell/continuous/session-review.mjs");
   const python=process.env.CAMUS_TEST_PYTHON || (process.platform==="win32"
     ? path.resolve(root,".venv-deeptutor/Scripts/python.exe") : "python3");
+  const methods=execFileSync(python,["-B","-c",[
+    "import json,sys","from teaching_methods import method_results",
+    "print(json.dumps([[summary for _,summary in method_results(v,'kp',1000,200000)] for v in json.load(sys.stdin)]))",
+  ].join("\n")],{input:JSON.stringify(versions),encoding:"utf8"});
+  assert.doesNotMatch(methods,/private|evidence|teaching-turn|lesson|strategy|feedback/);
+  const [empty,[originalMethod],[correctedMethod],withdrawn]=JSON.parse(methods);
+  assert.deepEqual(empty,[]);
+  assert.equal(originalMethod.method,"worked");
+  assert.equal(originalMethod.report,"helped");
+  assert.equal(originalMethod.checks,23);
+  assert.equal(originalMethod.misses,1);
+  assert.equal(originalMethod.independent,21);
+  assert.equal(correctedMethod.method,"analogy");
+  assert.equal(correctedMethod.report,"not_helped");
+  assert.equal(correctedMethod.checks,2);
+  assert.equal(correctedMethod.independent,2);
+  assert.deepEqual(withdrawn,[]);
   const projection=execFileSync(python,["-B","-c",[
     "import json,sys","from teaching_path import evidence_window",
     "print(json.dumps(evidence_window(json.load(sys.stdin),'kp',1000,200000)))",
@@ -157,7 +175,7 @@ async function check(){
         export const renderQuizMathText=text=>[{type:"text",value:text}];
         export const writeDraftRecovery=()=>{},emitQuizReviewed=()=>{};
         export class QuizRetryProgressedError extends Error {}
-        export const activeWorkspaceId=()=>"study", fetchObjectiveReport=async()=>window.examples[0];
+        export const activeWorkspaceId=()=>"study", fetchObjectiveReport=async()=>window.examples[window.selected];
         export const camusQuizSnapshot=async()=>window.savedQuiz.state;
         export const camusRetryTarget=async()=>"retry-id";
         export const camusQuizHistory=async()=>null;
@@ -180,7 +198,7 @@ async function check(){
       html.style.colorScheme="only "+mode;
       html.classList.toggle("dark",mode==="dark");
       const root=createRoot(document.querySelector("main"));
-      window.report=(n,zh=false)=>root.render(<ObjectiveDetail pathId="fixture" report={window.examples[n]} zh={zh}/>);
+      window.report=(n,zh=false)=>{window.selected=n;root.render(<ObjectiveDetail pathId="fixture" report={window.examples[n]} zh={zh}/>);};
       const questions=["one","two","three","four"].map((id,i)=>({
         id,type:"single",question:"Sample "+(i+1),options:[{label:"A",value:"A"},{label:"B",value:"B"}],answer:"A",points:1
       }));
@@ -253,6 +271,37 @@ async function check(){
       assert.equal(await area.getByText("Try again",{exact:true}).count(),0);
       assert.equal(await area.getByText(/After an earlier miss/).count(),0);
       await area.getByText(/Only attempts with matching evidence/).waitFor();
+      // Replay only the closed projection from the original native writer.
+      // The separate owner-gateway test exercises the real decision endpoints.
+      const zh=width===390;
+      await page.evaluate(({row,zh})=>{
+        window.report(3,zh);
+        window.calls=[];
+        window.fetch=async (url,options)=>{
+          if(url==="/gateway/auth/mode")return Response.json({mode:"account"});
+          if(url==="/gateway/auth/csrf")return Response.json({csrfToken:"fixture"});
+          if(url!=="/gateway/study-context/teaching/window")throw Error("unexpected review action");
+          const data=JSON.parse(options.body);
+          window.calls.push(data);
+          return Response.json({available:true,window:"fixture",since:1000,now:200000,
+            ...(data.methods ? {methods:[{...row,token:"one",excluded:false}]} : {})});
+        };
+      },{row:originalMethod,zh});
+      await area.getByRole("button",{name:zh?"比较教学方式":"Compare methods",exact:true}).press("Enter");
+      await area.getByText(zh?/后续表现不一/:/Later results were mixed/).waitFor();
+      await area.getByText(zh?/上方汇总最近 20 条记录/:/latest 20 records/).waitFor();
+      const sessionCounts=area.locator("dl").filter({has:page.getByText(zh?"错误或部分答对":"Missed or partial",{exact:true})});
+      assert.deepEqual(await sessionCounts.locator("dd").allTextContents(),["21","1","1"]);
+      const calls=await page.evaluate(()=>window.calls);
+      assert.equal(calls.length,2);
+      assert.equal(calls[0].objective,"kp");
+      assert.equal(calls[0].pathId,"fixture");
+      assert.equal(calls[0].recipient.reference.id,"study");
+      assert.doesNotMatch(JSON.stringify(calls),/private|helped|worked|practice-|result|question_id/);
+      assert(await area.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().right<=innerWidth));
+      await area.screenshot({path:path.join(dir,"method-"+theme+"-"+width+".png")});
+      await area.getByRole("button",{name:zh?"返回分析":"Back to review"}).click();
+      await page.evaluate(()=>{window.report(3);window.fetch=()=>{throw Error("unexpected fetch")};});
       await toggle.press("Space");
       await area.locator("dl").waitFor({state:"detached"});
       await page.evaluate(()=>window.report(0,true));
@@ -289,7 +338,7 @@ async function check(){
       assert.deepEqual(errors,[]);
       await page.close();
     }
-    console.log("Native result views, corrections, void, provisional grade, 20-row window, language, print, retry and 12 captures passed",dir);
+    console.log("Native result views, corrections, void, provisional grade, 20-row window, language, print, retry, method comparison and 18 captures passed",dir);
   }finally{await browser.close()}
 }
 check().catch(error=>{console.error(error);process.exitCode=1});

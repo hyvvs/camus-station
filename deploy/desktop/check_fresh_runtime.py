@@ -47,12 +47,18 @@ def main():
     parser.add_argument('--guided-restore', action='store_true',
                         help='Cold-copy synthetic volumes and recheck guided courses, discussions and permission removal')
     parser.add_argument('--private-sites', nargs=2, metavar=('SHELL', 'CLASSROOM'),
-                        help='Offline site build directories for the guided test only')
+                        help='Offline site build directories for private recovery tests only')
+    parser.add_argument('--method-recovery', action='store_true',
+                        help='Check synthetic path feedback before and after a full cold restore')
     args=parser.parse_args()
+    if args.method_recovery and (not (args.candidate and args.private_sites and args.gateway and args.tutor)
+            or args.guided_restore or args.providers or args.upgrade or args.documents or args.source_capture):
+        parser.error('Method recovery requires its own private site candidate and synthetic storage')
+    cold_restore=args.guided_restore or args.method_recovery
     if args.interrupt_guided and not (args.guided_restore and args.private_sites):
         parser.error('Planner interruption requires the private guided restore')
-    if args.private_sites and not args.guided_restore:
-        parser.error('Private test builds require --guided-restore')
+    if args.private_sites and not cold_restore:
+        parser.error('Private test builds require --guided-restore or --method-recovery')
     if args.guided_restore and not (args.direct_lesson and args.gateway and args.documents
                                     and args.candidate and not args.providers and not args.upgrade):
         parser.error('Guided restore requires a private documents and direct lesson candidate')
@@ -152,7 +158,7 @@ def main():
     started=False
     stack=ExitStack()
     try:
-        if args.guided_restore:
+        if cold_restore:
             from guided_restore import storage, private_sites, cold_copy
             pending=storage(stack,config)
             site_hashes=private_sites(stack,config,args.private_sites) if args.private_sites else {}
@@ -174,7 +180,7 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
         guard_local_desktop_storage()
         compose('up','-d','--no-build','--pull','never',timeout=180)
         health();checks.append('Actual shell/gateway/both native engines are ready on the isolated loopback port')
-        if args.guided_restore:
+        if cold_restore:
             status=HTTPConnection('127.0.0.1',PORT,timeout=15)
             status.request("GET","/chat",headers={"Host":f"{runtime_host}:{PORT}"})
             result=status.getresponse()
@@ -550,6 +556,25 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
         result=compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; print(Path('/app/data/.camus-packaging-marker').read_text())")
         assert result.stdout.decode().strip()==marker
         checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
+
+        def restore_volumes():
+            restored=cold_copy(stack,out,config,pending,compose,compose_file)
+            health()
+            new_ids=compose('ps','-q').stdout.decode().split()
+            assert len(new_ids)==10 and set(new_ids).isdisjoint(container_ids)
+            recovered=json.loads(command(['docker','inspect',*new_ids]).stdout)
+            mounts={m['Name'] for v in recovered for m in v['Mounts'] if m['Type']=='volume'}
+            assert mounts.isdisjoint(pending.values()) and set(restored.values())<=mounts
+            assert not any(m['Type']=='bind' for v in recovered for m in v['Mounts'])
+            return new_ids
+
+        if args.method_recovery:
+            from check_method_recovery import prepare_review
+            check_review=prepare_review(project,browser_request,compose)
+            guard_local_desktop_storage()
+            restore_volumes()
+            check_review()
+            checks.append('Native method feedback, conflicting evidence, exclusion across cold restore and correction')
         if args.collections:
             if args.direct_lesson and documents:
                 compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
@@ -616,14 +641,7 @@ assert (key, before) == transcript()
                     from check_course_interruption import interrupt
                     interrupt(project, compose, command, guided, health, catalogue)
                     checks.append('Service loss during scene two pauses until review and resumes the same draft')
-                restored=cold_copy(stack,out,config,pending,compose,compose_file)
-                health()
-                new_ids=compose('ps','-q').stdout.decode().split()
-                assert len(new_ids)==10 and set(new_ids).isdisjoint(container_ids)
-                recovered=json.loads(command(['docker','inspect',*new_ids]).stdout)
-                mounts={m['Name'] for v in recovered for m in v['Mounts'] if m['Type']=='volume'}
-                assert mounts.isdisjoint(pending.values()) and set(restored.values())<=mounts
-                assert not any(m['Type']=='bind' for v in recovered for m in v['Mounts'])
+                new_ids=restore_volumes()
                 assert provider_state()==initial
                 compose('exec','-T','-d','gateway','python','-B','-c',catalogue)
                 guided('recover')
@@ -730,8 +748,10 @@ assert (key, before) == transcript()
     report.update(recipe=folder.name, composeSha256=pointer['composeSha256'],
                   images=pointer['images'], upgradeVerified=upgrade, cleanupVerified=True,
                   recipeSha256=hashlib.sha256((folder/'manifest.private.json').read_bytes()).hexdigest())
-    if args.guided_restore:
-        report.update(guidedColdRestore=True, privateSiteHashes=site_hashes)
+    if cold_restore:
+        report.update(guidedColdRestore=args.guided_restore, privateSiteHashes=site_hashes)
+    if args.method_recovery:
+        report.update(methodColdRestore=True)
     (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     if not candidate:
         (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')

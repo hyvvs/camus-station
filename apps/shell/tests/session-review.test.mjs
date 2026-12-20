@@ -1,7 +1,44 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {quizHistory,sessionsForObjective,sessionsForQuiz,compareSessions,extendedReport,exercise} from "../continuous/session-review.mjs";
+import {quizHistory,compareMethods,sessionsForObjective,sessionsForQuiz,compareSessions,extendedReport,exercise} from "../continuous/session-review.mjs";
 import {addReviewTask} from "../continuous/review-plan.mjs";
+
+const methodReport={method:"analogy",report:"helped",checks:2,independent:1,misses:0,
+  delayed:1,delayedMisses:0,days:2,latest:"independent",token:"a"};
+const later={...methodReport,report:"not_helped",checks:1,independent:0,misses:1,delayed:0,
+  delayedMisses:1,days:3,latest:"miss",token:"b"};
+
+test("contrary evidence remains visible across reports, with no transfer between methods",()=>{
+  const [analogy,hint]=compareMethods([methodReport,{...later,method:"hint",token:"h"},later]);
+  assert.deepEqual([analogy.mixedFeedback,analogy.mixedChecks,analogy.disagrees],[true,true,true]);
+  assert.deepEqual([analogy.checks,analogy.independent,analogy.misses,analogy.uncertain],[3,1,1,1]);
+  assert.deepEqual([analogy.latest,analogy.delayed,analogy.delayedMisses],["miss",1,1]);
+  assert.deepEqual([hint.disagrees,hint.checks],[false,1]);
+});
+
+test("preview corrections regroup a report without modifying it or replaying an exclusion",()=>{
+  const entries=[Object.freeze(methodReport),Object.freeze(later),{excluded:true,token:"z"}];
+  const [first,second]=compareMethods(entries,{b:{method:"step",report:"helped"},z:methodReport});
+  assert.equal(first.checks,2);
+  assert.equal(second.method,"step");
+  assert.equal(second.disagrees,true);
+  assert.equal(second.mixedFeedback,false);
+  assert.equal(compareMethods(entries).length,1);
+  assert.equal(compareMethods(entries)[0].mixedFeedback,true);
+  assert.equal(compareMethods([methodReport],{a:{report:"not_helped"}})[0].disagrees,true);
+});
+
+test("an older success never supplies the latest result or establishes an unassisted check",()=>{
+  const untested={...methodReport,checks:0,independent:0,delayed:0,latest:undefined,token:"c"};
+  const [mixed]=compareMethods([methodReport,untested]);
+  assert.equal(mixed.latest,undefined);
+  assert.equal(mixed.checks,2);
+  const [assisted]=compareMethods([{...untested,report:"not_helped",checks:2,latest:"uncertain",stale:true}]);
+  assert.equal(assisted.uncertain,2);
+  assert.equal(assisted.stale,true);
+  assert.equal(assisted.disagrees,false);
+  assert.deepEqual(compareMethods([{excluded:true,token:"x"}]),[]);
+});
 
 test("all four exercise choices remain effective together, including reassessment",()=>{
   for (const kind of ["support","mixed","refresh","transfer","recovery","recall","retry"]) {

@@ -270,11 +270,14 @@ def linked_results(progress, objective, since, now):
     return result
 
 
-async def older_results(app, principal, workspace, path, version, objective, since, now, *, linked=False):
+async def older_results(app, principal, workspace, path, version, objective, since, now, *, linked=False, methods=False):
     async with app.state.material_resolution.tutor_client(principal) as client:
         value = await metadata(client, "/api/mastery-paths/progress/" + segment(path),
                                params={"dt_workspace":workspace})
     if value.get("book_id") != path or value.get("version") != version:
         raise HTTPException(409, "The learning path changed. Reopen this objective.")
+    if methods:
+        from teaching_methods import method_results
+        return method_results(value, objective, since, now)
     project = linked_results if linked else evidence_window
     return project(value, objective, since, now)

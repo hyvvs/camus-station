@@ -15,13 +15,13 @@ case=TeachingTests()
 case.setUp()
 import httpx
 version=7
-attempts,evidence=[],[]
+attempts,evidence,notes=[],[],{}
 def topic(request):
     if request.url.path=="/api/mastery-paths/progress/geometry":
         return httpx.Response(200,json=dict(book_id="geometry",version=version,
             modules=[dict(knowledge_points=[dict(id="point",name="Similar triangles"),
                          dict(id="scale",name="Scale drawings",prerequisite_ids=["point"])])],
-            quiz_attempts=attempts,learning_evidence=evidence))
+            learner_profile=dict(teaching_observations=notes),quiz_attempts=attempts,learning_evidence=evidence))
     assert request.url.path=="/api/mastery-paths/topics/geometry"
     assert request.url.params["dt_workspace"]=="study"
     return httpx.Response(200,json=dict(path_id="geometry",path_revision=version,
@@ -35,6 +35,9 @@ try:
         import time
         version+=1
         start=time.time()-0.05
+        notes["private-key"]=dict(knowledge_point_id="point",strategy="analogy",updated_at=start-0.01,
+            text="private observation",session_id="teach",turn_id="turn",basis="learner_report",
+            evidence="private source",outcome="not_helped")
         for index, key in enumerate(("point","scale","scale")):
             item=dict(knowledge_point_id=key,question_id="demo"+str(index),timestamp=start+index*0.01)
             attempts.append(dict(item,is_correct=index<2,independent=True))
@@ -108,7 +111,7 @@ async function main(){
      if(!u.pathname.startsWith("/gateway/study-context/teaching/"))return route.abort();
      assert.doesNotMatch(req.postData(),/private answer|private scratch|Similar triangles|session-0|incorrect|mastery_path/);
      if(req.postData().includes('point"')) {
-       assert.equal(req.postDataJSON().linked,true);
+       assert(req.postDataJSON().linked || req.postDataJSON().methods || u.pathname.endsWith("/method-choice"));
        assert.equal(req.postDataJSON().objective,"point");
      }
      if (unreachable) return route.abort("connectionfailed");
@@ -119,6 +122,7 @@ async function main(){
        queue.push(resolve);
        serviceJob.stdin.write(JSON.stringify([u.pathname.split("/").pop(),req.postDataJSON()])+"\n");
      });
+     assert.doesNotMatch(JSON.stringify(json),/private-key|private observation|private source/);
      return route.fulfill({status,json});
    });
    const setup=async p=>{
@@ -236,6 +240,61 @@ async function main(){
      await review.screenshot({path:path.join(out,"linked-"+width+".png")});
    }
    await control(review,"Back to review").click();
+   const methods=()=>control(review,"Compare methods").click();
+   await methods();
+   await review.getByText(/The results and your feedback differ/).waitFor();
+   await review.locator("summary").filter({hasText:"Review feedback"}).click();
+   await review.getByRole("combobox",{name:"Feedback",exact:true}).selectOption("helped");
+   await review.getByText("Analogy · Helped",{exact:true}).waitFor();
+   assert.equal(await review.getByText(/The results and your feedback differ/).count(),0);
+   assert(await control(review,"Exclude report").isDisabled());
+   await control(review,"Reset preview").click();
+   await review.getByText(/The results and your feedback differ/).waitFor();
+   for (const width of [320,1440]) {
+     await page.setViewportSize({width,height:900});
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await review.screenshot({path:path.join(out,"methods-"+width+".png")});
+   }
+   await control(review,"Exclude report").click();
+   await review.getByText("Report excluded.",{exact:true}).waitFor();
+   await control(review,"Back to review").click();
+   await methods();
+   await review.locator("summary").filter({hasText:"Review feedback"}).click();
+   assert.equal(await review.getByText(/Analogy ·/).count(),0);
+   await control(review,"Restore report").click();
+   await review.getByText("Report restored.",{exact:true}).waitFor();
+   await review.getByText("Analogy · Didn’t help",{exact:true}).waitFor();
+   unreachable=true;
+   await notify("offline");
+   await review.getByText(/Feedback is hidden/).waitFor();
+   assert(!(await review.getByText("Analogy · Didn’t help",{exact:true}).isVisible()));
+   unreachable=false;
+   await notify("online");
+   await review.getByText("Analogy · Didn’t help",{exact:true}).waitFor();
+   await review.locator("summary").filter({hasText:"Review feedback"}).click();
+   await review.getByRole("combobox",{name:"Method",exact:true}).selectOption("worked");
+   await review.getByText("Worked example · Didn’t help",{exact:true}).waitFor();
+   await page.emulateMedia({media:"print"});
+   assert(!(await review.isVisible()));
+   await page.emulateMedia({media:"screen"});
+   const beforeChange=writes.length;
+   unreachable=true;
+   await notify("offline");
+   await review.getByText(/Feedback is hidden/).waitFor();
+   await new Promise(resolve=>{
+     queue.push(resolve);
+     serviceJob.stdin.write(JSON.stringify(["fixture.pathRevision",{}])+"\n");
+   });
+   unreachable=false;
+   await notify("online");
+   await review.getByText(/results or settings changed/).waitFor();
+   assert.equal(await review.getByRole("combobox",{name:"Method",exact:true}).count(),0);
+   assert.equal(writes.length,beforeChange);
+   assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage])),
+     /private source|not_helped|analogy|private observation|private-key|method-choice/);
+   await methods();
+   await review.getByText("Analogy · Didn’t help",{exact:true}).waitFor();
+   await control(review,"Back to review").click();
    await compare();
    await review.getByText(/Complete two new graded sessions/).waitFor();
    await page.evaluate(()=>window.practice());
@@ -311,7 +370,7 @@ async function main(){
    assert.equal(await review.isVisible(),false);
    assert.equal(await page.locator("details:visible").count(),0);
    assert.deepEqual(errors,[]);
-   console.log("Path conflicts, stale tab, private draft, profile controls, real gateway, opt-out, print and six layouts passed");
+   console.log("Method preview, exclusion, restore, reconnect, path conflicts, private draft, profile, print and six layouts passed");
  }catch(error){console.log(errors);await page.screenshot({path:path.join(out,"failure.png"),fullPage:true});throw error;}
  finally{serviceJob.stdin.end();await browser.close();}
 }

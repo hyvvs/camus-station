@@ -552,6 +552,16 @@ Follow **See Section 4.2** in the original context. Check the original file link
 
 **Remaining** · Test evidence for specific teaching methods over time, including conflicting evidence across independent tasks. Check learner corrections and dismissal through broader skill and agent handoffs, simultaneous devices and deferred work. Review any persistent inference mapping with the owner before introducing it. No change to ordinary chats. Keep live providers, physical devices, installed acceptance and G2 separate.
 
+### Method feedback and later work · 20 December 2026
+
+**Work 3C · L6–L8 partial.** [ADR 0053](../adr/0053-method-feedback-and-later-work.md) defines the time boundaries, corrections and privacy checks.
+
+- **Learning path → Review attempts → Compare methods.** Use current, objective-specific learner reports and subsequent matched assessments. Count one result per distinct session and show delayed answers, help, uncertainty, setbacks and contradictions. Separate the recent attempt summary from the longer session comparison. Leave the choice of approach with the learner.
+- **Review feedback.** Preview relabelling a method or outcome. Exclude an exact report or restore it across sessions. A correction at the original path supersedes that report. A corrected grade updates the evidence used on the next read. Hide reviews while disconnected and reject decisions from a prior session, revision or consent window.
+- **Destination checks.** Exercise both discussion roles after a correction, undo and opt-out. Reopen attached and typed skills with a corrected profile. Preserve a paused lesson without persisting guidance in the draft. Keep communications and exports separate from this private review.
+
+**Remaining** · Verify method evidence on independent transfer tasks, including contrary later work across approved sources. Keep assistance unknown where a surface cannot attest to it. Check broader skill, agent, queued work and physical device boundaries. Review any persistent inference mapping with the owner before storage changes. Ordinary chats remain undecided.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

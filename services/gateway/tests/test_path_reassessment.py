@@ -242,6 +242,181 @@ class PathReview(unittest.TestCase):
         self.after=lambda:self.post("pause",**self.scope,accessRevision=1,paused=True)
         links(code=409)
 
+    def method_fixture(self):
+        self.enable()
+        self.progress["modules"]=[dict(knowledge_points=[dict(id="shared"),dict(id="elsewhere")])]
+        self.notes = {"private key":dict(knowledge_point_id="shared",strategy="Worked example",
+            text="private observation",outcome="helped",basis="learner_report",evidence="private quote",
+            session_id="secret teaching",turn_id="turn-1",updated_at=100)}
+        self.progress["learner_profile"]=dict(teaching_observations=self.notes)
+        self.method_request=dict(self.scope,objective="shared",methods=True)
+
+    def grade(self, day, session, result="correct", hints=0, independent=True, objective="shared"):
+        common=dict(question_id="q"+str(len(self.progress["quiz_attempts"])),timestamp=100+day*86400,
+                    knowledge_point_id=objective,result=result)
+        self.progress["quiz_attempts"].append(dict(common,is_correct=result=="correct",
+                                                   independent=independent,user_answer="private answer"))
+        self.progress["learning_evidence"].append(dict(common,hints_used=hints,source="mastery_path",
+            session_id=session,assessment_type="review",feedback="private feedback"))
+
+    def methods(self):
+        review=self.post("window",**self.method_request)
+        self.assertNotRegex(json.dumps(review),"private|secret|turn-|reference_answer|shared|session_id")
+        return review["methods"]
+
+    def decision(self, excluded=True):
+        review=self.post("window",**self.method_request)
+        return dict(self.scope,objective="shared",token=review["methods"][0]["token"],
+                    window=review["window"],excluded=excluded)
+
+    def test_method_feedback_never_counts_as_mastery_or_independent_recall(self):
+        self.method_fixture()
+        self.grade(0,"same-time")
+        self.grade(.1,"secret teaching")
+        self.grade(.2,"first")
+        self.grade(.3,"first","partial")
+        self.grade(.5,"next",hints=1)
+        self.grade(1,"day")
+        self.grade(2,"later")
+        self.grade(2.1,"later",independent=False)
+        self.grade(3,"late","incorrect")
+        self.grade(4,"other",objective="elsewhere")
+        self.grade(5,"mixed")
+        self.grade(5.1,"mixed",objective="elsewhere")
+        row,=self.methods()
+        self.assertEqual((row["method"],row["report"]),("worked","helped"))
+        self.assertEqual((row["checks"],row["independent"],row["misses"]),(5,1,2))
+        self.assertEqual((row["delayed"],row["delayedMisses"],row["days"]),(0,1,2))
+        self.assertTrue(row["stale"])
+        self.assertEqual(row["latest"],"miss")
+        self.assertNotIn("methods",self.post("window",**self.scope))
+
+    def test_reports_segment_outcomes_and_unverified_feedback_ends_attribution(self):
+        self.method_fixture()
+        self.grade(.2,"early")
+        self.grade(1,"one")
+        self.grade(2,"two","partial")
+        self.grade(4,"three")
+        note=self.notes["private key"]
+        self.notes["tentative"]=dict(note,session_id="tent",updated_at=200,basis="tentative")
+        self.notes["revised"]=dict(note,session_id="next",updated_at=100+86400*1.5,
+                                    strategy="类比。",outcome="not_helped")
+        self.notes["other"]=dict(note,session_id="other",updated_at=250000,knowledge_point_id="elsewhere")
+        first,second=self.methods()
+        self.assertEqual(first["checks"],0)
+        self.assertEqual((second["method"],second["report"]),("analogy","not_helped"))
+        self.assertEqual((second["checks"],second["delayed"],second["misses"]),(2,1,1))
+        self.assertEqual(second["latest"],"independent")
+        self.notes["revised"]["strategy"]="use this private preference"
+        self.assertEqual(self.methods()[0]["checks"],0)
+        self.notes["tentative"]["updated_at"]=100
+        self.assertEqual(self.methods(),[])
+
+    def test_method_unknowns_and_conflicting_grade_sources_abstain(self):
+        self.method_fixture()
+        note=self.notes["private key"]
+        for key in ["evidence","turn_id","strategy","session_id","basis","outcome"]:
+            self.notes["private key"]=dict(note,**{key:""})
+            self.assertEqual(self.methods(),[])
+        self.notes["private key"]=note
+        self.grade(1,"one")
+        self.grade(2,"two")
+        self.grade(3,"one")
+        self.assertIsNone(self.methods())
+        self.progress["learning_evidence"][-1]["session_id"]="three"
+        self.progress["quiz_attempts"][1]["visual_context"]={"hints_used":1}
+        self.assertEqual(self.methods()[0]["independent"],2)
+        self.progress["learning_evidence"][0]["result"]="incorrect"
+        self.assertIsNone(self.methods())
+        self.progress["learning_evidence"][0]["result"]="correct"
+        self.progress["quiz_attempts"][-1]["voided"]=True
+        self.assertIsNone(self.methods())
+        self.progress["learning_evidence"].pop()
+        self.assertEqual(self.methods()[0]["checks"],2)
+        self.progress["learning_evidence"][0]["result"]="incorrect"
+        self.progress["quiz_attempts"][0].update(result="incorrect",is_correct=False)
+        row,=self.methods()
+        self.assertEqual((row["checks"],row["misses"],row["independent"]),(2,1,0))
+
+    def test_exclusion_restore_and_source_correction_are_version_scoped(self):
+        self.method_fixture()
+        self.grade(1,"day")
+        raw=json.dumps(self.progress,sort_keys=True)
+        request=self.decision()
+        self.post("method-choice",409,**dict(request,objective="elsewhere"))
+        self.post("method-choice",409,**dict(request,token="forged"))
+        self.post("method-choice",400,**dict(request,excluded="yes"))
+        self.post("method-choice",400,**dict(request,learner_profile={}))
+        self.assertEqual(self.post("method-choice",**request),{"changed":True})
+        self.post("method-choice",409,**request)
+        self.assertEqual(set(self.methods()[0]),{"token","excluded"})
+        self.assertTrue(self.methods()[0]["excluded"])
+        saved=self.base.vault.get(self.base.owner,KIND,"recommendations")
+        self.assertEqual(len(saved["hidden"]),1)
+        self.assertNotRegex(json.dumps(saved),"analogy|helped|shared|worked|private|secret|turn-|teaching-turn")
+        self.post("method-choice",**self.decision(False))
+        self.assertEqual(self.methods()[0]["checks"],1)
+        self.post("method-choice",**self.decision())
+        self.assertEqual(json.dumps(self.progress,sort_keys=True),raw)
+        # Later assessment changes must not revive the dismissed attribution.
+        self.grade(2,"another")
+        self.revision+=1
+        self.progress["version"]=self.revision
+        self.assertTrue(self.methods()[0]["excluded"])
+        stale=self.decision(False)
+        self.notes["private key"].update(updated_at=86401,strategy="hint",outcome="not_helped")
+        self.revision+=1
+        self.progress["version"]=self.revision
+        self.post("method-choice",409,**stale)
+        corrected,=self.methods()
+        self.assertFalse(corrected["excluded"])
+        self.assertEqual((corrected["method"],corrected["report"]),("hint","not_helped"))
+        self.notes.clear()
+        self.assertEqual(self.methods(),[])
+
+    def test_method_privacy_requires_both_switches_and_no_stale_recipient(self):
+        self.method_fixture()
+        request=self.decision()
+        self.post("window",400,**self.method_request,linked=True)
+        self.post("window",400,**dict(self.method_request,recipient=self.stage))
+        self.post("method-choice",409,**request,viewId="b"*64)
+        self.post("save",accessRevision=1,revision=2,subject="",name="",values=dict(pace="concise"))
+        self.post("method-choice",409,**request)
+        request=self.decision()
+        self.after=lambda:self.post("pause",**self.scope,accessRevision=1,paused=True)
+        self.post("method-choice",409,**request)
+        self.after=None
+        self.calls.clear()
+        self.assertFalse(self.post("window",**self.method_request)["available"])
+        self.post("method-choice",409,**request)
+        self.assertFalse(self.calls)
+        self.post("pause",**self.scope,accessRevision=2,paused=False)
+        self.assertEqual(self.methods(),[])
+        saved=self.base.vault.get(self.base.owner,KIND,"recommendations")
+        self.assertFalse(saved["hidden"])
+        self.post("recommendations",recommendations=False,accessRevision=3,reviewRevision=saved["revision"])
+        self.calls.clear()
+        self.assertFalse(self.post("window",**self.method_request)["available"])
+        self.assertFalse(self.calls)
+
+    def test_recommendations_withdrawn_during_results_read_stops_further_profile_reads(self):
+        self.method_fixture()
+        before=self.post("inspect")["reviewRevision"]
+        self.after=lambda:self.post("recommendations",recommendations=False,accessRevision=1,reviewRevision=before)
+        self.calls.clear()
+        self.post("window",409,**self.method_request)
+        self.assertEqual(self.calls,["/api/mastery-paths/topics/math","/api/mastery-paths/progress/math"])
+
+    def test_method_revision_change_or_logout_mid_read_blocks_response(self):
+        self.method_fixture()
+        request=self.decision()
+        self.after=lambda:setattr(self,"revision",self.revision+1)
+        self.post("method-choice",409,**request)
+        self.progress["version"]=self.revision
+        self.after=lambda:self.f.app.state.gateway_sessions.revoke_all(self.f.config.local_subject)
+        self.post("window",401,**self.method_request)
+        self.assertFalse(self.base.vault.get(self.base.owner,KIND,"recommendations")["hidden"])
+
     def test_only_exact_path_requests_count(self):
         self.assertEqual(path_choices({"teaching_strategy":"probe_first"})["values"],{})
         unknown=path_choices({"preferences":"Do not start with a question.",
@@ -272,7 +447,8 @@ class TeachingPrivacy(unittest.TestCase):
         for value in outputs:
             text = str(value)
             for raw in ["private physics", self.key, "teaching_preferences", "learner_profile",
-                        "pathPractice", "assignments", "study-teaching", "recommendations"]:
+                        "pathPractice", "assignments", "study-teaching", "recommendations",
+                        "teaching_observations", "method-choice", "private method feedback"]:
                 self.assertNotIn(raw, text)
             for field in CUES.values():
                 for hint in field.values():
@@ -295,7 +471,8 @@ class TeachingPrivacy(unittest.TestCase):
         self.assert_private(c.document, c.vault.list(c.owner,"study-permission"))
         # A discussion may pass on a closed teaching cue to its model.
         # No tool, skill or collaborator can supply a private context layer.
-        for key in ("tools","skills","learner_profile","guidance","memory","history"):
+        for key in ("tools","skills","learner_profile","guidance","memory","history",
+                    "teaching_observations","methods","method-choice"):
             c.post("discuss",400,**c.question,**{key:["private physics"]})
         self.assertEqual(len(c.sent),1)
         stream = c.post("discuss", **c.question)
@@ -305,6 +482,23 @@ class TeachingPrivacy(unittest.TestCase):
         self.assertIn(CUES["pace"]["step"], str(c.sent[-1]))
         self.assertNotIn(self.key, str(c.sent))
         self.assert_private(stream.text, c.vault.list(c.owner,"study-citation"))
+        # A change made in a different tab while a model is running must
+        # invalidate the pending answer, even when both agents are selected.
+        c.after=lambda:self.post("save",accessRevision=1,revision=2,subject="",name="",
+                                 values=dict(approach="principle",pace="concise"))
+        c.post("discuss",409,**c.question)
+        c.after=None
+        for agent in ("camus-guide","camus-reader"):
+            reply=c.post("discuss",**dict(c.question,agents=[agent]))
+            self.assertIn(agent,reply.text)
+            self.assertIn(CUES["pace"]["concise"],str(c.sent[-1]))
+            self.assertNotIn(CUES["pace"]["step"],str(c.sent[-1]))
+            self.assert_private(reply.text,c.sent[-1]["messages"][1:],c.document)
+        self.post("undo",accessRevision=1,revision=3)
+        reply=c.post("discuss",**c.question)
+        self.assertIn(CUES["pace"]["step"],str(c.sent[-1]))
+        self.assertNotIn(CUES["pace"]["concise"],str(c.sent[-1]))
+        self.assert_private(reply.text,c.sent[-1]["messages"][1:])
         c.after=lambda: self.post("enable", enabled=False, accessRevision=1)
         c.post("discuss",409,**c.question)
         c.after=None
@@ -350,6 +544,24 @@ class TeachingPrivacy(unittest.TestCase):
                                 turns.chats.active_for_turn(turns.owner,turns.workspace,chat))
             self.assertFalse(any(call.args[1]==KIND for call in read.call_args_list))
         self.assertEqual(before,vault.get(library.config.local_subject,KIND,"choices"))
+        self.post("save",accessRevision=1,revision=2,subject="",name="",values=dict(pace="concise"))
+        self.post("recommendations",recommendations=True,accessRevision=1,
+                  reviewRevision=self.post("inspect")["reviewRevision"])
+        turns.chats.change(turns.owner,turns.workspace,chat,revision=1,action="model",model_id="other")
+        # Reopen the skill registry, conversations and permissions after a
+        # correction. Neither typed commands nor pins have profile access.
+        turns.turns=test_skill_turns.SkillTurns(
+            SkillRegistry(library.config.state_dir / "skills"),test_skill_turns.SkillChats(turns.root/"chats"),
+            test_skill_turns.SkillPermissions(turns.root/"policy"),test_skill_turns.SkillPreferences(turns.root/"prefs"),
+            lambda owner, skill, version:turns.manifests.get((owner,skill,version)))
+        with patch.object(vault,"get",wraps=vault.get) as read:
+            cmd=turns.prepare(turns.create(),'/sample "Fractions" --chapter 2')
+            pin=turns.prepare(chat,"Again")
+            self.assertEqual(pin["skills"][0]["origin"],"attached")
+            self.assertEqual(cmd["invocation"]["arguments"],{"topic":"Fractions"})
+            self.assertEqual(pin["skills"][0]["guidance"],"Original synthetic tutoring guidance.")
+            self.assert_private(cmd,pin,library.catalog("study").json())
+            self.assertFalse(any(call.args[1]==KIND for call in read.call_args_list))
 
     def test_interrupted_draft_keeps_only_original_evidence(self):
         c = self.prepare(test_source_course.CourseCases())
@@ -358,6 +570,17 @@ class TeachingPrivacy(unittest.TestCase):
         records=c.vault.list(c.owner,"study-draft")
         self.assertEqual(len(records),1)
         self.assert_private(c.document, records, c.sent[-1]["messages"][1])
+        draft, = c.draft("status")["drafts"]
+        data=dict(run=draft["run"],revision=draft["revision"])
+        self.post("save",accessRevision=1,revision=2,subject="",name="",values=dict(pace="concise"))
+        reviewed=c.draft("review-draft",**data)
+        self.assert_private(reviewed)
+        start=len(c.sent)
+        result=c.draft("resume",scope=reviewed["scope"],**data)
+        self.assertEqual(result["lessonId"],"stage-generated")
+        self.assertEqual(c.retries,1)
+        self.assertEqual(len(c.sent),start)
+        self.assert_private(c.document,result,c.vault.list(c.owner,"study-draft"))
 
     def test_print_and_export_are_independent_of_the_private_profile(self):
         c=self.prepare(test_study_citations.CitationLesson())

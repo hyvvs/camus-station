@@ -64,4 +64,13 @@
 .decision :disabled {opacity:.65}
 .decision :focus-visible {outline:2px solid currentColor;outline-offset:2px}
 .decision button:hover {border-color:currentColor}
+.method {
+  display:grid; gap:5px; min-width:0; justify-items:start; overflow-wrap:anywhere;
+  border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);
+  padding-block:8px;
+}
+.method dl {width:100%; max-width:32ch}
+.reports summary {cursor:pointer; padding-block:6px}
+.reports label {max-width:100%}
+.reports summary:focus-visible {outline:2px solid currentColor; outline-offset:2px}
 @media print { .review { display:none !important; } }

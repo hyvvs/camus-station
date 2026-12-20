@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, labelChoices} from "../lib/teaching-fields.mjs";
 import {compareSessions, exercise, sameObjective} from "./session-review.mjs";
+import MethodReview from "./method-review.jsx";
 import {addReviewTask} from "./review-plan.mjs";
 import css from "./learning-review.module.css";
 
@@ -46,9 +47,15 @@ export default function SessionReview(props) {
     const channel=typeof BroadcastChannel!=="undefined" ? new BroadcastChannel(channelName) : null;
     bus.current=channel;
     if (channel) channel.onmessage=reset;
+    const interrupt=()=>{if (request.current) reset();};
     window.addEventListener("pagehide",reset);
-    return ()=>{request.current?.abort(); channel?.close(); window.removeEventListener("pagehide",reset);};
-  },[report,quiz?.results,quiz?.questions,workspace]);
+    window.addEventListener("offline",interrupt);
+    return ()=>{
+      request.current?.abort(); channel?.close();
+      window.removeEventListener("pagehide",reset);
+      window.removeEventListener("offline",interrupt);
+    };
+  },[report,quiz?.results,quiz?.questions,workspace,props.pathId,quiz?.stageId]);
   const recipient=quiz ?
     {reference:{engine:"classroom",kind:"stage",id:quiz.stageId},workspace:null} :
     {reference:{engine:"tutor",kind:"workspace",id:workspace},workspace:null};
@@ -60,13 +67,17 @@ export default function SessionReview(props) {
   useEffect(()=>{
     if (!view) {setChecking(false);setDisconnected(false);return;}
     let probe;
-    const verify=async()=>{
+    const verify=async(event)=>{
+      const quiet=event==="poll";
+      if (quiet && (document.hidden || request.current || probe)) return;
       probe?.abort();
-      request.current?.abort();
-      request.current=null;
-      setBusy(false);
-      setChecking(true);
-      setDisconnected(false);
+      if (!quiet) {
+        request.current?.abort();
+        request.current=null;
+        setBusy(false);
+        setChecking(true);
+        setDisconnected(false);
+      }
       if (document.hidden) return;
       const task=new AbortController();
       probe=task;
@@ -75,21 +86,23 @@ export default function SessionReview(props) {
           {recipient,pathId:props.pathId},false,task.signal);
         if (!task.signal.aborted && consent.window!==view.window) {
           request.current?.abort(); setView(null); say(changed);
-        }
+        } else if (!task.signal.aborted) setDisconnected(false);
       } catch (reason) {
         if (!task.signal.aborted) {
           if (!reason.status || reason.status>=500) setDisconnected(true);
           else {setView(null);say(changed);}
         }
-      } finally {if (!task.signal.aborted) setChecking(false);}
+      } finally {if (probe===task) {probe=null; setChecking(false);}}
     };
+    const timer=view.methods ? setInterval(()=>verify("poll"),30000) : null;
     document.addEventListener("visibilitychange",verify);
     window.addEventListener("offline",verify);
     window.addEventListener("online",verify);
-    if (document.hidden || disconnected) void verify();
+    if (document.hidden || disconnected || navigator.onLine===false) void verify();
     else setChecking(false);
     return ()=>{
       probe?.abort();
+      clearInterval(timer);
       document.removeEventListener("visibilitychange",verify);
       window.removeEventListener("offline",verify);
       window.removeEventListener("online",verify);
@@ -113,7 +126,7 @@ export default function SessionReview(props) {
     added:t("Added to your plan.","已添加到计划。"),
     exists:t("Already in your plan.","已在计划中。")
   };
-  async function run(action) {
+  async function run(action,row) {
     if (request.current) return;
     const job=new AbortController();
     request.current=job;
@@ -123,19 +136,29 @@ export default function SessionReview(props) {
     try {
       const check=async()=>{
         const extended=report?.evidence_count>report?.evidence?.length;
-        const consent=await post("window",action==="linked" ? {objective:report.id,linked:true} :
+        const extra=action==="linked" || action==="methods";
+        if (row) {
+          const saved=await post("method-choice",{objective:report.id,window:view.window,
+            token:row.token,excluded:!row.excluded});
+          if (job.signal.aborted) return;
+          if (!saved.changed) return stop(changed);
+          bus.current?.postMessage("refresh");
+          setView(null);
+        }
+        const consent=await post("window",extra ? {objective:report.id,[action]:true} :
           extended ? {objective:report.id} : {});
         if (job.signal.aborted) return;
         if (!consent.available) return stop(t("Enable guided study and Study recommendations in your learner profile, and resume this lesson if paused.",
           "请在学习档案中启用个性化学习和学习推荐，并恢复已暂停的课程。"));
-        if (action==="linked") {
-          if (!Array.isArray(consent.linked)) return stop(statuses.incomplete);
+        if (extra) {
+          if (!Array.isArray(consent[action])) return stop(statuses.incomplete);
           if (!sameObjective(report,await props.readCurrent(),workspace) || job.signal.aborted)
             return stop(changed);
           const latest=await post("window");
           if (job.signal.aborted) return;
           if (latest.window!==consent.window) return stop(changed);
-          setView({linked:consent.linked,window:consent.window});
+          setView({[action]:consent[action],window:consent.window});
+          if (row) say(row.excluded ? t("Report restored.","已恢复反馈。") : t("Report excluded.","已排除反馈。"));
           return;
         }
         if (action!=="compare" && view?.window!==consent.window) return stop(changed);
@@ -171,7 +194,7 @@ export default function SessionReview(props) {
       if (action==="plan" && navigator.locks)
         await navigator.locks.request("camus-add-review",{signal:job.signal},check);
       else await check();
-    } catch {stop(t("Couldn’t verify this review. Reopen the result and try again.","无法核实记录，请重新打开并重试。"));}
+    } catch (reason) {stop(reason.status===409 ? changed : t("Couldn’t verify this review. Reopen the result and try again.","无法核实记录，请重新打开并重试。"));}
     finally {if (request.current===job) {request.current=null;setBusy(false);}}
   }
 
@@ -181,19 +204,25 @@ export default function SessionReview(props) {
       <button type="button" disabled={busy} onClick={()=>run("compare")}>
         {quiz ? t("Compare attempts","比较作答") : t("Compare sessions","比较会话")}
       </button>
+      {report && <button type="button" disabled={busy} onClick={()=>run("methods")}>
+        {t("Compare methods","比较教学方式")}
+      </button>}
       {report && <button type="button" disabled={busy} onClick={()=>run("linked")}>
         {t("Check linked objectives","查看关联目标")}
       </button>}
     </div>}
     {disconnected && <div role="status">
-      {t("Practice is hidden until Camus reconnects.","重新连接前，练习内容已隐藏。")}
+      {view?.methods ? t("Feedback is hidden until Camus reconnects.","重新连接前，反馈已隐藏。") :
+        t("Practice is hidden until Camus reconnects.","重新连接前，练习内容已隐藏。")}
       <button type="button" onClick={()=>recheck(n=>n+1)}>{t("Check again","重新检查")}</button>
     </div>}
-    {view?.linked && <div hidden={checking || disconnected} className={css.practice}>
-      <RelatedChecks rows={view.linked} t={t}/>
-      <div><button type="button" onClick={()=>setView(null)}>{t("Back to review","返回分析")}</button></div>
+    {(view?.linked || view?.methods) && <div hidden={checking || disconnected} className={css.practice}>
+      {view.methods ? <MethodReview rows={view.methods} t={t} busy={busy} change={row=>run("methods",row)}
+        recent={report?.evidence_count>report?.evidence?.length ? report.evidence.length : null}/> :
+        <RelatedChecks rows={view.linked} t={t}/>}
+      <div><button type="button" disabled={busy} onClick={()=>{setView(null);say("");}}>{t("Back to review","返回分析")}</button></div>
     </div>}
-    {view && !view.linked && <div hidden={checking || disconnected} className={css.practice}>
+    {view && !view.linked && !view.methods && <div hidden={checking || disconnected} className={css.practice}>
       <strong>{task}</strong>
       <p>{quiz ? <>
         {t(`Across ${view.count} attempts on this quiz, question ${item} was missed or partial ${view.itemMisses} ${view.itemMisses===1?"time":"times"}.`,

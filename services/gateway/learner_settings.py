@@ -38,6 +38,11 @@ CUES = {
 CHANGED = "Teaching preferences changed. Reload them before trying again."
 
 
+def review_window(principal, key, access, choices_revision, settings, since, path):
+    return digest([principal.session_hash, key, access["revision"], choices_revision,
+                   settings["revision"], since, path])
+
+
 def valid(ok):
     if not ok:
         raise HTTPException(400, "Check the selected teaching options.")
@@ -314,8 +319,7 @@ class TeachingSettings:
         now = time.time_ns() // 1_000_000
         since = max(settings["since"], settings["resumed"].get(key, 0))
         choices_revision = self.vault.revision(principal.subject, KIND, "choices")
-        window = digest([principal.session_hash, key, access["revision"], choices_revision,
-                         settings["revision"], since, path])
+        window = review_window(principal, key, access, choices_revision, settings, since, path)
         if action == "window":
             exact(data)
             return dict(available=True, since=since, now=now, window=window)
@@ -347,6 +351,33 @@ class TeachingSettings:
         self.store(principal, actor, "recommendations", settings, ("choices", choices_revision))
         return dict(available=False, snoozed=action == "snooze")
 
+    def method_review(self, principal, actor, key, access, path, response, history, decision):
+        # The existing private suppression map stores an opaque tag only.
+        # A session-scoped decision can address only a still-current report.
+        settings = self.recommendations(principal, actor)
+        choices_revision = self.vault.revision(principal.subject, KIND, "choices")
+        window = response["window"]
+        if (window != review_window(principal, key, access, choices_revision, settings, response["since"], path) or
+                self.vault.revision(principal.subject, KIND, "access") != access["revision"]):
+            raise HTTPException(409, CHANGED)
+        rows = []
+        for identity, summary in history or []:
+            tag = digest(["method-review", key, identity])
+            token = digest([window, tag])
+            excluded = settings["hidden"].get(tag) == -1
+            if decision and decision["token"] == token and decision["excluded"] != excluded:
+                if excluded:
+                    settings["hidden"].pop(tag)
+                else:
+                    settings["hidden"][tag] = -1
+                self.store(principal, actor, "recommendations", settings, ("choices", choices_revision))
+                # Never return a result under the old review window.
+                return None
+            rows.append(dict(token=token, excluded=excluded, **({} if excluded else summary)))
+        if decision:
+            raise HTTPException(409, CHANGED)
+        return rows if history is not None else None
+
     def store(self, principal, actor, record, value, requires=None, decisions=None, related="decisions"):
         value["nativeActor"] = {"engine": "tutor", "id": actor.native_id}
         try:
@@ -362,7 +393,16 @@ class TeachingSettings:
     async def edit(self, principal, action, data, check):
         valid(isinstance(data, dict))
         key = path = legacy = None
+        changing = action == "method-choice"
+        decision = None
         scoped = "pathId" in data
+        if changing:
+            valid(scoped)
+            exact(data, "recipient", "pathId", "objective", "window", "token", "excluded")
+            valid(type(data["excluded"]) is bool and isinstance(data["token"], str))
+            decision = {k:data.pop(k) for k in ("window", "token", "excluded")}
+            data["methods"] = True
+            action = "window"
         comparing = action in {"window", "recommend", "snooze", "dismiss"}
         reviewing = comparing or action in {"review", "apply", "decline"}
         if reviewing or action in ("state", "pause", "select"):
@@ -388,13 +428,14 @@ class TeachingSettings:
         if access["revision"]:
             self.app.state.study_context.check_actor(access, actor)
         objective = None
-        linked = False
+        linked = methods = False
         if scoped:
             valid(key is not None)
             if action == "window" and "objective" in data:
                 objective = data.pop("objective")
                 linked = data.pop("linked", False)
-                valid(type(linked) is bool)
+                methods = data.pop("methods", False)
+                valid(type(linked) is bool and type(methods) is bool and not (linked and methods))
                 valid(isinstance(objective, str) and 0 < len(objective.strip()) <= 512)
             active = access["enabled"] and key not in access["paused"]
             # Do not open the native learner profile for a pause, a disabled
@@ -411,18 +452,34 @@ class TeachingSettings:
                     raise HTTPException(409, CHANGED)
         if comparing or action == "recommendations":
             response = self.suggestions(principal, actor, key, access, action, data, path, legacy)
+            if changing and (not response["available"] or decision["window"] != response["window"]):
+                raise HTTPException(409, CHANGED)
             if objective and response["available"]:
                 if not path:
                     raise HTTPException(409, CHANGED)
                 history = await older_results(self.app, principal, recipient.reference.id, identifier,
-                                              path["revision"], objective, response["since"], response["now"], linked=linked)
+                                              path["revision"], objective, response["since"], response["now"],
+                                              linked=linked, methods=methods)
+                if methods:
+                    check()
+                    if (self.vault.revision(principal.subject, KIND, "access") != access["revision"] or
+                            self.vault.revision(principal.subject, KIND, "recommendations") != consent["revision"]):
+                        raise HTTPException(409, CHANGED)
+                    if path != await read_path(self.app, principal, recipient.reference.id, identifier):
+                        raise HTTPException(409, CHANGED)
                 check()
                 if self.vault.revision(principal.subject, KIND, "access") != access["revision"]:
                     raise HTTPException(409, CHANGED)
                 refreshed = self.suggestions(principal, actor, key, access, action, {}, path, legacy)
                 if refreshed.get("window") != response["window"]:
                     raise HTTPException(409, CHANGED)
-                response["linked" if linked else "history"] = history
+                if methods:
+                    rows = self.method_review(principal, actor, key, access, path, response, history, decision)
+                    if changing:
+                        return {"changed": True}
+                    response["methods"] = rows
+                else:
+                    response["linked" if linked else "history"] = history
             return response
         if action in ("enable", "pause"):
             field = "enabled" if action == "enable" else "paused"
@@ -543,7 +600,7 @@ def register_learner_settings(app, write_dependency, json_body, enabled, still_c
         enabled(principal)
         if action not in {"inspect", "state", "pause", "enable", "select", "save", "move",
                           "forget", "clear", "undo", "review", "apply", "decline",
-                          "recommendations", "window", "recommend", "dismiss", "snooze"}:
+                          "recommendations", "window", "method-choice", "recommend", "dismiss", "snooze"}:
             raise HTTPException(404, "Not found")
         data = await json_body(request)
         # A form opened before a local session change must not write into the

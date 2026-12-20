@@ -243,3 +243,30 @@ export async function compareSessions({quiz,report,pathId,workspace,readCurrent,
   if (result.status!=="ready") return result;
   return {...result, source:await digest(lineage), fingerprint:await digest([lineage,facts])};
 }
+
+// The gateway separates non-overlapping periods. Never pool subjects or
+// turn a learner's reaction into another assessment.
+export function compareMethods(rows, corrections={}) {
+  const groups=new Map();
+  for (const row of rows) {
+    if (row.excluded) continue;
+    const {method,report}={...row,...corrections[row.token]};
+    if (!groups.has(method)) groups.set(method,{method,checks:0,independent:0,
+      misses:0,delayed:0,delayedMisses:0,positive:false,negative:false});
+    const group=groups.get(method);
+    group.positive ||= report==="helped";
+    group.negative ||= report==="not_helped";
+    for (const key of ["checks","independent","misses","delayed","delayedMisses"])
+      group[key]+=row[key];
+    group.latest=row.latest;
+    group.stale=row.stale;
+    group.days=row.days;
+  }
+  for (const g of groups.values()) {
+    g.uncertain=g.checks-g.independent-g.misses;
+    g.mixedFeedback=g.positive && g.negative;
+    g.mixedChecks=g.independent>0 && g.misses>0;
+    g.disagrees=(g.positive && g.misses>0) || (g.negative && g.independent>0);
+  }
+  return [...groups.values()];
+}
