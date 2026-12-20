@@ -17,14 +17,19 @@ import httpx
 version=7
 attempts,evidence,notes=[],[],{}
 def topic(request):
-    if request.url.path=="/api/mastery-paths/progress/geometry":
-        return httpx.Response(200,json=dict(book_id="geometry",version=version,
+    key=request.url.path.split("/")[-1]
+    if request.url.path.endswith("/topics/index"):
+        return httpx.Response(200,json=dict(topics=[dict(path_id=k,name=k.title()) for k in ["geometry","ethics"]]))
+    assert key in ("geometry","ethics")
+    if "/progress/" in request.url.path:
+        reports=notes if key=="geometry" else {k:dict(n,outcome="helped") for k,n in notes.items()}
+        return httpx.Response(200,json=dict(book_id=key,version=version,
             modules=[dict(knowledge_points=[dict(id="point",name="Similar triangles"),
                          dict(id="scale",name="Scale drawings",prerequisite_ids=["point"])])],
-            learner_profile=dict(teaching_observations=notes),quiz_attempts=attempts,learning_evidence=evidence))
-    assert request.url.path=="/api/mastery-paths/topics/geometry"
+            learner_profile=dict(teaching_observations=reports),quiz_attempts=attempts,learning_evidence=evidence))
+    assert request.url.path=="/api/mastery-paths/topics/"+key
     assert request.url.params["dt_workspace"]=="study"
-    return httpx.Response(200,json=dict(path_id="geometry",path_revision=version,
+    return httpx.Response(200,json=dict(path_id=key,path_revision=version,
         learner_profile=dict(preferences="Start with a question.",notes="private intake",
             teaching_preferences={"a":{"text":"Use worked examples."},"b":{"text":"Go step by step."}})))
 case.f.app.state.material_resolution.transport=httpx.MockTransport(topic)
@@ -34,6 +39,12 @@ try:
     if action=="fixture.example":
         import time
         version+=1
+        profile=case.post("inspect")
+        focus=case.post("save",accessRevision=profile["accessRevision"],revision=profile["revision"],
+                        subject=None,name="Ethics",values=dict(pace="step"))["focus"]
+        peer=dict(recipient=case.f.pointer("tutor","workspace","study",None),pathId="ethics")
+        state=case.post("state",**peer)
+        case.post("select",subject=focus,**peer,**{k:state[k] for k in ("revision","accessRevision","pathVersion")})
         start=time.time()-0.05
         notes["private-key"]=dict(knowledge_point_id="point",strategy="analogy",updated_at=start-0.01,
             text="private observation",session_id="teach",turn_id="turn",basis="learner_report",
@@ -45,6 +56,16 @@ try:
                                  hints_used=0,source="mastery_path",assessment_type="quiz",
                                  session_id="check"+str(index)))
         print(json.dumps([200,{}]),flush=True)
+        continue
+    if action=="fixture.quiz":
+        from test_teaching_transfer import Transfer
+        from unittest.mock import patch
+        case.doCleanups()
+        case=Transfer()
+        case.setUp()
+        case.enterContext(patch("teaching_transfer.inspect_source"))
+        case.lesson()
+        print(json.dumps([200,case.stage["reference"]["id"]]),flush=True)
         continue
     if action=="fixture.pathRevision":
         version+=1
@@ -80,6 +101,21 @@ async function main(){
         }
         window.activeReport=structuredClone(report);
       };
+      import {quizVersion} from "./continuous/quiz-version.mjs";
+      window.reviewQuiz=async stageId=>{
+        const questions=[{id:"1",type:"single",question:"Recall?"}];
+        const version=await quizVersion(questions);
+        const item=(id,t,correct)=>({id,first:t,last:t,version,phase:"reviewed",sessionId:id,
+          answers:{"1":["a"]},results:[{questionId:"1",correct,earned:correct?1:0,status:correct?"correct":"incorrect"}]});
+        const older=item("prior",80000000,false);
+        const later=item("later",92000000,true);
+        const latest=item("latest",190000000,false);
+        const quiz={...latest,phase:"reviewing",questions,stageId,sceneId:"quiz",attemptId:"quiz"};
+        const container=document.createElement("article");
+        document.querySelector("main").replaceChildren(container);
+        createRoot(container).render(<LearningReview quiz={quiz} readCurrent={async()=>latest}
+          readHistory={async()=>[older,later,latest]}/>);
+      };
       const readCurrent=async()=>({workspace:"study",report:window.activeReport});
       createRoot(document.querySelector("main")).render(<><LearnerSettings/><Personalization recipient={chat}/>
         <LearningReview report={report} workspace="study" pathId="geometry" readCurrent={readCurrent}/></>);
@@ -110,12 +146,12 @@ async function main(){
      if(u.pathname==="/gateway/auth/csrf")return route.fulfill({json:{csrfToken:"test"}});
      if(!u.pathname.startsWith("/gateway/study-context/teaching/"))return route.abort();
      assert.doesNotMatch(req.postData(),/private answer|private scratch|Similar triangles|session-0|incorrect|mastery_path/);
-     if(req.postData().includes('point"')) {
+     if(req.postData().includes('point"') && !u.pathname.endsWith("/compare")) {
        assert(req.postDataJSON().linked || req.postDataJSON().methods || u.pathname.endsWith("/method-choice"));
        assert.equal(req.postDataJSON().objective,"point");
      }
      if (unreachable) return route.abort("connectionfailed");
-     if (!["state","inspect","window","review","recommend"].includes(u.pathname.split("/").pop()))
+     if (!["state","inspect","window","review","recommend","compare"].includes(u.pathname.split("/").pop()))
        writes.push(u.pathname);
      opened++;
      const [status,json]=await new Promise(resolve=>{
@@ -242,6 +278,18 @@ async function main(){
    await control(review,"Back to review").click();
    const methods=()=>control(review,"Compare methods").click();
    await methods();
+   await control(review,"Compare subjects").click();
+   await field(review,"Compare with").selectOption("ethics");
+   await field(review,"Objective").selectOption("point");
+   await review.getByText(/These subjects differ/).waitFor();
+   await review.getByText("Geometry · Didn’t help",{exact:true}).waitFor();
+   await review.getByText("Ethics · Helped",{exact:true}).waitFor();
+   for(const width of [1440,320]){
+     await page.setViewportSize({width,height:900});
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await review.screenshot({path:path.join(out,"subjects-"+width+".png")});
+   }
+   await control(review,"Close comparison").click();
    await review.getByText(/The results and your feedback differ/).waitFor();
    await review.locator("summary").filter({hasText:"Review feedback"}).click();
    await review.getByRole("combobox",{name:"Feedback",exact:true}).selectOption("helped");
@@ -369,8 +417,34 @@ async function main(){
    await page.emulateMedia({media:"print"});
    assert.equal(await review.isVisible(),false);
    assert.equal(await page.locator("details:visible").count(),0);
+   await page.emulateMedia({media:"screen"});
+   await setup(page);
+   const [,stage]=await new Promise(resolve=>{
+     queue.push(resolve);
+     serviceJob.stdin.write(JSON.stringify(["fixture.quiz",{}])+"\n");
+   });
+   await page.evaluate(id=>window.reviewQuiz(id),stage);
+   const countBefore=writes.length;
+   await control(review,"Review attempts").click();
+   await control(review,"Compare with a path").click();
+   await field(review,"Learning path").selectOption("math");
+   await field(review,"Objective").waitFor();
+   assert.deepEqual(await field(review,"Objective").locator("option").allTextContents(),["Choose an objective","Foundation"]);
+   await field(review,"Objective").selectOption("shared");
+   await review.getByText("Shared book · Book a",{exact:true}).waitFor();
+   await review.getByText(/Reported before the path check · Worked example/).waitFor();
+   await review.getByText(/2 quiz attempts included 1 with errors/).waitFor();
+   await review.getByText(/latest attempt still had an error.*Help isn’t tracked/).waitFor();
+   for(const width of [1440,320]){
+     await page.setViewportSize({width,height:900});
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+     await review.screenshot({path:path.join(out,"transfer-"+width+".png")});
+   }
+   await notify("offline");
+   await review.getByText(/Shared book/).waitFor({state:"detached"});
+   assert.equal(writes.length,countBefore);
    assert.deepEqual(errors,[]);
-   console.log("Method preview, exclusion, restore, reconnect, path conflicts, private draft, profile, print and six layouts passed");
+   console.log("Transfer, cross-subject results, method preview, exclusion, restore, reconnect, path conflicts, private draft, profile, print and six layouts passed");
  }catch(error){console.log(errors);await page.screenshot({path:path.join(out,"failure.png"),fullPage:true});throw error;}
  finally{serviceJob.stdin.end();await browser.close();}
 }

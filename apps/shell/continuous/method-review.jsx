@@ -1,16 +1,13 @@
 "use client";
 
 import {useState} from "react";
-import {compareMethods} from "./session-review.mjs";
+import TransferReview from "./transfer-review.jsx";
+import {compareMethods, methodLabels} from "./session-review.mjs";
 import css from "./learning-review.module.css";
 
-export default function MethodReview({rows,t,change,busy,recent}) {
+export default function MethodReview({rows,t,change,busy,recent,comparison}) {
   const [edits,edit]=useState({});
-  const labels={
-    example:t("Example","举例"),worked:t("Worked example","完整例题"),
-    analogy:t("Analogy","类比"),question:t("Guiding question","引导式提问"),
-    principle:t("Formal explanation","原理讲解"),hint:t("Hint","提示"),step:t("Step by step","分步讲解")
-  };
+  const labels=methodLabels(t);
   const feedback={helped:t("Helped","有帮助"),not_helped:t("Didn’t help","没有帮助"),unknown:t("Unsure","不确定")};
   if (!rows.length) return <p>{t("No matching feedback yet. In a guided session, tell your tutor which method helped or got in the way. Only reports saved for this objective while recommendations are on can appear here.",
     "暂无匹配的反馈。在引导学习中告诉导师哪种方法有用或造成困难。这里只显示开启推荐期间为本目标记录的反馈。")}</p>;
@@ -45,6 +42,7 @@ export default function MethodReview({rows,t,change,busy,recent}) {
         g.days<1 ? t("Correct without help. Try again on another day.","已独立答对。请改天再试。") :
         t("Correct without help on the latest check.","最近一次测验独立答对。")}</p>
     </section>)}
+    {!corrected && !busy && groups.length>0 && <TransferReview {...comparison} labels={labels}/>}
     {corrected && <p role="status">{t("Preview only. Reset to exclude or restore a report.","仅预览。重置后可排除或恢复反馈。")}</p>}
     <details className={css.reports}>
       <summary>{t("Review feedback","查看反馈")} · {rows.length}</summary>

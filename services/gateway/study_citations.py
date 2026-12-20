@@ -82,7 +82,7 @@ def save_lesson_sources(service, principal, doc, snapshot, selection, options, s
               stamp=lesson_stamp(doc), relation=relation))
 
 
-async def lesson_state(service, principal, recipient, saved, *, native_export=False):
+async def lesson_state(service, principal, recipient, saved, *, native_export=False, review_quiz=None):
     async with service.resolver.classroom_client(principal) as client:
         response = await client.get("/api/stages/" + segment(recipient.reference.id))
         require(response.status_code == 200)
@@ -98,6 +98,12 @@ async def lesson_state(service, principal, recipient, saved, *, native_export=Fa
 
     state = dict(passages=[status(c["scene"], c["stamp"]) for c in saved["claims"]],
                  quiz=status(saved["quiz"], saved["quizStamp"]), relation=saved["relation"])
+    if review_quiz is not None:
+        require(state["quiz"] == "unchanged" and lesson_stamp(doc) == saved["stamp"]
+                and all(v == "unchanged" for v in state["passages"]))
+        scene = next(scene for scene in doc["scenes"] if scene["id"] == saved["quiz"])
+        review_quiz(scene)
+        return state
     from study_trace import recent
     discussions = recent(service, principal, recipient)
     if discussions:

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {quizHistory,compareMethods,sessionsForObjective,sessionsForQuiz,compareSessions,extendedReport,exercise} from "../continuous/session-review.mjs";
+import {laterQuiz,subjectPairs,quizHistory,compareMethods,sessionsForObjective,sessionsForQuiz,compareSessions,extendedReport,exercise} from "../continuous/session-review.mjs";
 import {addReviewTask} from "../continuous/review-plan.mjs";
 
 const methodReport={method:"analogy",report:"helped",checks:2,independent:1,misses:0,
@@ -138,6 +138,33 @@ test("only terminal grades for the current learner, stage and quiz after consent
   assert.equal(await history([a],{a:[record(a,true),{...record(a,false),seq:2,payload:{phase:"draft"}}]}),null);
   assert.equal(await history([a,a],{}),null);
   assert.equal(await history([a],{a:[record(a,true),record(a,false)]}),null);
+});
+
+test("cross-engine review counts only later verified retries for the visible quiz",async()=>{
+  const saved=await history([a,b],{a:complete(a,false),[b.id]:complete(b,true)});
+  const props={quiz:{...quiz,...grade(true),phase:"reviewing"},
+    readCurrent:async()=>({...grade(true),version,sessionId:b.id}),readHistory:async()=>saved};
+  const run=(after,overrides)=>laterQuiz({...props,...overrides},{since:5,now:30,after});
+  assert.deepEqual(await run(7),{checks:2,misses:1,latest:true,days:0});
+  assert.equal((await run(10)).checks,1);
+  assert.equal(await run(20),null);
+  assert.equal(await run(7,{readHistory:async()=>[...saved,saved[1]]}),null);
+  assert.equal(await run(7,{readHistory:async()=>[saved[0],{...saved[1],version:"edited"}]}),null);
+  assert.equal(await run(7,{readCurrent:async()=>({...grade(false),version,sessionId:b.id})}),null);
+  let live=true;
+  assert.equal(await run(7,{readCurrent:async()=>live ? await props.readCurrent() : null,
+    readHistory:async()=>{live=false;return saved;}}),null);
+});
+
+test("subject comparison never pools different methods or treats corrections as extra checks",()=>{
+  const [pair]=subjectPairs([methodReport],[later]);
+  assert.equal(pair.differing,true);
+  assert.equal(pair.a.checks,2);
+  assert.equal(pair.b.checks,1);
+  assert.equal(pair.mixed,false);
+  assert.equal(subjectPairs([methodReport,later],[methodReport])[0].mixed,true);
+  assert.deepEqual(subjectPairs([methodReport],[{...later,excluded:true}]),[]);
+  assert.deepEqual(subjectPairs([methodReport],[{...later,method:"question"}]),[]);
 });
 
 test("edits under reused quiz IDs never mix attempts, even with identical grades",async()=>{

@@ -69,6 +69,9 @@
   border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);
   padding-block:8px;
 }
+.transfer {display:grid;min-width:0;gap:8px;overflow-wrap:anywhere;justify-items:start}
+.transfer label {width:100%;min-width:0}
+.transfer section {min-width:0;max-width:100%}
 .method dl {width:100%; max-width:32ch}
 .reports summary {cursor:pointer; padding-block:6px}
 .reports label {max-width:100%}

@@ -18,7 +18,7 @@ store=LearningStore()
 service=LearningService(store)
 original=store.load(path)
 assert original is not None and original.book_id==path
-if phase=='seed':
+if phase in ('seed','peer'):
     assert not original.modules and not original.quiz_attempts and not original.learning_evidence
     with store.transaction(path) as tx:
         point=KnowledgePoint(id='method-demo',name='Practice',type='concept',module_id='module')
@@ -30,14 +30,16 @@ else:
 saved=store.load(path)
 positive=phase=='seed'
 quote='The analogy helped.' if positive else 'I meant that the example did not help.'
+if phase=='peer':
+    quote='The analogy did not help.'
 service.record_learner_profile(path,fields={},session_id='fixture-'+phase,turn_id='report-'+phase,
     expected_revision=saved.version,learner_message=quote,teaching_updates=[
        dict(kind='observation',key='fixture',op='upsert',basis='learner_report',
             knowledge_point_id='method-demo',text='Private synthetic feedback',evidence=quote,
-            outcome='helped' if positive else 'not_helped',strategy='analogy' if positive else 'example')])
-if positive:
+            outcome='helped' if positive else 'not_helped',strategy='analogy' if phase!='correct' else 'example')])
+if phase!='correct':
     with store.transaction(path) as tx:
-        for i in range(3):
+        for i in range(3 if positive else 1):
             service._apply_grade(tx.progress,question_id='test-'+str(i),knowledge_point_id='method-demo',
                 module_id='module',user_answer='B' if i==2 else 'A',expected_answer='A',
                 question_type='single_choice',assistance_used=i==1,session_id='graded-'+str(i),
@@ -94,6 +96,34 @@ def prepare_review(project, request, compose):
         compose('exec','-T','tutor-core-api','python','-B','-',path,phase,input=NATIVE)
 
     record('seed')
+    peer=post('/native/tutor/api/mastery-paths/topics?dt_workspace=',
+              {'name':'Second path fixture','goal':'Check an independent method report'})['path_id']
+    assert peer and peer!=path
+    compose('exec','-T','tutor-core-api','python','-B','-',peer,'peer',input=NATIVE)
+
+    for target,name in ((path,'Physics'),(peer,'Geometry')):
+        profile=teaching('inspect')
+        subject=teaching('save',revision=profile['revision'],accessRevision=profile['accessRevision'],
+                         subject=None,name=name,values=dict(pace='step'))['focus']
+        args=dict(recipient=scope['recipient'],pathId=target)
+        state=teaching('state',**args)
+        teaching('select',subject=subject,**args,**{k:state[k] for k in ('revision','accessRevision','pathVersion')})
+
+    def compare():
+        source=dict(recipient=scope['recipient'],pathId=path)
+        query=dict(source,window=teaching('window',**source)['window'],peer=peer)
+        preview=teaching('compare',**query)
+        assert preview['subject']=='Physics' and preview['paths']==[
+            dict(id=peer,subject='Geometry',name='Second path fixture')]
+        assert preview['goals']==[dict(id='method-demo',name='Practice')]
+        answer=teaching('compare',**query,point='method-demo',scope=preview['scope'])
+        row,=answer['methods']
+        assert row['method']=='analogy' and row['report']=='not_helped'
+        assert (row['checks'],row['independent'],row['misses'])==(1,1,0)
+        assert 'token' not in row
+        return dict(query,point='method-demo',scope=preview['scope'])
+
+    compare()
     row,choice=evidence()
     assert row['method']=='analogy' and row['report']=='helped'
     assert (row['checks'],row['independent'],row['misses'],row['latest'])==(3,1,1,'miss')
@@ -107,7 +137,11 @@ def prepare_review(project, request, compose):
         assert teaching('method-choice',**restore,excluded=False)['changed']
         restored,old=evidence()
         assert restored['checks']==3 and restored['latest']=='miss'
+        previous=compare()
         record('correct')
+        teaching('compare',409,**previous)
+        compare()
+        print('Separate teaching reports and grades across two restored subjects verified')
         teaching('method-choice',409,**old,excluded=True)
         revised,_=evidence()
         assert revised['method']=='example' and revised['report']=='not_helped'

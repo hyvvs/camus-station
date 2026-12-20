@@ -75,7 +75,7 @@ def checks(progress, objective, since, now):
     return {sid: g for sid, g in sessions.items() if sid not in shared}
 
 
-def method_results(progress, objective, since, now):
+def method_results(progress, objective, since, now, *, at_check=None):
     """Internal rows. Only the closed summary may be returned to the owner."""
     profile = progress.get("learner_profile")
     if profile is None:
@@ -146,6 +146,8 @@ def method_results(progress, objective, since, now):
         start = max(stamp, history.get(sid, {}).get("end", stamp))
         later = sorted((g for session, g in history.items() if session not in teaching
                         and start < g["start"] and g["end"] < stop), key=lambda g:g["start"])
+        if at_check is not None and not any(g["end"] == at_check for g in later):
+            continue
         summary = dict(method=method, report=note["outcome"], age=int((now / 1000 - stamp) // DAY),
                        checks=len(later), independent=0, misses=0, delayed=0, delayedMisses=0)
         for group in later:

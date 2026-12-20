@@ -156,7 +156,7 @@ def evidence_window(progress, objective, since, now, *, grouped=False):
     return dict(count=len(attempts), entries=selected)
 
 
-def linked_results(progress, objective, since, now):
+def linked_results(progress, objective, since, now, *, links=None):
     """Compare only direct curriculum edges. Related performance is not proof of method."""
     from graphlib import CycleError, TopologicalSorter
 
@@ -206,6 +206,8 @@ def linked_results(progress, objective, since, now):
             if not isinstance(key, str):
                 return None
             if key not in scoped:
+                if field == "learning_evidence" and isinstance(row.get("session_id"), str):
+                    shared.add(row["session_id"])
                 continue
             q = row.get("question_id")
             if not isinstance(q, str) or q in seen:
@@ -239,7 +241,10 @@ def linked_results(progress, objective, since, now):
             group["start"] = min(group["start"], start)
             group["end"] = max(group["end"], end)
             group["miss"] |= record["result"] != "correct"
+            context = attempt.get("visual_context", {})
+            hints = context.get("hints_used", 0) if isinstance(context, dict) else None
             group["independent"] &= (attempt.get("independent") is True and record["hints"] == 0
+                                     and type(hints) is int and hints == 0
                                      and record["result"] == "correct")
         ordered = sorted(groups.values(), key=lambda g: g["start"])
         if any(a["end"] >= b["start"] for a, b in zip(ordered, ordered[1:])):
@@ -266,11 +271,13 @@ def linked_results(progress, objective, since, now):
                            days=int((later[-1]["start"] - baseline["end"]) // 86400),
                            latest="miss" if later[-1]["miss"] else
                            "independent" if later[-1]["independent"] else "uncertain")
+        if links is not None:
+            links.append((points[source], points[target], row))
         result.append(row)
     return result
 
 
-async def older_results(app, principal, workspace, path, version, objective, since, now, *, linked=False, methods=False):
+async def older_results(app, principal, workspace, path, version, objective, since, now, *, linked=False, methods=False, decision_scope=None):
     async with app.state.material_resolution.tutor_client(principal) as client:
         value = await metadata(client, "/api/mastery-paths/progress/" + segment(path),
                                params={"dt_workspace":workspace})
@@ -279,5 +286,21 @@ async def older_results(app, principal, workspace, path, version, objective, sin
     if methods:
         from teaching_methods import method_results
         return method_results(value, objective, since, now)
-    project = linked_results if linked else evidence_window
-    return project(value, objective, since, now)
+    if linked:
+        from teaching_transfer import attach_books
+        links = []
+        result = linked_results(value, objective, since, now, links=links)
+        if links and decision_scope:
+            from teaching_transfer import later_baseline
+            # Keep the optional method tied to the selected objective. Do not
+            # open another objective's feedback for a reverse link.
+            rows = [r for source,_,r in links if source["id"] == objective and r.get("latest")]
+            if rows:
+                baseline = later_baseline(value, objective, since, now, *decision_scope)
+                if "method" in baseline:
+                    for row in rows:
+                        row["method"] = baseline["method"]
+        if links and any(point.get("topic_source_ids") for a,b,_ in links for point in (a,b)):
+            await attach_books(app, principal, workspace, path, version, links)
+        return result
+    return evidence_window(value, objective, since, now)

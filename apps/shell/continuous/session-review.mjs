@@ -147,8 +147,8 @@ export async function quizHistory(store, decode, stageId, sceneId, learnerKey, r
   return history;
 }
 
-export function sessionsForQuiz(quiz, history, latest, since, now) {
-  const unknown={status:"incomplete"};
+function quizGroups(quiz, history, latest, since, now) {
+  const unknown=null;
   if (!Array.isArray(history) || !valid(latest) || !(since>0) || !Number.isFinite(since)) return unknown;
   const groups=[];
   for (const h of history) {
@@ -165,8 +165,43 @@ export function sessionsForQuiz(quiz, history, latest, since, now) {
     }
     groups.push({first:h.first,last:h.last,id:h.id,rows});
   }
+  return groups;
+}
+
+export function sessionsForQuiz(quiz, history, latest, since, now) {
+  const groups=quizGroups(quiz,history,latest,since,now);
+  const unknown={status:"incomplete"};
+  if (!groups) return unknown;
   const result=summarize(groups,true,now);
   return result.status==="ready" && groups.at(-1).id!==latest ? unknown : result;
+}
+
+// Classroom has no reliable assistance flag. A retry stays a retry, and
+// the only thing sent to the server is the version of the quiz definition.
+export async function laterQuiz(props, comparison, signal) {
+  const {quiz,readCurrent,readHistory}=props;
+  const {since,now,after}=comparison;
+  const snapshot=r=>JSON.stringify(r?.results?.map(g=>[g.questionId,g.correct,g.earned,g.status]).sort());
+  const version=await quizVersion(quiz.questions);
+  const validAttempt=r=>version && r?.phase==="reviewed" && r.version===version && snapshot(r)===snapshot(quiz);
+  const current=await readCurrent();
+  if (!validAttempt(current)) return null;
+  const attempts=await readHistory(since,signal);
+  signal?.throwIfAborted();
+  const history=attempts?.filter(h=>h.version===version);
+  const groups=quizGroups(quiz,history,current.sessionId,since,now);
+  if (!groups?.length || new Set(groups.map(g=>g.id)).size!==groups.length) return null;
+  groups.sort((a,b)=>a.first-b.first);
+  if (groups.at(-1).id!==current.sessionId || groups.some((g,i)=>i && groups[i-1].last>=g.first)
+      || snapshot(history.find(h=>h.id===current.sessionId))!==snapshot(quiz)) return null;
+  const latest=await readCurrent();
+  signal?.throwIfAborted();
+  if (!validAttempt(latest) || latest.sessionId!==current.sessionId) return null;
+  const later=groups.filter(g=>g.first>after);
+  if (!later.length) return null;
+  const correct=g=>g.rows.every(r=>r.pass);
+  return {checks:later.length,misses:later.filter(g=>!correct(g)).length,
+    latest:correct(later.at(-1)),days:Math.floor((later.at(-1).first-after)/86400000)};
 }
 
 export async function digest(value) {
@@ -269,4 +304,26 @@ export function compareMethods(rows, corrections={}) {
     g.disagrees=(g.positive && g.misses>0) || (g.negative && g.independent>0);
   }
   return [...groups.values()];
+}
+
+export function methodLabels(t) {
+  return {
+    example:t("Example","举例"),worked:t("Worked example","完整例题"),
+    analogy:t("Analogy","类比"),question:t("Guiding question","引导式提问"),
+    principle:t("Formal explanation","原理讲解"),hint:t("Hint","提示"),step:t("Step by step","分步讲解")
+  };
+}
+
+export function subjectPairs(local, other) {
+  const byMethod=new Map(compareMethods(other).map(g=>[g.method,g]));
+  const pairs=[];
+  for (const a of compareMethods(local)) {
+    const b=byMethod.get(a.method);
+    if (!b) continue;
+    const mixed=a.mixedChecks || b.mixedChecks || a.mixedFeedback || b.mixedFeedback;
+    const differing=(a.positive && b.negative) || (a.negative && b.positive)
+      || (a.independent>0 && b.misses>0) || (b.independent>0 && a.misses>0);
+    pairs.push({method:a.method,a,b,mixed,differing});
+  }
+  return pairs;
 }

@@ -41,7 +41,13 @@ exports.beforeRestart = async (page,out) => {
     const ids=[];
     for(const name of ["Geometry","Ethics"]) {
       const result=await fetch("/native/tutor/api/mastery-paths/topics?dt_workspace=",{
-        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,goal:"Practice "+name})});
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,goal:"Practice "+name,
+          ...(name==="Geometry" ? {
+            sources:[{kind:"book",label:"First book",source_id:"bk_"+"4".repeat(32),client_ref:"first",
+                      metadata:{content_workspace_id:""}}],
+            modules:[{name:"Foundations",knowledge_points:[
+              {name:"From the first book",topic_source_refs:["first"]},{name:"A different topic"}]}]
+          } : {})})});
       if(!result.ok)throw Error("Create test path "+result.status);
       ids.push((await result.json()).path_id);
     }
@@ -67,7 +73,7 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
   const section = page.locator("dialog .document-study:visible");
   const turn = async (owner, action, fn) => {
     const [response] = await Promise.all([
-      owner.waitForResponse(r=>new URL(r.url()).pathname==="/gateway/study-context/teaching/"+action,{timeout:12500}),
+      owner.waitForResponse(r=>new URL(r.url()).pathname==="/gateway/study-context/teaching/"+action,{timeout:action==="compare"?38000:12500}),
       fn()
     ]);
     assert.equal(response.status(),200,action);
@@ -220,6 +226,22 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
       if (attempt===1) await area.getByText(/Complete two new graded sessions/).waitFor();
     }
     await area.getByText(/Across 2 attempts/).waitFor();
+    await control(area,"Review attempts").click();
+    await control(area,"Review attempts").click();
+    await turn(page,"compare",()=>control(area,"Compare with a path").click());
+    const comparison=area.getByRole("combobox",{name:"Learning path",exact:true});
+    await comparison.waitFor();
+    assert((await comparison.locator("option").allTextContents()).includes("Geometry"));
+    const preview=await turn(page,"compare",()=>comparison.selectOption({label:"Geometry"}));
+    assert.deepEqual(preview.goals.map(x=>x.name),["From the first book"]);
+    const matchResult=await turn(page,"compare",()=>area.getByRole("combobox",{name:"Objective",exact:true})
+      .selectOption({label:"From the first book"}));
+    assert(matchResult.additional && matchResult.books.length===1 && !matchResult.after);
+    await area.getByText(/First complete an independent check/).waitFor();
+    await page.screenshot({path:path.join(out,"restored-transfer.png")});
+    console.log("Restored book path and cited two-book quiz matched, missing independent baseline respected");
+    await control(area,"Back to review").click();
+    await turn(page,"window",()=>control(area,"Compare attempts").click());
     await area.getByText(/This item needed another look/).waitFor();
     await control(area,"Start practice").click();
     await area.getByRole("textbox").fill("Private practice");

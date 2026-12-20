@@ -562,6 +562,16 @@ Follow **See Section 4.2** in the original context. Check the original file link
 
 **Remaining** · Verify method evidence on independent transfer tasks, including contrary later work across approved sources. Keep assistance unknown where a surface cannot attest to it. Check broader skill, agent, queued work and physical device boundaries. Review any persistent inference mapping with the owner before storage changes. Ordinary chats remain undecided.
 
+### Transfer across books and teaching by subject · 20 December 2026
+
+**Work 3C · S3-03 and S6-03 · L6–L8 partial.** [ADR 0054](../adr/0054-learning-transfer-and-subjects.md) covers both teaching surfaces, source identity, consent and boundaries on interpretation.
+
+- **Learning path → Review attempts → Check linked objectives.** Show distinct assigned books only for explicit, available source IDs. Match a prior method to a verified independent baseline. Check shared-session exclusions, contradictory later work, hints and suppressed reports.
+- **Classroom → Review attempts → Compare with a path.** Reopen the original citations and verify the current lesson and quiz. Select an active path and an objective that shares a book. Compare later completed retries locally, including setbacks. Help use remains unknown. Preserve prior attempts and the existing grade.
+- **Learning path → Compare methods → Compare subjects.** Require two different assigned subjects and show only shared methods. Separate each objective's feedback and outcomes. Keep changing reports, opposing evidence and limited follow-up visible. Recheck access after corrections and cold restore.
+
+**Remaining** · Check deferred work after corrections and opt-out, additional skill and agent destinations, and simultaneous devices. Keep unverified links, assistance and causation uncertain. Review any persistent inference mapping with the owner before storage changes. Ordinary chats remain undecided.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

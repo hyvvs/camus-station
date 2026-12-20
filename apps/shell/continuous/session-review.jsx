@@ -3,8 +3,9 @@
 import {useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, labelChoices} from "../lib/teaching-fields.mjs";
-import {compareSessions, exercise, sameObjective} from "./session-review.mjs";
+import {methodLabels, compareSessions, exercise, sameObjective} from "./session-review.mjs";
 import MethodReview from "./method-review.jsx";
+import TransferReview from "./transfer-review.jsx";
 import {addReviewTask} from "./review-plan.mjs";
 import css from "./learning-review.module.css";
 
@@ -17,6 +18,8 @@ function RelatedChecks({rows, t}) {
       "对照前置目标的独立答对记录和后续目标的表现。你在哪一步运用了以前的方法？")}</p>
     {rows.map((row,i)=><div key={i}>
       <strong>{row.prerequisite ? t("Builds on","前置目标") : t("Leads to","后续目标")} · {row.name}</strong>
+      {row.method && <p>{t("Reported before the path check","路径测验前的反馈")} · {methodLabels(t)[row.method]}</p>}
+      {row.books && <p>{t("Different assigned books","不同的指定书籍")} · {row.books[0].join(" · ")} → {row.books[1].join(" · ")}</p>}
       {!row.latest ? <p>{t("No clear sequence yet. Check the prerequisite independently, then try the linked objective in a different session.",
         "证据尚不足。请先独立完成前置目标，再在另一次学习中尝试后续目标。")}</p> :
         <p>{t(`Later sessions · ${row.checks}. Correct without help · ${row.independent}. Missed or partial · ${row.misses}.`,
@@ -94,7 +97,7 @@ export default function SessionReview(props) {
         }
       } finally {if (probe===task) {probe=null; setChecking(false);}}
     };
-    const timer=view.methods ? setInterval(()=>verify("poll"),30000) : null;
+    const timer=view.methods || view.transfer || view.linked ? setInterval(()=>verify("poll"),30000) : null;
     document.addEventListener("visibilitychange",verify);
     window.addEventListener("offline",verify);
     window.addEventListener("online",verify);
@@ -150,6 +153,10 @@ export default function SessionReview(props) {
         if (job.signal.aborted) return;
         if (!consent.available) return stop(t("Enable guided study and Study recommendations in your learner profile, and resume this lesson if paused.",
           "请在学习档案中启用个性化学习和学习推荐，并恢复已暂停的课程。"));
+        if (action==="transfer") {
+          setView({transfer:true,window:consent.window});
+          return;
+        }
         if (extra) {
           if (!Array.isArray(consent[action])) return stop(statuses.incomplete);
           if (!sameObjective(report,await props.readCurrent(),workspace) || job.signal.aborted)
@@ -204,6 +211,9 @@ export default function SessionReview(props) {
       <button type="button" disabled={busy} onClick={()=>run("compare")}>
         {quiz ? t("Compare attempts","比较作答") : t("Compare sessions","比较会话")}
       </button>
+      {quiz && <button type="button" disabled={busy} onClick={()=>run("transfer")}>
+        {t("Compare with a path","对照学习路径")}
+      </button>}
       {report && <button type="button" disabled={busy} onClick={()=>run("methods")}>
         {t("Compare methods","比较教学方式")}
       </button>}
@@ -216,13 +226,15 @@ export default function SessionReview(props) {
         t("Practice is hidden until Camus reconnects.","重新连接前，练习内容已隐藏。")}
       <button type="button" onClick={()=>recheck(n=>n+1)}>{t("Check again","重新检查")}</button>
     </div>}
-    {(view?.linked || view?.methods) && <div hidden={checking || disconnected} className={css.practice}>
-      {view.methods ? <MethodReview rows={view.methods} t={t} busy={busy} change={row=>run("methods",row)}
+    {(view?.linked || view?.methods || view?.transfer) && <div hidden={checking || disconnected} className={css.practice}>
+      {view.transfer ? <TransferReview {...{recipient,view,t,props}}/> :
+        view.methods ? <MethodReview rows={view.methods} t={t} busy={busy} change={row=>run("methods",row)}
+        comparison={{recipient,view,t,props}}
         recent={report?.evidence_count>report?.evidence?.length ? report.evidence.length : null}/> :
         <RelatedChecks rows={view.linked} t={t}/>}
       <div><button type="button" disabled={busy} onClick={()=>{setView(null);say("");}}>{t("Back to review","返回分析")}</button></div>
     </div>}
-    {view && !view.linked && !view.methods && <div hidden={checking || disconnected} className={css.practice}>
+    {view && !view.linked && !view.methods && !view.transfer && <div hidden={checking || disconnected} className={css.practice}>
       <strong>{task}</strong>
       <p>{quiz ? <>
         {t(`Across ${view.count} attempts on this quiz, question ${item} was missed or partial ${view.itemMisses} ${view.itemMisses===1?"time":"times"}.`,

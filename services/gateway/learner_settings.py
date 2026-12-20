@@ -459,8 +459,9 @@ class TeachingSettings:
                     raise HTTPException(409, CHANGED)
                 history = await older_results(self.app, principal, recipient.reference.id, identifier,
                                               path["revision"], objective, response["since"], response["now"],
-                                              linked=linked, methods=methods)
-                if methods:
+                                              linked=linked, methods=methods,
+                                              decision_scope=(key, consent["hidden"]) if linked else None)
+                if methods or linked:
                     check()
                     if (self.vault.revision(principal.subject, KIND, "access") != access["revision"] or
                             self.vault.revision(principal.subject, KIND, "recommendations") != consent["revision"]):
@@ -600,7 +601,7 @@ def register_learner_settings(app, write_dependency, json_body, enabled, still_c
         enabled(principal)
         if action not in {"inspect", "state", "pause", "enable", "select", "save", "move",
                           "forget", "clear", "undo", "review", "apply", "decline",
-                          "recommendations", "window", "method-choice", "recommend", "dismiss", "snooze"}:
+                          "recommendations", "window", "method-choice", "compare", "recommend", "dismiss", "snooze"}:
             raise HTTPException(404, "Not found")
         data = await json_body(request)
         # A form opened before a local session change must not write into the
@@ -608,7 +609,11 @@ def register_learner_settings(app, write_dependency, json_body, enabled, still_c
         view = digest(["teaching-view", principal.subject, principal.session_hash])
         if isinstance(data, dict) and data.pop("viewId", view) != view:
             raise HTTPException(409, CHANGED)
-        result = await service.edit(principal, action, data, lambda: still_current(request, principal))
+        if action == "compare":
+            from teaching_transfer import compare
+            result = await compare(service, principal, data, lambda: still_current(request, principal))
+        else:
+            result = await service.edit(principal, action, data, lambda: still_current(request, principal))
         still_current(request, principal)
         if action in ("inspect", "state"):
             result = dict(result, viewId=view)
