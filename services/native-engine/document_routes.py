@@ -33,6 +33,7 @@ def validate(action, opts):
         required.add("page")
     if action == "verify":
         required.update(("start", "quote", "citationId"))
+        allowed.add("query")  # Recompute chapter bounds for linked-note verification.
     if action != "status":
         required.add("sha256")
     if action not in ACTIONS or not isinstance(opts, dict) or not required <= opts.keys() <= allowed | required:

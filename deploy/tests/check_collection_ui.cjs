@@ -128,7 +128,7 @@ async function check() {
               passages:["Light follows a straight line [1].","[1] Only in a uniform medium.",
                 "However, refraction changes that path."].map((quote,i)=>({
                 source:0,notes:i===0?["c1"]:undefined,footnote:i===1,
-                hit:{quote,page:i===2?8:1,start:i===1?150:0,citationId:"c"+i},section:{review:i===2}}))});
+                hit:{quote,page:i===2?8:i===1&&window.distantNote?4:1,start:i===1?150:0,citationId:"c"+i},section:{review:i===2}}))});
             if(api.endsWith("/synthesis/create")) {
               window.payload=body;
               return json({lessonId:"stage-new"});
@@ -364,7 +364,12 @@ async function check() {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!window.payload));
       await consent.check();
       await click("Edit topic");
+      await page.evaluate(()=>{window.distantNote=true;});
       await click("Review excerpts");
+      await page.getByText(/Source note 2 · Unit 4 · Character 151 · For passage 1/).waitFor();
+      await consent.scrollIntoViewIfNeeded();
+      await capture("distant-note");
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!window.payload));
       assert(await save.isDisabled());
       await consent.check();
       await save.click();

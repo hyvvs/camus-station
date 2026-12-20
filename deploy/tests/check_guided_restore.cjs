@@ -164,6 +164,13 @@ async function check(base,out,phase,classroomRoot) {
           await button("Edit topic").scrollIntoViewIfNeeded();
           await page.screenshot({path:path.join(out,"concept-review.png")});
           await button("Edit topic").click();
+          await lessonTopic.fill("Comparez le rappel actif et la mémoire des élèves");
+          await button("Review excerpts").click();
+          await panel.getByText(/Passages 1 and 3 · Look for a shared idea/).waitFor({timeout:38000});
+          assert.deepEqual(await panel.locator("details[open] blockquote").allTextContents(),related);
+          await button("Edit topic").scrollIntoViewIfNeeded();
+          await page.screenshot({path:path.join(out,"cross-language-review.png")});
+          await button("Edit topic").click();
           await lessonTopic.fill("Lenswork");
           await button("Review excerpts").click();
           const create=button("Create section lesson");
@@ -466,6 +473,12 @@ async function check(base,out,phase,classroomRoot) {
           await page.screenshot({path:path.join(out,"cited-footnote.png")});
           await closeStudy();
           assert.equal(page.url(),address);
+          await ask("Explica la recuperación activa y la memoria en estudiantes");
+          await page.getByText("Possible connections",{exact:true}).nth(1).waitFor({timeout:38000});
+          await page.getByText(/Footnote to excerpt 1/).nth(1).waitFor();
+          await page.getByText(/Active recall helped pupils/).nth(1).waitFor();
+          await page.getByText(/2 of 2 passages selected · 2 cited/).nth(1).waitFor();
+          await page.screenshot({path:path.join(out,"cross-language-chat.png")});
           await launch.click();
           await button("Disconnect collection").click();
           await button("Disconnect collection").waitFor({state:"detached"});

@@ -134,10 +134,18 @@ _POPULATIONS = {word: group.split()[0] for group in (
     "experts professionals", "women females", "men males", "patients patient",
     "mice mouse", "rats rat", "humans human",
 ) for word in group.split()}
+for _cohort in (
+    "students estudiantes alumnos élèves étudiants schüler alunos 学生",
+    "adults adultos adultes erwachsene 成年人", "children niños enfants kinder crianças 儿童",
+    "novices principiantes débutants anfänger iniciantes 初学者",
+):
+    _POPULATIONS.update(dict.fromkeys(_cohort.split(),_cohort.split()[0]))
 
 
 def populations(text):
-    return {_POPULATIONS[w] for w in re.findall(r"[^\W_]+",text.casefold()) if w in _POPULATIONS}
+    words = set(re.findall(r"[^\W_]+",text.casefold()))
+    return {_POPULATIONS[w] for w in words if w in _POPULATIONS} | {
+        _POPULATIONS[w] for w in ("学生","成年人","儿童","初学者") if w in text}
 
 
 def concept_pairs(rows):

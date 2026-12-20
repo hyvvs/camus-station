@@ -832,9 +832,13 @@ function SectionLesson({recipient,scopes}) {
             {review.passages.map(({hit,section,source,footnote,notes,unresolvedNotes},n)=>{
               if(source!==i)return null;
               const refs=review.passages.flatMap((m,k)=>m.source===i && notes?.includes(m.hit.citationId)?[k+1]:[]);
+              const parents=footnote?review.passages.flatMap((m,k)=>m.source===i &&
+                m.notes?.includes(hit.citationId) && m.hit.page!==hit.page?[k+1]:[]):[];
+              const label=parents.length?"Source note":footnote?"Footnote":"Passage";
               return <div key={hit.citationId}>
-                <small>{footnote?"Footnote":"Passage"} {n+1} · Unit {hit.page} · Character {hit.start+1}
+                <small>{label} {n+1} · Unit {hit.page} · Character {hit.start+1}
                   {section.review?" · Check for a revision":""}
+                  {parents.length?" · For "+(parents.length>1?"passages ":"passage ")+parents.join(", "):""}
                   {refs.length?" · Read with "+(refs.length>1?"notes ":"note ")+refs.join(", "):""}
                   {unresolvedNotes?" · Check original note":""}</small>
                 <blockquote>{hit.quote}</blockquote>

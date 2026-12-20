@@ -6,7 +6,7 @@ import sqlite3
 import time
 
 from document_evidence import ChapterQuery, SCRIPT, checked_text, citation, folded, script_rows, stride, terms
-from document_evidence import DIRECTED, _MARK, footnotes, local_span, outline_links
+from document_evidence import DIRECTED, _MARK, note_locations, local_span, outline_links
 from document_index import Refused
 
 # Navigation words are not topic terms. An empty topic requests an overview
@@ -209,66 +209,196 @@ def contrast_pair(db, job, first, last, topic, picked, inspected, deadline):
 # A phrase counts as one concept, never as independent evidence for each
 # of its words. Only positions in the question plan leave this process.
 BROAD_SUMMARY = re.compile(r"\b(?:summari[sz]e|summar(?:y|ies)|overview)\b",re.I)
+# Aliases are reading cues. Keep methods and outcomes separate so a
+# common word such as "practice" can't activate several teaching methods.
 METHODS = (
-    ("retrieval practice", "active recall", "practice testing", "self testing", "testing effect"),
-    ("spaced practice", "distributed practice", "spaced repetition", "spacing effect"),
-    ("massed practice", "cramming"),
-    ("worked examples", "solved examples", "worked solutions"),
-    ("drip irrigation", "trickle irrigation"),
+    "retrieval practice|active recall|practice testing|self testing|testing effect|recalling from memory|"
+    "práctica de recuperación|recuperación activa|rappel actif|pratique de récupération|"
+    "abrufübung|aktives abrufen|prática de recuperação|主动回忆|提取练习",
+    "spaced practice|distributed practice|spaced repetition|spacing effect|distributed learning|"
+    "repetición espaciada|práctica espaciada|répétition espacée|verteiltes lernen|repetição espaçada|间隔重复|间隔练习",
+    "massed practice|cramming|práctica masiva|pratique massée|geballtes lernen|集中练习",
+    "worked examples|solved examples|worked solutions|ejemplos resueltos|exemples résolus|lösungsbeispiele|例题",
+    "drip irrigation|trickle irrigation|riego por goteo|irrigation goutte à goutte|tröpfchenbewässerung|滴灌",
+    "interleaving|interleaved practice|mixed practice|práctica intercalada|pratique entrelacée|交错练习",
+    "cognitive load|mental workload|carga cognitiva|charge cognitive|kognitive belastung|认知负荷",
+    "opportunity cost|foregone alternative|forgone alternative|costo de oportunidad|coste de oportunidad|"
+    "coût d opportunité|opportunitätskosten|custo de oportunidade|机会成本",
+    "photovoltaics|photovoltaic panels|solar cells|solar panels|paneles solares|cellules solaires|solarzellen|太阳能电池",
+    "deforestation|forest clearance|forest loss|deforestación|déforestation|entwaldung|desmatamento|森林砍伐",
+    "photosynthesis|fotosíntesis|photosynthèse|photosynthese|fotossíntese|光合作用",
 )
 OUTCOMES = (
-    "memory retention retain retains retained remember remembers remembered remembering",
-    "comprehension understanding understand understood",
-    "performance achievement attainment",
-    "scores score grades marks",
-    "adults adult",
+    "memory|retention|retain|retains|retained|remember|remembers|remembered|remembering|"
+    "memoria|retención|recordar|recordaron|mémoire|rétention|gedächtnis|memória|retenção|记忆|记住",
+    "comprehension|understanding|understand|understood|comprensión|compréhension|verständnis|compreensão|理解",
+    "performance|achievement|attainment|rendimiento|réussite|leistung|desempenho|学习表现",
+    "scores|score|grades|marks|calificaciones|puntuaciones|noten|成绩",
+    "adults|adult|adultos|adultes|erwachsene|成年人",
+    "students|learners|pupils|estudiantes|alumnos|élèves|étudiants|schüler|alunos|学生",
+    "output|yield|yields|production|cosecha|producción|ertrag|produktion|produção|产量",
+    "efficiency|conversion efficiency|eficiencia|efficacité|wirkungsgrad|eficiência|效率",
+    "biodiversity|species diversity|biological diversity|biodiversidad|biodiversité|artenvielfalt|biodiversidade|生物多样性",
+    "investment|investing|inversión|investissement|investition|investimento|投资",
+    "oxygen|oxígeno|oxygène|sauerstoff|oxigênio|氧气",
 )
-OUTCOMES = tuple(tuple(words.split()) for words in OUTCOMES)
 GENERIC = set("their them might through help helps helped using used research paper different "
               "results author explanation explain participants group people topic discuss "
-              "studied paper compare connection link links practice example examples also".split())
+              "studied compare connection link links practice example examples also "
+              "explica explique compara comparez por como para con sobre entre que les des une dans "
+              "pour sur comment pourquoi avec warum erkläre vergleiche und der die das den von".split())
+
+
+def normalized(text):
+    import unicodedata
+    # Match the Latin diacritics behavior of the existing unicode61 index.
+    # This view is never used for locating the start or end of a citation.
+    value = unicodedata.normalize("NFD", folded(text))
+    return " ".join(WORD.findall(re.sub(r"[\u0300-\u036f]", "", value)))
+
+
+def vocabulary(groups):
+    return [tuple(dict.fromkeys(normalized(p) for p in row.split("|"))) for row in groups]
+
+
+METHODS, OUTCOMES = vocabulary(METHODS), vocabulary(OUTCOMES)
+# Learners can supply the wording for an unfamiliar subject themselves.
+# Use only bounded word tokens in FTS and require a second independent cue.
+ALIASED = re.compile(r'["“]([^"”\n]{2,64})["”]\s*(?:\(\s*)?(?:also (?:known as|called)|aka|'
+                     r'también llamad[ao]|aussi appelé[e]?)\s+["“]([^"”\n]{2,64})["”]',re.I)
+
+
+def mentions(text, group):
+    return any((phrase in text if SCRIPT.search(phrase) else f" {phrase} " in text) for phrase in group)
+
+
+# Reserve a few rows for contrary observations even when an early run of
+# the same translated sentence fills the ordinary full-text window. This
+# only surfaces evidence for review. Direction does not prove a conflict.
+DIRECTIONS_BY_LANGUAGE = (
+    "increased improved raised rose higher increases improves "
+    "mejoro mejoraron aumento aumentaron elevo mejoran aumentan aumentou "
+    "augmente ameliore ameliorent augmentent verbessert erhoht stieg melhorou melhoraram 提高 增加 改善",
+    "reduced decreased dropped fell lower declined decreases reduces "
+    "redujo redujeron reducen disminuyo disminuyeron disminuye empeoro bajo "
+    "diminue reduit baisse verringert gesunken sank reduziu reduziram diminuiu 降低 减少 下降",
+)
+CHANGE_TERMS = tuple(frozenset(words.split()) for words in DIRECTIONS_BY_LANGUAGE)
+
+
+def movement(text):
+    text = normalized(text)
+    words = set(text.split())
+    signs = [i for i,group in enumerate(CHANGE_TERMS) if words & group or
+             any(token in text for token in group if SCRIPT.search(token))]
+    if len(signs)==1:
+        return signs[0]
+
+
+def alternate_readings(leaders, topics):
+    # Compare complete sentences matching the same two question concepts.
+    # A shift across populations, dates or units may explain the result.
+    eligible = []
+    for row in leaders:
+        slots = set(topics.positions(row[4]))
+        if slots:
+            sign = movement(row[4])
+            if sign is not None:
+                eligible.append((row,slots,sign))
+    best = None
+    for i,(left,a,v) in enumerate(eligible):
+        for right,b,w in eligible[i+1:]:
+            shared = a & b
+            if (v==w or len(shared)<2 or
+                    (topics.methods and min(shared)>=topics.methods)):
+                continue
+            rank = (len(shared), a==b, abs(left[2]-right[2]))
+            if best is None or rank>best[0]:
+                best = (rank,left,right)
+    if best:
+        return best[1:]
 
 
 class QueryTopics:
     def __init__(self, body, topic):
-        text = self.normal(body)
-        fields, remaining = [], concepts(topic) - GENERIC
+        text = " "+normalized(body)+" "
+        remaining = concepts(set(normalized(" ".join(sorted(topic))).split())) - GENERIC
+        fields = []
+        for match in ALIASED.finditer(body):
+            pair = tuple(normalized(s) for s in match.groups())
+            if (all(2<=len(s)<=64 for s in pair) and pair[0]!=pair[1]
+                    and not any(set(pair).intersection(g) for g in fields)):
+                fields.append(pair)
         for group in METHODS:
-            if any(f" {phrase} " in text for phrase in group):
+            if mentions(text,group) and not any(set(group).intersection(g) for g in fields):
                 fields.append(group)
-                for phrase in group:
-                    remaining -= concepts(set(phrase.split()))
         self.methods = len(fields)
         for group in OUTCOMES:
-            if remaining.intersection(group):
+            if mentions(text,group) and not any(set(group).intersection(g) for g in fields):
                 fields.append(group)
-                remaining.difference_update(group)
+        for group in fields:
+            for phrase in group:
+                remaining -= concepts(set(phrase.split()))
+        # Never count an entire unsegmented question as another concept.
         for word in sorted(remaining):
-            fields.append(tuple(FAMILIES.get(word, (word,))))
+            if not SCRIPT.search(word) and len(fields)<8:
+                fields.append(tuple(FAMILIES.get(word, (word,))))
         self.fields = fields if 2 <= len(fields) <= 8 and any(len(g)>1 for g in fields) else []
         self.probe = ""
         if self.fields:
-            # Search for a concept together with another, so a very
-            # frequent subject cannot bury a distant paraphrase.
-            main = max(self.fields, key=len) if not self.methods else fields[0]
-            others = {term for group in fields if group != main for term in group}
-            self.probe = alternatives(main)+" AND "+alternatives(others)
-
-    @staticmethod
-    def normal(text):
-        return " "+" ".join(WORD.findall(text.casefold()))+" "
+            # Search for a concept together with another. When the learner
+            # compares two methods, either can be expressed in other words.
+            probes = []
+            for group in fields[:self.methods] or [max(fields,key=len)]:
+                other = {term for g in fields if g != group for term in g}
+                probes.append("("+alternatives(group)+" AND "+alternatives(other)+")")
+            self.probe = " OR ".join(probes)
 
     def positions(self, quote):
-        text = self.normal(quote)
-        slots = [i for i,group in enumerate(self.fields) if any(f" {term} " in text for term in group)]
+        text = " "+normalized(quote)+" "
+        slots = [i for i,group in enumerate(self.fields) if mentions(text,group)]
         if len(slots) < 2 or (self.methods and slots[0] >= self.methods):
             return []
         return slots
 
     def rows(self, db, low, high):
-        return db.execute("SELECT rowid, page, offset, body FROM passages WHERE "
-                          "rowid BETWEEN ? AND ? AND passages MATCH ? ORDER BY rowid LIMIT 48",
-                          (low, high, self.probe))
+        # Share the same 48 candidate slots and SQLite deadline between
+        # whole-word matches and scripts without word separators.
+        select = "SELECT rowid, page, offset, body FROM passages WHERE rowid BETWEEN ? AND ? AND "
+        order = " ORDER BY rowid LIMIT ?"
+        seen = set()
+
+        def take(rows):
+            for row in rows:
+                if row["rowid"] not in seen:
+                    seen.add(row["rowid"])
+                    yield row
+                    if len(seen) == 48:
+                        return
+
+        for hint in CHANGE_TERMS:
+            probe = "("+self.probe+") AND "+alternatives(hint)
+            yield from take(db.execute(select+"passages MATCH ?"+order,(low,high,probe,8)))
+
+        needles = sorted({w for group in self.fields for w in group if SCRIPT.search(w)})
+        if needles:
+            where = "("+" OR ".join("instr(body,?)>0" for _ in needles)+")"
+            script = db.execute(select+where+order,(low,high,*needles,48))
+            head = script.fetchmany(8)
+            yield from take(head)
+            # An uninterrupted Chinese sentence can be a single FTS token.
+            # Only probe beyond a full prefix, avoiding repeat scans of
+            # books with no matching characters. Keep room for both signs.
+            if len(head)==8:
+                for group in CHANGE_TERMS:
+                    words = sorted(w for w in group if SCRIPT.search(w))
+                    direction = "("+" OR ".join("instr(body,?)>0" for _ in words)+")"
+                    yield from take(db.execute(select+where+" AND "+direction+order,
+                                               (head[-1]["rowid"]+1,high,*needles,*words,4)))
+
+        yield from take(db.execute(select+"passages MATCH ?"+order,(low,high,self.probe,48-len(seen))))
+        if needles and len(seen)<48:
+            yield from take(script)
 
 
 def collect(db, job, first, last, topic, deadline, available, plan, compare, original, topics):
@@ -283,7 +413,7 @@ def collect(db, job, first, last, topic, deadline, available, plan, compare, ori
     first_values = {}
     for start, stop in zip(cuts, cuts[1:]+[last+1]):
         seen = set()
-        best = {True: {}, False: {}}
+        best = {}
         def candidates():
             if topics and topics.probe:
                 yield from topics.rows(db,start*stride(job),stop*stride(job)-1)
@@ -328,7 +458,7 @@ def collect(db, job, first, last, topic, deadline, available, plan, compare, ori
                     candidate = score, pivot, page, offset, text
                 direction = 1 if pivot or (start == cuts[-1] and len(cuts)>1) else -1
                 rank = (score, direction*page, direction*offset)
-                bucket = best[pivot]
+                bucket = best.setdefault((pivot,movement(text) if slots else None),{})
                 key = " ".join(text.casefold().split())
                 if key not in bucket or rank > bucket[key][0]:
                     bucket[key] = rank, candidate
@@ -360,6 +490,8 @@ def collect(db, job, first, last, topic, deadline, available, plan, compare, ori
         picked.append(choice)
         remaining = [row for row in remaining if row[4].casefold().split() != choice[4].casefold().split()]
     pair = contrast_pair(db, job, first, last, topic, picked, inspected, deadline)
+    if not pair and topics and topics.probe:
+        pair = alternate_readings(leaders,topics)
     if pair:
         # Keep both originals visible even when the model selects just one.
         # Preserve the same eight-slot cap and reserve an explicit revision.
@@ -386,6 +518,7 @@ def original_span(body, offset, text):
 
 
 COMPARISON = re.compile(
+    r"(?:\b(?:compara|comparar|comparez|comparer|vergleiche|contrasta|contrastez)\b|比较|对比)|"
     r"\b(?:compar(?:e|ing|isons?)|contrasts?|contradict\w*|conflict\w*|differ(?:s|ences?)?|"
     r"(?:dis)?agree(?:s|ment)?|versus|vs|(?:across|both) (?:these |the )?(?:books|sources|works|editions))\b", re.I)
 
@@ -402,6 +535,7 @@ def comparison_terms(topic):
 
 
 EXPLAIN = re.compile(
+    r"(?:\b(?:explica|explique|expliquez|explicar|expliquer|erkläre|erklären|por qué|pourquoi|warum)\b|解释|为什么|说明)|"
     r"\b(?:explain|why|explanations?|connect(?:s|ing)?|relationship between|examples? of|"
     r"how (?:did|does|do|is|are) [^?]{1,140} (?:work|relate|related|cause|lead|affect|happen))\b", re.I)
 PROMPT_WORDS = frozenset("why explanation explanations connect connects connecting relationship "
@@ -538,21 +672,25 @@ def link_passages(db, job, scope, first, last, plan, hits, sampled, deadline):
     return kept
 
 
-def attach_notes(db,job,scope,first,last,hits):
+def attach_notes(db,job,scope,first,last,hits,plan,sampled):
     """Keep an annotated claim and its notes together inside eight slots."""
     bundles, notes = [], {}
     for hit in hits:
         refs = []
         if _MARK.search(hit["quote"]):
             _, body = checked_text(db,job,hit["page"])
-            spans,missing = footnotes(body,hit["start"],hit["quote"])
+            bounds = next(r for r in plan.ranges if r[0]<=hit["page"]<=r[1])
+            spans,missing = note_locations(db,job,hit["page"],body,hit["start"],hit["quote"],bounds)
             if missing:
                 hit["unresolvedNotes"] = missing
-            for start,end in spans:
-                key = (hit["page"],start)
+            for page,start,end in spans:
+                key = (page,start)
                 if key not in notes:
-                    note = citation(db,job,scope,first,last,hit["page"],start,body[start:end])
-                    note.update(footnote=True,section=dict(hit["section"],review=False))
+                    sampled.add(page)
+                    text = body if page==hit["page"] else checked_text(db,job,page)[1]
+                    note = citation(db,job,scope,first,last,page,start,text[start:end])
+                    lo,hi = local_span(job,page,*bounds)
+                    note.update(footnote=True,section=dict(first=lo,last=hi,review=False))
                     notes[key] = note
                 refs.append(notes[key])
             if refs:
@@ -569,7 +707,8 @@ def attach_notes(db,job,scope,first,last,hits):
     leader = next((h for h,_ in bundles if h.get("topics")),None)
     for hit,refs in sorted(bundles,key=lambda pair: (
             pair[0] is not leader, not pair[0]["section"]["review"])):
-        if any(n["page"]==hit["page"] and n["start"] <= hit["start"] < n["end"] for n in notes.values()):
+        if any(n["page"]==hit["page"] and n["start"] < hit["end"] and hit["start"] < n["end"]
+               for n in notes.values()):
             continue
         extra = [n for n in refs if n["citationId"] not in seen]
         if len(kept)+1+len(extra)>8:
@@ -594,8 +733,8 @@ def overview(db, job, scope, first, last, query):
     if len(topic) > 40:
         raise Refused(400)
     compare = bool(COMPARISON.search(query) and not SCRIPT.search(query))
-    topics = (QueryTopics(plan.body,topic) if not SCRIPT.search(query) and
-              (explain or compare or not BROAD_SUMMARY.search(query)) and not query.startswith('"') else None)
+    topics = (QueryTopics(plan.body,topic) if
+              (explain or compare or not BROAD_SUMMARY.search(query)) and not (query.startswith('"') and query.endswith('"')) else None)
     expanded = comparison_terms(topic) if compare else topic
     # A single broad synonym ("learners" for "students") can retrieve an
     # unrelated finding. Prefer a literal anchor and its checked opposing
@@ -652,7 +791,7 @@ def overview(db, job, scope, first, last, query):
             for hit in hits:
                 if slots := topics.positions(hit["quote"]):
                     hit["topics"] = slots
-        hits,omitted = attach_notes(db,job,scope,first,last,hits)
+        hits,omitted = attach_notes(db,job,scope,first,last,hits,plan,sampled)
         return dict(hits=hits, retrieval="section-extracts",
                     coverage=dict(first=first, last=last, searchable=ready, sampled=len(sampled), gaps=gaps,
                                   **({"omittedBundles":omitted} if omitted else {}),

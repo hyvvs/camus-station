@@ -50,6 +50,12 @@ def heading_key(value):
     return " ".join(folded(value).split())
 
 
+def chapter_numbers(text):
+    """Normalize structural labels only, leaving the verified quote untouched."""
+    text = re.sub(r"第\s*([1-9]\d{0,5})\s*章",r" Chapter \1 ",text)
+    return re.sub(r"\b(?:chapitres?|cap[ií]tulos?|kapitel)\s+(?=\d)", "Chapter ", text, flags=re.I)
+
+
 def reference(match):
     if not match:
         return None
@@ -80,15 +86,15 @@ def outline_links(db, job, first, last, *, query=None, text=None, exclude=()):
         if query is not None and not first <= number <= last:
             continue
         title = path.rsplit(" / ", 1)[-1].strip()
-        match = REFERENCE.match(title)
-        key = reference(match)
+        match = REFERENCE.match(chapter_numbers(title).strip())
+        key = None if note_chapter(path) else reference(match)
         if query is None:
             if key in requested:
                 requested[key].add(number)
         else:
             names = [title]
             if key:
-                names.extend([key, title[match.end():].lstrip(" .:–—-")])
+                names.extend([key, chapter_numbers(title).strip()[match.end():].lstrip(" .:–—-")])
             if any(needle == heading_key(v) for v in names):
                 found.setdefault(number, title)
     if query is None:
@@ -197,44 +203,197 @@ def note_number(match):
     return next(s for s in match.groups() if s).translate(str.maketrans(_SUPER,"0123456789"))
 
 
-def footnotes(text, start, quote):
-    """Only explicit, uniquely numbered notes on this verified unit.
-
-    Resolve after reconstructing the unit, so an FTS split cannot detach
-    an exception. Never follow a note into the next page or edition.
-    """
+def note_references(quote):
     refs = set()
     for m in _MARK.finditer(quote):
         before = quote[:m.start()].rstrip()
         if not before or (m[2] and (before[-1].isdigit() or len(before.split()[-1])==1)):
             continue  # a definition, or a likely math exponent
         refs.add(note_number(m))
-    if not refs:
-        return [],0
-    if len(refs)>4:
-        return [],len(refs)
-    definitions = list(_NOTE.finditer(text))
+    return refs
+
+
+def definitions(text, refs, after, pattern=_NOTE):
+    """Retain invalid keys as well. Never substitute another page for a bad local note."""
+    rows = list(pattern.finditer(text))
     spans = {}
-    seen = set()
-    for i,m in enumerate(definitions):
+    for i,m in enumerate(rows):
         key = note_number(m)
         if key not in refs:
             continue
-        if key in seen:
-            spans.pop(key,None)
+        if key in spans or m.start()<after:
+            spans[key] = None
             continue
-        seen.add(key)
-        if m.start() < start+len(quote):
-            continue
-        stop = definitions[i+1].start() if i+1<len(definitions) else len(text)
+        spans[key] = None
+        stop = rows[i+1].start() if i+1<len(rows) else len(text)
         paragraph = re.search(r"\n[ \t]*\n",text[m.end():stop])
         if paragraph:
             stop = m.end()+paragraph.start()
         note = text[m.start():stop].strip()
-        if 0 < len(note) <= 1400 and note.endswith((".", "!", "?", "。", "”", '"', ")")):
+        if 0 < len(note) <= 1400 and note.endswith((".", "!", "?", "。", "！", "？", "”", '"', ")")):
             offset = text.index(note,m.start(),stop)
             spans[key] = (offset,offset+len(note))
-    return sorted(spans.values()),len(refs)-len(spans)
+    return spans
+
+
+def footnotes(text, start, quote):
+    refs = note_references(quote)
+    spans = definitions(text,refs,start+len(quote)) if 0<len(refs)<=4 else {}
+    found = sorted(span for span in spans.values() if span)
+    return found,len(refs)-len(found)
+
+
+# Bare numbered list items are eligible only in a clearly labelled notes
+# section. Elsewhere they could be exercise numbers or bibliographic entries.
+_NUMBERED = re.compile(_NOTE.pattern+r"|^[ \t]*(\d{1,4})[.)][ \t]+(?=\S)",re.I|re.M)
+_NOTES = r"(?:endnotes?|footnotes?|notes?|notas?(?: al pie)?|notes? de fin|endnoten|尾注|注释)"
+_PREVIOUS = re.compile(r"(?:footnotes?|notes?) (?:continued )?from (?:the )?previous page[.:]?",re.I)
+_PAGE_NOTES = re.compile(_NOTES+r" (?:on|for|from|to) (?:page|p\.) (\d{1,6})[.:]?",re.I)
+_CHAPTER_NOTES = re.compile(_NOTES+r"(?:\s+(?:(?:to|for|on|del|du|de|do|zu) )?| / |[:–—-] *)"
+                            r"chapter (\d{1,6})[.:]?",re.I)
+
+
+def note_title(value):
+    return chapter_numbers(" ".join(value.strip().split())).strip()
+
+
+def note_chapter(path):
+    title = note_title(path)
+    match = _CHAPTER_NOTES.fullmatch(title) or re.fullmatch(r"Chapter (\d{1,6}) (?:尾注|注释)[.:]?",title,re.I)
+    return int(match[1]) if match else None
+
+
+def distant_notes(db,job,first,last,page,refs):
+    """Read only explicitly attributable definitions inside this selection.
+
+    No number-only jump to another unit. Limit complete notes sections to
+    eight ready units and 256 KiB of text, and fail closed on ambiguity.
+    """
+    outline = json.loads(job["outline"])
+    if stride(job)!=STRIDE and not outline:
+        return {}
+    origin = next((title for n,title in reversed(outline) if n<=page),"")
+    chapters = set()
+    for part in origin.split(" / "):
+        marker = REFERENCE.match(note_title(part))
+        if marker and marker[1].lower()=="chapter" and marker[2].isdecimal():
+            chapters.add(int(marker[2]))
+    chapter = next(iter(chapters)) if len(chapters)==1 else None
+    if chapter:
+        # Distinguish identically numbered chapters in separate parts.
+        title = re.compile(rf"chapter {chapter}\b",re.I)
+        if sum(bool(title.match(note_title(path.split(" / ")[-1]))) and not note_chapter(path)
+               for _,path in outline)!=1:
+            chapter = None
+
+    blocks = []
+    for i,(start,path) in enumerate(outline):
+        if not page < start <= last:
+            continue
+        if (chapter and note_chapter(path)==chapter) or re.fullmatch(_NOTES,note_title(path),re.I):
+            stop = outline[i+1][0]-1 if i+1<len(outline) else job["total"]
+            if stop<start or stop>last or stop-start>=8:
+                return {}
+            blocks.append((start,stop,path))
+    if sum(hi-lo+1 for lo,hi,_ in blocks)>8:
+        return {}
+    destinations = {n:path for lo,hi,path in blocks for n in range(lo,hi+1)}
+    if page<last and stride(job)==STRIDE:
+        neighbor = next((name for n,name in reversed(outline) if n<=page+1),"")
+        if note_chapter(neighbor) in (None,chapter):
+            destinations.setdefault(page+1,"")
+    remaining = 256*1024
+    found = {}
+    for n,path in sorted(destinations.items()):
+        if not db.execute("SELECT 1 FROM pages WHERE page=? AND state='ready'",(n,)).fetchone():
+            if path:
+                return {}
+            continue
+        _,body = checked_text(db,job,n)
+        remaining -= len(body.encode())
+        if remaining<0:
+            return {}
+        first_line = note_title(body.lstrip().split("\n",1)[0])
+        relevant = bool(chapter and note_chapter(path)==chapter)
+        # A detached list requires a page backlink or a matching chapter.
+        # A plain bibliography or a repeated number never suffices.
+        if n==page+1 and _PREVIOUS.fullmatch(first_line):
+            relevant = True
+        if chapter and note_chapter(first_line):
+            relevant = note_chapter(first_line)==chapter
+        # Some books use a general Endnotes bookmark with a separate
+        # chapter heading printed at the start of each notes page.
+        heading = re.fullmatch(r"Chapter (\d{1,6})[.:]?",first_line,re.I)
+        if heading:
+            relevant = bool(path) and int(heading[1])==chapter and note_chapter(path) in (None,chapter)
+        page_label = _PAGE_NOTES.fullmatch(first_line)
+        if page_label:
+            labels = db.execute("SELECT page FROM pages WHERE label=? AND page BETWEEN ? AND ? LIMIT 2",
+                                (page_label[1],first,last)).fetchall()
+            relevant = len(labels)==1 and labels[0][0]==page
+        if not relevant:
+            continue
+        # A change in numbering scope inside a unit makes it ambiguous.
+        if any(note_chapter(line) or _PAGE_NOTES.fullmatch(note_title(line)) or
+               re.fullmatch(r"Chapter \d+[.:]?",note_title(line),re.I)
+               for line in body.strip().splitlines()[1:]):
+            return {}
+        for key,span in definitions(body,refs,0,_NUMBERED).items():
+            found[key] = (n,*span) if span and key not in found else None
+    return {k:v for k,v in found.items() if v}
+
+
+_CONTINUED = re.compile(r"^[ \t]*(?:footnote|note) +(\d{1,4}) +"
+                        r"(?:\(continued\)|continued(?: from (?:the )?previous page)?)[.:]?[ \t]+(?=\S)",
+                        re.I|re.M)
+
+
+def split_note(db,job,page,body,after,local,last):
+    """Only join a dangling final note to an explicitly numbered continuation."""
+    if page>=last or stride(job)!=STRIDE or None not in local.values():
+        return
+    markers = list(_NOTE.finditer(body))
+    if not markers:
+        return
+    tail = markers[-1]
+    key = note_number(tail)
+    if (key not in local or local[key] or tail.start()<after or
+            any(note_number(m)==key for m in markers[:-1])):
+        return
+    fragment = body[tail.start():].strip()
+    if len(fragment)>1400 or re.search(r"\n[ \t]*\n",fragment):
+        return
+    if not db.execute("SELECT 1 FROM pages WHERE page=? AND state='ready'",(page+1,)).fetchone():
+        return
+    _,following = checked_text(db,job,page+1)
+    first = _CONTINUED.search(following)
+    if not first or following[:first.start()].strip() or first[1]!=key:
+        return
+    # Another definition or continuation on this page is ambiguous.
+    if _NOTE.search(following) or _CONTINUED.search(following,first.end()):
+        return
+    rest = definitions(following,{key},0,_CONTINUED).get(key)
+    if rest:
+        start = body.index(fragment,tail.start())
+        return (page,start,start+len(fragment)),(page+1,*rest)
+
+
+def note_locations(db, job, page, body, start, quote, bounds):
+    keys = note_references(quote)
+    if not 0<len(keys)<=4:
+        return [],len(keys)
+    local = definitions(body,keys,start+len(quote))
+    locations = [(page,*span) for span in local.values() if span]
+    if bounds and keys-local.keys():
+        distant = distant_notes(db,job,*bounds,page,keys-local.keys())
+        locations.extend(distant.values())
+    missing = len(keys)-len(locations)
+    if bounds and missing and len(locations)<=2:
+        split = split_note(db,job,page,body,start+len(quote),local,bounds[1])
+        if split:
+            locations.extend(split)
+            missing -= 1
+    return sorted(locations),missing
 
 
 def read_page(db, job, scope, first, last, options):
@@ -251,9 +410,16 @@ def read_page(db, job, scope, first, last, options):
         if hit["citationId"] != options["citationId"] or text[start:hit["end"]] != quote:
             raise Refused(409)
         result["citation"] = hit
-        spans, missing = footnotes(text,start,quote)
+        limits = None
+        if "query" in options:
+            plan = ChapterQuery(job,first,last,options["query"].strip())
+            limits = next((b for b in plan.ranges if b[0]<=number<=b[1]),None)
+            if not limits:
+                raise Refused(409)
+        spans, missing = note_locations(db,job,number,text,start,quote,limits)
         if spans or missing:
-            result["noteSpans"] = [list(pair) for pair in spans]
+            result["noteSpans"] = [[a,b] for p,a,b in spans if p==number]
+            result["noteTargets"] = [list(span) for span in spans if span[0]!=number]
             result["unresolvedNotes"] = missing
         result["reading"] = reading_links(db, job, number, first, last, quote, result["adjacent"])
     return result
@@ -362,7 +528,7 @@ def script_rows(db, low, high, needles, deadline, *, reverse=False, limit=96):
 
 
 CHAPTER_LIST = re.compile(
-    r"\b(chapter|section|part)s?\s+([1-9]\d{0,5}(?:(?:\s*(?:,|[-–—])\s*|\s+(?:and|to|through)\s+)"
+    r"\b(chapter|section|part)s?\s+([1-9]\d{0,5}(?:(?:\s*(?:,|[-–—])\s*|\s+(?:and|y|et|und|e|to|through|hasta|bis|à)\s+)"
     r"[1-9]\d{0,5})*)(?![\w/]|[.]\d)", re.I)
 
 
@@ -373,7 +539,7 @@ def expand_references(match):
     numbers = [int(parts[0])]
     for separator, token in zip(parts[1::2], parts[2::2]):
         end = int(token)
-        if separator.strip().lower() in {"-", "–", "—", "through", "to"}:
+        if separator.strip().lower() in {"-", "–", "—", "through", "to", "hasta", "bis", "à"}:
             if not numbers[-1] < end < numbers[-1]+8:
                 raise Refused(400)
             numbers.extend(range(numbers[-1]+1,end+1))
@@ -397,7 +563,7 @@ class ChapterQuery:
         from document_overview import FRAME
 
         outline = json.loads(job["outline"])
-        query = CHAPTER_LIST.sub(expand_references, query)
+        query = CHAPTER_LIST.sub(expand_references, chapter_numbers(query))
         names = {reference(m) for m in REFERENCE.finditer(query)} - {None}
         self.named = bool(names)
         if names:
@@ -419,7 +585,9 @@ class ChapterQuery:
                 for key in group:
                     targets = []
                     for i,(start,path) in enumerate(outline):
-                        if reference(REFERENCE.match(path.rsplit(" / ",1)[-1].strip())) != key:
+                        if note_chapter(path):
+                            continue
+                        if reference(REFERENCE.match(chapter_numbers(path.rsplit(" / ",1)[-1]).strip())) != key:
                             continue
                         # Parent scope includes children until the next peer.
                         end = last

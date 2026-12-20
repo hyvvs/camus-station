@@ -79,10 +79,13 @@ def prepare(sections, options, citation):
             from source_comparison import note_pairs
             sources = [str(a+1) for a,b in note_pairs(sample) if b == number-1]
             notes = [str(b+1) for a,b in note_pairs(sample) if a == number-1]
+            remote = any(sample[int(n)-1]["hit"]["page"] != sample[number-1]["hit"]["page"]
+                         for n in sources+notes)
+            note_label = "Source note" if remote else "Footnote"
             if sources:
-                task = "Footnote for "+", ".join(sources)+" · How does this limit the claim?"
+                task = note_label+" for "+", ".join(sources)+" · How does this limit the claim?"
             elif notes:
-                task = "Read with footnote "+", ".join(notes)+" · What conditions matter?"
+                task = "Read with "+note_label.lower()+" "+", ".join(notes)+" · What conditions matter?"
             elif sample[number-1].get("unresolvedNotes"):
                 task = "Check the unresolved note in the original before applying this claim."
             block("heading", heading, 36, 36, 18, "#3157a1")

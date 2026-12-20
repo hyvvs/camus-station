@@ -158,15 +158,37 @@ async def chat_on_index(call, sha):
             checked.append(options["page"])
         return result
 
+    async def check_lost_access(keys):
+        """Neither a linked exception nor a contrary claim bypasses a fresh source check."""
+        from fastapi import HTTPException
+        current = service.turn_capture.return_value
+        changed = dict(current,sources=[dict(current["sources"][0],versionId="b"*64)])
+        for key in keys:
+            address = dict(recipient=recipient.to_payload(),key=key)
+            for status, effect in [(403,[HTTPException(403)]),(409,[changed]),
+                                   (403,[current,HTTPException(403)])]:
+                with patch.object(service,"turn_capture",AsyncMock(side_effect=effect)), \
+                     patch("document_jobs.dispatch",AsyncMock(wraps=dispatch)) as reader:
+                    try:
+                        await lookup(service,principal,address,AsyncMock())
+                    except HTTPException as error:
+                        assert error.status_code==status
+                    else:
+                        raise AssertionError("Reopened a missing or changed source")
+                    assert reader.await_count==(0 if len(effect)==1 else 1)
+            # Restoring the original permission reopens the existing link.
+            assert (await lookup(service,principal,address,AsyncMock()))["edition"]==sha
+
     async def generate(service,principal,engine,choice,options,matches,verify):
         await verify()
         data = json.loads(chat.prompt(options["question"],matches,options["mode"])[1]["content"])
         passages = data["passages"]
         assert set(data)=={"question","passages"} and 1 <= len(passages) <= 8
-        if options["question"]=="Explain retention":
-            assert [p["unit"] for p in passages]==[105,105],passages
-            assert "Children were excluded" in passages[1]["text"]
-            answer = dict(matches=[dict(index=0,excerpt="improved retention")])
+        if options["question"] in {"Explain retention","Explain spectroscopy"}:
+            remote = options["question"]=="Explain spectroscopy"
+            assert [p["unit"] for p in passages]==([108,109] if remote else [105,105]),passages
+            assert ("Ultraviolet light" if remote else "Children were excluded") in passages[1]["text"]
+            answer = dict(matches=[dict(index=0,excerpt="improved detection" if remote else "improved retention")])
             message = dict(role="assistant",content=json.dumps(answer))
             raw = json.dumps(dict(choices=[dict(message=message,finish_reason="stop")]))
             reply = validate_answer(raw,engine,options["mode"],matches)
@@ -262,6 +284,15 @@ async def chat_on_index(call, sha):
             proof = await lookup(service,principal,address,AsyncMock())
             assert proof["page"]["page"]==105 and phrase in proof["excerpt"]
         print("Reopened a claim and its footnote exception despite a partial model selection")
+        reply = await ask("Explain spectroscopy")
+        refs = re.findall(r"#camus-source-([a-f0-9]{64})",reply)
+        assert len(refs)==2 and "Source note to excerpt 1" in reply and "Read with source note 2" in reply
+        service.app.state.connection_vault = CredentialVault(Path(folder),private)
+        for key,page,phrase in zip(refs,(108,109),("Spectroscopy improved detection","Ultraviolet light was excluded")):
+            proof = await lookup(service,principal,dict(recipient=recipient.to_payload(),key=key),AsyncMock())
+            assert proof["page"]["page"]==page and phrase in proof["excerpt"]
+        await check_lost_access(refs)
+        print("Reopened the cross-page qualification, checked changed edition and loss of access before and during read")
         reply = await ask("Explain birefringence")
         assert "speeds differ" in reply and "calcite" in reply and "possible reason" in reply, reply
         refs = re.findall(r"#camus-source-([a-f0-9]{64})",reply)
@@ -287,6 +318,7 @@ async def chat_on_index(call, sha):
             proof_page = await lookup(service,principal,dict(recipient=recipient.to_payload(),key=key),AsyncMock())
             assert proof_page["page"]["page"]==number
             assert proof_page["excerpt"] in call("page",page=number)["text"]
+        await check_lost_access(refs)
         for query in ["Summarize the eclipse across the book", "Find contradictions about the eclipse"]:
             reply = await ask(query)
             assert "Section summaries" in reply and "not twelve" in reply, reply
@@ -646,6 +678,359 @@ def crowded_readings(root, chat=False):
         print("Crowded books: 4/4 originals in both budgets and both one-claim answers, no spurious link")
 
 
+def indexed_fixture(root, name, pages, outline=(), pending=()):
+    """Exercise the real index with controlled text, including non-Latin characters."""
+    import json
+    from document_evidence import STRIDE
+    from document_worker import passages
+    sha = hashlib.sha256(json.dumps([name,pages,outline]).encode()).hexdigest()
+    folder = idx.location(root,sha,sha,"publication")
+    folder.mkdir()
+    with idx.database(folder,create=True) as db, db:
+        db.execute("INSERT INTO job VALUES(1,?,?,?,0,'fixture',?)",
+                   (sha,len(pages),len(pages),json.dumps(outline)))
+        for number,text in enumerate(pages,1):
+            if number in pending:
+                db.execute("INSERT INTO pages(page,state) VALUES(?,'queued')",(number,))
+                continue
+            db.execute("INSERT INTO pages VALUES(?, '', '', 'native_pdf', 'ready', ?)",
+                       (number,hashlib.sha256(text.encode()).hexdigest()))
+            db.executemany("INSERT INTO passages(rowid,body,page,offset) VALUES(?,?,?,?)",
+                           [(number*STRIDE+i,s,number,offset) for i,(s,offset) in enumerate(passages(text))])
+
+    def fetch(action="overview", **options):
+        return idx.operate(root,folder,action,dict(sha256=sha,**options))
+    return dict(sha256=sha,first=1,last=len(pages)),fetch
+
+
+def distant_exceptions(root,chat):
+    from document_routes import validate
+    query = "Explain the refraction experiment"
+    claim = "The refraction experiment confirmed the prediction [3]."
+    note = "[3] Only at room temperature."
+    back = "Footnotes from the previous page\n"+note
+    chap = [(1,"Chapter 1"),(2,"Chapter 2"),(4,"Notes to Chapter 1")]
+    def check(name,pages,outline,expected,*,first=1,last=None,question=query,pending=()):
+        last = last or len(pages)
+        item,read = indexed_fixture(root,name,pages,outline,pending)
+        item.update(first=first,last=last)
+        result = read(query=question,first=first,last=last)
+        parent, = [h for h in result["hits"] if h["quote"]==claim]
+        if expected is None:
+            assert parent["unresolvedNotes"]==1 and not parent.get("notes"),name
+            assert not any(h.get("footnote") for h in result["hits"])
+            return
+        target,exact = expected
+        foot, = [h for h in result["hits"] if h.get("footnote")]
+        assert foot["page"]==target and foot["quote"]==exact and parent["notes"]==[foot["citationId"]]
+        assert result["coverage"]["sampled"]>=2
+        if not chat:
+            return
+        import chat_collection as cc
+        from section_lesson import sample
+        from fastapi import HTTPException
+        matches = cc.evidence_budget([cc.section_group(result,first,last)])
+        _,slides = sample([result],[item])
+        assert slides==matches and len(matches)==2
+        proofs = {}
+        for i,m in enumerate(matches):
+            opts = dict(first=first,last=last,**m["hit"])
+            if i==0:
+                opts.update(query=question)
+            validate("verify",dict(opts,sha256=item["sha256"]))
+            proofs[i] = read("verify",**opts)
+        assert proofs[0]["noteTargets"]==[[target,foot["start"],foot["end"]]]
+        cc.verify_links(matches,proofs)
+        assert len(cc.section_digest(dict(claims=[dict(index=0)]),matches))==2
+        proofs[0]["noteTargets"][0][0] += 1
+        try:
+            cc.verify_links(matches,proofs)
+        except HTTPException:
+            pass
+        else:
+            raise AssertionError("Wrong note page accepted")
+
+    check("next",[claim,back],[],(2,note))
+    check("narrow",[claim,back],[],None,last=1)
+    check("ordinary",[claim,note],[],None)
+    check("repeat",[claim,back+"\n"+note],[],None)
+    check("local first",[claim+"\n[3] Interrupted",back],[],None)
+    pages = [claim,"Unrelated.",note,"3. Only during winter."]
+    check("end",pages,chap,(4,pages[3]))
+    check("subheading",pages,chap[:2]+[(4,"Endnotes / Chapter 1")],(4,pages[3]))
+    check("named",pages,chap,None,question=query+" in Chapter 1")
+    check("different",pages,chap[:2]+[(4,"Notes to Chapter 2")],None)
+    check("unavailable",pages,chap,None,pending=(4,))
+    check("duplicate",pages+[note],chap,None)
+    check("outside",pages,chap,None,last=3)
+    check("multiple",pages+[note],chap+[(5,"Notes for Chapter 1")],None)
+    check("clipped",pages+[note],chap,None,last=4)
+    check("partial",pages+[note],chap,None,pending=(5,))
+    check("ambiguous",pages,chap[:1]+[(2,"Chapter 1")]+chap[2:],None)
+    check("printed",pages[:3]+["Chapter 1\n"+note],chap[:2]+[(4,"Endnotes")],(4,note))
+    check("printed-other",pages[:3]+["Chapter 2\n"+note],chap,None)
+    check("conflicting-label",pages[:3]+["Chapter 1\n"+note],chap[:2]+[(4,"Notes to Chapter 2")],None)
+    check("adjacent-conflict",[claim,"Notes to Chapter 1\n"+note],
+          [(1,"Chapter 1"),(2,"Notes to Chapter 2")],None)
+    check("adjacent-wrong",[claim,"Footnotes from the previous page\n"+note],
+          [(1,"Chapter 1"),(2,"Notes to Chapter 2")],None)
+    check("zh-end",pages,[(1,"第1章"),(2,"第2章"),(4,"第1章尾注")],(4,pages[3]))
+    check("pt-end",pages,[(1,"Capítulo 1"),(2,"Capítulo 2"),(4,"Notas do capítulo 1")],(4,pages[3]))
+    dangling = "[3] Only at temperatures"
+    continuation = "Footnote 3 (continued): below freezing."
+    split_pages = [claim+"\n"+dangling,continuation]
+    item,read = indexed_fixture(root,"split-note",split_pages)
+    result = read(query=query)
+    parent,left,right = result["hits"]
+    assert [left["quote"],right["quote"]]==[dangling,continuation]
+    assert parent["notes"]==[left["citationId"],right["citationId"]]
+    assert not parent.get("unresolvedNotes")
+    if chat:
+        import chat_collection as cc
+        from section_lesson import sample
+        _,matches = sample([result],[item])
+        assert len(matches)==3
+        assert len(cc.section_digest(dict(claims=[dict(index=2)]),matches))==3
+        proof = read("verify",query=query,first=1,last=2,**matches[0]["hit"])
+        cc.verify_links(matches,{0:proof})
+        assert proof["noteTargets"]==[[2,0,len(continuation)]]
+    check("split-scope",split_pages,[],None,last=1)
+    check("split-wrong",[split_pages[0],continuation.replace("3","4")],[],None)
+    check("split-unlabelled",[split_pages[0],"below freezing."],[],None)
+    check("split-duplicate",[split_pages[0],continuation+"\n"+continuation],[],None)
+    check("split-queued",split_pages,[],None,pending=(2,))
+    print("Explicit continuation and chapter endnotes, original destinations, narrowed grants and ambiguity passed")
+
+
+def edition_positions(root, chat):
+    """Measure exact endpoint coverage despite repagination and single-concept distractions."""
+    import time
+    from itertools import product
+    if chat:
+        import chat_collection as cc
+        from section_lesson import sample
+        from source_comparison import compare_sections, topic_links
+    cases = [
+        ("Explain biodiversity and forest loss","A perda de biodiversidade aumenta com o desmatamento.",
+         "La deforestación afectó la diversidad biológica y la biodiversidad local.",
+         "Desmatamento depende da região.","La biodiversidad de los arrecifes es alta."),
+        ("Compare oxygen and photosynthesis","Die Photosynthese erzeugt Sauerstoff.",
+         "Les plantes produisent de l’oxygène par la photosynthèse.",
+         "Die Photosynthese ist komplex.","Le patient reçoit de l’oxygène."),
+        ("解释认知负荷和理解", "Cognitive load affects comprehension.","La carga cognitiva limita la comprensión.",
+         "La carga cognitiva depende de la tarea.","Understanding takes time."),
+        ('Explain "root uptake" (also known as "radicular absorption") and growth',
+         "Root uptake plays a role in growth.","Under shade, radicular absorption constrains growth.",
+         "Growth on a coral reef.","Root uptake is seasonal."),
+    ]
+    durations = []
+    pairs = measured = characters = 0
+    for k,(query,original,other_text,noise_a,noise_b) in enumerate(cases):
+        for seed,(left,right) in enumerate(product((1,7,12),repeat=2)):
+            sources, readers, results, keys = [], [], [], set()
+            for work,(number,claim) in enumerate(((left,original),(right,other_text))):
+                pages = [noise_a if j%2 else noise_b for j in range(12)]
+                pages[number-1]=claim
+                item,call=indexed_fixture(root,f"edition{k}-{seed}-{work}",pages)
+                start=time.monotonic()
+                response=call(query=query)
+                durations.append(time.monotonic()-start)
+                keys.add((work,number,claim))
+                sources.append(item)
+                readers.append(call)
+                results.append(response)
+            if not chat:
+                continue
+            groups=compare_sections([cc.section_group(row,1,12) for row in results])
+            _,slides=sample(results,sources)
+            for batch in (slides,cc.evidence_budget(groups)):
+                links=list(topic_links(batch))
+                assert len(links)==1,(k,seed,links)
+                a,b,_=links[0]
+                picked={(batch[i]['source'],batch[i]['hit']['page'],batch[i]['hit']['quote']) for i in (a,b)}
+                assert picked==keys,(k,seed,picked)
+                for i in (a,b):
+                    m=batch[i]
+                    proof=readers[m["source"]]("verify",first=1,last=12,**m["hit"])
+                    assert proof["citation"]["quote"]==m["hit"]["quote"]
+                    measured+=1
+                characters=max(characters,sum(len(row['hit']['quote']) for row in batch))
+                pairs+=1
+    if chat:
+        assert (pairs,measured)==(72,144) and max(durations)<4
+        print("PASS",len(durations),"lookups",pairs,"pairs",measured,"originals, worst lookup ms",
+              round(max(durations)*1000,3),"max excerpt characters",characters)
+
+
+def competing_publications(root,chat):
+    """One differently worded counterexample deep inside a saturated window."""
+    if chat:
+        changed_conditions(root)
+    for language, common, exception, note in [
+        ("es","Los paneles solares mejoraron la eficiencia.",
+         "Los paneles solares redujeron la eficiencia [6].","[6] Solo a temperaturas muy altas."),
+        ("zh","太阳能电池提高了效率。","太阳能电池降低了效率 [6]。","[6] 仅限高温条件。"),
+    ]:
+        repeated_findings(root,chat,language,common,exception,note)
+
+
+def repeated_findings(root,chat,language,common,exception,note):
+    query = "Compare solar cells and efficiency"
+    lead = "Solar panels improved efficiency."
+    pages = [common]*1200
+    pages[1022] = exception
+    pages[1023] = "Footnotes from the previous page\n"+note
+    pages[1024] = "Las ventas de paneles solares disminuyeron."
+    regions = [(1,"Chapter 1"),(601,"Chapter 2")]
+    first,a = indexed_fixture(root,"primary-"+language,[lead,"Data tables."])
+    second,b = indexed_fixture(root,"repeated-"+language,pages,regions)
+    results = [a(query=query),b(query=query)]
+    required = {lead,common,exception,note}
+    hits = results[1]["hits"]
+    assert {h["quote"] for h in hits if h.get("topics") or h.get("footnote")}==required-{lead},hits
+    assert {h["quote"] for h in hits if h["section"]["review"]}=={common,exception}
+    assert [h["quote"] for h in b(query=query+" in Chapter 1")["hits"]]==[common]
+    clipped = b(query=query,last=1023)["hits"]
+    assert any(h["quote"]==exception and h.get("unresolvedNotes")==1 for h in clipped)
+    assert not any(h.get("footnote") for h in clipped)
+    if chat:
+        import chat_collection as cc
+        from section_lesson import sample
+        from source_comparison import compare_sections
+        groups = compare_sections([cc.section_group(r,1,item["last"]) for r,item in zip(results,[first,second])])
+        matches = cc.evidence_budget(groups)
+        _,slides = sample(results,[first,second])
+        assert all({m["hit"]["quote"] for m in subset}==required for subset in (matches,slides))
+        assert {h["excerpt"] for h in cc.section_digest(dict(claims=[dict(index=0)]),matches)}==required
+        i = next(i for i,m in enumerate(matches) if m["hit"]["quote"]==exception)
+        selected = dict(matches=[dict(index=n,excerpt=matches[n]["hit"]["quote"]) for n in (0,i)],
+                        relations=[dict(left=0,right=i,relation="supports")])
+        assert cc.validate(selected,matches,"sources-only")["relations"][0]["relation"]=="uncertain"
+    print(language,"Both findings and the remote exception survived 1,197 repeated passages and a one-claim answer")
+
+
+def changed_conditions(root):
+    """A topic in common cannot resolve different populations, measures or conditions."""
+    import chat_collection as cc
+    from section_lesson import sample
+    from source_comparison import compare_sections, topic_links, evidence_relation
+    cases = [
+        ('Compare spaced practice and memory','Two days after spaced repetition, students remembered 8 of 10 items.','Après six mois de répétition espacée, la mémoire des adultes restait stable.'),
+        ('Compare drip irrigation and yield','Trickle irrigation produced a yield of 90 kilograms per hectare.','El riego por goteo sostuvo la producción en suelos secos.'),
+        ('Compare solar panels and efficiency','Solar cells provided 18% efficiency at noon.','Bei wenig Licht lag der Wirkungsgrad der Solarzellen bei 13%.'),
+        ('Explain biodiversity and forest loss','Forest clearance coincided with lower biodiversity.','A biodiversidade estabilizou depois do desmatamento.'),
+    ]
+    for n,(question,a,b) in enumerate(cases):
+        sources,results = [],[]
+        for suffix,quote in zip("ab",(a,b)):
+            source,read = indexed_fixture(root,f"conditions-{n}{suffix}",[quote,"Same newspaper date."])
+            sources.append(source)
+            results.append(read(query=question))
+        groups = compare_sections([cc.section_group(r,1,2) for r in results])
+        _,slides = sample(results,sources)
+        for batch in (slides,cc.evidence_budget(groups)):
+            (i,j,_), = topic_links(batch)
+            left,right = [batch[k]["hit"]["quote"] for k in (i,j)]
+            assert {left,right}=={a,b}
+            for proposed in ("supports","contrasts"):
+                assert evidence_relation(proposed,batch,i,j,left,right)=="uncertain"
+    print("Both engines withheld 16 unsupported judgments across changed populations, units and conditions")
+
+
+def dense_multilingual_book(root):
+    """Unsegmented body text under a full, clipped and separate chapter grant."""
+    import time
+    common = "太阳能电池提高了效率。"
+    exception = "太阳能电池降低了效率 [6]。"
+    note = "[6] Under indirect light."
+    paragraph = "本章用于说明不同的材料在实验中如何分组。"
+    pages = [paragraph*70+common]*1500
+    pages[1221] = paragraph*56+exception
+    pages[1222] = "Footnotes from the previous page\n"+note
+    _,read = indexed_fixture(root,"dense",pages,[(1,"Chapter 1"),(901,"Chapter 2")])
+    times = []
+    for query in ("Compare solar cells and efficiency","比较太阳能电池和效率",
+                  "Explica la eficiencia de los paneles solares"):
+        for first,last in ((1,1500),(901,1222),(1,900)):
+            before = time.monotonic()
+            hits = read(query=query,first=first,last=last)["hits"]
+            times.append(time.monotonic()-before)
+            expected = {first:common}
+            if last >= 1222:
+                expected[1222] = exception
+            if last >= 1223:
+                expected[1223] = note
+            assert len(hits)==len(expected) and {h["page"]:h["quote"] for h in hits}==expected
+            for hit in hits:
+                assert hit.get("unresolvedNotes",0)==int(last==1222 and hit["page"]==1222)
+                citation = {k:hit[k] for k in ("citationId","page","start","quote")}
+                proof = read("verify",first=first,last=last,**citation)
+                assert proof["text"]==pages[hit["page"]-1]
+    assert len(times)==9 and max(times)<4
+    print("Dense 1,500-page multilingual searches, exact citations and clipped grants passed, worst ms",
+          round(max(times)*1000,3))
+
+
+def across_languages(root,chat):
+    questions = [
+        "Explain how retrieval practice affects memory",
+        "Explica la práctica de recuperación y la memoria",
+        "Comparez le rappel actif et la mémoire",
+        "Erkläre aktives Abrufen und Gedächtnis",
+        "Explique a prática de recuperação e memória",
+        "解释主动回忆与记忆的关系",
+    ]
+    originals = [
+        "Active recall helped pupils remember the material.",
+        "La recuperación activa mejoró la retención de los alumnos.",
+        "Le rappel actif améliore la mémoire des élèves.",
+        "Die Abrufübung stärkt das Gedächtnis der Schüler.",
+        "A prática de recuperação melhora a memória dos alunos.",
+        "学生通过提取练习增强记忆。",
+    ]
+    readers = [indexed_fixture(root,"translated"+str(i),["A concert.",s,"A museum."],
+               [(1,"Capítulo 1"),(2,"第2章"),(3,"Chapitre 3")]) for i,s in enumerate(originals)]
+    for query in questions:
+        found = []
+        for i,(item,fetch) in enumerate(readers):
+            response = fetch(query=query)
+            hit, = response["hits"]
+            assert hit["quote"]==originals[i] and hit["page"]==2 and len(hit["topics"])>=2
+            proof = fetch("verify",first=1,last=3,**{k:hit[k] for k in ("citationId","page","start","quote")})
+            assert proof["text"]==originals[i]
+            assert not fetch(query=query,last=1)["hits"]
+            found.append(response)
+        if chat:
+            import chat_collection as cc
+            from source_comparison import topic_links
+            from section_lesson import sample
+            assert cc.EXPLAIN.search(query) or cc.COMPARE.search(query)
+            for i in range(1,len(found)):
+                results = [found[0],found[i]]
+                _,slides = sample(results,[readers[0][0],readers[i][0]])
+                chat_rows = cc.evidence_budget([cc.section_group(r,1,3) for r in results])
+                for matches in (slides,chat_rows):
+                    assert list(topic_links(matches))==[(0,1,False)],(query,i,matches)
+    fetch = readers[0][1]
+    for label in ("capítulo 2", "Chapitre 2", "Kapitel 2", "第2章"):
+        assert [h["page"] for h in fetch(query=questions[1]+" "+label)["hits"]]==[2]
+    assert not fetch(query=questions[0]+" capítulo 1")["hits"]
+    assert not fetch(query=questions[0]+" 第4章")["hits"]
+    assert not fetch("search",query='"práctica de recuperación"')["hits"]
+    for i,(query,answer) in enumerate((
+        ('Explain "groundwater recharge" (also called "aquifer replenishment") and rainfall',
+         "Aquifer replenishment tracks precipitation."),
+        ("Compare retrieval practice and spaced practice for memory", "Distributed learning helps retention."),
+        ("Explain deforestation and biodiversity", "La déforestation menace la biodiversité."),
+        ("Describe solar panel efficiency using solar cells", "Der Wirkungsgrad der Solarzellen steigt."),
+        ("Explain opportunity cost and investment", "O custo de oportunidade afeta o investimento."),
+        ("解释光合作用与氧气", "Photosynthesis releases oxygen."),
+    )):
+        _,read = indexed_fixture(root,"topic"+str(i),[answer])
+        assert read(query=query)["hits"][0]["topics"],query
+    print("36 multilingual searches with exact originals, 30 cross-language pairs, chapter limits and explicit aliases passed")
+
+
 def implied_evidence(root, chat=False):
     """Only the question crosses editions. No shared literal query term in book two."""
     query = "Explain how retrieval practice affects memory in students"
@@ -900,6 +1285,8 @@ def long_book(root):
             4: "Seedling survival improved with drip irrigation.",
             8: "Birefringence splits a wave. See Part 15. This happens because speeds differ.",
             105: "Testing improved retention [2].",
+            108: "Spectroscopy improved detection [9].",
+            109: "Footnotes from the previous page\n[9] Ultraviolet light was excluded.",
             106: "[2] This is a different page and cannot qualify the result.",
             1401: "For example, a wave can split in calcite.",
             1496: "Fewer children survived the school outbreak.",
@@ -914,7 +1301,8 @@ def long_book(root):
         pdf.set_metadata({"title":"Field measurements"})
         for i in range(1,1501):
             page = pdf.new_page()
-            page.insert_text((32,60), f"Chapter {(i-1)//100+1}. Example {i} on reflection.")
+            if i!=109:
+                page.insert_text((32,60), f"Chapter {(i-1)//100+1}. Example {i} on reflection.")
             if i not in keys and i != 1300:
                 page.insert_text((32,90),"The eclipse lasts twelve minutes.")
             if i in keys:
@@ -1477,6 +1865,11 @@ if __name__ == "__main__":
             chapter_retrieval(Path(tmp))
             import sys
             note_evidence(Path(tmp), "--chat" in sys.argv)
+            across_languages(Path(tmp), "--chat" in sys.argv)
+            dense_multilingual_book(Path(tmp))
+            distant_exceptions(Path(tmp), "--chat" in sys.argv)
+            competing_publications(Path(tmp), "--chat" in sys.argv)
+            edition_positions(Path(tmp), "--chat" in sys.argv)
             implied_evidence(Path(tmp), "--chat" in sys.argv)
             crowded_readings(Path(tmp), "--chat" in sys.argv)
             linked_context(Path(tmp), "--chat" in sys.argv)

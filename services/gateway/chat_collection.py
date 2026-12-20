@@ -163,11 +163,13 @@ BROAD = re.compile(
 
 
 COMPARE = re.compile(
+    r"(?:\b(?:compara|comparar|comparez|comparer|vergleiche|contrasta|contrastez)\b|比较|对比)|"
     r"\b(?:compar(?:e|ing|isons?)|contrasts?|differ(?:s|ences?)?|(?:dis)?agree(?:s|ment)?|"
     r"conflicts?|versus|vs|(?:across|both) (?:these |the )?(?:books|sources|works|editions))\b", re.I)
 
 
 EXPLAIN = re.compile(
+    r"(?:\b(?:explica|explique|expliquez|explicar|expliquer|erkläre|erklären|por qué|pourquoi|warum)\b|解释|为什么|说明)|"
     r"\b(?:explain|why|explanations?|connect(?:s|ing)?|relationship between|examples? of|"
     r"how (?:did|does|do|is|are) [^?]{1,140} (?:work|relate|related|cause|lead|affect|happen))\b", re.I)
 
@@ -211,7 +213,8 @@ def section_group(result, first, last):
     for hit in group:
         for key in hit.get("notes",()):
             note = notes[key]
-            require(note["page"]==hit["page"] and note["start"]>=hit["start"]+len(hit["quote"]))
+            require(note["page"]>hit["page"] or (note["page"]==hit["page"]
+                    and note["start"]>=hit["start"]+len(hit["quote"])))
     if notes or any("connection" in h for h in group):
         require(len({h["citationId"] for h in group}) == len(group))
     require(all(h["connection"]["anchor"] in anchors for h in group if "connection" in h))
@@ -357,7 +360,11 @@ def verify_links(matches, originals):
     for i,j in note_pairs(matches):
         note = matches[j]["hit"]
         start = note["start"]
-        require([start,start+len(note["quote"])] in originals[i].get("noteSpans",[]))
+        end = start+len(note["quote"])
+        if note["page"] == matches[i]["hit"]["page"]:
+            require([start,end] in originals[i].get("noteSpans",[]))
+        else:
+            require([note["page"],start,end] in originals[i].get("noteTargets",[]))
     for i,j,kind in connected_passages(matches):
         anchor, target = matches[i]["hit"], matches[j]["hit"]
         a,b = anchor["page"], target["page"]
@@ -431,7 +438,8 @@ async def answer(chats, grant, question, guard):
         return "Use words from your sources to search this collection."
     query = " ".join(terms[:40])[:512]
     # The native reader tokenizes combining vowels and unspaced scripts.
-    named = re.search(r"\b(?:parts?|chapters?|sections?|appendix)\s+(?:\d+|[A-Za-z]\b)", question, re.I)
+    named = re.search(r"\b(?:parts?|chapters?|chapitres?|cap[ií]tulos?|kapitel|sections?|appendix)\s+"
+                      r"(?:\d+|[A-Za-z]\b)|第\s*\d+\s*章", question, re.I)
     if named and (len(question) > 512 or len(terms) > 40):
         return "Shorten your question so the full chapter reference fits in the search."
     if (not question.isascii() or named) and len(question) <= 512 and len(terms) <= 40:
@@ -440,7 +448,8 @@ async def answer(chats, grant, question, guard):
     comparing = len(rows) > 1 and not quoted and bool(COMPARE.search(question))
     explaining = not quoted and bool(EXPLAIN.search(question))
     broad = not quoted and (explaining or comparing or bool(BROAD.search(question)))
-    if quoted and len(question)<=512 and len(terms)<=40:
+    # Compound names and explicit aliases can depend on repeated words.
+    if (quoted or broad) and len(question)<=512 and len(terms)<=40:
         query = question
     for i, ((row, pointer),item) in enumerate(zip(rows,record["items"])):
         await guard()
@@ -493,16 +502,18 @@ async def answer(chats, grant, question, guard):
             i, hit = match["source"], match["hit"]
             row, pointer = rows[i]
             params = dict(boundary(record["items"][i]), **hit)
-            result = await dispatch(service,principal,row,pointer,"verify",params,guard)
+            check = dict(params,query=query) if match.get("notes") or match.get("unresolvedNotes") else params
+            result = await dispatch(service,principal,row,pointer,"verify",check,guard)
             offset, quote = hit["start"],hit["quote"]
             require(result["sha256"]==params["sha256"] and result["total"]>=params["last"] and
                     result["text"][offset:offset+len(quote)]==quote and
                     all(result["citation"].get(k)==v for k,v in params.items() if k!="sha256"))
             if index in linked:
-                originals[index] = {k:result[k] for k in ("reading","noteSpans","text") if k in result}
+                originals[index] = {k:result[k] for k in ("reading","noteSpans","noteTargets","text") if k in result}
             if "section" in match:
                 require(match.get("unresolvedNotes",0)==result.get("unresolvedNotes",0))
-                require(len(match.get("notes",()))==len(result.get("noteSpans",())))
+                require(len(match.get("notes",())) == len(result.get("noteSpans",())) +
+                        len(result.get("noteTargets",())))
         verify_links(matches, originals)
         # A collection can change while a later source is being checked.
         await resolve(service,principal,record,guard)
@@ -549,8 +560,10 @@ async def answer(chats, grant, question, guard):
         from source_comparison import paired, topic_links, note_pairs
         for a,b in note_pairs(matches):
             if a in labels and b in labels:
-                roles[b] = (roles[b]+", "+str(labels[a]) if b in roles else f"Footnote to excerpt {labels[a]}")
-                roles[a] = (roles[a]+", "+str(labels[b]) if a in roles else f"Read with footnote {labels[b]}")
+                remote = matches[a]["hit"]["page"] != matches[b]["hit"]["page"]
+                label = "Source note" if remote else "Footnote"
+                roles[b] = (roles[b]+", "+str(labels[a]) if b in roles else f"{label} to excerpt {labels[a]}")
+                roles[a] = (roles[a]+", "+str(labels[b]) if a in roles else f"Read with {label.lower()} {labels[b]}")
         topics = []
         for i,j,changed in topic_links(matches):
             if i in labels and j in labels:

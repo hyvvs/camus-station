@@ -384,7 +384,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"sections":sections})
         if "passages" in data:
             assert set(data)=={"passages","question"}
-            if data["question"]=="Explain retrieval practice and memory in students":
+            if data["question"] in ("Explain retrieval practice and memory in students",
+                                    "Explica la recuperación activa y la memoria en estudiantes"):
                 rows = data["passages"]
                 assert [p["source"] for p in rows]==[1,1,2]
                 assert [p["unit"] for p in rows]==[1,1,3]
@@ -646,6 +647,7 @@ assert (key, before) == transcript()
                     checks.append('Restored discussion references, exact export and saved native notebook without renewing AI')
                     checks.append('Paired Classroom lesson with two verified sources, slides and quiz reopened after restart')
                     checks.append('Two selected book ranges stayed with one native conversation across gateway restart')
+                    checks.append('Spanish Chat and French Classroom questions preserve independent English originals and exceptions')
                     checks.append('Saved Chat citations reopen exact excerpts without affecting a draft or renewing AI access')
                     checks.append('Paired Classroom evidence, edited slide warning and original Book links survive restart')
                 compose('exec','-T','tutor-core-api','python','-B','-',recording['chat'],input=memory_check)
