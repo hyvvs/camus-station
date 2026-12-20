@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from chat_collection import section_group
 from material_resolution import digest, material_body
 from merge_contracts.study_context import ContextError, NativePointer, ScopedResourceSelection
-from source_comparison import compare_sections, relationship
+from source_comparison import compare_sections, reading_guide, relationship
 from source_turn import checked_generation, extract, refuse, route
 from study_evidence import require
 from study_lesson import save_lesson
@@ -83,6 +83,7 @@ def prompt(question, matches, coverage):
         "and editions, preserve corrections, and prefer uncertain over inferring conflict from wording or scope. "
         'If the passages do not support the request return {"unsupported":true}.'
     )
+    instruction += reading_guide(matches)
     passages = [dict(index=i, source=m["source"] + 1, unit=m["hit"]["page"],
                      section=m["section"], text=m["hit"]["quote"]) for i, m in enumerate(matches)]
     data = dict(question=question, coverage=coverage, passages=passages)

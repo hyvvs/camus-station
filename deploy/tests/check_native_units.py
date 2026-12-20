@@ -579,6 +579,10 @@ def semantic_test():
             assert result["hits"][0]["quote"] == "locomotive"
             assert run("search", sha256=sha, query="train")["hits"] == []
             count = len(calls)
+            assert not run("semantic", query="train Chapter 1", **args)["hits"] and len(calls) == count
+            scoped = run("semantic", query="train Chapter 2", **args)
+            assert [hit["page"] for hit in scoped["hits"]] == [2]
+            count = len(calls)
             quoted = run("semantic", query='"train"', **args)
             assert not quoted["hits"] and not quoted["contents"] and len(calls)==count
             selection["model_id"] = "other"

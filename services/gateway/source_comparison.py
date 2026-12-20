@@ -23,12 +23,13 @@ RELATIONS = {
 
 # Retrieval hints only. Compare like sentences, retaining sites, dates,
 # denominators, conditions and qualifiers. Never equate editions by title.
-_LENGTH = {"mm":1, "cm":10, "m":1000, "km":1000000}
+# Integral nanometres avoid rounding when expressed in different units.
+_LENGTH = {"nm":1, "μm":1000, "mm":10**6, "cm":10**7, "m":10**9, "km":10**12}
 _TIME = {"second":1, "minute":60, "hour":3600}
 _MEASURE = re.compile(
     r"(?<![\w.,/+\-])(\d{1,12}(?:\.\d{1,10})?)\s*"
-    r"(millimet(?:er|re)s?|centimet(?:er|re)s?|kilomet(?:er|re)s?|met(?:er|re)s?|"
-    r"mm|cm|km|m|hours?|minutes?|seconds?|percent|%)(?!\w)")
+    r"((?:nano|micro|milli|centi|kilo)?met(?:er|re)s?|"
+    r"nm|μm|mm|cm|km|m|hours?|minutes?|seconds?|percent|%)(?!\w)")
 _LANGUAGE = re.compile(r"\b(is|are|was|were|can|will|may|must)( not)?\b"
                        r"|\b(increased|decreased|rose|fell|permitted|prohibited)\b")
 _AXES = {"increased":"change","decreased":"change","rose":"trend","fell":"trend",
@@ -49,7 +50,7 @@ def claim_signature(text):
         n = Decimal(match[1])
         unit = match[2].rstrip("s")
         if unit.endswith(("meter","metre")):
-            unit = {"milli":"mm","centi":"cm","kilo":"km","":"m"}[unit[:-5]]
+            unit = {"nano":"nm","micro":"μm","milli":"mm","centi":"cm","kilo":"km","":"m"}[unit[:-5]]
         if unit in _LENGTH:
             dimension, value = "length", n * _LENGTH[unit]
         elif unit in _TIME:
@@ -71,39 +72,140 @@ def claim_signature(text):
     return frame, tuple(values)
 
 
+# Match only simple statements with the same subject and context. This
+# deliberately uses a smaller vocabulary than retrieval. An extra location,
+# condition, date, mixed trend or magnitude makes a comparison uncertain.
+_ALIASES = {word: family.split()[0] for family in (
+    "seedling seedlings sapling saplings", "survival survive survived surviving",
+    "cost costs price prices", "yield yields output", "speed velocity",
+    "risk risks likelihood probability", "students learners pupils",
+    "errors mistakes", "trees tree", "vehicles automobiles cars",
+) for word in family.split()}
+_TRENDS = {word:(axis,side) for axis, directions in enumerate((
+    ("higher more greater increased increases rose improved improves raised rising",
+     "lower fewer less smaller declined decreased decreases dropped fell reduced falling"),
+    ("faster sooner earlier accelerated hastened quicker", "slower later delayed slowed postponed"),
+    ("allowed permits permitted authorized legal", "prohibited bans banned forbids forbidden barred illegal"),
+)) for side, words in enumerate(directions) for word in words.split()}
+_SKIP = set("the a an with by where was were is are of observed reported".split())
+_SCOPE = set("if unless except only not never no neither without cannot despite but however may could might".split())
+
+
+def trend(text):
+    if len(text) > 1400 or re.search(r"\d|[?!;:%/]|[.]\s+\w", text):
+        return None
+    text = re.sub(r"\b(?:water arrived by drip|drip irrigation)\b", "drip", text.casefold())
+    words = re.findall(r"[^\W_]+", text)
+    signals = [_TRENDS[w] for w in words if w in _TRENDS]
+    if len(signals) != 1 or _SCOPE.intersection(words):
+        return None
+    anchors = tuple(_ALIASES.get(w,w) for w in words if w not in _SKIP and w not in _TRENDS)
+    if len({w for w in anchors if len(w) > 2}) < 2:
+        return None
+    axis, side = signals[0]
+    return (axis, anchors), side
+
+
+def fingerprints(text):
+    return claim_signature(text), trend(text)
+
+
+def signal(a, b):
+    for left,right in zip(a,b):
+        if left and right and left[0] == right[0]:
+            return "different" if left[1] != right[1] else "similar"
+    return None
+
+
+def paired(rows):
+    # At most eight candidates per book, with no cross-request state.
+    prepared = [(source, hit, fingerprints(hit["quote"])) for source,hit in rows]
+    for i,(source,_,a) in enumerate(prepared):
+        for j in range(i+1,len(prepared)):
+            other,_,b = prepared[j]
+            if source != other and (kind := signal(a,b)):
+                yield kind, i, j
+
+
+def reading_guide(matches):
+    # Pass indexes only. All document text stays in the user data payload.
+    pairs = sorted(paired((m["source"],m["hit"]) for m in matches))
+    if not pairs:
+        return ""
+    indexes = ", ".join(f"{i} and {j}" for _,i,j in pairs[:8])
+    return (f" Check passages {indexes} together where relevant. These are candidates, not judgments. "
+            "Check units, populations, dates, conditions and negations. Preserve both sides of any discrepancy.")
+
+
 def compare_sections(groups):
-    """Reserve independent evidence slots before the Chat and lesson budgets."""
-    frames = {}
-    for i,group in enumerate(groups):
-        for hit in group:
-            signature = claim_signature(hit["quote"])
-            if signature:
-                frame, values = signature
-                frames.setdefault(frame, []).append((i, values, hit))
-    marked = set()
-    for rows in frames.values():
-        for i,values,hit in rows:
-            if any(j != i and other != values for j,other,_ in rows):
-                marked.add((i, hit["citationId"]))
-    result = []
-    for i,group in enumerate(groups):
-        revised, rest = [], []
-        for hit in group:
-            if (i, hit["citationId"]) in marked:
-                revised.append(dict(hit, section=dict(hit["section"], review=True)))
-            else:
-                rest.append(hit)
-        result.append(revised + rest)
+    """Promote competing claims before similar passages and general hits."""
+    rows = [(i,hit) for i,group in enumerate(groups) for hit in group]
+    differing, similar = set(), set()
+    for kind,i,j in paired(rows):
+        (differing if kind == "different" else similar).update((i,j))
+    result = [[] for _ in groups]
+    for pos in sorted(range(len(rows)), key=lambda n: (
+            n not in differing, not rows[n][1]["section"]["review"], n not in similar)):
+        source, hit = rows[pos]
+        if pos in differing:
+            hit = dict(hit, section=dict(hit["section"], review=True))
+        result[source].append(hit)
     return result
 
 
-def relationship(value, left, right):
+def relationship(value, left, right, originals=None):
     if not isinstance(value, str) or value not in RELATIONS:
         refuse()
-    # Do not present identical text as independent evidence of a conflict.
-    if value in ("contrasts", "qualifies"):
-        first = claim_signature(left)
-        if left.casefold().split() == right.casefold().split() or (first and first == claim_signature(right)):
+    if originals:
+        for excerpt, hit in zip((left,right), originals, strict=True):
+            text = hit["quote"]
+            start = text.index(excerpt)
+            # The model can select a verbatim substring that drops "not",
+            # a denominator or a condition. Never infer agreement from it.
+            before = re.split(r"(?<=[.!?])\s+", text[:start])[-1]
+            after = re.split(r"(?<=[.!?])\s+", text[start+len(excerpt):])[0]
+            outside = before + " " + after
+            if (text.count(excerpt) != 1 or re.search(r"\d|[%/]", outside)
+                    or (_SCOPE | _TRENDS.keys()).intersection(re.findall(r"\w+", outside.casefold()))):
+                return "uncertain"
+    hint = signal(fingerprints(left), fingerprints(right))
+    identical = left.casefold().split() == right.casefold().split()
+    if value in ("contrasts", "qualifies") and (identical or hint == "similar"):
+        return "uncertain"
+    if value == "supports" and hint == "different":
+        return "uncertain"
+    if value in ("contrasts","supports") and hint is None:
+        # Changed date, unit, condition or site may explain the difference.
+        # Withhold the headline interpretation when the frames do not align.
+        a, b = claim_signature(left), claim_signature(right)
+        if a and b and (a[1] != b[1] or _MEASURE.search(left.casefold()) or _MEASURE.search(right.casefold())):
+            return "uncertain"
+        if trend(left) or trend(right):
+            return "uncertain"
+        # A negation in the *complete* sentence can be the correction
+        # itself ("nine minutes, not twelve"). Preserve a possible contrast
+        # when it explicitly negates a term present in the other passage.
+        # Clipped negatives were already rejected against the originals.
+        def rejects(text, other):
+            denied = re.search(r"\bnot\s+(\w+)\b", text.casefold())
+            if not denied:
+                return False
+            a, b = [set(re.findall(r"\w+", s.casefold())) for s in (text,other)]
+            shared = a & b - _SKIP - _SCOPE - {denied[1]}
+            qualifiers = _SCOPE - {"not"}
+            return (denied[1] in b and len({w for w in shared if len(w) > 2}) >= 2
+                    and a & qualifiers == b & qualifiers
+                    and {w for w in a if w.isdigit()} == {w for w in b if w.isdigit()})
+
+        if value == "contrasts" and (rejects(left,right) or rejects(right,left)):
+            return value
+        # A changed population/time window isn't a vote for either label,
+        # even when only one side has a known frame.
+        def context(text):
+            terms = re.findall(r"[\w]+(?:\.\d+)?%?", text.casefold())
+            return [w for w in terms if w in _SCOPE or w[:1].isdigit()]
+
+        if context(left) != context(right):
             return "uncertain"
     return value
 
@@ -145,7 +247,7 @@ def validate(obj, pair, *, lesson=False):
             refuse()
         result = {"sections": sections}
         if "relation" in obj:
-            result["relation"] = relationship(obj["relation"], *(s["excerpt"] for s in sections))
+            result["relation"] = relationship(obj["relation"], *(s["excerpt"] for s in sections), originals=pair)
         return result
     if (not isinstance(obj,dict) or set(obj)!={"relation","left","right"} or
             obj["relation"] not in ("supports","contrasts","qualifies","uncertain")):
@@ -161,7 +263,7 @@ def validate(obj, pair, *, lesson=False):
                 or not any(c.isalnum() for c in focus) or len(focus)>200):
             refuse()
         claims.append(dict(match,focus=focus,page=citation["page"],citationId=citation["citationId"]))
-    return dict(relation=relationship(obj["relation"], *(c["excerpt"] for c in claims)),claims=claims)
+    return dict(relation=relationship(obj["relation"], *(c["excerpt"] for c in claims), originals=pair),claims=claims)
 
 
 def register(app,service,write_dependency,enabled,still_current,reader):

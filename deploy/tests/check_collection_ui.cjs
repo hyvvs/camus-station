@@ -15,6 +15,7 @@ async function check() {
       window.nativeExport=()=>buildChatMarkdown([{role:"assistant",content:"[View source](#camus-source-"+"a".repeat(64)+")"}]);
       import {createRoot} from "react-dom/client";
       import DocumentStudy from "./components/document-study.jsx";
+      import {Desktop} from "./components/desktop.jsx";
       import {printCitations} from "./lib/print-citations.mjs";
       window.paginate=quotes=>printCitations({omitted:0,rows:quotes.map((excerpt,i)=>({
         passage:i+1,excerpt,reference:String(i).repeat(24),edition:"b".repeat(64),
@@ -30,6 +31,11 @@ async function check() {
       html.classList.toggle("dark",mode==="dark");
       const root=createRoot(document.querySelector("main"));
       const client={load:async()=>({revision:1,selection:null})};
+      window.passageFocus=()=>root.render(
+        <Desktop active="chat" links={{home:"/",chat:"/chat",settings:"/settings"}} tools={[]}
+          studyPanel={<div className="document-study">Saved passage</div>}>
+          <textarea aria-label="Test composer"/>
+        </Desktop>);
       window.study=workspace=>root.render(<DocumentStudy study={{workspace,client}}/>);
       window.sectionStudy=()=>root.render(<DocumentStudy key="chapter" study={{workspace:"",client,
         recipient:{reference:{engine:"classroom",kind:"stage",id:"stage-original"},workspace:null}}}/>);
@@ -330,10 +336,37 @@ async function check() {
       assert.equal(submitted.selection.references.length,1);
       assert.equal(submitted.document.recipient.reference.id,"stage-original");
       assert(!JSON.stringify(submitted).includes("refraction"));
+      await page.evaluate(()=>window.passageFocus());
+      const opener=page.getByRole("button",{name:"Study a passage",exact:true});
+      const draft=page.getByRole("textbox",{name:"Test composer"});
+      const passage=page.locator("dialog.passage-dialog");
+      for(const returnToDraft of [false,true]) {
+        await opener.click();
+        await passage.waitFor();
+        if(returnToDraft) await page.evaluate(()=>{
+          // Move into the draft in the same frame the dialog leaves.
+          const observer=new MutationObserver(()=>{
+            if(document.querySelector("dialog.passage-dialog"))return;
+            observer.disconnect();
+            document.querySelector('[aria-label="Test composer"]').focus();
+          });
+          observer.observe(document.body,{childList:true,subtree:true});
+        });
+        await page.keyboard.press("Escape");
+        await passage.waitFor({state:"detached"});
+        await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+        const expected=returnToDraft?draft:opener;
+        assert(await expected.evaluate(el=>document.activeElement===el),
+          returnToDraft?"Closing passage stole focus from the composer":"Lost passage opener");
+      }
+      await page.keyboard.type("Keep my draft");
+      await page.keyboard.press("Enter");
+      assert.equal(await passage.count(),0);
+      assert((await draft.inputValue()).startsWith("Keep my draft"));
       assert.deepEqual(errors,[]);
       await page.close();
     }
-    console.log("PASS collections, connections, transcript, Markdown, citation copies, revocation and workspace switch",path.basename(dir));
+    console.log("PASS collections, connections, transcript, Markdown, citation copies, revocation, workspace switch and composer focus",path.basename(dir));
   } finally {await browser.close();}
 }
 check().catch(error=>{console.error(error);process.exitCode=1;});

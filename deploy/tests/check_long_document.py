@@ -359,6 +359,155 @@ def check_sections(result, partial=False):
     return pages
 
 
+def cross_book_review(root, chat=False):
+    """Same title and disjoint terminology. The second book has no literal seed."""
+    positives = "Seedling survival improved with drip irrigation."
+    negatives = "Fewer saplings survived where water arrived by drip."
+    question = "Compare seedling survival across both books"
+    originals, results, readers = [], [], []
+    for i, sentence in enumerate((positives, negatives)):
+        with pymupdf.open() as pdf:
+            pdf.set_metadata({"title":"Experiments"})
+            for line in ["Early observations.", "Notes on weather.", sentence,
+                         "Index.", "Surviving animals are counted.", "Storm damage."]:
+                pdf.new_page().insert_text((32,60),line)
+            pdf.set_toc([[1,"Chapter 1: Introduction",1], [1,"Chapter 2: Results",2],
+                         [1,"Chapter 3: Appendix",5]])
+            raw = pdf.tobytes()
+        folder = idx.location(root, str(i+2)*64, "6"*64, "cross")
+        sha = hashlib.sha256(raw).hexdigest()
+        folder.mkdir()
+        with idx.writer(root) as lock:
+            (folder/"incoming").write_bytes(raw)
+            idx.prepare(lock,folder,sha)
+        def read(action, folder=folder, sha=sha, **options):
+            return idx.operate(root,folder,action,dict(sha256=sha,**options))
+        assert not read("step",cursor=0)["pending"]
+        if i:
+            assert not read("overview",query="Summarize seedling survival")["hits"]
+            assert not read("search",query='"seedling survival"')["hits"]
+        assert not read("overview",query=question,last=2)["hits"]
+        if i:
+            single = read("overview",query="Compare seedling",last=4)
+            assert [h["quote"] for h in single["hits"]] == [sentence]
+            assert [h["quote"] for h in read("overview",query=question)["hits"]] == [sentence]
+        result = read("overview",query=question+" in Chapter 2")
+        assert [h["quote"] for h in result["hits"]] == [sentence], result["hits"]
+        originals.append(dict(first=1,last=6,sha256=sha))
+        results.append(result)
+        readers.append(read)
+    print("Two independent chapter searches, paraphrase with zero literal overlap and excluded appendix passed")
+    if not chat:
+        return
+    import chat_collection as collection
+    import section_lesson as lesson
+    from source_comparison import compare_sections
+    coverage, matches = lesson.sample(results, originals)
+    groups = [collection.section_group(r,1,6) for r in results]
+    assert matches == collection.evidence_budget(compare_sections(groups))
+    assert len(matches) == 2 and all(m["section"]["review"] for m in matches)
+    for i,match in enumerate(matches):
+        hit = match["hit"]
+        proof = readers[i]("verify",first=1,last=6,**hit)
+        assert proof["sha256"] == originals[i]["sha256"]
+        assert proof["text"][hit["start"]:hit["start"]+len(hit["quote"])] == hit["quote"]
+        refused(409,lambda: readers[1-i]("verify",first=1,last=6,**hit))
+    for prompt in [collection.prompt(question,matches,"sources-only"), lesson.prompt(question,matches,coverage)]:
+        assert "0 and 1" in prompt[0]["content"] and positives not in prompt[0]["content"]
+    selected = [{"index":0,"excerpt":"survival"}, {"index":1,"excerpt":"survived"}]
+    claims = collection.validate(dict(matches=selected[:1]),matches,"sources-only")
+    assert [c["excerpt"] for c in collection.section_digest(claims,matches)] == [positives,negatives]
+    for label, expected in [("supports","uncertain"),("contrasts","contrasts")]:
+        answer = dict(matches=selected,relations=[dict(left=0,right=1,relation=label)])
+        assert collection.validate(answer,matches,"sources-only")["relations"][0]["relation"] == expected
+        steps = [dict(index=0,gap="survival"),dict(index=1,gap="survived",link=0,relation=label)]
+        assert lesson.validate(dict(sections=steps),matches)["sections"][1]["relation"] == expected
+    print("Chat and Classroom retained both originals, rejected swapped citations and discounted false agreement")
+
+
+def chapter_intersections():
+    """Check all clips in a grid against independent, fixed page intervals."""
+    import json
+    from document_evidence import ChapterQuery
+    headings = []
+    for i in range(1,13):
+        path = f"Chapter {i}: Repeated"
+        headings.extend([(10*i-9,path), (10*i-8,path+" / Section 1: Setup"),
+                         (10*i-5,path+" / Section 2: Results")])
+    job = {"outline":json.dumps(headings)}
+    checks = 0
+    for first in range(1,121,5):
+        for last in range(first,121,7):
+            for i in range(1,13):
+                for label,lo,hi in [("",10*i-9,10*i), (" Section 1",10*i-8,10*i-6),
+                                    (" Section 2",10*i-5,10*i)]:
+                    result = ChapterQuery(job,first,last,f"Diffraction in Chapter {i}{label}")
+                    start, end = max(lo,first), min(hi,last)
+                    assert result.ranges == ([(start,end)] if start<=end else [])
+                    checks += 1
+            for i in (1,3,7):
+                result = ChapterQuery(job,first,last,f"Chapters {i} and {i+4} results")
+                expected = [(max(first,10*j-9),min(last,10*j)) for j in (i,i+4)]
+                assert result.ranges == (expected if all(a<=b for a,b in expected) else [])
+                checks += 1
+    print(checks,"chapter scope intersections passed")
+
+
+def chapter_retrieval(root):
+    # Repeated vocabulary saturates a lexical window. Only one nested
+    # chapter resolves both the subject and the question about diffraction.
+    with pymupdf.open() as pdf:
+        for i in range(1,97):
+            page = pdf.new_page()
+            text = "Diffraction appears in this experiment."
+            if i == 52:
+                text = "Diffraction limits angular resolution at the aperture."
+            elif i == 77:
+                text = "Gamma radiation from the remote accelerator."
+            elif i == 85:
+                text = "Diffraction and resolution occur in optics. See also astronomy."
+            page.insert_text((32,60),text)
+        pdf.set_toc([[1,"Chapter 1: Introduction",1], [2,"Section 1: Instruments",5],
+                     [1,"Chapter 2: Astronomy",49], [2,"Section 1: Optics",51],
+                     [2,"Section 2: Coordinates",55], [1,"Chapter 3: Particles",61]])
+        raw = pdf.tobytes()
+    folder = idx.location(root, "b"*64, "9"*64, "chapters")
+    folder.mkdir()
+    with idx.writer(root) as lock:
+        (folder/"incoming").write_bytes(raw)
+        saved = idx.prepare(lock,folder,hashlib.sha256(raw).hexdigest())
+
+    def call(action,**options):
+        return idx.operate(root,folder,action,dict(sha256=saved["sha256"],**options))
+
+    saved = call("step",cursor=0)
+    assert not call("search",query="Chapter 2 diffraction")["hits"]
+    while saved["pending"]:
+        saved = call("step",cursor=saved["cursor"])
+    for action in ("search", "overview"):
+        first = call(action,query="Astronomy optics diffraction resolution")["hits"][0]
+        assert first["page"] == 52, (action,first)
+        assert "aperture" in first["quote"] and "Astronomy" not in first["quote"]
+        assert first["heading"].endswith("Section 1: Optics")
+        checked = call("verify", **{k:first[k] for k in ("citationId","first","last","page","start","quote")})
+        assert checked["text"][first["start"]:first["end"]] == first["quote"]
+        assert not call(action,query="Gamma in Chapter 2")["hits"]
+        assert not call(action,query="Gamma in Chapter 3",last=60)["hits"]
+        assert not call(action,query="Unknown in Chapter 99")["hits"]
+        assert not call(action,query="Section 1 diffraction")["hits"]
+        assert not call(action,query="Chapter 2 Section 1 gamma")["hits"]
+        nested = call(action,query="Chapter 2 Section 1 diffraction",first=52,last=80)
+        assert nested["hits"] and all(52<=h["page"]<=54 for h in nested["hits"])
+        assert nested["hits"][0]["first"] == 52
+        assert [h["page"] for h in call(action,query="Chapters 2–3 Gamma")["hits"]] == [77]
+        pair = call(action,query="Chapter 1 and Chapter 3 diffraction")
+        assert call(action,query="Chapters 1 and 3 diffraction")["hits"] == pair["hits"]
+        pages = [h["page"] for h in pair["hits"]]
+        assert min(pages) < 49 and max(pages) >= 61 and not any(49<=n<=60 for n in pages), pages
+    assert not call("search",query='"Astronomy optics diffraction"')["hits"]
+    print("Chapter ranking, nested and disjoint intervals, repeated headings, gaps and offsets passed")
+
+
 def long_book(root):
     import resource
     import time
@@ -931,4 +1080,8 @@ if __name__ == "__main__":
             complex_layouts(Path(tmp))
             continued_tables(Path(tmp))
             scan(Path(tmp))
+            chapter_intersections()
+            chapter_retrieval(Path(tmp))
+            import sys
+            cross_book_review(Path(tmp), "--chat" in sys.argv)
             long_book(Path(tmp))

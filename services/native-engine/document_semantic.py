@@ -12,7 +12,7 @@ import math
 import os
 import time
 
-from document_evidence import stride, citation, digest, search, bands, spread, checked_text, check_hits
+from document_evidence import ChapterQuery, stride, citation, digest, search, spread, checked_text, check_hits
 from document_index import Refused, bounds, reserve, writer
 
 # Short-lived confirmation for one provider configuration, including credentials.
@@ -109,14 +109,17 @@ def checkpoint(db, job, folder, config, key, token, low, high, options, source):
                            ((key, r["id"], v.tobytes()) for r, v in zip(rows, values, strict=True)))
 
 
-def ranked(db, job, scope, first, last, key, query):
+def ranked(db, job, scope, first, last, key, query, plan):
     # Ordered scan keeps one candidate per page and a bounded top list.
     # Perform the range cut in SQL before any similarity calculation.
     import numpy as np
     deadline = time.monotonic() + 8
-    rows = db.execute("SELECT id,data FROM vectors WHERE space=? AND id BETWEEN ? AND ? ORDER BY id",
-                      (key, first*stride(job), (last+1)*stride(job)-1))
-    starts = bands(job, first, last)
+    # Exclude unrequested chapters before similarity scoring.
+    intervals = " OR ".join("id BETWEEN ? AND ?" for _ in plan.ranges)
+    params = [v for lo,hi in plan.ranges for v in (lo*stride(job), (hi+1)*stride(job)-1)]
+    rows = db.execute(f"SELECT id,data FROM vectors WHERE space=? AND ({intervals}) ORDER BY id",
+                      (key, *params))
+    starts = plan.bands(job, first, last)
     leaders, top = {}, {}
     while batch := rows.fetchmany(128):
         if time.monotonic() > deadline:
@@ -128,6 +131,8 @@ def ranked(db, job, scope, first, last, key, query):
         for row, score in zip(batch, scores, strict=True):
             pid = row["id"]
             number = pid // stride(job)
+            if score > 0 and any(lo <= number <= hi for lo,hi,_,_ in plan.focus):
+                score *= 1.1
             if math.isfinite(score) and score > top.get(number, (0,))[0]:
                 top[number] = (float(score), pid)
                 group = bisect_right(starts, number)
@@ -193,14 +198,15 @@ def semantic(db, job, folder, action, options, source):
         if not done:
             raise Refused(412)
         text = options["query"].strip()
-        lexical = search(db, job, folder.name, first, last, text)
+        plan = ChapterQuery(job,first,last,text)
+        lexical = search(db, job, folder.name, first, last, text, plan)
         exact = text.startswith('"') and text.endswith('"')
-        if exact:
+        if exact or not plan.ranges:
             hits = lexical["hits"]
         else:
             query, = embed(config, [text], "search_query", token)
-            similar = ranked(db, job, folder.name, first, last, key, query)
-            hits = combine(lexical["hits"], similar, bands(job, first, last))
+            similar = ranked(db, job, folder.name, first, last, key, query, plan)
+            hits = combine(lexical["hits"], similar, plan.bands(job, first, last))
         check_hits(db, job, hits)
         if source:
             for hit in hits:

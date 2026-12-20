@@ -162,6 +162,11 @@ BROAD = re.compile(
     r"compare (?:the )?chapters|how (?:did|does|do) [^?]{1,140} (?:change|evolve))\b", re.I)
 
 
+COMPARE = re.compile(
+    r"\b(?:compar(?:e|ing|isons?)|contrasts?|differ(?:s|ences?)?|(?:dis)?agree(?:s|ment)?|"
+    r"conflicts?|versus|vs|(?:across|both) (?:these |the )?(?:books|sources|works|editions))\b", re.I)
+
+
 def section_group(result, first, last):
     require(result.get("retrieval") == "section-extracts" and len(result["hits"]) <= LIMIT)
     group = []
@@ -214,12 +219,14 @@ def prompt(question, matches, mode):
             "sentences with their qualifications. Link changes via relations using passage indexes. "
             "Source and unit are sequence numbers. Gaps are unsampled, never evidence of absence."
         )
+        from source_comparison import reading_guide
+        instruction += reading_guide(matches)
         for data_row, match in zip(data["passages"], matches):
             data_row.update(source=match["source"]+1, unit=match["hit"]["page"])
     return [{"role":"system","content":instruction},{"role":"user","content":json.dumps(data,ensure_ascii=False)}]
 
 
-def compare_claims(relations, claims):
+def compare_claims(relations, claims, matches):
     from source_comparison import relationship
     if not isinstance(relations, list) or len(relations) > LIMIT * (LIMIT - 1) // 2:
         refuse()
@@ -233,7 +240,8 @@ def compare_claims(relations, claims):
             refuse()
         if left == right or (left,right) in pairs or (right,left) in pairs:
             refuse()
-        pairs[left,right] = relationship(pair["relation"], by_index[left], by_index[right])
+        pairs[left,right] = relationship(pair["relation"], by_index[left], by_index[right],
+                                         (matches[left]["hit"], matches[right]["hit"]))
     return [dict(left=i, right=j, relation=label) for (i,j), label in pairs.items()]
 
 
@@ -260,7 +268,7 @@ def validate(obj, matches, mode):
     if not isinstance(extra,str) or len(extra)>1600:
         refuse()
     extra.encode("utf-8")
-    return {"claims":claims,"extra":extra.strip(),"relations":compare_claims(obj.get("relations", []), claims)}
+    return {"claims":claims,"extra":extra.strip(),"relations":compare_claims(obj.get("relations", []), claims, matches)}
 
 
 def distributed(hits, first, last):
@@ -318,10 +326,14 @@ async def answer(chats, grant, question, guard):
         return "Use words from your sources to search this collection."
     query = " ".join(terms[:40])[:512]
     # The native reader tokenizes combining vowels and unspaced scripts.
-    if not question.isascii() and len(question) <= 512 and len(terms) <= 40:
+    named = re.search(r"\b(?:parts?|chapters?|sections?|appendix)\s+(?:\d+|[A-Za-z]\b)", question, re.I)
+    if named and (len(question) > 512 or len(terms) > 40):
+        return "Shorten your question so the full chapter reference fits in the search."
+    if (not question.isascii() or named) and len(question) <= 512 and len(terms) <= 40:
         query = question
     quoted = question.startswith('"') and question.endswith('"')
-    broad = not quoted and bool(BROAD.search(question))
+    comparing = len(rows) > 1 and not quoted and bool(COMPARE.search(question))
+    broad = not quoted and (comparing or bool(BROAD.search(question)))
     if quoted and len(question)<=512 and len(terms)<=40:
         query = question
     for i, ((row, pointer),item) in enumerate(zip(rows,record["items"])):
@@ -343,7 +355,8 @@ async def answer(chats, grant, question, guard):
         else:
             groups.append(distributed(result["hits"], first, last))
         if not broad and last-first >= LIMIT:
-            coverage_notes.append(f"Source {i+1} · {coverage['searchable']} of {last-first+1} units searched"
+            verb = "indexed" if named else "searched"
+            coverage_notes.append(f"Source {i+1} · {coverage['searchable']} of {last-first+1} units {verb}"
                                   f" ({first}–{last})")
 
     if broad and len(groups) > 1:
@@ -362,7 +375,8 @@ async def answer(chats, grant, question, guard):
             require(result["sha256"]==params["sha256"] and result["total"]>=params["last"] and
                     result["text"][offset:offset+len(quote)]==quote and
                     all(result["citation"].get(k)==v for k,v in params.items() if k!="sha256"))
-        await guard()
+        # A collection can change while a later source is being checked.
+        await resolve(service,principal,record,guard)
 
     warning = "\n\nSome selected units are still unavailable. Only indexed text was searched." if partial else ""
     if coverage_notes:
@@ -371,6 +385,8 @@ async def answer(chats, grant, question, guard):
             warning += "\n\nOnly selected excerpts went to the model. Matches may omit relevant sections."
     if not matches:
         await verify()
+        if named and not quoted:
+            return "No matching text in the requested chapter or section. Check its number or select its pages." + warning
         if broad:
             return "No matching text in the sampled sections. Try a term from the original." + warning
         return "No matching text in this collection. Try a term from the original." + warning
@@ -393,6 +409,22 @@ async def answer(chats, grant, question, guard):
             comparisons.append(f"- {RELATIONS[pair['relation']]} between excerpts {first} and {second}")
         parts.append("\n".join(comparisons))
     if broad:
+        from source_comparison import paired
+        linked = {tuple(sorted((p["left"],p["right"]))) for p in result["relations"]}
+        checks = [f"{labels[i]} and {labels[j]}" for kind,i,j in paired(
+            (m["source"],m["hit"]) for m in matches)
+            if kind == "different" and i in labels and j in labels and (i,j) not in linked]
+        if checks:
+            parts.append("Check excerpts " + ", ".join(checks[:4]) +
+                         " together. Their wording or values differ. Check the context before drawing a conclusion.")
+        if comparing:
+            missing = set(range(len(rows))) - {matches[i]["source"] for i in labels}
+            if missing:
+                numbers = ", ".join(str(i+1) for i in sorted(missing))
+                parts.append(f"Incomplete comparison. No cited evidence from source {numbers} in this sample.")
+        flagged = sum(m["section"]["review"] for group in groups for m in group)
+        if flagged > sum(m["section"]["review"] for m in matches):
+            parts.append("Some passages flagged for review did not fit. Narrow the selection to compare them.")
         parts.append("**Section summaries** · Selected original passages in reading order")
     for claim in claims:
         match = matches[claim["index"]]

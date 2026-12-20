@@ -283,45 +283,174 @@ def script_rows(db, low, high, needles, deadline, *, reverse=False, limit=96):
                 break
 
 
-def search(db, job, scope, first, last, query):
+CHAPTER_LIST = re.compile(
+    r"\b(chapter|section|part)s?\s+([1-9]\d{0,5}(?:(?:\s*(?:,|[-–—])\s*|\s+(?:and|to|through)\s+)"
+    r"[1-9]\d{0,5})*)(?![\w/]|[.]\d)", re.I)
+
+
+def expand_references(match):
+    """Expand only small integer lists. Decimal section labels are already atomic."""
+    kind, sequence = match.groups()
+    parts = re.split(r"(\D+)", sequence)
+    numbers = [int(parts[0])]
+    for separator, token in zip(parts[1::2], parts[2::2]):
+        end = int(token)
+        if separator.strip().lower() in {"-", "–", "—", "through", "to"}:
+            if not numbers[-1] < end < numbers[-1]+8:
+                raise Refused(400)
+            numbers.extend(range(numbers[-1]+1,end+1))
+        else:
+            numbers.append(end)
+        if len(numbers) > 8:
+            raise Refused(400)
+    return " ".join(f"{kind} {n}" for n in numbers)
+
+
+class ChapterQuery:
+    """Intersect named chapters with the grant. Use title words for ranking only."""
+
+    def __init__(self, job, first, last, query):
+        self.ranges = [(first,last)]
+        self.focus = []
+        self.body = query
+        self.named = False
+        if query.startswith('"') and query.endswith('"'):
+            return
+        from document_overview import FRAME
+
+        outline = json.loads(job["outline"])
+        query = CHAPTER_LIST.sub(expand_references, query)
+        names = {reference(m) for m in REFERENCE.finditer(query)} - {None}
+        self.named = bool(names)
+        if names:
+            self.body = REFERENCE.sub(lambda m: " " if reference(m) else m[0], query)
+            # Distinct chapter numbers are alternatives. A named section
+            # within a named chapter must satisfy both, even if the same
+            # section number occurs elsewhere. Do not guess missing numbers.
+            scopes = {}
+            for name in sorted(names):
+                scopes.setdefault(name.split()[0], []).append(name)
+            if len(names) > 8:
+                self.ranges = []
+                return
+            for kind in ("part","chapter","appendix","section"):
+                group = scopes.get(kind.title())
+                if not group:
+                    continue
+                choices = []
+                for key in group:
+                    targets = []
+                    for i,(start,path) in enumerate(outline):
+                        if reference(REFERENCE.match(path.rsplit(" / ",1)[-1].strip())) != key:
+                            continue
+                        # Parent scope includes children until the next peer.
+                        end = last
+                        for j in range(i+1,len(outline)):
+                            number, child = outline[j]
+                            if number > last:
+                                break
+                            if not child.startswith(path + " / "):
+                                end = number-1
+                                break
+                        targets.extend((max(lo,start),min(hi,end)) for lo,hi in self.ranges
+                                       if max(lo,start) <= min(hi,end))
+                    if len(targets) != 1:
+                        self.ranges = []
+                        return
+                    choices.extend(targets)
+                self.ranges = sorted(choices)
+
+        keywords = set(terms(self.body)) - FRAME
+        if len(keywords) < 2:
+            return
+        focus = []
+        for i,(start,path) in enumerate(outline):
+            end = outline[i+1][0]-1 if i+1 < len(outline) else last
+            for low,high in self.ranges:
+                lo, hi = max(start,low), min(end,high)
+                if lo > hi:
+                    continue
+                words = keywords.intersection(terms(path))
+                if words and words != keywords:
+                    focus.append((lo, hi, words, keywords - words))
+        self.focus = sorted(focus, key=lambda span: -len(span[2]))[:8]
+
+    def bands(self, job, first, last):
+        if len(self.ranges) > 1:
+            return [lo for lo,_ in self.ranges]
+        if self.ranges:
+            return bands(job,*self.ranges[0])
+        return [first]
+
+    def weight(self, number, text):
+        for lo,hi,shared,rest in self.focus:
+            if lo <= number <= hi:
+                words = set(terms(text))
+                # The body has to address a separate part of the question.
+                # A chapter title or running header alone is never evidence.
+                if rest & words:
+                    return len(shared) + len(rest & words)
+        return 0
+
+
+def search(db, job, scope, first, last, query, plan=None):
     # No user query syntax crosses the FTS boundary. Quotes request a phrase.
-    complex_script = SCRIPT.search(query)
-    words = list(dict.fromkeys(terms(query) if complex_script else re.findall(r"[^\W_]+", query)))
+    plan = plan or ChapterQuery(job, first, last, query)
+    quoted = query.startswith('"') and query.endswith('"')
+    words = list(dict.fromkeys(terms(query) if SCRIPT.search(query) else re.findall(r"[^\W_]+",query)))
     if not words or len(words) > 40:
         raise Refused(400)
-    quoted = query.startswith('"') and query.endswith('"')
-    if quoted:
-        match = '"' + " ".join(re.findall(r"[^\W_]+", query)) + '"'
-    else:
-        match = " OR ".join(f'"{term}"' for term in words)
-    starts = bands(job, first, last)
+    if plan.named:
+        from document_overview import FRAME
+        words = sorted(set(terms(plan.body)) - FRAME)
+    starts = plan.bands(job, first, last)
     candidates = []
     deadline = time.monotonic() + 4
+
+    def gather(begin, end, tokens):
+        if not tokens:
+            return
+        low, high = begin*stride(job), (end+1)*stride(job)-1
+        complex_script = any(SCRIPT.search(term) for term in tokens)
+        if complex_script:
+            needles = [" ".join(folded(query[1:-1]).split())] if quoted else tokens
+            rows = script_rows(db,low,high,needles,deadline)
+        else:
+            match = " OR ".join(f'"{term}"' for term in tokens)
+            if quoted:
+                match = '"' + " ".join(re.findall(r"[^\W_]+",query)) + '"'
+            rows = db.execute("""
+                SELECT body, page, offset, bm25(passages) AS score FROM passages
+                WHERE passages MATCH ? AND rowid BETWEEN ? AND ?
+                ORDER BY score, rowid LIMIT 96
+            """, (match,low,high))
+        used = set()
+        crossing = across_boundary(db,match,low,high,deadline) if quoted and not complex_script else ()
+        for group in (rows,crossing):
+            if len(used) >= 8:
+                break
+            for row in group:
+                if not begin <= row["page"] <= end:
+                    raise Refused(410)
+                if row["page"] in used:
+                    continue
+                candidates.append(row)
+                used.add(row["page"])
+                if len(used) == 8:
+                    break
+
     db.set_progress_handler(lambda: int(time.monotonic() > deadline), 5000)
     try:
-        for begin, end in zip(starts, starts[1:]+[last+1]):
-            low, high = begin*stride(job), end*stride(job)-1
-            if complex_script:
-                needles = [" ".join(folded(query[1:-1]).split())] if quoted else words
-                rows = script_rows(db, low, high, needles, deadline)
-            else:
-                rows = db.execute("""
-                    SELECT body, page, offset, bm25(passages) AS score FROM passages
-                    WHERE passages MATCH ? AND rowid BETWEEN ? AND ?
-                    ORDER BY score, rowid LIMIT 96
-                """, (match, low, high))
-            used = set()
-            for group in (rows, across_boundary(db, match, low, high, deadline) if quoted and not complex_script else ()):
-                if len(used) >= 8:
-                    break
-                for row in group:
-                    if row["page"] in used:
-                        continue
-                    candidates.append(row)
-                    used.add(row["page"])
-                    if len(used) == 8:
-                        break
-        ranked = sorted(candidates, key=lambda row: (row["score"], row["page"], row["offset"]))
+        # Seek inside the chapter as well as across the whole selection.
+        # Otherwise repeated terms can fill the window before ranking.
+        for begin,end,_,rest in plan.focus:
+            gather(begin,end,sorted(rest))
+        for lo,hi in plan.ranges:
+            for begin, end in zip(starts, starts[1:]+[last+1]):
+                if max(begin,lo) <= min(end-1,hi):
+                    gather(max(begin,lo),min(end-1,hi),words)
+        ranked = sorted(candidates, key=lambda row: (-plan.weight(row["page"],row["body"]),
+                                                      row["score"],row["page"],row["offset"]))
         hits = [citation(db, job, scope, first, last, row["page"], row["offset"], row["body"])
                 for row in spread(ranked, starts)]
         ready = db.execute("SELECT count(*) FROM pages WHERE state='ready' AND page BETWEEN ? AND ?",

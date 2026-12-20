@@ -11,7 +11,8 @@ from fastapi import HTTPException
 class EditionReview(unittest.TestCase):
     def test_compare_like_claims_without_confusing_conversions(self):
         from source_comparison import claim_signature, relationship
-        for a,b in [("1.2 metres","120 cm"), ("3000 millimeters","3 m"),
+        for a,b in [("650 nm","0.65 µm"), ("650 nanometres","0.00065 millimeters"),
+                    ("0.65 micrometers","650 nanometers"), ("1.2 metres","120 cm"), ("3000 millimeters","3 m"),
                     ("0.1 kilometres","100 meters"), ("2 hours","7200 seconds"),
                     ("1 minute","60 seconds"), ("25%","25 percent")]:
             before = "Page 3: The northern station reports " + a + "."
@@ -26,6 +27,74 @@ class EditionReview(unittest.TestCase):
         for other in ["southern station measured 1 km in 2024","northern station measured 5 km in 2021",
                       "northern station measured 6 km per hour in 2024","northern station measured 5% in 2024"]:
             self.assertNotEqual(frame,claim_signature("The "+other+".")[0])
+
+    def test_cross_book_direction_and_context_cannot_be_voted_away(self):
+        from source_comparison import relationship, compare_sections
+        left = "Seedling survival improved with drip irrigation."
+        right = "Fewer saplings survived where water arrived by drip."
+        other = "More saplings survived where water arrived by drip."
+        self.assertEqual(relationship("supports",left,right),"uncertain")
+        self.assertEqual(relationship("contrasts",left,right),"contrasts")
+        self.assertEqual(relationship("contrasts",left,other),"uncertain")
+        self.assertEqual(relationship("supports",left,other),"supports")
+        distractors = ["Fewer children survived the school outbreak.",
+                       "Fewer saplings survived in another region.",
+                       "Fewer saplings survived where water arrived by drip in 2012.",
+                       "Fewer saplings survived where water arrived by drip unless covered.",
+                       "Fewer saplings survived where water arrived by drip but yields rose."]
+        for distractor in distractors:
+            self.assertEqual(relationship("contrasts",left,distractor),"uncertain")
+        def group(quotes):
+            return [dict(quote=q, section=dict(review=False)) for q in quotes]
+        groups = [group([other,left]), group(distractors+[right])]
+        ranked = compare_sections(groups)
+        self.assertEqual(ranked[1][0]["quote"],right)
+        self.assertEqual([h["quote"] for h in ranked[1] if h["section"]["review"]],[right])
+        self.assertFalse(any(h["section"]["review"] for g in groups for h in g))
+        self.assertFalse(any(h["section"]["review"] for h in compare_sections([group([left,right])])[0]))
+
+    def test_false_agreement_and_clipped_qualifications_are_uncertain(self):
+        from source_comparison import relationship, validate
+        early = "The delay lasted twenty seconds."
+        late = "The delay lasted five seconds, not twenty."
+        self.assertEqual(relationship("contrasts",early,late),"contrasts")
+        self.assertEqual(relationship("supports",early,late),"uncertain")
+        self.assertEqual(relationship("contrasts",early,"The delay was not known."),"uncertain")
+        wavelength = "Run 4 measured 650 nm."
+        self.assertEqual(relationship("supports",wavelength,"Run 4 measured 720 nm."),"uncertain")
+        self.assertEqual(relationship("contrasts",wavelength,"Run 4 measured 720 nm."),"contrasts")
+        self.assertEqual(relationship("contrasts",wavelength,"Run 5 measured 720 nm."),"uncertain")
+        start = "The northern gate "
+        for a,b in [("is open","is not open"), ("rose","fell"), ("may open","must open"),
+                    ("is permitted","is prohibited"), ("was 10 cm","was 101 mm")]:
+            self.assertEqual(relationship("supports",start+a,start+b),"uncertain")
+        for a,b in [("10 cm in 2024","11 cm in 2023"),("5%","5 m"),("5 m","6 m per hour")]:
+            self.assertEqual(relationship("contrasts",start+a,start+b),"uncertain")
+        for context in ("not ", "only if supervised, ", "in 2020, "):
+            pair = [dict(page=1,start=10,citationId="1",quote="The gate was " + context + "open to traffic."),
+                    dict(page=2,start=11,citationId="2",quote="The gate was open to traffic.")]
+            obj = dict(relation="supports",left=dict(excerpt="open to traffic",focus="traffic"),
+                       right=dict(excerpt="open to traffic",focus="traffic"))
+            self.assertEqual(validate(obj,pair)["relation"],"uncertain")
+            for part in (obj["left"],obj["right"]):
+                part["gap"] = part.pop("focus")
+            self.assertEqual(validate(obj,pair,lesson=True)["relation"],"uncertain")
+
+    def test_one_dissenting_book_reaches_a_full_eight_source_budget(self):
+        from source_comparison import compare_sections
+        from chat_collection import section_digest, evidence_budget
+        groups = []
+        for i in range(8):
+            group = [dict(quote=f"Illustration {j}.", page=j,start=0,section=dict(review=False))
+                     for j in range(1,9)]
+            group[-1]["quote"] = ("The northern gate is open." if i!=6 else "The northern gate is not open.")
+            groups.append(group)
+        matches = evidence_budget(compare_sections(groups))
+        self.assertEqual(len(matches),16)
+        claims = section_digest(dict(claims=[dict(index=1)]),matches)
+        self.assertEqual([matches[c["index"]]["source"] for c in claims],list(range(8)))
+        self.assertIn("is not open",claims[6]["excerpt"])
+        self.assertTrue(claims[6]["related"])
 
     def test_both_edition_changes_reach_chat_and_bounded_lesson(self):
         from section_lesson import sample
@@ -103,7 +172,7 @@ class SectionLesson(citations.Inspector):
         self.assertEqual(set(data), {"question","passages","coverage"})
         self.assertNotIn("secret", str(data))
         self.assertNotIn("sha256", str(data))
-        self.assertEqual([p["text"] for p in data["passages"]],["fixture-quote","fixture-two"])
+        self.assertEqual([p["text"] for p in data["passages"]],[self.hit["quote"],self.right["quote"]])
         self.sent.append(data)
         if self.after:
             self.after()
@@ -192,6 +261,28 @@ class SectionLesson(citations.Inspector):
         self.submit(self.submit(),409)
         self.assertEqual(self.document["scenes"],[{"title":"Learner edit"}])
         self.assertEqual(len(self.created),1)
+
+    def test_disputed_claims_survive_partial_review_save_reopen_and_revocation(self):
+        self.body["document"]["question"] = "Compare seedling survival across both books"
+        self.hit["quote"] = "Seedling survival improved with drip irrigation."
+        self.right["quote"] = "Fewer saplings survived where water arrived by drip."
+        self.answer["sections"] = [dict(index=0,gap="survival"),
+                                   dict(index=1,gap="survived",link=0,relation="supports")]
+        reviewed = self.submit()
+        self.assertTrue(reviewed["incomplete"])
+        self.assertTrue(all(m["section"]["review"] for m in reviewed["passages"]))
+        self.submit(reviewed,422,allowPartial=False)
+        self.assertFalse(self.sent or self.created)
+        stage = self.submit(self.submit())["lessonId"]
+        recipient = self.fixture.pointer("classroom","stage",stage,None)
+        self.assertIn("need to connect the two claims",str(self.document["scenes"][1]))
+        for i,hit in enumerate([self.hit,self.right]):
+            self.assertEqual(self.lookup(recipient,index=i)["excerpt"],hit["quote"])
+        scenes = self.document["scenes"][:2]
+        sources = self.bundle(recipient,scenes)["sources"]
+        self.assertEqual([s["edition"] for s in sources],[i["sha256"] for i in self.body["document"]["items"]])
+        self.fixture.denied["/api/materials/material-1"] = 403
+        self.assertEqual(self.bundle(recipient,scenes)["sources"],[sources[1]])
 
     def test_partial_review_quiz_and_independent_originals(self):
         sample = self.submit()

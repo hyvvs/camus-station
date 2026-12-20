@@ -67,7 +67,11 @@ def main():
         print(f"Running {name} on {image}", flush=True)
         # Collection imports check for 2 GiB of free space before writing.
         # tmpfs allocates on demand. The cgroup still caps actual memory use.
-        cmd = ["docker", "run", "--pull=never", "--rm", "--network=none", "--read-only", "--memory=2g",
+        # The private image inherits the installed Compose project name.
+        # Keep this disposable process out of the installation inventory.
+        cmd = ["docker", "run", "--pull=never", "--rm",
+               "--label", "com.docker.compose.project=camus-isolated-material-acceptance",
+               "--network=none", "--read-only", "--memory=2g",
                "--cpus=2", "--tmpfs", "/tmp:rw,size=3g", "--tmpfs", "/app/data:rw,size=64m,mode=1777",
                "-e", "HOME=/tmp", "-e", "TMPDIR=/tmp", "-e", "PYTHONPATH=/app:/bridge:/gateway:/contracts"]
         for src, dst in [(f"deploy/tests/{name}.py", "/check.py"), ("services/gateway", "/gateway"),

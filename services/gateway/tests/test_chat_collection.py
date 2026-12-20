@@ -183,6 +183,82 @@ class CollectionTests(unittest.TestCase):
         self.ask(409)
         self.assertEqual(len(self.sent),4)
 
+    def test_compare_two_books_preserves_omitted_counterexample_and_reports_missing_source(self):
+        f = self.fixture
+        self.hit["quote"] = "Seedling survival improved with drip irrigation."
+        self.right["quote"] = "Fewer saplings survived where water arrived by drip."
+        old = f.service.transport
+        missing, seen = False, []
+
+        async def original(req):
+            if not req.url.path.endswith("/overview"):
+                return await old.handle_async_request(req)
+            args = json.loads(req.content)
+            self.assertEqual(args["query"], self.opts["question"])
+            left = args["sha256"] == self.sha
+            seen.append(left)
+            hit = self.hit if left else self.right
+            section = dict(first=11,last=12,review=False)
+            hits = [dict(hit,first=11,last=12,section=section)] if left or not missing else []
+            return httpx.Response(200,json=dict(sha256=args["sha256"],total=19,
+                retrieval="section-extracts",coverage=dict(first=11,last=12,searchable=2,sampled=1),
+                hits=hits))
+
+        def provider(req):
+            system,user = json.loads(req.content)["messages"]
+            passages = json.loads(user["content"])["passages"]
+            self.assertEqual([p["source"] for p in passages], [1] if missing else [1,2])
+            self.assertEqual("0 and 1" in system["content"], not missing)
+            data = dict(matches=[dict(index=0,excerpt="improved")])
+            msg = dict(role="assistant",content=json.dumps(data))
+            return httpx.Response(200,json=dict(choices=[dict(message=msg,finish_reason="stop")]))
+
+        f.service.transport = httpx.MockTransport(original)
+        f.app.state.provider_bridge.transport = httpx.MockTransport(provider)
+        self.submit(self.submit()["scope"])
+        self.opts["question"] = "Compare seedling survival"
+        reply = self.ask()["text"]
+        self.assertIn("Check excerpts 1 and 2",reply)
+        self.assertIn("Fewer saplings survived",reply)
+        self.assertEqual(reply.count("#camus-source-"),2)
+        self.assertNotIn("Possible disagreement", reply)
+        import re
+        keys = re.findall(r"#camus-source-([a-f0-9]{64})",reply)
+        for key,hit,item in zip(keys,[self.hit,self.right],self.body["document"]["items"],strict=True):
+            result = f.client.post("/gateway/study-context/materials/citation",
+                json=dict(recipient=self.body["document"]["recipient"],key=key),headers=f.headers)
+            self.assertEqual(result.status_code,200,result.text)
+            self.assertEqual(result.json()["edition"],item["sha256"])
+            self.assertEqual(result.json()["excerpt"],hit["quote"])
+        missing = True
+        self.opts["question"] = "Do the authors agree on survival in Chapter 2?"
+        reply = self.ask()["text"]
+        self.assertIn("Incomplete comparison",reply)
+        self.assertEqual(reply.count("#camus-source-"),1)
+        self.assertNotIn("Fewer saplings",reply)
+        self.assertEqual(seen,[True,False,True,False])
+
+    def test_registry_revoked_while_checking_last_passage_stops_before_provider(self):
+        from test_knowledge_document import register_second_source
+        registry = register_second_source(self)
+        self.submit(self.submit()["scope"])
+        f = self.fixture
+        old = f.service.transport
+        checked = []
+
+        async def original(req):
+            response = await old.handle_async_request(req)
+            if req.url.path.endswith("/verify"):
+                checked.append(True)
+                if len(checked)==2:
+                    registry.clear()
+            return response
+
+        f.service.transport = httpx.MockTransport(original)
+        self.ask(404)
+        self.assertEqual(len(checked),2)
+        self.assertFalse(self.sent)
+
     def test_summary_budget_keeps_two_positions_in_one_long_chapter(self):
         from chat_collection import section_group, evidence_budget
         hits = [dict(self.hit, first=1,last=1,page=1,start=n,

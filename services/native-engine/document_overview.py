@@ -5,7 +5,7 @@ import re
 import sqlite3
 import time
 
-from document_evidence import SCRIPT, checked_text, citation, folded, script_rows, stride, terms
+from document_evidence import ChapterQuery, SCRIPT, checked_text, citation, folded, script_rows, stride, terms
 from document_index import Refused
 
 # Navigation words are not topic terms. An empty topic requests an overview
@@ -21,6 +21,8 @@ summarize summarise summary tell text that the their themes these this through t
 to what where which whole work works would you ideas idea development differ differences
 point theme conclusion there claims writer author s evolution progression takeaways
 changing beginning first last final conflict conflicts conflicting views view
+both agree disagree agreement disagreement differ differs difference versus vs
+comparisons comparing contrasts conflicting editions edition authors texts
 """.split())
 REVISION = frozenset("""
 however instead contrary except despite unlike correction corrections corrected revised
@@ -48,7 +50,7 @@ def regions(job, first, last):
     return cuts, (outline if len(outline) > 1 else cuts) + [last+1]
 
 
-def windows(db, low, high, topic, deadline):
+def windows(db, low, high, topic, deadline, *, compare=False):
     if any(SCRIPT.search(term) for term in topic):
         for reverse in (False, True):
             yield from script_rows(db, low, high, topic, deadline, reverse=reverse, limit=256)
@@ -58,6 +60,15 @@ def windows(db, low, high, topic, deadline):
     query = " OR ".join(f'"{w}"' for w in sorted(topic))
     markers = " OR ".join(f'"{w}"' for w in sorted(REVISION))
     targeted = f"({query}) AND ({markers})" if query else markers
+    if compare:
+        # A book may mention one term on every page. Seek co-occurring
+        # concepts inside saturated regions before sampling their ends.
+        families = sorted(concepts(topic))
+        if 2 <= len(families) <= 8:
+            combined = " AND ".join(alternatives(FAMILIES.get(k, [k])) for k in families)
+            yield from db.execute("SELECT rowid, page, offset, body FROM passages WHERE "
+                                  "rowid BETWEEN ? AND ? AND passages MATCH ? ORDER BY rowid LIMIT 96",
+                                  (low, high, combined))
     for order, terms, limit in (("ASC", query, 256), ("DESC", query, 256), ("DESC", targeted, 64)):
         sql = "SELECT rowid, page, offset, body FROM passages WHERE rowid BETWEEN ? AND ?"
         params = [low, high]
@@ -193,7 +204,8 @@ def contrast_pair(db, job, first, last, topic, picked, inspected, deadline):
             return
 
 
-def collect(db, job, first, last, topic, deadline, available):
+def collect(db, job, first, last, topic, deadline, available, plan, compare, original):
+    anchors = concepts(original) if compare and original != topic else set()
     cuts, sections = regions(job, first, last)
     if available:
         # Indexing can be prioritized anywhere. Spread the same eight search
@@ -205,7 +217,13 @@ def collect(db, job, first, last, topic, deadline, available):
     for start, stop in zip(cuts, cuts[1:]+[last+1]):
         seen = set()
         best = {True: {}, False: {}}
-        for row in windows(db, start*stride(job), stop*stride(job)-1, topic, deadline):
+        def candidates():
+            for lo,hi,_,rest in plan.focus:
+                if max(lo,start) < min(hi+1,stop):
+                    yield from windows(db,max(lo,start)*stride(job),min(hi+1,stop)*stride(job)-1,rest,deadline)
+            yield from windows(db, start*stride(job), stop*stride(job)-1, topic, deadline, compare=compare)
+
+        for row in candidates():
             if time.monotonic() > deadline:
                 raise Refused(503)
             if row["rowid"] in seen:
@@ -216,6 +234,16 @@ def collect(db, job, first, last, topic, deadline, available):
             inspected.add(row["page"])
             for candidate in sentences(row, topic):
                 score, pivot, page, offset, text = candidate
+                if len(anchors) >= 2:
+                    words = set(WORD.findall(text.casefold()))
+                    # An alias alone is weak. Require two distinct concepts
+                    # for a passage containing none of the original terms.
+                    if not words & original and len(concepts(words) & anchors) < 2:
+                        continue
+                weight = plan.weight(page,text)
+                if weight:
+                    score = (score[0]+weight, *score[1:])
+                    candidate = score, pivot, page, offset, text
                 # Retain ordinary and contrasting sentences independently,
                 # even within the same passage of a one-unit chapter.
                 if topic and not pivot and changed_number(first_values, text):
@@ -280,10 +308,33 @@ def original_span(body, offset, text):
     return begin, body[begin:finish].rstrip()
 
 
+COMPARISON = re.compile(
+    r"\b(?:compar(?:e|ing|isons?)|contrasts?|contradict\w*|conflict\w*|differ(?:s|ences?)?|"
+    r"(?:dis)?agree(?:s|ment)?|versus|vs|(?:across|both) (?:these |the )?(?:books|sources|works|editions))\b", re.I)
+
+
+def comparison_terms(topic):
+    # Seek the same concept in each original independently, even if this
+    # edition contains no literal seed. No text from another source is used.
+    expanded = set(topic)
+    for key in sorted(concepts(topic)):
+        family = FAMILIES.get(key, ())
+        if len(expanded) + len(family) <= 80:
+            expanded.update(family)
+    return expanded
+
+
 def overview(db, job, scope, first, last, query):
-    topic = set(terms(query) if SCRIPT.search(query) else WORD.findall(query.casefold())) - FRAME
+    plan = ChapterQuery(job,first,last,query)
+    topic = set(terms(plan.body) if SCRIPT.search(plan.body) else WORD.findall(plan.body.casefold())) - FRAME
     if len(topic) > 40:
         raise Refused(400)
+    compare = bool(COMPARISON.search(query) and not SCRIPT.search(query))
+    expanded = comparison_terms(topic) if compare else topic
+    # A single broad synonym ("learners" for "students") can retrieve an
+    # unrelated finding. Prefer a literal anchor and its checked opposing
+    # claim. Use a single synonym family only when this range has no seed.
+    primary = expanded if len(concepts(topic)) >= 2 else topic
     deadline = time.monotonic() + 4
     db.set_progress_handler(lambda: int(time.monotonic() > deadline), 5000)
     try:
@@ -300,9 +351,20 @@ def overview(db, job, scope, first, last, query):
                 next_page = page+1
             if next_page <= last and len(gaps) < 4:
                 gaps.append([next_page, last])
-        picked, sections, sampled = collect(db, job, first, last, topic, deadline, available)
+        groups, sampled = [], 0
+        for lo,hi in plan.ranges:
+            pages = [n for n in available if lo <= n <= hi]
+            picked, boundaries, count = collect(db,job,lo,hi,primary,deadline,pages,plan,compare,topic)
+            if not picked and primary != expanded:
+                picked, boundaries, count = collect(db,job,lo,hi,expanded,deadline,pages,plan,compare,topic)
+            groups.append([(row,boundaries) for row in picked])
+            sampled += count
+        # Round-robin across explicitly requested chapters without
+        # increasing the eight passage allowance or widening any citation.
+        selected = [(row,edges) for rank in range(8) for group in groups
+                    for row,edges in group[rank:rank+1]]
         hits, seen = [], set()
-        for _, pivot, page, offset, text in picked:
+        for (_, pivot, page, offset, text), sections in selected[:8]:
             _, body = checked_text(db, job, page)
             offset, text = original_span(body, offset, text)
             if (page, offset) in seen:

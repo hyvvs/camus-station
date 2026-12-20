@@ -99,9 +99,17 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
   },[panelKey,overlay]);
   async function close() {
     if (overlay === "appearance") await retry();
+    const closing = dialog.current;
+    const opener = restoreFocus.current;
     setOverlay(null);
     requestAnimationFrame(() => {
-      const target = restoreFocus.current?.isConnected ? restoreFocus.current : document.querySelector('.search-launch');
+      // A learner can already be typing in Chat by the next frame.
+      // Restore focus only if dismissal left it stranded.
+      if (dialog.current && dialog.current !== closing) return;
+      const active = document.activeElement;
+      if (active && active !== document.body && active !== document.documentElement &&
+          !closing?.contains(active)) return;
+      const target = opener?.isConnected ? opener : document.querySelector('.search-launch');
       target?.focus?.();
     });
   }
