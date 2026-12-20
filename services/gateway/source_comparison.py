@@ -127,13 +127,69 @@ def paired(rows):
                 yield kind, i, j
 
 
+def connected_passages(matches):
+    # Passage IDs are edition-bound. Still resolve only inside this selection
+    # row. Two authorized ranges can refer to the same document.
+    positions = {(m["source"], m["hit"]["citationId"]): i for i,m in enumerate(matches)
+                 if "citationId" in m["hit"]}
+    for j, match in enumerate(matches):
+        if link := match.get("connection"):
+            i = positions.get((match["source"], link["anchor"]))
+            if i is not None and i != j:
+                yield i,j,link["kind"]
+
+
+def passage_role(text):
+    if re.search(r"\b(?:however|unless|by contrast|instead|except|correction)\b", text, re.I):
+        return "qualification"
+    if re.search(r"\b(?:for (?:example|instance)|such as)\b", text, re.I):
+        return "example"
+    if re.search(r"\b(?:because|due to)\b", text, re.I):
+        return "reason"
+    if re.search(r"\b(?:therefore|thus|as a result)\b", text, re.I):
+        return "consequence"
+    return None
+
+
+def explain_links(matches, labels):
+    """Describe textual cues, never infer cause or agreement from a link."""
+    lines = []
+    for i,j,kind in connected_passages(matches):
+        if i not in labels or j not in labels:
+            continue
+        a,b = labels[i], labels[j]
+        role = passage_role(matches[j]["hit"]["quote"])
+        if kind == "reference":
+            detail = f" It includes a possible {role}." if role else ""
+            lines.append(f"Excerpt {a} points to the section quoted in excerpt {b}."+detail)
+        elif role:
+            lines.append(f"Read excerpt {b} alongside excerpt {a} for a possible {role}.")
+        else:
+            lines.append(f"Excerpts {min(a,b)} and {max(a,b)} are consecutive passages.")
+    return lines
+
+
+def lesson_link(matches, left, right):
+    for i,j,kind in connected_passages(matches):
+        if {left,right} == {i,j}:
+            role = passage_role(matches[j]["hit"]["quote"])
+            if kind == "reference":
+                return f"Why does passage {i+1} point to the section in passage {j+1}?"
+            if role:
+                return f"How does the possible {role} in passage {j+1} relate to passage {i+1}?"
+    return None
+
+
 def reading_guide(matches):
     # Pass indexes only. All document text stays in the user data payload.
     pairs = sorted(paired((m["source"],m["hit"]) for m in matches))
+    links = [f"{i} to {j} ({kind})" for i,j,kind in connected_passages(matches)]
+    guide = (" Consider these passage links: "+", ".join(links[:8])+
+             ". Check both texts. A reference or neighboring sentence alone proves no relationship.") if links else ""
     if not pairs:
-        return ""
+        return guide
     indexes = ", ".join(f"{i} and {j}" for _,i,j in pairs[:8])
-    return (f" Check passages {indexes} together where relevant. These are candidates, not judgments. "
+    return guide + (f" Check passages {indexes} together where relevant. These are candidates, not judgments. "
             "Check units, populations, dates, conditions and negations. Preserve both sides of any discrepancy.")
 
 

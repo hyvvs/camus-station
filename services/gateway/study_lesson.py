@@ -71,6 +71,9 @@ def prepare(sections, options, citation):
                 heading += "    ·    Check for a revision"
             task = (f"Compare with passage {item['link']+1}   ·   {LINKS[item['relation']]}"
                     if "link" in item else "Which claim should you test against the next passage?")
+            if "link" in item and item["relation"] == "uncertain":
+                from source_comparison import lesson_link
+                task = lesson_link(sample,item["link"],number-1) or task
             block("heading", heading, 36, 36, 18, "#3157a1")
             block("passage", excerpt, 92, 250, 20 if len(excerpt)>160 else 26, "#15243c")
             block("compare", task, 354, 65, 20, "#3157a1")

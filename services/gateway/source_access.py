@@ -138,10 +138,17 @@ async def inspect_source(service, principal, saved, guard):
         await current()
         result = await read("verify",**citation)
         require(result.get("text")==page["text"])
+        # Optional locators only. A second verification must still see
+        # the same route when the learner opens surrounding text.
+        return_links = result.get("reading", [])
         if (page.get("location") or {}).get("cue"):
             require(result.get("location") == page["location"])
         require(all(result["citation"].get(k)==v for k,v in {**citation,**params}.items() if k!="sha256"))
         await current()
 
-    await verify()
+        return return_links
+
+    links = await verify()
+    if links:
+        page = dict(page,reading=links)
     return snapshot,row,dict(params,citation=citation),page,selection,verify

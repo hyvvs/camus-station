@@ -125,6 +125,54 @@ class CitationChat(Inspector):
             self.copy("/export",409,target=dict(reference=code))
             self.assertEqual(len(saved),1)
 
+    def test_browse_saved_passage_is_bounded_rechecked_and_read_only(self):
+        recipient, (_,key), _ = self.send()
+        target = dict(recipient=recipient,key=key)
+        f = self.fixture
+        old = f.service.transport
+        fault, seen = "", []
+        async def route(req):
+            if req.url.path.endswith("/page") and json.loads(req.content)["page"]==11:
+                args=json.loads(req.content)
+                self.assertEqual((args["first"],args["last"],args["sha256"]),(11,12,self.sha))
+                seen.append(11)
+                if fault=="removed":
+                    f.denied["/api/materials/material-1"]=403
+                return httpx.Response(200,json=dict(sha256="e"*64 if fault=="edition" else self.sha,
+                    page=11,total=19,text="Hidden start"+" A"*500+" Closing words.",secret="unrelated"))
+            resp=await old.handle_async_request(req)
+            if req.url.path.endswith("/verify"):
+                row=resp.json()
+                row["reading"]=[dict(page=11,kind="previous")]
+                if fault=="gap" and seen:
+                    row["reading"]=[]
+                return httpx.Response(200,json=row)
+            return resp
+        f.service.transport=httpx.MockTransport(route)
+        data=dict(target=target,page=11,edition=self.sha)
+        original=self.lookup(recipient,key=key)
+        self.assertEqual(original["reading"],[dict(page=11,kind="previous")])
+        self.assertNotIn("nearby",original)
+        with patch("source_access.route",side_effect=AssertionError("Model access")):
+            for forged in [dict(page=10),dict(page=13),dict(page=True),dict(edition="a"*64),dict(first=1)]:
+                self.copy("/context",409,**dict(data,**forged))
+            self.assertFalse(seen)
+            for identity in (target,dict(reference=key)):
+                exposed=self.copy("/context",**dict(data,target=identity))
+                self.assertEqual(exposed["excerpt"],original["excerpt"])
+                nearby=exposed["nearby"]
+                self.assertEqual(len(nearby["text"]),960)
+                self.assertTrue(nearby["text"].endswith("Closing words."))
+                self.assertNotIn("Hidden start",str(exposed))
+                self.assertNotIn("secret",nearby)
+                self.assertNotIn("unrelated",str(exposed))
+            self.assertNotIn("Closing words",str(self.copy("/print",target=target)))
+            for fault in ("edition","gap","removed"):
+                seen.clear()
+                self.copy("/context",409,**data)
+                self.assertEqual(seen,[11])
+        self.assertEqual(len(self.sent),1)
+
     def test_exact_claim_after_disconnect_no_inference_or_rebinding(self):
         self.answer["relations"] = [dict(left=0, right=1, relation="contrasts")]
         recipient, (right, left), text = self.send()

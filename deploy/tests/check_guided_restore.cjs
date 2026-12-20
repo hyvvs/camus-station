@@ -87,6 +87,25 @@ async function check(base,out,phase,classroomRoot) {
       assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       return href;
     }
+    async function checkContext(name) {
+      // The three-page fixtures have one chapter per page. Even when
+      // the entire book is selected, context cannot cross the heading.
+      const mark=evidence.locator("mark");
+      const quote=await mark.textContent();
+      const length=()=>mark.evaluate(el=>el.parentElement.textContent.length);
+      const short=await length();
+      await button("Read more context").click();
+      await button("Return to citation").waitFor();
+      assert.equal(await mark.textContent(),quote);
+      assert((await length())>short && (await length())<=quote.length+1924);
+      assert.equal(await evidence.getByRole("button",{name:/^(Previous|Next) page$/i}).count(),0);
+      assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await page.screenshot({path:path.join(out,"expanded-"+name+".png")});
+      await button("Return to citation").click();
+      await button("Read more context").waitFor();
+      assert.equal(await length(),short);
+      assert.equal(await mark.textContent(),quote);
+    }
     async function connect(lesson) {
       await launch.click();
       await button(/Lens seminar/).click();
@@ -231,6 +250,7 @@ async function check(base,out,phase,classroomRoot) {
             await evidence.getByRole("button",{name:"Passage "+(i+1),exact:true}).click();
             await evidence.locator("mark").filter({hasText:quote}).waitFor();
             assert.equal(await evidence.locator("mark").textContent(),quote);
+            if(i===0)await checkContext("classroom");
             assert((await evidence.getByRole("link").getAttribute("href")).includes("bk_"+(i<3?"4":"5").repeat(32)));
           }
           await closeStudy();
@@ -400,6 +420,7 @@ async function check(base,out,phase,classroomRoot) {
             exported="[View source]("+await link.getAttribute("href")+")";
             await link.click();
             await inspect(phrase);
+            await checkContext("chat-"+i);
             await page.screenshot({path:path.join(out,"chat-citation-"+i+".png")});
             await closeStudy();
             assert.equal(page.url(),address);

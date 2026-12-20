@@ -167,6 +167,11 @@ COMPARE = re.compile(
     r"conflicts?|versus|vs|(?:across|both) (?:these |the )?(?:books|sources|works|editions))\b", re.I)
 
 
+EXPLAIN = re.compile(
+    r"\b(?:explain|why|explanations?|connect(?:s|ing)?|relationship between|examples? of|"
+    r"how (?:did|does|do|is|are) [^?]{1,140} (?:work|relate|related|cause|lead|affect|happen))\b", re.I)
+
+
 def section_group(result, first, last):
     require(result.get("retrieval") == "section-extracts" and len(result["hits"]) <= LIMIT)
     group = []
@@ -177,7 +182,16 @@ def section_group(result, first, last):
                 and type(section["review"]) is bool and type(section["first"]) is int
                 and type(section["last"]) is int
                 and first <= section["first"] <= hit["page"] <= section["last"] <= last)
+        if "connection" in raw:
+            link = raw["connection"]
+            require(isinstance(link,dict) and set(link)=={"anchor","kind"}
+                    and isinstance(link["anchor"],str) and link["kind"] in ("context","reference"))
+            hit["connection"] = link
         group.append(dict(hit, section=section))
+    anchors = {h["citationId"] for h in group if "connection" not in h}
+    if any("connection" in h for h in group):
+        require(len({h["citationId"] for h in group}) == len(group))
+    require(all(h["connection"]["anchor"] in anchors for h in group if "connection" in h))
     return group
 
 
@@ -186,9 +200,11 @@ def section_digest(result, matches):
     # or qualifications around the model's substring. Surface any omitted
     # revision candidates separately without declaring them contradictions.
     chosen = {c["index"] for c in result["claims"]}
+    from source_comparison import connected_passages
+    related = {n for a,b,_ in connected_passages(matches) if a in chosen or b in chosen for n in (a,b)}
     claims = []
     for i, match in enumerate(matches):
-        if i in chosen or match["section"]["review"]:
+        if i in chosen or i in related or match["section"]["review"]:
             hit = match["hit"]
             claims.append(dict(index=i, start=hit["start"], excerpt=hit["quote"], related=i not in chosen))
     return claims
@@ -221,6 +237,9 @@ def prompt(question, matches, mode):
         )
         from source_comparison import reading_guide
         instruction += reading_guide(matches)
+        if EXPLAIN.search(question):
+            instruction += (" Choose the observation and the reason, example or qualification that explains it. "
+                            "Use multiple passages where supported. Do not treat adjacency as proof.")
         for data_row, match in zip(data["passages"], matches):
             data_row.update(source=match["source"]+1, unit=match["hit"]["page"])
     return [{"role":"system","content":instruction},{"role":"user","content":json.dumps(data,ensure_ascii=False)}]
@@ -290,6 +309,39 @@ def distributed(hits, first, last):
     return ordered
 
 
+def linked_match(row, source):
+    hit = row.copy()
+    section = hit.pop("section", None)
+    link = hit.pop("connection", None)
+    match = dict(source=source, hit=hit)
+    if section:
+        match["section"] = section
+    if link:
+        match["connection"] = link
+    return match
+
+
+def verify_links(matches, originals):
+    from source_comparison import connected_passages
+    for i,j,kind in connected_passages(matches):
+        anchor, target = matches[i]["hit"], matches[j]["hit"]
+        a,b = anchor["page"], target["page"]
+        menu = originals[i].get("reading", [])
+        require(isinstance(menu,list) and all(isinstance(row,dict) for row in menu))
+        if kind == "reference":
+            require(any(row.get("page")==b and row.get("kind")=="heading" for row in menu))
+            continue
+        if a != b:
+            require(abs(a-b)==1 and dict(page=b,kind="next" if b>a else "previous") in menu)
+        left,right = sorted((i,j),key=lambda n:(matches[n]["hit"]["page"],matches[n]["hit"]["start"]))
+        start = matches[left]["hit"]["start"]+len(matches[left]["hit"]["quote"])
+        end = matches[right]["hit"]["start"]
+        if a == b:
+            require(start <= end and not originals[left]["text"][start:end].strip())
+        else:
+            require(not originals[left]["text"][start:].strip() and not originals[right]["text"][:end].strip())
+
+
 def evidence_budget(groups):
     # The original ceiling was 2 excerpts x 8 sources. Reallocate unused
     # slots fairly, without increasing the maximum text sent to the model.
@@ -303,12 +355,7 @@ def evidence_budget(groups):
     matches = []
     for i, group in enumerate(selected):
         for row in sorted(group, key=lambda h: (h["page"], h["start"])):
-            hit = row.copy()
-            section = hit.pop("section", None)
-            match = dict(source=i, hit=hit)
-            if section:
-                match["section"] = section
-            matches.append(match)
+            matches.append(linked_match(row,i))
     return matches
 
 
@@ -333,7 +380,8 @@ async def answer(chats, grant, question, guard):
         query = question
     quoted = question.startswith('"') and question.endswith('"')
     comparing = len(rows) > 1 and not quoted and bool(COMPARE.search(question))
-    broad = not quoted and (comparing or bool(BROAD.search(question)))
+    explaining = not quoted and bool(EXPLAIN.search(question))
+    broad = not quoted and (explaining or comparing or bool(BROAD.search(question)))
     if quoted and len(question)<=512 and len(terms)<=40:
         query = question
     for i, ((row, pointer),item) in enumerate(zip(rows,record["items"])):
@@ -366,7 +414,10 @@ async def answer(chats, grant, question, guard):
 
     async def verify():
         await resolve(service,principal,record,guard)
-        for match in matches:
+        from source_comparison import connected_passages
+        linked = {n for i,j,_ in connected_passages(matches) for n in (i,j)}
+        originals = {}
+        for index,match in enumerate(matches):
             i, hit = match["source"], match["hit"]
             row, pointer = rows[i]
             params = dict(boundary(record["items"][i]), **hit)
@@ -375,6 +426,9 @@ async def answer(chats, grant, question, guard):
             require(result["sha256"]==params["sha256"] and result["total"]>=params["last"] and
                     result["text"][offset:offset+len(quote)]==quote and
                     all(result["citation"].get(k)==v for k,v in params.items() if k!="sha256"))
+            if index in linked:
+                originals[index] = {"reading":result.get("reading",[]),"text":result["text"]}
+        verify_links(matches, originals)
         # A collection can change while a later source is being checked.
         await resolve(service,principal,record,guard)
 
@@ -401,6 +455,7 @@ async def answer(chats, grant, question, guard):
     parts = []
     claims = section_digest(result, matches) if broad else result["claims"]
     labels = {part["index"]:n for n, part in enumerate(claims, 1)}
+    roles = {}
     if result["relations"]:
         from source_comparison import RELATIONS
         comparisons = ["**Comparing the excerpts** · Model interpretation"]
@@ -425,7 +480,23 @@ async def answer(chats, grant, question, guard):
         flagged = sum(m["section"]["review"] for group in groups for m in group)
         if flagged > sum(m["section"]["review"] for m in matches):
             parts.append("Some passages flagged for review did not fit. Narrow the selection to compare them.")
-        parts.append("**Section summaries** · Selected original passages in reading order")
+        if explaining:
+            from source_comparison import connected_passages, explain_links, passage_role
+            links = explain_links(matches,labels)
+            for a,b,kind in connected_passages(matches):
+                if a in labels and b in labels:
+                    role = passage_role(matches[b]["hit"]["quote"])
+                    roles[b] = ("Possible "+role if role else
+                                "Referenced section" if kind=="reference" else "Nearby context")
+            if links:
+                parts.append("**How the passages connect**\n\n"+"\n".join("- "+line for line in links))
+            elif len(labels) < 2:
+                parts.append("I found only one supporting passage. Select more material to check this explanation.")
+            elif not result["relations"]:
+                parts.append("These passages address the question, but their relationship is uncertain.")
+            parts.append("**Supporting passages** · In reading order")
+        else:
+            parts.append("**Section summaries** · Selected original passages in reading order")
     for claim in claims:
         match = matches[claim["index"]]
         i, hit = match["source"],match["hit"]
@@ -437,6 +508,8 @@ async def answer(chats, grant, question, guard):
             first, last = section["first"], section["last"]
             region = f"units {first}–{last}" if first != last else f"unit {first}"
             note = " · Also check this passage" if claim["related"] else ""
+            if claim["index"] in roles:
+                note = " · "+roles[claim["index"]]
             prefix = f"**Excerpt {labels[claim['index']]}** · Source {i+1}, {region}{note}\n\n"
         parts.append(prefix+literal(claim["excerpt"])+"\n\nSource "+str(i+1)+" · unit "+str(hit["page"])+
                      " · character "+str(claim["start"]+1)+" · edition "+item["sha256"][:12]+

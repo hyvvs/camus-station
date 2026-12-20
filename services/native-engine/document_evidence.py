@@ -137,6 +137,29 @@ def context_pages(db, job, number, first, last, text):
     return dict(adjacent=adjacent, mentions=links)
 
 
+def local_span(job, page, first, last):
+    """Stop at the closest indexed heading, even when its label repeats."""
+    from bisect import bisect_right
+    starts = sorted({n for n,_ in json.loads(job["outline"])})
+    if not starts and stride(job) != STRIDE:
+        # Unstructured units may be independent notes or recordings.
+        return page, page
+    i = bisect_right(starts, page)
+    lo = max(first, starts[i-1]) if i else first
+    hi = min(last, starts[i]-1) if i < len(starts) else last
+    return lo, hi
+
+
+def reading_links(db, job, page, first, last, quote, adjacent):
+    # This is a one-hop menu for a verified quotation. An explicit link
+    # may leave the current section, unlike automatic neighboring context.
+    lo, hi = local_span(job, page, first, last)
+    near = [dict(page=n, kind="previous" if n < page else "next")
+            for n in adjacent if lo <= n <= hi]
+    explicit = outline_links(db,job,first,last,text=quote,exclude={page})
+    return near + explicit
+
+
 def checked_text(db, job, number):
     row = db.execute("SELECT * FROM pages WHERE page=?", (number,)).fetchone()
     if not row or row["state"] != "ready":
@@ -178,6 +201,7 @@ def read_page(db, job, scope, first, last, options):
         if hit["citationId"] != options["citationId"] or text[start:hit["end"]] != quote:
             raise Refused(409)
         result["citation"] = hit
+        result["reading"] = reading_links(db, job, number, first, last, quote, result["adjacent"])
     return result
 
 

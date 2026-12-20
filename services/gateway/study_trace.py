@@ -53,7 +53,7 @@ def recent(service, principal, recipient, rows=None):
     # A busy index must never prevent an already verified inline citation.
 
 
-async def reopen(service, principal, key, guard):
+async def reopen(service, principal, key, guard, reading=None):
     from source_discussion import stage_marker
     from study_citations import lookup, original
     require(isinstance(key, str) and re.fullmatch("(?:[a-f0-9]{24}|[a-f0-9]{64})", key))
@@ -62,10 +62,10 @@ async def reopen(service, principal, key, guard):
     if "target" in saved:
         # Only the original conversation + claim or stage + index. No chains.
         require("recipient" in saved["target"])
-        return await lookup(service, principal, saved["target"], guard)
+        return await lookup(service, principal, saved["target"], guard, reading)
     recipient = NativePointer.from_payload(saved["stage"])
     marker = await stage_marker(service, principal, recipient)
-    value = await original(service, principal, saved["claim"], guard)
+    value = await original(service, principal, saved["claim"], guard, reading)
     require(await stage_marker(service, principal, recipient) == marker)
     return dict(value, discussion=True, changed=marker != saved["marker"])
 
@@ -245,6 +245,11 @@ async def deliver(service, principal, data, action, guard):
     if action == "bundle" and isinstance(data, dict):
         return await export_sources(service, principal, data, guard)
     from study_citations import lookup
+    if action=="context":
+        require(isinstance(data,dict) and set(data)=={"target","page","edition"}
+                and type(data["page"]) is int and data["page"] > 0
+                and isinstance(data["edition"],str))
+        return await lookup(service,principal,data["target"],guard,data)
     fields = {"notebooks":{"workspace"}, "export":{"target"}, "note":{"target","workspace","notebook"}}
     require(isinstance(data, dict) and action in fields and set(data) == fields[action])
     if action == "notebooks":

@@ -7,7 +7,7 @@ import httpx
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from chat_collection import section_group
+from chat_collection import linked_match, section_group
 from material_resolution import digest, material_body
 from merge_contracts.study_context import ContextError, NativePointer, ScopedResourceSelection
 from source_comparison import compare_sections, reading_guide, relationship
@@ -64,8 +64,7 @@ def sample(results, items):
     for i, group in enumerate(selected):
         coverage[i]["selected"] = len(group)
         for hit in sorted(group, key=lambda h: (h["page"], h["start"])):
-            matches.append(dict(source=i, section=hit["section"],
-                                hit={key: value for key, value in hit.items() if key != "section"}))
+            matches.append(linked_match(hit,i))
     if len(matches) < 2:
         raise HTTPException(422, "Only one passage matched. Widen the range or study that passage directly.")
     return coverage, matches

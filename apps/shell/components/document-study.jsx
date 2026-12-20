@@ -134,7 +134,25 @@ function CitationCopies({target,workspace,original,expired}) {
   </div>;
 }
 
+function NearbyText({item,nearby}) {
+  const {page,text,clippedStart,clippedEnd,kind}=nearby;
+  const href=evidenceHref(item,page);
+  return <section aria-label="Surrounding text" style={{display:"grid",gap:6,minWidth:0}}>
+    <div className="pdf-line">
+      <strong>{locationText(page)}</strong>
+      <small>{kind==="heading"?"Referenced section":kind==="previous"?"Before this passage":"After this passage"}</small>
+      {href && <a className="study-toggle" href={href} target="_blank" rel="noopener noreferrer"
+        download={item.base && item.type!=="PDF" ? true : undefined}>Open in original</a>}
+    </div>
+    <div className="pdf-page" tabIndex={0} ref={node=>{if(node && clippedStart)node.scrollTop=node.scrollHeight;}}>
+      {clippedStart?"… ":""}{text}{clippedEnd?" …":""}
+    </div>
+  </section>;
+}
+
 function SavedCitation({recipient, citationKey, reference, workspace}) {
+  const [reading,setReading]=useState(null);
+  const readingFocus=useRef(null);
   const [index,select]=useState(null);
   const code=reference || (typeof index==="string"?index:null);
   const target=JSON.stringify(code?{reference:code}:{recipient,...(citationKey?{key:citationKey}:index===null?{}:{index})});
@@ -164,7 +182,8 @@ function SavedCitation({recipient, citationKey, reference, workspace}) {
     }
     document.addEventListener("visibilitychange",hide);
     if (document.hidden) hide();
-    else gatewayPost(citationPath,JSON.parse(target),false,signal)
+    else gatewayPost(citationPath+(reading?"/context":""),
+      reading?{target:JSON.parse(target),...reading}:JSON.parse(target),false,signal)
       .then(result=>{
         if (signal.aborted) return;
         if (result.passages) setLesson(result);
@@ -180,10 +199,16 @@ function SavedCitation({recipient, citationKey, reference, workspace}) {
         }
       });
     return ()=>{controller.abort();document.removeEventListener("visibilitychange",hide);};
-  },[target,reference,attempt]);
+  },[target,reference,attempt,reading]);
+  useEffect(()=>{
+    if (preview && reading) readingFocus.current?.focus();
+  },[preview,reading]);
 
-  function check(next) {
-    setPreview(null);warn("");select(next);retry(n=>n+1);
+  function check(next,context=null) {
+    setPreview(null);warn("");setReading(context);select(next);retry(n=>n+1);
+  }
+  function follow(page) {
+    check(index,{page,edition:preview.edition});
   }
   const link=preview && evidenceHref(preview.item,preview.page);
   const page=preview?.page;
@@ -219,6 +244,18 @@ function SavedCitation({recipient, citationKey, reference, workspace}) {
         {preview.discussion && <strong>Discussion source{preview.changed?" · Lesson changed":""}</strong>}
         {reference && preview.lesson && <small>Original lesson evidence · Later edits are separate.</small>}
         {preview.item.name && <strong>{preview.item.name}</strong>}
+        {(preview.reading?.length || preview.expandable || reading) ? <div className="pdf-line">
+          {reading && <button type="button" ref={readingFocus} onClick={()=>check(index)}>
+            <ArrowLeft size={14}/>Return to citation</button>}
+          {!reading && preview.expandable && <button type="button" onClick={()=>follow(page.page)}>Read more context</button>}
+          {preview.reading?.map(route=><button type="button" key={route.page}
+            aria-pressed={reading?.page===route.page} onClick={()=>follow(route.page)}>
+            {route.kind==="heading"?"See "+route.label:
+              (route.kind==="previous"?"Previous ":"Next ")+unitName(page)}
+          </button>)}
+        </div> : null}
+        {preview.nearby?.kind==="previous" && <NearbyText item={preview.item} nearby={preview.nearby}/>}
+        {preview.nearby && <small>Cited passage</small>}
         <div className="pdf-line">
           <strong>{locationText(page)}</strong>
           <Cue page={page}/>
@@ -234,6 +271,9 @@ function SavedCitation({recipient, citationKey, reference, workspace}) {
             page.location?.sceneId?"Open lesson":link.includes("#t=")?"Play from "+cueTime(page.location):
             preview.item.base && preview.item.type!=="PDF"?"Download original":"Open original"}
         </a>}
+        {preview.nearby && preview.nearby.kind!=="previous" &&
+          <NearbyText item={preview.item} nearby={preview.nearby}/>}
+        {preview.nearby && <small>Only the highlighted passage is included in the citation.</small>}
         <CitationCopies key={target} target={JSON.parse(target)} original={preview.item.pointer} workspace={workspace} expired={saving=>{
           setPreview(null);setLesson(null);
           warn(saving?"Couldn’t confirm the save. Check the notebook before trying again.":"Check the original and your workspace access.");

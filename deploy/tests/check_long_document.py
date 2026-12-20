@@ -163,6 +163,16 @@ async def chat_on_index(call, sha):
         data = json.loads(chat.prompt(options["question"],matches,options["mode"])[1]["content"])
         passages = data["passages"]
         assert set(data)=={"question","passages"} and 1 <= len(passages) <= 8
+        if options["question"]=="Explain birefringence":
+            assert [p["unit"] for p in passages] == [8,8,1401]
+            assert sum(len(p["text"]) for p in passages) < 160
+            # Deliberately omit both supporting passages in the reply.
+            selection = [dict(index=0,excerpt="Birefringence")]
+            message = dict(role="assistant",content=json.dumps(dict(matches=selection)))
+            raw = json.dumps(dict(choices=[dict(message=message,finish_reason="stop")]))
+            answer = validate_answer(raw,engine,options["mode"],matches)
+            await verify()
+            return answer
         if "survival" in options["question"]:
             left, = [p for p in passages if p["unit"]==4]
             right, = [p for p in passages if p["unit"]==1497]
@@ -232,6 +242,21 @@ async def chat_on_index(call, sha):
             original = call("page",page=number)["text"]
             offset = proof_page["start"]
             assert original[offset:offset+len(term)]==term and checked.count(number)==3
+        reply = await ask("Explain birefringence")
+        assert "speeds differ" in reply and "calcite" in reply and "possible reason" in reply, reply
+        refs = re.findall(r"#camus-source-([a-f0-9]{64})",reply)
+        assert len(refs)==3
+        service.app.state.connection_vault = CredentialVault(Path(folder),private)
+        for key,number in zip(refs,[8,8,1401]):
+            address = dict(recipient=recipient.to_payload(),key=key)
+            proof = await lookup(service,principal,address,AsyncMock())
+            assert proof["page"]["page"]==number
+            text = call("page",page=number)["text"]
+            assert text[proof["start"]:].startswith(proof["excerpt"])
+            if key==refs[0]:
+                linked = await lookup(service,principal,address,AsyncMock(),dict(page=1401,edition=sha))
+                assert linked["excerpt"] == proof["excerpt"] and "calcite" in linked["nearby"]["text"]
+        print("Reopened three explanation citations and followed the original from page 8 to 1401")
         reply = await ask("Find contradictions about survival")
         assert "improved" in reply and "Fewer saplings survived" in reply, reply
         assert "Also check this passage" in reply and "Possible disagreement" not in reply
@@ -453,6 +478,128 @@ def chapter_intersections():
     print(checks,"chapter scope intersections passed")
 
 
+def linked_context(root, chat=False):
+    """The reason, cross-reference and qualification do not repeat the search phrase."""
+    question = "Explain prism dispersion"
+    anchor = "Prism dispersion separates colors. See Section 4.2."
+    reason = "This happens because different wavelengths travel at different speeds."
+    target = "For example, violet and red are colors that emerge at different angles."
+    with pymupdf.open() as pdf:
+        for text in ("Introduction.", anchor, reason, "This happens because of an unrelated process.",
+                     "Glass transmits radiation. For example, glass passes visible light.",
+                     "Instruments use lenses. See Chapter 1.", "Definitions. "+target, "See Chapter 1."):
+            pdf.new_page().insert_text((32,60),text)
+        pdf.set_toc([[1,"Chapter 1: Refraction",1], [1,"Chapter 2: Weather",4],
+                     [1,"Chapter 4: Measurements",5], [2,"Section 4.2: Angles",7]])
+        raw = pdf.tobytes()
+    folder = idx.location(root, "1"*64, "d"*64, "links")
+    sha = hashlib.sha256(raw).hexdigest()
+    folder.mkdir()
+    with idx.writer(root) as lock:
+        (folder/"incoming").write_bytes(raw)
+        idx.prepare(lock,folder,sha)
+    def call(action,**options):
+        return idx.operate(root,folder,action,dict(sha256=sha,**options))
+
+    partial = call("step",cursor=0,first=2,last=2)
+    assert partial["pending"] == 7
+    early = call("overview",query=question)
+    assert not early["coverage"]["complete"] and len(early["hits"])==1
+    assert "connection" not in early["hits"][0]
+    assert not call("step",cursor=partial["cursor"])["pending"]
+    result = call("overview",query=question)
+    hits = {h["page"]:h for h in result["hits"]}
+    assert set(hits) == {2,3,7}, result
+    assert [hits[n]["quote"] for n in (2,3,7)] == [anchor,reason,target]
+    assert hits[7]["connection"] == dict(anchor=hits[2]["citationId"],kind="reference")
+    assert hits[3]["connection"] == dict(anchor=hits[2]["citationId"],kind="context")
+    assert result["coverage"]["sampled"] >= 3
+    for hit in hits.values():
+        verified = call("verify",**{k:hit[k] for k in ("citationId","first","last","page","start","quote")})
+        assert verified["citation"]["quote"] == hit["quote"]
+    for opts, expected in ((dict(last=2),{2}), (dict(last=6),{2,3}),
+                           (dict(query=question+" in Chapter 1"),{2,3}),
+                           (dict(query=question+" in Chapters 1 and 4"),{2,3,7}),
+                           (dict(query="Summarize prism dispersion"),{2})):
+        selected = call("overview",**{"query":question,**opts})
+        assert {h["page"] for h in selected["hits"]} == expected, selected
+    # Same selection in a repaginated edition. The earlier destination is
+    # now irrelevant and citations from the other edition cannot verify.
+    with pymupdf.open(stream=raw,filetype="pdf") as revised:
+        revised.new_page(pno=6).insert_text((32,60),"Violet and red are colors in a different diagram.")
+        revised.set_toc([[1,"Chapter 1: Refraction",1], [1,"Chapter 2: Weather",4],
+                         [1,"Chapter 4: Measurements",5], [2,"Section 4.2: Angles",8]])
+        changed = revised.tobytes()
+    new = idx.location(root, "1"*64, "e"*64, "links")
+    new.mkdir()
+    with idx.writer(root) as lock:
+        (new/"incoming").write_bytes(changed)
+        other = idx.prepare(lock,new,hashlib.sha256(changed).hexdigest())
+    def again(action,**options):
+        return idx.operate(root,new,action,dict(sha256=other["sha256"],**options))
+    assert not again("step",cursor=0)["pending"]
+    new_hits = {h["page"]:h for h in again("overview",query=question)["hits"]}
+    assert set(new_hits)=={2,3,8} and new_hits[8]["quote"] == target
+    assert new_hits[8]["connection"]["anchor"] == new_hits[2]["citationId"] != hits[2]["citationId"]
+    refused(409,lambda: again("verify",**{k:hits[2][k] for k in ("citationId","first","last","page","start","quote")}))
+    assert call("overview",query=question)["hits"] == result["hits"]
+    # A local example on the same page must not become a duplicate copy
+    # of the lead sentence. An unrelated section reference is not proof.
+    local = call("overview",query="Explain radiation")
+    assert len(local["hits"])==2 and all(h["page"]==5 for h in local["hits"])
+    head, example = local["hits"]
+    assert head["quote"]=="Glass transmits radiation." and head["end"]<example["start"]
+    assert example["connection"] == dict(kind="context", anchor=head["citationId"])
+    unrelated = call("overview",query="Explain lenses")
+    assert [h["page"] for h in unrelated["hits"]] == [6]
+    # All contiguous selections in both editions. A supporting page can
+    # never enter on the strength of an excluded anchor.
+    for fetch, total, destination in ((call,8,7),(again,9,8)):
+        for lo in range(1,total+1):
+            for hi in range(lo,total+1):
+                found = fetch("overview",query=question,first=lo,last=hi)
+                pages = {h["page"] for h in found["hits"]}
+                expected = {n for n in (2,3,destination) if lo<=2<=n<=hi}
+                assert pages == expected, (lo,hi,pages,expected)
+                for hit in found["hits"]:
+                    args = {k:hit[k] for k in ("citationId","first","last","page","start","quote")}
+                    proof = fetch("verify",**args)
+                    assert proof["citation"]["quote"] == hit["quote"]
+                    assert all(lo<=r["page"]<=hi for r in proof["reading"])
+    print("All 81 contiguous selections preserved link and citation boundaries across two editions")
+    print("Different pagination kept independent links and rejected swapped editions")
+    print("Explicit section reference, neighboring reason, scoped ranges and three verified originals passed")
+    if not chat:
+        return
+    import chat_collection as collection
+    import section_lesson as lesson
+    from study_lesson import prepare
+    from source_comparison import explain_links
+    items = [dict(first=1,last=8,sha256=sha)]
+    coverage, matches = lesson.sample([result],items)
+    assert matches == collection.evidence_budget([collection.section_group(result,1,8)])
+    proofs = [call("verify",first=1,last=8,**m["hit"]) for m in matches]
+    collection.verify_links(matches,proofs)
+    local_matches = collection.evidence_budget([collection.section_group(local,1,8)])
+    collection.verify_links(local_matches,[call("verify",first=1,last=8,**m["hit"]) for m in local_matches])
+    for prompt in [collection.prompt(question,matches,"sources-only"), lesson.prompt(question,matches,coverage)]:
+        assert "0 to 1 (context)" in prompt[0]["content"] and "0 to 2 (reference)" in prompt[0]["content"]
+    claims = collection.validate(dict(matches=[dict(index=0,excerpt="Prism")]),matches,"sources-only")
+    digest = collection.section_digest(claims,matches)
+    assert [row["excerpt"] for row in digest] == [anchor,reason,target]
+    links = explain_links(matches,{0:1,1:2,2:3})
+    assert "possible reason" in links[0] and "possible example" in links[1]
+    steps = [dict(index=0,gap="colors"),dict(index=1,gap="wavelengths",link=0,relation="uncertain"),
+             dict(index=2,gap="violet",link=0,relation="uncertain")]
+    answer = lesson.validate(dict(sections=steps),matches)
+    slides = prepare(answer["sections"],dict(coverage=coverage,synthesis=matches,items=items*3),
+                     tuple(m["hit"] for m in matches))
+    assert "possible reason in passage 2" in str(slides[1])
+    assert "passage 1 point to the section in passage 3" in str(slides[2])
+    assert len(slides[-1]["questions"]) == 3
+    print("Chat and Classroom retained three proven endpoints, reason and example in one model budget")
+
+
 def chapter_retrieval(root):
     # Repeated vocabulary saturates a lexical window. Only one nested
     # chapter resolves both the subject and the question about diffraction.
@@ -491,6 +638,7 @@ def chapter_retrieval(root):
         assert first["heading"].endswith("Section 1: Optics")
         checked = call("verify", **{k:first[k] for k in ("citationId","first","last","page","start","quote")})
         assert checked["text"][first["start"]:first["end"]] == first["quote"]
+        assert checked["reading"] == [dict(page=51,kind="previous"),dict(page=53,kind="next")]
         assert not call(action,query="Gamma in Chapter 2")["hits"]
         assert not call(action,query="Gamma in Chapter 3",last=60)["hits"]
         assert not call(action,query="Unknown in Chapter 99")["hits"]
@@ -499,6 +647,9 @@ def chapter_retrieval(root):
         nested = call(action,query="Chapter 2 Section 1 diffraction",first=52,last=80)
         assert nested["hits"] and all(52<=h["page"]<=54 for h in nested["hits"])
         assert nested["hits"][0]["first"] == 52
+        clipped = call("verify", **{k:nested["hits"][0][k] for k in ("citationId","first","last","page","start","quote")})
+        assert clipped["reading"] == [dict(page=n,kind="previous" if n<clipped["page"] else "next")
+                                      for n in (clipped["page"]-1,clipped["page"]+1) if 52<=n<=54], clipped
         assert [h["page"] for h in call(action,query="Chapters 2–3 Gamma")["hits"]] == [77]
         pair = call(action,query="Chapter 1 and Chapter 3 diffraction")
         assert call(action,query="Chapters 1 and 3 diffraction")["hits"] == pair["hits"]
@@ -516,6 +667,8 @@ def long_book(root):
     start = time.monotonic()
     keys = {3: "Our measurements show that the eclipse lasts twelve minutes.",
             4: "Seedling survival improved with drip irrigation.",
+            8: "Birefringence splits a wave. See Part 15. This happens because speeds differ.",
+            1401: "For example, a wave can split in calcite.",
             1496: "Fewer children survived the school outbreak.",
             1497: "Fewer saplings survived where water arrived by drip.",
             1498: "Corrected measurements show the eclipse lasts nine minutes, not twelve.",
@@ -559,6 +712,9 @@ def long_book(root):
             assert call("search",query="Jasper")["hits"][0]["page"]==2
             assert not call("search",query="Coral")["hits"]
             assert not call("search",query="Coral")["coverage"]["complete"]
+            early = call("overview",query="Explain birefringence")
+            assert [h["page"] for h in early["hits"]] == [8,8]
+            assert not any(h.get("connection",{}).get("kind")=="reference" for h in early["hits"])
             partial = call("overview",query="Summarize the whole book")
             assert partial["coverage"]["gaps"] == [[13,1500]]
             assert all(p <= 12 for p in check_sections(partial, True))
@@ -749,6 +905,8 @@ def saturated_sections(root):
     assert all(h["page"]<correction for h in overview("Summarize the orbit",last=correction-1)["hits"])
     hit, = overview("Summarize cooling", first=total)["hits"]
     assert hit["quote"]=="The measured pressure does not\nincrease under cooling."
+    split = overview("Explain cooling",first=total)["hits"]
+    assert split == [hit]
     with idx.database(folder) as db, db:
         db.execute("UPDATE passages SET body='However the corrected orbit measures 321 days.' WHERE page=?",
                    (correction,))
@@ -1083,5 +1241,6 @@ if __name__ == "__main__":
             chapter_intersections()
             chapter_retrieval(Path(tmp))
             import sys
+            linked_context(Path(tmp), "--chat" in sys.argv)
             cross_book_review(Path(tmp), "--chat" in sys.argv)
             long_book(Path(tmp))

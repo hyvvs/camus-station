@@ -82,11 +82,21 @@ async function check() {
               if(window.revoke)return json({detail:"Changed"},{status:409});
               return json({text:"Camus ref "+"b".repeat(24)+"\\nlight travels in a straight line.",reference:"b".repeat(24)});
             }
+            if(api.endsWith("/citation/context")) {
+              if(window.revoke || body.edition!=="f".repeat(64) || body.target?.key!=="a".repeat(64))
+                return json({detail:"Changed"},{status:409});
+              return json({before:"Within this chapter. In a vacuum, ",excerpt:"light travels in a straight line.",
+                after:" A ray bends when it enters glass at an angle.",start:34,edition:"f".repeat(64),
+                page:{page:3,heading:"Light and refraction",label:"iii"},
+                nearby:body.page===3?null:{page:{page:body.page},text:"A lens bends a ray.",kind:body.page===2?"previous":"heading"},
+                item:{pointer:{reference:{engine:"classroom",kind:"material",id:"class-notes"}}}});
+            }
             if(api.endsWith("/citation")) {
               if((body.reference!=="a".repeat(64) && body.reference!=="b".repeat(24) &&
                   (body.key!=="a".repeat(64) || body.recipient?.reference.id!=="example")) || window.revoke)
                 return json({detail:"Check source access."},{status:409});
-              return json({before:"In a vacuum, ",excerpt:"light travels in a straight line.",
+              return json({expandable:true,reading:[{page:2,kind:"previous"},{page:6,kind:"heading",label:"Section 4.2"}],
+                before:"In a vacuum, ",excerpt:"light travels in a straight line.",
                 after:" A ray bends when it enters glass at an angle.",start:13,edition:"f".repeat(64),
                 page:{page:3,heading:"Light and refraction",label:"iii"},
                 item:{pointer:{reference:{engine:"classroom",kind:"material",id:"class-notes"}}}});
@@ -275,6 +285,28 @@ async function check() {
         "/api/materials/class-notes/original#page=3");
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await capture("citation");
+      await click("Read more context");
+      await page.getByText(/Within this chapter/).waitFor();
+      await click("Return to citation");
+      await click("Previous page");
+      await page.getByText("A lens bends a ray.",{exact:true}).waitFor();
+      const around=page.getByRole("region",{name:"Surrounding text"});
+      assert(await around.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+      await click("Return to citation");
+      await click("See Section 4.2");
+      await around.waitFor();
+      assert.equal(await mark.textContent(),"light travels in a straight line.");
+      await capture("linked-section");
+      await click("Return to citation");
+      await page.getByRole("button",{name:"Previous page",exact:true}).waitFor();
+      await page.evaluate(()=>{window.revoke=true;});
+      await click("Previous page");
+      await page.getByRole("alert").waitFor();
+      assert.equal(await around.count(),0);
+      assert.equal(await mark.count(),0);
+      await page.evaluate(()=>{window.revoke=false;});
+      await click("Recheck citation");
+      await mark.waitFor();
       const {watchPrint,capturePrint}=require("./print_citations.cjs");
       const printAction=page.getByRole("button",{name:"Print / PDF",exact:true});
       const copied=await capturePrint(page,printAction,path.join(dir,"source-"+width+"-"+theme+".pdf"),

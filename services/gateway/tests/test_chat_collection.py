@@ -230,13 +230,75 @@ class CollectionTests(unittest.TestCase):
             self.assertEqual(result.status_code,200,result.text)
             self.assertEqual(result.json()["edition"],item["sha256"])
             self.assertEqual(result.json()["excerpt"],hit["quote"])
+        self.opts["question"] = "Explain seedling survival across both books"
+        reply = self.ask()["text"]
+        self.assertIn("Supporting passages",reply)
+        self.assertIn("Check excerpts 1 and 2",reply)
+        self.assertEqual(reply.count("#camus-source-"),2)
         missing = True
         self.opts["question"] = "Do the authors agree on survival in Chapter 2?"
         reply = self.ask()["text"]
         self.assertIn("Incomplete comparison",reply)
         self.assertEqual(reply.count("#camus-source-"),1)
         self.assertNotIn("Fewer saplings",reply)
-        self.assertEqual(seen,[True,False,True,False])
+        self.opts["question"] = "Explain seedling survival across both books"
+        reply = self.ask()["text"]
+        self.assertIn("only one supporting passage",reply)
+        self.assertIn("Incomplete comparison",reply)
+        self.assertEqual(seen,[True,False]*4)
+
+    def test_explanation_keeps_both_endpoints_and_rechecks_direction(self):
+        f = self.fixture
+        old = f.service.transport
+        base = dict(self.hit, page=11,quote="Prisms separate colors. See Section 2.")
+        other = dict(self.hit, page=12,quote="For example, red bends less.",citationId="a"*64)
+        stage = "valid"
+        def row(hit):
+            return dict(hit,first=11,last=12)
+        async def original(req):
+            nonlocal stage
+            if req.url.path.endswith("/overview"):
+                left = json.loads(req.content)["sha256"] == self.sha
+                data = [dict(row(h),section=dict(first=h["page"],last=h["page"],review=False))
+                        for h in (base,other)] if left else []
+                if left:
+                    data[1]["connection"] = dict(kind="reference",anchor=base["citationId"] if stage!="orphan" else "e"*64)
+                return httpx.Response(200,json=dict(sha256=json.loads(req.content)["sha256"],total=19,
+                    retrieval="section-extracts",coverage=dict(first=11,last=12,searchable=2,sampled=2),hits=data))
+            if req.url.path.endswith("/verify"):
+                args = json.loads(req.content)
+                h = base if args["page"] == 11 else other
+                self.assertNotIn("connection",args)
+                return httpx.Response(200,json=dict(sha256=self.sha,total=19,page=h["page"],text=h["quote"],
+                    citation=row(h),reading=[dict(kind="heading",page=12,label="Section 2")] if stage=="valid" else []))
+            return await old.handle_async_request(req)
+        def provider(req):
+            nonlocal stage
+            system,user = json.loads(req.content)["messages"]
+            self.assertIn("0 to 1 (reference)",system["content"])
+            self.assertNotIn(base["citationId"],user["content"])
+            self.assertNotIn("Prisms",system["content"])
+            self.sent.append(True)
+            if len(self.sent)==2:
+                stage = "redirect"
+            obj = dict(matches=[dict(index=0,excerpt="Prisms")])
+            msg = dict(role="assistant",content=json.dumps(obj))
+            return httpx.Response(200,json=dict(choices=[dict(message=msg,finish_reason="stop")]))
+        f.service.transport = httpx.MockTransport(original)
+        f.app.state.provider_bridge.transport = httpx.MockTransport(provider)
+        self.submit(self.submit()["scope"])
+        self.opts["question"] = "Explain prisms"
+        for stage in ("orphan","redirect"):
+            self.ask(409)
+        self.assertFalse(self.sent)
+        stage = "valid"
+        reply = self.ask()["text"]
+        self.assertIn("Excerpt 1 points to the section quoted in excerpt 2",reply)
+        self.assertIn("possible example",reply)
+        self.assertIn(other["quote"][:-1],reply)
+        self.assertEqual(reply.count("#camus-source-"),2)
+        self.ask(409)
+        self.assertEqual(len(self.sent),2)
 
     def test_registry_revoked_while_checking_last_passage_stops_before_provider(self):
         from test_knowledge_document import register_second_source

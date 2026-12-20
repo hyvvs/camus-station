@@ -6,6 +6,7 @@ import sqlite3
 import time
 
 from document_evidence import ChapterQuery, SCRIPT, checked_text, citation, folded, script_rows, stride, terms
+from document_evidence import DIRECTED, local_span, outline_links
 from document_index import Refused
 
 # Navigation words are not topic terms. An empty topic requests an overview
@@ -290,7 +291,7 @@ def collect(db, job, first, last, topic, deadline, available, plan, compare, ori
         keys = {" ".join(row[4].casefold().split()) for row in selected}
         rest = [row for row in picked if " ".join(row[4].casefold().split()) not in keys]
         picked = (selected + rest)[:8]
-    return picked, sections, len(inspected)
+    return picked, sections, inspected
 
 
 def original_span(body, offset, text):
@@ -324,9 +325,138 @@ def comparison_terms(topic):
     return expanded
 
 
+EXPLAIN = re.compile(
+    r"\b(?:explain|why|explanations?|connect(?:s|ing)?|relationship between|examples? of|"
+    r"how (?:did|does|do|is|are) [^?]{1,140} (?:work|relate|related|cause|lead|affect|happen))\b", re.I)
+PROMPT_WORDS = frozenset("why explanation explanations connect connects connecting relationship "
+                         "example examples relate related happen".split())
+POINTER = re.compile(r"^(?:see(?: also)?|refer to|turn to|compare(?: with)?)\s+"
+                     r"(?:chapter|section|part|appendix)\s+", re.I)
+CUE = re.compile(r"\b(?:because|therefore|thus|due to|as a result|for (?:example|instance)|"
+                 r"this (?:means|explains|happens|occurs)|however|unless|by contrast|instead)\b", re.I)
+
+
+def include_pointer(body, start, text):
+    # Include a short standalone direction verbatim, not the next paragraph.
+    end = start+len(text)
+    following = body[end:end+180].lstrip(" \t\n")
+    if POINTER.match(following):
+        stop = SPLIT.search(following)
+        addition = following[:stop.start()] if stop else following
+        finish = end + len(body[end:end+180]) - len(following) + len(addition)
+        if finish-start <= 1400 and addition.endswith((".", "!", "?")):
+            return body[start:finish]
+    return text
+
+
+def nearby_sentences(body, begin, end, reverse=False):
+    # Do not silently clip a qualification at the edge of a search window.
+    low, high = (max(begin, end-2400), end) if reverse else (begin, min(end, begin+2400))
+    boundaries = list(SPLIT.finditer(body, low, high))
+    starts = [low] + [m.end() for m in boundaries]
+    stops = [m.start() for m in boundaries] + [high]
+    pairs = list(zip(starts, stops))
+    for a,b in (reversed(pairs) if reverse else pairs):
+        if (a == low and low != begin) or (b == high and high != end):
+            continue
+        text = body[a:b].strip()
+        if text:
+            yield body.index(text,a,b), text
+
+
+def link_passages(db, job, scope, first, last, plan, hits, sampled, deadline):
+    """One hop from a search hit. No recursive expansion or extra model slots."""
+    # Each requested range keeps its first hit even if another chapter
+    # supplies enough examples to fill all eight slots.
+    required = {h["citationId"] for h in hits if h["section"]["review"]}
+    for a,b in plan.ranges:
+        leader = next((h for h in hits if a <= h["page"] <= b), None)
+        if leader:
+            required.add(leader["citationId"])
+    parents, additions = set(), []
+    for anchor in hits[:4]:
+        if "connection" in anchor:
+            continue
+        page, quote = anchor["page"], anchor["quote"]
+        lo, hi = next(bounds for bounds in plan.ranges if bounds[0] <= page <= bounds[1])
+        lo, hi = local_span(job, page, lo, hi)
+        _, body = checked_text(db, job, page)
+        targets = []
+        # A casual mention of something "in chapter X" is a navigation
+        # option, not a reason to include it automatically as evidence.
+        pointers = " ".join(m[0] for m in DIRECTED.finditer(quote) if POINTER.match(m[0]))
+        for link in outline_links(db, job, first, last, text=pointers, exclude={page}):
+            n = link["page"]
+            if any(a <= n <= b for a,b in plan.ranges):
+                targets.append((n, "reference", False))
+        for reverse, edge in ((False,anchor["end"]), (True,anchor["start"])):
+            n = page
+            if not (body[:edge] if reverse else body[edge:]).strip():
+                n += -1 if reverse else 1
+            if lo <= n <= hi:
+                targets.append((n, "context", reverse))
+        terms = concepts(set(WORD.findall(quote.casefold()))) - {"see","also","refer","turn","because"}
+        for n, kind, reverse in targets:
+            if time.monotonic() > deadline:
+                raise Refused(503)
+            if not db.execute("SELECT 1 FROM pages WHERE page=? AND state='ready'", (n,)).fetchone():
+                continue
+            original = body if n == page else checked_text(db,job,n)[1]
+            sampled.add(n)
+            start = anchor["end"] if n == page and not reverse else 0
+            end = anchor["start"] if n == page and reverse else len(original)
+            for offset, text in nearby_sentences(original,start,end,reverse):
+                words = set(WORD.findall(text.casefold()))
+                shared = terms & concepts(words)
+                marked = CUE.search(text) or (reverse and CUE.search(quote))
+                anaphora = re.match(r"^(?:this|these|it|they|therefore|thus)\b", text, re.I)
+                follows = kind=="context" and not reverse and marked and anaphora
+                if (kind == "context" and not marked) or not (shared or follows):
+                    if kind == "context":
+                        break  # Only the immediate neighbor can supply context.
+                    continue
+                if len(text) > 1400 or len(words) < 3:
+                    break
+                existing = next((h for h in hits+additions if h["page"] == n and
+                                 h["start"] < offset+len(text) and offset < h["end"]), None)
+                if existing:
+                    if (existing["citationId"] in parents or "connection" in existing or
+                            existing["quote"] != text):
+                        break
+                    target = existing
+                else:
+                    if len(required | parents | {anchor["citationId"]}) + len(additions) >= 8:
+                        break
+                    target = citation(db,job,scope,first,last,n,offset,text)
+                    bounds = next(b for b in plan.ranges if b[0] <= n <= b[1])
+                    a,b = local_span(job,n,*bounds)
+                    target["section"] = dict(first=a,last=b,review=bool(words & REVISION))
+                    additions.append(target)
+                target["connection"] = dict(anchor=anchor["citationId"],kind=kind)
+                parents.add(anchor["citationId"])
+                break
+    # Retain revisions and original rank, placing related passages beside
+    # their anchors for small lesson budgets. Drop orphaned links below.
+    rows = hits + additions
+    ordered = []
+    for h in hits:
+        if "connection" not in h:
+            ordered.append(h)
+            ordered.extend(r for r in rows if r.get("connection",{}).get("anchor")==h["citationId"])
+    kept = sorted(ordered,key=lambda h:(h["citationId"] not in required, not h["section"]["review"]))[:8]
+    ids = {h["citationId"] for h in kept}
+    for h in kept:
+        if h.get("connection",{}).get("anchor") not in ids:
+            h.pop("connection",None)
+    return kept
+
+
 def overview(db, job, scope, first, last, query):
     plan = ChapterQuery(job,first,last,query)
     topic = set(terms(plan.body) if SCRIPT.search(plan.body) else WORD.findall(plan.body.casefold())) - FRAME
+    explain = bool(EXPLAIN.search(query)) and not (query.startswith('"') and query.endswith('"'))
+    if explain:
+        topic -= PROMPT_WORDS
     if len(topic) > 40:
         raise Refused(400)
     compare = bool(COMPARISON.search(query) and not SCRIPT.search(query))
@@ -351,14 +481,15 @@ def overview(db, job, scope, first, last, query):
                 next_page = page+1
             if next_page <= last and len(gaps) < 4:
                 gaps.append([next_page, last])
-        groups, sampled = [], 0
+        groups, sampled = [], set()
         for lo,hi in plan.ranges:
             pages = [n for n in available if lo <= n <= hi]
             picked, boundaries, count = collect(db,job,lo,hi,primary,deadline,pages,plan,compare,topic)
             if not picked and primary != expanded:
+                sampled.update(count)
                 picked, boundaries, count = collect(db,job,lo,hi,expanded,deadline,pages,plan,compare,topic)
             groups.append([(row,boundaries) for row in picked])
-            sampled += count
+            sampled.update(count)
         # Round-robin across explicitly requested chapters without
         # increasing the eight passage allowance or widening any citation.
         selected = [(row,edges) for rank in range(8) for group in groups
@@ -367,6 +498,10 @@ def overview(db, job, scope, first, last, query):
         for (_, pivot, page, offset, text), sections in selected[:8]:
             _, body = checked_text(db, job, page)
             offset, text = original_span(body, offset, text)
+            if explain:
+                text = include_pointer(body,offset,text)
+                if any(h["page"] == page and h["start"] <= offset < h["end"] for h in hits):
+                    continue
             if (page, offset) in seen:
                 continue
             seen.add((page, offset))
@@ -374,8 +509,10 @@ def overview(db, job, scope, first, last, query):
             i = bisect_right(sections, page)
             hit["section"] = dict(first=sections[i-1], last=sections[i]-1, review=pivot)
             hits.append(hit)
+        if explain and hits:
+            hits = link_passages(db,job,scope,first,last,plan,hits,sampled,deadline)
         return dict(hits=hits, retrieval="section-extracts",
-                    coverage=dict(first=first, last=last, searchable=ready, sampled=sampled, gaps=gaps,
+                    coverage=dict(first=first, last=last, searchable=ready, sampled=len(sampled), gaps=gaps,
                                   complete=ready == last-first+1))
     except sqlite3.OperationalError as error:
         if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT:

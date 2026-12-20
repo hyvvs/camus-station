@@ -118,9 +118,9 @@ async def lesson_state(service, principal, recipient, saved, *, native_export=Fa
     return state
 
 
-def context_window(text, start, end):
+def context_window(text, start, end, size=180):
     """Indicate clipped context without modifying either edge of the exact quote."""
-    before, after = text[max(0,start-180):start], text[end:end+180]
+    before, after = text[max(0,start-size):start], text[end:end+size]
     if start > len(before):
         before = "… " + re.sub(r"^\S{1,32}\s+", "", before)
     if end + len(after) < len(text):
@@ -128,9 +128,52 @@ def context_window(text, start, end):
     return before, after
 
 
-async def original(service, principal, claim, guard):
+def reading_menu(page, options):
+    """Expose only one-hop routes returned by the native verification."""
+    links = page.get("reading", [])
+    require(isinstance(links,list) and len(links) <= 6)
+    routes = {}
+    anchor = options["citation"]["page"]
+    for entry in links:
+        require(isinstance(entry,dict))
+        n, kind = entry.get("page"), entry.get("kind")
+        require(type(n) is int and options["first"] <= n <= options["last"] and n != anchor)
+        if kind == "heading":
+            label = entry.get("label")
+            require(isinstance(label,str) and re.fullmatch(
+                r"(?:Chapter|Part|Appendix|Section) (?:[A-Z]|[0-9]{1,6}(?:\.[0-9]{1,5}){0,5})",label))
+            routes[n] = dict(page=n, kind=kind, label=label)
+        else:
+            require((kind,n-anchor) in (("previous",-1),("next",1)))
+            routes.setdefault(n,dict(page=n,kind=kind))
+    return list(routes.values())
+
+
+def page_descriptor(page):
+    return {k:page[k] for k in ("page","heading","label","method","location","unit") if k in page}
+
+
+async def nearby(service, principal, row, pointer, options, routes, n, guard, verify):
+    from document_jobs import dispatch
+    link = next((route for route in routes if route["page"] == n), None)
+    require(link)
+    params = {k:options[k] for k in ("first","last","sha256")}
+    result = await dispatch(service,principal,row,pointer,"page",dict(params,page=n),guard)
+    require(result.get("sha256") == params["sha256"] and result.get("page")==n
+            and isinstance(result.get("text"),str) and result["text"].strip())
+    text = result["text"]
+    start = max(0,len(text)-960) if link["kind"]=="previous" else 0
+    end = min(start+960,len(text))
+    # Revalidate the anchor and its specific link after reading the destination.
+    links = await verify()
+    require(link in reading_menu(dict(reading=links),options))
+    return dict(page=page_descriptor(result), kind=link["kind"], start=start,
+                text=text[start:end], clippedStart=start>0, clippedEnd=end<len(text))
+
+
+async def original(service, principal, claim, guard, reading=None):
     origin = claim["origin"]
-    _, row, options, page, selection, _ = await inspect_source(service, principal, origin, guard)
+    _, row, options, page, selection, verify = await inspect_source(service, principal, origin, guard)
     hit = options["citation"]
     start, length = claim["offset"], claim["length"]
     span(origin, start, length)
@@ -162,17 +205,28 @@ async def original(service, principal, claim, guard):
         base, _, name = path.removeprefix("/api/knowledge-bases/").partition("/files/")
         item.update(base=unquote(base), name=unquote(name))
     # Limit the preview to the approved unit. Never expose the entire native response.
-    display = {k:page[k] for k in ("page", "heading", "label", "method", "location", "unit") if k in page}
-    before, after = context_window(page["text"], offset, end)
-    return dict(item=item, page=display, edition=options["sha256"], start=offset,
-                before=before, excerpt=excerpt, after=after)
+    routes = reading_menu(page, options)
+    expanded = reading is not None
+    if expanded:
+        require(reading["edition"]==options["sha256"])
+    before, after = context_window(page["text"],offset,end,960 if expanded else 180)
+    value = dict(item=item, page=page_descriptor(page), edition=options["sha256"], start=offset,
+                 before=before, excerpt=excerpt, after=after)
+    if routes:
+        value["reading"] = routes
+    if offset>180 or end+180<len(page["text"]):
+        value["expandable"] = True
+    if expanded and reading["page"] != hit["page"]:
+        value["nearby"] = await nearby(service,principal,row,pointer,options,routes,
+                                      reading["page"],guard,verify)
+    return value
 
 
-async def lookup(service, principal, data, guard):
+async def lookup(service, principal, data, guard, reading=None):
     if isinstance(data, dict) and set(data) == {"reference"}:
         from study_trace import reopen
         await guard()
-        return await reopen(service, principal, data["reference"], guard)
+        return await reopen(service, principal, data["reference"], guard, reading)
     require(isinstance(data, dict) and "recipient" in data, 400)
     recipient = NativePointer.from_payload(data["recipient"])
     kind = (recipient.reference.engine, recipient.reference.kind)
@@ -185,7 +239,7 @@ async def lookup(service, principal, data, guard):
         saved = store.get(principal.owner_id, KIND, key)
         require(saved and saved["target"] == digest(recipient.to_payload()), 404)
         destination = await service.resolver.context(principal, recipient, {})
-        value = await original(service, principal, saved["claim"], guard)
+        value = await original(service, principal, saved["claim"], guard, reading)
         require(await service.resolver.context(principal, recipient, {}) == destination)
         return value
 
@@ -195,10 +249,11 @@ async def lookup(service, principal, data, guard):
     require(saved, 404)
     state = await lesson_state(service, principal, recipient, saved)
     if "index" not in data:
+        require(reading is None)
         return state
     index = data["index"]
     require(type(index) is int and 0 <= index < len(saved["claims"]), 400)
-    value = await original(service, principal, saved["claims"][index], guard)
+    value = await original(service, principal, saved["claims"][index], guard, reading)
     require(await lesson_state(service, principal, recipient, saved) == state)
     return dict(value, lesson=state)
 
