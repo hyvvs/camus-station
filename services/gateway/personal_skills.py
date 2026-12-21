@@ -12,7 +12,7 @@ import re
 import httpx
 from fastapi import Depends, HTTPException, Request, Response
 
-from deeptutor_client import DeepTutorClient, TutorUnavailable, prompt_body
+from deeptutor_client import DeepTutorClient, SOCRATIC_NATIVE, TutorUnavailable, prompt_body
 from skill_preferences import PreferencesConflict, SkillPreferences
 
 HANDLE = re.compile(r"my-[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -90,11 +90,11 @@ def client_for(library, principal, engine):
     raise HTTPException(503, LABEL[engine] + " skills are unavailable.")
 
 
-async def version_of(library, client, row):
+async def inspect_copy(library, client, row):
     engine = row["origin"]
     native = row["native"]
     handle = handle_of(row)
-    if engine == "tutor" and native["layer"] == "account":
+    if engine == "tutor" and native["layer"] == "account" and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", handle):
         detail = await library.read_native(client, "/api/skills/" + handle, params={"dt_workspace": ""})
         if (not isinstance(detail, dict) or detail.get("source") != "user" or detail.get("name") != handle
                 or detail.get("description") != row["description"] or not isinstance(detail.get("content"), str)):
@@ -107,14 +107,96 @@ async def version_of(library, client, row):
           and re.fullmatch(r"usk_[a-zA-Z0-9_-]{1,160}", native["id"])):
         detail = await library.read_native(client, "/api/agent/skills/" + native["id"])
         if (not isinstance(detail, dict) or detail.get("id") != native["id"]
+                or detail.get("name", handle) != handle or detail.get("description", row["description"]) != row["description"]
+                or (detail.get("title") or row["name"]) != row["name"]
                 or not isinstance(detail.get("content"), str)):
             raise HTTPException(409, CONFLICT)
         body = detail["content"].strip()
     else:
         raise HTTPException(409, CONFLICT)
     if row["name"] != handle:
-        return fingerprint(handle, row["name"], row["description"], body)
-    return fingerprint(handle, row["description"], body)
+        return fingerprint(handle, row["name"], row["description"], body), body
+    return fingerprint(handle, row["description"], body), body
+
+
+async def version_of(library, client, row):
+    version, _ = await inspect_copy(library, client, row)
+    return version
+
+
+def individual(row):
+    native = row.get("native") or {}
+    return (native.get("layer") in ("account", "user") and
+            row["origin"] in ENGINES and bool(HANDLE.fullmatch(handle_of(row))))
+
+
+async def review_copy(library, principal, action, data, check):
+    """Review one native identity. Other destinations are strictly create-only."""
+    engine = data.get("engine")
+    if (engine not in ENGINES or set(data) != {"engine", "id", "review"} or
+            not isinstance(data["id"], str) or not data["id"].startswith("native:")):
+        raise HTTPException(400, "Choose one personal skill.")
+    store = preferences(library)
+    owner = principal.owner_id
+    state = personal_state(store, owner)
+
+    async def original():
+        check()
+        rows = await (library.tutor(principal, "") if engine == "tutor" else library.classroom(principal))
+        matches = [r for r in rows if r["id"] == data["id"] and individual(r)]
+        if len(matches) != 1 or matches[0]["availability"].get(engine) != "available":
+            raise HTTPException(409, CONFLICT)
+        row = matches[0]
+        async with client_for(library, principal, engine) as client:
+            version, body = await inspect_copy(library, client, row)
+        check()
+        if personal_state(store, owner)["revision"] != state["revision"]:
+            raise HTTPException(409, CONFLICT)
+        return row, version, body
+
+    row, version, body = await original()
+    handle = handle_of(row)
+    other = "tutor" if engine == "classroom" else "classroom"
+    # An edited destination is never a copy target. A missing service must
+    # not block review of the available original.
+    target = None
+    if action != "keep-copy":
+        try:
+            _, desc, text, _ = validate(dict(handle=handle, description=row["description"],
+                                             instructions=body, destinations=[other]))
+            if desc == row["description"] and text == body:
+                target_version = fingerprint(handle, desc, text)
+                snapshot = await inspect_targets(library, principal, handle, target_version, [other], check)
+                if snapshot[other] is None:
+                    target = other
+        except HTTPException as error:
+            if error.status_code == 401:
+                raise
+        check()
+    ticket = fingerprint("copy", principal.session_hash, state["revision"], row["id"], version)
+    share = fingerprint(ticket, target) if target else None
+    if action == "review-copy":
+        return dict(review=ticket, share=share, destination=target, versionRef=version,
+                    handle=handle, description=row["description"], instructions=body)
+    pins = {RULE + engine: pin(row, version)}
+    if action == "share-copy":
+        if not share or data["review"] != share:
+            raise HTTPException(409, CONFLICT)
+        if (await original())[1] != version:
+            raise HTTPException(409, CONFLICT)
+        await publish(library, principal, other, handle, desc, text)
+        final = await inspect_targets(library, principal, handle, target_version, [other], check)
+        if not final[other] or (await original())[1] != version:
+            raise HTTPException(409, CONFLICT)
+        pins[RULE + other] = pin(final[other], target_version)
+    elif data["review"] != ticket:
+        raise HTTPException(409, CONFLICT)
+    check()
+    try:
+        store.pin_personal(owner, SCOPE, state["revision"], handle, pins)
+    except (PreferencesConflict, OSError, ValueError):
+        raise HTTPException(409, CONFLICT) from None
+    return dict(versionRef=version, destinations=[e for e in ENGINES if RULE + e in pins])
 
 
 async def reconcile(library, principal, rows, check):
@@ -124,6 +206,9 @@ async def reconcile(library, principal, rows, check):
     rows = [dict(row) for row in rows]
     rules = {(r["skillId"], r["ruleId"]): r["versionRef"] for r in state["rules"]
              if r["subject"] is None and r["ruleId"] in (RULE + "tutor", RULE + "classroom")}
+    for row in rows:
+        if individual(row):
+            row["canReviewCopy"] = True
     if not rules:
         return rows
     grouped = {}
@@ -262,26 +347,25 @@ async def select(library, principal, data, check):
     row = matches[0]
     handle = handle_of(row)
     result = dict(id=native_id, versionRef=None, review="native")
-    if layer in ("account", "user") and HANDLE.fullmatch(handle):
+    retained = engine == "tutor" and layer == "account" and handle == SOCRATIC_NATIVE
+    if individual(row) or retained:
         store = preferences(library)
         state = personal_state(store, principal.owner_id)
         bound = [r for r in state["rules"] if r["skillId"] == handle and
                  r["ruleId"] == RULE + engine and r["subject"] is None]
-        if bound:
-            async with client_for(library, principal, engine) as client:
-                version = await version_of(library, client, row)
-            check()
-            if personal_state(store, principal.owner_id)["revision"] != state["revision"]:
-                raise HTTPException(409, CONFLICT)
-            result.update(versionRef=version, review="personal-instructions")
-            if len(bound) != 1 or pin(row, version) != bound[0]["versionRef"]:
-                # Preserve native edits as independent versions. Choosing one
-                # never updates the original cross-engine binding.
-                choice = fingerprint(principal.session_hash, state["revision"], workspace, row["id"], version)
-                result["review"] = "changed"
-                if confirm != choice:
-                    result["confirm"] = choice
-    if confirm and result["review"] != "changed":
+        async with client_for(library, principal, engine) as client:
+            version = await version_of(library, client, row)
+        check()
+        if personal_state(store, principal.owner_id)["revision"] != state["revision"]:
+            raise HTTPException(409, CONFLICT)
+        result.update(versionRef=version, review="personal-instructions")
+        if retained or len(bound) != 1 or pin(row, version) != bound[0]["versionRef"]:
+            # Selecting one copy does not relink two independent versions.
+            choice = fingerprint(principal.session_hash, state["revision"], workspace, row["id"], version)
+            result["review"] = "changed" if bound else "independent"
+            if confirm != choice:
+                result["confirm"] = choice
+    if confirm and result["review"] not in ("changed", "independent"):
         raise HTTPException(409, CONFLICT)
     return result
 
@@ -292,7 +376,8 @@ def register_personal_skills(app, library, csrf, current):
     @app.post("/gateway/skill-library/{action}")
     async def write(action: str, request: Request, response: Response, principal=Depends(csrf)):
         response.headers["Cache-Control"] = "private, no-store"
-        if action not in ("review", "install", "select") or not library.config.continuous_frontend:
+        copies = ("review-copy", "keep-copy", "share-copy")
+        if action not in ("review", "install", "select", *copies) or not library.config.continuous_frontend:
             raise HTTPException(404, "Not found")
         if request.query_params or principal.origin != library.config.authority_origin:
             raise HTTPException(403, "Use the personal Skills page.")
@@ -302,6 +387,9 @@ def register_personal_skills(app, library, csrf, current):
             if current(request).session_hash != principal.session_hash:
                 raise HTTPException(401, "Session changed. Reopen Skills.")
 
+        if action in copies:
+            async with lock:
+                return await review_copy(library, principal, action, data, check)
         if action == "select":
             return await select(library, principal, data, check)
         proof = data.pop("review", None) if action == "install" else None

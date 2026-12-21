@@ -30,8 +30,9 @@ export function useSkillSelection(engine, context, onPick) {
       if(!current())return;
       if(result.id!==option.id)throw Error();
       if(result.confirm){
-        show(<>{option.name} changed. <button type="button" style={{textDecoration:"underline"}}
-          onClick={()=>choose(option,result.confirm)}>Use this edit · {result.versionRef.slice(7,19)}</button></>);
+        const independent=result.review==="independent";
+        show(<>{option.name}{independent ? " is a separate copy. " : " changed. "}<button type="button" style={{textDecoration:"underline"}}
+          onClick={()=>choose(option,result.confirm)}>{independent ? "Use this copy" : "Use this edit"} · {result.versionRef.slice(7,19)}</button></>);
         return;
       }
       show(null);

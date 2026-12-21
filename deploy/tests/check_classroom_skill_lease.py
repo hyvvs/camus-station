@@ -25,6 +25,36 @@ harness=tests/agent-runtime/runner-skills-registration.test.ts
 cat >> "$harness" <<'CASES'
 
 describe("Camus dispatch guard",()=>{
+  it("creates an owner skill without activating it and checks edits in the next conversation",async()=>{
+    const db=await import("@/lib/server/agent-runtime/user-skills");
+    const saved={id:"usk_created",name:"my-compare-method",title:"Compare two ideas",
+      description:"Check two claims.",content:"Check the evidence first.",
+      ownerId:"owner-1",version:1,createdAt:new Date(),updatedAt:new Date()};
+    const create=vi.spyOn(db,"createUserSkill").mockResolvedValue(saved);
+    let consumed=false;
+    try {
+      await runToBuildAgent({prompt:"Save this method"},[],[],async options=>{
+        const tool=options.tools.find(item=>item.name==="create_skill")!;
+        const result=await tool.execute("save",{name:saved.name,title:saved.title,
+          description:saved.description,instructions:saved.content});
+        expect(result.details).toMatchObject({name:saved.name,skillId:saved.id,source:"user"});
+        expect(create).toHaveBeenCalledWith("owner-1",{name:saved.name,title:saved.title,
+          description:saved.description,content:saved.content});
+        expect(options.systemPrompt).not.toContain(saved.id);
+        expect(options.systemPrompt).not.toContain(saved.content);
+      });
+      mocks.findUserSkillByRef.mockResolvedValue(saved);
+      mocks.listUserSkills.mockResolvedValue([saved]);
+      await runToBuildAgent({prompt:"Try it",skillId:saved.id},[],[],async options=>{
+        const tool=options.tools.find(item=>item.name==="read")!;
+        expect(await tool.execute("read",{path:"/__openmaic_user_skills__/usk_created/SKILL.md"})).toBeDefined();
+        mocks.listUserSkills.mockResolvedValue([{...saved,content:"Revised instructions",version:2}]);
+        await expect(options.transformContext!([])).rejects.toThrow("Review it in Skills");
+        consumed=true;
+      });
+      expect(consumed).toBe(true);
+    } finally { create.mockRestore(); }
+  });
   it("checks original instructions after a worker takeover, with fresh choices on a later message", async()=>{
     vi.stubEnv("MERGE_DESKTOP","1");
     try {

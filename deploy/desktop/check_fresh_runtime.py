@@ -579,6 +579,53 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             if args.direct_lesson and documents:
                 from check_evidence import check_evidence
                 verify_evidence=check_evidence(browser_request,csrf,recording['chat'],key)
+        # Use the packaged native store on disposable volumes. A process-local
+        # cache cannot satisfy this check after all containers are replaced.
+        check_pins = args.method_recovery and args.chat_controls and os.environ.get("CAMUS_CHECK_SKILL_PICKERS") == "1"
+        def skill_restart(phase):
+            compose('exec','-T','tutor-core-api','python','-B','-',phase,input=b"""
+import asyncio, sys
+from deeptutor.multi_user.paths import SYSTEM_ROOT
+from deeptutor.services import camus_skill_guard as guard
+from deeptutor.services.session.sqlite_store import SQLiteSessionStore
+
+async def verify():
+    receipt = guard._digest("fixture", "redelivery")[7:]
+    stamp = guard._digest("actor", "original")[7:].encode()
+    file = SYSTEM_ROOT / "camus-skill-deliveries" / receipt
+    database = SYSTEM_ROOT / "camus-fixture.sqlite3"
+    session = SYSTEM_ROOT / "camus-fixture-session"
+    first = sys.argv[1] == "before"
+    assert file.exists() == database.exists() == session.exists() == (not first)
+    guard._receipt(receipt, stamp)
+    store = SQLiteSessionStore(database)
+    skill = "my-study-check"
+    snapshot = ("fixture", {skill:"original"})
+    if first:
+        sid = (await store.create_session(title="Synthetic study"))["id"]
+        session.write_text(sid)
+        previous = (await store.get_session(sid)).get("preferences") or {}
+        update = {"skills":[skill], "unchanged":"retained"}
+        versions = guard.reconcile_chat(snapshot, [skill], None, previous)
+        await guard.retain_chat(store, sid, previous, update, versions)
+        await store.update_session_preferences(sid, update)
+    sid = session.read_text()
+    prefs = (await store.get_session(sid))["preferences"]
+    assert prefs["unchanged"] == "retained" and prefs["skills"] == [skill]
+    assert guard.reconcile_chat(snapshot, [skill], None, prefs) == prefs["camus_skill_versions"]
+    for attempt in (lambda: guard._receipt(receipt, guard._digest("actor","edited")[7:].encode()),
+                    lambda: guard.reconcile_chat(("fixture",{skill:"edited"}), [skill], None, prefs)):
+        try:
+            attempt()
+        except RuntimeError as err:
+            assert "A selected skill changed" in str(err)
+        else:
+            raise AssertionError("A changed decision was accepted")
+    assert file.read_bytes() == stamp and (await store.get_session(sid))["preferences"] == prefs
+asyncio.run(verify())
+""")
+        if check_pins:
+            skill_restart("before")
         marker=secrets.token_hex(32)
         compose('exec','-T','tutor-core-api','python','-c',"from pathlib import Path; import sys; Path('/app/data/.camus-packaging-marker').write_text(sys.stdin.read())",input=marker.encode())
         volumes={m['Name'] for v in details for m in v['Mounts'] if m['Type']=='volume'}
@@ -606,10 +653,18 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             check_review=prepare_review(project,browser_request,compose,partial(browser_request,jar=SimpleCookie()))
             guard_local_desktop_storage()
             restore_volumes()
+            if check_pins:
+                skill_restart("restored")
+                checks.append("Saved Chat choices and channel receipts reject changed skills after cold restore")
             check_review()
             if args.chat_controls:
                 status,body=browser_request('GET','/gateway/skill-library?dt_workspace=')
                 assert status==200, status
+                if args.paired_skills and os.environ.get("CAMUS_CHECK_SKILL_PICKERS")=="1":
+                    copies=[r for r in json.loads(body)['skills'] if r['name'] in ('Compare two ideas','my-compare-method')]
+                    assert len(copies)==2 and {r['origin'] for r in copies}=={'classroom','tutor'}
+                    assert all(r['review']=='personal-instructions' for r in copies)
+                    checks.append("Independent native copies and titles preserved across restore")
                 personal=[r for r in json.loads(body)['skills'] if r['name']=='my-study-check']
                 assert len(personal)==1 and personal[0]['review']=='personal-instructions'
                 saved=personal[0]

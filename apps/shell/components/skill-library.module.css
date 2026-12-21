@@ -62,6 +62,19 @@
 .row svg { margin:2px auto 0; color:var(--desktop-muted); }
 .row h3 { margin:0; font-size:16px; line-height:1.4; font-weight:600; }
 .row p, .note { color:var(--desktop-muted); margin:5px 0 0; font-size:14px; line-height:1.55; }
+.instructions {
+  max-height: min(30vh, 18rem);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.55;
+  padding: 12px;
+  background: var(--quiet);
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+}
+.instructions:focus-visible { outline: 2px solid var(--desktop-accent); }
 .package { grid-column:2/-1; min-width:0; font-size:14px; }
 .package summary { cursor:pointer; padding:6px 0; width:fit-content; color:var(--desktop-muted); }
 .package summary:hover, .package[open] summary { color:var(--text); }

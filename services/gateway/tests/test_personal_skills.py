@@ -55,6 +55,8 @@ class PersonalSkills(unittest.TestCase):
                 entries.update({r["name"]: "workspace" for r in self.workspace})
             entries.update(getattr(self, "overrides", {}))
             return httpx.Response(200, json={"skills": [dict(id=k, source=v) for k, v in entries.items()]})
+        if path == "/api/skills/" + fixture.SOCRATIC_NATIVE:
+            return httpx.Response(200, json=dict(self.account[-1], content=self.native_body))
         if path == "/api/skills/my-review":
             return httpx.Response(200, json=dict(self.account[-1], content=self.saved[engine]))
         if path.startswith("/api/agent/skills/"):
@@ -162,6 +164,126 @@ class PersonalSkills(unittest.TestCase):
         if code == 200:
             self.assertIn("no-store", response.headers["cache-control"])
         return response.json()
+
+    def copy(self, row, action="review-copy", proof=None, code=200):
+        response = self.client.post("/gateway/skill-library/" + action, headers=self.headers,
+                                    json=dict(id=row["id"], engine=row["origin"], review=proof))
+        self.assertEqual(response.status_code, code, response.text)
+        if code == 200:
+            self.assertIn("no-store", response.headers["cache-control"])
+        if action != "review-copy":
+            self.assertNotIn("Private fixture", response.text)
+        return response.json()
+
+    def test_edited_destination_has_its_own_review_and_no_overwrite(self):
+        initial = self.install()["versionRef"]
+        self.saved["classroom"] = "One edit"
+        row = next(r for r in self.rows() if r["origin"] == "classroom")
+        self.assertTrue(row["canReviewCopy"])
+        stale = self.copy(row)
+        self.assertEqual(stale["instructions"], "One edit")
+        self.assertIsNone(stale["destination"])
+        self.saved["classroom"] = "Two edits"
+        self.copy(row, "keep-copy", stale["review"], 409)
+        current = self.copy(row)
+        self.copy(row, "share-copy", current["review"], 409)
+        self.assertEqual(self.copy(row, "keep-copy", current["review"])["destinations"], ["classroom"])
+        self.assertEqual(self.choose("classroom")["review"], "personal-instructions")
+        self.assertEqual(self.choose()["versionRef"], initial)
+        self.assertEqual(len(self.rows()), 2)
+        self.assertEqual(self.created, ["tutor", "classroom"])
+
+    def test_agent_created_copy_needs_review_and_can_create_missing_chat_only(self):
+        self.saved["classroom"] = self.payload["instructions"]
+        self.classroom.append(dict(id="usk_personal", name="my-review", title="My method",
+                                   description=self.payload["description"], source="user"))
+        first = self.choose("classroom")
+        self.assertEqual(first["review"], "independent")
+        self.assertIn("confirm", first)
+        self.assertNotIn("confirm", self.choose("classroom", confirm=first["confirm"]))
+        row = next(r for r in fixture.SkillLibraryTests.catalog(self).json()["skills"]
+                   if r["name"] == "My method")
+        pending = self.copy(row)
+        self.assertEqual(pending["destination"], "tutor")
+        self.assertEqual(self.created, [])
+        self.copy(row, "share-copy", pending["review"], 409)
+        self.saved["classroom"] = "Updated elsewhere"
+        self.copy(row, "share-copy", pending["share"], 409)
+        self.saved["classroom"] = self.payload["instructions"]
+        self.assertEqual(self.copy(row, "share-copy", pending["share"])["destinations"], ["tutor", "classroom"])
+        self.assertEqual(self.created, ["tutor"])
+        self.assertEqual(self.choose()["review"], "personal-instructions")
+        self.assertEqual(self.choose("classroom")["review"], "personal-instructions")
+        self.copy(row, "share-copy", pending["share"], 409)
+        self.assertEqual(self.created, ["tutor"])
+
+    def test_chat_copy_recovers_when_classroom_disconnects_during_create(self):
+        self.payload["destinations"] = ["tutor"]
+        version = self.install()["versionRef"]
+        row, = self.rows()
+        review = self.copy(row)
+        self.assertEqual(review["destination"], "classroom")
+        self.interrupt = True
+        self.copy(row, "share-copy", review["share"], 409)
+        self.assertEqual(self.choose()["versionRef"], version)
+        self.assertEqual(list(self.saved), ["tutor"])
+        self.interrupt = False
+        again = self.copy(row)
+        self.copy(row, "share-copy", again["share"])
+        merged, = self.rows()
+        self.assertEqual(merged["versionRef"], version)
+        self.assertEqual(set(merged["targets"]), {"tutor", "classroom"})
+        self.assertEqual(self.created, ["tutor", "classroom", "classroom"])
+        self.assertIsNone(self.copy(row)["share"])
+
+    def test_changes_during_copy_leave_both_files_visible_without_silent_approval(self):
+        self.payload["destinations"] = ["tutor"]
+        self.install()
+        row, = self.rows()
+        review = self.copy(row)
+        self.change = True
+        self.copy(row, "share-copy", review["share"], 409)
+        self.assertEqual(self.saved["tutor"], "Updated elsewhere")
+        self.assertEqual(self.saved["classroom"], self.payload["instructions"])
+        self.assertEqual(len(self.rows()), 2)
+        self.assertEqual(self.choose()["review"], "changed")
+        self.assertEqual(self.choose("classroom")["review"], "independent")
+        self.assertIsNone(self.copy(row)["share"])
+        self.assertEqual(self.created, ["tutor", "classroom"])
+
+    def test_only_the_same_owner_and_native_copy_can_complete_review(self):
+        self.install()
+        self.saved["classroom"] = "Edited"
+        row = next(r for r in self.rows() if r["origin"] == "classroom")
+        proof = self.copy(row)["review"]
+        self.classroom[-1]["id"] = "usk_replacement"
+        self.copy(row, "keep-copy", proof, 409)
+        self.copy(dict(row, id="installed:other"), code=400)
+        self.classroom[-1]["id"] = "usk_personal"
+        self.revoke = True
+        self.copy(row, "keep-copy", proof, 401)
+
+    def test_removed_starter_leaves_a_separate_native_copy_with_a_fresh_choice(self):
+        handle = fixture.SOCRATIC_NATIVE
+        fixture.SkillLibraryTests.install(self)
+        self.account.append(dict(name=handle, source="user", description="Socratic learning"))
+        owner = self.config.local_subject
+        registry = fixture.SkillRegistry(self.config.state_dir / "skills")
+        revision = registry.detail(owner, "socratic-tutor")["revision"]
+        registry.remove(owner, "socratic-tutor", expected_revision=revision)
+        rows = fixture.SkillLibraryTests.catalog(self).json()["skills"]
+        self.assertNotIn("installed:socratic-tutor", {r["id"] for r in rows})
+        retained, = [r for r in rows if r["name"] == handle]
+        self.assertEqual(retained["review"], "independent-copy")
+        initial = self.choose(id=handle)
+        self.assertEqual(initial["review"], "independent")
+        self.native_body = "Private fixture edit."
+        edited = self.choose(id=handle, confirm=initial["confirm"])
+        self.assertNotEqual(initial["versionRef"], edited["versionRef"])
+        accepted = self.choose(id=handle, confirm=edited["confirm"])
+        self.assertNotIn("confirm", accepted)
+        self.assertEqual(accepted["versionRef"], edited["versionRef"])
+        self.assertEqual(self.created, [])
 
     def test_selection_rechecks_each_version_and_confirmation_never_relinks_an_edit(self):
         version = self.install()["versionRef"]

@@ -159,6 +159,50 @@ async function run(base, out) {
     }
     const handle="my-study-check";
     const dual=inventory.engines.classroom.status==="ready";
+    if(dual && process.env.CAMUS_CHECK_SKILL_PICKERS==="1"){
+      // Same owner store and fields as create_skill, without a model call.
+      const seeded=await page.evaluate(async()=>{
+        const form=new FormData();
+        const text="---\nname: my-compare-method\ntitle: Compare two ideas\ndescription: Check two claims.\n---\nCheck the evidence first.\n";
+        form.set("file",new File([text],"SKILL.md",{type:"text/markdown"}));
+        return (await fetch("/api/agent/skills",{method:"POST",body:form})).status;
+      });
+      assert.equal(seeded,201);
+      await library.getByRole("button",{name:"Refresh skills"}).click();
+      await input.fill("my-compare-method");
+      const source=list.getByRole("listitem").filter({hasText:"Compare two ideas"});
+      const review=source.getByRole("button",{name:"Review Classroom copy"});
+      await review.click();
+      const share=source.getByRole("button",{name:"Keep and add to Chat"});
+      await share.waitFor();
+      await source.getByText("Check the evidence first.",{exact:true}).waitFor();
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:900});
+        await share.scrollIntoViewIfNeeded();
+        await share.click({trial:true});
+        for(const el of await source.locator("pre,button").all()){
+          const b=await el.boundingBox();
+          assert(b && b.x>=0 && b.x+b.width<=width+1,"Copy controls clipped");
+        }
+        await page.screenshot({path:path.join(out,"copy-review-"+width+".png")});
+      }
+      await source.getByRole("button",{name:"Cancel"}).click();
+      assert.equal(await source.locator("pre").count(),0);
+      await review.click();
+      const done=page.waitForResponse(r=>r.url()===base+"/gateway/skill-library/share-copy");
+      await share.click();
+      const response=await done;
+      assert.equal(response.status(),200);
+      assert.deepEqual((await response.json()).destinations,["tutor","classroom"]);
+      await list.getByRole("heading",{name:"my-compare-method",exact:true}).waitFor();
+      await source.getByText(/^Version /).waitFor();
+      await review.click();
+      await source.getByRole("button",{name:"Keep in Classroom"}).waitFor();
+      assert.equal(await share.count(),0);
+      await input.fill("");
+      await page.setViewportSize({width:1440,height:900});
+      console.log("Reviewed a native Classroom copy in three widths, cancelled, copied to Chat and preserved both originals");
+    }
     await library.getByRole("button",{name:"Add skill",exact:true}).click();
     const form=library.locator("form");
     await form.getByLabel("Skill handle").fill("study-check");

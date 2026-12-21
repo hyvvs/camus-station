@@ -41,9 +41,13 @@ def chat_hooks(folder=None):
 """)
     selection = '        payload = {**payload, "skills": selected_skills, "mcp": selected_mcp}'
     request = replace_one(request, selection, selection + """
-        from deeptutor.services.camus_skill_guard import capture_chat
+        from deeptutor.services.camus_skill_guard import capture_chat, reconcile_chat, retain_chat
         skill_snapshot = None if handle is not None else capture_chat(selected_skills, choices)
+        skill_versions = reconcile_chat(skill_snapshot, selected_skills, choices, preferences)
 """)
+    save = '                await self.store.update_session_preferences(session["id"], preference_update)'
+    request = replace_one(request, save, """                await retain_chat(self.store, session["id"], preferences, preference_update, skill_versions)
+""" + save)
     checked[TURNS+"request_preparer.py"] = replace_one(
         request, '            payload=dict(payload),',
         '            payload={**payload, "_camus_skill_snapshot": skill_snapshot},')
@@ -124,10 +128,18 @@ _camus_install(_camus_sys.modules[__name__])
     source = (ROOT/"upstream/deeptutor"/partner).read_text(encoding="utf-8")
     if hashlib.sha256(source.encode()).hexdigest() != "a34cc4d4b31ce5d7cc3551a54ecb5c1602ef6f897aa62d74e5c6a705c735bf5f":
         raise ValueError("Review native Partner and channel execution before packaging")
+    inbox = "        self._tasks: set[asyncio.Task] = set()"
+    source = replace_one(source, inbox, inbox + """
+        from deeptutor.services.camus_skill_guard import attach_inbox
+        attach_inbox(self)""")
+    waiting = "        store = self._store_for(msg)"
+    source = replace_one(source, waiting, """        from deeptutor.services.camus_skill_guard import stage_delivery
+        stage_delivery(self, msg)
+""" + waiting)
     context = "    async def _run_turn("
     source = replace_one(source, context, """    from deeptutor.services.camus_skill_guard import watch_agent as _camus_agent
 
-    @_camus_agent()
+    @_camus_agent
 """ + context)
     manifest_call = "            skills_manifest = self._build_skills_manifest()"
     source = replace_one(source, manifest_call, """            from deeptutor.services.camus_skill_guard import bind_agent

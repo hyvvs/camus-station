@@ -152,7 +152,11 @@ class SkillLibrary:
         canonical = next((row for row in rows if row["id"] == "installed:socratic-tutor"), None)
         native = next((row for row in rows if row["origin"] == "tutor" and
                        row["native"]["id"] == SOCRATIC_NATIVE and row["native"]["layer"] == "account"), None)
-        if canonical is None or native is None:
+        if native is None:
+            return rows
+        # A retained file never inherits the removed or replaced package's trust.
+        native["review"] = "independent-copy"
+        if canonical is None:
             return rows
         registry = SkillRegistry(self.config.state_dir / "skills")
         try:

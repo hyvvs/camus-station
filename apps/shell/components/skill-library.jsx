@@ -155,7 +155,52 @@ function PackageControls({row,onChange}) {
   </details>;
 }
 
-function Entry({row,onChange}) {
+function CopyReview({row,onChange}) {
+  const [preview,setPreview]=useState(null);
+  const [busy,work]=useState(false);
+  const [error,warn]=useState("");
+  const here=destinations[row.origin];
+  async function review(action) {
+    if(busy)return;
+    warn("");
+    work(true);
+    try {
+      const result=await gatewayPost("/skill-library/"+action,{
+        engine:row.origin,id:row.id,
+        review:action==="share-copy" ? preview.share : preview?.review ?? null
+      });
+      if(action==="review-copy") {
+        setPreview(result);
+        return;
+      }
+      setPreview(null);
+      onChange("Reviewed "+result.destinations.map(key=>destinations[key]).join(" and ")+" instructions.");
+      window.dispatchEvent(new Event("camus:skills-changed"));
+    } catch(e) {
+      setPreview(null);
+      warn(e.status ? e.message : "Refresh Skills to check what was saved.");
+    } finally { work(false); }
+  }
+  return <div className={css.package}>
+    {!preview ? <button type="button" disabled={busy} onClick={()=>review("review-copy")}>
+      {busy ? "Checking…" : "Review "+here+" copy"}
+    </button> : <>
+      {preview.description!==row.description && <p dir="auto">{preview.description}</p>}
+      <pre className={css.instructions} aria-label="Skill instructions" dir="auto" tabIndex={0}>{preview.instructions}</pre>
+      <p>/{preview.handle} · {preview.versionRef.slice(7,19)} · Permissions and other copies stay unchanged.</p>
+      <div className={css.actions}>
+        <button type="button" disabled={busy} onClick={()=>setPreview(null)}>Cancel</button>
+        {preview.destination && <button type="button" disabled={busy} onClick={()=>review("share-copy")}>
+          Keep and add to {destinations[preview.destination]}
+        </button>}
+        <button type="button" disabled={busy} onClick={()=>review("keep-copy")}>Keep in {here}</button>
+      </div>
+    </>}
+    {error && <p role="alert">{error}</p>}
+  </div>;
+}
+
+function Entry({row,onChange,general}) {
   const {native, availability}=row;
   const target=native?.engine || "installed";
   const Icon=target==="tutor" ? MessageCircle : target==="classroom" ? Presentation : Shapes;
@@ -172,8 +217,11 @@ function Entry({row,onChange}) {
       <small>{disabled && row.targets ? "Chat off here" : label}</small>
       {row.review==="personal-instructions" && <small title={row.versionRef}>Version {row.versionRef.slice(7,19)}</small>}
       {row.review==="changed" && <small>Edited separately</small>}
+      {row.review==="independent-copy" && <small>Independent copy · No package permissions</small>}
       {row.review==="check-unavailable" && <small>Version unverified</small>}
     </div>
+    {general && !disabled && !row.targets && row.canReviewCopy &&
+      <CopyReview row={row} onChange={onChange}/>}
     {row.package && <PackageControls row={row} onChange={onChange}/>}
   </li>;
 }
@@ -283,7 +331,7 @@ function Collection({scope,learningHref,classroomHref}) {
         Some skills couldn’t load ({inventory.missing.join(", ")}). Refresh to try again.
       </p>}
       {rows.length>0 ? <ul aria-label="Skills" className={css.list}>
-        {rows.map(row=><Entry key={row.id} row={row} onChange={message=>{confirm(message); refresh();}}/>)}
+        {rows.map(row=><Entry key={row.id} row={row} general={scope===""} onChange={message=>{confirm(message); refresh();}}/>)}
       </ul> : inventory && !inventory.error && !inventory.missing.length &&
         <p className={css.note}>{needle || target ? "No skills match this search." : "No skills in this workspace yet."}</p>}
     </div>

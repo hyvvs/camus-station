@@ -76,7 +76,7 @@ else:
         return path, service, sources
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("change", ["none", "queued", "edited", "withdrawn", "shadow", "paused", "resume"])
+    @pytest.mark.parametrize("change", ["none", "queued", "edited", "withdrawn", "shadow", "paused", "resume", "reopen"])
     async def test_native_turn(partners_root, fake_orchestrator, library, tmp_path, monkeypatch, change):
         path, service, sources = library
         store = SQLiteSessionStore(tmp_path / "history.sqlite3")
@@ -136,6 +136,37 @@ else:
         detail = await store.get_session_with_messages(session["id"])
         assert detail["preferences"]["skills"] == [NAME]
         assert "_camus_skill" not in repr(detail)
+        if change == "reopen":
+            sid = session["id"]
+            preferences = detail["preferences"]
+            assert list(preferences["camus_skill_versions"]) == [guard._digest(NAME)]
+            assert BODY not in repr(preferences)
+            await store.update_session_preferences(sid, {"untouched": "kept"})
+            reopened = TurnRuntimeManager(SQLiteSessionStore(tmp_path / "history.sqlite3"))
+
+            async def submit(**extra):
+                _, job = await reopened.start_turn(dict(content="Continue", session_id=sid,
+                                                        language="en", **extra))
+                async for _ in reopened.subscribe_turn(job["id"], after_seq=0):
+                    pass
+
+            await submit()
+            assert len(seen) == 4
+            path.write_text(TEXT + "Changed.")
+            for fields in ({}, {"skills": [NAME]}, {"skills": [NAME], "config": command["config"]}):
+                with pytest.raises(RuntimeError, match="A selected skill changed"):
+                    await submit(**fields)
+            assert len(seen) == 4
+            assert (await store.get_session(sid))["preferences"]["camus_skill_versions"] == preferences["camus_skill_versions"]
+            updated = dict(CHOICE, versionRef=guard._version(service.get_detail(NAME)))
+            await submit(skills=[NAME], config={"_camus_skill_choices": [updated]})
+            await submit()
+            assert len(seen) == 8 and seen[-1].endswith("Changed.")
+            await submit(skills=[])
+            current = (await store.get_session(sid))["preferences"]
+            assert current["skills"] == [] and current["camus_skill_versions"] == {}
+            assert current["untouched"] == "kept"
+            return
         if change == "queued":
             assert not seen and "A selected skill changed" in str(events)
         elif change == "paused":
@@ -144,6 +175,22 @@ else:
             assert len(seen) == 3 and seen[-1] == "Continue"
         else:
             assert len(seen) == 2 and NAME in seen[0] and BODY in seen[1], str(events)[-500:]
+
+    @pytest.mark.asyncio
+    async def test_old_client_and_concurrent_reselection(tmp_path):
+        old = guard.reconcile_chat(("scope", {"a":"one","b":"two"}), ["a","b"], None, {})
+        preferences = {"skills":["a","b"], "camus_skill_versions":old}
+        updated = ("scope", {"a":"three","b":"four"})
+        with pytest.raises(RuntimeError, match="changed"):
+            guard.reconcile_chat(updated, ["a","b"], [{"id":"a"}], preferences)
+        new = guard.reconcile_chat(updated, ["a"], [{"id":"a"}], preferences)
+        assert list(new) == [guard._digest("a")]
+        store = SQLiteSessionStore(tmp_path / "shared.db")
+        sid = (await store.create_session(title="Study"))["id"]
+        await store.update_session_preferences(sid, {"skills":["a"], "camus_skill_versions":new})
+        with pytest.raises(RuntimeError, match="changed"):
+            await guard.retain_chat(store, sid, preferences, {}, old)
+        assert (await store.get_session(sid))["preferences"]["camus_skill_versions"] == new
 
     def test_multiple_skills_grants_and_shadowing(library):
         path, service, sources = library
@@ -226,6 +273,50 @@ else:
         else:
             assert len(seen) == 1 and "A selected skill changed" in final
         assert guard._active.get() is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("case", ["same", "queue-edit", "restart-edit", "torn", "new-message", "no-id", "scope"])
+    @pytest.mark.parametrize(("channel", "field", "identifier"), [
+        ("telegram", "message_id", 192),
+        ("matrix", "event_id", "$private-event"),
+        ("web", "client_submission_id", "private-submission"),
+    ])
+    async def test_delivery(partners_root, fake_orchestrator, case, channel, field, identifier):
+        from deeptutor.multi_user.paths import SYSTEM_ROOT
+        service = get_content_workspace_service()
+        workspace = service.create_workspace("Study")
+        path = write_skill(Path(workspace["path"]) / "skills")
+        config = PartnerConfig(name="Ada", workspace_id=workspace["workspace_id"])
+        runner = _runner(partners_root, config)
+        msg = _msg(content="private question", channel=channel)
+        if case != "no-id":
+            msg.metadata[field] = identifier
+        original = dict(msg.metadata)
+        await runner.bus.publish_inbound(msg)
+        assert msg.metadata == original
+        if case != "no-id":
+            receipt, = (SYSTEM_ROOT / "camus-skill-deliveries").iterdir()
+            assert len(receipt.name) == 64 and len(receipt.read_bytes()) == 64
+            assert int(receipt.name, 16) and int(receipt.read_bytes(), 16)
+        msg = await runner.bus.consume_inbound()
+        if case in {"queue-edit", "restart-edit", "new-message", "no-id"}:
+            path.write_text(TEXT + "Changed.")
+        if case == "torn":
+            receipt.write_bytes(b"partial")
+        if case == "scope":
+            config = PartnerConfig(name="Ada", workspace_id=service.create_workspace("Other")["workspace_id"])
+        if case not in {"queue-edit", "no-id"}:
+            runner = _runner(partners_root, config)
+            msg = _msg(content="private question", channel=channel)
+            msg.metadata[field] = "next" if case == "new-message" else original[field]
+        fake_orchestrator.script = finish("Done")
+        result = await runner.process_message(msg)
+        if case in {"same", "new-message"}:
+            assert result == "Done" and len(fake_orchestrator.seen_contexts) == 1
+        else:
+            assert "A selected skill changed" in result and not fake_orchestrator.seen_contexts
+        if case == "torn":
+            assert receipt.read_bytes() == b"partial"
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("channel", ["web", "web_group", "telegram", "feishu"])

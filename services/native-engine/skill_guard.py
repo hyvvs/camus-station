@@ -1,5 +1,6 @@
 """Native selections only narrow access. Re-resolve the actor and grants at use."""
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import contextmanager
+from copy import copy
 from contextvars import ContextVar
 from functools import wraps
 from hashlib import sha256
@@ -79,6 +80,40 @@ def capture_chat(selected, choices):
     return _snapshot(selected, choices)
 
 
+_SAVED = "camus_skill_versions"
+
+
+def reconcile_chat(snapshot, selected, choices, previous):
+    """Match saved names one by one. A new pick can only replace its own pin."""
+    if snapshot is None:
+        return None
+    scope, pins = snapshot
+    prior = previous.get(_SAVED, {})
+    if not isinstance(prior, dict):
+        if selected:
+            raise RuntimeError(_STOP)
+        prior = {}
+    picked = {item["id"] for item in choices or ()}
+    current = {}
+    for name in selected:
+        key = _digest(name)
+        current[key] = _digest(scope, pins[name])
+        if key in prior and prior[key] != current[key] and name not in picked:
+            raise RuntimeError(_STOP)
+    return current
+
+
+async def retain_chat(store, session_id, previous, update, versions):
+    """Under the native turn lease, reject stale writes without replacing preferences."""
+    if versions is None or (not versions and _SAVED not in previous):
+        return
+    latest = await store.get_session(session_id)
+    if not latest or any((latest.get("preferences") or {}).get(key) != previous.get(key)
+                         for key in ("skills", _SAVED)):
+        raise RuntimeError(_STOP)
+    update[_SAVED] = versions
+
+
 class _Lease:
     def __init__(self, snapshot, selected):
         self.snapshot = snapshot
@@ -115,15 +150,86 @@ class _AgentLease(_Lease):
     """The channel sender is not necessarily the Partner's content owner."""
 
 
-@asynccontextmanager
-async def watch_agent():
-    # Primary and backup model attempts are the same inbound message.
-    lease = _AgentLease(None, ())
-    token = _active.set(lease)
+def _delivery_key(runner, msg):
+    metadata = msg.metadata or {}
+    event = next(((field, metadata[field]) for field in ("message_id", "event_id", "client_submission_id")
+                  if type(metadata.get(field)) in (int, str) and str(metadata[field]).strip()), None)
+    if event is None:
+        return None
+    return _digest(runner.partner_id, msg.channel, msg.chat_id, msg.sender_id, event)[7:]
+
+
+def _receipt(key, stamp):
+    """No message content, paths, room IDs or credentials in the persisted receipt."""
+    from deeptutor.multi_user.paths import SYSTEM_ROOT
+
+    directory = SYSTEM_ROOT / "camus-skill-deliveries"
+    if directory.is_symlink():
+        raise RuntimeError(_STOP)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    file = directory / key
     try:
-        yield lease
-    finally:
-        _active.reset(token)
+        fd = os.open(file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        if file.is_symlink() or not file.is_file() or file.stat().st_size != len(stamp) or file.read_bytes() != stamp:
+            raise RuntimeError(_STOP) from None
+    else:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(stamp)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+
+def stage_delivery(runner, msg):
+    """Capture before waiting for the bus or session lock, without touching channel metadata."""
+    if os.environ.get("CAMUS_LOCAL_WORKSPACE") != "1" or hasattr(msg, "_camus_delivery"):
+        return
+    from deeptutor.services.partners.workspace_binding import partner_content_context
+
+    try:
+        identity = copy(msg)
+        runner._identify(identity)
+        actor = getattr(identity.actor, "id", None)
+        with partner_content_context(runner.partner_id, runner.config):
+            scope, pins = _snapshot([])
+        key = _delivery_key(runner, msg)
+        if key:
+            stamp = _digest(scope, actor, msg.session_key, sorted(pins.items()))[7:].encode()
+            _receipt(key, stamp)
+        msg._camus_delivery = (actor, (scope, pins))
+    except Exception:
+        # Keep routing and non-model commands available. Orchestration fails
+        # closed inside the ordinary Partner error and channel delivery path.
+        msg._camus_delivery = None
+
+
+def attach_inbox(runner):
+    if os.environ.get("CAMUS_LOCAL_WORKSPACE") != "1":
+        return
+    publish = runner.bus.publish_inbound
+
+    @wraps(publish)
+    async def enqueue(msg):
+        stage_delivery(runner, msg)
+        await publish(msg)
+    runner.bus.publish_inbound = enqueue
+
+
+def watch_agent(run):
+    @wraps(run)
+    async def invoke(runner, msg, *args, **kwargs):
+        # A primary attempt and fallback belong to the same inbound message.
+        stage_delivery(runner, msg)
+        saved = getattr(msg, "_camus_delivery", None)
+        lease = _AgentLease(None, ())
+        if os.environ.get("CAMUS_LOCAL_WORKSPACE") == "1":
+            lease.snapshot = saved[1] if saved and saved[0] == getattr(msg.actor, "id", None) else ()
+        token = _active.set(lease)
+        try:
+            return await run(runner, msg, *args, **kwargs)
+        finally:
+            _active.reset(token)
+    return invoke
 
 
 def bind_agent():
