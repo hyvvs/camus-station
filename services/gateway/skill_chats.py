@@ -107,6 +107,28 @@ class SkillChats:
             raise ValueError("invalid skill-chat storage record")
         return record
 
+    def check_job(self, owner, workspace, chat_id, engine, job_id, pin):
+        """Keep the original opaque pin even when a worker loses its in-memory state."""
+        if engine not in ("tutor", "classroom") or not re.fullmatch("[a-f0-9]{64}", pin):
+            raise ValueError("invalid skill job")
+        with _LOCK:
+            self._read(owner, workspace, chat_id)
+            path = (self._directory(owner, workspace) / "jobs" / chat_id / engine
+                    / _key(job_id, "job"))
+            if path.resolve() != path:
+                raise ValueError("invalid skill job storage")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                # A torn checkpoint is deliberately unusable. Never overwrite an
+                # existing pin with the latest selection on worker recovery.
+                with path.open("x", encoding="ascii") as stream:
+                    stream.write(pin)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+            except FileExistsError:
+                if path.read_text(encoding="ascii") != pin:
+                    raise RevisionConflict("skill selection changed since this job started")
+
     def _write(self, record: dict[str, Any]) -> None:
         path = self._path(record["ownerId"], record["workspaceId"], record["chatId"])
         path.parent.mkdir(parents=True, exist_ok=True)

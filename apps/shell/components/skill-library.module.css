@@ -6,6 +6,7 @@
 }
 .head, .caption, .tools, .filters { flex-wrap:wrap; }
 .head { margin-bottom:22px; gap:12px; }
+.findStarter { color:inherit; font:inherit; font-size:14px; cursor:pointer; padding:9px 14px; border-radius:12px; background:var(--quiet); border:1px solid var(--rim); }
 .head h1 { margin:0 auto 0 0; font-size:clamp(28px,3vw,36px); letter-spacing:-.04em; }
 .library a, .tools button {
   justify-content:center;
@@ -61,6 +62,17 @@
 .row svg { margin:2px auto 0; color:var(--desktop-muted); }
 .row h3 { margin:0; font-size:16px; line-height:1.4; font-weight:600; }
 .row p, .note { color:var(--desktop-muted); margin:5px 0 0; font-size:14px; line-height:1.55; }
+.package { grid-column:2/-1; min-width:0; font-size:14px; }
+.package summary { cursor:pointer; padding:6px 0; width:fit-content; color:var(--desktop-muted); }
+.package summary:hover, .package[open] summary { color:var(--text); }
+.package .actions, .version { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+.version { padding-top:10px; border-top:1px solid var(--rim); }
+.package p { max-width:67ch; }
+.package button { margin-left:0; font:inherit; color:inherit; padding:8px 12px; background:transparent; border-radius:12px; border:1px solid var(--rim); cursor:pointer; }
+.package .actions button:last-child { background:var(--quiet); }
+.package :is(summary,button):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+.package button:hover { background:var(--rim); }
+.package button:disabled { opacity:.6; cursor:wait; }
 .note { padding:16px 0; border-top:1px solid var(--rim); }
 .where { font-size:14px; line-height:1.5; text-align:right; }
 .where small { display:block; font-size:13px; margin-top:5px; color:var(--desktop-muted); }

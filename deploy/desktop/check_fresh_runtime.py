@@ -190,9 +190,34 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
             result=status.getresponse()
             assert result.status==200 and result.read(), f"Shell returned HTTP {result.status}"
             status.close()
+        packages = args.method_recovery and chat_controls and os.environ.get("CAMUS_CHECK_SKILL_PACKAGES")=="1"
+        if packages:
+            assert project.startswith('camus-runtime-smoke-')
+            compose('exec','-T','-w','/tmp/gateway','gateway','python','-B','-',input=b"""
+import io,zipfile
+from identity import GatewayConfig
+from skill_registry import SkillRegistry,ReviewedImport
+from skill_archives import inspect_zip
+
+config = GatewayConfig.from_env()
+owner = config.local_subject
+registry = SkillRegistry(config.state_dir / 'skills')
+assert config.local_workspace and not registry.list(owner)
+def edition(text):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, 'w') as archive:
+        archive.writestr('SKILL.md', text)
+        archive.writestr('LICENSE', 'Synthetic test notice')
+    raw = stream.getvalue()
+    return raw, ReviewedImport(inspect_zip(raw).sha256, 'SKILL.md', 'study-package',
+        'Study package', ('MIT',), ('LICENSE',), 'synthetic', 'TEST-RESTORE', True)
+row = registry.install(owner, *edition('An exercise'))
+registry.stage_update(owner,'study-package', *edition('A revised exercise'),
+    expected_revision=row['revision'],installation_id=row['installationId'])
+""")
         if chat_controls:
             subprocess.run(['node',str(ROOT/'deploy/tests/check_chat_controls.cjs'),
-                            f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=110,check=True)
+                            f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=160,check=True)
             checks.append('Chat controls on desktop and compact displays in a fresh browser')
         jar=SimpleCookie()
         def browser_request(method,path,body=None,extra=None,host=runtime_host,*,jar=jar):
@@ -223,6 +248,9 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
         assert status==200 and json.loads(body)['authenticated'] is True, f'Native loopback transport status {status}'
         status,body=browser_request('GET','/api/health');assert status==200
         checks.append('The configured loopback session reaches both real native transports without a separate sign-in')
+        if packages:
+            from check_skill_packages import verify_starter
+            restored_starter=verify_starter(project,compose,browser_request,csrf)
         def check_optional(expected=True):
             if 'optionalProviders' not in pointer:
                 return
@@ -597,6 +625,33 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
                 status,body=browser_request('GET','/gateway/auth/csrf')
                 assert status==200
                 headers={'X-CSRF-Token':json.loads(body)['csrfToken']}
+                if packages:
+                    restored_starter(headers)
+                    checks.append('Kept skill authorization across worker restart, pause, re-enable and removal')
+                    def package():
+                        status,body=browser_request('GET','/gateway/skill-library?dt_workspace=')
+                        assert status==200 and 'installed' not in json.loads(body)['engines']
+                        return [r for r in json.loads(body)['skills'] if r['id']=='installed:study-package']
+                    row,=package()
+                    previous,=row['package']['versions']
+                    assert previous['kind']=='rollback' and not row['package']['enabled']
+                    assert previous['versionRef']==(out/'first-version.txt').read_text(encoding='ascii')
+                    def change(row, action, target=None, expected=200):
+                        data={key:row['package'][key] for key in ('skillId','installationId','revision','scopeRevision')}
+                        assert data['skillId']=='study-package'
+                        status,_=browser_request('POST','/gateway/skill-library/packages/manage',
+                            json.dumps(dict(data,action=action,target=target)),headers)
+                        assert status==expected, status
+                    change(row,'switch',previous['versionRef'])
+                    change(row,'remove',expected=409)
+                    old,=package()
+                    assert old['versionRef']==previous['versionRef'] and not old['package']['enabled']
+                    change(old,'enable')
+                    installed,=package()
+                    assert installed['package']['enabled']
+                    change(installed,'remove')
+                    assert not package()
+                    checks.append('Reviewed package update, cold restore, rollback, stale removal, enable and removal')
                 def select_personal(confirm=None):
                     data=dict(engine='tutor',workspace='',id='my-study-check',layer='account',confirm=confirm)
                     status,body=browser_request('POST','/gateway/skill-library/select',json.dumps(data),headers)

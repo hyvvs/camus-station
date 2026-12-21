@@ -6,6 +6,8 @@ No transcript copying, schema migration, execution permission or global always f
 import hashlib
 import hmac
 import os
+
+import httpx
 import re
 from html import escape
 from fastapi import Depends, HTTPException, Request
@@ -66,6 +68,36 @@ async def kept_skill_manifest(store, session_id, original):
     return original+"\n\n[Conversation skill selection]\n"+state+"\n"+"\n".join(blocks)
 
 
+async def check_skill_job(store, session_id, turn_id, pin=None):
+    """Check the stored projection, never instructions supplied by a message."""
+    session = await store.get_session(session_id)
+    saved = ((session or {}).get("preferences") or {}).get(KEY)
+    bindings = saved.get("bindings", []) if saved else []
+    if not any(row.get("status") == "active" for row in bindings):
+        if pin is not None:
+            raise RuntimeError("The conversation skill was paused or ended.")
+        return None
+    for binding in bindings:
+        validate_binding(binding)
+    try:
+        async with httpx.AsyncClient(base_url="http://gateway:8000", timeout=10,
+                                     follow_redirects=False, trust_env=False) as client:
+            response = await client.post("/internal/skills/check",
+                headers={"X-Gateway-Internal-Secret": os.environ["GATEWAY_INTERNAL_SECRET"]},
+                json={"chatId": saved["chatId"], "session": session_id, "bindings": bindings,
+                      "job": turn_id, "pin": pin})
+            if response.status_code == 200:
+                current = response.json().get("pin")
+                if isinstance(current, str) and re.fullmatch("[a-f0-9]{64}", current) and (
+                        pin is None or hmac.compare_digest(current, pin)):
+                    latest = await store.get_session(session_id)
+                    if ((latest or {}).get("preferences") or {}).get(KEY) == saved:
+                        return current
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    raise RuntimeError("Skill access changed or could not be verified. Reopen Skills before continuing.")
+
+
 def install_skill_chat_route(app, require_learning, auth_enabled):
     from deeptutor.services.session.turns.executor import TurnExecutor
     from deeptutor.services.session import get_session_store
@@ -111,3 +143,4 @@ def install_skill_chat_route(app, require_learning, auth_enabled):
         import inspect
         if "skill_manifest_extension" not in inspect.getsource(TurnExecutor):raise RuntimeError("Pinned native conversation hook is missing")
         TurnExecutor.skill_manifest_extension=staticmethod(kept_skill_manifest)
+        TurnExecutor.camus_check_skill_job=staticmethod(check_skill_job)

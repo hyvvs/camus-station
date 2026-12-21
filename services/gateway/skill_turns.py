@@ -10,6 +10,8 @@ version and capability envelope, and enforce runner isolation before a call.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import json
 from typing import Callable
 
 from merge_contracts import parse_invocation, validate_manifests
@@ -85,6 +87,65 @@ class SkillTurns:
             owner, workspace, chat_id, revision=revision, action="attach",
             skill_id=skill_id, version_ref=enabled[skill_id]["versionRef"],
         )
+
+    def _checkpoint(self, owner, workspace, chat_id, text, engine, job_id, subject):
+        """Recompute a job pin from current stores. Never trust a client-supplied plan."""
+        if engine not in ("tutor", "classroom") or not isinstance(job_id, str) or not job_id:
+            raise SelectionError("a native job identity is required")
+        chat = self.chats.get(owner, workspace, chat_id)
+        prefs = self.preferences.get(owner, workspace)
+        plan = self.prepare_turn(owner, workspace, chat_id, text, subject=subject)
+        if not plan["skills"] or any(item["status"] != "approved" for item in plan["skills"]):
+            raise SelectionError("review skill availability and permissions before continuing")
+        evidence = []
+        for item in plan["skills"]:
+            name, version = item["skillId"], item["versionRef"]
+            row = self.registry.detail(owner, name, workspace=workspace)
+            entry = self.resolve_manifest(owner, name, version)
+            if (not entry or not row["enabled"] or row["versionRef"] != version
+                    or entry.authorization.skill_id != name or entry.authorization.version != version
+                    or entry.manifest.get("id") != name):
+                raise SelectionError("the reviewed package changed")
+            payload = self.registry.verified_package(owner, name, version)
+            if payload["SKILL.md"].decode("utf-8-sig") != item["guidance"]:
+                raise SelectionError("skill text changed")
+            evidence.append((row, entry))
+        # Verify again after the last file read. This also covers a permission
+        # change on the first method while a later method was loading.
+        stamps = []
+        for item, (row, entry) in zip(plan["skills"], evidence):
+            name = row["skillId"]
+            auth = entry.authorization
+            decision, withdrawals = self.permissions.job_decision(owner, workspace, chat_id, auth)
+            if (decision.status != "approved" or sorted(decision.capabilities) != item["capabilities"]
+                    or self.resolve_manifest(owner, name, row["versionRef"]) != entry
+                    or self.registry.detail(owner, name, workspace=workspace) != row):
+                raise SelectionError("skill access changed during preparation")
+            stamps.append([name, row["installationId"], row["versionRef"], row["enablementRevision"],
+                           row["review"], auth.key(), auth.verified_source, auth.starter_pack,
+                           entry.manifest, item["origin"], decision.reason, withdrawals])
+        if (self.chats.get(owner, workspace, chat_id) != chat
+                or self.preferences.get(owner, workspace) != prefs):
+            raise SelectionError("conversation or skill settings changed")
+        material = [owner, workspace, chat_id, engine, job_id, chat["revision"], prefs["revision"],
+                    subject, text, stamps]
+        pin = hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"),
+                                        allow_nan=False).encode()).hexdigest()
+        return pin, plan
+
+    def prepare_job(self, owner, workspace, chat_id, text, *, engine, job_id, subject=None):
+        """Return only the opaque checkpoint for the trusted queue."""
+        pin, _ = self._checkpoint(owner, workspace, chat_id, text, engine, job_id, subject)
+        self.chats.check_job(owner, workspace, chat_id, engine, job_id, pin)
+        return pin
+
+    def resume_job(self, owner, workspace, chat_id, text, *, engine, job_id, pin, subject=None):
+        """Validate before first delivery, continuation and every privileged handoff."""
+        current, plan = self._checkpoint(owner, workspace, chat_id, text, engine, job_id, subject)
+        if current != pin:
+            raise SelectionError("skill selection changed since this job was prepared")
+        self.chats.check_job(owner, workspace, chat_id, engine, job_id, current)
+        return plan
 
     def prepare_turn(self, owner: str, workspace: str, chat_id: str, text: str, *,
                      subject: str | None = None) -> dict:

@@ -108,6 +108,46 @@ async function run(base, out) {
     assert.equal((await again).status(),200);
     await list.waitFor();
     await page.setViewportSize({width:1440,height:900});
+    if(process.env.CAMUS_CHECK_SKILL_PACKAGES==="1"){
+      const first=inventory.skills.find(row=>row.id==="installed:study-package");
+      assert(first && !first.package.enabled);
+      require("node:fs").writeFileSync(path.join(out,"first-version.txt"),first.versionRef);
+      const item=list.getByRole("listitem").filter({hasText:"Study package"});
+      const button=name=>item.getByRole("button",{name,exact:true});
+      const summary=item.locator("summary");
+      async function change(name){
+        const sent=page.waitForResponse(r=>r.url()===base+"/gateway/skill-library/packages/manage");
+        const refreshed=page.waitForResponse(r=>r.url().startsWith(base+"/gateway/skill-library?"));
+        await button(name).click();
+        assert.equal((await sent).status(),200);
+        assert.equal((await refreshed).status(),200);
+        await summary.waitFor();
+      }
+      await input.fill("Study package");
+      await summary.click();
+      await change("Enable in General");
+      await item.getByText(/On in General/).click();
+      await button("Remove package").click();
+      await button("Confirm removal").waitFor();
+      await button("Cancel").click();
+      await button("Review update").click();
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:width>600?900:780});
+        await button("Apply update").scrollIntoViewIfNeeded();
+        await button("Apply update").click({trial:true});
+        for(const el of [summary,button("Cancel"),button("Apply update")]){
+          const box=await el.boundingBox();
+          assert(box && box.x>=0 && box.x+box.width<=width+1,"Package review clipped");
+        }
+        await page.screenshot({path:path.join(out,"package-"+width+".png")});
+      }
+      await change("Apply update");
+      await item.getByText(/Off in General/).click();
+      await button("Review rollback").click();
+      await button("Roll back").waitFor();
+      await input.fill("");
+      await page.setViewportSize({width:1440,height:900});
+    }
     const handle="my-study-check";
     const dual=inventory.engines.classroom.status==="ready";
     await library.getByRole("button",{name:"Add skill",exact:true}).click();

@@ -25,6 +25,25 @@ def chat_hooks(folder=None):
     # A stand-alone worker can import the native classes without ever running
     # the API installer. Give those extension points a conservative default.
     # An installed worker replaces both defaults with the reviewed handlers.
+    # The packaged worker owns the live turn. Verify a kept skill before
+    # constructing its manifest and again after each learner input wait.
+    worker = checked[TURNS+"executor.py"]
+    start = "            skills_manifest = skill_manifest()"
+    resume = "                return await reply_queue.get()"
+    dispatch = "            context = UnifiedContext("
+    if any(worker.count(anchor) != 1 for anchor in (start, resume, dispatch)):
+        raise ValueError("Review native skill dispatch and input resumption")
+    worker = worker.replace(start, """            skill_check = getattr(self, "camus_check_skill_job", None)
+            skill_pin = await skill_check(self.store, session_id, turn_id) if skill_check else None
+""" + start)
+    worker = worker.replace(dispatch, """            if skill_check and await skill_check(self.store, session_id, turn_id, skill_pin) != skill_pin:
+                raise RuntimeError("The conversation skill changed. Reopen Skills before continuing.")
+""" + dispatch)
+    checked[TURNS+"executor.py"] = worker.replace(resume, """                reply = await reply_queue.get()
+                if skill_check and skill_pin is not None:
+                    await skill_check(self.store, session_id, turn_id, skill_pin)
+                    await self.skill_manifest_extension(self.store, session_id, "")
+                return reply""")
     checked[TURNS+"executor.py"] += """
 
 async def _camus_unconfigured(self, execution):
@@ -32,6 +51,8 @@ async def _camus_unconfigured(self, execution):
     if (not session or (session.get("preferences") or {}).get("camus_passage") is not None
             or "_camus_passage" in execution.payload):
         raise RuntimeError("Resume this passage in Camus Station.")
+    if ((session.get("preferences") or {}).get("camus_skill_chat") or {}).get("bindings"):
+        raise RuntimeError("Resume this skill in Camus Station.")
     return False
 
 

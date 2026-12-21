@@ -102,7 +102,60 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
   </form>;
 }
 
-function Entry({row}) {
+function PackageControls({row,onChange}) {
+  const {skillId,installationId,revision,scopeRevision,enabled,versions}=row.package;
+  const [pending,review]=useState(null), [busy,work]=useState(false), [error,warn]=useState("");
+  const ref=value=>value.replace(/^sha256:/,"").slice(0,12);
+  async function apply(action,target=null) {
+    work(true);
+    warn("");
+    try {
+      const result=await gatewayPost("/skill-library/packages/manage",{
+        action,target,skillId,installationId,revision,scopeRevision
+      });
+      window.dispatchEvent(new Event("camus:skills-changed"));
+      const message={enable:"Enabled in General.",disable:"Disabled in General.",
+        switch:"Version changed. Enable it when you’re ready.",
+        remove:result.cleanupPending ? "Removed from Skills. Local file cleanup is pending." : "Package removed."};
+      onChange(row.name+" · "+message[action]);
+    } catch (e) {
+      review(null);
+      warn(e.status ? e.message : "Refresh Skills to check what was saved.");
+    } finally { work(false); }
+  }
+  return <details className={css.package} onToggle={e=>{if(!e.currentTarget.open)review(null);}}>
+    <summary>Package · {enabled ? "On" : "Off"} in General · {ref(row.versionRef)}</summary>
+    <p>{row.licenseIds.join(", ")} · Package changes leave native copies, conversations and saved work intact.</p>
+    {!pending ? <>
+      <div className={css.actions}>
+        <button disabled={busy} onClick={()=>apply(enabled?"disable":"enable")}>{enabled?"Disable":"Enable"} in General</button>
+        <button disabled={busy} onClick={()=>review({kind:"remove"})}>Remove package</button>
+      </div>
+      {versions.map(v=><div key={v.versionRef} className={css.version}>
+        <span title={v.versionRef}>{ref(v.versionRef)} · {v.licenses.join(", ")}</span>
+        <button disabled={busy} onClick={()=>review(v)}>Review {v.kind}</button>
+      </div>)}
+    </> : <>
+      {pending.kind==="remove" ? <p>Remove all saved versions? Chats using this package will need a new selection.</p> :
+        <>
+          <p>Switch to {ref(pending.versionRef)} ({pending.licenses.join(", ")})? Existing chats keep their saved version.
+            Enable the package again in each workspace where you want to use it.</p>
+          <p>Files · {pending.added} added · {pending.modified} changed · {pending.removed} removed
+            {pending.noticesChanged && " · License notices changed"}
+            {pending.executables>0 && " · Executable files blocked ("+pending.executables+")"}</p>
+        </>}
+      <div className={css.actions}>
+        <button disabled={busy} onClick={()=>review(null)}>Cancel</button>
+        <button disabled={busy} onClick={()=>pending.kind==="remove" ? apply("remove") : apply("switch",pending.versionRef)}>
+          {pending.kind==="remove"?"Confirm removal":pending.kind==="update"?"Apply update":"Roll back"}
+        </button>
+      </div>
+    </>}
+    {error && <p role="alert">{error}</p>}
+  </details>;
+}
+
+function Entry({row,onChange}) {
   const {native, availability}=row;
   const target=native?.engine || "installed";
   const Icon=target==="tutor" ? MessageCircle : target==="classroom" ? Presentation : Shapes;
@@ -121,6 +174,7 @@ function Entry({row}) {
       {row.review==="changed" && <small>Edited separately</small>}
       {row.review==="check-unavailable" && <small>Version unverified</small>}
     </div>
+    {row.package && <PackageControls row={row} onChange={onChange}/>}
   </li>;
 }
 
@@ -195,9 +249,11 @@ function Collection({scope,learningHref,classroomHref}) {
     <div className={css.head}>
       <h1 id="skills-title">Skills</h1>
       <a href={learningHref}><BookOpen size={16}/>Learning library</a>
+      {inventory?.rows.some(row=>row.package?.skillId==="socratic-tutor" && !row.package.enabled) ?
+        <button type="button" className={css.findStarter} onClick={()=>{search(inventory.rows.find(row=>row.package?.skillId==="socratic-tutor").name);select("");}}>Review Socratic tutor</button> :
       <a className={css.primary} href="/skill-chat?start=socratic">
         <Brain size={17}/>{scope ? "Start Socratic chat in General" : "Start Socratic chat"}
-      </a>
+      </a>}
     </div>
     <div className={"glass "+css.panel}>
       <div className={css.tools}>
@@ -227,7 +283,7 @@ function Collection({scope,learningHref,classroomHref}) {
         Some skills couldn’t load ({inventory.missing.join(", ")}). Refresh to try again.
       </p>}
       {rows.length>0 ? <ul aria-label="Skills" className={css.list}>
-        {rows.map(row=><Entry key={row.id} row={row}/>)}
+        {rows.map(row=><Entry key={row.id} row={row} onChange={message=>{confirm(message); refresh();}}/>)}
       </ul> : inventory && !inventory.error && !inventory.missing.length &&
         <p className={css.note}>{needle || target ? "No skills match this search." : "No skills in this workspace yet."}</p>}
     </div>

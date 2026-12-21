@@ -456,6 +456,9 @@ class SkillRegistry:
                     raise AlreadyInstalled("this exact selected content is already active")
                 record = {
                     **previous,
+                    # A rollback or reinstall of identical bytes must never
+                    # resurrect any workspace's earlier enablement record.
+                    "installationId": str(uuid.uuid4()),
                     "revision": previous["revision"] + 1,
                     "activeVersionRef": metadata["versionRef"],
                     "versions": list(dict.fromkeys([*previous["versions"], metadata["versionRef"]])),
@@ -624,6 +627,102 @@ class SkillRegistry:
             if hashlib.sha256(body).hexdigest() != expected:
                 raise ValueError("immutable skill file has been modified")
             return body
+
+    def verified_package(self, owner, skill_id, version_ref):
+        """Reconstruct exactly the reviewed payload. Ignore unregistered files."""
+        with _LOCK:
+            record = self._read_record(owner, skill_id)
+            if version_ref not in record["versions"]:
+                raise SkillNotFound("version is unavailable")
+            meta = self._version_metadata(owner, skill_id, version_ref)
+            payload, notices = {}, {}
+            root = self._version_dir(owner, skill_id, meta["contentSha256"])
+            for category, files, output in (("payload", meta["files"], payload),
+                                            ("notices", meta["inheritedNotices"], notices)):
+                for name, digest in files.items():
+                    path = self._safe(root / category / name)
+                    if not path.is_relative_to(root / category) or not path.is_file():
+                        raise ValueError("unavailable package file")
+                    body = path.read_bytes()
+                    if hashlib.sha256(body).hexdigest() != digest:
+                        raise ValueError("package file changed")
+                    output[name] = body
+            if _content_digest(payload, notices) != meta["contentSha256"]:
+                raise ValueError("package content changed")
+            if not meta["licenseIds"] or not set(meta["licenseIds"]) <= _PERMISSIVE_LICENSES:
+                raise ReviewRejected("package requires a new review")
+            return payload
+
+    def stage_update(self, owner, skill_id, data, review, *, expected_revision, installation_id):
+        """Register trusted, reviewed bytes for a later explicit switch in Skills."""
+        key, payload, notices, meta = self._prepare(data, review)
+        with _LOCK:
+            record = self._read_record(owner, skill_id)
+            if (record["skillId"] != key or record["installationId"] != installation_id or
+                    type(expected_revision) is not int or expected_revision != record["revision"]):
+                raise RegistryConflict("the installed package changed")
+            if meta["versionRef"] in record["versions"]:
+                raise AlreadyInstalled("this version is already registered")
+            created = self._publish_version(owner, key, payload, notices, meta)
+            try:
+                record["versions"].append(meta["versionRef"])
+                record["revision"] += 1
+                self._atomic_json(self._registry_file(owner, key), record)
+            except BaseException:
+                if created:
+                    shutil.rmtree(self._version_dir(owner, key, meta["contentSha256"]))
+                raise
+            return self.detail(owner, key)
+
+    def changes(self, owner, skill_id, target):
+        """Describe registered versions without serving their private contents."""
+        with _LOCK:
+            row = self._read_record(owner, skill_id)
+            if target not in row["versions"] or target == row["activeVersionRef"]:
+                raise RegistryConflict("choose another registered version")
+            current = self._version_metadata(owner, skill_id, row["activeVersionRef"])
+            proposed = self._version_metadata(owner, skill_id, target)
+            old, new = current["files"], proposed["files"]
+            def licenses(meta):
+                prefix = meta["selectedSkillFile"][:-len("SKILL.md")]
+                return {name: meta["inheritedNotices"].get(name) or meta["files"][name[len(prefix):]]
+                        for name in meta["reviewedLicenseFiles"]}
+            return dict(versionRef=target, added=len(new.keys() - old.keys()),
+                        removed=len(old.keys() - new.keys()),
+                        modified=sum(old[k] != new[k] for k in old.keys() & new.keys()),
+                        licenses=proposed["licenseIds"], executables=len(proposed["executableCandidates"]),
+                        noticesChanged=licenses(current) != licenses(proposed))
+
+    def manage(self, owner, workspace, skill_id, *, installation_id, expected_revision,
+               scope_revision, action, target=None):
+        """Commit the exact selection the owner reviewed, under the registry writer lock."""
+        with _LOCK:
+            row = self.detail(owner, skill_id, workspace=workspace)
+            if (type(expected_revision) is not int or type(scope_revision) is not int or
+                    (row["installationId"], row["revision"], row["enablementRevision"]) !=
+                    (installation_id, expected_revision, scope_revision)):
+                raise RegistryConflict("package changed since review")
+            if action == "switch":
+                self.changes(owner, skill_id, target)
+                self.verified_package(owner, skill_id, target)
+                meta = self._version_metadata(owner, skill_id, target)
+                record = self._read_record(owner, skill_id)
+                record.update(installationId=str(uuid.uuid4()), activeVersionRef=target,
+                              revision=expected_revision + 1, displayName=meta["displayName"],
+                              review=meta["review"])
+                self._atomic_json(self._registry_file(owner, skill_id), record)
+            elif target is not None:
+                raise ValueError("unexpected version target")
+            elif action in ("enable", "disable"):
+                if action == "enable":
+                    self.verified_package(owner, skill_id, row["versionRef"])
+                self.set_enabled(owner, workspace, skill_id, action == "enable",
+                                 expected_revision=scope_revision)
+            elif action == "remove":
+                return self.remove(owner, skill_id, expected_revision=expected_revision)
+            else:
+                raise ValueError("unsupported package action")
+            return self.detail(owner, skill_id, workspace=workspace)
 
     def _read_scope(self, owner: str, workspace: str, skill_id: str) -> dict[str, Any] | None:
         path = self._scope_file(owner, workspace, skill_id)

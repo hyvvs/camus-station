@@ -1,7 +1,7 @@
-"""One read-only inventory over original skill authorities.
+"""One inventory over original skill authorities and reviewed package controls.
 
-No package copying, inferred cross-engine compatibility, installation or skill
-execution occurs here. Native grants and workspace ceilings remain native.
+No inferred cross-engine compatibility or skill execution occurs here.
+Native grants and workspace ceilings remain native.
 Catalogue availability is advisory; execution must revalidate the original
 resource, exact reviewed version and runner permission at the point of use.
 """
@@ -13,7 +13,7 @@ from fastapi import Depends, HTTPException, Request, Response
 from merge_contracts.study_context import NativeReference
 from deeptutor_client import (DeepTutorClient, TutorUnavailable, SOCRATIC_NATIVE,
                              SOCRATIC_BLOB, LICENSE_BLOB, git_blob, prompt_body)
-from skill_registry import SkillRegistry, SkillNotFound
+from skill_registry import SkillRegistry, SkillNotFound, RemovalCleanupPending
 
 
 def identity(engine, layer, scope, name):
@@ -133,7 +133,17 @@ class SkillLibrary:
         # a native workspace ID or carry its enablement into another workspace.
         registry = SkillRegistry(self.config.state_dir / "skills")
         rows = registry.list(principal.owner_id, workspace="personal" if scope == "" else None)
-        return [{"id": "installed:" + row["skillId"], "name": row["displayName"],
+        def controls(row):
+            if scope:
+                return {}
+            active = row["versions"].index(row["versionRef"])
+            versions = [dict(registry.changes(principal.owner_id, row["skillId"], ref),
+                             kind="rollback" if index < active else "update")
+                        for index, ref in enumerate(row["versions"]) if index != active]
+            return {"package": dict(skillId=row["skillId"], installationId=row["installationId"],
+                                    revision=row["revision"], scopeRevision=row["enablementRevision"],
+                                    enabled=row["enabled"], versions=versions)}
+        return [{**controls(row), "id": "installed:" + row["skillId"], "name": row["displayName"],
             "description": "", "origin": "installed", "native": None,
             "availability": {}, "versionRef": row["versionRef"], "review": "reviewed-metadata",
             "enabledInLegacyGeneral": bool(row.get("enabled")), "licenseIds": row["licenseIds"]} for row in rows]
@@ -192,7 +202,7 @@ class SkillLibrary:
                 states[engine] = {"status": "unavailable", "httpStatus": error.status_code}
         try:
             result.extend(self.installed(principal, scope))
-        except (ValueError, OSError):
+        except (ValueError, OSError, SkillNotFound):
             states["installed"] = {"status": "unavailable", "httpStatus": 409}
         try:
             result = await self.link_starter(principal, result)
@@ -209,6 +219,35 @@ def register_skill_library(app, config, session_dependency):
     from app import require_gateway_csrf, require_gateway_session
     from personal_skills import register_personal_skills, reconcile
     register_personal_skills(app, library, require_gateway_csrf, require_gateway_session)
+
+    @app.post("/gateway/skill-library/packages/manage")
+    async def manage(request: Request, response: Response, principal=Depends(require_gateway_csrf)):
+        from personal_skills import instructions
+        response.headers["Cache-Control"] = "private, no-store"
+        if not config.continuous_frontend:
+            raise HTTPException(404, "Not found")
+        if principal.origin != config.authority_origin or request.query_params:
+            raise HTTPException(403, "Use Skills in General.")
+        data = await instructions(request)
+        if (set(data) != {"action", "target", "skillId", "revision", "scopeRevision", "installationId"}
+                or data["action"] not in ("enable", "disable", "switch", "remove")
+                or not isinstance(data["skillId"], str)
+                or not isinstance(data["installationId"], str)
+                or (not isinstance(data["target"], str) if data["action"] == "switch"
+                    else data["target"] is not None)):
+            raise HTTPException(400, "Review this package in Skills first.")
+        if require_gateway_session(request).session_hash != principal.session_hash:
+            raise HTTPException(401, "Session changed. Reopen Skills.")
+        try:
+            SkillRegistry(config.state_dir / "skills").manage(
+                principal.owner_id, "personal", data["skillId"], installation_id=data["installationId"],
+                expected_revision=data["revision"], scope_revision=data["scopeRevision"],
+                action=data["action"], target=data["target"])
+        except RemovalCleanupPending:
+            return {"cleanupPending": True}
+        except (ValueError, KeyError, TypeError, OSError, SkillNotFound):
+            raise HTTPException(409, "Couldn’t verify this package. Refresh Skills and review it again.") from None
+        return {"cleanupPending": False}
 
     @app.get("/gateway/skill-library")
     async def catalog(request: Request, response: Response, principal=Depends(session_dependency)):

@@ -500,7 +500,8 @@ def create_app(config: GatewayConfig | None = None) -> FastAPI:
             _set_native_cookie(response, config, native)
         return response
 
-    from chat_api import make_chat_router
+    from chat_api import make_chat_router, register_skill_check
+    register_skill_check(app)
     app.include_router(make_chat_router(require_gateway_session, require_gateway_csrf))
     return app
 

@@ -77,7 +77,44 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
    sourceHashes[file]=digest;
    overlayHashes[file]=hash(output);
   }
-  for (const [file,name] of [['source-course.ts','lib/camus-source-course.ts'],['source-course-route.ts','app/api/camus-source/route.ts']]) {
+  // Bind the guard to the audited native runner only. Preserve its native
+  // grants, turn boundaries, deleted-skill receipts and tool allowlist.
+  {
+   const file='lib/server/agent-runtime/runner.ts';
+   const source=canonical(fs.readFileSync(path.join(root,'upstream/openmaic',file),'utf8'));
+   const digest=hash(source);
+   if(digest!=='c857a1e799ad15e79ced386191c6d5ecc64278aeed745932db23633495584428'||prepared.has(file))
+    throw Error('Review Classroom skill dispatch before packaging');
+   let output="import { guardPersonalSkills } from '@/lib/camus-skill-guard';\n"+source;
+   function patch(anchor, replacement) {
+    if(output.split(anchor).length!==2)throw Error('Missing Classroom skill boundary: '+anchor);
+    output=output.replace(anchor,replacement);
+   }
+   patch('    let userFramesSeen = 0;',`    const skillLease = guardPersonalSkills(() => listSkills(meta.ownerId));
+    skillLease.track(activeSkill);
+    let userFramesSeen = 0;`);
+   patch('          if (!requestedSkill && !pinnedForCurrentTurn()) activeSkill = selected;',
+    `          skillLease.track(selected);
+          if (!requestedSkill && !pinnedForCurrentTurn()) activeSkill = selected;`);
+   patch('      if (requestedSkill) return;',`      preload.requested.forEach(skillLease.track);
+      if (requestedSkill) return;`);
+   patch('      compactionRuntime?.dispose();\n      compactionRuntime = createAgentCompactionRuntime({',
+    '      await skillLease.check();\n      compactionRuntime?.dispose();\n      compactionRuntime = createAgentCompactionRuntime({');
+   patch('      tools: execution.tools,\n      // Teaching runs',`      tools: teaching ? execution.tools : execution.tools.map(tool => ({
+        ...tool,
+        execute: async (...args: Parameters<typeof tool.execute>) => {
+          await skillLease.check();
+          const result = await tool.execute(...args);
+          await skillLease.check();
+          return result;
+        },
+      })),
+      // Teaching runs`);
+   prepared.set(file,output);
+   sourceHashes[file]=digest;
+   overlayHashes[file]=hash(output);
+  }
+  for (const [file,name] of [['classroom-skill-guard.ts','lib/camus-skill-guard.ts'],['source-course.ts','lib/camus-source-course.ts'],['source-course-route.ts','app/api/camus-source/route.ts']]) {
    const text=canonical(fs.readFileSync(path.join(root,'apps/shell/continuous',file),'utf8'));
    prepared.set(name,text);overlayHashes[name]=hash(text);
   }

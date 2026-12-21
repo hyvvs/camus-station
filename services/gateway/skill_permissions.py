@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import secrets
 import threading
 
 
@@ -120,11 +121,49 @@ class SkillPermissions:
             if os.path.exists(name):
                 os.unlink(name)
 
+    def _withdrawal(self, owner, workspace, scope, *, rotate=False):
+        # A re-grant authorizes new work only. Keep an opaque cancellation
+        # marker separate from existing permission records and chat content.
+        path = self.root / "withdrawals" / _digest(owner) / _digest(workspace) / _digest(scope)
+        if path.resolve() != path:
+            raise ValueError("invalid withdrawal path")
+        if rotate:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fd, name = tempfile.mkstemp(dir=path.parent, prefix=".withdraw-")
+            try:
+                with os.fdopen(fd, "w", encoding="ascii") as stream:
+                    stream.write(secrets.token_hex(16))
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(name, path)
+            finally:
+                if os.path.exists(name):
+                    os.unlink(name)
+        try:
+            token = path.read_text(encoding="ascii")
+        except FileNotFoundError:
+            return None
+        if not re.fullmatch("[a-f0-9]{32}", token):
+            raise ValueError("invalid withdrawal record")
+        return token
+
+    def job_decision(self, owner, workspace, chat, skill):
+        with _LOCK:
+            decision = self.evaluate(owner, workspace, chat, skill)
+            scopes = [skill.key(), _digest(chat) + skill.key()]
+            if decision.reason == "workspace trusts all installed skills":
+                scopes.append("all")
+            if decision.reason == "trusted verified source":
+                scopes.append("source-" + _digest(skill.verified_source))
+            return decision, [self._withdrawal(owner, workspace, scope) for scope in scopes]
+
     def set_trust_all(self, owner: str, workspace: str, enabled: bool) -> None:
         if type(enabled) is not bool:
             raise ValueError("trust setting must be boolean")
         with _LOCK:
             state = self._load(owner, workspace)
+            if state["trustAll"] and not enabled:
+                self._withdrawal(owner, workspace, "all", rotate=True)
             state["trustAll"] = enabled
             self._save(state)
 
@@ -138,6 +177,8 @@ class SkillPermissions:
             if enabled:
                 sources.add(source)
             else:
+                if source in sources:
+                    self._withdrawal(owner, workspace, "source-" + _digest(source), rotate=True)
                 sources.discard(source)
             state["trustedSources"] = sorted(sources)
             self._save(state)
@@ -159,6 +200,8 @@ class SkillPermissions:
             else:
                 # A denial is remembered in this chat until the user explicitly
                 # reconsiders. It can override prior trust or a workspace grant.
+                if choice == "not-now":
+                    self._withdrawal(owner, workspace, chat_key + key, rotate=True)
                 chat_grants[key] = choice == "allow"
             self._save(state)
 
@@ -167,6 +210,7 @@ class SkillPermissions:
         with _LOCK:
             state = self._load(owner, workspace)
             key = skill.key()
+            self._withdrawal(owner, workspace, key, rotate=True)
             state["workspace"][key] = False
             for grants in state["chats"].values():
                 grants.pop(key, None)
@@ -177,8 +221,6 @@ class SkillPermissions:
     ) -> Decision:
         chat_key = _digest(chat)
         key = skill.key()
-        if not skill.capabilities:
-            return Decision("approved", frozenset(), "no privileged capability requested")
         with _LOCK:
             state = self._load(owner, workspace)
             if state["workspace"].get(key) is False:
@@ -186,6 +228,8 @@ class SkillPermissions:
             chat_choice = state["chats"].get(chat_key, {}).get(key)
             if chat_choice is False:
                 return Decision("denied", frozenset(), "not now")
+            if not skill.capabilities:
+                return Decision("approved", frozenset(), "no privileged capability requested")
             if chat_choice is True:
                 return Decision("approved", skill.capabilities, "chat approval")
             if state["workspace"].get(key) is True:
