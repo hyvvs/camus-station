@@ -138,13 +138,16 @@ class SkillLibrary:
                 policy = SkillPermissions(self.config.state_dir / "skill-permissions")
                 blocked = policy.is_revoked(principal.owner_id, "personal",
                     ReviewedSkill(row["skillId"], row["versionRef"], frozenset(), starter_pack=True))
+            from skill_imports import origin_for, handle
+            origin = origin_for(registry, principal.owner_id, row)
             active = row["versions"].index(row["versionRef"])
             versions = [dict(registry.changes(principal.owner_id, row["skillId"], ref),
                              kind="rollback" if index < active else "update")
                         for index, ref in enumerate(row["versions"]) if index != active]
             return {"package": dict(skillId=row["skillId"], installationId=row["installationId"],
                                     revision=row["revision"], scopeRevision=row["enablementRevision"],
-                                    enabled=row["enabled"], versions=versions, blocked=blocked)}
+                                    enabled=row["enabled"], versions=versions, blocked=blocked,
+                                    **({"origin": handle(row, origin)} if origin else {}))}
         return [{**controls(row), "id": "installed:" + row["skillId"], "name": row["displayName"],
             "description": "", "origin": "installed", "native": None,
             "availability": {}, "versionRef": row["versionRef"], "review": "reviewed-metadata",
@@ -225,6 +228,8 @@ def register_skill_library(app, config, session_dependency):
     from app import require_gateway_csrf, require_gateway_session
     from personal_skills import register_personal_skills, reconcile
     from skill_access import register_access
+    from skill_imports import register_imports
+    register_imports(app, library, require_gateway_csrf, require_gateway_session)
     register_access(app, config, require_gateway_csrf, require_gateway_session)
     register_personal_skills(app, library, require_gateway_csrf, require_gateway_session)
 

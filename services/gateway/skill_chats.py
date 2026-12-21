@@ -116,6 +116,15 @@ class SkillChats:
             raise ValueError("invalid skill job storage")
         return path
 
+    def check_request(self, owner, workspace, chat_id, engine, job_id):
+        """Review cannot create a receipt or admit a cancelled job."""
+        with _LOCK:
+            path = self._job_path(owner, workspace, chat_id, engine, job_id)
+            cancelled = path.with_suffix(".cancelled")
+            if cancelled.is_symlink() or cancelled.exists():
+                raise RevisionConflict("skill job cancelled")
+            return path.exists()
+
     def cancel_job(self, owner, workspace, chat_id, engine, job_id):
         """Keep cancellation across worker restarts, including before first admission."""
         with _LOCK:

@@ -157,6 +157,36 @@ class SkillPermissions:
                 scopes.append("source-" + _digest(skill.verified_source))
             return decision, [self._withdrawal(owner, workspace, scope) for scope in scopes]
 
+    def agent_decision(self, owner, workspace, chat, skill, path, *, scheduled):
+        """A delegated exception can narrow an existing grant or answer a prompt.
+
+        The original version block and chat refusal always win. Use a separate
+        policy key per engine, chain, activation and schedule. No new file schema.
+        """
+        with _LOCK:
+            base, stamps = self.job_decision(owner, workspace, chat, skill, scheduled=scheduled)
+            identity = hashlib.sha256(json.dumps(
+                [path, skill.verified_source, stamps[0], self._withdrawal(owner, workspace, "delegations")],
+                separators=(",", ":")).encode()).hexdigest()
+            scoped = ReviewedSkill("delegation-" + identity, skill.version, skill.capabilities)
+            state = self._load(owner, workspace)
+            here = self.chat_choice(state, chat, scoped)
+            global_choice = state["workspace"].get(scoped.key())
+            if base.status == "denied":
+                return base, stamps, scoped, True
+            choice, extra = self.job_decision(owner, workspace, chat, scoped, scheduled=scheduled)
+            if here is not False and global_choice is not False and (base.status == "approved" or
+                    (global_choice is None and here is None)):
+                return base, stamps + [v for v in extra if v is not None], scoped, False
+            # Ignore a chat-only grant for an unattended invocation.
+            if choice.status == "approved":
+                choice = Decision("approved", skill.capabilities, "agent " + choice.reason)
+            return choice, stamps + [identity] + extra, scoped, False
+
+    def reset_delegations(self, owner, workspace):
+        with _LOCK:
+            self._withdrawal(owner, workspace, "delegations", rotate=True)
+
     def set_trust_all(self, owner: str, workspace: str, enabled: bool) -> None:
         if type(enabled) is not bool:
             raise ValueError("trust setting must be boolean")

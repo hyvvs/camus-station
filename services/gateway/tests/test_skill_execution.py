@@ -422,6 +422,119 @@ class PackageApiTests(unittest.TestCase):
         self.assertFalse(restored["packages"][0]["chatChoice"])
         self.assertEqual(self.access(chat, restored, "allow").status_code, 200)
 
+    def delegation(self, scheduled=False):
+        root = self.config.state_dir
+        self.owner, self.workspace = self.config.local_subject, "personal"
+        self.registry = SkillRegistry(root / "skills")
+        self.chats = SkillChats(root / "skill-chats")
+        self.policy = SkillPermissions(root / "skill-permissions")
+        self.manifests = {}
+        self.turns = SkillTurns(self.registry, self.chats, self.policy, SkillPreferences(root / "skill-preferences"),
+            lambda owner, skill, version: self.manifests.get((owner, skill, version)))
+        parent = turns.TurnSelectionTests.install(self, "guide", {"network"})
+        leaf = turns.TurnSelectionTests.install(self, "reader", {"network"})
+        key = self.owner, leaf.skill_id, leaf.version
+        self.source_id = "github.com/fixture/study#1.2"
+        self.manifests[key] = replace(self.manifests[key], authorization=replace(leaf, verified_source=self.source_id))
+        chat = self.turns.create_chat(self.owner, self.workspace, skill_id="guide")["chatId"]
+        scope = self.owner, self.workspace, chat
+        self.policy.decide(*scope, parent, "always-allow")
+        top = SkillDispatch("root", "teacher", "guide", parent.version, parent.capabilities,
+                            "private schedule" if scheduled else None)
+        child = SkillDispatch("call", "reader agent", "reader", leaf.version, leaf.capabilities)
+        self.turns.prepare_dispatch(*scope, engine="tutor", steps=[top])
+        def dispatch(first=top, last=child, pin=None):
+            if pin:
+                return self.turns.resume_dispatch(*scope, engine="tutor", steps=[first, last], pin=pin)
+            return self.turns.prepare_dispatch(*scope, engine="tutor", steps=[first, last])
+        with self.assertRaises(ValueError):
+            dispatch()
+        return chat, top, child, dispatch
+
+    def test_pending_decision_is_agent_parent_scope_and_install_specific(self):
+        chat, parent, child, dispatch = self.delegation()
+        first = self.access(chat).json()
+        item, = first["requests"]
+        self.assertEqual((item["agent"], item["parents"]), ("reader agent", ["teacher"]))
+        self.assertEqual(item["status"], "ask")
+        self.assertNotIn("Synthetic test fixture", str(first))
+        other = self.turns.create_chat(self.owner, self.workspace)["chatId"]
+        self.assertFalse(self.access(other).json()["requests"])
+        refused = self.access(chat, first, "not-now", item["token"]).json()
+        with self.assertRaises(ValueError):
+            dispatch()
+        allowed = self.access(chat, refused, "allow", item["token"]).json()
+        self.assertEqual(allowed["requests"][0]["status"], "approved")
+        pin = dispatch()
+        self.assertTrue(dispatch(pin=pin))
+        with self.assertRaises(ValueError):
+            dispatch(last=replace(child, job_id="elsewhere", agent_id="other"))
+        changed = replace(parent, job_id="another", agent_id="mentor")
+        self.turns.prepare_dispatch(self.owner, self.workspace, chat, engine="tutor", steps=[changed])
+        with self.assertRaises(ValueError):
+            dispatch(first=changed, last=replace(child, job_id="another-child"))
+        self.assertEqual(self.access(None, self.access().json(), "reset-agents", None).status_code, 200)
+        with self.assertRaises(ValueError):
+            dispatch(pin=pin)
+
+    def test_cancelled_parent_or_leaf_cannot_be_approved_from_stale_view(self):
+        chat, parent, child, dispatch = self.delegation()
+        for step in (child, parent):
+            if step == parent:
+                with self.assertRaises(ValueError):
+                    dispatch(last=replace(child, job_id="fresh"))
+            stale = self.access().json()
+            self.chats.cancel_job(self.owner, self.workspace, chat, "tutor", step.job_id)
+            self.assertEqual(self.access(None, stale, "always-allow", stale["requests"][0]["token"]).status_code, 409)
+            self.assertFalse(self.access().json()["requests"])
+
+    def test_scheduled_agent_approval_excludes_other_schedules_engines_and_old_jobs(self):
+        chat, parent, child, dispatch = self.delegation(True)
+        scope = self.owner, self.workspace, chat
+        first = self.access().json()
+        item, = first["requests"]
+        result = self.access(None, first, "always-allow", item["token"]).json()
+        self.assertEqual(result["requests"][0]["status"], "approved")
+        self.turns.permissions = SkillPermissions(self.policy.root)
+        pin = dispatch()
+        self.assertTrue(dispatch(pin=pin))
+        alternate = replace(parent, job_id="alternative", schedule_id="other schedule")
+        self.turns.prepare_dispatch(*scope, engine="tutor", steps=[alternate])
+        with self.assertRaises(ValueError):
+            dispatch(first=alternate, last=replace(child, job_id="alternative-child"))
+        self.turns.prepare_dispatch(*scope, engine="classroom", steps=[parent])
+        with self.assertRaises(ValueError):
+            self.turns.prepare_dispatch(*scope, engine="classroom", steps=[parent, child])
+        self.assertEqual(self.access(None, self.access().json(), "revoke", item["token"]).status_code, 200)
+        self.policy.set_trust_all(self.owner, self.workspace, True)
+        with self.assertRaises(ValueError):
+            dispatch(pin=pin)
+        with self.assertRaises(ValueError):
+            dispatch(last=replace(child, job_id="next"))
+        self.assertEqual(self.access(None, self.access().json(), "reset", item["token"]).status_code, 200)
+        with self.assertRaises(ValueError):
+            dispatch(pin=pin)
+        self.assertTrue(dispatch(last=replace(child, job_id="another")))
+
+    def test_unattended_actor_and_source_withdrawal_survive_restart(self):
+        chat, parent, child, dispatch = self.delegation(True)
+        first = self.access().json()
+        item, = first["requests"]
+        source, = first["sources"]
+        self.assertNotIn("private schedule", str(first))
+        self.assertEqual(self.access(None, first, "allow", item["token"]).status_code, 409)
+        self.assertEqual(self.access(None, first, "trust-source", "other").status_code, 400)
+        self.assertEqual(self.access(None, first, "trust-source", source["token"]).status_code, 200)
+        self.turns.permissions = SkillPermissions(self.policy.root)
+        pin = dispatch()
+        self.assertTrue(dispatch(pin=pin))
+        self.assertEqual(self.access(None, self.access().json(), "remove-trust", source["token"]).status_code, 200)
+        with self.assertRaises(ValueError):
+            dispatch(pin=pin)
+        self.assertEqual(self.access(None, self.access().json(), "trust-source", source["token"]).status_code, 200)
+        with self.assertRaises(ValueError):
+            dispatch(pin=pin)
+
     def test_worker_session_binding_and_recovery(self):
         cfg = replace(self.config, local_workspace=True)
         client = TestClient(create_app(cfg), base_url=cfg.authority_origin)

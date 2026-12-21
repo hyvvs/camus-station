@@ -5,7 +5,8 @@ import json
 
 from fastapi import Depends, HTTPException, Request, Response
 
-from deeptutor_client import git_blob, SOCRATIC_BLOB, LICENSE_BLOB
+from deeptutor_client import git_blob, SOCRATIC_BLOB, LICENSE_BLOB, SOCRATIC_COMMIT
+from skill_delegations import pending
 from skill_registry import SkillRegistry, SkillNotFound, _LOCK as packages_lock
 from skill_chats import SkillChats, ChatNotFound, _LOCK as chats_lock
 from skill_permissions import ReviewedSkill, SkillPermissions, _LOCK as policy_lock
@@ -23,7 +24,8 @@ def reviewed_authorization(registry, owner, row):
     notice = registry.read(owner, name, "LICENSE.md", version_ref=version, inherited_notice=True)
     if git_blob(data["SKILL.md"]) != SOCRATIC_BLOB or git_blob(notice) != LICENSE_BLOB:
         return None
-    return ReviewedSkill(name, version, frozenset(), starter_pack=True)
+    return ReviewedSkill(name, version, frozenset(), starter_pack=True,
+                         verified_source="github.com/janestreet/agent_skills@" + SOCRATIC_COMMIT)
 
 
 def check_launch(policy, owner, chat, version):
@@ -65,17 +67,31 @@ def register_access(app, config, csrf, current):
             chat = chats.get(owner, SPACE, chat_id) if chat_id else None
             assignments = {item["skillId"]: item["versionRef"] for item in chat["bindings"]} if chat else {}
             rows, grants = [], {}
+            sources = set(state["trustedSources"])
+            requests = {}
+            for info, conversation, scoped in pending(policy, owner, SPACE, chat_id):
+                requests[info["token"]] = (info, conversation, scoped)
+                if info["source"]:
+                    sources.add(info["source"])
             for row in registry.list(owner, workspace=SPACE):
                 name, version = row["skillId"], row["versionRef"]
                 if chat and assignments.get(name) != version:
                     continue
                 grant = reviewed_authorization(registry, owner, row)
                 if grant is None:
+                    if not chat:
+                        from skill_imports import origin_for
+                        origin = origin_for(registry, owner, row)
+                        if origin and origin.pin():
+                            registry.verified_package(owner, name, version)
+                            sources.add(origin.pin())
                     # An archive safety review is not a capability manifest.
                     continue
                 if (grant.skill_id, grant.version) != (name, version):
                     raise ValueError("review changed")
                 grants[name] = grant
+                if grant.verified_source:
+                    sources.add(grant.verified_source)
                 decision = policy.evaluate(owner, SPACE, chat_id or "workspace", grant)
                 unattended = policy.evaluate(owner, SPACE, chat_id or "workspace", grant, scheduled=True)
                 rows.append(dict(skillId=name, name=row["displayName"], versionRef=version,
@@ -85,19 +101,24 @@ def register_access(app, config, csrf, current):
                     workspace=state["workspace"].get(grant.key()),
                     status=decision.status, scheduled=unattended.status,
                     chatChoice=policy.chat_choice(state, chat_id, grant) if chat else None))
-            result = dict(trustAll=state["trustAll"], packages=rows)
+            source_keys = {"source:" + hashlib.sha256(name.encode()).hexdigest(): name
+                           for name in sorted(sources)} if not chat else {}
+            result = dict(trustAll=state["trustAll"], packages=rows,
+                          requests=[item[0] for item in requests.values()],
+                          sources=[dict(token=key, source=value, trusted=value in state["trustedSources"])
+                                   for key, value in source_keys.items()])
             material = [principal.session_hash, owner, SPACE, stamp, state, result,
                         [chat_id, chat["revision"], chat["bindings"]] if chat else None]
             result["review"] = hashlib.sha256(json.dumps(material, sort_keys=True,
                 separators=(",", ":"), allow_nan=False).encode()).hexdigest()
-            return result, grants
+            return result, grants, requests, source_keys
 
         try:
             # One local gateway process. Keep the compare and durable write
             # together with version switches, chat edits and job checks.
             with packages_lock, chats_lock, policy_lock:
                 active()
-                result, grants = snapshot()
+                result, grants, requests, sources = snapshot()
                 if operation == "review":
                     return result
                 if not hmac.compare_digest(result["review"].encode(), data["review"].encode()):
@@ -106,6 +127,24 @@ def register_access(app, config, csrf, current):
                 name, choice = data["skillId"], data["decision"]
                 if name is None and not chat_id and choice in ("trust-all", "ask"):
                     policy.set_trust_all(owner, SPACE, choice == "trust-all")
+                elif name is None and not chat_id and choice == "reset-agents":
+                    policy.reset_delegations(owner, SPACE)
+                elif name in sources and choice in ("trust-source", "remove-trust"):
+                    policy.set_trusted_source(owner, SPACE, sources[name], choice == "trust-source")
+                elif name in requests:
+                    item, conversation, scoped = requests[name]
+                    if choice == "revoke":
+                        policy.revoke(owner, SPACE, scoped)
+                    elif choice == "reset" and not chat_id:
+                        policy.reset_workspace(owner, SPACE, scoped)
+                    elif choice == "not-now":
+                        policy.decide(owner, SPACE, conversation, scoped, choice)
+                    elif (choice in ("allow", "always-allow") and not item["blocked"]
+                          and (choice != "allow" or (not item["schedule"] and item["workspace"] is not False))
+                          and (not chat_id or item["workspace"] is not False)):
+                        policy.decide(owner, SPACE, conversation, scoped, choice)
+                    else:
+                        raise HTTPException(409, "Check the agent, schedule and workspace permissions.")
                 elif name in grants:
                     grant = grants[name]
                     enabled = next(r["enabled"] for r in result["packages"] if r["skillId"] == name)

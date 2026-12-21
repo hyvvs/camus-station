@@ -264,6 +264,11 @@ for(const key of keys){
         if packages:
             from check_skill_packages import verify_starter
             def check_permissions(sid):
+                import zipfile
+                for name,prompt in (("sample","Ask for a worked example."),("change","Ask for a second example.")):
+                    with zipfile.ZipFile(out/(name+".zip"),"w") as archive:
+                        archive.writestr("demo/SKILL.md","---\nname: study-sample\n---\n"+prompt)
+                        archive.writestr("LICENSE","SPDX-License-Identifier: MIT\nSynthetic fixture.")
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=125,check=True)
             restored_starter=verify_starter(project,compose,browser_request,csrf,

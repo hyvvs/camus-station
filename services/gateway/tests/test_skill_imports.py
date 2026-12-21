@@ -1,0 +1,239 @@
+"""Synthetic archives only. No account data, provider or outbound network."""
+import base64
+import io
+import unittest
+from unittest.mock import patch
+import zipfile
+
+from fastapi.testclient import TestClient
+import httpx
+import test_skill_library as library
+from skill_registry import SkillRegistry
+
+
+def packed(files, commit=""):
+    result = io.BytesIO()
+    with zipfile.ZipFile(result, "w") as archive:
+        archive.comment = commit.encode()
+        for path, body in files.items():
+            archive.writestr(path, body)
+    return result.getvalue()
+
+
+def encode(data):
+    return base64.b64encode(data).decode()
+
+
+class ImportTests(unittest.TestCase):
+    native = library.SkillLibraryTests.native
+    url = "/gateway/skill-library/imports/"
+
+    def setUp(self):
+        library.SkillLibraryTests.setUp(self)
+        self.headers = {"Origin": self.config.authority_origin,
+                        "X-CSRF-Token": self.client.get("/gateway/auth/csrf").json()["csrfToken"]}
+        self.registry = SkillRegistry(self.config.state_dir / "skills")
+        self.owner = self.config.local_subject
+        self.files = {"book/SKILL.md": "---\nname: study-sample\n---\nUse an example.",
+                      "book/notes.txt": "reference", "LICENSE": "SPDX-License-Identifier: MIT",
+                      "other/SKILL.md": "Other", "other/NOTICE": "Elsewhere"}
+        self.pin, self.publisher, self.bad, self.calls = "1" * 40, 100, "", []
+        self.app.state.skill_library.import_transport = httpx.MockTransport(self.remote)
+
+    def remote(self, request):
+        self.assertNotIn("authorization", request.headers)
+        self.assertNotIn("cookie", request.headers)
+        self.assertEqual(request.method, "GET")
+        self.calls.append(str(request.url))
+        if self.bad == "redirect":
+            return httpx.Response(302, headers={"Location": "https://example.invalid/"})
+        if request.url.host == "api.github.com":
+            if request.url.path.startswith("/repos/demo/test/commits/"):
+                return httpx.Response(200, json={"sha": self.pin})
+            self.assertEqual(request.url.path, "/repos/demo/test")
+            return httpx.Response(200, json={"owner": {"id": self.publisher}, "id": 200,
+                "private": False, "default_branch": "main", "full_name": "demo/test"})
+        self.assertEqual(str(request.url), "https://codeload.github.com/demo/test/zip/" + self.pin)
+        if self.bad == "changed":
+            self.publisher += 1
+        data = packed({"test-" + self.pin + "/" + key: value for key, value in self.files.items()},
+                      "" if self.bad == "comment" else self.pin)
+        return httpx.Response(200, content=data)
+
+    def post(self, method, data, code=200):
+        response = self.client.post(self.url + method, json=data, headers=self.headers)
+        self.assertEqual(response.status_code, code, response.text[:300])
+        return response.json()
+
+    def preview(self, body=None):
+        ticket = self.post("preview", body or {"archive": encode(packed(self.files))})
+        return dict(token=ticket["token"], selected=next(p for p in ticket["paths"] if p.endswith("book/SKILL.md")))
+
+    def review(self, body=None):
+        data = self.preview(body)
+        info = self.post("details", data)
+        self.assertFalse(info["blocked"], info["blocked"])
+        return dict(data, confirmed=True, licenses=["MIT"], review=info["review"])
+
+    def current(self):
+        return self.registry.detail(self.owner, "study-sample", workspace="personal")
+
+    def selection(self):
+        result = self.client.get("/gateway/skill-library?dt_workspace=")
+        self.assertEqual(result.status_code, 200)
+        return next(r["package"]["origin"] for r in result.json()["skills"] if r.get("package"))
+
+    def test_exact_selection_authority_storage_and_consumption(self):
+        self.files["book/scripts/probe.sh"] = "Example text only"
+        data = self.review()
+        for invalid in [dict(confirmed=1), dict(licenses=[]), dict(licenses=["ISC"]),
+                        dict(licenses=["GPL-3.0"]), dict(source="github.com/demo/test")]:
+            self.post("install", {**data, **invalid}, 400)
+        self.post("install", dict(data, selected="other/SKILL.md"), 409)
+        self.assertEqual(self.registry.list(self.owner), [])
+        self.assertFalse(self.post("install", data)["staged"])
+        self.post("install", data, 409)
+        row = self.current()
+        self.assertFalse(row["enabled"])
+        self.assertEqual(row["inheritedNotices"], ["LICENSE"])
+        self.assertEqual(row["executableCandidates"], ["scripts/probe.sh"])
+        view = self.post("installed", self.selection())
+        self.assertEqual(view["source"], "Local ZIP")
+        self.assertEqual(view["notices"], [dict(path="LICENSE", text=self.files["LICENSE"])])
+        self.assertEqual(view["instructions"], self.files["book/SKILL.md"])
+        self.assertNotIn("other/NOTICE", view["files"])
+        self.assertTrue(self.post("details", self.preview())["blocked"])
+        self.assertFalse(self.calls)
+
+    def test_folder_and_unsupported_or_misleading_terms(self):
+        for license in ["", "GNU GENERAL PUBLIC LICENSE", "SPDX-License-Identifier: NOASSERTION"]:
+            self.files["LICENSE"] = license
+            self.assertTrue(self.post("details", self.preview())["blocked"])
+        self.files["LICENSE"] = "SPDX-License-Identifier: MIT"
+        folder = [dict(name="example/" + path, content=encode(value.encode())) for path, value in self.files.items()]
+        for path in ["example/.env", "example/../path", "example/private.pem", "second/notes.txt"]:
+            self.post("preview", dict(folder=folder+[dict(name=path, content="")]), 400)
+        self.post("install", self.review(dict(folder=folder)))
+        self.assertEqual(self.post("installed", self.selection())["source"], "Local folder")
+        self.assertFalse(self.selection()["remote"])
+        self.assertTrue(self.post("details", self.preview())["blocked"])
+
+    def test_staged_version_preserves_current_and_rejects_stale_review(self):
+        self.post("install", self.review())
+        previous = self.current()
+        self.files["book/notes.txt"] = "new reference"
+        data = self.review()
+        self.files["book/notes.txt"] = "other reference"
+        other = self.review()
+        self.assertTrue(self.post("install", data)["staged"])
+        self.post("install", other, 409)
+        self.assertEqual(previous["versionRef"], self.current()["versionRef"])
+        self.assertEqual(len(self.current()["versions"]), 2)
+
+    def test_same_bytes_reinstall_requires_new_review_and_installed_view(self):
+        self.post("install", self.review())
+        previous = self.current()
+        old_handle = self.selection()
+        self.files["book/notes.txt"] = "work in progress"
+        staged = self.review()
+        self.registry.remove(self.owner, previous["skillId"], expected_revision=previous["revision"])
+        self.files["book/notes.txt"] = "reference"
+        self.post("install", self.review())
+        self.assertEqual(self.current()["versionRef"], previous["versionRef"])
+        self.assertNotEqual(self.current()["installationId"], previous["installationId"])
+        self.post("install", staged, 409)
+        self.post("installed", old_handle, 409)
+        self.assertEqual(self.current()["versions"], previous["versions"])
+
+    def test_active_remote_source_follows_version_without_moving_trust(self):
+        self.post("install", self.review({"source": "https://github.com/demo/test"}))
+        ref = self.selection()
+        first = self.current()["versionRef"]
+        base = "/gateway/skill-library/permissions/"
+        def sources():
+            return self.client.post(base+"review", json=dict(chatId=None), headers=self.headers).json()
+        before = sources()
+        source, = before["sources"]
+        approved = self.client.post(base+"decide", headers=self.headers, json=dict(chatId=None,
+            skillId=source["token"], decision="trust-source", review=before["review"]))
+        self.assertEqual(approved.status_code, 200)
+        self.pin = "3"*40
+        self.files["book/notes.txt"] = "another source"
+        self.post("install", self.review({"update": ref}))
+        self.assertEqual(len(sources()["sources"]), 1)
+        def switch(target):
+            row = self.current()
+            self.registry.manage(self.owner, "personal", row["skillId"],
+                installation_id=row["installationId"], expected_revision=row["revision"],
+                scope_revision=row["enablementRevision"], action="switch", target=target)
+        switch(self.current()["versions"][-1])
+        states = {row["source"]: row["trusted"] for row in sources()["sources"]}
+        self.assertEqual(states, {source["source"]: True, "github.com/demo/test#100.200@"+self.pin: False})
+        self.post("preview", {"update": ref}, 409)
+        switch(first)
+        self.assertEqual(self.post("installed", self.selection())["source"], source["source"])
+        self.assertFalse(self.current()["enabled"])
+        self.assertEqual(len(sources()["sources"]), 1)
+
+    def test_review_is_session_bound_and_expires(self):
+        data = self.review()
+        origin = self.config.authority_origin
+        with TestClient(self.app, base_url=origin) as other:
+            token, _ = self.app.state.gateway_sessions.issue(origin, "synthetic.alternate")
+            other.cookies.set(self.config.session_cookie, token)
+            csrf = other.get("/gateway/auth/csrf").json()["csrfToken"]
+            response = other.post(self.url + "install", json=data,
+                                  headers={"Origin": origin, "X-CSRF-Token": csrf})
+            self.assertEqual(response.status_code, 409)
+        with patch("skill_imports.time") as clock:
+            clock.monotonic.return_value = float("inf")
+            self.post("install", data, 409)
+        self.assertEqual(self.registry.list(self.owner), [])
+
+    def test_explicit_repository_pin_update_and_source_withdrawal(self):
+        self.post("install", self.review({"source": "npx skills add demo/test --skill book"}))
+        ref = self.selection()
+        self.assertTrue(ref["remote"])
+        label = "github.com/demo/test#100.200@" + self.pin
+        self.assertEqual(self.post("installed", ref)["source"], label)
+        base = "/gateway/skill-library/permissions/"
+        review = self.client.post(base+"review", json=dict(chatId=None), headers=self.headers).json()
+        self.assertEqual(review["packages"], [])
+        for decision in ["trust-source", "remove-trust"]:
+            source, = review["sources"]
+            self.assertEqual(source["source"], label)
+            review = self.client.post(base+"decide", headers=self.headers,
+                json=dict(skillId=source["token"], chatId=None, decision=decision, review=review["review"])).json()
+            self.assertEqual(review["sources"][0]["trusted"], decision == "trust-source")
+        self.pin = "2"*40
+        self.files["book/SKILL.md"] += "\nUse another example."
+        self.post("install", self.review({"update": ref}))
+        self.assertEqual(self.post("installed", ref)["source"], label)
+        self.publisher += 1
+        self.post("preview", {"update": ref}, 409)
+        self.assertEqual(len(self.current()["versions"]), 2)
+
+    def test_no_network_for_invalid_paste_or_missing_csrf(self):
+        for source in ["npx skills add demo/test --skill book; run", "https://example.invalid/demo/test"]:
+            self.post("preview", {"source": source}, 400)
+        result = self.client.post(self.url+"preview", json={"source": "https://github.com/demo/test"})
+        self.assertIn(result.status_code, (401, 403))
+        self.assertFalse(self.calls)
+
+    def test_root_skill_discovery_and_informational_hints(self):
+        self.files = {"LICENSE": "SPDX-License-Identifier: MIT", "SKILL.md":
+            "---\nname: study-sample\ndescription: Check recall\nallowed-tools: Read\n---\nhttps://example.invalid"}
+        ticket = self.post("preview", {"source": "https://skills.sh/demo/test/study-sample"})
+        info = self.post("details", dict(token=ticket["token"], selected=ticket["paths"][0]))
+        self.assertEqual(info["description"], "Check recall")
+        self.assertIn("Links or network requests", info["warnings"])
+        self.assertIn("Declared tools · Read", info["warnings"])
+        self.assertFalse(info["blocked"])
+        self.assertEqual(self.registry.list(self.owner), [])
+
+    def test_remote_must_match_origin_and_archive(self):
+        source = "https://github.com/demo/test"
+        self.post("preview", {"source": source + "/tree/" + "f"*40 + "/book"}, 409)
+        for self.bad, status in [("changed", 409), ("comment", 409), ("redirect", 502)]:
+            self.post("preview", {"source": "https://skills.sh/demo/test/book"}, status)
+        self.assertEqual(self.registry.list(self.owner), [])

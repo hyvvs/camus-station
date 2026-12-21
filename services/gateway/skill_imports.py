@@ -1,0 +1,368 @@
+"""Private, expiring package review. Network access only for explicit GitHub requests."""
+import asyncio
+import base64
+from dataclasses import dataclass
+import hashlib
+import io
+import json
+import re
+import secrets
+import time
+from urllib.parse import quote
+import zipfile
+
+from fastapi import Depends, HTTPException, Request, Response
+import httpx
+
+from skill_archives import inspect_zip, ArchivePreview, MAX_ARCHIVE_BYTES, MAX_FILES
+from skill_registry import (SkillRegistry, SkillNotFound, ReviewedImport, _LOCK,
+                            _canonical_id, _applicable_license_files, _selected_files,
+                            _PERMISSIVE_LICENSES, _content_digest)
+from skill_sources import parse_skill_source
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def require(condition, message, status=400):
+    if not condition:
+        raise HTTPException(status, message)
+
+
+@dataclass(frozen=True)
+class Origin:
+    kind: str
+    repo: str = ""
+    ids: str = ""
+    commit: str = ""
+
+    def reviewer(self, owner):
+        return "hub-" + digest(owner)[:24] + "/" + (self.repo or self.kind)
+
+    def pin(self):
+        return "github.com/" + self.repo + "#" + self.ids + "@" + self.commit if self.repo else None
+
+    def label(self):
+        return self.pin() or ("Local folder" if self.kind == "folder" else "Local ZIP")
+
+    def decision(self):
+        return "/".join(("hub", self.kind, self.ids, self.commit, secrets.token_hex(12)))
+
+
+def origin_for(registry, owner, row):
+    # Only the gateway creates this receipt. Never use a package URL, README,
+    # skill name, author declaration or a local content digest as a Git pin.
+    meta = registry._version_metadata(owner, row["skillId"], row["versionRef"])
+    review = meta["review"]
+    ref = review["decisionRef"]
+    if not re.fullmatch(r"hub/(?:github/[1-9]\d{0,19}\.[1-9]\d{0,19}/[a-f0-9]{40}|(?:zip|folder)//)/[0-9a-f]{24}", ref):
+        return None
+    _, kind, ids, commit, _ = ref.split("/")
+    repo = review["reviewedBy"].partition("/")[2] if kind == "github" else ""
+    if repo:
+        parsed = parse_skill_source("https://github.com/" + repo)
+        if repo != parsed.owner + "/" + parsed.repo:
+            return None
+    origin = Origin(kind, repo, ids, commit)
+    return origin if origin.reviewer(owner) == review["reviewedBy"] and bool(repo) == bool(commit) else None
+
+
+def handle(row, origin):
+    return dict(skillId=row["skillId"], versionRef=row["versionRef"],
+                installationId=row["installationId"], remote=bool(origin.repo))
+
+
+async def fetch(client, url, maximum):
+    async with client.stream("GET", url, headers={"Accept-Encoding": "identity"}) as response:
+        require(response.status_code == 200 and response.headers.get("content-encoding", "identity") == "identity",
+                "GitHub could not verify this public source. Check the URL or try again later.", 502)
+        result = bytearray()
+        async for part in response.aiter_bytes(65536):
+            require(len(result) + len(part) <= maximum, "This GitHub source is too large.", 413)
+            result.extend(part)
+        return bytes(result)
+
+
+async def remote(source, transport, expected=None):
+    repo = source.owner + "/" + source.repo
+    api = "https://api.github.com/repos/" + repo
+    async with httpx.AsyncClient(transport=transport, follow_redirects=False, trust_env=False,
+                                 timeout=12) as client:
+        async def identity():
+            info = json.loads(await fetch(client, api, 512 * 1024))
+            ids = (info["owner"]["id"], info["id"])
+            require(info["full_name"].lower() == repo and info["private"] is False
+                    and all(type(i) is int and 0 < i < 10**20 for i in ids),
+                    "The public GitHub repository identity changed.", 409)
+            return ".".join(map(str, ids)), info["default_branch"]
+
+        ids, branch = await identity()
+        require(not expected or expected.ids == ids, "Publisher or repository changed. Update stopped.", 409)
+        ref = source.ref or branch
+        exact = re.fullmatch("[0-9a-fA-F]{40}", ref)
+        require(exact or ref == branch, "Use a repository URL or a link with the full commit ID.")
+        commit = json.loads(await fetch(client, api + "/commits/" + quote(ref, safe=""), 2 * 1024**2))["sha"]
+        require(re.fullmatch("[0-9a-f]{40}", commit) and (not exact or commit == ref.lower()),
+                "GitHub returned a different commit.", 409)
+        data = await fetch(client, "https://codeload.github.com/" + repo + "/zip/" + commit, MAX_ARCHIVE_BYTES)
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            require(archive.comment == commit.encode(), "The archive does not match the GitHub commit.", 409)
+        require((ids, branch) == await identity(), "The repository changed during review.", 409)
+        return data, Origin("github", repo, ids, commit)
+
+
+def clean(path):
+    require(not re.search(r"(^|/)(\.git(/|$)|\.env($|\.)|id_rsa$|id_ed25519$|credentials$)|\.(pem|key|p12|pfx)$|[\u202a-\u202e\u2066-\u2069]",
+                          path, re.I), "Remove private or ambiguous files before importing.")
+
+
+def local(data):
+    if set(data) == {"archive"} and isinstance(data["archive"], str):
+        return base64.b64decode(data["archive"], validate=True), Origin("zip")
+    require(set(data) == {"folder"} and isinstance(data["folder"], list)
+            and 0 < len(data["folder"]) <= MAX_FILES, "Choose one ZIP, folder or public GitHub source.")
+    output, paths, roots = io.BytesIO(), set(), set()
+    with zipfile.ZipFile(output, "w") as archive:
+        for record in data["folder"]:
+            require(isinstance(record, dict) and set(record) == {"name", "content"},
+                    "Invalid folder entry.")
+            path = record["name"]
+            require(isinstance(path, str) and "/" in path and len(path) <= 1024 and path not in paths
+                    and not re.search(r"(^|/)\.", path) and not path.endswith("/")
+                    and isinstance(record["content"], str), "Choose a single folder without hidden files.")
+            clean(path)
+            paths.add(path)
+            roots.add(path.split("/")[0])
+            archive.writestr(zipfile.ZipInfo(path), base64.b64decode(record["content"], validate=True))
+    require(len(roots) == 1, "Choose one skill folder.")
+    return output.getvalue(), Origin("folder")
+
+
+@dataclass(frozen=True)
+class Ticket:
+    session: tuple
+    expires: float
+    origin: Origin
+    data: bytes
+    audit: ArchivePreview
+    paths: tuple
+    update: dict | None
+
+
+def candidates(data, origin, source, update):
+    audit = inspect_zip(data)
+    for name in audit.files:
+        clean(name)
+    paths = audit.skill_files
+    if origin.repo:
+        root = source.repo + "-" + origin.commit + "/"
+        require(all(name.lower().startswith(root) for name in audit.files),
+                "Unexpected repository archive root.")
+        if update:
+            relative = update["selectedSkillFile"].partition("/")[2]
+            paths = tuple(name for name in paths if name[len(root):] == relative)
+        elif source.path:
+            paths = tuple(name for name in paths if name[len(root):].startswith(source.path + "/"))
+        if source.skill:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                def match(name):
+                    relative = name[len(root):]
+                    if "/" in relative:
+                        return relative.split("/")[-2] == source.skill
+                    text = archive.read(name).decode("utf-8-sig").replace("\r\n", "\n")
+                    return declared(text, "name") == source.skill
+                paths = tuple(name for name in paths if match(name))
+    require(paths, "No matching SKILL.md found. Check the selected folder and source.")
+    return audit, paths
+
+
+def declared(text, key):
+    """Display hints only. Do not interpret YAML or treat claims as capabilities."""
+    if not text.startswith("---\n"):
+        return ""
+    header, separator, _ = text[4:].partition("\n---")
+    match = re.search(r"(?m)^" + key + r":[ \t]*([^\n]+)$", header) if separator else None
+    return match[1].strip().strip("'\"") if match else ""
+
+
+def content(name, origin, sha, payload, notices, scripts):
+    text = payload["SKILL.md"].decode("utf-8-sig").replace("\r\n", "\n")
+    tools = declared(text, "allowed-tools") or declared(text, "tools")
+    findings = []
+    if tools:
+        findings.append("Declared tools · " + tools[:256])
+    # Inspect bounded text samples. A match is informational and a clean
+    # sample is never authority to run code, use tools or reach a service.
+    sample = b"\n".join(chunk[:16384] for chunk in payload.values()).lower()
+    for markers, label in [
+        ((b"https://", b"http://", b"fetch(", b"curl ", b"wget "), "Links or network requests"),
+        ((b"$home", b"~/", b"/etc/", b"../", b"%userprofile%"), "Paths outside the package"),
+        ((b"base64", b"eval(", b"atob("), "Encoded or dynamically evaluated content"),
+    ]:
+        if any(value in sample for value in markers):
+            findings.append(label)
+    return dict(name=name, source=origin.label(), digest=sha, files=sorted(payload),
+                instructions=text, description=declared(text, "description")[:400],
+                notices=[dict(path=key, text=value.decode("utf-8-sig")) for key, value in sorted(notices.items())],
+                compatibility="Stored for review only · No Chat or Classroom runner",
+                warnings=(["Contains possible executables. Camus keeps these files inactive."] if scripts else [])
+                + findings + ["Sampled file check only. No tool access granted. External audit unavailable."])
+
+
+def installed(registry, owner, selection):
+    require(isinstance(selection, dict) and isinstance(selection.get("skillId"), str),
+            "Choose an installed package.")
+    row = registry.detail(owner, selection["skillId"], workspace="personal")
+    origin = origin_for(registry, owner, row)
+    require(origin and handle(row, origin) == selection, "Package changed. Reopen Skills.", 409)
+    payload = registry.verified_package(owner, row["skillId"], row["versionRef"])
+    prefix = row["selectedSkillFile"][:-8]
+    notices = {path: payload[path[len(prefix):]] if path.startswith(prefix) else
+               registry.read(owner, row["skillId"], path, inherited_notice=True, version_ref=row["versionRef"])
+               for path in row["reviewedLicenseFiles"]}
+    return row, origin, content(row["skillId"], origin, row["archiveSha256"], payload, notices,
+                                row["executableCandidates"])
+
+
+def details(registry, owner, ticket, token, selected):
+    require(isinstance(selected, str) and selected in ticket.paths, "Select a skill from this review.")
+    audit, origin = ticket.audit, ticket.origin
+    paths = _selected_files(audit, selected)
+    licenses = _applicable_license_files(audit, selected)
+    prefix = selected[:-8]
+    with zipfile.ZipFile(io.BytesIO(ticket.data)) as archive:
+        require(sum(archive.getinfo(name).file_size for name in licenses) <= 2 * 1024**2,
+                "Notices are too large for in-app review.")
+        payload = {path[len(prefix):]: archive.read(path) for path in paths}
+        notices = {path: archive.read(path) for path in licenses}
+    header = payload["SKILL.md"].decode("utf-8-sig").replace("\r\n", "\n")
+    title = declared(header, "name")
+    fallback = prefix.rstrip("/").split("/")[-1] if prefix else ""
+    if origin.repo and prefix.count("/") == 1:
+        fallback = origin.repo.split("/")[1]
+    name = _canonical_id(title if re.fullmatch(r"[a-zA-Z0-9._-]+", title) else
+                         fallback or "skill-" + audit.sha256[:12])
+    result = content(name, origin, audit.sha256, payload, notices, set(paths) & set(audit.executable_candidates))
+    version = "sha256:" + _content_digest(payload, {k: v for k, v in notices.items() if k not in paths})
+    blocked = None
+    existing = None
+    try:
+        existing = registry.detail(owner, name, workspace="personal")
+    except SkillNotFound:
+        pass
+    if ticket.update:
+        require(existing and existing == ticket.update, "The installation changed. Check again.", 409)
+    if existing:
+        current = origin_for(registry, owner, existing)
+        if (not current or (origin.kind, origin.ids, origin.repo) != (current.kind, current.ids, current.repo)
+                or (origin.repo and selected.partition("/")[2] != existing["selectedSkillFile"].partition("/")[2])):
+            blocked = "This name belongs to a different source. No changes were made."
+        elif version in existing["versions"]:
+            blocked = "This version is already in Skills."
+    if name == "socratic-tutor":
+        blocked = "Use the built-in Socratic tutor controls for this package."
+    terms = "\n".join(row["text"] for row in result["notices"])
+    identifiers = set(re.findall(r"(?i)SPDX-License-Identifier:\s*([^\r\n]+)", terms + "\n" + header))
+    declared_license = declared(header, "license")
+    if declared_license in _PERMISSIVE_LICENSES:
+        identifiers.add(declared_license)
+    if (not terms.strip() or any(not row["text"].strip() for row in result["notices"])
+            or not any(path.split("/")[-1].lower().startswith(("license", "licence", "copying")) for path in licenses)
+            or not identifiers <= _PERMISSIVE_LICENSES
+            or re.search(r"(?i)\b(?:[AL]?GPL|GNU|MPL|SSPL|BUSL|proprietary|noncommercial|unknown|unlicensed)\b",
+                         terms + "\n" + declared_license)):
+        blocked = "Missing or restricted license evidence. A separate review is required."
+    return dict(result, selected=selected, staged=bool(existing), choices=sorted(_PERMISSIVE_LICENSES),
+                blocked=blocked, required=sorted(identifiers),
+                review=digest([token, ticket.session, selected, version, existing, audit.sha256]))
+
+
+def register_imports(app, library, csrf, current):
+    from personal_skills import instructions
+    config, tickets = library.config, {}
+    slots = asyncio.Semaphore(2)
+
+    @app.post("/gateway/skill-library/imports/{operation}")
+    async def imports(operation: str, request: Request, response: Response, principal=Depends(csrf)):
+        response.headers["Cache-Control"] = "private, no-store"
+        require(config.continuous_frontend and operation in {"preview", "details", "installed", "install"},
+                "Not found", 404)
+        require(principal.origin == config.authority_origin and not request.query_params, "Use Skills in General.", 403)
+        owner = principal.owner_id
+        session = (owner, principal.session_hash)
+        registry = SkillRegistry(config.state_dir / "skills")
+
+        def active():
+            actor = current(request)
+            require(session == (actor.owner_id, actor.session_hash), "Session changed. Reopen Skills.", 401)
+            for key, entry in tuple(tickets.items()):
+                if entry.expires <= time.monotonic():
+                    tickets.pop(key)
+
+        try:
+            require(not slots.locked(), "Another package review is in progress. Try again shortly.", 429)
+            async with slots:
+                body = await instructions(request, 24 * 1024**2 if operation == "preview" else 16 * 1024)
+                active()
+                if operation == "preview":
+                    source = expected = update = None
+                    if set(body) == {"update"}:
+                        with _LOCK:
+                            update, expected, _ = installed(registry, owner, body["update"])
+                        require(expected.repo, "Review a local update from Add skill.")
+                        source = parse_skill_source("https://github.com/" + expected.repo)
+                    elif set(body) == {"source"}:
+                        source = parse_skill_source(body["source"])
+                    if source:
+                        data, origin = await asyncio.wait_for(
+                            remote(source, getattr(library, "import_transport", None), expected), timeout=40)
+                    else:
+                        data, origin = await asyncio.to_thread(local, body)
+                    audit, paths = await asyncio.to_thread(candidates, data, origin, source, update)
+                    active()
+                    while len(tickets) >= 12 or sum(len(t.data) for t in tickets.values()) + len(data) > 48 * 1024**2:
+                        tickets.pop(next(iter(tickets)))
+                    token = secrets.token_urlsafe(24)
+                    tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update)
+                    return dict(token=token, paths=paths)
+                with _LOCK:
+                    if operation == "installed":
+                        return installed(registry, owner, body)[2]
+                    fields = {"token", "selected"}
+                    if operation == "install":
+                        fields.update(("licenses", "review", "confirmed"))
+                    require(set(body) == fields and isinstance(body["token"], str), "Review the package again.")
+                    token = body["token"]
+                    ticket = tickets.get(token)
+                    require(ticket and ticket.session == session, "Preview expired. Choose the source again.", 409)
+                    info = details(registry, owner, ticket, token, body["selected"])
+                    if operation == "details":
+                        return info
+                    require(info["review"] == body["review"] and not info["blocked"],
+                            "Package changed or unavailable. Review it again.", 409)
+                    licenses = body["licenses"]
+                    require(body["confirmed"] is True and isinstance(licenses, list) and licenses
+                            and all(isinstance(item, str) and item in _PERMISSIVE_LICENSES for item in licenses)
+                            and len(set(licenses)) == len(licenses) and set(info["required"]) <= set(licenses),
+                            "Confirm the origin and all applicable licenses.")
+                    name = info["name"]
+                    review = ReviewedImport(ticket.audit.sha256, info["selected"], name, name,
+                        tuple(sorted(licenses)), tuple(row["path"] for row in info["notices"]),
+                        ticket.origin.reviewer(owner), ticket.origin.decision(), approved=True)
+                    active()
+                    require(token in tickets, "Review expired. Preview this package again.", 409)
+                    if info["staged"]:
+                        row = registry.detail(owner, name)
+                        registry.stage_update(owner, name, ticket.data, review, expected_revision=row["revision"],
+                                              installation_id=row["installationId"])
+                    else:
+                        registry.install(owner, ticket.data, review)
+                    tickets.pop(token)
+                    return dict(name=name, staged=info["staged"])
+        except (httpx.HTTPError, TimeoutError):
+            raise HTTPException(502, "Could not reach GitHub. Try again or review a local ZIP.") from None
+        except (OSError, SkillNotFound):
+            raise HTTPException(409, "Check available storage and refresh Skills.") from None
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError, RecursionError, zipfile.BadZipFile):
+            raise HTTPException(400, "Review failed. Check the source, paths, name and UTF-8 files.") from None

@@ -11,6 +11,11 @@ const labels = {
   mcp:"Use connected tools"
 };
 const confirmation = {
+  "trust-source":"Pre-approve reviewed capabilities from this verified source in General, including scheduled work? Individual blocks still apply.",
+  "remove-trust":"Remove this source’s automatic approval? Separate explicit permissions remain in effect.",
+  "reset-agents":"Clear agent-specific approvals and refusals in General? Existing skill and source permissions will still apply.",
+  "agent-always":"Allow this agent chain to use this version in General for the run type shown?",
+  "agent-block":"Block this agent chain for this version in General?",
   "trust-all":"Trust all reviewed skills in General, including future versions and scheduled runs? Explicit blocks still apply.",
   "always-allow":"Allow this version across General, including scheduled runs?",
   revoke:"Block this version in every chat and scheduled run in General? Saved work stays in place.",
@@ -81,7 +86,7 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
     confirm(null);warn("");announce("");working(true);
     try {
       const updated=await gatewayPost("/skill-library/permissions/decide",{
-        chatId,skillId,decision,review:review.review
+        chatId,skillId:skillId==="" ? null : skillId,decision:({"agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
       });
       if(ticket===generation.current){
         show(updated);announce("Permission saved.");onSaved?.(updated);
@@ -122,6 +127,31 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
           {review.trustAll?action("ask","Ask once per skill"):action("trust-all","Trust all skills")}
           {ask(null)}
         </div>}
+        {review.requests.map(row=><div key={row.token} className={css.entry}>
+          <div className={css.title}>
+            <strong><bdi>{row.agent}</bdi> · <bdi>{row.name}</bdi></strong>
+            <span>{row.status==="ask"?"Needs approval":row.status==="approved"?"Approved":"Blocked"}</span>
+          </div>
+          <p>{row.engine==="tutor"?"Chat":"Classroom"} · {row.schedule?"Scheduled · "+row.schedule:"Interactive"}
+            {row.parents.length>0 && <> · Requested by <bdi>{row.parents.join(" → ")}</bdi></>}</p>
+          <details className={css.version}><summary>{row.skillId} · {row.versionRef.split(":").at(-1).slice(0,12)}</summary>
+            <code>{row.versionRef}</code>{row.source && <p dir="auto">{row.source}</p>}
+          </details>
+          <p>{row.capabilities.map(key=>labels[key]).join(" · ")}</p>
+          <p>{row.blocked?"Review the skill block first.":row.schedule?"This schedule needs workspace approval.":
+            "Allow covers this agent chain in the requesting conversation."}</p>
+          <div className={css.actions}>
+            {!row.blocked && row.workspace!==false && row.status!=="approved" && !row.schedule &&
+              action("allow","Allow",row.token)}
+            {!row.blocked && row.workspace!==false && row.status!=="approved" &&
+              action("agent-always","Always allow",row.token)}
+            {!row.blocked && row.workspace!==false && row.status!=="denied" &&
+              action("not-now",row.status==="approved"?"Block in this chat":"Not now",row.token)}
+            {!inline && row.workspace!==false && action("agent-block","Revoke agent access",row.token)}
+            {!inline && row.workspace!==null && action("reset","Use default access",row.token)}
+          </div>
+          {ask(row.token)}
+        </div>)}
         {review.packages.map(row=><div key={row.skillId} className={css.entry}>
           <div className={css.title}><strong dir="auto">{row.name}</strong><span>{status(row)}</span></div>
           <details className={css.version}>
@@ -147,10 +177,26 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
           </div>
           {ask(row.skillId)}
         </div>)}
-        {!review.packages.length && <p>{inline?"No matching reviewed version. Check Skills before launching.":
+        {!inline && <details className={css.advanced}>
+          <summary>Trusted sources and agents</summary>
+          <p>Only verified sources are eligible. Trust skips permission prompts for reviewed capabilities. It never installs or updates a package.</p>
+          {!review.sources.length && <p>No verified sources yet.</p>}
+          {review.sources.map(row=><div className={css.entry} key={row.token}>
+            <strong dir="auto">{row.source}</strong>
+            <div className={css.actions}>
+              {row.trusted?action("remove-trust","Remove trust",row.token):action("trust-source","Trust source",row.token)}
+            </div>
+            {ask(row.token)}
+          </div>)}
+          <div className={css.actions}>{action("reset-agents","Reset agent decisions","")}</div>
+          {ask("")}
+        </details>}
+        {!review.packages.length && !review.requests.length && <p>{inline?"No matching reviewed version. Check Skills before launching.":
           "No packages with reviewed permissions in General yet."}</p>}
       </>}
       <span role="status">{note}</span>
+      {review && <div className={css.actions}><button type="button" disabled={busy}
+        onClick={()=>{announce("");reload(v=>v+1);}}>Refresh requests</button></div>}
     </div>}
   </details>;
 }

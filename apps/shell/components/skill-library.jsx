@@ -3,6 +3,7 @@
 import {useContext, useEffect, useRef, useState} from "react";
 import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, Search, Shapes} from "lucide-react";
 import {StudyHomeContext} from "./frame-boundary.jsx";
+import PackageImport from "./skill-import.jsx";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
@@ -153,6 +154,7 @@ function PackageControls({row,onChange}) {
   }
   return <details className={css.package} onToggle={e=>{if(!e.currentTarget.open)review(null);}}>
     <summary>Package · {enabled ? "On" : "Off"} in General · {ref(row.versionRef)}</summary>
+    {row.package.origin && <PackageImport installed={row.package.origin} onDone={name=>onChange(name+" · Update staged for review.")}/>}
     <p>{row.licenseIds.join(", ")} · Package changes leave native copies, conversations and saved work intact.</p>
     {!pending ? <>
       <div className={css.actions}>
@@ -384,7 +386,12 @@ function Collection({scope,learningHref,classroomHref}) {
         <button type="button" title="Refresh skills" aria-label="Refresh skills"
           disabled={!inventory} onClick={()=>retry(n=>n+1)}><RefreshCw size={16}/></button>
       </div>
-      {scope==="" && <div hidden={!adding}><PersonalSkill key={formKey} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
+      {scope==="" && <div hidden={!adding}>
+        <PackageImport onDone={(name,staged)=>{
+          search(name);select("");confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
+          add(false);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
+        }}/>
+        <PersonalSkill key={formKey} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
       {scope==="" && <SkillAccess revision={attempt} onSaved={review=>{
         const blocked=review.packages.some(r=>r.skillId==="socratic-tutor" && r.workspace===false);
         show(previous=>previous?.rows ? {...previous,rows:previous.rows.map(r=>

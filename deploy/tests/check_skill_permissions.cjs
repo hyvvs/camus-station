@@ -37,6 +37,52 @@ async function run(base,out,sid){
   }
   try{
     await go("/skills");
+    await button(page,"Add skill");
+    const importer=page.locator("details").filter({has:page.getByText("Install a skill package",{exact:true})}).last();
+    await importer.locator(":scope > summary").click();
+    await importer.locator("input[accept^='.zip']").setInputFiles(path.join(out,"sample.zip"));
+    await importer.getByLabel("MIT",{exact:true}).check();
+    await importer.getByLabel(/I verified the origin/).check();
+    await checkLayout(importer,"import");
+    await button(importer,"Install package");
+    await status(page,"study-sample · Installed off in General.");
+    await page.getByText(/^Package · Off in General/).click();
+    await page.getByText("Package contents and origin",{exact:true}).click();
+    await button(page,"Review installed files");
+    await status(page,"Local ZIP");
+    await button(page,"Add skill");
+    const bytes=require("node:fs").readFileSync(path.join(out,"change.zip")).toString("base64");
+    await importer.getByText(/^Drop one ZIP/).evaluate((area,body)=>{
+      const dataTransfer=new DataTransfer();
+      dataTransfer.items.add(new File([Uint8Array.from(atob(body),ch=>ch.charCodeAt(0))],"change.zip",{type:"application/zip"}));
+      area.dispatchEvent(new DragEvent("drop",{dataTransfer,bubbles:true,cancelable:true}));
+    },bytes);
+    await importer.getByLabel("MIT",{exact:true}).check();
+    await importer.getByLabel(/I verified the origin/).check();
+    await button(importer,"Stage update");
+    await status(page,"study-sample · Update staged for review.");
+    const open=async()=>{
+      const toggle=page.getByText(/^Package · Off in General/);
+      await toggle.waitFor();
+      if(!await toggle.evaluate(summary=>summary.parentElement.open))await toggle.click();
+    };
+    await open();
+    await button(page,"Review update");
+    await button(page,"Apply update");
+    await status(page,"study-sample · Version changed. Enable it when you’re ready.");
+    await open();
+    await button(page,"Review rollback");
+    const refreshed=page.waitForResponse(r=>r.request().method()==="GET" && r.url().includes("/skill-library?"));
+    await button(page,"Roll back");
+    await refreshed;
+    await open();
+    await button(page,"Review update");
+    await button(page,"Cancel");
+    await button(page,"Remove package");
+    await button(page,"Confirm removal");
+    await status(page,"study-sample · Package removed.");
+    console.log("Package inspection, selection, staged drop, rollback and removal verified");
+    await go("/skills");
     const panel=page.locator("#skill-permissions:visible");
     await panel.locator(":scope > summary").click();
     await status(panel,"Approved starter");
@@ -57,6 +103,12 @@ async function run(base,out,sid){
     await button(panel,"Confirm");
     await button(panel,"Ask once per skill");
     await panel.getByRole("button",{name:"Trust all skills",exact:true}).waitFor();
+    await panel.getByText("Trusted sources and agents",{exact:true}).click();
+    await button(panel,"Trust source");
+    await button(panel,"Confirm");
+    await button(panel,"Remove trust");
+    await button(panel,"Confirm");
+    await panel.getByRole("button",{name:"Trust source",exact:true}).waitFor();
     await checkLayout(panel,"settings");
     await go("/chat/"+sid+"?dt_workspace=");
     const menu=page.locator(".camus-skill-menu:visible");

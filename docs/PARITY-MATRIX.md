@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 22 December · S5-01 and partial S5-02 · A15, B8, C9, C10 and C11 · [Delegated access and package review](adr/0070-delegated-access-and-package-review.md) and [handoff](STATUS.md). Agent-chain and schedule decisions, source withdrawal, local and simulated remote installs, license and version conflicts, staged updates, rollback and removal. Additional execution manifests, discovery, external audits and universal compatibility remain open.
+
 - 22 December · S5-01 and partial S5-02 · A15, B8, C9, C10 and C11 · [Permission decisions and recovery](adr/0069-skill-access-and-recovery.md) and [handoff](STATUS.md). Shared General and chat controls, blocked launches, stale-client checks and scheduled recovery. Personal Markdown uses the existing create-only review and native pickers. Synthetic privileged manifests and channel callbacks. No universal launcher, arbitrary executable, live channel or complete row claim.
 
 - 21 December · S5-01 · A15, B8, C9 and C11 · [Agent and scheduled skill permissions](adr/0068-agent-and-scheduled-skill-permissions.md) partial. Checked distinct parent and child grants, withdrawal across retries and rollback, local Chat and Partner scheduling, concurrent cancellation, interrupted message writes, and Classroom cancellation and replacement during dispatch. The generic privileged calls use reviewed test packages. User-facing permission management and external channels remain open.

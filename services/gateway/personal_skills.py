@@ -307,12 +307,12 @@ async def publish(library, principal, engine, handle, desc, body):
     raise HTTPException(409, LABEL[engine] + " couldn’t confirm the install. Review again to resume. Saved skills were kept.")
 
 
-async def instructions(request):
+async def instructions(request, limit=160 * 1024):
     if request.headers.get("content-type", "").split(";")[0].lower() != "application/json":
         raise HTTPException(415, "Use application/json")
     raw = bytearray()
     async for chunk in request.stream():
-        if len(raw) + len(chunk) > 160 * 1024:
+        if len(raw) + len(chunk) > limit:
             raise HTTPException(413, "The skill is too large.")
         raw.extend(chunk)
     try:
