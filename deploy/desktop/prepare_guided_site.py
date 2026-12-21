@@ -79,7 +79,9 @@ def inputs(mode, out):
     files = run("git", "diff", "--name-only", BASE, "--", "apps/shell", "upstream").splitlines()
     args = []
     for path in files:
-        if path.startswith("apps/shell/tests/") or path == "apps/shell/scripts/prepare-classroom-identity.cjs":
+        if path.startswith("apps/shell/tests/") or path in {
+                "apps/shell/scripts/prepare-classroom-identity.cjs",
+                "apps/shell/scripts/classroom-skill-admission.cjs"}:
             continue
         # The existing @shell/skills route re-exports this page. Its route
         # table is unchanged, so mount the implementation with its components.

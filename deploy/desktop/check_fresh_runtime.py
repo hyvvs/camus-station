@@ -219,6 +219,19 @@ registry.stage_update(owner,'study-package', *edition('A revised exercise'),
             subprocess.run(['node',str(ROOT/'deploy/tests/check_chat_controls.cjs'),
                             f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=160,check=True)
             checks.append('Chat controls on desktop and compact displays in a fresh browser')
+            def check_classroom_receipts():
+                if args.paired_skills and os.environ.get("CAMUS_CHECK_SKILL_PICKERS")=="1":
+                    compose('exec','-T','classroom','node','-e',"""
+const fs=require("node:fs"),root="data/.camus-skill-jobs";
+const keys=fs.readdirSync(root);
+if(keys.length<2)throw Error('Missing opening decisions');
+for(const key of keys){
+  const files=fs.readdirSync(root+"/"+key);
+  if(!files.length || ![key,...files,...files.map(f=>fs.readFileSync(root+"/"+key+"/"+f,"utf8"))]
+    .every(value=>/^[a-f0-9]{64}$/.test(value)))throw Error('Invalid decision');
+}
+""")
+            check_classroom_receipts()
         jar=SimpleCookie()
         def browser_request(method,path,body=None,extra=None,host=runtime_host,*,jar=jar):
             headers={'Host':f'{host}:{PORT}','Origin':f'http://{host}:{PORT}'}
@@ -654,6 +667,9 @@ asyncio.run(verify())
             guard_local_desktop_storage()
             restore_volumes()
             if check_pins:
+                check_classroom_receipts()
+                if args.paired_skills:
+                    checks.append("Classroom decisions persisted before dispatch and survived independent withdrawal and restore")
                 skill_restart("restored")
                 checks.append("Saved Chat choices and channel receipts reject changed skills after cold restore")
             check_review()

@@ -52,6 +52,38 @@ module.exports = function chatControls(source) {
       edit('const [personas, setPersonas]', 'const camus = useMainComposer();\n  const [personas, setPersonas]');
       edit('label={t("Preferences")}', 'label={camus ? t("Personalization") : t("Preferences")}', 2);
       break;
+    case 'ProLaunchPanel.tsx':
+    case 'WorkbenchChat.tsx': {
+      const launch = name === 'ProLaunchPanel.tsx';
+      const [text, option] = launch ? ['prompt','picked'] : ['draft','skill'];
+      const marker = '  const loadSkill = useCallback(('+option+': AgentSkillInfo) => {';
+      edit("'use client';", "'use client';\nimport { classroomChoices } from '@camus/continuous/classroom-choices.mjs';");
+      edit(marker, '  const [pickedSkills] = useState(classroomChoices);\n' +
+        '  useEffect(() => pickedSkills.prune('+text+'), [pickedSkills, '+text+']);\n' +
+        marker + '\n    pickedSkills.remember('+option+');');
+      if (launch) {
+        edit('const session = await createWorkbenchSession({', 'const session = await createWorkbenchSession({\n        ...pickedSkills.forMessage(text),');
+      } else {
+        edit('postWorkbenchMessage(sessionId, text, attachments, refs, courses)',
+          'postWorkbenchMessage(sessionId, text, attachments, refs, courses, pickedSkills.forMessage(text))');
+        edit('await draftConversation!.start({','await draftConversation!.start({\n              ...pickedSkills.forMessage(text),');
+      }
+      break;
+    }
+    case 'first-message-session.ts':
+      edit('export async function startConversationWithFirstMessage(\n  input: {',
+        'export async function startConversationWithFirstMessage(\n  input: {\n    readonly camusSkillChoices?: unknown;');
+      edit('const session = await launch({', 'const session = await launch({\n      ...(input.camusSkillChoices ? {camusSkillChoices: input.camusSkillChoices} : {}),');
+      edit('    input.courseRefs ?? [],\n  );', '    input.courseRefs ?? [],\n    ...(input.camusSkillChoices ? [{camusSkillChoices: input.camusSkillChoices}] : []) as [{camusSkillChoices: unknown}?],\n  );');
+      break;
+    case 'session-store.ts':
+      edit('export async function createWorkbenchSession(input: {',
+        'export async function createWorkbenchSession(input: {\n  camusSkillChoices?: unknown;');
+      edit('      prompt: input.prompt,\n      ...(input.skill', '      prompt: input.prompt,\n      ...(input.camusSkillChoices ? {camusSkillChoices: input.camusSkillChoices} : {}),\n      ...(input.skill');
+      edit('  courseRefs: readonly CourseRef[] = [],\n): Promise<{ elementRefsAccepted:',
+        '  courseRefs: readonly CourseRef[] = [],\n  picked?: {camusSkillChoices?: unknown},\n): Promise<{ elementRefsAccepted:');
+      edit('      text,\n      ...(materials.length', '      text,\n      ...(picked?.camusSkillChoices ? {camusSkillChoices: picked.camusSkillChoices} : {}),\n      ...(materials.length');
+      break;
     case 'compose-extras.tsx':
       edit("'use client';", "'use client';\nimport {useSkillSelection} from '@camus/continuous/skill-selection.jsx';");
       edit('  onPick,\n  onDismiss,', '  onPick: chooseNativeSkill,\n  onDismiss,');

@@ -152,8 +152,26 @@ class _AgentLease(_Lease):
 
 def _delivery_key(runner, msg):
     metadata = msg.metadata or {}
+    # Scheduled reminders may inherit routing metadata from the message
+    # that created them. That message does not identify a particular firing.
+    if "_cron_job_id" in metadata:
+        return None
     event = next(((field, metadata[field]) for field in ("message_id", "event_id", "client_submission_id")
                   if type(metadata.get(field)) in (int, str) and str(metadata[field]).strip()), None)
+    if event is None and msg.channel in ("slack", "msteams"):
+        # Native adapters nest message identities. Thread and conversation
+        # IDs belong to many submissions and cannot identify one delivery.
+        nested = metadata.get(msg.channel)
+        if isinstance(nested, dict):
+            if msg.channel == "slack":
+                item = nested.get("event")
+                value = item.get("ts") if isinstance(item, dict) else None
+                field = "slack.event.ts"
+            else:
+                value = nested.get("activity_id")
+                field = "msteams.activity_id"
+            if isinstance(value, str) and value.strip():
+                event = (field, value)
     if event is None:
         return None
     return _digest(runner.partner_id, msg.channel, msg.chat_id, msg.sender_id, event)[7:]

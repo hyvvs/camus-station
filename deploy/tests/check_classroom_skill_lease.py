@@ -25,6 +25,76 @@ harness=tests/agent-runtime/runner-skills-registration.test.ts
 cat >> "$harness" <<'CASES'
 
 describe("Camus dispatch guard",()=>{
+  const method={id:"usk_chosen",ownerId:"owner-1",name:"my-compare",title:"Study",
+    description:"One question",content:"Use diagrams",version:1,createdAt:new Date(),updatedAt:new Date()};
+  it("binds only owner-visible handles, including multi-select and direct clients",async()=>{
+    vi.stubEnv("MERGE_DESKTOP","1");
+    try {
+      const {admitSkills,personalVersion,recordAdmission}=await import("@/lib/camus-skill-admission");
+      const {listSkills}=await import("@/lib/server/agent-runtime/skills");
+      const {skillReceipts}=await import("@/lib/camus-skill-receipts");
+      const other={...method,id:"usk_second",name:"my-second"};
+      mocks.listUserSkills.mockResolvedValue([method,other]);
+      const pick={id:method.id,versionRef:personalVersion(method)};
+      const prompt="Try /my-compare and /my-second /my-second";
+      const chosen=await admitSkills(method.ownerId,prompt,{camusSkillChoices:[pick]});
+      expect(chosen).toBeTruthy();
+      for(const choice of [[pick,pick], [null], {id:pick.id}, [{...pick,id:"usk_unknown"}]]){
+        expect(await admitSkills(method.ownerId,prompt,{camusSkillChoices:choice})).toBeNull();
+      }
+      expect(await admitSkills(method.ownerId,"ordinary",{camusSkillChoices:[pick]})).toBeNull();
+      const session={id:"admit",ownerId:method.ownerId};
+      await expect(chosen!.run(()=>recordAdmission({...session,ownerId:"another"},7))).rejects.toThrow("Review");
+      const native=await admitSkills(method.ownerId,"Ordinary text",{},other.id);
+      const unselected=await admitSkills(method.ownerId,"No methods",{});
+      const run=async (seq:number)=>{await Promise.resolve();await recordAdmission(session,seq);};
+      await Promise.all([chosen!.run(()=>run(8)),native!.run(()=>run(9)),unselected!.run(()=>run(10))]);
+      const all=await listSkills(method.ownerId);
+      const restore=(seq:number)=>skillReceipts(method.ownerId,session.id,()=>seq).restore(all);
+      expect((await restore(8)).map(s=>s.id).sort()).toEqual([method.id,other.id]);
+      expect((await restore(9)).map(s=>s.id)).toEqual([other.id]);
+      expect(await restore(10)).toEqual([]);
+      for(const edited of [{content:"A new version"},{title:"Another title"},{description:"New"},
+          {name:"my-new"},{id:"usk_replaced"}]){
+        mocks.listUserSkills.mockResolvedValue([{...method,...edited}]);
+        expect(await admitSkills(method.ownerId,prompt,{camusSkillChoices:[pick]})).toBeNull();
+      }
+      mocks.listUserSkills.mockResolvedValue([]);
+      expect(await admitSkills(method.ownerId,prompt,{camusSkillChoices:[pick]})).toBeNull();
+    } finally {vi.unstubAllEnvs();}
+  });
+  for (const change of ["same","edited","removed","recreated"]) {
+    it("checks a disconnected message before its first agent is built: "+change, async()=>{
+      vi.stubEnv("MERGE_DESKTOP","1");
+      try {
+        const {admitSkills,personalVersion,recordAdmission}=await import("@/lib/camus-skill-admission");
+        const seq=31+["same","edited","removed","recreated"].indexOf(change);
+        const prompt="Check /my-compare";
+        const events=[{id:seq,ts:1,attempt:0,type:"user_message" as const,data:{text:prompt}}];
+        mocks.listUserSkills.mockResolvedValue([method]);
+        const picked=await admitSkills(method.ownerId,prompt,{camusSkillChoices:[
+          {id:method.id,versionRef:personalVersion(method)}]});
+        const meta=makeMeta({prompt});
+        await picked!.run(()=>recordAdmission(meta,seq));
+        if(change==="same"){
+          const result=await runToBuildAgent({prompt},events);
+          expect(JSON.stringify(result.promptedWith)).toContain("Use diagrams");
+          return;
+        }
+        mocks.listUserSkills.mockResolvedValue(change==="removed"?[]:
+          [{...method,...(change==="edited"?{content:"Edit after submit"}:{id:"usk_new"})}]);
+        const session=await makeEntryTree();
+        const store=makeStore(meta,events);
+        mocks.openEntryStorage.mockResolvedValue(session.getStorage());
+        mocks.getAgentSessionStore.mockResolvedValue(store);
+        mocks.buildAgent.mockClear();
+        await runSession({running:new Map(),shuttingDown:false},meta);
+        expect(mocks.buildAgent).not.toHaveBeenCalled();
+        expect(store.finishSession).toHaveBeenCalledWith(SESSION_ID,WORKER_ID,
+          expect.objectContaining({status:"failed",error:expect.stringContaining("Review it in Skills")}));
+      } finally {vi.unstubAllEnvs();}
+    });
+  }
   it("creates an owner skill without activating it and checks edits in the next conversation",async()=>{
     const db=await import("@/lib/server/agent-runtime/user-skills");
     const saved={id:"usk_created",name:"my-compare-method",title:"Compare two ideas",

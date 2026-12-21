@@ -264,8 +264,14 @@ async function run(base, out) {
     await option.click();
     assert.equal(await editor.inputValue(),"Private skill navigation draft");
     console.log("New skill selected and deselected in the original Chat picker");
+    const second=await browser.newPage({serviceWorkers:"block"});
+    await second.route("**/*",route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+    const ready=second.waitForResponse(r=>r.url().startsWith(base+"/gateway/skill-library?") && r.status()===200);
+    await second.goto(base+"/skills",{waitUntil:"domcontentloaded"});
+    const available=await (await ready).json();
+    assert(available.skills.some(r=>r.name===handle),"Second session missing the installed skill");
     const nativeEdit=async description=>{
-      const status=await page.evaluate(async ({handle,description})=>{
+      const status=await second.evaluate(async ({handle,description})=>{
         const res=await fetch("/native/tutor/api/skills/"+handle+"?dt_workspace=",{
           method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({description})
         });
@@ -342,6 +348,59 @@ async function run(base, out) {
         const chip=await prompt.locator('[data-chip="skill"]').boundingBox();
         assert(chip && chip.y>frame.y && chip.y+chip.height<frame.y+frame.height);
         await page.screenshot({path:path.join(out,"classroom-skill-"+width+".png")});
+        if(width===1440){
+          // A separate browser profile uses the same local owner. Exercise
+          // only a new disposable skill, never an existing account's files.
+          const uploaded=await second.evaluate(async()=>{
+            const form=new FormData();
+            const file="---\nname: my-queue-check\ntitle: Read later\ndescription: Check a changed draft.\n---\nTest just this question.\n";
+            form.set("file",new File([file],"SKILL.md",{type:"text/markdown"}));
+            const res=await fetch("/api/agent/skills",{method:"POST",body:form});
+            const data=await res.json().catch(()=>({}));
+            return {status:res.status,id:data.id,reason:data.error?.slice(0,90)};
+          });
+          assert.equal(uploaded.status,201,"Second session upload "+JSON.stringify(uploaded));
+          const transient=uploaded.id;
+          assert.match(transient||"",/^usk_[a-zA-Z0-9_-]+$/);
+          const selected=await page.evaluate(async id=>{
+            const csrf=(await (await fetch("/gateway/auth/csrf")).json()).csrfToken;
+            const choose=confirm=>fetch("/gateway/skill-library/select",{method:"POST",
+              headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
+              body:JSON.stringify({engine:"classroom",workspace:"",id,layer:"user",confirm})}).then(r=>r.json());
+            const review=await choose(null);
+            if(!review.confirm)return null;
+            const {versionRef}=await choose(review.confirm);
+            return {id,versionRef};
+          },transient);
+          assert.match(selected?.versionRef||"",/^sha256:[0-9a-f]{64}$/);
+          const command=async(url,payload)=>page.evaluate(async({url,payload})=>{
+            const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+            const {id,errorCode}=await response.json().catch(()=>({}));
+            return {status:response.status,id,errorCode};
+          },{url,payload});
+          const draft={prompt:"/my-queue-check Check",stageId:"fixture-reopen",existingCourse:true,camusSkillChoices:[selected]};
+          const created=await command("/api/agent/sessions",draft);
+          assert.equal(created.status,202,"Idle Classroom admission "+JSON.stringify(created));
+          assert(created.id);
+          const removed=await second.evaluate(async id=>(await fetch("/api/agent/skills/"+id,{method:"DELETE"})).status,transient);
+          assert.equal(removed,204);
+          assert.equal((await command("/api/agent/sessions",draft)).status,409);
+          assert.equal((await command("/api/agent/sessions/"+created.id+"/messages",{
+            text:draft.prompt,camusSkillChoices:draft.camusSkillChoices})).status,409);
+          await second.close();
+          assert((await prompt.innerText()).includes(handle));
+          console.log("Independent Classroom session withdrew its disposable skill. New and follow-up requests refused");
+        } else {
+          const submitted=page.waitForResponse(r=>r.request().method()==="POST" && r.url()===base+"/api/agent/sessions");
+          await page.getByTestId("pro-launch-start").click();
+          const created=await submitted;
+          const body=created.request().postDataJSON();
+          assert.deepEqual(body.camusSkillChoices,[{id:row,versionRef}]);
+          assert.equal(created.status(),202,"Native Classroom admission failed "+created.status());
+          const info=await created.json();
+          assert(info.id && info.skillId===row && !JSON.stringify(info).includes(versionRef));
+          console.log("Classroom picker sent its exact version into the native session without leaking it to history");
+        }
       }
       console.log("Original Classroom menu selected the same version on desktop and phone");
     }

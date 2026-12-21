@@ -1,0 +1,57 @@
+// Install into a fresh private build only. The session hooks run before
+// visibility to the worker. No changes to native schemas or skill storage.
+module.exports = function skillAdmission(prepared, original, overlay, stock, hash) {
+  function edit(file, digest, replacements) {
+    let source = digest ? stock(file) : prepared.get(file);
+    if (!source || (digest && (prepared.has(file) || hash(source) !== digest))) {
+      throw Error('Review changed Classroom skill input: ' + file);
+    }
+    if (digest) original[file] = digest;
+    for (const [anchor, change] of replacements) {
+      if (source.split(anchor).length !== 2) throw Error('Review Classroom skill boundary in ' + file + ': ' + anchor);
+      source = source.replace(anchor, change);
+    }
+    prepared.set(file, source);
+    overlay[file] = hash(source);
+  }
+
+  // Observe the exact row used by the native loader, before user text is
+  // wrapped for the model. Never issue a second, potentially divergent read.
+  edit('lib/server/agent-runtime/skills.ts', 'b2004a26a0151b9128325e80ee03c607542f9c5784dda02338c4f1eaa65f9859', [
+    ['function listSkills(ownerId?: string)', 'function listSkills(ownerId?: string, observe?: (row: Awaited<ReturnType<typeof listUserSkills>>[number]) => void)'],
+    ['      const content = wrapUserSkillContent(skill.content);',
+     '      observe?.(skill);\n      const content = wrapUserSkillContent(skill.content);'],
+  ]);
+  const created = '    onSessionCreated: async (transaction, meta): Promise<void> => {';
+  const posted = '    onUserMessagePosted: async (transaction, input): Promise<void> => {';
+  edit('lib/server/agent-runtime/store.ts', '740f73f67f703eb7a6a1e6816ef86aa628a3be69ec7569b1cd11ae2ebcdc12f7', [
+    ['import {\n  PgAgentSessionStore,', "import { recordAdmission } from '@/lib/camus-skill-admission';\nimport {\n  PgAgentSessionStore,"],
+    [created, created+'\n      await recordAdmission(meta, 0);'],
+    [posted, posted+'\n      await recordAdmission(input.session, input.seq);'],
+  ]);
+  const post = 'await store.postUserMessage(';
+  for (const opening of [true,false]) {
+    const file = 'app/api/agent/sessions/'+(opening?'':'[id]/messages/')+'route.ts';
+    const start = opening ? '    let meta: Awaited<ReturnType<typeof store.createSession>>;' :
+      '    await assertWorkspaceModelsAuthorized(ownerId, [';
+    const args = opening ? 'prompt, body, skillId' : 'text, body, meta.skillId';
+    const refusal = `    const decision = await admitSkills(ownerId, ${args});
+    if (!decision) return NextResponse.json({
+      success:false, errorCode:'INVALID_REQUEST',
+      error:'A personal skill changed. Review it in Skills and select it again.'
+    }, {status:409, headers:responseHeaders});
+`;
+    const imp = "import { passageAdmission }";
+    const edits = [
+      [imp, "import { admitSkills } from '@/lib/camus-skill-admission';\n"+imp],
+      [start, refusal+start],
+      [post, 'await decision.run(() => store.postUserMessage('],
+      ['        { expectedOwnerId: ownerId },\n      );','        { expectedOwnerId: ownerId },\n      ));'],
+    ];
+    if (opening) edits.push(
+      ['meta = await store.createSession({','meta = await decision.run(() => store.createSession({'],
+      ['      });\n    } catch (error) {\n      const claimed', '      }));\n    } catch (error) {\n      const claimed'],
+    );
+    edit(file, null, edits);
+  }
+};

@@ -37,7 +37,7 @@ export function useSkillSelection(engine, context, onPick) {
       }
       show(null);
       if(engine==="tutor")latest.current(option,result);
-      else latest.current(option);
+      else latest.current(result.versionRef ? {...option,camusVersion:result.versionRef} : option);
     } catch(e) {
       if(current()){
         show(e.status===409 ? "This skill changed. Reopen the picker to check availability." :

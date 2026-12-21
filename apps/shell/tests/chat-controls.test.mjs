@@ -69,6 +69,40 @@ test('Classroom worker receipts isolate owners, fail closed on partial writes an
   assert.deepEqual(await open().restore([edited]),[edited]);
 });
 
+test('Classroom keeps choices inside one draft, prunes removed handles and preserves explicitly renewed versions',async()=>{
+  const {classroomChoices}=await import('../continuous/classroom-choices.mjs');
+  const first=classroomChoices(),second=classroomChoices();
+  const skill={name:"my-one",id:"usk_1",camusVersion:"v1"};
+  first.remember(skill);
+  first.remember({name:"my-two",id:"usk_2",camusVersion:"v2"});
+  second.remember({...skill,camusVersion:"new"});
+  const text="/my-one and /my-two /my-one";
+  assert.deepEqual(first.forMessage(text).camusSkillChoices,[{id:"usk_1",versionRef:"v1"},{id:"usk_2",versionRef:"v2"}]);
+  assert.deepEqual(second.forMessage(text).camusSkillChoices,[{id:"usk_1",versionRef:"new"}]);
+  first.prune("intro /my-one");
+  assert.deepEqual(first.forMessage("/my-two"),{});
+  assert.deepEqual(first.forMessage("/my-one-more"),{});
+  first.prune("");
+  assert.deepEqual(first.forMessage(text),{});
+  first.remember({name:"pdf",source:"builtin"});
+  assert.deepEqual(first.forMessage("/pdf"),{});
+});
+
+test('Both Classroom composers and first and subsequent requests carry only their own decisions',()=>{
+  for(const [path,point] of [
+    ["components/workbench/ProLaunchPanel.tsx","pickedSkills.forMessage(text)"],
+    ["components/workbench/WorkbenchChat.tsx","refs, courses, pickedSkills.forMessage(text)"],
+    ["lib/workbench/first-message-session.ts","camusSkillChoices: input.camusSkillChoices"],
+    ["lib/workbench/session-store.ts","camusSkillChoices: picked.camusSkillChoices"]]){
+    const src=readFileSync(new URL('../../../upstream/openmaic/'+path,import.meta.url),'utf8');
+    const changed=adapt.call({resourcePath:path},src);
+    assert.ok(changed.includes(point));
+    const result=ts.transpileModule(changed,{fileName:path,reportDiagnostics:true,
+      compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});
+    assert.deepEqual(result.diagnostics,[]);
+  }
+});
+
 test('Classroom pointer and keyboard selection share review and preserve the original callback',()=>{
   const resourcePath='components/workbench/compose-extras.tsx';
   const original=readFileSync(new URL('../../../upstream/openmaic/'+resourcePath,import.meta.url),'utf8');

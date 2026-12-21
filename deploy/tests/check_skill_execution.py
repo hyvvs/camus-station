@@ -280,6 +280,8 @@ else:
         ("telegram", "message_id", 192),
         ("matrix", "event_id", "$private-event"),
         ("web", "client_submission_id", "private-submission"),
+        ("slack", "slack", {"thread_ts":"parent", "event":{"ts":"505.001"}}),
+        ("msteams", "msteams", {"activity_id":"activity", "conversation_id":"thread"}),
     ])
     async def test_delivery(partners_root, fake_orchestrator, case, channel, field, identifier):
         from deeptutor.multi_user.paths import SYSTEM_ROOT
@@ -308,7 +310,15 @@ else:
         if case not in {"queue-edit", "no-id"}:
             runner = _runner(partners_root, config)
             msg = _msg(content="private question", channel=channel)
-            msg.metadata[field] = "next" if case == "new-message" else original[field]
+            msg.metadata[field] = original[field]
+            if case == "new-message":
+                msg.metadata[field] = ({"thread_ts":"parent", "event":{"ts":"505.002"}} if field=="slack"
+                                       else {"activity_id":"next", "conversation_id":"thread"} if field=="msteams"
+                                       else "next")
+                previous = _msg(content="private question", channel=channel)
+                previous.metadata.update(original)
+                assert guard._delivery_key(runner, msg)
+                assert guard._delivery_key(runner, msg) != guard._delivery_key(runner, previous)
         fake_orchestrator.script = finish("Done")
         result = await runner.process_message(msg)
         if case in {"same", "new-message"}:
@@ -317,6 +327,19 @@ else:
             assert "A selected skill changed" in result and not fake_orchestrator.seen_contexts
         if case == "torn":
             assert receipt.read_bytes() == b"partial"
+
+    @pytest.mark.asyncio
+    async def test_unstable_delivery_metadata_is_not_a_message_id():
+        runner = SimpleNamespace(partner_id="ada")
+        for channel, metadata in (
+            ("slack", {"slack":{"thread_ts":"shared", "event":{"thread_ts":"shared"}}}),
+            ("msteams", {"msteams":{"conversation_id":"topic"}}),
+            ("telegram", {"_cron_job_id":"recurring", "message_id":19}),
+            ("web", {"client_submission_id":True}),
+        ):
+            msg = _msg(channel=channel)
+            msg.metadata.update(metadata)
+            assert guard._delivery_key(runner, msg) is None
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("channel", ["web", "web_group", "telegram", "feishu"])

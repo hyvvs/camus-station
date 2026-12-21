@@ -77,6 +77,8 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
    sourceHashes[file]=digest;
    overlayHashes[file]=hash(output);
   }
+  require('./classroom-skill-admission.cjs')(prepared,sourceHashes,overlayHashes,
+   file=>canonical(fs.readFileSync(path.join(root,'upstream/openmaic',file),'utf8')),hash);
   // Bind the guard to the audited native runner only. Preserve its native
   // grants, turn boundaries, deleted-skill receipts and tool allowlist.
   {
@@ -93,7 +95,17 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
    patch('    let userFramesSeen = 0;',`    const receipts = !teaching && process.env.MERGE_DESKTOP === '1'
       ? skillReceipts(meta.ownerId, id, () => skillMessageSeq) : null;
     const skillLease = guardPersonalSkills(() => listSkills(meta.ownerId), receipts?.record);
-    if (receipts) (await receipts.restore(currentSkills())).forEach(skillLease.track);
+    const verifiedLease = skillLease.check;
+    let checkedSkillSeq: number | undefined;
+    skillLease.check = async () => {
+      if (receipts && checkedSkillSeq !== skillMessageSeq) {
+        const seq = skillMessageSeq;
+        (await receipts.restore(currentSkills())).forEach(skillLease.track);
+        checkedSkillSeq = seq;
+        if (seq !== skillMessageSeq) throw Error('The active message changed. Review it in Skills.');
+      }
+      await verifiedLease();
+    };
     skillLease.track(activeSkill);
     await skillLease.check();
     let userFramesSeen = 0;`);
@@ -127,7 +139,7 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
    sourceHashes[file]=digest;
    overlayHashes[file]=hash(output);
   }
-  for (const [file,name] of [['classroom-skill-receipts.ts','lib/camus-skill-receipts.ts'],['classroom-skill-guard.ts','lib/camus-skill-guard.ts'],['source-course.ts','lib/camus-source-course.ts'],['source-course-route.ts','app/api/camus-source/route.ts']]) {
+  for (const [file,name] of [['classroom-skill-admission.ts','lib/camus-skill-admission.ts'],['classroom-skill-receipts.ts','lib/camus-skill-receipts.ts'],['classroom-skill-guard.ts','lib/camus-skill-guard.ts'],['source-course.ts','lib/camus-source-course.ts'],['source-course-route.ts','app/api/camus-source/route.ts']]) {
    const text=canonical(fs.readFileSync(path.join(root,'apps/shell/continuous',file),'utf8'));
    prepared.set(name,text);overlayHashes[name]=hash(text);
   }
