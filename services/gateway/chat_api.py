@@ -26,6 +26,7 @@ from deeptutor_client import (
 from skill_archives import inspect_zip
 from skill_chats import ChatNotFound, RevisionConflict, SkillChats
 from skill_registry import ReviewedImport, SkillRegistry, SkillNotFound
+from skill_access import check_launch
 from skill_permissions import ReviewedSkill, SkillPermissions
 from skill_preferences import SkillPreferences
 from skill_turns import ReviewedManifest, SkillTurns, SelectionError, SkillDispatch
@@ -85,7 +86,7 @@ def make_chat_router(require_session, require_csrf):
             raise HTTPException(409, "The installed skill differs from its reviewed source.")
         return prompt_body(source.decode("utf-8"))
 
-    async def ensure_installed(registry, owner, tutor):
+    async def ensure_installed(registry, owner, tutor, policy, chat_id="workspace"):
         async with install_lock:
             created = False
             try:
@@ -110,7 +111,9 @@ def make_chat_router(require_session, require_csrf):
             if not created and not row["enabled"]:
                 raise HTTPException(409, "Enable Socratic tutor in Skills before starting a new session.")
             body = verified(registry, owner, version)
+            check_launch(policy, owner, chat_id, version)
             await tutor.ensure_starter(body)
+            check_launch(policy, owner, chat_id, version)
             if registry.detail(owner, SKILL, workspace=WORKSPACE) != row:
                 raise HTTPException(409, "This installation changed. Review it in Skills.")
             if not row["enabled"]:
@@ -129,7 +132,7 @@ def make_chat_router(require_session, require_csrf):
         owner = principal.owner_id
         tutor = native(request, principal)
         try:
-            version = await ensure_installed(registry, owner, tutor)
+            version = await ensure_installed(registry, owner, tutor, permissions)
         except (httpx.HTTPError, TutorUnavailable, ValueError):
             raise HTTPException(503, "The tutor or reviewed starter is unavailable.") from None
         # A local archive digest identifies the stored exact bytes; the
@@ -145,7 +148,7 @@ def make_chat_router(require_session, require_csrf):
         origin=request.app.state.gateway_config.target_origins["tutor"]
         return origin+"/gateway/auth/sso/start?target=tutor&dest="+quote("chat/"+sid,safe="")
 
-    def projected(registry,owner,row):
+    def projected(registry,owner,row,policy):
         result=[]
         for binding in row["bindings"]:
             if binding["skillId"]!=SKILL:raise HTTPException(409,"This conversation skill needs its native adapter")
@@ -153,6 +156,7 @@ def make_chat_router(require_session, require_csrf):
                 current = registry.detail(owner, SKILL, workspace=WORKSPACE)
                 if not current["enabled"] or current["versionRef"] != binding["versionRef"]:
                     raise HTTPException(409, "This conversation’s skill is no longer enabled at its saved version.")
+                check_launch(policy, owner, row["chatId"], binding["versionRef"])
                 body=verified(registry,owner,binding["versionRef"])
             else:
                 # A paused projection never loads a body. Keep pause and detach
@@ -163,10 +167,10 @@ def make_chat_router(require_session, require_csrf):
         return result
 
     async def project(request,principal,row):
-        registry,chats,_,_=stores(request)
+        registry,chats,policy,_=stores(request)
         tutor=native(request,principal)
         try:
-            bindings = projected(registry, principal.owner_id, row)
+            bindings = projected(registry, principal.owner_id, row, policy)
         except (SkillNotFound, OSError, ValueError):
             raise HTTPException(409, "Review the installed skill in Skills. Your conversation is saved.") from None
         sid=await tutor.open_native(row,bindings,request.app.state.gateway_config.internal_secret)
@@ -212,13 +216,22 @@ def make_chat_router(require_session, require_csrf):
     @router.get("/native/{session_id}")
     def native_binding(session_id:str,request:Request,principal=Depends(require_session)):
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,160}",session_id):raise HTTPException(400,"Invalid conversation")
-        _,chats,_,_=stores(request)
+        _,chats,policy,_=stores(request)
         rows=[row for row in chats.list(principal.owner_id,WORKSPACE) if row.get("nativeSessionId")==session_id]
-        return {"chat":row_public(rows[0]) if rows else None}
+        if not rows:
+            return {"chat":None}
+        result = row_public(rows[0])
+        for item in rows[0]["bindings"]:
+            if item["skillId"] == SKILL:
+                try:
+                    check_launch(policy, principal.owner_id, result["chatId"], item["versionRef"])
+                except (HTTPException, OSError, ValueError):
+                    result["blocked"] = True
+        return {"chat":result}
 
     @router.post("/{chat_id}/binding")
     async def change_binding(chat_id:str,value:BindingChange,request:Request,principal=Depends(require_csrf)):
-        registry,chats,_,_=stores(request);owner=principal.owner_id
+        registry,chats,policy,_=stores(request);owner=principal.owner_id
         lock=locks.setdefault((owner,chat_id),asyncio.Lock())
         async with lock:
             try:
@@ -227,7 +240,7 @@ def make_chat_router(require_session, require_csrf):
                 proposed=copy.deepcopy(row)
                 if value.action=="attach":
                     if proposed["bindings"]:raise HTTPException(409,"A skill is already attached")
-                    version=await ensure_installed(registry,owner,native(request,principal))
+                    version=await ensure_installed(registry,owner,native(request,principal),policy,chat_id)
                     proposed["bindings"]=[{"skillId":SKILL,"versionRef":version,"status":"active"}]
                 else:
                     binding=next((b for b in proposed["bindings"] if b["skillId"]==SKILL),None)

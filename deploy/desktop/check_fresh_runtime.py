@@ -263,7 +263,13 @@ for(const key of keys){
         checks.append('The configured loopback session reaches both real native transports without a separate sign-in')
         if packages:
             from check_skill_packages import verify_starter
-            restored_starter=verify_starter(project,compose,browser_request,csrf)
+            def check_permissions(sid):
+                subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
+                                f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=125,check=True)
+            restored_starter=verify_starter(project,compose,browser_request,csrf,
+                                            check_permissions if args.chat_controls else None)
+            if args.chat_controls:
+                checks.append('Skills, Settings and launch controls revoke permission without reviving an earlier job')
         def check_optional(expected=True):
             if 'optionalProviders' not in pointer:
                 return

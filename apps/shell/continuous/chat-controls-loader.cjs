@@ -62,6 +62,13 @@ module.exports = function chatControls(source) {
         '  useEffect(() => pickedSkills.prune('+text+'), [pickedSkills, '+text+']);\n' +
         marker + '\n    pickedSkills.remember('+option+');');
       if (launch) {
+        edit("'use client';", "'use client';\nimport {HubProposal} from '@camus/continuous/hub-proposal.jsx';");
+        edit("{openMenu === 'skill' && slash !== null ? (",
+          '<HubProposal engine="classroom" selected={prompt.split(/\\s+/)} onAdd={(option: any, decision: any) => {\n' +
+          '          pickedSkills.remember({...option,camusVersion:decision.versionRef});\n' +
+          '          setPrompt(current => current + (current && !/\\s$/.test(current) ? " " : "") + "/" + option.name + " ");\n' +
+          '          inputRef.current?.focus();\n' +
+          '        }} />\n        {openMenu === \'skill\' && slash !== null ? (');
         edit('const session = await createWorkbenchSession({', 'const session = await createWorkbenchSession({\n        ...pickedSkills.forMessage(text),');
       } else {
         edit('postWorkbenchMessage(sessionId, text, attachments, refs, courses)',
@@ -92,6 +99,7 @@ module.exports = function chatControls(source) {
       break;
     case 'ComposerTray.tsx':
       use('ConversationSkillPicker');
+      edit('"use client";', '"use client";\nimport {HubProposal} from "@camus/continuous/hub-proposal.jsx";');
       edit('  const needle = query.trim().toLocaleLowerCase();',
         '  const {choose, notice} = useSkillSelection("tutor", JSON.stringify([query,selected]), (option: WorkspaceResourceOption, decision: {versionRef: string | null}) => onChange(addSkillSelection(selected,option,decision)));\n  const needle = query.trim().toLocaleLowerCase();');
       edit('"use client";', '"use client";\nimport {addSkillSelection} from "@camus/continuous/skill-choices.mjs";\nimport {useSkillSelection} from "@camus/continuous/skill-selection.jsx";');
@@ -99,7 +107,7 @@ module.exports = function chatControls(source) {
       edit('onChange(checked ? selected.filter((id) => id !== option.id) : [...selected, option.id])',
         'checked ? onChange(selected.filter((id) => id !== option.id)) : choose(option)');
       edit('<SkillsMenu {...resources} placement={placement} />',
-        '<ConversationSkillPicker count={resources.selection.skills.length} fallback={<SkillsMenu {...resources} placement={placement} />}>\n' +
+        '<ConversationSkillPicker count={resources.selection.skills.length} proposal={<HubProposal engine="tutor" selected={resources.selection.skills} options={resources.catalog.skills} onAdd={(option: WorkspaceResourceOption, decision: {versionRef: string}) => resources.onChange({...resources.selection,skills:addSkillSelection(resources.selection.skills,option,decision)})} />} fallback={<SkillsMenu {...resources} placement={placement} />}>\n' +
         '          {(close: () => void) => <SkillList options={resources.catalog.skills} selected={resources.selection.skills}\n' +
         '            onChange={(skills) => resources.onChange({ ...resources.selection, skills })} onNavigate={close} />}\n' +
         '        </ConversationSkillPicker>');

@@ -17,12 +17,13 @@ export function useMainComposer() {
 
 // The list stays in the composer's React tree so it retains the native
 // resource-reuse policy, translations, and the current draft's selection.
-export function ConversationSkillPicker({count, children, fallback}) {
+export function ConversationSkillPicker({count, children, fallback, proposal}) {
   const primary = useMainComposer();
   const chat = useContext(ChatExtensionsContext);
   const slot = chat?.skillSlot;
   if (!primary || !slot || slot.route !== chat.key) return fallback;
   return <>
+    {!slot.open && slot.offer && createPortal(proposal,slot.offer)}
     {count > 0 && createPortal(<small>{count}</small>, slot.badge)}
     {slot.open && createPortal(children(slot.close), slot.body)}
   </>;

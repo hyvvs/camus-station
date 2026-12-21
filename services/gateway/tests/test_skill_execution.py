@@ -292,6 +292,136 @@ class PackageApiTests(unittest.TestCase):
         self.assertEqual(self.client.post(self.path, headers=self.headers, json=data).status_code, 409)
         self.assertFalse(any(r.get("package") for r in self.catalog("workspace").json()["skills"]))
 
+    def access(self, chat=None, previous=None, decision=None, name="socratic-tutor", **extra):
+        data = {"chatId": chat}
+        if decision:
+            data.update(skillId=name, decision=decision, review=previous["review"])
+        return self.client.post("/gateway/skill-library/permissions/" + ("decide" if decision else "review"),
+                                json={**data, **extra}, headers=self.headers)
+
+    def access_fixture(self):
+        for name, value in [("SOCRATIC_BLOB", self.source), ("LICENSE_BLOB", self.notice)]:
+            guard = patch("skill_access." + name, git_blob(value))
+            guard.start()
+            self.addCleanup(guard.stop)
+        cfg = self.config
+        registry = SkillRegistry(cfg.state_dir / "skills")
+        key = "socratic-tutor"
+        registry.set_enabled(cfg.local_subject, "personal", key, True, expected_revision=0)
+        version = registry.detail(cfg.local_subject, key)["versionRef"]
+        chat = SkillChats(cfg.state_dir / "skill-chats").create(
+            cfg.local_subject, "personal", skill_id=key, version_ref=version)
+        return chat["chatId"], registry, turns.ReviewedSkill(key, version, frozenset(), starter_pack=True)
+
+    def test_permission_review_is_private_and_never_uses_client_metadata(self):
+        self.assertNotEqual(self.client.post("/gateway/skill-library/permissions/review",
+                                             json={"chatId":None}).status_code, 200)
+        self.assertFalse(self.access().json()["packages"])
+        chat, registry, grant = self.access_fixture()
+        first = self.access(chat)
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertIn("no-store", first.headers["cache-control"])
+        self.assertNotIn("Synthetic reviewed", first.text)
+        self.assertNotIn("synthetic.native", first.text)
+        self.assertEqual(self.access(chat, first.json(), "allow", capabilities=["exec"]).status_code, 400)
+        self.assertEqual(self.access(None, first.json(), "allow").status_code, 409)
+        self.assertEqual(self.access(chat, first.json(), "revoke", "other").status_code, 400)
+        self.assertEqual(self.access(chat, first.json(), "trust-all", None).status_code, 400)
+        self.assertEqual(self.access("no-conversation").status_code, 409)
+        registry.set_enabled(self.config.local_subject, "personal", grant.skill_id, False, expected_revision=1)
+        self.assertEqual(self.access(chat, first.json(), "always-allow").status_code, 409)
+        self.assertEqual(self.access(chat, self.access(chat).json(), "allow").status_code, 409)
+
+    def test_chat_and_workspace_choices_survive_reopen_and_block_stale_settings(self):
+        chat, _, grant = self.access_fixture()
+        current = self.access(chat).json()
+        workspace = self.access().json()
+        denied = self.access(chat, current, "not-now").json()
+        self.assertEqual(denied["packages"][0]["status"], "denied")
+        self.assertEqual(self.access(None, workspace, "trust-all", None).status_code, 409)
+        allowed = self.access(chat, denied, "allow").json()
+        self.assertEqual(allowed, self.access(chat).json())
+        self.assertEqual(self.access(chat, current, "not-now").status_code, 409)
+        trusted = self.access(None, self.access().json(), "trust-all", None).json()
+        self.assertTrue(trusted["trustAll"])
+        revoked = self.access(None, trusted, "revoke").json()
+        self.assertFalse(revoked["packages"][0]["workspace"])
+        self.assertEqual(self.access(chat, self.access(chat).json(), "allow").status_code, 409)
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+        from skill_access import check_launch
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException):
+            check_launch(policy, self.config.local_subject, chat, grant.version)
+        reset = self.access(None, revoked, "reset").json()
+        self.assertIsNone(reset["packages"][0]["workspace"])
+        self.assertFalse(self.access(None, reset, "ask", None).json()["trustAll"])
+        check_launch(policy, self.config.local_subject, chat, grant.version)
+
+    def test_permission_controls_for_trusted_privileged_manifest_and_rollback(self):
+        chat, registry, starter = self.access_fixture()
+        grant = turns.ReviewedSkill(starter.skill_id, starter.version, frozenset({"network", "mcp"}))
+        with patch("skill_access.reviewed_authorization", return_value=grant):
+            initial = self.access(chat).json()
+            self.assertEqual(initial["packages"][0]["capabilities"], ["mcp", "network"])
+            self.assertEqual(initial["packages"][0]["status"], "ask")
+            allowed = self.access(chat, initial, "allow").json()
+            self.assertEqual(allowed["packages"][0]["status"], "approved")
+            self.assertEqual(allowed["packages"][0]["scheduled"], "ask")
+            remembered = self.access(chat, allowed, "always-allow").json()
+            self.assertEqual(remembered["packages"][0]["scheduled"], "approved")
+            self.assertTrue(self.access().json()["packages"][0]["workspace"])
+            owner = self.config.local_subject
+            registry.set_enabled(owner, "personal", grant.skill_id, False, expected_revision=1)
+            registry.set_enabled(owner, "personal", grant.skill_id, True, expected_revision=2)
+            self.assertEqual(self.access(chat, remembered, "revoke").status_code, 409)
+            blocked = self.access(None, self.access().json(), "revoke").json()
+            self.assertEqual(blocked["packages"][0]["status"], "denied")
+
+    def test_another_client_and_package_round_trip_invalidate_approvals(self):
+        chat, registry, starter = self.access_fixture()
+        original = self.access(chat).json()
+        owner, key = self.config.local_subject, starter.skill_id
+        origin = self.config.authority_origin
+        with TestClient(self.app, base_url=origin) as other:
+            token, _ = self.app.state.gateway_sessions.issue(origin, "synthetic.alternate")
+            other.cookies.set(self.config.session_cookie, token)
+            csrf = other.get("/gateway/auth/csrf").json()["csrfToken"]
+            headers = {"Origin": origin, "X-CSRF-Token": csrf}
+            base = "/gateway/skill-library/permissions/"
+            def decide(value):
+                return other.post(base+"decide", headers=headers,
+                    json=dict(chatId=chat, decision="not-now", skillId=key, review=value["review"]))
+            fresh = other.post(base+"review", headers=headers, json=dict(chatId=chat)).json()
+            self.assertNotEqual(original["review"], fresh["review"])
+            self.assertEqual(decide(original).status_code, 409)
+            self.assertEqual(decide(fresh).status_code, 200)
+            self.assertEqual(self.access(chat, original, "allow").status_code, 409)
+        denied = self.access(chat).json()
+        self.assertFalse(denied["packages"][0]["chatChoice"])
+        def state():
+            return registry.detail(owner, key, workspace="personal")
+        def move(action, target=None):
+            row = state()
+            registry.manage(owner, "personal", key, installation_id=row["installationId"],
+                expected_revision=row["revision"], scope_revision=row["enablementRevision"],
+                action=action, target=target)
+        data = turns.fixture("Another reviewed edition")
+        review = ReviewedImport(turns.inspect_zip(data).sha256, "SKILL.md", key,
+            "New edition", ("MIT",), ("LICENSE",), "fixture", "TEST-REVIEW", True)
+        row = state()
+        new = registry.stage_update(owner, key, data, review, installation_id=row["installationId"],
+            expected_revision=row["revision"])["versions"][-1]
+        move("switch", new)
+        move("enable")
+        self.assertEqual(self.access(chat).json()["packages"], [])
+        self.assertEqual(self.access(chat, denied, "always-allow").status_code, 409)
+        move("switch", starter.version)
+        move("enable")
+        self.assertEqual(self.access(chat, denied, "allow").status_code, 409)
+        restored = self.access(chat).json()
+        self.assertFalse(restored["packages"][0]["chatChoice"])
+        self.assertEqual(self.access(chat, restored, "allow").status_code, 200)
+
     def test_worker_session_binding_and_recovery(self):
         cfg = replace(self.config, local_workspace=True)
         client = TestClient(create_app(cfg), base_url=cfg.authority_origin)

@@ -1,6 +1,8 @@
 "use client";
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,useMemo} from 'react';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
+import {isWorkbenchEnabled} from '@classroom/lib/config/feature-flags';
+import {HubContext} from './hub-proposal.jsx';
 import {ChatExtensionsContext} from './chat-extensions.jsx';
 import {ChatLayout} from './chat-layout.jsx';
 import {usePassageBinding} from '../components/passage-turn.jsx';
@@ -62,6 +64,23 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  },[rejected]);
  const resumeChat=chatUnavailable?localHref('/chat'):owner==='tutor'&&/^\/chat(?:\/|$)/.test(pathname)?pathname+(search.size?'?'+search.toString():''):chatRoutes.current.get(workspace??'')||(workspace!==null?resumeContextChat(contextClient.current,workspace):null);
  const hostNavigation={links:Object.fromEntries(Object.entries(navigation.links).map(([id,href])=>[id,id==='chat'&&resumeChat?resumeChat:localHref(href)])),tools:navigation.tools.map(row=>({...row,href:row.label==='Chat'&&resumeChat?resumeChat:localHref(row.href)}))};
+ const [offer,propose]=useState(null);
+ useEffect(()=>{
+  if(!offer)return;
+  if((pathname!=="/skills" && pathname!==offer.path) || workspace!==""){propose(null);return;}
+  const timeout=setTimeout(()=>propose(null),120000);
+  return ()=>clearTimeout(timeout);
+ },[offer,pathname,workspace]);
+ const useInDraft=async (row,engine)=>{
+  const destination=row.targets?.[engine] || row.native;
+  if(workspace!=="" || destination?.engine!==engine || row.review!=="personal-instructions")throw Error();
+  if(engine==="classroom" && (!isWorkbenchEnabled() || !(await gatewayGet("/engines/classroom/availability")).agentRuntime))throw Error();
+  if(location.pathname!=="/skills" || activeWorkspaceId()!=="")return;
+  const url=engine==="tutor" ? (resumeChat || localHref("/chat")) : "/workspace";
+  const path=new URL(url,location.href).pathname;
+  propose({engine,path,id:destination.id,layer:destination.layer,name:row.name,versionRef:row.versionRef,dismiss:()=>propose(null)});
+  router.push(url);
+ };
  const styleReady=useCallback(value=>setStyled(value),[]);
  const chatMatch=owner==='tutor'&&pathname.match(/^\/chat(?:\/([A-Za-z0-9_-]+))?$/);
  const [skillSlot,setSkillSlot]=useState(null);
@@ -147,13 +166,15 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  return <ContinuousFrameContext.Provider value={true}>
   <NativeViewport engine={owner}/><NativeFieldLabels engine={owner}/><NativeModalInteractions engine={owner}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
   <div id="merge-desktop-root"><SessionContinuity contextError={rejected&&!chatUnavailable?'':contextError.message} newChat={chatUnavailable?localHref('/chat'):null} onRetryContext={()=>contextClient.retry()}/><NativeStyles engine={owner} onReady={styleReady}/>
-   <Desktop hasLessonSources={binding?.hasSources} passageBound={binding?.bound} sourceCount={binding?.collection?.length} studyPanel={studyPanel} active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={homeContext}>{children}</StudyHomeContext.Provider>:null}</Desktop>
+   <Desktop hasLessonSources={binding?.hasSources} passageBound={binding?.bound} sourceCount={binding?.collection?.length} studyPanel={studyPanel} active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={{...homeContext,useInDraft}}>{children}</StudyHomeContext.Provider>:null}</Desktop>
    {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}
    {ready&&owner!=='shell'&&styled!==owner&&styled!=='failed'&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
   </div>
   <div id="merge-native-content" hidden={owner==='shell'||!ready||styled!==owner}>
+   <HubContext.Provider value={offer?.path===pathname && workspace===""?offer:null}>
    <ChatLayout key={chatExtension?.key||'inactive'} enabled={!!chatMatch&&ready&&styled===owner}/>
    {ready&&<ChatExtensionsContext.Provider value={chatExtension}><NativeProviders engine={owner} tutor={retainedTutor} classroom={classroom} locale={locale} resources={resources} initialMobileLayout={initialMobileLayout} tutorRoute={tutorRoute} classroomRoute={classroomRoute}/></ChatExtensionsContext.Provider>}
+   </HubContext.Provider>
   </div>
 
  </ContinuousFrameContext.Provider>;

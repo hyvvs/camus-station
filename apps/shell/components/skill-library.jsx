@@ -6,6 +6,9 @@ import {StudyHomeContext} from "./frame-boundary.jsx";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
+import {SkillAccess} from "./skill-access.jsx";
+
+import {readSkill,serializeSkill} from "../lib/personal-skill-file.mjs";
 
 const layers={workspace:"Workspace", account:"Personal", user:"Personal", admin:"Shared", builtin:"Built in"};
 const destinations={tutor:"Chat", classroom:"Classroom", installed:"Installed"};
@@ -21,6 +24,25 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
   const [review,preview]=useState(null);
   const [error,warn]=useState("");
   const actions=useRef(null);
+  const [pending,stage]=useState(null);
+  function accept(file){
+    set({...file,destinations:[]});
+    stage(null);
+    preview(null);
+    warn("");
+  }
+  async function load(event){
+    const file=event.target.files?.[0];
+    if(!file || busy)return;
+    event.target.value="";
+    work(true);preview(null);warn("");stage(null);
+    try {
+      const draft=await readSkill(file);
+      if(values.handle || values.instructions || values.description || values.destinations.length)stage(draft);
+      else accept(draft);
+    } catch(e) {warn(e.message);}
+    finally {work(false);}
+  }
   useEffect(()=>{
     if(!review && !error)return;
     const element=actions.current;
@@ -44,7 +66,7 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
     (key==="classroom" && inventory.unavailable);
   async function submit(event){
     event.preventDefault();
-    if(busy)return;
+    if(busy || pending)return;
     warn("");
     work(true);
     try {
@@ -70,6 +92,12 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
     <fieldset disabled={busy}>
       <legend>Personal skill</legend>
       <p>Write instructions once and choose where to install them. Each tool keeps its own permissions.</p>
+      <label>Import personal Markdown<input type="file" accept=".md,text/markdown" onChange={load}/></label>
+      {pending && <div className={css.actions}>
+        <p>Replace your draft and clear the selected destinations?</p>
+        <button type="button" onClick={()=>stage(null)}>Keep draft</button>
+        <button type="button" onClick={()=>accept(pending)}>Replace draft</button>
+      </div>}
       <div className={css.fields}>
         <label>Handle<span className={css.handle}>my-<input required maxLength={61}
           autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="Skill handle"
@@ -89,7 +117,7 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
               id===key ? e.target.checked : values.destinations.includes(id)))}/>
           {destinations[key]}
         </label>)}
-        <button type="submit" className={css.primary} disabled={!values.destinations.length ||
+        <button type="submit" className={css.primary} disabled={!!pending || !values.destinations.length ||
           values.destinations.some(unavailable)}>{busy ? "Checking…" : review ? "Confirm installation" : "Review skill"}</button>
       </div>
       {review && <p role="status">{Object.entries(review.destinations).map(([id,status])=>
@@ -200,6 +228,38 @@ function CopyReview({row,onChange}) {
   </div>;
 }
 
+function PersonalActions({row}){
+  const context=useContext(StudyHomeContext);
+  async function start(engine){
+    warn("");work(true);
+    try {await context.useInDraft(row,engine);}
+    catch {warn(engine==="classroom"?"Classroom needs the workbench and agent service. Check Settings.":"Reopen Skills in General to continue.");}
+    finally {work(false);}
+  }
+  const [error,warn]=useState(""),[busy,work]=useState(false);
+  async function download(){
+    warn("");work(true);
+    try {
+      const skill=await gatewayPost("/skill-library/export",{engine:row.native.engine,
+        id:row.targets ? row.nativeRowId : row.id,review:row.versionRef});
+      const file=new Blob([serializeSkill(skill)],{type:"text/markdown;charset=utf-8"});
+      const href=URL.createObjectURL(file);
+      const a=document.createElement("a");
+      a.href=href;a.download="SKILL.md";a.click();
+      setTimeout(()=>URL.revokeObjectURL(href),30000);
+    } catch(e){warn(e.status ? e.message : "Couldn’t download the instructions. Refresh Skills.");}
+    finally{work(false);}
+  }
+  return <div className={css.package}>
+    <div className={css.actions}>
+      {context?.useInDraft && ["tutor","classroom"].map(engine=>row.availability[engine]==="available" &&
+        <button key={engine} type="button" disabled={busy} onClick={()=>start(engine)}>Use in {destinations[engine]}</button>)}
+      <button type="button" disabled={busy} onClick={download}>Download SKILL.md</button>
+    </div>
+    {error && <p role="alert">{error}</p>}
+  </div>;
+}
+
 function Entry({row,onChange,general}) {
   const {native, availability}=row;
   const target=native?.engine || "installed";
@@ -222,6 +282,7 @@ function Entry({row,onChange,general}) {
     </div>
     {general && !disabled && !row.targets && row.canReviewCopy &&
       <CopyReview row={row} onChange={onChange}/>}
+    {general && !disabled && row.review==="personal-instructions" && <PersonalActions row={row}/>}
     {row.package && <PackageControls row={row} onChange={onChange}/>}
   </li>;
 }
@@ -299,6 +360,11 @@ function Collection({scope,learningHref,classroomHref}) {
       <a href={learningHref}><BookOpen size={16}/>Learning library</a>
       {inventory?.rows.some(row=>row.package?.skillId==="socratic-tutor" && !row.package.enabled) ?
         <button type="button" className={css.findStarter} onClick={()=>{search(inventory.rows.find(row=>row.package?.skillId==="socratic-tutor").name);select("");}}>Review Socratic tutor</button> :
+      inventory?.rows.some(row=>row.package?.skillId==="socratic-tutor" && row.package.blocked) ?
+        <button type="button" className={css.findStarter} onClick={()=>{
+          const panel=document.getElementById("skill-permissions");
+          if(panel){panel.open=true;panel.querySelector("summary")?.focus();panel.scrollIntoView({block:"start"});}
+        }}>Review Socratic access</button> :
       <a className={css.primary} href="/skill-chat?start=socratic">
         <Brain size={17}/>{scope ? "Start Socratic chat in General" : "Start Socratic chat"}
       </a>}
@@ -319,6 +385,11 @@ function Collection({scope,learningHref,classroomHref}) {
           disabled={!inventory} onClick={()=>retry(n=>n+1)}><RefreshCw size={16}/></button>
       </div>
       {scope==="" && <div hidden={!adding}><PersonalSkill key={formKey} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
+      {scope==="" && <SkillAccess revision={attempt} onSaved={review=>{
+        const blocked=review.packages.some(r=>r.skillId==="socratic-tutor" && r.workspace===false);
+        show(previous=>previous?.rows ? {...previous,rows:previous.rows.map(r=>
+          r.package?.skillId==="socratic-tutor" ? {...r,package:{...r.package,blocked}} : r)} : previous);
+      }}/>}
       {installed && <p role="status" className={css.note}>{installed}</p>}
       <div className={css.caption}>
         <span role="status">{!inventory ? "Loading skills…" : inventory.error ? "Couldn’t load skills. Try refreshing." :

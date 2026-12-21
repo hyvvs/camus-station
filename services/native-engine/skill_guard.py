@@ -279,7 +279,7 @@ def _delivery_key(runner, msg):
     return _digest(runner.partner_id, msg.channel, msg.chat_id, msg.sender_id, event)[7:]
 
 
-def _receipt(key, stamp):
+def _receipt(key, stamp, *, read_only=False):
     """No message content, paths, room IDs or credentials in the persisted receipt."""
     from deeptutor.multi_user.paths import SYSTEM_ROOT
 
@@ -288,16 +288,26 @@ def _receipt(key, stamp):
         raise RuntimeError(_STOP)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     file = directory / key
+    if read_only:
+        if file.is_symlink():
+            raise RuntimeError(_STOP)
+        if not file.exists():
+            return False
+        if not file.is_file() or file.stat().st_size != len(stamp) or file.read_bytes() != stamp:
+            raise RuntimeError(_STOP)
+        return True
     try:
         fd = os.open(file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
         if file.is_symlink() or not file.is_file() or file.stat().st_size != len(stamp) or file.read_bytes() != stamp:
             raise RuntimeError(_STOP) from None
+        return False
     else:
         with os.fdopen(fd, "wb") as stream:
             stream.write(stamp)
             stream.flush()
             os.fsync(stream.fileno())
+        return True
 
 
 def stage_delivery(runner, msg):

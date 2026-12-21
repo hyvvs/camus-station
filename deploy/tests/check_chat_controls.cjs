@@ -205,7 +205,18 @@ async function run(base, out) {
     }
     await library.getByRole("button",{name:"Add skill",exact:true}).click();
     const form=library.locator("form");
-    await form.getByLabel("Skill handle").fill("study-check");
+    const file=form.getByLabel("Import personal Markdown");
+    const md={name:"SKILL.md",mimeType:"text/markdown",buffer:Buffer.from(
+      '---\nname: my-study-check\ndescription: "Compare observations and examples."\n---\n\nFirst ask which example to study.\nThen request a contrast.\n')};
+    await form.getByLabel("Skill handle").fill("draft");
+    await file.setInputFiles(md);
+    await form.getByRole("button",{name:"Keep draft"}).click();
+    assert.equal(await form.getByLabel("Skill handle").inputValue(),"draft");
+    await file.setInputFiles(md);
+    await form.getByRole("button",{name:"Replace draft"}).click();
+    assert.equal(await form.getByLabel("Skill handle").inputValue(),"study-check");
+    assert.equal(await form.getByLabel("Instructions").inputValue(),"First ask which example to study.\nThen request a contrast.");
+    assert.equal(await form.getByRole("checkbox",{checked:true}).count(),0);
     await form.getByLabel("Description").fill("Compare observations and examples.");
     await form.getByLabel("Instructions").fill("First ask which example to study.\nThen request a contrast.");
     await form.getByLabel("Chat",{exact:true}).check();
@@ -247,6 +258,11 @@ async function run(base, out) {
         assert.equal(await list.getByRole("listitem").count(),1);
       }
     }
+    const download=page.waitForEvent("download");
+    await list.getByRole("button",{name:"Download SKILL.md"}).click();
+    const exported=await download;
+    assert.equal(exported.suggestedFilename(),"SKILL.md");
+    assert.deepEqual(require("node:fs").readFileSync(await exported.path()),md.buffer);
     await page.screenshot({path:path.join(out,"skill-confirmed.png")});
     console.log("Verified personal skill, exact version, destinations, and installation at three widths");
     await page.goBack();
@@ -270,6 +286,43 @@ async function run(base, out) {
     await second.goto(base+"/skills",{waitUntil:"domcontentloaded"});
     const available=await (await ready).json();
     assert(available.skills.some(r=>r.name===handle),"Second session missing the installed skill");
+    const candidate=second.getByRole("listitem").filter({has:second.getByRole("heading",{name:handle,exact:true})});
+    second.setDefaultTimeout(14000);
+    try {
+      await candidate.getByRole("button",{name:"Use in Chat"}).click();
+      const offer=second.locator('[data-camus-skill-offer="tutor"]:visible');
+      await offer.getByText("Version "+versionRef.slice(7,19)).waitFor();
+      const next=second.waitForResponse(r=>r.url()===base+"/gateway/skill-library/select");
+      await offer.getByRole("button",{name:"Add to draft"}).click();
+      assert.equal((await (await next).json()).versionRef,versionRef);
+      await second.locator(".camus-skill-menu:visible > summary").click();
+      const picked=second.locator('.camus-skill-menu:visible [role="option"][aria-selected="true"]').filter({hasText:handle});
+      await picked.waitFor();
+      await picked.click();
+      await second.goto(base+"/skills",{waitUntil:"domcontentloaded"});
+      if(dual){
+        await candidate.getByRole("button",{name:"Use in Classroom"}).click();
+        await second.getByTestId("workspace-tour-skip").click();
+        const draft=second.getByTestId("pro-launch-prompt");
+        await draft.fill("Keep my question");
+        const confirm=second.locator('[data-camus-skill-offer="classroom"]:visible');
+        await confirm.getByRole("button",{name:"Add to draft"}).click();
+        await draft.locator('[data-chip="skill"]').waitFor();
+        assert((await draft.innerText()).includes("Keep my question"));
+        await second.goto(base+"/skills",{waitUntil:"domcontentloaded"});
+      }
+      await candidate.waitFor();
+      console.log("Skills opened the native drafts with the reviewed personal version and no automatic send");
+    }catch(error){
+      console.log("Synthetic draft controls",await second.evaluate(()=>({
+        page:location.pathname, slots:document.querySelectorAll("[data-camus-offer-slot]").length,
+        open:document.querySelectorAll(".camus-skill-menu[open]").length,
+        offers:Array.from(document.querySelectorAll("[data-camus-skill-offer]"),el=>[el.dataset.camusSkillOffer,el.offsetWidth]),
+        alerts:Array.from(document.querySelectorAll('[role="alert"]'),el=>el.innerText.slice(0,86))
+      })).catch(()=>null));
+      await second.screenshot({path:path.join(out,"handoff-failure.png")}).catch(()=>{});
+      throw error;
+    }
     const nativeEdit=async description=>{
       const status=await second.evaluate(async ({handle,description})=>{
         const res=await fetch("/native/tutor/api/skills/"+handle+"?dt_workspace=",{

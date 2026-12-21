@@ -1,0 +1,129 @@
+"""Review only server-resolved permissions for packages installed in General."""
+import hashlib
+import hmac
+import json
+
+from fastapi import Depends, HTTPException, Request, Response
+
+from deeptutor_client import git_blob, SOCRATIC_BLOB, LICENSE_BLOB
+from skill_registry import SkillRegistry, SkillNotFound, _LOCK as packages_lock
+from skill_chats import SkillChats, ChatNotFound, _LOCK as chats_lock
+from skill_permissions import ReviewedSkill, SkillPermissions, _LOCK as policy_lock
+
+
+SPACE = "personal"
+
+
+def reviewed_authorization(registry, owner, row):
+    """Use only the same independently pinned manifest as the worker."""
+    name, version = row["skillId"], row["versionRef"]
+    if name != "socratic-tutor":
+        return None
+    data = registry.verified_package(owner, name, version)
+    notice = registry.read(owner, name, "LICENSE.md", version_ref=version, inherited_notice=True)
+    if git_blob(data["SKILL.md"]) != SOCRATIC_BLOB or git_blob(notice) != LICENSE_BLOB:
+        return None
+    return ReviewedSkill(name, version, frozenset(), starter_pack=True)
+
+
+def check_launch(policy, owner, chat, version):
+    skill = ReviewedSkill("socratic-tutor", version, frozenset(), starter_pack=True)
+    if policy.evaluate(owner, SPACE, chat, skill).status != "approved":
+        raise HTTPException(409, "Socratic tutor is blocked. Review skill permissions to continue.")
+
+
+def register_access(app, config, csrf, current):
+    from personal_skills import instructions
+
+    @app.post("/gateway/skill-library/permissions/{operation}")
+    async def permissions(operation: str, request: Request, response: Response, principal=Depends(csrf)):
+        response.headers["Cache-Control"] = "private, no-store"
+        if not config.continuous_frontend or operation not in {"review", "decide"}:
+            raise HTTPException(404, "Not found")
+        if principal.origin != config.authority_origin or request.query_params:
+            raise HTTPException(403, "Use Skills in General.")
+        data = await instructions(request)
+        fields = {"chatId"} if operation == "review" else {"chatId", "skillId", "decision", "review"}
+        chat_id = data.get("chatId")
+        if (set(data) != fields or (chat_id is not None and
+                (not isinstance(chat_id, str) or not chat_id or len(chat_id) > 64))
+                or (operation == "decide" and (not isinstance(data["review"], str)
+                    or not isinstance(data["decision"], str)
+                    or not (data["skillId"] is None or isinstance(data["skillId"], str))))):
+            raise HTTPException(400, "Review permissions again.")
+        root, owner = config.state_dir, principal.owner_id
+        registry = SkillRegistry(root / "skills")
+        policy = SkillPermissions(root / "skill-permissions")
+        chats = SkillChats(root / "skill-chats")
+
+        def active():
+            if current(request).session_hash != principal.session_hash:
+                raise HTTPException(401, "Session changed. Reopen Skills.")
+
+        def snapshot():
+            state, stamp = policy.review_state(owner, SPACE)
+            chat = chats.get(owner, SPACE, chat_id) if chat_id else None
+            assignments = {item["skillId"]: item["versionRef"] for item in chat["bindings"]} if chat else {}
+            rows, grants = [], {}
+            for row in registry.list(owner, workspace=SPACE):
+                name, version = row["skillId"], row["versionRef"]
+                if chat and assignments.get(name) != version:
+                    continue
+                grant = reviewed_authorization(registry, owner, row)
+                if grant is None:
+                    # An archive safety review is not a capability manifest.
+                    continue
+                if (grant.skill_id, grant.version) != (name, version):
+                    raise ValueError("review changed")
+                grants[name] = grant
+                decision = policy.evaluate(owner, SPACE, chat_id or "workspace", grant)
+                unattended = policy.evaluate(owner, SPACE, chat_id or "workspace", grant, scheduled=True)
+                rows.append(dict(skillId=name, name=row["displayName"], versionRef=version,
+                    installationId=row["installationId"], revision=row["revision"],
+                    scopeRevision=row["enablementRevision"], enabled=row["enabled"],
+                    capabilities=sorted(grant.capabilities), starter=grant.starter_pack,
+                    workspace=state["workspace"].get(grant.key()),
+                    status=decision.status, scheduled=unattended.status,
+                    chatChoice=policy.chat_choice(state, chat_id, grant) if chat else None))
+            result = dict(trustAll=state["trustAll"], packages=rows)
+            material = [principal.session_hash, owner, SPACE, stamp, state, result,
+                        [chat_id, chat["revision"], chat["bindings"]] if chat else None]
+            result["review"] = hashlib.sha256(json.dumps(material, sort_keys=True,
+                separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+            return result, grants
+
+        try:
+            # One local gateway process. Keep the compare and durable write
+            # together with version switches, chat edits and job checks.
+            with packages_lock, chats_lock, policy_lock:
+                active()
+                result, grants = snapshot()
+                if operation == "review":
+                    return result
+                if not hmac.compare_digest(result["review"].encode(), data["review"].encode()):
+                    raise HTTPException(409, "Permissions or the installed version changed. Review again.")
+                active()
+                name, choice = data["skillId"], data["decision"]
+                if name is None and not chat_id and choice in ("trust-all", "ask"):
+                    policy.set_trust_all(owner, SPACE, choice == "trust-all")
+                elif name in grants:
+                    grant = grants[name]
+                    enabled = next(r["enabled"] for r in result["packages"] if r["skillId"] == name)
+                    if choice not in ("revoke", "not-now", "reset") and not enabled:
+                        raise HTTPException(409, "Enable this version in Skills before allowing it.")
+                    if choice == "revoke":
+                        policy.revoke(owner, SPACE, grant)
+                    elif choice == "reset" and not chat_id:
+                        policy.reset_workspace(owner, SPACE, grant)
+                    elif choice == "always-allow" or (chat_id and choice in ("allow", "not-now")):
+                        if chat_id and choice in ("allow", "always-allow") and policy.is_revoked(owner, SPACE, grant):
+                            raise HTTPException(409, "Restore workspace access in Skills first.")
+                        policy.decide(owner, SPACE, chat_id, grant, choice)
+                    else:
+                        raise HTTPException(400, "Choose a valid permission.")
+                else:
+                    raise HTTPException(400, "Choose a reviewed version.")
+                policy.rotate_review(owner, SPACE)
+                return snapshot()[0]
+        except (ValueError, KeyError, TypeError, OSError, SkillNotFound, ChatNotFound):
+            raise HTTPException(409, "Couldn’t verify these permissions. Refresh Skills.") from None

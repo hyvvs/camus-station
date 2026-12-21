@@ -316,6 +316,15 @@
     "keywords": "capabilities Capabilities Per-capability LLM parameters and runtime knobs. 能力 各能力的 LLM 参数与运行时旋钮。"
   },
   {
+    "id": "skill-permissions",
+    "label": "Skill permissions",
+    "group": "Agents & tools",
+    "engine": "shell",
+    "section": "skill-permissions",
+    "path": "/settings/connections",
+    "keywords": "approval revoke access trust permissions scheduled skills"
+  },
+  {
     "id": "classroom-skills",
     "label": "Classroom skills",
     "group": "Agents & tools",

@@ -1,0 +1,36 @@
+.access {
+  scroll-margin-block: 96px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+.access:not(.inline) { margin-block: 10px 4px; border-block: 1px solid var(--rim); }
+.access summary { display: flex; align-items: center; gap: 8px; padding: 12px 4px; cursor: pointer; font-weight: 580; }
+.access summary::-webkit-details-marker { display:none; }
+.access summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); margin: -4px 6px 0 auto; }
+.access[open] > summary::after { transform: rotate(225deg); margin-top: 3px; }
+.access .content { padding: 0 4px 10px; }
+.access .content p { margin: 3px 0; color: var(--desktop-muted, var(--text)); font-size: 13px; line-height: 1.5; }
+.setting, .title, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.setting, .title { justify-content: space-between; }
+.setting > div:first-child { flex: 1 1 250px; }
+.entry, .setting { padding: 12px 0; }
+.entry { border-top: 1px solid var(--rim); }
+.title span { font-size: 13px; font-weight: 550; }
+.actions { margin-top: 9px; gap: 7px; }
+.access .content button, .access .content a {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 34px; padding: 6px 11px; font: inherit; font-size: 13px;
+  border: 1px solid var(--rim); border-radius: 10px; color: inherit;
+  background: var(--quiet); text-decoration: none; cursor: pointer;
+}
+.access .content button:hover, .access .content a:hover { border-color: currentColor; }
+.access :is(summary,button,a):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.access button:disabled { opacity: .58; cursor: wait; }
+.access .confirm { width: 100%; padding: 10px; margin-block: 8px; background: var(--quiet); border-radius: 12px; }
+.inline .content { padding-inline: 8px; }
+.inline .entry { padding: 8px 0; }
+.access .version summary { width: fit-content; padding: 4px 0; font-size: 13px; font-weight: 450; }
+.access .version code { display: block; font-size: 12px; overflow-wrap: anywhere; user-select:text; }

@@ -156,6 +156,17 @@ async def review_copy(library, principal, action, data, check):
 
     row, version, body = await original()
     handle = handle_of(row)
+    if action == "export":
+        rules = [r for r in state["rules"] if r["subject"] is None and r["ruleId"] == RULE + engine
+                 and r["skillId"] == handle]
+        if (len(rules) != 1 or rules[0]["versionRef"] != pin(row, version)
+                or data["review"] != version or row["name"] != handle):
+            raise HTTPException(409, CONFLICT)
+        text = dict(handle=handle, description=row["description"], instructions=body)
+        _, desc, content, _ = validate(dict(text, destinations=[engine]))
+        if (desc, content) != (row["description"], body):
+            raise HTTPException(409, CONFLICT)
+        return text
     other = "tutor" if engine == "classroom" else "classroom"
     # An edited destination is never a copy target. A missing service must
     # not block review of the available original.
@@ -245,7 +256,7 @@ async def reconcile(library, principal, rows, check):
             continue
         left, right = pair["tutor"], pair["classroom"]
         # Retain both handles for the original controls, including workspace limits.
-        result[result.index(left)] = {**left, "id": "personal:" + handle, "origin": "personal",
+        result[result.index(left)] = {**left, "nativeRowId": left["id"], "id": "personal:" + handle, "origin": "personal",
             "handle": handle, "targets": {e: pair[e]["native"] for e in ENGINES},
             "availability": {**left["availability"], **right["availability"]}}
         result.remove(right)
@@ -383,7 +394,7 @@ def register_personal_skills(app, library, csrf, current):
     @app.post("/gateway/skill-library/{action}")
     async def write(action: str, request: Request, response: Response, principal=Depends(csrf)):
         response.headers["Cache-Control"] = "private, no-store"
-        copies = ("review-copy", "keep-copy", "share-copy")
+        copies = ("review-copy", "keep-copy", "share-copy", "export")
         if action not in ("review", "install", "select", *copies) or not library.config.continuous_frontend:
             raise HTTPException(404, "Not found")
         if request.query_params or principal.origin != library.config.authority_origin:

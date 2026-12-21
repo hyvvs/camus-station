@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 
-def verify_starter(project, compose, request, csrf):
+def verify_starter(project, compose, request, csrf, check_permissions=None):
     if not re.fullmatch("camus-runtime-smoke-[0-9a-f]{10}", project):
         raise ValueError("An isolated rehearsal is required")
     root = Path(__file__).resolve().parents[2] / ".phase0-artifacts/ui-reviewed-socratic"
@@ -77,6 +77,10 @@ else:
         assert (re.fullmatch("[a-f0-9]{64}",answer) if allowed else answer=="refused")
         return answer
 
+    if check_permissions:
+        before = verify_job("before-permission-review")
+        check_permissions(sid)
+        verify_job("before-permission-review", before, False)
     pin = verify_job("saved-turn")
     reminder = verify_job("cron-saved", schedule="weekly")
     verify_job("cron-saved", reminder, False, schedule="another")

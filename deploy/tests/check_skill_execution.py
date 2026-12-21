@@ -628,7 +628,7 @@ else:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("change", ["ok", "revoked", "edited", "reselected", "passage", "restart",
-                                        "unavailable", "bound", "withdraw", "cancel", "next", "update", "before", "interrupted-save", "admitted"])
+                                        "unavailable", "bound", "withdraw", "cancel", "next", "update", "before", "interrupted-save", "admitted", "published"])
     async def test_chat_reminder(partners_root, tmp_path, library, monkeypatch, change):
         from deeptutor.services.cron import executor
         from deeptutor.services.cron.service import CronService, CronOwner, CronSchedule
@@ -675,6 +675,8 @@ else:
 
         async def notify(job, text):
             notifications.append(text)
+            if change == "published":
+                raise asyncio.CancelledError
 
         async def execute(context):
             seen.append(context.skills_manifest)
@@ -703,19 +705,22 @@ else:
                     raise OSError("synthetic write interruption")
                 return native_append(self, session, role, *args, **kwargs)
             monkeypatch.setattr(SQLiteSessionStore, "_add_message_sync", interrupted)
-        if change == "restart":
+        if change in ("restart", "published"):
             with pytest.raises(asyncio.CancelledError):
                 await cron._run_job(job)
-            path.write_text(TEXT + "Changed.")
+            if change == "restart":
+                path.write_text(TEXT + "Changed.")
             cron = CronService(store_path=db, on_job=executor.execute_job)
         await cron._run_job(cron.get_job(job.id))
         if change in ("next", "update"):
             if change == "update":
                 path.write_text(TEXT + "New selection.")
             await cron._run_job(cron.get_job(job.id))
-        count = 2 if change == "next" else int(change in ("ok", "bound", "update", "admitted"))
+        count = 2 if change == "next" else int(change in ("ok", "bound", "update", "admitted", "published"))
         assert len(seen) == (0 if change in ("passage", "unavailable", "before") else max(1, count))
         assert notifications == ["Scheduled answer"] * count
+        if change == "published":
+            assert cron.get_job(job.id).state.last_status == "ok"
         if change == "bound":
             assert len(checks) >= 3 and len(set(checks)) == 1 and " kept" in seen[0]
         detail = await store.get_session_with_messages(sid)
@@ -724,7 +729,7 @@ else:
         assert guard._active.get() is guard._occurrence.get() is None
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("change", ["ok", "cancel", "edit", "permission", "later"])
+    @pytest.mark.parametrize("change", ["ok", "cancel", "edit", "permission", "later", "uncertain", "published"])
     async def test_partner_reminder(partners_root, fake_orchestrator, tmp_path, monkeypatch, change):
         from deeptutor.services.cron import executor
         from deeptutor.services.cron.service import CronService, CronOwner, CronSchedule
@@ -747,6 +752,8 @@ else:
 
         async def send(message):
             sent.append(message.content)
+            if change == "uncertain":
+                raise asyncio.CancelledError
 
         async def handle(self, context):
             seen.append(context.skills_manifest)
@@ -761,19 +768,31 @@ else:
 
         monkeypatch.setattr(fake_orchestrator, "handle", handle)
         monkeypatch.setattr(runner.bus, "publish_outbound", send)
+        if change in ("uncertain", "published"):
+            from deeptutor.services.camus_skill_schedule import Occurrence
+            def stop(*args):
+                raise asyncio.CancelledError
+            with monkeypatch.context() as context:
+                context.setattr(Occurrence, "finish", stop)
+                with pytest.raises(asyncio.CancelledError):
+                    await cron._run_job(job)
+            cron = CronService(store_path=db, on_job=executor.execute_job)
+            job = cron.get_job(job.id)
         await cron._run_job(job)
+        if change == "uncertain":
+            assert "Delivery uncertain" in cron.get_job(job.id).state.last_error
         if change == "later":
             path.write_text(TEXT + "changed")
             await cron._run_job(cron.get_job(job.id))
         assert len(seen) == 1 and NAME in seen[0]
-        if change in ("ok", "later"):
+        if change in ("ok", "later", "uncertain", "published"):
             assert sent == ["Partner answer"]
         else:
             assert not sent
         if change == "cancel":
             assert cron.get_job(job.id) is None
         else:
-            assert cron.get_job(job.id).state.last_status == ("ok" if change == "ok" else "error")
+            assert cron.get_job(job.id).state.last_status == ("ok" if change in ("ok", "published") else "error")
 
     @pytest.mark.asyncio
     async def test_unstable_delivery_metadata_is_not_a_message_id():

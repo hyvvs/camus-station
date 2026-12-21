@@ -45,7 +45,9 @@ test("bilingual terms work across hosts before the native locale bundle loads",(
 test("settings categories are organized by purpose and preserve the complete union",()=>{
  const groups=settingsGroups();
  assert.deepEqual(groups.map(g=>g.label),["General","AI connections","Learning","Knowledge & files","Media & web","Agents & tools","Agent connections","System"]);
- assert.equal(groups.flatMap(g=>g.entries).length,51);
+ assert.equal(groups.flatMap(g=>g.entries).length,52);
+ const permissions=groups.find(g=>g.label==="Agents & tools").entries.find(r=>r.id==="skill-permissions");
+ assert.equal(settingsHref(permissions,config),"/settings/connections#skill-permissions");
  assert.ok(groups.find(g=>g.label==="AI connections").entries.some(r=>r.engine==="classroom"));
  assert.ok(groups.find(g=>g.label==="AI connections").entries.some(r=>r.engine==="tutor"));
  assert.equal(groups.find(g=>g.label==="Agent connections").entries.length,11);

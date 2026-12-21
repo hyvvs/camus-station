@@ -9,6 +9,11 @@ import os
 from deeptutor.services import camus_skill_guard as guard
 
 
+# The private desktop has a single local scheduler. Do not let a parallel
+# wakeup settle an occurrence while the original callback is publishing.
+_running = set()
+
+
 class _Changed(RuntimeError):
     pass
 
@@ -73,8 +78,22 @@ class Occurrence:
             token = guard._occurrence.set(self)
             try:
                 self.check()
-                guard._receipt(self.key, guard._digest(*self.row)[7:].encode())
-                return await callback(job)
+                stamp = guard._digest(*self.row)[7:].encode()
+                guard._receipt(self.key, stamp)
+                if job.owner.kind != "partner":
+                    return await callback(job)
+                # A Partner may persist output or start streaming during
+                # process_message. A transport without an acknowledgement
+                # cannot safely replay an interrupted call.
+                sent = guard._digest("partner-complete", self.key)[7:]
+                if guard._receipt(sent, stamp, read_only=True):
+                    return "ok", None
+                if not guard._receipt(guard._digest("partner-start", self.key)[7:], stamp):
+                    return "error", "Delivery uncertain. Check the original channel before retrying."
+                result = await callback(job)
+                if result[0] == "ok":
+                    guard._receipt(sent, stamp)
+                return result
             finally:
                 guard._occurrence.reset(token)
 
@@ -124,9 +143,14 @@ def scheduled(run):
         except _Changed:
             service.reload()
             return
+        identity = (id(asyncio.get_running_loop()), occurrence.key)
+        if identity in _running:
+            return
+        _running.add(identity)
         try:
             return await run(service, job, occurrence)
         finally:
+            _running.discard(identity)
             occurrence.closed = True
     return execute
 
@@ -194,6 +218,14 @@ def chat_turn(run):
                     await lease.current(store, sid)
                     lease.check()
 
+                # A previous process may have committed the pair but never
+                # settled the schedule. Recover without invoking tools again.
+                await verify()
+                def committed():
+                    with store._connect() as db:
+                        return _published(db, sid, occurrence.key)
+                if await store._run(committed):
+                    return "ok", None
                 options = {"skills_manifest": manifest}
                 if "enabled_tools" in limits:
                     options["enabled_tools"] = limits["enabled_tools"]
@@ -212,6 +244,20 @@ async def validate_chat():
     verify, options = active
     await verify()
     return options
+
+
+def _published(db, sid, key):
+    # Both sides of the exchange carry the same opaque firing ID. If someone
+    # removed just one side, do not resurrect deleted material on recovery.
+    rows = db.execute("""
+        SELECT role FROM messages WHERE session_id=? AND json_valid(metadata_json)
+        AND json_extract(metadata_json, '$.camus_occurrence')=? ORDER BY id LIMIT 3
+    """, (sid, key)).fetchall()
+    if not rows:
+        return False
+    if [row[0] for row in rows] != ["user", "assistant"]:
+        raise _Changed("Check this reminder in the original conversation before retrying.")
+    return True
 
 
 async def save_exchange(store, job, prompt, answer):
@@ -239,13 +285,15 @@ async def save_exchange(store, job, prompt, answer):
                 row = db.execute("SELECT preferences_json FROM sessions WHERE id=?", (sid,)).fetchone()
                 if not row or guard.session_stamp(json.loads(row[0] or "{}")) != lease.state:
                     raise RuntimeError(guard._LIMIT)
+                if _published(db, sid, firing.key):
+                    raise _Changed("Reminder already saved.")
                 # The native writer calls commit per message. Supply only the
                 # transaction's execute and defer commit to the outer context.
                 connection = SimpleNamespace(execute=db.execute, commit=lambda: None)
                 pair = SimpleNamespace(_connect=lambda: nullcontext(connection))
                 for role, content in (("user", prompt), ("assistant", answer)):
                     SQLiteSessionStore._add_message_sync(pair, sid, role, content, capability="chat",
-                                                         metadata={"cron_job_id": job.id})
+                                                         metadata={"cron_job_id": job.id, "camus_occurrence": firing.key})
                 lease.check()
             schedules.execute("COMMIT")
 

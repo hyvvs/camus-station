@@ -87,6 +87,21 @@ class PersonalSkills(unittest.TestCase):
         self.assertNotIn("Private fixture", res.text)
         return [r for r in res.json()["skills"] if r["name"] == "my-review"]
 
+    def test_export_is_only_the_confirmed_personal_text_and_refuses_a_later_edit(self):
+        ticket = self.install()
+        row, = self.rows()
+        def export(version):
+            return self.client.post("/gateway/skill-library/export", headers=self.headers,
+                                    json=dict(engine="tutor", id=row["nativeRowId"], review=version))
+        result = export(ticket["versionRef"])
+        self.assertEqual(result.status_code, 200)
+        self.assertIn("no-store", result.headers["cache-control"])
+        self.assertEqual(result.json(), {k:v for k,v in self.payload.items() if k != "destinations"})
+        self.assertEqual(export("older").status_code, 409)
+        self.saved["tutor"] += "Changed"
+        self.assertEqual(export(ticket["versionRef"]).status_code, 409)
+        self.assertEqual(self.created, ["tutor", "classroom"])
+
     def test_exact_pins_merge_native_projections_only_after_explicit_confirmation(self):
         review = self.install()
         self.assertEqual(self.created, ["tutor", "classroom"])

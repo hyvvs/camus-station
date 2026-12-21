@@ -183,17 +183,41 @@ class SkillPermissions:
             state["trustedSources"] = sorted(sources)
             self._save(state)
 
+    def review_state(self, owner, workspace):
+        with _LOCK:
+            return self._load(owner, workspace), self._withdrawal(owner, workspace, "review")
+
+    def rotate_review(self, owner, workspace):
+        with _LOCK:
+            self._withdrawal(owner, workspace, "review", rotate=True)
+
+    @staticmethod
+    def chat_choice(state, chat, skill):
+        return state["chats"].get(_digest(chat), {}).get(skill.key())
+
+    def is_revoked(self, owner, workspace, skill):
+        with _LOCK:
+            return self._load(owner, workspace)["workspace"].get(skill.key()) is False
+
+    def reset_workspace(self, owner, workspace, skill):
+        with _LOCK:
+            state = self._load(owner, workspace)
+            key = skill.key()
+            self._withdrawal(owner, workspace, key, rotate=True)
+            state["workspace"].pop(key, None)
+            self._save(state)
+
     def decide(
-        self, owner: str, workspace: str, chat: str, skill: ReviewedSkill, choice: str
+        self, owner: str, workspace: str, chat: str | None, skill: ReviewedSkill, choice: str
     ) -> None:
         """Record an explicit user interaction, never an implicit model choice."""
-        chat_key = _digest(chat)
+        chat_key = None if chat is None and choice == "always-allow" else _digest(chat)
         key = skill.key()
         if choice not in ("allow", "always-allow", "not-now"):
             raise ValueError("unknown permission choice")
         with _LOCK:
             state = self._load(owner, workspace)
-            chat_grants = state["chats"].setdefault(chat_key, {})
+            chat_grants = state["chats"].setdefault(chat_key, {}) if chat_key else {}
             if choice == "always-allow":
                 state["workspace"][key] = True
                 chat_grants.pop(key, None)

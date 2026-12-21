@@ -1,0 +1,22 @@
+.slot:is(:empty,[hidden]) { display:none; }
+.slot:global(.camus-skill-popover) { width:min(340px,calc(100vw - 40px)); }
+.slot > .offer { background:none; padding:2px; margin:0; border:none; }
+.offer {
+  display:flex;
+  align-items:center;
+  gap:4px 12px;
+  flex-wrap:wrap;
+  padding:10px;
+  margin:4px 0 8px;
+  color:var(--text);
+  font-size:13px;
+  overflow-wrap:anywhere;
+  border-radius:12px;
+  background:var(--quiet);
+  border:1px solid var(--rim);
+}
+.offer > div { display:flex; flex-wrap:wrap; gap:4px; }
+.offer > div > button { width:auto; padding:6px 10px; cursor:pointer; color:inherit; border-radius:8px; }
+.offer > div > button:first-child { background:var(--quiet); font-weight:550; }
+.offer > div > button:focus-visible { outline:2px solid currentColor; }
+.offer button:disabled { opacity:.65; }
