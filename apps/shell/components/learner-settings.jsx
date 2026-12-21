@@ -247,6 +247,7 @@ function Editor() {
         </select>
       </label>)}
     </div>
+    <p>Your goal guides review. Camus favors examples that fit your interests when the material supports them.</p>
     {draft ? <div className={css.actions}>
       <button type="button" className={css.save} disabled={busy || (key !== "" && !name.trim())}
         onClick={()=>edit("save", {subject:key, name, values}, enabled ? "Guidance saved." : "Saved. Personalization is off.")}>

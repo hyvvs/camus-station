@@ -635,6 +635,15 @@ Reproduce with `test_teaching_transfer`, `apps/shell/tests/teaching-outcomes.tes
 
 **Remaining** · Continue L6–L8 with the learner’s stated goals and interests, gradual changes in support, and reassessment after extended gaps. Verify current scope and corrections across repeated work without deriving sensitive traits or treating subject changes as historical evidence. Keep external acceptance separate.
 
+#### Stated goals and practice help · 21 December 2026
+
+**Work 3C · L6–L8 partial.** [ADR 0059](../adr/0059-stated-goals-and-practice-help.md) describes the scope of the existing learner controls and the 30-day reassessment rule.
+
+1. In **Settings → Learning → Learning progress → Learner profile**, set a goal and a topic for examples. Try remembering key ideas with musical examples in General, then explaining a connection with sport in one subject. Confirm the override in the assigned lesson and General in a separate Chat. Try **Follow the lesson** or **Any topic in the material** to opt out of an inherited choice. Recheck a correction, undo and pause. Compare the original prompt boundaries, private guidance, published content and native grades.
+2. With guided study and recommendations enabled, open **Review attempts** on one objective or quiz. Compare authorized sessions, including two misses in a single sitting, two missed sessions and independent recovery. A miss can increase help by one step. A fully independent success can reduce it by one. Unknown help cannot count as independent. Test both a native path request and the selected profile, then change **Help for this exercise** while drafting. Keep the text, preserve all saved choices and expose the existing explanation only for the reviewed question when requested.
+3. Reassess around the 30-day boundary and native due times. Check late edits, partial answers, unseen older sessions and a draft open during a long absence. Keep the same question under an existing answer. Keep counts available and distinguish historical outcomes from the sessions driving current help. Reopen an older proposal and verify it needs a deliberate choice. Do not revive a declined correction or a dismissed recommendation. Do not write a mastery judgment, change scheduling, alter quiz payloads or store exercise text. Verify both private adapters using synthetic records.
+4. Keep optional model quality, native devices and installed acceptance separate. Check the remaining L6–L8 evidence against the original Memory and Mastery paths before declaring 3C complete. Use the existing [mapping](#minimal-observation-mapping-for-review) if a missing behavior would require persistence. Ordinary chat scope and any new storage format still require decisions.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

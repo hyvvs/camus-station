@@ -94,6 +94,90 @@ class TeachingTests(unittest.TestCase):
         b.after = lambda: self.post("pause", accessRevision=1, recipient=self.stage, paused=True)
         b.call("generate", 409, scope=b.review())
 
+    def test_stated_goals_and_examples_in_both_engines_and_undo(self):
+        b, f, chat = self.base, self.f, self.chat
+        key = self.setup_profile()
+        for bad in ({"goal":"private text"}, {"interest":["music"]}, {"interest":"private physics"}):
+            self.post("save", 400, revision=2, accessRevision=1, subject="", name="", values=bad)
+        general = dict(goal="remember", interest="music")
+        self.post("save", revision=2, accessRevision=1, subject="", name="", values=general)
+        self.post("save", revision=3, accessRevision=1, subject=key, name="private physics",
+                  values=dict(interest="sport", goal="explain"))
+        self.post("select", revision=4, accessRevision=1, recipient=self.stage, subject=key)
+        b.call("generate", scope=b.review())
+        system = b.sent[-1]["messages"][0]["content"]
+        self.assertIn(CUES["goal"]["explain"], system)
+        self.assertIn("already in the allowed sources", system)
+        self.assertIn("about sport", system)
+        self.assertNotIn("about music", system)
+        self.assertNotIn("private physics", str(b.sent))
+        self.assertNotIn(key, str(b.sent))
+        self.post("save", revision=5, accessRevision=1, subject=key, name="private physics",
+                  values=dict(interest="material", goal="lesson"))
+        b.call("generate", scope=b.review())
+        self.assertNotIn("apply these preferences", str(b.sent[-1]))
+        self.post("undo", revision=6, accessRevision=1)
+        self.assertEqual(self.post("state", recipient=self.stage)["values"],
+                         dict(interest="sport", goal="explain"))
+        selected = f.client.post("/gateway/study-context/select", json=dict(chat, revision=f.body["revision"]),
+                                 headers=f.headers)
+        f.revision, f.context = selected.json()["revision"], chat
+        f.save(f.pointer("classroom", "material", "material-1", None))
+        b.opts.update(recipient=chat)
+        b.answer = dict(excerpt="quote")
+        b.call("generate", scope=b.review())
+        system = b.sent[-1]["messages"][0]["content"]
+        self.assertIn(CUES["goal"]["remember"], system)
+        self.assertIn("about music", system)
+        self.assertNotIn("about sport", system)
+        b.after = lambda: self.post("save", revision=7, accessRevision=1, subject="", name="",
+                                    values=dict(goal="exam", interest="history"))
+        b.call("generate", 409, scope=b.review())
+        self.post("pause", accessRevision=1, recipient=chat, paused=True)
+        b.after = None
+        b.call("generate", scope=b.review())
+        self.assertNotIn("apply these preferences", str(b.sent[-1]))
+
+    def test_goals_across_subjects_recheck_a_pending_practice_and_preserve_decisions(self):
+        self.post("enable", enabled=True, accessRevision=0)
+        self.post("recommendations", accessRevision=1,
+                  reviewRevision=self.post("inspect")["reviewRevision"], recommendations=True)
+        self.post("save", revision=0, accessRevision=1, subject="", name="",
+                  values=dict(goal="remember", interest="music"))
+        math = self.post("save", revision=1, accessRevision=1, subject=None, name="Mathematics",
+                         values=dict(approach="principle", goal="use", interest="tech"))["focus"]
+        philosophy = self.post("save", revision=2, accessRevision=1, subject=None, name="Philosophy",
+                               values=dict(approach="question", interest="history"))["focus"]
+        self.post("select", revision=3, accessRevision=1, recipient=self.stage, subject=math)
+        self.post("select", revision=4, accessRevision=1, recipient=self.chat, subject=philosophy)
+
+        def review(letter="f"):
+            return dict(recipient=self.stage, fingerprint=letter*64,
+                        window=self.post("window", recipient=self.stage)["window"])
+
+        self.assertEqual(self.post("state", recipient=self.chat)["values"],
+                         dict(approach="question", goal="remember", interest="history"))
+        self.post("window", 400, recipient=self.chat)  # A conversation is not a graded path.
+        self.post("dismiss", **review("a"))
+        pending = review()
+        first = self.post("recommend", **pending)
+        self.assertEqual(first["practice"], dict(approach="principle", goal="use", interest="tech"))
+        self.post("save", revision=5, accessRevision=1, subject=math, name="Mathematics",
+                  values=dict(approach="principle", goal="exam", interest="material"))
+        self.post("recommend", 409, **pending)
+        second = self.post("recommend", **review())
+        self.assertEqual(second["practice"], dict(approach="principle", goal="exam", interest="material"))
+        self.post("undo", revision=6, accessRevision=1)
+        self.assertEqual(self.post("recommend", **review()), first)
+        self.assertFalse(self.post("recommend", **review("a"))["available"])
+        state = self.post("forget", revision=7, accessRevision=1, subject=math)
+        self.assertNotIn(math, str(state))
+        self.assertEqual(self.post("recommend", **review())["practice"],
+                         dict(goal="remember", interest="music"))
+        self.assertEqual(self.post("state", recipient=self.chat)["subject"], philosophy)
+        self.post("pause", accessRevision=1, recipient=self.stage, paused=True)
+        self.assertEqual(self.post("window", recipient=self.stage), {"available":False})
+
     def test_chat_uses_general_and_rejects_stale_response(self):
         b, f, chat = self.base, self.f, self.chat
         self.setup_profile()

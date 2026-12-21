@@ -23,7 +23,10 @@ export async function camusQuizSnapshot(stageId: string, sceneId: string) {
   if (!current) return;
   const records=await store.listRecords(current.sessionId,{sceneId});
   if (key !== await getLearnerKey()) return;
-  return {...current,version:attemptVersion(records,asQuizPayload)};
+  // Use the original submission time. A regrade cannot make an old attempt recent.
+  const submitted=records.find(record=>asQuizPayload(record)?.phase==="submitted");
+  return {...current,version:attemptVersion(records,asQuizPayload),
+    submittedAt:submitted?.createdAt,reviewedAt:records.at(-1)?.createdAt};
 }
 // Use the new native draft id. Reusing the completed parent id would
 // coalesce an identical submission with the previous immutable grade.

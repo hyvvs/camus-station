@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {laterQuiz,progressText,priorReport,subjectPairs,quizHistory,compareMethods,sessionsForObjective,sessionsForQuiz,compareSessions,extendedReport,exercise} from "../continuous/session-review.mjs";
+import {needsRecheck,REVIEW_AFTER} from "../continuous/learning-review.mjs";
+import {fields,labelChoices} from "../lib/teaching-fields.mjs";
 import {addReviewTask} from "../continuous/review-plan.mjs";
 
 const methodReport={method:"analogy",report:"helped",checks:2,independent:1,misses:0,
@@ -270,6 +272,121 @@ test("long gaps, fresh contrary evidence and due reviews qualify the exercise",(
   assert.equal(review.followup,"correct");
   assert.equal(review.gapDays,1);
   assert.equal(review.kind,"recall");
+});
+
+test("explicit goals and example interests stay optional, usable together and bilingual",()=>{
+  const base={kind:"recall"};
+  for (const language of [en=>en,(_en,zh)=>zh]) {
+    const run=practice=>exercise({...base,practice},language);
+    const plain=run({});
+    const goals=Object.keys(fields.goal[1]), interests=Object.keys(fields.interest[1]);
+    assert.equal(new Set(goals.map(goal=>run({goal}))).size,goals.length);
+    assert.equal(new Set(interests.map(interest=>run({interest}))).size,interests.length);
+    assert.equal(run({goal:"lesson",interest:"material"}),plain);
+    assert.equal(run({interest:"private name",goal:"private text"}),plain);
+    for (const goal of goals) for (const interest of interests) {
+      const both=labelChoices({goal,interest},true);
+      assert.equal(both.split(" · ").length,2);
+      assert.doesNotMatch(both,/undefined/);
+    }
+  }
+  assert.match(exercise({...base,practice:{interest:"music",goal:"exam"}},en=>en),/cost a mark.*material about music/);
+});
+
+test("assistance changes one step at a time and never silently replaces an explicit choice",()=>{
+  const miss=["first",false], later=["later",false], win=["own",true];
+  assert.equal(evaluate(["a",true],miss).assistance,"hint");
+  const pair=evaluate(miss,later);
+  assert.equal(pair.assistance,"worked");
+  assert.equal(evaluate(miss,later,win).assistance,"hint");
+  assert.equal(evaluate(miss,later,win,["again",true]).assistance,"try");
+  assert.equal(evaluate(miss,later,["help",true,true]).assistance,"worked");
+  assert.equal(evaluate(["help",true,true],["again",true,true]).assistance,"hint");
+  const unknown=report(miss,later,win);
+  delete unknown.attempts.at(-1).independent;
+  assert.equal(sessionsForObjective(unknown,1000,20000).assistance,"worked");
+  // Two misses in one sitting affect only one level.
+  assert.equal(evaluate(win,miss,miss).assistance,"hint");
+  const practice={support:"hint"};
+  assert.match(exercise(pair,en=>en),/worked example/);
+  assert.match(exercise({...pair,practice},en=>en),/one hint/);
+  assert.match(exercise({...pair,practice,override:"try"},en=>en),/on your own/);
+  assert.deepEqual(practice,{support:"hint"});
+});
+
+test("a fresh baseline after a long gap does not borrow old difficulty or earlier success",async()=>{
+  const data=report(["old",false],["old2",false],["new",true]);
+  const now=REVIEW_AFTER+5000;
+  data.attempts[2].at=data.evidence[2].timestamp=now/1000;
+  const one=sessionsForObjective(data,1000,now);
+  assert.deepEqual([one.count,one.currentCount,one.kind,one.assistance],[3,1,"refresh","try"]);
+  assert.equal(one.progress.recurring.application,2);
+  assert.equal(one.repeated,false);
+  assert.equal(one.recheckIn,REVIEW_AFTER);
+  data.attempts[2].is_correct=false;
+  data.attempts[2].error_type="application";
+  data.evidence[2].result="incorrect";
+  const recent=sessionsForObjective(data,1000,now);
+  assert.equal(recent.assistance,"hint");
+  assert.equal(recent.reviewArea,undefined);
+  const props={pathId:"p",workspace:"study",report:data,readCurrent:async()=>({workspace:"study",report:data})};
+  const before=await compareSessions(props,1000,now);
+  const after=await compareSessions(props,1000,now+REVIEW_AFTER);
+  assert.equal(before.fingerprint,after.fingerprint);
+  assert.equal(after.currentCount,0);
+  assert.equal(after.assistance,undefined);
+  assert.equal(after.kind,"refresh");
+  assert.match(exercise(after,en=>en),/fresh example/);
+  assert.equal(after.recheckIn,undefined);
+});
+
+test("assessment edits cannot rejuvenate the underlying attempt or preselect a stale choice",()=>{
+  const data=report(["old",true],["later",true]);
+  assert.equal(needsRecheck(data,REVIEW_AFTER+1999),false);
+  assert.equal(needsRecheck(data,REVIEW_AFTER+2000),true);
+  assert.equal(needsRecheck(data,2400),true);
+  data.review={due_at:5};
+  assert.equal(needsRecheck(data,5000),true);
+  assert.equal(sessionsForObjective(data,1000,4000).recheckIn,1000);
+  assert.equal(sessionsForObjective(data,1000,5000).kind,"refresh");
+  delete data.review;
+  data.evidence[1].timestamp=REVIEW_AFTER/1000+3;
+  const aged=sessionsForObjective(data,1000,REVIEW_AFTER+3000);
+  assert.equal(aged.currentCount,0);
+  assert.equal(aged.ageDays,30);
+  assert.equal(aged.assistance,undefined);
+});
+
+test("quiz retries never establish unassisted recall, including a return after 30 days",()=>{
+  const history=[false,false,true].map((pass,i)=>({...grade(pass),first:i+5,last:i+5,id:String(i)}));
+  const result=sessionsForQuiz(quiz,history,"2",1,100);
+  assert.equal(result.assistance,"worked");
+  assert.equal(result.independent,undefined);
+  assert.equal(result.followup,"correct");
+  const late=sessionsForQuiz(quiz,history,"2",1,REVIEW_AFTER+6);
+  assert.equal(late.currentCount,1);
+  assert.equal(late.assistance,undefined);
+  assert.equal(late.kind,"refresh");
+  assert.equal(late.itemMisses,2);
+  const stale=sessionsForQuiz(quiz,history,"2",1,REVIEW_AFTER+7);
+  assert.equal(stale.currentCount,0);
+  assert.equal(stale.assistance,undefined);
+});
+
+test("a late grade cannot refresh a Classroom proposal, and a draft keeps its question",()=>{
+  const now=Date.UTC(2026,11,1);
+  const review={submittedAt:new Date(now-REVIEW_AFTER).toISOString(),reviewedAt:new Date(now).toISOString()};
+  assert.equal(needsRecheck(null,now,review),true);
+  assert.equal(needsRecheck(null,now,{...review,submittedAt:new Date(now-10).toISOString()}),false);
+  assert.equal(needsRecheck(null,now,{...review,submittedAt:"unknown"}),true);
+  const paper={...quiz,questions:[...quiz.questions,{...quiz.questions[0],id:"second"}]};
+  const attempts=[false,true].map((pass,i)=>({...grade(true),first:i+5,last:i+5,id:String(i),
+    answers:{q:["a"],second:["a"]},
+    results:[grade(true).results[0],{...grade(pass).results[0],questionId:"second"}]}));
+  const open=sessionsForQuiz(paper,attempts,"1",1,100);
+  assert.equal(open.item,2);
+  assert.equal(sessionsForQuiz(paper,attempts,"1",1,REVIEW_AFTER+5).item,1);
+  assert.equal(sessionsForQuiz(paper,attempts,"1",1,REVIEW_AFTER+5,open.item).item,2);
 });
 
 test("an existing dismissal still matches the same sessions after the progress upgrade",async()=>{

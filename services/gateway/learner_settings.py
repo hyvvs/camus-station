@@ -16,6 +16,8 @@ from merge_contracts.study_context import ContextError, NativePointer
 KIND = "study-teaching"
 # Only these closed choices can become instructions. Never interpolate a
 # subject label, a native identifier, an observation or the settings record.
+# A learner can opt out of an inherited goal or topic for one subject.
+NEUTRAL = {"goal": "lesson", "interest": "material"}
 CUES = {
     "approach": {
         "example": "Prefer a concrete example before a general rule.",
@@ -34,8 +36,28 @@ CUES = {
         "foundation": "Prioritize the underlying concepts and prerequisites.",
         "transfer": "Prioritize applying the concept to a different case.",
     },
+    "goal": {
+        "remember": "Prioritize a key point to recall and a passage to check it against.",
+        "explain": "Prioritize a connection the learner can explain in their own words.",
+        "use": "Prioritize a case that shows when to use the idea.",
+        "exam": "Prioritize a distinction likely to trip someone up in a practice question.",
+    },
+    # Only a tie-breaker between equally relevant examples in the allowed material.
+    "interest": {
+        key: (f"Among equally relevant examples already in the allowed sources, prefer one "
+              f"about {topic}. Skip this preference if none fits. Do not invent an example.")
+        for key, topic in {
+            "everyday": "everyday life", "music": "music", "sport": "sport",
+            "nature": "nature", "tech": "technology", "art": "art and design", "history": "history",
+        }.items()
+    },
 }
 CHANGED = "Teaching preferences changed. Reload them before trying again."
+
+
+def teaching_cues(values):
+    return " ".join(CUES[field][values[field]] for field in CUES
+                    if field in values and values[field] != NEUTRAL.get(field))
 
 
 def review_window(principal, key, access, choices_revision, settings, since, path):
@@ -54,7 +76,7 @@ def exact(data, *fields):
 
 def choices(values):
     valid(isinstance(values, dict) and all(
-        key in CUES and isinstance(value, str) and value in CUES[key]
+        key in CUES and isinstance(value, str) and (value in CUES[key] or value == NEUTRAL.get(key))
         for key, value in values.items()))
     return dict(values)
 
@@ -553,6 +575,8 @@ class TeachingSettings:
         result = describe(access, profile, key, focus)
         if path:
             result.update(pathVersion=digest([key, path]), **practice_options(result["values"], path))
+        if action == "state" and (path or recipient.reference.kind == "stage"):
+            result["now"] = time.time_ns() // 1_000_000
         if key is None:
             result.update(decision_view(decisions, profile))
             settings = self.recommendations(principal, actor)
@@ -583,7 +607,8 @@ class TeachingSettings:
         check_access()
         profile = self.profile(principal, actor)
         values = effective(profile, profile["assignments"].get(key, ""))
-        if not values:
+        hints = teaching_cues(values)
+        if not hints:
             return "", lambda: None
 
         expected = profile["revision"]
@@ -593,7 +618,6 @@ class TeachingSettings:
                 raise HTTPException(409, CHANGED)
 
         current()
-        hints = " ".join(CUES[field][values[field]] for field in CUES if field in values)
         return ("\nWhen choosing evidence or a recall target, apply these preferences only if "
                 "consistent with the current request, evidence and output constraints. "
                 "Do not describe the preferences. " + hints), current

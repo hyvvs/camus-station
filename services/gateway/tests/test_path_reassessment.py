@@ -514,7 +514,11 @@ class TeachingPrivacy(unittest.TestCase):
 
     def test_planner_and_discussion_use_only_current_cues_and_never_publish_them(self):
         c = self.prepare(test_source_course.CourseCases())
+        self.post("save",accessRevision=1,revision=2,subject="",name="",
+                  values=dict(approach="example",pace="step",goal="use",interest="nature"))
         c.course()
+        self.assertIn(CUES["goal"]["use"],str(c.sent[0]))
+        self.assertIn(CUES["interest"]["nature"],str(c.sent[0]))
         # The planner fixture exposes the completed stage. Provide its
         # corresponding owner manifest for the separate personalization read.
         original = self.f.service.transport
@@ -542,8 +546,8 @@ class TeachingPrivacy(unittest.TestCase):
         self.assert_private(stream.text, c.vault.list(c.owner,"study-citation"))
         # A change made in a different tab while a model is running must
         # invalidate the pending answer, even when both agents are selected.
-        c.after=lambda:self.post("save",accessRevision=1,revision=2,subject="",name="",
-                                 values=dict(approach="principle",pace="concise"))
+        c.after=lambda:self.post("save",accessRevision=1,revision=3,subject="",name="",
+                                 values=dict(approach="principle",pace="concise",goal="exam",interest="art"))
         c.post("discuss",409,**c.question)
         c.after=None
         for agent in ("camus-guide","camus-reader"):
@@ -551,9 +555,15 @@ class TeachingPrivacy(unittest.TestCase):
             self.assertIn(agent,reply.text)
             self.assertIn(CUES["pace"]["concise"],str(c.sent[-1]))
             self.assertNotIn(CUES["pace"]["step"],str(c.sent[-1]))
+            self.assertIn(CUES["goal"]["exam"],str(c.sent[-1]))
+            self.assertIn(CUES["interest"]["art"],str(c.sent[-1]))
+            self.assertNotIn(CUES["interest"]["nature"],str(c.sent[-1]))
             self.assert_private(reply.text,c.sent[-1]["messages"][1:],c.document)
-        self.post("undo",accessRevision=1,revision=3)
+        self.post("undo",accessRevision=1,revision=4)
         reply=c.post("discuss",**c.question)
+        self.assertIn(CUES["goal"]["use"],str(c.sent[-1]))
+        self.assertIn(CUES["interest"]["nature"],str(c.sent[-1]))
+        self.assertNotIn(CUES["interest"]["art"],str(c.sent[-1]))
         self.assertIn(CUES["pace"]["step"],str(c.sent[-1]))
         self.assertNotIn(CUES["pace"]["concise"],str(c.sent[-1]))
         self.assert_private(reply.text,c.sent[-1]["messages"][1:])

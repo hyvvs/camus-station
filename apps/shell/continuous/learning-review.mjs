@@ -130,8 +130,24 @@ export function outcomeChoice(report, quiz) {
   return {reason:"recall", field:"approach", value:"question"};
 }
 
-// Explain the evidence locally. Session boundaries and grading times affect
-// what we may say, but must never re-key an earlier decline of the same grades.
+export const REVIEW_AFTER=30*86400000;
+
+// A historical result can still be inspected and declined. It shouldn't
+// preselect a new preference. Date the attempt, not a later grading edit.
+export function needsRecheck(report, now, quizState) {
+  if (!report) {
+    const stamp=value=>typeof value==="string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) ? Date.parse(value) : NaN;
+    const start=stamp(quizState?.submittedAt), end=stamp(quizState?.reviewedAt);
+    return !(Number.isFinite(now) && start>0 && start<=end && end<=now && now-start<REVIEW_AFTER);
+  }
+  const rows=objectiveRows(report);
+  const due=report.review?.due_at;
+  return !Number.isFinite(now) || !rows?.length || (Number.isFinite(due) && due>0 && due*1000<=now) ||
+    rows.some(r=>Math.max(r.at,r.assessed)*1000>now || now-Math.min(r.at,r.assessed)*1000>=REVIEW_AFTER);
+}
+
+// Session boundaries and grading times affect what we may say, but must
+// never re-key an earlier decline of the same grades.
 export function observation(report, quiz) {
   if (!outcomeChoice(report,quiz)) return null;
   if (!report) {
@@ -176,6 +192,7 @@ export async function reviewFingerprint({report, quiz, pathId, workspace, readCu
   let lineage;
   if (report) {
     if (!id(pathId) || typeof workspace !== "string" ||
+        current.report?.review?.due_at!==report.review?.due_at ||
         current.workspace !== workspace || revision(current.report) !== snapshot ||
         outcomeChoice(current.report)?.reason !== outcomeChoice(report).reason ||
         JSON.stringify(observation(current.report))!==JSON.stringify(observation(report))) return null;

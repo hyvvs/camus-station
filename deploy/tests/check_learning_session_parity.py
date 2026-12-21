@@ -44,12 +44,23 @@ import fs from 'node:fs';
 const cases=JSON.parse(fs.readFileSync(0,'utf-8'));
 for(const [data,window,expected] of cases){
   const summary={...data,attempts:data.attempts.map(({visual_context,...rest})=>rest)};
+  const detailed=sessionsForObjective(data,1000,100000);
   for(const report of [data,extendedReport(summary,window)]){
     const view=sessionsForObjective(report,1000,100000);
     assert.equal(view.status,'ready');
     assert.equal(view.independent,expected.independent);
     assert.equal(view.misses,expected.misses);
     assert.deepEqual(view.progress,expected.progress);
+    assert.deepEqual(view,detailed);
+    const age=30*86400000;
+    // Slide through each boundary, including the two-answer sessions.
+    for(const entry of report.attempts) {
+      const now=age+entry.at*1000;
+      const active=sessionsForObjective(report,1000,now);
+      assert.deepEqual(active,sessionsForObjective(data,1000,now));
+      if(active.currentCount<2)assert.equal(active.kind,'refresh');
+      if(!active.currentCount)assert.equal(active.assistance,undefined);
+    }
   }
 }
 console.log(cases.length,'session sequences matched in detailed and expanded reviews');

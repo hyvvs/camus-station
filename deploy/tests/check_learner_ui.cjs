@@ -131,8 +131,9 @@ async function main(){
         window.activeReport=structuredClone(report);
       };
       import {quizVersion} from "./continuous/quiz-version.mjs";
-      window.reviewQuiz=async stageId=>{
-        const questions=[{id:"1",type:"single",question:"Recall?"}];
+      window.reviewQuiz=async (stageId,explanation=false)=>{
+        const questions=[{id:"1",type:"single",question:"Recall?",
+          ...(explanation ? {analysis:"The original quiz explanation."} : {})}];
         const version=await quizVersion(questions);
         const item=(id,t,correct)=>({id,first:t,last:t,version,phase:"reviewed",sessionId:id,
           answers:{"1":["a"]},results:[{questionId:"1",correct,earned:correct?1:0,status:correct?"correct":"incorrect"}]});
@@ -171,7 +172,7 @@ async function main(){
  const page=await context.newPage();
  context.setDefaultTimeout(4500);
  const errors=[];
- let opened=0,unreachable=false,remote;
+ let opened=0,unreachable=false,remote,daysAhead=0;
  const writes=[];
  try{
    await context.route("**/*",async route=>{
@@ -198,6 +199,7 @@ async function main(){
        serviceJob.stdin.write(JSON.stringify([device+u.pathname.split("/").pop(),req.postDataJSON()])+"\n");
      });
      assert.doesNotMatch(JSON.stringify(json),/private-key|private observation|private source/);
+     if (daysAhead && u.pathname.endsWith("/window") && json.available) json.now+=daysAhead*86400000;
      return route.fulfill({status,json});
    });
    const setup=async p=>{
@@ -303,7 +305,8 @@ async function main(){
    await control(review,"Review attempts").click();
    const preview=()=>control(review,"Review teaching suggestion").click();
    await preview();
-   await review.getByText(/Your latest answer was independent/).waitFor();
+   await review.getByText(/Take a fresh check/).waitFor();
+   assert(await control(review,"Save preference").isDisabled());
    await review.getByText(/Separate sessions couldn’t be verified/).waitFor();
    await field(review,"Preference to change").selectOption("pace");
    assert.equal(await control(review,"Save preference").isDisabled(),true);
@@ -327,7 +330,9 @@ async function main(){
    await preview();
    await field(review,"Save preference for").selectOption({label:"Geometry"});
    await review.getByText("Current choice · A principle",{exact:true}).waitFor();
+   assert(await control(review,"Save preference").isDisabled());
    await page.screenshot({path:path.join(out,"objective-proposal.png"),fullPage:true});
+   await field(review,"Start with").selectOption("question");
    await page.evaluate(()=>window.activeReport.evidence[0].voided=true);
    await control(review,"Save preference").click();
    await review.getByText(/The review changed/).waitFor();
@@ -441,6 +446,11 @@ async function main(){
    await control(review,"Back to review").click();
    await compare();
    await review.getByText(/Complete two new graded sessions/).waitFor();
+   await field(page,"Guidance for").selectOption({label:"Geometry"});
+   await field(page,"Learning goal").selectOption("explain");
+   await field(page,"Examples about").selectOption("music");
+   await save(page);
+   await page.getByText(/A principle · A concise overview · A hint first · Explain in my own words · Music/).first().waitFor();
    await page.evaluate(()=>window.practice());
    await compare();
    await review.getByText(/Across 3 sessions.*2 were fully correct without help/).waitFor();
@@ -454,7 +464,13 @@ async function main(){
    await review.getByText(/Read the rule.*one hint.*one sentence/).waitFor();
    await control(review,"Start practice").click();
    await review.getByRole("textbox").fill("private scratch");
+   await review.getByText(/Explain the connection in your own words.*about music/).waitFor();
    const count=writes.length;
+   const tempHelp=field(review,"Help for this exercise");
+   await tempHelp.selectOption("worked");
+   await review.getByText(/Follow a worked example/).waitFor();
+   assert.equal(await review.getByRole("textbox").inputValue(),"private scratch");
+   assert.equal(writes.length,count);
    // A route change suspends React effects even though the tab stays visible.
    assert(await page.evaluate(()=>{
      window.route("hidden");
@@ -488,6 +504,21 @@ async function main(){
    await visible(true);
    await review.getByRole("textbox").waitFor();
    assert.equal(await review.getByRole("textbox").inputValue(),"private scratch");
+   // The server clock is the only one advanced. Keep this tab open at
+   // the boundary and verify automatic reassessment without another click.
+   await visible(false);
+   await review.getByRole("textbox").waitFor({state:"hidden"});
+   daysAhead=30-3/86400;
+   await visible(true);
+   await review.getByRole("textbox").waitFor();
+   daysAhead=31;
+   await review.getByText(/Last attempt started 31 days ago/).waitFor({timeout:8000});
+   assert.equal(await tempHelp.inputValue(),"worked");
+   assert.equal(await review.getByRole("textbox").inputValue(),"private scratch");
+   await tempHelp.selectOption("");
+   await review.getByText(/Try a fresh example.*one hint/).waitFor();
+   assert.equal(writes.length,count);
+   daysAhead=0;
    // A delayed correction can arrive independently of any settings save.
    await page.evaluate(()=>{
      window.route("hidden");
@@ -544,8 +575,25 @@ async function main(){
      queue.push(resolve);
      serviceJob.stdin.write(JSON.stringify(["fixture.quiz",{}])+"\n");
    });
-   await page.evaluate(id=>window.reviewQuiz(id),stage);
+   await page.evaluate(id=>window.reviewQuiz(id,true),stage);
    const countBefore=writes.length;
+   await control(review,"Review attempts").click();
+   await control(review,"Compare attempts").click();
+   await control(review,"Start practice").click();
+   await field(review,"Help for this exercise").selectOption("worked");
+   await review.getByText("Review the explanation for this question",{exact:true}).click();
+   await review.getByText("The original quiz explanation.",{exact:true}).waitFor();
+   await field(review,"Help for this exercise").selectOption("try");
+   assert.equal(await review.getByText("The original quiz explanation.",{exact:true}).count(),0);
+   assert.equal(writes.length,countBefore);
+   await control(review,"Review attempts").click();
+   await control(review,"Review attempts").click();
+   // The explanation changes the quiz version. Refuse a comparison until
+   // the original version from the synthetic lesson is reopened.
+   await control(review,"Compare with a path").click();
+   await review.getByText(/Reopen the comparison to verify/).waitFor();
+   await setup(page);
+   await page.evaluate(id=>window.reviewQuiz(id),stage);
    await control(review,"Review attempts").click();
    await control(review,"Compare with a path").click();
    await field(review,"Learning path").selectOption("math");

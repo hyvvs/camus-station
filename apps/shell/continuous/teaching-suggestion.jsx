@@ -3,7 +3,7 @@
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, fields, chinese, watchTeaching} from "../lib/teaching-fields.mjs";
-import {observation, outcomeChoice, reviewFingerprint} from "./learning-review.mjs";
+import {needsRecheck, observation, outcomeChoice, reviewFingerprint} from "./learning-review.mjs";
 import css from "./learning-review.module.css";
 
 const reasons = {
@@ -112,10 +112,14 @@ function Decision({choice, props, zh}) {
         return;
       }
       const facts = observation(props.report,quiz);
-      const fingerprint = await reviewFingerprint(props);
+      const current = await props.readCurrent?.();
+      if (controller.signal.aborted) return;
+      const recheck = needsRecheck(props.report,state.now,current);
+      const fingerprint = await reviewFingerprint({...props,readCurrent:()=>current});
       if (controller.signal.aborted) return;
       if (!facts || !fingerprint || (preview?.fingerprint && (
-          preview.fingerprint!==fingerprint || JSON.stringify(preview.facts)!==JSON.stringify(facts) ||
+          preview.recheck!==recheck || preview.fingerprint!==fingerprint ||
+          JSON.stringify(preview.facts)!==JSON.stringify(facts) ||
           state.revision!==preview.revision || state.accessRevision!==preview.accessRevision ||
           state.pathVersion!==preview.pathVersion))) {
         show(null);
@@ -145,10 +149,10 @@ function Decision({choice, props, zh}) {
         status(result.handled ? t("Already reviewed. Your choices are unchanged.","已处理，设置未改变。") :
           t("Personalization is off here. Your results remain available.","此处未启用个性化，仍可查看成绩。"));
       } else {
-        show({...result, fingerprint, facts, pathVersion:state.pathVersion});
+        show({...result, fingerprint, facts, recheck, pathVersion:state.pathVersion});
         if (!preview?.fingerprint) {
           selectField(choice.field);
-          choose(choice.value);
+          choose(recheck ? "" : choice.value);
         }
       }
     } catch (error) {
@@ -170,7 +174,8 @@ function Decision({choice, props, zh}) {
   }}>
     {preview && !preview.stale ? <>
       <strong>{t("A practice idea","练习建议")}</strong>
-      <p>{reasons[choice.reason][zh ? 1 : 0]}</p>
+      <p>{preview.recheck ? t("Take a fresh check before relying on these results. You can still choose a preference yourself.",
+        "请先重新练习，再参考这些成绩。你仍可自行选择偏好。") : reasons[choice.reason][zh ? 1 : 0]}</p>
       <Evidence facts={preview.facts} t={t}/>
       <p>{t("Only your chosen preference is saved. Grades and subject assignments stay the same.",
         "这只是建议。仅保存你选择的偏好，成绩和科目设置保持不变。")}</p>
@@ -187,7 +192,7 @@ function Decision({choice, props, zh}) {
           <select value={field} disabled={busy} onChange={event=>{
             const next=event.target.value;
             selectField(next);
-            choose(next===choice.field ? choice.value : "");
+            choose(!preview.recheck && next===choice.field ? choice.value : "");
           }}>
             {Object.entries(fields).map(([id,[name]])=>
               <option key={id} value={id}>{zh ? chinese[id] : name}</option>)}

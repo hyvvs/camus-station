@@ -1,18 +1,43 @@
 import {quizVersion, attemptVersion} from "./quiz-version.mjs";
-import { objectiveRows, objectiveReview, classroomReview } from "./learning-review.mjs";
+import { REVIEW_AFTER, objectiveRows, objectiveReview, classroomReview } from "./learning-review.mjs";
+
+// Learners choose these. Neither a score nor a subject label supplies a goal or topic.
+function practiceFocus({goal, interest}, t) {
+  const aim = {
+    remember:t("Recall one key detail, then check it against the text.","回忆一个要点，然后对照原文核实。"),
+    explain:t("Explain the connection in your own words.","用自己的话解释其中的联系。"),
+    use:t("Point out where you would use this idea.","指出何时能用到这个概念。"),
+    exam:t("What mistake could cost a mark, and how would you catch it?","哪一步容易丢分？你会怎样检查？")
+  }[goal];
+  const topic = {
+    everyday:t("everyday life","日常生活"), music:t("music","音乐"), sport:t("sport","运动"),
+    nature:t("nature","自然"), tech:t("technology","技术"), art:t("art or design","艺术或设计"),
+    history:t("history","历史")
+  }[interest];
+  const example = topic && t(`Use an example from the material about ${topic} if one fits.`,
+    `如果材料中有合适的${topic}例子，可用它练习。`);
+  return {aim, example};
+}
 
 // A one-off choice changes the exercise itself. Keep pace, support and
 // emphasis effective even when an opening approach is also specified.
-export function exercise({kind, practice={}, repeated, recent, reviewArea}, t) {
-  const {challenge, pace, support, approach}=practice;
+export function practiceHelp({override, practice, assistance}) {
+  return override || practice?.support || assistance;
+}
+
+export function exercise(view, t) {
+  const {kind, practice={}, repeated, recent, reviewArea}=view;
+  const {challenge, pace, approach}=practice;
+  const support=practiceHelp(view);
   const start={
     question:t("What would you predict before looking at the explanation?","阅读解释前你会如何预测？"),
     principle:t("Read the rule, then restate it without looking.","先读规则，再合上书用自己的话复述。"),
     example:t("Study a concrete example and pick out the key step.","阅读具体例子并找出关键步骤。")
   }[approach];
   const help={
+    try:t("Try one step on your own before checking it.","先独立完成一步，再核对。"),
     worked:t("Follow a worked example and predict the next line.","对照完整例题，预测下一行。"),
-    hint:t("Use one hint before checking the solution.","核对解答前只看一条提示。")
+    hint:t("Try one hint first. Which part of the question tells you where to start?","先看一条提示。题目的哪一部分指出了从何入手？")
   }[support];
   const paceCue={
     step:t("Check one step at a time.","逐步核对。"),
@@ -52,19 +77,53 @@ export function exercise({kind, practice={}, repeated, recent, reviewArea}, t) {
     task=t("Retry the first uncertain step.","重试首个不确定的步骤。");
   else if (kind==="support" && help)
     task=t("Identify where you needed help last time.","找出上次需要帮助的步骤。");
-  else if (start || help)
+  else if (start || (help && (!view.assistance || recent)))
     task=recent ? t("Find and correct one mistake.","找出并纠正一个错误。") :
       t("Explain why the answer works.","说明答案为何成立。");
-  return [start, task || fallback, help, paceCue].filter(Boolean).join(" ");
+  // Keep the hint or example available before a step that depends on it.
+  const {aim,example}=practiceFocus(practice,t);
+  const generic=!recent && !emphasis && !["refresh","support","transfer"].includes(kind);
+  const prompt = aim && generic ? null : task || fallback;
+  const before = support==="worked" || support==="try";
+  return [start, before && help, prompt, !before && help, aim, example, paceCue]
+    .filter(Boolean).join(" ");
 }
 
 const valid = v => typeof v === "string" && !!v.trim();
 const present = (t, since, now) => Number.isFinite(t) && t > since && t <= now;
 const stamp = value => typeof value === "string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) ? Date.parse(value) : NaN;
 
+const DAY=86400000;
+
+// Recompute from the authorized sessions, never from time spent or a previous
+// suggestion. One verified session can move assistance only one level.
+// A quiz without help data can indicate difficulty but cannot justify fading.
+function practiceWindow(groups, quiz, now) {
+  const current=groups.filter(g=>now-g.first<REVIEW_AFTER);
+  let level=0, known=false, streak=0;
+  for (const g of current) {
+    const miss=g.rows.some(r=>!r.pass);
+    const independent=!quiz && g.rows.every(r=>r.pass && r.help==="independent");
+    const assisted=!quiz && g.rows.some(r=>r.help==="assisted");
+    streak=independent ? streak+1 : 0;
+    if (miss) {
+      level=Math.min(2,level+1);
+      known=true;
+    } else if (independent) {
+      level=Math.max(0,level-1);
+      known=true;
+    } else if (assisted) {
+      // Repeated assisted success alone doesn't warrant a full solution.
+      level=Math.max(1,level);
+      known=true;
+    }
+  }
+  return {current, assistance:known ? ["try","hint","worked"][level] : undefined, streak};
+}
+
 // Never order overlapping sessions by the last grade, or vote by number
 // of questions. A single contrary grade blocks a claim of consistent success.
-function summarize(groups, quiz, now) {
+function summarize(groups, quiz, now, activeItem) {
   groups.sort((a,b)=>a.first-b.first);
   if (groups.length < 2) return {status:"few"};
   if (groups.some((g,i)=>i && groups[i-1].last >= g.first)) return {status:"unclear"};
@@ -74,38 +133,49 @@ function summarize(groups, quiz, now) {
   const clean = g=>g.rows.every(r=>r.pass && (quiz || r.help==="independent"));
   const last = groups.at(-1);
   const recent = last.rows.some(r=>!r.pass);
-  const repeated = new Map();
-  for (const g of groups) {
-    for (const key of new Set(g.rows.filter(r=>!r.pass && r.error).map(r=>r.error)))
-      repeated.set(key, (repeated.get(key) || 0)+1);
+  const {current,assistance,streak}=practiceWindow(groups,quiz,now);
+  function errorCounts(period) {
+    const counts=new Map();
+    for (const g of period) {
+      for (const key of new Set(g.rows.filter(r=>!r.pass && r.error).map(r=>r.error)))
+        counts.set(key,(counts.get(key)||0)+1);
+    }
+    return counts;
   }
+  const repeated=errorCounts(groups);
+  const focusCounts=current.length===groups.length ? repeated : errorCounts(current);
   const recurring = [...repeated.keys()].filter(k=>repeated.get(k)>1);
   const independent = quiz ? undefined : groups.filter(clean).length;
   let independentRun = 0;
   if (!quiz && misses) {
     for (let i=groups.length-1;i>=0 && clean(groups[i]);i--) independentRun++;
   }
-  const target = last.rows.find(r=>!r.pass && recurring.includes(r.error)) ||
-    last.rows.find(r=>!r.pass) || groups.flatMap(g=>g.rows).findLast(r=>!r.pass) || last.rows[0];
-  const kind = misses ? (clean(last) ? "recovery" : wins ? "mixed" : "retry")
-    : !quiz && groups.every(clean) ? "transfer" : helped > 1 ? "support" : "recall";
+  // A time boundary must not retarget an answer the learner has already started.
+  const target = (activeItem && last.rows.find(r=>r.item===activeItem)) ||
+    last.rows.find(r=>!r.pass && focusCounts.get(r.error)>1) ||
+    last.rows.find(r=>!r.pass) || current.flatMap(g=>g.rows).findLast(r=>!r.pass) || last.rows[0];
+  const hasMiss=current.some(g=>g.rows.some(r=>!r.pass));
+  const hasWin=current.some(g=>g.rows.some(r=>r.pass));
+  const kind = current.length<2 ? "refresh" :
+    hasMiss ? (clean(last) ? "recovery" : hasWin ? "mixed" : "retry") :
+    streak>=2 ? "transfer" : assistance==="hint" ? "support" : "recall";
   // Elapsed days describe the observed spacing only. Do not adjust the
   // native scheduler, infer inactivity elsewhere, or turn a retry into transfer.
-  const day=86400000;
-  const gapDays=Math.floor((last.first-groups.at(-2).last)/day);
-  const ageDays=Math.floor((now-last.last)/day);
+  const gapDays=Math.floor((last.first-groups.at(-2).last)/DAY);
+  const ageDays=Math.floor((now-last.first)/DAY);
   const prior=groups.slice(0,-1).some(clean);
   const followup=recent ? (prior ? "setback" : "miss") :
     quiz ? "correct" : clean(last) ? "independent" : "uncertain";
   return {status:"ready", count:groups.length, wins, misses, helped, recent, independent,
     progress:!quiz && misses ? {independentRun,setback:followup==="setback",
       recurring:Object.fromEntries(recurring.map(k=>[k,repeated.get(k)]))} : undefined,
-    kind:ageDays>=30 ? "refresh" : kind, ageDays, gapDays, followup,
+    kind, ageDays, gapDays, followup, assistance, currentCount:current.length,
+    recheckIn:current.length ? current[0].first+REVIEW_AFTER-now : undefined,
     itemMisses:quiz ? repeated.get(target.item) || 0 : undefined,
     itemRecovered:quiz && repeated.has(target.item) &&
       last.rows.some(r=>r.item===target.item && r.pass),
-    reviewArea:!quiz && recent && recurring.includes(target.error) ? target.error : undefined,
-    repeated:recurring.includes(target.error), item:target.item};
+    reviewArea:!quiz && recent && focusCounts.get(target.error)>1 ? target.error : undefined,
+    repeated:focusCounts.get(target.error)>1, item:target.item};
 }
 
 export function sessionsForObjective(report, since, now) {
@@ -127,9 +197,11 @@ export function sessionsForObjective(report, since, now) {
   for (const k of missing) groups.delete(k);
   const result = summarize([...groups.values()],false,now);
   const due=report.review?.due_at;
-  if (result.status==="ready" && Number.isFinite(due) && due*1000>since && due*1000<=now) {
-    result.due=true;
-    if (result.kind==="transfer") result.kind="refresh";
+  if (result.status==="ready" && Number.isFinite(due) && due*1000>since) {
+    if (due*1000<=now) {
+      result.due=true;
+      if (result.kind==="transfer") result.kind="refresh";
+    } else result.recheckIn=Math.min(result.recheckIn ?? Infinity,due*1000-now);
   }
   if (result.kind==="transfer" && report.gate==="qualitative") result.kind="recall";
   return result;
@@ -183,11 +255,11 @@ function quizGroups(quiz, history, latest, since, now) {
   return groups;
 }
 
-export function sessionsForQuiz(quiz, history, latest, since, now) {
+export function sessionsForQuiz(quiz, history, latest, since, now, activeItem) {
   const groups=quizGroups(quiz,history,latest,since,now);
   const unknown={status:"incomplete"};
   if (!groups) return unknown;
-  const result=summarize(groups,true,now);
+  const result=summarize(groups,true,now,activeItem);
   return result.status==="ready" && groups.at(-1).id!==latest ? unknown : result;
 }
 
@@ -259,7 +331,7 @@ export function sameObjective(report, current, workspace) {
     JSON.stringify(snapshot(report))===JSON.stringify(snapshot(current.report));
 }
 
-export async function compareSessions({quiz,report,pathId,workspace,readCurrent,readHistory}, since, now, signal, historyWindow) {
+export async function compareSessions({quiz,report,pathId,workspace,readCurrent,readHistory}, since, now, signal, historyWindow, activeItem) {
   signal?.throwIfAborted();
   const current=await readCurrent();
   signal?.throwIfAborted();
@@ -286,7 +358,7 @@ export async function compareSessions({quiz,report,pathId,workspace,readCurrent,
     const latest=await readCurrent();
     if (latest?.phase!=="reviewed" || latest.sessionId!==current.sessionId || latest.version!==version ||
         JSON.stringify(snapshot(latest))!==JSON.stringify(snapshot(current))) return changed;
-    result=sessionsForQuiz(quiz,history,current.sessionId,since,now);
+    result=sessionsForQuiz(quiz,history,current.sessionId,since,now,activeItem);
     if (result.status==="ready" &&
         JSON.stringify(snapshot(history.find(h=>h.id===current.sessionId)))!==JSON.stringify(snapshot(quiz))) return changed;
     if (attempts && history.length<attempts.length) {

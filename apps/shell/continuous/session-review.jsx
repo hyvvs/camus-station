@@ -3,7 +3,7 @@
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, labelChoices, watchTeaching} from "../lib/teaching-fields.mjs";
-import {priorReport, progressText, compareSessions, exercise, sameObjective} from "./session-review.mjs";
+import {priorReport, progressText, compareSessions, exercise, practiceHelp, sameObjective} from "./session-review.mjs";
 import MethodReview from "./method-review.jsx";
 import TransferReview, {BookHistory} from "./transfer-review.jsx";
 import {addReviewTask} from "./review-plan.mjs";
@@ -79,9 +79,17 @@ export default function SessionReview(props) {
   const [retry,recheck]=useState(0);
   useEffect(()=>{
     if (!view) {setChecking(false);setDisconnected(false);return;}
-    let probe;
+    let probe, boundary;
+    const schedule=delay=>{
+      clearTimeout(boundary);
+      // The gateway supplies the clock. A long-running view also rechecks
+      // when a result ages out or the native review becomes due.
+      if (Number.isFinite(delay) && delay>0)
+        boundary=setTimeout(()=>verify("boundary"), Math.min(Math.ceil(delay), 2_000_000_000));
+    };
     const verify=async(event)=>{
       const quiet=event==="poll";
+      if (event==="boundary" && request.current) return schedule(1000);
       if (quiet && (document.hidden || request.current || probe)) return;
       probe?.abort();
       if (!quiet) {
@@ -102,9 +110,16 @@ export default function SessionReview(props) {
         if (current && !quiet && view.fingerprint && !task.signal.aborted) {
           // A grade can change while the page is asleep without a change
           // to teaching preferences. Verify both sides of the native read.
-          const result=await compareSessions(props,consent.since,consent.now,task.signal,consent.history);
+          const result=await compareSessions(props,consent.since,consent.now,task.signal,consent.history,
+            view.started ? view.item : undefined);
           current=result.fingerprint===view.fingerprint && !task.signal.aborted &&
             (await verifyWindow()).window===view.window;
+          if (current && !task.signal.aborted) {
+            if (["ageDays","currentCount","due","assistance","kind"].some(k=>view[k]!==result[k])) {
+              // Preserve any in-progress answer and explicit one-off help.
+              setView(old=>old===view ? {...view,...result} : old);
+            } else schedule(result.recheckIn);
+          }
         }
         if (!task.signal.aborted && !current) {
           request.current?.abort(); setView(null); say(changed);
@@ -125,6 +140,7 @@ export default function SessionReview(props) {
     document.addEventListener("visibilitychange",verify);
     window.addEventListener("offline",verify);
     window.addEventListener("online",verify);
+    schedule(view.recheckIn);
     if (resume.current || document.hidden || disconnected || navigator.onLine===false) void verify();
     else setChecking(false);
     resume.current=false;
@@ -132,6 +148,7 @@ export default function SessionReview(props) {
       probe?.abort();
       stop?.();
       clearInterval(timer);
+      clearTimeout(boundary);
       document.removeEventListener("visibilitychange",verify);
       window.removeEventListener("offline",verify);
       window.removeEventListener("online",verify);
@@ -196,10 +213,12 @@ export default function SessionReview(props) {
           return;
         }
         if (action!=="compare" && view?.window!==consent.window) return stop(changed);
-        const result=await compareSessions(props, consent.since, consent.now, job.signal, consent.history);
+        const result=await compareSessions(props,consent.since,consent.now,job.signal,consent.history,
+          view?.started && action!=="compare" ? view.item : undefined);
         if (job.signal.aborted) return;
         if (result.status!=="ready") return stop(statuses[result.status]);
-        if (action!=="compare" && view?.fingerprint!==result.fingerprint) return stop(changed);
+        if (action!=="compare" && (view?.fingerprint!==result.fingerprint || view?.item!==result.item))
+          return stop(changed);
         const hide=action==="snooze" || action==="dismiss";
         const decision=await post(hide ? action : "recommend",
           {window:consent.window,fingerprint:result.fingerprint});
@@ -233,7 +252,7 @@ export default function SessionReview(props) {
   }
 
   return <section className={css.decision} aria-busy={busy}
-    onKeyDown={e=>{if (quiz && [" ","Spacebar"].includes(e.key)) e.stopPropagation();}}>
+    onKeyDown={e=>{if (quiz && (e.target.tagName==="SELECT" || [" ","Spacebar"].includes(e.key))) e.stopPropagation();}}>
     {!view && <div>
       <button type="button" disabled={busy} onClick={()=>run("compare")}>
         {quiz ? t("Compare attempts","比较作答") : t("Compare sessions","比较会话")}
@@ -289,8 +308,11 @@ export default function SessionReview(props) {
           uncertain:t("Independent recall is still unconfirmed.","能否独立回忆仍待确认。"),
           correct:t("Correct on this attempt. Help was not tracked.","此次答对。未记录是否使用提示。")}[view.followup]}
       </p>}
-      {view.ageDays>=30 && <p>{t(`Last result ${view.ageDays} days ago. Check again before increasing difficulty.`,
-        `距上次结果已有 ${view.ageDays} 天。提高难度前请再测一次。`)}</p>}
+      {view.currentCount===0 ? <p>{t(`Last attempt started ${view.ageDays} days ago. Try a fresh check at the same level.`,
+        `距最近一次开始作答已有 ${view.ageDays} 天。请先做一次同等难度的练习。`)}</p> :
+        view.currentCount<view.count && <p>{t(
+          `Only the last 30 days guide this exercise (${view.currentCount} of ${view.count}). Earlier results stay in your history.`,
+          `仅根据最近 30 天的 ${view.currentCount} 次记录调整本次练习，共 ${view.count} 次。早期记录仍保留。`)}</p>}
       {view.due && <p>{t("Your learning path has a review due.","此路径有一项到期复习。")}</p>}
       {view.started && quiz && <strong>{quiz.questions[item-1]?.question}</strong>}
       {view.unresolved && <p>{t("Unrecognized path requests stay in the path. Only matched choices are used here.",
@@ -305,9 +327,28 @@ export default function SessionReview(props) {
             {t("Profile","档案")} · {labelChoices(view.profile,zh)}</button>
         </div>
       </> : <>
-        {view.choice && <p>{view.choice==="path" ? t("Path","路径") : t("Profile","档案")} · {labelChoices(view.practice,zh)}</p>}
+        {view.choice && !view.started && <p>{view.choice==="path" ? t("Path","路径") : t("Profile","档案")} · {labelChoices(view.practice,zh)}</p>}
         <p>{exercise(view,t)}</p>
       </>}
+      {view.started && <label>
+        {t("Help for this exercise","仅本次练习的帮助")}
+        <select value={view.override || ""} disabled={busy}
+          onChange={event=>setView({...view,override:event.target.value})}>
+          <option value="">{t("Default","默认")} · {({
+            try:t("Try on my own","先独立尝试"),hint:t("A hint first","先看提示"),
+            worked:t("A worked example","完整示例")
+          })[practiceHelp({...view,override:null})] || t("Follow the lesson","跟随课程")}</option>
+          <option value="try">{t("Try on my own","先独立尝试")}</option>
+          <option value="hint">{t("A hint first","先看提示")}</option>
+          <option value="worked">{t("A worked example","完整示例")}</option>
+        </select>
+      </label>}
+      {view.started && quiz && practiceHelp(view)==="worked" &&
+        typeof quiz.questions[item-1]?.analysis==="string" && quiz.questions[item-1].analysis.trim() &&
+        <details key={item} className={css.reports}>
+          <summary>{t("Review the explanation for this question","查看本题解析")}</summary>
+          <p>{quiz.questions[item-1].analysis}</p>
+        </details>}
       {view.started && <label>
         {t("Practice here. Your draft clears when you leave this review.","在此练习，离开分析时清除草稿。")}
         <textarea rows={3} autoComplete="off" spellCheck={false} onKeyDown={e=>e.stopPropagation()}/>

@@ -23,7 +23,7 @@ exports.beforeRestart = async (page,out) => {
   assert.equal(initial.accessRevision,0);
   const scope = {subject:"",name:"",accessRevision:0};
   await teaching(page,"save",{...scope,revision:0,values:{pace:"step",support:"hint"}});
-  await teaching(page,"save",{...scope,revision:1,values:{pace:"step"}});
+  await teaching(page,"save",{...scope,revision:1,values:{pace:"step",goal:"remember",interest:"music"}});
   await teaching(page,"enable",{enabled:true,accessRevision:0});
   const report={recipient:{reference:{engine:"tutor",kind:"workspace",id:""},workspace:null},fingerprint:"a".repeat(64)};
   const {revision,accessRevision,proof,subject}=await teaching(page,"review",report);
@@ -106,7 +106,11 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
     const initial = await open();
     assert.equal(initial.enabled,false);
     assert.deepEqual(initial.subjects,{});
-    assert.deepEqual(initial.general,{pace:"step"});
+    assert.deepEqual(initial.general,{pace:"step",goal:"remember",interest:"music"});
+    assert.equal(await field("Learning goal").inputValue(),"remember");
+    assert.equal(await field("Examples about").inputValue(),"music");
+    await field("Learning goal").selectOption("");
+    await field("Examples about").selectOption("");
     assert.equal(initial.revision,3);
     assert.equal(initial.history[0].action,"decline");
     assert.deepEqual(initial.history[1].changes.support,["hint",null]);
@@ -232,6 +236,13 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
       if (attempt===1) await area.getByText(/Complete two new graded sessions/).waitFor();
     }
     await area.getByText(/Across 2 attempts/).waitFor();
+    await control(area,"Start practice").click();
+    const temporary=area.getByRole("combobox",{name:/^Help for this exercise/});
+    await temporary.selectOption("worked");
+    await area.getByText(/Follow a worked example/).waitFor();
+    await temporary.selectOption("try");
+    await area.getByText(/Try one step on your own/).waitFor();
+    assert.deepEqual((await teaching(page,"inspect")).general,undone.general);
     await control(area,"Review attempts").click();
     await control(area,"Review attempts").click();
     await turn(page,"compare",()=>control(area,"Compare with a path").click());

@@ -52,8 +52,15 @@ export const fields = {
   pace: ["Pace", {step:"One step at a time", concise:"A concise overview"}],
   support: ["Help", {hint:"A hint first", worked:"A worked example"}],
   challenge: ["Emphasis", {foundation:"Build foundations", transfer:"Apply in a new case"}],
+  goal: ["Learning goal", {remember:"Remember key ideas", explain:"Explain in my own words",
+    use:"Put ideas to use", exam:"Prepare for a test", lesson:"Follow the lesson"}],
+  interest: ["Examples about", {everyday:"Everyday life", music:"Music", sport:"Sport", nature:"Nature",
+    tech:"Technology", art:"Art and design", history:"History", material:"Any topic in the material"}],
 };
 export const chinese = {
+  goal:"学习目标", remember:"记住要点", explain:"自己讲清楚", use:"实际运用", exam:"准备考试", lesson:"跟随课程",
+  interest:"示例主题", everyday:"日常生活", music:"音乐", sport:"运动", nature:"自然", tech:"技术",
+  art:"艺术和设计", history:"历史", material:"材料中的任意主题",
   approach:"开始方式", example:"例子", principle:"原理", question:"问题",
   pace:"节奏", step:"分步学习", concise:"简明概述", challenge:"侧重",
   foundation:"打好基础", transfer:"迁移应用", support:"帮助", hint:"先看提示", worked:"完整示例",

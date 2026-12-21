@@ -110,10 +110,12 @@ def prepare_review(project, request, compose):
         teaching('select',subject=subject,**args,**{k:state[k] for k in ('revision','accessRevision','pathVersion')})
 
     subjects={}
+    guidance={'Physics':dict(pace='step',goal='explain',interest='nature'),
+              'Geometry':dict(pace='step',goal='use',interest='art')}
     for target,name in ((path,'Physics'),(peer,'Geometry')):
         profile=teaching('inspect')
         subject=teaching('save',revision=profile['revision'],accessRevision=profile['accessRevision'],
-                         subject=None,name=name,values=dict(pace='step'))['focus']
+                         subject=None,name=name,values=guidance[name])['focus']
         subjects[name]=subject
         assign(target,subject)
 
@@ -144,6 +146,13 @@ def prepare_review(project, request, compose):
     def recommend(action="recommend"):
         return teaching(action,window=teaching("window",**target)["window"],**outcome)
 
+    def practice_for(name):
+        # A separate eligible result. Never reopen the dismissed exercise.
+        active=dict(outcome,fingerprint="b"*64,window=teaching("window",**target)["window"])
+        assert teaching("recommend",**active)["practice"]==guidance[name]
+        return active
+
+    practice_for('Physics')
     assert recommend()["available"]
     assert not recommend("dismiss")["available"]
     history=teaching("inspect")["history"]
@@ -181,7 +190,10 @@ def prepare_review(project, request, compose):
         assert restored['checks']==3 and restored['latest']=='miss'
         assert restored['progress']==row['progress']
         previous=compare()
+        old_exercise=practice_for('Physics')
         assign(path,subjects['Geometry'])
+        teaching("recommend",409,**old_exercise)
+        practice_for('Geometry')
         teaching('compare',409,**previous)
         teaching('method-choice',409,**old,excluded=True)
         assert teaching("review",**outcome)["handled"]
@@ -193,6 +205,20 @@ def prepare_review(project, request, compose):
         assign(path,subjects['Physics'])
         teaching('compare',409,**previous)
         previous=compare()
+        old_exercise=practice_for('Physics')
+        def change_subject(action,**data):
+            state=teaching("inspect")
+            teaching(action,revision=state["revision"],accessRevision=state["accessRevision"],**data)
+        change_subject("save",subject=subjects["Physics"],name="Physics",values=dict(goal="exam",interest="history"))
+        teaching("recommend",409,**old_exercise)
+        teaching("compare",409,**previous)
+        change_subject("undo")
+        practice_for('Physics')
+        assert not recommend()["available"]
+        same,_=evidence()
+        assert without_token(same)==without_token(restored)
+        previous=compare()
+        print('Restored goals and examples followed the current subject, correction and undo.')
         print('Reassignment kept native outcomes and decisions. Superseded comparisons stayed closed.')
         record('correct')
         teaching('compare',409,**previous)
