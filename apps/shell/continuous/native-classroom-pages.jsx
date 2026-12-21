@@ -5,6 +5,7 @@ import {gatewayGet} from '../lib/gateway.mjs';
 import {isWorkbenchEnabled} from '@classroom/lib/config/feature-flags';
 import {ClassicHomePage} from '@classroom/app/classic-home';
 import {WorkspaceEntry} from '@classroom/components/workbench/WorkspaceEntry';
+import './classroom-skills.css';
 import {WorkbenchLaunchBridge} from '@classroom/app/workbench/new/client';
 function NativeWorkbenchGate({mode}){
  const router=useRouter(),[state,setState]=useState({loading:true,error:'',enabled:null});

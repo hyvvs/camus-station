@@ -99,7 +99,11 @@ def inputs(mode, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("site", choices=IMAGES)
-    mode = parser.parse_args().site
+    parser.add_argument("--workbench", action="store_true", help="Compile the optional Classroom picker into a private shell fixture")
+    options = parser.parse_args()
+    mode = options.site
+    if options.workbench and mode != "shell":
+        parser.error("Workbench is a private shell build flag")
     if ROOT.drive.upper() == "C:" or not ROOT.drive:
         raise RuntimeError("Use an off-system Windows checkout for this private Docker Desktop check")
     if shutil.disk_usage(ROOT).free < 15 * 2**30 or shutil.disk_usage("C:/").free < 10.25 * 2**30:
@@ -111,6 +115,8 @@ def main():
                "--tmpfs", "/tmp:exec,size=1800m", "--tmpfs", "/scratch:exec,size=11g",
                "--env", "NEXT_TELEMETRY_DISABLED=1", "--entrypoint", "sh", *inputs(mode, out),
                IMAGES[mode], "-c", SCRIPTS[mode]]
+    if options.workbench:
+        command[command.index("--entrypoint"):command.index("--entrypoint")] = ["--env", "NEXT_PUBLIC_WORKBENCH_ENABLED=true"]
     output = out / "site.tgz"
     with output.open("xb") as archive, (out / "compiler.log").open("xb") as log:
         proc = subprocess.Popen(command, stdout=archive, stderr=log, stdin=subprocess.DEVNULL)
@@ -128,6 +134,8 @@ def main():
     with output.open("rb") as f:
         sha = hashlib.file_digest(f, "sha256").hexdigest()
     receipt = dict(mode=mode, sha256=sha, base=IMAGES[mode], branch=run("git", "rev-parse", "HEAD"))
+    if options.workbench:
+        receipt["workbench"] = True
     (out / "receipt.json").write_text(json.dumps(receipt), encoding="utf-8")
     print(out.name)
 

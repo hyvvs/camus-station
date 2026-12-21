@@ -157,6 +157,19 @@ class SkillPreferences:
             record["values"][key] = validated
         return self._mutate(owner, workspace, revision, change)
 
+    def pin_personal(self, owner, workspace, revision, handle, pins):
+        """One atomic decision for the verified destinations of a personal prompt."""
+        refs = [{**_ref(handle, version), "ruleId": _id(rule), "subject": None}
+                for rule, version in pins.items()]
+        if not refs or not set(pins).issubset({"personal.instructions.tutor", "personal.instructions.classroom"}):
+            raise ValueError("unexpected personal skill rule")
+
+        def change(state):
+            state["rules"] = [r for r in state["rules"] if not (
+                r["skillId"] == handle and r["ruleId"] in pins and r["subject"] is None)]
+            state["rules"].extend(refs)
+        return self._mutate(owner, workspace, revision, change)
+
     def set_rule(
         self, owner: str, workspace: str, revision: int, *,
         skill_id: str, version_ref: str, rule_id: str, enabled: bool,

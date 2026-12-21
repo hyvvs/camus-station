@@ -49,7 +49,7 @@ class SkillLibrary:
         except (httpx.HTTPError, ValueError):
             raise HTTPException(503, "The native skill inventory is unavailable. Try again") from None
 
-    async def tutor(self, principal, scope):
+    async def tutor(self, principal, scope, limits=None):
         # Reuse the native account/scope proof; never accept an owner or URL.
         _, proof = await self.app.state.native_context_resolver.resolve(
             principal, NativeReference("tutor", "workspace", scope), None)
@@ -73,6 +73,8 @@ class SkillLibrary:
             allowed = (resources or {}).get("skills")
             if allowed is not None and (not isinstance(allowed, list) or not all(isinstance(s, str) for s in allowed)):
                 raise HTTPException(502, "The native workspace skill selection was incomplete")
+            if limits is not None:
+                limits["skills"] = allowed
             account = items(await self.read_native(client, "/api/skills/list", params={"dt_workspace": scope}), wrapped=True)
             workspace = items(await self.read_native(client, "/api/skills/list", params={"dt_workspace": scope, "skill_workspace": scope}), wrapped=True) if scope else []
         # Original order: workspace, account, assigned admin, builtins. The
@@ -120,6 +122,7 @@ class SkillLibrary:
                 raise HTTPException(502, "The classroom skill identity was incomplete")
             seen.add(native_id)
             result.append({"id": identity("classroom", source, None, native_id), "name": name,
+                "handle": text(row.get("name") or native_id, required=True),
                 "description": text(row.get("description", "")), "origin": "classroom",
                 "native": {"engine": "classroom", "id": native_id, "layer": source, "workspace": None},
                 "availability": {"classroom": "available"}, "versionRef": None, "review": "native-not-evaluated"})
@@ -203,6 +206,9 @@ class SkillLibrary:
 def register_skill_library(app, config, session_dependency):
     library = SkillLibrary(app, config)
     app.state.skill_library = library
+    from app import require_gateway_csrf, require_gateway_session
+    from personal_skills import register_personal_skills, reconcile
+    register_personal_skills(app, library, require_gateway_csrf, require_gateway_session)
 
     @app.get("/gateway/skill-library")
     async def catalog(request: Request, response: Response, principal=Depends(session_dependency)):
@@ -215,7 +221,14 @@ def register_skill_library(app, config, session_dependency):
         if len(query) != 1 or query[0][0] != "dt_workspace" or len(query[0][1]) > 4096:
             raise HTTPException(400, "Use one explicit native workspace selection")
         result = await library.catalog(principal, query[0][1])
-        from app import require_gateway_session
-        if require_gateway_session(request).session_hash != principal.session_hash:
-            raise HTTPException(401, "Application session expired")
+        def check():
+            if require_gateway_session(request).session_hash != principal.session_hash:
+                raise HTTPException(401, "Application session expired")
+        check()
+        try:
+            result["skills"] = await reconcile(library, principal, result["skills"], check)
+        except (ValueError, KeyError, TypeError, OSError, HTTPException):
+            result["engines"]["personal"] = {"status": "unavailable", "httpStatus": 409}
+            result["complete"] = False
+        check()
         return result

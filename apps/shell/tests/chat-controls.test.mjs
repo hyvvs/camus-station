@@ -6,6 +6,20 @@ import adapt from '../continuous/chat-controls-loader.cjs';
 
 const native = new URL('../../../upstream/deeptutor/web/', import.meta.url);
 const ts=createRequire(new URL('package.json',native))('typescript');
+
+test('Classroom pointer and keyboard selection share review and preserve the original callback',()=>{
+  const resourcePath='components/workbench/compose-extras.tsx';
+  const original=readFileSync(new URL('../../../upstream/openmaic/'+resourcePath,import.meta.url),'utf8');
+  const changed=adapt.call({resourcePath},original);
+  for(const marker of ['useSkillSelection("classroom", filter, chooseNativeSkill)', 'onPick(skill)',
+    'onPick(matches[highlightedIndex] ?? matches[0]);', 'workbench-skill-menu','onDismiss','{notice}']){
+    assert.ok(changed.includes(marker),marker);
+  }
+  const result=ts.transpileModule(changed,{fileName:resourcePath,reportDiagnostics:true,
+    compilerOptions:{target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});
+  assert.deepEqual(result.diagnostics.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')),[]);
+  assert.throws(()=>adapt.call({resourcePath},original+original),/Review changed/);
+});
 for (const [file, markers] of Object.entries({
   'features/chat/components/ChatWorkspace':['<MainComposer>', 'focusInputRef={focusComposerRef}', 'queueWhileStreaming', 'inputPlaceholderCompletion={askHint}'],
   'components/chat/home/ComposerResources':['data-camus-materials', 't("Materials")','onOpenChange(true)', 'selectedCount'],

@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 21 December · S5-01 · A15, B8 and C9 · [Personal instructions](adr/0062-personal-skill-installation.md) partial. Verified a reviewed text install across both destinations, exact version selection, workspace restrictions, partial recovery, concurrent edits, independent native copies and cold restore. Native management remains available. Package permissions and later dispatch still need independent verification.
+
 - 21 December · S5-01 and S5-02 · A15, B8 and C9 · [Skills inventory](adr/0061-learning-events-and-skill-inventory.md#skills-inventory) partial. Verified a single live workspace inventory across Chat and Classroom, exact starter identity, same-name entries, duplicate handling, active and inactive services, search, filters, refresh, original management destinations and return to a draft. See local `docs/qa/2026-12-21-skills/REVIEW.md`. Full picker, permission, installation and execution parity remain open.
 - 21 December · S3-03 and S6-03 · A6, B3 and B26 · [Learning events and consent](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#learning-events-and-consent--21-december-2026) · L6–L8 partial. Check linked Book and Reading grades separately, match native attempts, reject ambiguous retries, preserve corrections and exclude withheld sessions even after a later grade. Verify device-local Classroom review, clock rollback and method boundaries. No new history store, automatic enrollment or C6 writeback.
 

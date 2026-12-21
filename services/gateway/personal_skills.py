@@ -1,0 +1,338 @@
+"""Personal instruction skills. Authority lives in existing private version rules.
+
+Publish only learner-authored text through the original create-only APIs.
+Never upload scripts, overwrite an editor, change a native grant, or erase
+a successful destination when another is offline. No prompt text in rules.
+"""
+import asyncio
+import hashlib
+import json
+import re
+
+import httpx
+from fastapi import Depends, HTTPException, Request, Response
+
+from deeptutor_client import DeepTutorClient, TutorUnavailable, prompt_body
+from skill_preferences import PreferencesConflict, SkillPreferences
+
+HANDLE = re.compile(r"my-[a-z0-9]+(?:-[a-z0-9]+)*")
+ENGINES = ("tutor", "classroom")
+LABEL = {"tutor": "Chat", "classroom": "Classroom"}
+RULE = "personal.instructions."
+SCOPE = "camus-personal-instructions"
+CONFLICT = "The skill or your access changed. Review it again. Existing skills were kept."
+
+
+def fingerprint(*values):
+    encoded = json.dumps(values, ensure_ascii=True, separators=(",", ":")).encode()
+    return "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+def validate(data):
+    if set(data) != {"handle", "description", "instructions", "destinations"}:
+        raise HTTPException(400, "Provide just the skill text and destinations.")
+    handle, desc, body, targets = (data[k] for k in ("handle", "description", "instructions", "destinations"))
+    if not isinstance(handle, str) or len(handle) > 64 or not HANDLE.fullmatch(handle):
+        raise HTTPException(400, "Use a handle like my-study-guide with lowercase letters, numbers and hyphens.")
+    if not isinstance(targets, list) or not targets or targets != [e for e in ENGINES if e in targets]:
+        raise HTTPException(400, "Choose Chat, Classroom or both.")
+    if not isinstance(desc, str) or not isinstance(body, str):
+        raise HTTPException(400, "Add a description and instructions.")
+    desc = " ".join(desc.split())
+    body = body.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not 0 < len(desc) <= 500 or re.search(r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]", desc):
+        raise HTTPException(400, "Use a one-line description up to 500 characters.")
+    if (not body or re.search(r"[\x00\ud800-\udfff]", desc + body) or
+            len(body.encode()) > 65536 or re.match(r"^---[ \t]*(\n|$)", body)):
+        raise HTTPException(400, "Write up to 64 KiB of plain instructions without a file header.")
+    return handle, desc, body, targets
+
+
+def preferences(library):
+    return SkillPreferences(library.config.state_dir / "skill-preferences")
+
+
+def personal_state(store, owner):
+    try:
+        state = store.get(owner, SCOPE)
+        if (type(state["revision"]) is not int or not isinstance(state["rules"], list) or
+                not all(isinstance(r, dict) and {"subject", "ruleId", "skillId", "versionRef"} <= r.keys()
+                        and all(isinstance(r[k], str) for k in ("ruleId", "skillId", "versionRef"))
+                        for r in state["rules"])):
+            raise ValueError
+        return state
+    except (AttributeError, OSError, TypeError, ValueError, KeyError):
+        raise HTTPException(409, "Couldn’t read your saved versions. Reopen Skills to check installed versions.") from None
+
+
+def pin(row, version):
+    # A classroom reinstallation receives a new stable native ID.
+    return fingerprint(row["id"], version)
+
+
+def handle_of(row):
+    native = row.get("native") or {}
+    return row.get("handle") if row["origin"] == "classroom" else native.get("id")
+
+
+def client_for(library, principal, engine):
+    try:
+        if engine == "tutor":
+            token = library.app.state.gateway_sessions.native_token_for_session(principal)
+            return DeepTutorClient(library.config.deeptutor_api_origin, token, transport=library.transport).http()
+        if library.config.openmaic_api_origin:
+            assertion = library.app.state.gateway_assertions.sign(principal)
+            return httpx.AsyncClient(base_url=library.config.openmaic_api_origin, timeout=15,
+                trust_env=False, follow_redirects=False, transport=library.transport,
+                headers={"Authorization": "Bearer " + assertion})
+    except (RuntimeError, ValueError, PermissionError, TutorUnavailable):
+        pass
+    raise HTTPException(503, LABEL[engine] + " skills are unavailable.")
+
+
+async def version_of(library, client, row):
+    engine = row["origin"]
+    native = row["native"]
+    handle = handle_of(row)
+    if engine == "tutor" and native["layer"] == "account":
+        detail = await library.read_native(client, "/api/skills/" + handle, params={"dt_workspace": ""})
+        if (not isinstance(detail, dict) or detail.get("source") != "user" or detail.get("name") != handle
+                or detail.get("description") != row["description"] or not isinstance(detail.get("content"), str)):
+            raise HTTPException(409, CONFLICT)
+        try:
+            body = prompt_body(detail["content"])
+        except TutorUnavailable:
+            raise HTTPException(409, CONFLICT) from None
+    elif (engine == "classroom" and native["layer"] == "user"
+          and re.fullmatch(r"usk_[a-zA-Z0-9_-]{1,160}", native["id"])):
+        detail = await library.read_native(client, "/api/agent/skills/" + native["id"])
+        if (not isinstance(detail, dict) or detail.get("id") != native["id"]
+                or not isinstance(detail.get("content"), str)):
+            raise HTTPException(409, CONFLICT)
+        body = detail["content"].strip()
+    else:
+        raise HTTPException(409, CONFLICT)
+    if row["name"] != handle:
+        return fingerprint(handle, row["name"], row["description"], body)
+    return fingerprint(handle, row["description"], body)
+
+
+async def reconcile(library, principal, rows, check):
+    """Collapse only explicitly linked projections, checking both live bodies."""
+    store = preferences(library)
+    state = personal_state(store, principal.owner_id)
+    rows = [dict(row) for row in rows]
+    rules = {(r["skillId"], r["ruleId"]): r["versionRef"] for r in state["rules"]
+             if r["subject"] is None and r["ruleId"] in (RULE + "tutor", RULE + "classroom")}
+    if not rules:
+        return rows
+    grouped = {}
+    for row in rows:
+        engine, handle = row["origin"], handle_of(row)
+        if ((handle, RULE + engine) not in rules or not HANDLE.fullmatch(handle)
+                or row["native"]["layer"] not in ("account", "user")):
+            continue
+        grouped.setdefault(handle, {}).setdefault(engine, []).append(row)
+    # Never hide a native row while a target is missing or ambiguous.
+    verified = {}
+    for engine in ENGINES:
+        todo = [(h, pair[engine][0]) for h, pair in grouped.items() if len(pair.get(engine, [])) == 1]
+        if not todo:
+            continue
+        async with client_for(library, principal, engine) as client:
+            for handle, row in todo:
+                check()
+                try:
+                    version = await version_of(library, client, row)
+                except HTTPException:
+                    row["review"] = "check-unavailable"
+                    continue
+                if rules[handle, RULE + engine] != pin(row, version):
+                    row["review"] = "changed"
+                    continue
+                row.update(versionRef=version, review="personal-instructions")
+                verified.setdefault(handle, {})[engine] = row
+    if personal_state(store, principal.owner_id)["revision"] != state["revision"]:
+        raise HTTPException(409, CONFLICT)
+    result = list(rows)
+    for handle, pair in verified.items():
+        if len(pair) != 2 or pair["tutor"]["versionRef"] != pair["classroom"]["versionRef"]:
+            continue
+        left, right = pair["tutor"], pair["classroom"]
+        # Retain both handles for the original controls, including workspace limits.
+        result[result.index(left)] = {**left, "id": "personal:" + handle, "origin": "personal",
+            "handle": handle, "targets": {e: pair[e]["native"] for e in ENGINES},
+            "availability": {**left["availability"], **right["availability"]}}
+        result.remove(right)
+    return result
+
+
+async def inspect_targets(library, principal, handle, version, targets, check):
+    snapshots = {}
+    for engine in targets:
+        check()
+        if engine == "tutor":
+            limits = {}
+            rows = await library.tutor(principal, "", limits)
+            if limits["skills"] is not None and handle not in limits["skills"]:
+                raise HTTPException(403, "Chat skills are restricted here. Check the workspace selection.")
+        else:
+            rows = await library.classroom(principal)
+        check()
+        matches = [r for r in rows if handle_of(r) == handle]
+        if not matches:
+            snapshots[engine] = None
+            continue
+        if len(matches) == 1:
+            async with client_for(library, principal, engine) as client:
+                if await version_of(library, client, matches[0]) == version:
+                    snapshots[engine] = matches[0]
+                    continue
+        raise HTTPException(409, LABEL[engine] + " already has a different skill with this handle. Choose another handle.")
+    return snapshots
+
+
+async def publish(library, principal, engine, handle, desc, body):
+    async with client_for(library, principal, engine) as client:
+        try:
+            if engine == "tutor":
+                response = await client.post("/api/skills/create", params={"dt_workspace": ""},
+                    json=dict(name=handle, description=desc, content=body, tags=[]))
+            else:
+                meta = dict(name=handle, title=handle, description=desc)
+                header = "\n".join(f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in meta.items())
+                markdown = f"---\n{header}\n---\n{body}\n"
+                response = await client.post("/api/agent/skills",
+                    files={"file": ("SKILL.md", markdown.encode(), "text/markdown")})
+            if response.status_code in (200, 201):
+                return
+        except httpx.HTTPError:
+            pass
+    raise HTTPException(409, LABEL[engine] + " couldn’t confirm the install. Review again to resume. Saved skills were kept.")
+
+
+async def instructions(request):
+    if request.headers.get("content-type", "").split(";")[0].lower() != "application/json":
+        raise HTTPException(415, "Use application/json")
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 160 * 1024:
+            raise HTTPException(413, "The skill is too large.")
+        raw.extend(chunk)
+    try:
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            return data
+    except (ValueError, RecursionError):
+        pass
+    raise HTTPException(400, "Invalid skill request.")
+
+
+async def select(library, principal, data, check):
+    """Check one original picker option. Never select by title or expand a grant."""
+    if set(data) != {"engine", "workspace", "id", "layer", "confirm"}:
+        raise HTTPException(400, "Choose one available skill.")
+    engine, workspace, native_id, layer, confirm = (data[key] for key in
+        ("engine", "workspace", "id", "layer", "confirm"))
+    if (engine not in ENGINES or not isinstance(workspace, str) or len(workspace) > 4096
+            or not isinstance(native_id, str) or not native_id or len(native_id) > 512
+            or not isinstance(layer, str) or (confirm is not None and not isinstance(confirm, str))):
+        raise HTTPException(400, "Invalid skill selection.")
+    if engine == "classroom":
+        if workspace:
+            raise HTTPException(400, "Classroom uses the personal library.")
+        rows = await library.classroom(principal)
+    else:
+        rows = await library.tutor(principal, workspace)
+        # Native assigned skills can shadow a built-in even when the editor
+        # only lists the latter. The turn resource list is authoritative here.
+        check()
+        async with client_for(library, principal, engine) as client:
+            options = await library.read_native(client, "/api/settings/workspace/resources",
+                                                params={"workspace_id":workspace, "dt_workspace":workspace})
+        skills = options.get("skills") if isinstance(options, dict) else None
+        actual = [r for r in skills if isinstance(r, dict) and r.get("id") == native_id] if isinstance(skills, list) else []
+        if len(actual) != 1 or actual[0].get("source") != layer:
+            raise HTTPException(409, CONFLICT)
+    check()
+    layers = ("admin", "builtin") if engine == "tutor" and layer == "admin" else (layer,)
+    matches = [r for r in rows if r["native"]["id"] == native_id and r["native"]["layer"] in layers]
+    if len(matches) != 1 or matches[0]["availability"][engine] != "available":
+        raise HTTPException(409, "This skill changed or is no longer available. Reopen the picker.")
+    row = matches[0]
+    handle = handle_of(row)
+    result = dict(id=native_id, versionRef=None, review="native")
+    if layer in ("account", "user") and HANDLE.fullmatch(handle):
+        store = preferences(library)
+        state = personal_state(store, principal.owner_id)
+        bound = [r for r in state["rules"] if r["skillId"] == handle and
+                 r["ruleId"] == RULE + engine and r["subject"] is None]
+        if bound:
+            async with client_for(library, principal, engine) as client:
+                version = await version_of(library, client, row)
+            check()
+            if personal_state(store, principal.owner_id)["revision"] != state["revision"]:
+                raise HTTPException(409, CONFLICT)
+            result.update(versionRef=version, review="personal-instructions")
+            if len(bound) != 1 or pin(row, version) != bound[0]["versionRef"]:
+                # Preserve native edits as independent versions. Choosing one
+                # never updates the original cross-engine binding.
+                choice = fingerprint(principal.session_hash, state["revision"], workspace, row["id"], version)
+                result["review"] = "changed"
+                if confirm != choice:
+                    result["confirm"] = choice
+    if confirm and result["review"] != "changed":
+        raise HTTPException(409, CONFLICT)
+    return result
+
+
+def register_personal_skills(app, library, csrf, current):
+    lock = asyncio.Lock()
+
+    @app.post("/gateway/skill-library/{action}")
+    async def write(action: str, request: Request, response: Response, principal=Depends(csrf)):
+        response.headers["Cache-Control"] = "private, no-store"
+        if action not in ("review", "install", "select") or not library.config.continuous_frontend:
+            raise HTTPException(404, "Not found")
+        if request.query_params or principal.origin != library.config.authority_origin:
+            raise HTTPException(403, "Use the personal Skills page.")
+        data = await instructions(request)
+
+        def check():
+            if current(request).session_hash != principal.session_hash:
+                raise HTTPException(401, "Session changed. Reopen Skills.")
+
+        if action == "select":
+            return await select(library, principal, data, check)
+        proof = data.pop("review", None) if action == "install" else None
+        handle, desc, body, targets = validate(data)
+        version = fingerprint(handle, desc, body)
+        store = preferences(library)
+        owner = principal.owner_id
+        async with lock:
+            state = personal_state(store, owner)
+            snapshot = await inspect_targets(library, principal, handle, version, targets, check)
+            check()
+            ticket = fingerprint(principal.session_hash, state["revision"], version,
+                                 [(e, r and r["id"]) for e, r in snapshot.items()])
+            if action == "review":
+                return dict(review=ticket, versionRef=version,
+                            destinations={e: "existing" if r else "new" for e, r in snapshot.items()})
+            if proof != ticket:
+                raise HTTPException(409, CONFLICT)
+            for engine in targets:
+                if not snapshot[engine]:
+                    check()
+                    if personal_state(store, owner)["revision"] != state["revision"]:
+                        raise HTTPException(409, CONFLICT)
+                    await publish(library, principal, engine, handle, desc, body)
+            final = await inspect_targets(library, principal, handle, version, targets, check)
+            check()
+            if any(not row or (snapshot[e] and snapshot[e]["id"] != row["id"]) for e, row in final.items()):
+                raise HTTPException(409, CONFLICT)
+            try:
+                store.pin_personal(owner, SCOPE, state["revision"], handle,
+                                   {RULE + e: pin(row, version) for e, row in final.items()})
+            except (PreferencesConflict, OSError, ValueError):
+                raise HTTPException(409, CONFLICT) from None
+            return dict(versionRef=version, destinations=targets)

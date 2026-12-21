@@ -43,8 +43,20 @@ module.exports = function chatControls(source) {
       edit('const [personas, setPersonas]', 'const camus = useMainComposer();\n  const [personas, setPersonas]');
       edit('label={t("Preferences")}', 'label={camus ? t("Personalization") : t("Preferences")}', 2);
       break;
+    case 'compose-extras.tsx':
+      edit("'use client';", "'use client';\nimport {useSkillSelection} from '@camus/continuous/skill-selection.jsx';");
+      edit('  onPick,\n  onDismiss,', '  onPick: chooseNativeSkill,\n  onDismiss,');
+      edit('  const matches = [...skills]', '  const {choose: onPick, notice} = useSkillSelection("classroom", filter, chooseNativeSkill);\n  const matches = [...skills]');
+      edit('{title}\n      </p>\n      <ul className="max-h-56', '{title}\n      </p>\n      {notice}\n      <ul className="max-h-56');
+      break;
     case 'ComposerTray.tsx':
       use('ConversationSkillPicker');
+      edit('  const needle = query.trim().toLocaleLowerCase();',
+        '  const {choose, notice} = useSkillSelection("tutor", JSON.stringify([query,selected]), (option: WorkspaceResourceOption) => onChange([...selected,option.id]));\n  const needle = query.trim().toLocaleLowerCase();');
+      edit('"use client";', '"use client";\nimport {useSkillSelection} from "@camus/continuous/skill-selection.jsx";');
+      edit('<TrayList label={t("Skills")} multi>', '{notice}\n      <TrayList label={t("Skills")} multi>');
+      edit('onChange(checked ? selected.filter((id) => id !== option.id) : [...selected, option.id])',
+        'checked ? onChange(selected.filter((id) => id !== option.id)) : choose(option)');
       edit('<SkillsMenu {...resources} placement={placement} />',
         '<ConversationSkillPicker count={resources.selection.skills.length} fallback={<SkillsMenu {...resources} placement={placement} />}>\n' +
         '          {(close: () => void) => <SkillList options={resources.catalog.skills} selected={resources.selection.skills}\n' +

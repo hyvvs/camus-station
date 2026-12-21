@@ -51,7 +51,10 @@ def main():
                         help='Offline site build directories for private recovery tests only')
     parser.add_argument('--method-recovery', action='store_true',
                         help='Check synthetic path feedback before and after a full cold restore')
+    parser.add_argument('--paired-skills', action='store_true', help='Enable Classroom skills only in the private Skills restore fixture')
     args=parser.parse_args()
+    if args.paired_skills and not (args.method_recovery and args.chat_controls):
+        parser.error('Paired Skills require the isolated method restore and browser checks')
     if args.method_recovery and (not (args.candidate and args.private_sites and args.gateway and args.tutor)
             or args.guided_restore or args.providers or args.upgrade or args.documents or args.source_capture):
         parser.error('Method recovery requires its own private site candidate and synthetic storage')
@@ -113,7 +116,7 @@ def main():
     out=ROOT/'.phase0-artifacts'/project;out.mkdir(parents=True)
     config=json.loads(original.read_text(encoding='utf-8'))
     assert len(config['services'])==10
-    if documents:
+    if documents or args.paired_skills:
         # Only the temporary fixture. The native original-byte reader requires
         # the configured Classroom runtime, even for an idle source.
         config['services']['classroom']['environment']['OPENMAIC_AGENT_RUNTIME_ENABLED']='true'
@@ -576,6 +579,48 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
             guard_local_desktop_storage()
             restore_volumes()
             check_review()
+            if args.chat_controls:
+                status,body=browser_request('GET','/gateway/skill-library?dt_workspace=')
+                assert status==200, status
+                personal=[r for r in json.loads(body)['skills'] if r['name']=='my-study-check']
+                assert len(personal)==1 and personal[0]['review']=='personal-instructions'
+                saved=personal[0]
+                assert saved['versionRef']==(out/'skill-version.txt').read_text(encoding='ascii')
+                assert saved['availability']==({'tutor':'available','classroom':'available'}
+                    if args.paired_skills else {'tutor':'available'})
+                if args.paired_skills:
+                    status,body=browser_request('GET','/api/agent/skills')
+                    assert status==200 and any(r['id']==saved['targets']['classroom']['id']
+                        and r['name']=='my-study-check' for r in json.loads(body))
+                checks.append('Personal skill identity, version and native availability survived cold restore')
+                # Exercise a separate native editor only against this synthetic restored account.
+                status,body=browser_request('GET','/gateway/auth/csrf')
+                assert status==200
+                headers={'X-CSRF-Token':json.loads(body)['csrfToken']}
+                def select_personal(confirm=None):
+                    data=dict(engine='tutor',workspace='',id='my-study-check',layer='account',confirm=confirm)
+                    status,body=browser_request('POST','/gateway/skill-library/select',json.dumps(data),headers)
+                    assert status==200, status
+                    return json.loads(body)
+                assert select_personal()['versionRef']==saved['versionRef']
+                for label in ('First native edit','Latest native edit'):
+                    status,_=browser_request('PUT','/native/tutor/api/skills/my-study-check?dt_workspace=',
+                                             json.dumps({'description':label}))
+                    assert status==200, status
+                    if label=='First native edit':
+                        first=select_personal()
+                        assert first['review']=='changed' and first['versionRef']!=saved['versionRef']
+                later=select_personal(first['confirm'])
+                assert later['confirm']!=first['confirm'] and later['versionRef']!=first['versionRef']
+                chosen=select_personal(later['confirm'])
+                assert 'confirm' not in chosen and chosen['versionRef']==later['versionRef']
+                status,body=browser_request('GET','/gateway/skill-library?dt_workspace=')
+                assert status==200
+                changed={r['origin']:r for r in json.loads(body)['skills'] if r['name']=='my-study-check'}
+                assert changed['tutor']['review']=='changed' and changed['tutor']['description']=='Latest native edit'
+                if args.paired_skills:
+                    assert changed['classroom']['versionRef']==saved['versionRef']
+                checks.append('Native edits require fresh selection and retain independent destination versions')
             if os.environ.get("CAMUS_CHECK_TEACHING")=="1":
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_memory_editor.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=125,check=True)

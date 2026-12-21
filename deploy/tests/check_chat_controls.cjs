@@ -82,7 +82,8 @@ async function run(base, out) {
     for(const width of [1440,390,320]){
       await page.setViewportSize({width,height:900});
       await page.evaluate(()=>document.fonts.ready);
-      for(const row of await library.locator("input,button,a,li").all()){
+      assert.equal(await library.locator("form:visible").count(),0);
+      for(const row of await library.locator("input:visible,button:visible,a:visible,li").all()){
         const area=await row.boundingBox();
         assert(area && area.x>=0 && area.x+area.width<=width+1,"Skill library overflow");
       }
@@ -107,9 +108,134 @@ async function run(base, out) {
     assert.equal((await again).status(),200);
     await list.waitFor();
     await page.setViewportSize({width:1440,height:900});
+    const handle="my-study-check";
+    const dual=inventory.engines.classroom.status==="ready";
+    await library.getByRole("button",{name:"Add skill",exact:true}).click();
+    const form=library.locator("form");
+    await form.getByLabel("Skill handle").fill("study-check");
+    await form.getByLabel("Description").fill("Compare observations and examples.");
+    await form.getByLabel("Instructions").fill("First ask which example to study.\nThen request a contrast.");
+    await form.getByLabel("Chat",{exact:true}).check();
+    if(dual)await form.getByLabel("Classroom",{exact:true}).check();
+    else assert(await form.getByLabel("Classroom",{exact:true}).isDisabled());
+    await form.getByRole("button",{name:"Review skill"}).click();
+    const confirm=form.getByRole("button",{name:"Confirm installation"});
+    await confirm.waitFor();
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:900});
+      for(const field of await form.locator("input,textarea,button").all()){
+        const box=await field.boundingBox();
+        assert(box && box.x>=0 && box.x+box.width<=width+1,"Skill form overflow");
+      }
+      await page.waitForFunction(()=>{
+        const button=document.querySelector("#personal-skill button[type=submit]");
+        const box=button.getBoundingClientRect();
+        const note=document.querySelector('#personal-skill [role="status"]').getBoundingClientRect();
+        return box.top>70 && note.bottom<innerHeight-90 &&
+          button.contains(document.elementFromPoint(box.x+box.width/2, box.y+box.height/2));
+      });
+      await confirm.click({trial:true});
+      await page.screenshot({path:path.join(out,"skill-install-"+width+".png")});
+    }
+    await page.setViewportSize({width:1440,height:900});
+    const saved=page.waitForResponse(r=>r.url()===base+"/gateway/skill-library/install");
+    await confirm.click();
+    const install=await saved;
+    if(!install.ok())throw Error("Install "+install.status()+" "+(await install.json()).detail);
+    const {versionRef}=await install.json();
+    assert.match(versionRef,/^sha256:[a-f0-9]{64}$/);
+    require("node:fs").writeFileSync(path.join(out,"skill-version.txt"),versionRef);
+    await list.getByText(handle,{exact:true}).waitFor();
+    await list.getByText("Version "+versionRef.slice(7,19),{exact:true}).waitFor();
+    assert.equal(await list.getByRole("listitem").count(),1);
+    if(dual){
+      for(const name of ["Classroom","Chat","All"]){
+        await library.getByRole("button",{name,exact:true}).click();
+        assert.equal(await list.getByRole("listitem").count(),1);
+      }
+    }
+    await page.screenshot({path:path.join(out,"skill-confirmed.png")});
+    console.log("Verified personal skill, exact version, destinations, and installation at three widths");
     await page.goBack();
     await editor.waitFor();
     assert.equal(await editor.inputValue(),"Private skill navigation draft");
+    await menu.locator(":scope > summary").click();
+    const option=menu.getByRole("option",{name:/^my-study-check\b/i});
+    const gate=()=>page.waitForResponse(r=>r.url()===base+"/gateway/skill-library/select");
+    const firstCheck=gate();
+    await option.click();
+    const verified=await firstCheck;
+    assert.equal(verified.status(),200);
+    assert.equal((await verified.json()).versionRef,versionRef);
+    await menu.locator('[role="option"][aria-selected="true"]').filter({hasText:handle}).waitFor();
+    await option.click();
+    assert.equal(await editor.inputValue(),"Private skill navigation draft");
+    console.log("New skill selected and deselected in the original Chat picker");
+    const nativeEdit=async description=>{
+      const status=await page.evaluate(async ({handle,description})=>{
+        const res=await fetch("/native/tutor/api/skills/"+handle+"?dt_workspace=",{
+          method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({description})
+        });
+        return res.status;
+      },{handle,description});
+      assert.equal(status,200);
+    };
+    await nativeEdit("Temporary native description.");
+    await option.click();
+    const useEdit=menu.getByRole("button",{name:/^Use this edit/});
+    await useEdit.waitFor();
+    assert.equal(await option.getAttribute("aria-selected"),"false");
+    const previous=await useEdit.innerText();
+    await nativeEdit("Second temporary description.");
+    const newer=gate();
+    await useEdit.click();
+    const result=await (await newer).json();
+    assert(result.confirm);
+    await menu.getByRole("button",{name:"Use this edit · "+result.versionRef.slice(7,19)}).waitFor();
+    assert.notEqual(await useEdit.innerText(),previous);
+    assert.equal(await option.getAttribute("aria-selected"),"false");
+    await useEdit.click();
+    await menu.locator('[role="option"][aria-selected="true"]').filter({hasText:handle}).waitFor();
+    await option.click();
+    await nativeEdit("Compare observations and examples.");
+    assert.equal(await editor.inputValue(),"Private skill navigation draft");
+    console.log("Two changes under the open picker required a fresh decision and preserved the draft");
+    if(dual && process.env.CAMUS_CHECK_SKILL_PICKERS==="1"){
+      const row=await page.evaluate(async handle=>{
+        const response=await fetch("/api/agent/skills");
+        return (await response.json()).find(r=>r.name===handle)?.id;
+      },handle);
+      assert(row);
+      for(const width of [1440,390]){
+        await page.setViewportSize({width,height:900});
+        await page.goto(base+"/workspace",{waitUntil:"domcontentloaded"});
+        if(width===1440){
+          await page.getByTestId("workspace-tour-skip").click();
+          await page.getByTestId("workspace-tour").waitFor({state:"hidden"});
+        }
+        const prompt=page.getByTestId("pro-launch-prompt");
+        await prompt.click();
+        await page.getByTestId("pro-launch-skill").click();
+        const target=page.getByTestId("workbench-skill-option-"+row);
+        await target.waitFor();
+        const approval=gate();
+        await target.click();
+        const res=await approval;
+        assert.equal(res.status(),200);
+        assert.equal((await res.json()).versionRef,versionRef);
+        await prompt.locator('[data-chip="skill"]').waitFor();
+        assert((await prompt.innerText()).includes(handle));
+        await page.getByTestId("workbench-skill-menu").waitFor({state:"hidden"});
+        assert(await prompt.evaluate(node=>node===document.activeElement));
+        const frame=await page.locator("#merge-native-content .ws-root:visible").boundingBox();
+        assert(frame && frame.y>=70 && frame.y+frame.height<=900-(width<600?90:15)+1,
+          "Classroom is behind Camus controls: "+JSON.stringify(frame));
+        const chip=await prompt.locator('[data-chip="skill"]').boundingBox();
+        assert(chip && chip.y>frame.y && chip.y+chip.height<frame.y+frame.height);
+        await page.screenshot({path:path.join(out,"classroom-skill-"+width+".png")});
+      }
+      console.log("Original Classroom menu selected the same version on desktop and phone");
+    }
     console.log("Skills library, scoped filters, refresh, draft and three widths passed",
       inventory.skills.length,"rows",inventory.engines.classroom.status);
   } catch (error) {

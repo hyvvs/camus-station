@@ -1,15 +1,106 @@
 "use client";
 
-import {useContext, useEffect, useState} from "react";
+import {useContext, useEffect, useRef, useState} from "react";
 import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, Search, Shapes} from "lucide-react";
 import {StudyHomeContext} from "./frame-boundary.jsx";
-import {gatewayGet} from "../lib/gateway.mjs";
+import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
 
 const layers={workspace:"Workspace", account:"Personal", user:"Personal", admin:"Shared", builtin:"Built in"};
 const destinations={tutor:"Chat", classroom:"Classroom", installed:"Installed"};
-const sources={...destinations,starterBinding:"Socratic tutor"};
+const sources={...destinations,personal:"Personal skills",starterBinding:"Socratic tutor"};
+
+function matches(row,key){
+  return row.targets ? Boolean(row.targets[key]) : (row.native?.engine || "installed")===key;
+}
+
+function PersonalSkill({inventory,onDone,onRefresh}) {
+  const [values,set]=useState({handle:"",description:"",instructions:"",destinations:[]});
+  const [busy,work]=useState(false);
+  const [review,preview]=useState(null);
+  const [error,warn]=useState("");
+  const actions=useRef(null);
+  useEffect(()=>{
+    if(!review && !error)return;
+    const element=actions.current;
+    const reveal=()=>{
+      // Leave space for the floating navigation, including after a phone rotation.
+      const bounds=element.getBoundingClientRect();
+      if(bounds.top<80 || bounds.bottom>window.innerHeight-100){
+        element.scrollIntoView({block:"center",behavior:"instant"});
+      }
+    };
+    reveal();
+    window.addEventListener("resize",reveal);
+    return ()=>window.removeEventListener("resize",reveal);
+  },[review,error]);
+  const input=(key,value)=>{
+    set(prev=>({...prev,[key]:value}));
+    preview(null);
+    warn("");
+  };
+  const unavailable=key=>!inventory || inventory.error || inventory.missing.includes(destinations[key]) ||
+    (key==="classroom" && inventory.unavailable);
+  async function submit(event){
+    event.preventDefault();
+    if(busy)return;
+    warn("");
+    work(true);
+    try {
+      const body={...values,handle:"my-"+values.handle.trim()};
+      if(!review) {
+        preview(await gatewayPost("/skill-library/review",body));
+        return;
+      }
+      const result=await gatewayPost("/skill-library/install",{...body,review:review.review});
+      onDone(body.handle,result.destinations);
+    } catch (e) {
+      preview(null);
+      warn(e.status ? e.message : "Couldn’t confirm the change. Review again to check what was saved.");
+    } finally {
+      if(review){
+        window.dispatchEvent(new Event("camus:skills-changed"));
+        onRefresh();
+      }
+      work(false);
+    }
+  }
+  return <form id="personal-skill" className={css.form} onSubmit={submit}>
+    <fieldset disabled={busy}>
+      <legend>Personal skill</legend>
+      <p>Write instructions once and choose where to install them. Each tool keeps its own permissions.</p>
+      <div className={css.fields}>
+        <label>Handle<span className={css.handle}>my-<input required maxLength={61}
+          autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="Skill handle"
+          pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Lowercase letters, numbers and single hyphens"
+          placeholder="study-guide" value={values.handle} onChange={e=>input("handle",e.target.value)}/></span></label>
+        <label>Description<input required placeholder="When should this skill be used?"
+          value={values.description} onChange={e=>input("description",e.target.value)}/></label>
+      </div>
+      <label>Instructions<textarea required rows={4} value={values.instructions}
+        onChange={e=>input("instructions",e.target.value)} placeholder="Describe how you want to study…"/></label>
+      <div ref={actions}>
+      <div className={css.actions}>
+        {["tutor","classroom"].map(key=><label key={key}>
+          <input type="checkbox" checked={values.destinations.includes(key)}
+            disabled={unavailable(key) && !values.destinations.includes(key)}
+            onChange={e=>input("destinations",["tutor","classroom"].filter(id=>
+              id===key ? e.target.checked : values.destinations.includes(id)))}/>
+          {destinations[key]}
+        </label>)}
+        <button type="submit" className={css.primary} disabled={!values.destinations.length ||
+          values.destinations.some(unavailable)}>{busy ? "Checking…" : review ? "Confirm installation" : "Review skill"}</button>
+      </div>
+      {review && <p role="status">{Object.entries(review.destinations).map(([id,status])=>
+        destinations[id]+(status==="new"?" · Add":" · Reuse matching instructions")).join("  /  ")}
+        <br/>Version {review.versionRef.slice(7,19)} · Personal library · Instructions only. No extra tool access.
+      </p>}
+      {error && <p role="alert">{error}</p>}
+      </div>
+    </fieldset>
+  </form>;
+}
 
 function Entry({row}) {
   const {native, availability}=row;
@@ -23,7 +114,13 @@ function Entry({row}) {
       <h3>{row.name}</h3>
       {row.description && <p dir="auto">{row.description}</p>}
     </div>
-    <div className={css.where}>{destinations[target]}<small>{label}</small></div>
+    <div className={css.where}>
+      {row.targets ? "Chat · Classroom" : destinations[target]}
+      <small>{disabled && row.targets ? "Chat off here" : label}</small>
+      {row.review==="personal-instructions" && <small title={row.versionRef}>Version {row.versionRef.slice(7,19)}</small>}
+      {row.review==="changed" && <small>Edited separately</small>}
+      {row.review==="check-unavailable" && <small>Version unverified</small>}
+    </div>
   </li>;
 }
 
@@ -40,6 +137,16 @@ function Collection({scope,learningHref,classroomHref}) {
   const [query,search]=useState("");
   const [target,select]=useState("");
   const [attempt,retry]=useState(0);
+  const [adding,add]=useState(false),[installed,confirm]=useState("");
+  const [formKey,resetForm]=useState(0);
+  const refresh=()=>retry(n=>n+1);
+  function finished(handle,where){
+    search(handle);
+    select("");
+    confirm("Installed "+handle+" in "+where.map(key=>destinations[key]).join(" and ")+".");
+    resetForm(n=>n+1);
+    add(false);
+  }
   useEffect(()=>{
     if(typeof scope!=="string") return;
     let active=true, generation=0;
@@ -66,11 +173,13 @@ function Collection({scope,learningHref,classroomHref}) {
     const resume=()=>{if(!document.hidden)void refresh();};
     void refresh();
     document.addEventListener("visibilitychange",resume);
+    window.addEventListener("camus:skills-refresh",resume);
     window.addEventListener("online",resume);
     window.addEventListener("pageshow",resume);
     return ()=>{
       active=false;
       document.removeEventListener("visibilitychange",resume);
+      window.removeEventListener("camus:skills-refresh",resume);
       window.removeEventListener("online",resume);
       window.removeEventListener("pageshow",resume);
     };
@@ -78,10 +187,10 @@ function Collection({scope,learningHref,classroomHref}) {
 
   const needle=query.trim().toLocaleLowerCase();
   const rows=inventory?.rows.filter(row=>
-    (!target || (row.native?.engine || "installed")===target) &&
-    [row.name,row.description,row.native?.id].some(text=>text?.toLocaleLowerCase().includes(needle))) || [];
+    (!target || matches(row,target)) &&
+    [row.name,row.description,row.handle,row.native?.id].some(text=>text?.toLocaleLowerCase().includes(needle))) || [];
   const filters=Object.keys(destinations).filter(key=>key===target ||
-    inventory?.rows.some(row=>(row.native?.engine || "installed")===key));
+    inventory?.rows.some(row=>matches(row,key)));
   return <section className={css.library} aria-labelledby="skills-title">
     <div className={css.head}>
       <h1 id="skills-title">Skills</h1>
@@ -94,15 +203,19 @@ function Collection({scope,learningHref,classroomHref}) {
       <div className={css.tools}>
         <label className={css.search}><Search size={16}/>
           <input type="search" aria-label="Search skills" placeholder="Search skills" value={query}
-            onChange={event=>search(event.target.value)}/>
+            onChange={event=>{search(event.target.value);confirm("");}}/>
         </label>
         {(filters.length>1 || target) && <div className={css.filters} role="group" aria-label="Filter skills">
           {["",...filters].map(key=><button type="button" key={key} aria-pressed={target===key}
             onClick={()=>select(key)}>{destinations[key] || "All"}</button>)}
         </div>}
+        {scope==="" && <button type="button" aria-expanded={adding}
+          onClick={()=>{add(!adding);confirm("");}}>{adding ? "Close form" : "Add skill"}</button>}
         <button type="button" title="Refresh skills" aria-label="Refresh skills"
           disabled={!inventory} onClick={()=>retry(n=>n+1)}><RefreshCw size={16}/></button>
       </div>
+      {scope==="" && <div hidden={!adding}><PersonalSkill key={formKey} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
+      {installed && <p role="status" className={css.note}>{installed}</p>}
       <div className={css.caption}>
         <span role="status">{!inventory ? "Loading skills…" : inventory.error ? "Couldn’t load skills. Try refreshing." :
           rows.length+" "+(rows.length===1?"skill":"skills")}</span>

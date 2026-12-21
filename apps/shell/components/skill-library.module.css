@@ -26,6 +26,27 @@
 .library .primary:hover { background:var(--desktop-accent); filter:brightness(1.07); }
 .tools button[aria-pressed=true] { background:rgb(var(--text-rgb)/.10); border-color:var(--rim); }
 .library :is(button,a):focus-visible, .search:focus-within { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+.form { margin-top:18px; border-block:1px solid var(--rim); padding:18px 0; }
+.form fieldset { border:none; margin:0; padding:0; min-width:0; }
+.form legend { padding:0; font-size:17px; font-weight:600; }
+.form p { margin:8px 0 0; color:var(--desktop-muted); font-size:14px; line-height:1.55; }
+.form label { display:grid; gap:7px; margin-top:14px; font-size:14px; font-weight:550; min-width:0; }
+.fields { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap:14px; }
+.handle, .form input:not([type]), .form textarea { color:inherit; font:inherit; font-weight:400; border-radius:11px; border:1px solid var(--rim); padding:10px 12px; background:var(--quiet); min-width:0; }
+.handle { display:flex; align-items:center; }
+.form .handle input:not([type]) { border:none; flex:1; padding:0; background:none; outline:none; }
+.handle:focus-within, .form textarea:focus-visible, .fields>label>input:focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+.form textarea { resize:vertical; line-height:1.5; }
+.actions { display:flex; flex-wrap:wrap; gap:10px 16px; margin-top:14px; align-items:center; }
+.actions label { display:flex; align-items:center; margin:0; }
+.actions input { accent-color:var(--desktop-accent); }
+.actions button { margin-left:auto; padding:9px 16px; border:0; border-radius:11px; font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.actions button:disabled { opacity:.63; cursor:default; }
+@media (max-width:640px) {
+  .fields { grid-template-columns:minmax(0,1fr); gap:0; }
+  .actions button { width:100%; }
+  .tools .search { flex-basis:100%; }
+}
 .panel { border-radius:var(--radius); padding:clamp(14px,2.4vw,30px); backdrop-filter:blur(var(--glass-blur)); }
 .tools { gap:14px; }
 .search { flex:1 1 200px; min-width:0; border-radius:12px; border:1px solid var(--rim); padding:0 12px; background:var(--quiet); }
@@ -48,7 +69,7 @@
   .head, .tools { gap:8px; }
   .filters { order:3; width:100%; }
   .filters button { padding:6px 9px; }
-  .search { flex-basis:0; }
+  .search { flex-basis:120px; }
   .caption span { flex-basis:100%; }
   .caption a { padding-inline:0; }
   .row { grid-template-columns:20px minmax(0,1fr); gap:8px 12px; }

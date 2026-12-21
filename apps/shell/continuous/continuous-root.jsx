@@ -19,6 +19,9 @@ import {SessionContinuity} from './session-continuity.jsx';
 import {nativeRoute} from '../lib/native-navigation.mjs';
 import {activeWorkspaceId,scopedUrl,rememberWorkspaceId,workspaceIdOf} from './tutor-workspace-scope';
 import {SharedContext,contextScope,nativePointer,resumeContextChat} from './shared-context.mjs';
+import {invalidateAgentSkills} from '@classroom/lib/workbench/agent-skills';
+import {invalidateClientCache} from '@tutor/lib/client-cache';
+import {CREATIONS_SAVED_EVENT} from '@tutor/lib/creations';
 import {subscribeSessionChanges} from '@tutor/lib/session-events';
 import {invalidateLLMOptionsCache} from '@tutor/lib/llm-options';
 import {modelSettingsClient} from '@classroom/lib/model-settings/client';
@@ -74,6 +77,18 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  useEffect(()=>{
   const changed=()=>{invalidateLLMOptionsCache();void modelSettingsClient.load().catch(()=>{});};
   window.addEventListener('camus:engine-settings-changed',changed);return()=>window.removeEventListener('camus:engine-settings-changed',changed);
+ },[]);
+ useEffect(()=>{
+  const bus=typeof BroadcastChannel==="function" ? new BroadcastChannel("camus-skills") : null;
+  const refresh=()=>{
+   invalidateClientCache("skills:");
+   window.dispatchEvent(new Event(CREATIONS_SAVED_EVENT));
+   void invalidateAgentSkills().catch(()=>{});
+  };
+  const changed=()=>{refresh();bus?.postMessage("refresh");};
+  if(bus)bus.onmessage=()=>{refresh();window.dispatchEvent(new Event("camus:skills-refresh"));};
+  window.addEventListener("camus:skills-changed",changed);
+  return ()=>{bus?.close();window.removeEventListener("camus:skills-changed",changed);};
  },[]);
  async function open(){setError('');try{
   await workspaceReady();const saved=await contextClient.load();

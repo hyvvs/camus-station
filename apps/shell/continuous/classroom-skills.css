@@ -1,0 +1,35 @@
+/* Keep the optional Classroom workbench inside the continuous frame.
+   Leave the native keyboard viewport and fullscreen player in control. */
+html[data-merge-native="classroom"] #merge-native-content .ws-root:not([data-home-keyboard]):not(:fullscreen):not(:has(:fullscreen, .ws-classroom-fullscreen)) {
+  height: max(0px, calc(100dvh - var(--native-top) - var(--native-bottom)));
+}
+
+/* Apply the host palette to the skill launch view only. Teaching canvases,
+   presentation content and the original workbench controls stay native. */
+#merge-native-content .ws-root:has(.ws-home-composer) {
+  --ws-ink: var(--text);
+  --ws-ink-soft: var(--desktop-muted);
+  --ws-ink-mute: var(--desktop-muted);
+  --ws-rail: rgb(var(--surface-rgb) / .42);
+  --ws-surface: rgb(var(--surface-rgb) / .84);
+  --ws-line: var(--rim);
+  --ws-line-soft: var(--rim);
+  --ws-tint: rgb(var(--text-rgb) / .06);
+  --ws-tint-strong: rgb(var(--text-rgb) / .1);
+  border: 1px solid var(--rim);
+  border-radius: 20px;
+  background: rgb(var(--surface-rgb) / var(--surface-alpha));
+  backdrop-filter: blur(var(--glass-blur));
+  color: var(--text);
+}
+#merge-native-content .ws-canvas:has(.ws-home-composer) {
+  background-image: none;
+}
+#merge-native-content .ws-canvas .ws-home-first {
+  --ws-home-chrome: calc(var(--native-top) + var(--native-bottom));
+}
+@media (max-width:767px) {
+  #merge-native-content .ws-canvas .ws-home-first {
+    --ws-home-chrome: calc(var(--native-top) + var(--native-bottom) + 48px);
+  }
+}
