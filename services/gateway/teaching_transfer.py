@@ -9,6 +9,7 @@ from material_resolution import digest, metadata, segment
 from merge_contracts.study_context import ContextError, NativePointer
 from source_access import inspect_source
 from study_citations import KIND as CITATIONS, lesson_key, lesson_state
+from teaching_events import admitted, session_limits
 from teaching_methods import checks, label
 from teaching_path import difficulty_progress, path_scope
 
@@ -338,7 +339,9 @@ async def compare(service, principal, data, check):
             result.update(now=initial["now"],
                           books=[book.title for k,book in books[point].items() if k in lesson_books],
                           additional=bool(lesson_books.difference(books[point])))
-            result.update(later_baseline(progress,point,since,initial["now"],
+            projection = admitted(progress, session_limits(principal, proof["resolvedWorkspace"], access, settings), point)
+            current(projection is not None)
+            result.update(later_baseline(projection[0],point,since,initial["now"],
                                          path_scope(key,peer), settings["hidden"], books=books[point]))
         else:
             review = await window(target, objective=point, methods=True)

@@ -48,6 +48,18 @@ if phase!='correct':
                 question_type='single_choice',assistance_used=positive and i==1,session_id='graded-'+str(i),
                 verdict={'result':'incorrect' if missed else 'correct'})
         tx.touch()
+    if phase=='peer':
+        from deeptutor.learning.assessment import AssessmentRecord, _apply_linked_retention
+        for source in ('book','immersive_reading'):
+            record=AssessmentRecord(origin_type='document_analysis',origin_ref='fixture-'+source,
+                question_id='test-0',question='Synthetic linked check',mastery_path_id=path,
+                knowledge_point_id='method-demo',turn_id='focus',source=source,
+                assessment_type='focus_check',result='incorrect')
+            def deliver():
+                return _apply_linked_retention(record,result='incorrect',attempt_id='linked-'+source)
+            assert deliver() and not deliver()
+        updated=store.load(path)
+        assert len(updated.learning_evidence)==6 and len(updated.quiz_attempts)==4
 else:
     current=store.load(path)
     assert original.quiz_attempts==current.quiz_attempts
@@ -160,6 +172,10 @@ def prepare_review(project, request, compose, device):
         assign(target,subject)
 
     def compare():
+        mixed=teaching("window",**dict(scope,pathId=peer))["history"]
+        assert mixed["scoped"] and mixed["count"]==6 and mixed["attempts"]==4
+        assert [row["index"] for row in mixed["entries"]]==list(range(4))
+        assert not any(word in json.dumps(mixed) for word in ("linked-", "fixture", "graded-", "test-"))
         source=dict(recipient=scope['recipient'],pathId=path)
         query=dict(source,window=teaching('window',**source)['window'],peer=peer)
         preview=teaching('compare',**query)

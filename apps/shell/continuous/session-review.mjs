@@ -225,6 +225,7 @@ export async function quizHistory(store, decode, stageId, sceneId, learnerKey, r
     signal?.throwIfAborted();
     const record=records.at(-1);
     if (!records.length || records.some((r,i)=>r.sceneId!==sceneId || r.sessionId!==s.id ||
+        !(stamp(r.createdAt)>=stamp(i ? records[i-1].createdAt : s.createdAt)) ||
         !Number.isSafeInteger(r.seq) || (i && records[i-1].seq>=r.seq))) return null;
     const payload=decode(record);
     if (payload?.phase!=="reviewed") return null;
@@ -237,8 +238,10 @@ export async function quizHistory(store, decode, stageId, sceneId, learnerKey, r
 function quizGroups(quiz, history, latest, since, now) {
   const unknown=null;
   if (!Array.isArray(history) || !valid(latest) || !(since>0) || !Number.isFinite(since)) return unknown;
-  const groups=[];
+  const groups=[], seen=new Set();
   for (const h of history) {
+    if (!valid(h?.id) || seen.has(h.id)) return unknown;
+    seen.add(h.id);
     const score=classroomReview({...quiz,results:h.results,answers:h.answers});
     if (!present(h.first,since,now) || !present(h.last,since,now) || h.first>h.last ||
         !score || score.skipped.length || score.ungraded.length || h.results.length!==quiz.questions.length)
@@ -307,7 +310,7 @@ export async function digest(value) {
 // records. Join an authorized, same-revision projection by position and time.
 // The server never returns other objectives or native session identifiers.
 export function extendedReport(report, history) {
-  if (!history || history.count!==report.evidence_count || history.count!==report.attempts?.length ||
+  if (!history || history.count!==report.evidence_count || (history.attempts ?? history.count)!==report.attempts?.length ||
       !Array.isArray(history.entries)) return null;
   const attempts=[], evidence=[], seen=new Set();
   for (const row of history.entries) {
@@ -317,11 +320,23 @@ export function extendedReport(report, history) {
         attempt.is_correct!==(row.result==="correct")) return null;
     seen.add(row.index);
     attempts.push(row.disputed ? {...attempt,error_type:null} : attempt);
+    // A linked result arriving in a short report must not change the
+    // fingerprint of an otherwise identical set of dismissed grades.
+    if (history.scoped && history.count<=20) {
+      const match=report.evidence.filter(e=>e.source==="mastery_path" &&
+        e.question_id===attempt.question_id && e.knowledge_point_id===report.id);
+      if (match.length!==1 || match[0].timestamp!==row.assessed || match[0].result!==row.result) return null;
+      evidence.push(match[0]);
+      continue;
+    }
     evidence.push({question_id:attempt.question_id, knowledge_point_id:report.id,source:"mastery_path",
       assessment_type:"review", session_id:"group-"+row.group, timestamp:row.assessed,
       result:row.result, hints_used:row.hints});
   }
-  return {...report,attempts,evidence,evidence_count:evidence.length};
+  // The native due date can include other activities or a withheld grade.
+  // Leave native scheduling intact and never use that date for this subset.
+  return {...report,attempts,evidence,evidence_count:evidence.length,
+    ...(history.scoped ? {review:undefined} : {})};
 }
 
 export function sameObjective(report, current, workspace) {
@@ -340,10 +355,15 @@ export async function compareSessions({quiz,report,pathId,workspace,readCurrent,
   let result, lineage, facts;
   if (report) {
     if (!valid(pathId) || !sameObjective(report,current,workspace)) return changed;
-    const source=historyWindow ? extendedReport(current.report,historyWindow) : current.report;
+    if (historyWindow===null) return {status:"incomplete"};
+    const projected=historyWindow && !historyWindow.local;
+    const source=projected ? extendedReport(current.report,historyWindow) : current.report;
     if (!source) return changed;
     result=sessionsForObjective(source,since,now);
-    if (historyWindow && result.status==="ready") result.expanded=true;
+    if (projected && result.status==="ready") {
+      result.expanded=report.evidence_count>report.evidence.length;
+      if (historyWindow.scoped) result.scoped=true;
+    }
     lineage=["objective",workspace,pathId,report.id];
     facts=objectiveRows(source)?.filter(r=>r.at*1000>since && r.assessed*1000>since);
   } else {

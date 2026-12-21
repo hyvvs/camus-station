@@ -653,6 +653,23 @@ Reproduce with `test_teaching_transfer`, `apps/shell/tests/teaching-outcomes.tes
 3. Keep a general Chat and a subject-specific Classroom lesson open. Correct the general goal and example topic elsewhere. Confirm both destinations inherit the correction and keep their original approaches. Check two Mastery paths, undo, pause, disconnect and reopen. Preserve rejected suggestions, assignments and private history. Keep personalized explanations out of exports and shared channels.
 4. Distinguish shared workspace preferences from local native quiz history. Track physical-device, external-provider and installed acceptance separately. Before any cross-store writeback, verify the original event, grant, grade revisions, deduplication and rollback under the [observation mapping](#minimal-observation-mapping-for-review). The later C6 outcome bridge still needs explicit evidence. Do not copy private transcripts, create automatic Memory entries or change a format in this checkpoint.
 
+#### Learning events and consent · 21 December 2026
+
+**Work 3C · L6–L8 local implementation checkpoint.** See [ADR 0061](../adr/0061-learning-events-and-skill-inventory.md). Apply the following rules to a requested review. Preserve the original material, transcript, attempt and grade. Never infer a new permission from the fact that a record is readable.
+
+| Native event | Eligible use and verification |
+|---|---|
+| Mastery quiz or review | Join the exact objective and question to its non-void attempt. Check current result, times, assistance and consent. Count each verified session once. Recheck on action, return, correction and restart. |
+| Book and immersive Reading | Keep independently identified checks visible in the original review. Verify repeat delivery with the native retention adapter. Display separately from independent Mastery results, including when a question ID collides. Opening, highlighting and navigating never earn credit. |
+| Chat, partners, imported questions and tools | Keep existing learning records. No participation by default. A transcript, tool response, import, qualitative judgment or generated question is not an independent scored attempt. A separate verified path check still follows the originating conversation's pause and resume boundaries. |
+| Teaching reports and method feedback | Keep dated, attributable learner feedback separate from later checks. A withheld report ends the prior period. Check independent, contrary and assisted outcomes across objectives, books and assigned subjects. |
+| Classroom quiz | Require one current learner, stage, scene and definition, consistent submitted answers and ordered phase times, a complete grade and a distinct retry. Regrades replace a verdict in the same lineage. Keep draft, mismatched and provisional records out. Never claim independence from a Classroom score. |
+| Other activity | Keep ordinary practice without a linked grade, discussion, agent output, project completion, schedule changes, plan checks, Memory edits and navigation outside demonstrated performance. No write to a second learning store. |
+
+Recheck both the focused review and the originating session. Exclude an entire session spanning a consent boundary. A grade edited after resuming cannot re-enroll it. Check the original session ID internally using the current canonical workspace. Only return the scoped projection, never raw IDs, feedback or answer content. A compact review and an extended review use the same permission source. Keep a previously dismissed compact result suppressed if unrelated checks arrive. Never use a combined due date to change practice for a filtered subset.
+
+This completes the current read-only event and consent increment. Keep ordinary-chat participation undecided. The conditional observation extension, native Classroom writeback, external providers, installed builds and physical devices retain separate gates.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

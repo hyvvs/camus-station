@@ -31,13 +31,16 @@ class Recommendations(unittest.TestCase):
 
     def test_explicit_and_no_retrospective_window(self):
         self.assertFalse(self.window()["available"])
-        self.setup_profile()
+        # Keep all four consent transitions on the same simulated clock.
+        with patch("time.time_ns", return_value=50_000_000_000):
+            self.setup_profile()
         self.assertFalse(self.window()["available"])
         with patch("time.time_ns", return_value=100_000_000_000):
             self.enable()
             self.assertEqual(self.window()["since"], 100001)
         old = self.form()
-        self.post("pause", accessRevision=1, recipient=self.stage, paused=True)
+        with patch("time.time_ns", return_value=150_000_000_000):
+            self.post("pause", accessRevision=1, recipient=self.stage, paused=True)
         with patch.object(self.base.vault, "get", wraps=self.base.vault.get) as read:
             self.assertFalse(self.window()["available"])
             self.post("dismiss", 409, **old)
@@ -54,6 +57,20 @@ class Recommendations(unittest.TestCase):
         self.enable(False)
         self.assertFalse(self.window()["available"])
         self.assertEqual(self.post("inspect")["revision"], 2)
+
+    def test_repeated_toggles_cannot_move_a_consent_boundary_backwards(self):
+        with patch("time.time_ns", return_value=500_000_000_000):
+            self.setup_profile()
+            self.enable()
+        with patch("time.time_ns", return_value=100_000_000_000):
+            self.enable(False)
+            self.enable()
+            self.post("enable", enabled=False, accessRevision=1)
+            self.post("enable", enabled=True, accessRevision=2)
+            self.assertEqual(self.window()["since"],500001)
+            self.post("recommend",409,**self.form())
+        with patch("time.time_ns", return_value=600_000_000_000):
+            self.assertTrue(self.post("recommend",**self.form())["available"])
 
     def test_snooze_expiry_dismissal_and_stale_writes(self):
         self.setup_profile()

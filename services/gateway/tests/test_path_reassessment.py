@@ -298,6 +298,70 @@ class PathReview(unittest.TestCase):
         return dict(self.scope,objective="shared",token=review["methods"][0]["token"],
                     window=review["window"],excluded=excluded)
 
+    def test_linked_ledgers_leave_independent_checks_intact(self):
+        self.method_fixture()
+        self.grade(1,"first")
+        self.grade(2,"second","partial")
+        for source in ("book","immersive_reading","partner_chat","deep_question","import"):
+            self.progress["learning_evidence"].append(dict(
+                self.progress["learning_evidence"][0],source=source,session_id="",
+                question_id="q0",evidence_id="linked-"+source,assessment_type="quiz"))
+        original=json.dumps(self.progress)
+        result=self.post("window",**self.scope,objective="shared")
+        projection=result["history"]
+        self.assertEqual((projection["count"],projection["attempts"]),(7,2))
+        self.assertEqual([x["index"] for x in projection["entries"]],[0,1])
+        self.assertNotRegex(json.dumps(result),"linked-|private|first|second|q0|book")
+        method,=self.methods()
+        self.assertEqual((method["checks"],method["independent"],method["misses"]),(2,1,1))
+        self.assertEqual(json.dumps(self.progress),original)
+        self.progress["learning_evidence"][-1]["evidence_id"]="linked-book"
+        self.assertIsNone(self.methods())
+        self.assertIsNone(self.post("window",**self.scope,objective="shared")["history"])
+
+    def test_chat_pause_resume_delayed_grade_and_method_cutoff(self):
+        self.method_fixture()
+        self.grade(1,"prior")
+        self.grade(2,"chat-1","incorrect")
+        self.grade(3,"other")
+        self.grade(4,"chat-1")
+        original=json.dumps(self.progress)
+        approved=self.post("window",**self.scope)
+        with patch("time.time_ns",return_value=200_000*10**9):
+            pause=self.post("pause",recipient=self.chat,accessRevision=1,paused=True)
+        self.post("dismiss",409,**self.scope,window=approved["window"],fingerprint="d"*64)
+        def eligible():
+            result=self.post("window",**self.scope,objective="shared")
+            self.assertNotRegex(json.dumps(result),"chat-1|private|other|prior")
+            self.assertFalse(self.post("state",**self.scope,reviewObjective="shared")["reviewAllowed"])
+            self.assertEqual([x["index"] for x in result["history"]["entries"]],[0,2])
+            self.assertEqual(self.methods()[0]["checks"],2)
+        eligible()
+        self.assertEqual(original,json.dumps(self.progress))
+        with patch("time.time_ns",return_value=210_000*10**9):
+            self.post("pause",recipient=self.chat,accessRevision=pause["accessRevision"],paused=False)
+        # Regrading after resume cannot enroll this session by moving the
+        # grading time. A separate, later session can still count.
+        self.progress["learning_evidence"][1]["timestamp"]=220_000
+        eligible()
+        self.grade(5,"new check")
+        self.assertEqual(self.methods()[0]["checks"],3)
+        self.notes["private key"]["session_id"]="chat-1"
+        self.assertEqual(self.methods(),[])
+
+    def test_withheld_method_remains_a_boundary_and_clock_rollback_never_backfills(self):
+        self.method_fixture()
+        self.grade(1,"first")
+        self.grade(4,"later")
+        self.notes["second"]=dict(self.notes["private key"],updated_at=100_000,session_id="chat-1")
+        with patch("time.time_ns",return_value=200_000*10**9):
+            self.post("pause",recipient=self.chat,accessRevision=1,paused=True)
+        with patch("time.time_ns",return_value=10*10**9):
+            self.post("pause",recipient=self.chat,accessRevision=2,paused=False)
+        before,=self.methods()
+        self.assertEqual(before["checks"],1)
+        self.assertEqual(self.notes["second"]["basis"],"learner_report")
+
     def test_recurring_errors_and_progress_belong_to_one_feedback_period(self):
         self.method_fixture()
         for day, sid in ((1,"first"), (1.1,"first"), (2,"second")):

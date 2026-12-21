@@ -6,6 +6,7 @@ import unicodedata
 from fastapi import HTTPException
 
 from material_resolution import digest, metadata, segment
+from teaching_events import admitted
 
 
 # Only complete, unambiguous requests can become exercise controls.
@@ -110,7 +111,7 @@ def practice_options(values, path):
                 unresolved=path["unresolved"])
 
 
-def evidence_window(progress, objective, since, now, *, grouped=False):
+def evidence_window(progress, objective, since, now, *, grouped=False, compact=False):
     """Match native report positions without exposing answers, ids or other objectives."""
     def rows(name):
         items = progress.get(name)
@@ -126,7 +127,7 @@ def evidence_window(progress, objective, since, now, *, grouped=False):
 
     attempts = rows("quiz_attempts")
     events = rows("learning_evidence")
-    if (not grouped and len(events) <= 20) or len(events) != len(attempts) or len(events) > 4096:
+    if (not grouped and not compact and len(events) <= 20) or len(events) != len(attempts) or len(events) > 4096:
         return None
     questions, seen, old = {}, set(), set()
     for event in events:
@@ -331,12 +332,21 @@ def linked_results(progress, objective, since, now, *, links=None):
     return result
 
 
-async def older_results(app, principal, workspace, path, version, objective, since, now, *, linked=False, methods=False, decision_scope=None):
+async def older_results(app, principal, workspace, path, version, objective, since, now, *,
+                        cutoff, linked=False, methods=False, decision_scope=None, manual=False):
     async with app.state.material_resolution.tutor_client(principal) as client:
         value = await metadata(client, "/api/mastery-paths/progress/" + segment(path),
                                params={"dt_workspace":workspace})
     if value.get("book_id") != path or value.get("version") != version:
         raise HTTPException(409, "The learning path changed. Reopen this objective.")
+    projection = admitted(value, cutoff, objective)
+    if projection is None:
+        return False if manual else None
+    value, indexes, total, count, changed = projection
+    if manual:
+        # Manual reviews bind to the complete displayed result. Never
+        # substitute a different set of answers behind an explicit choice.
+        return not changed
     if methods:
         from teaching_methods import method_results
         return method_results(value, objective, since, now)
@@ -358,4 +368,12 @@ async def older_results(app, principal, workspace, path, version, objective, sin
         if links and any(point.get("topic_source_ids") for a,b,_,_ in links for point in (a,b)):
             await attach_books(app, principal, workspace, path, version, links)
         return result
-    return evidence_window(value, objective, since, now)
+    if count <= 20 and not changed:
+        # Keep the original local review identity (including prior dismissals).
+        return {"local": True}
+    result = evidence_window(value, objective, since, now, compact=True)
+    if changed and result is not None:
+        for entry in result["entries"]:
+            entry["index"] = indexes[entry["index"]]
+        result.update(count=count, attempts=total, scoped=True)
+    return result

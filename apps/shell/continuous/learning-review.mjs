@@ -21,7 +21,9 @@ export function objectiveRows(report) {
   // removes their linked evidence. Never count from the attempt log alone.
   const attempts = unique(report.attempts, "question_id");
   const events = unique(report.evidence, "evidence_id");
-  const questions = unique(report.evidence, "question_id");
+  // Foreign ledgers use their own question IDs. A book question with the
+  // same local ID must not erase the native attempt or impersonate its grade.
+  const questions = unique(report.evidence.filter(e=>e?.source==="mastery_path"), "question_id");
   const rows = [];
   for (const event of questions.values()) {
     if (!event || event.knowledge_point_id !== report.id || event.source !== "mastery_path" ||
@@ -33,7 +35,8 @@ export function objectiveRows(report) {
         attempt.is_correct !== (event.result === "correct")) continue;
     // attempt_count is cumulative for the objective, not hints on this item.
     const hints = [event.hints_used, event.visual_context?.hints_used ?? 0, attempt.visual_context?.hints_used ?? 0];
-    const assisted = attempt.independent === false || hints.some(n=>n>0);
+    if (attempt.result!=null && attempt.result!==event.result) continue;
+    const assisted = attempt.independent === false || hints.some(n=>Number.isSafeInteger(n) && n>0);
     const independent = attempt.independent === true && hints.every(n=>n===0);
     const error=event.error_type!=null && event.error_type!=="" && event.error_type!==attempt.error_type
       ? null : attempt.error_type;
@@ -44,6 +47,21 @@ export function objectiveRows(report) {
       help: assisted ? "assisted" : independent ? "independent" : "unknown" });
   }
   return rows.sort((a,b) => a.at-b.at);
+}
+
+// Separate ledger for the explicit native review only. A linked check
+// can have a result without proving independence or a separate session.
+export function linkedChecks(report) {
+  if (!id(report?.id) || !Array.isArray(report.evidence)) return [];
+  const events=unique(report.evidence,"evidence_id");
+  const groups=[];
+  for (const source of ["book","immersive_reading"]) {
+    const rows=[...events.values()].filter(r=>r?.source===source && r.knowledge_point_id===report.id &&
+      r.assessment_type==="quiz" && id(r.question_id) && time(r.timestamp) && !r.voided &&
+      ["correct","incorrect","partial"].includes(r.result));
+    if (rows.length) groups.push({source,count:rows.length,correct:rows.filter(r=>r.result==="correct").length});
+  }
+  return groups;
 }
 
 export function objectiveReview(report) {
@@ -134,16 +152,17 @@ export const REVIEW_AFTER=30*86400000;
 
 // A historical result can still be inspected and declined. It shouldn't
 // preselect a new preference. Date the attempt, not a later grading edit.
-export function needsRecheck(report, now, quizState) {
+export function needsRecheck(report, now, quizState, since=0) {
   if (!report) {
     const stamp=value=>typeof value==="string" && /(?:Z|[+-]\d\d:\d\d)$/.test(value) ? Date.parse(value) : NaN;
     const start=stamp(quizState?.submittedAt), end=stamp(quizState?.reviewedAt);
-    return !(Number.isFinite(now) && start>0 && start<=end && end<=now && now-start<REVIEW_AFTER);
+    return !(Number.isFinite(now) && start>since && start<=end && end<=now && now-start<REVIEW_AFTER);
   }
   const rows=objectiveRows(report);
   const due=report.review?.due_at;
   return !Number.isFinite(now) || !rows?.length || (Number.isFinite(due) && due>0 && due*1000<=now) ||
-    rows.some(r=>Math.max(r.at,r.assessed)*1000>now || now-Math.min(r.at,r.assessed)*1000>=REVIEW_AFTER);
+    rows.some(r=>Math.min(r.at,r.assessed)*1000<=since || Math.max(r.at,r.assessed)*1000>now ||
+      now-Math.min(r.at,r.assessed)*1000>=REVIEW_AFTER);
 }
 
 // Session boundaries and grading times affect what we may say, but must

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { objectiveReview, classroomReview } from "./learning-review.mjs";
+import { objectiveReview, classroomReview, linkedChecks } from "./learning-review.mjs";
 import {PathPreferences} from "../components/learner-settings.jsx";
 import SessionReview from "./session-review.jsx";
 import TeachingSuggestion from "./teaching-suggestion.jsx";
@@ -31,6 +31,11 @@ function Breakdown({ report, quiz, zh }) {
       </div>)}
     </dl> : <p>{questions ? t("No questions flagged for another try.","暂无需要重试的题目。") :
       t("No verified attempts in this report.","此报告中暂无可验证的作答。")}</p>}
+    {linkedChecks(report).map(({source,count,correct})=><p key={source}>
+      {source==="book" ? t("Book checks","书籍自测") : t("Reading checks","阅读自测")}
+      {t(` · ${correct} of ${count} correct in this report. Reviewed separately from independent practice.`,
+        ` · 此报告共 ${count} 次，答对 ${correct} 次。与独立练习分开统计。`)}
+    </p>)}
     {summary?.recovery && <p>{t("After an earlier miss or partial answer, your latest verified attempt was correct without help.",
       "之前有答错或部分答对的题目，最近一次经核实的作答已独立答对。")}</p>}
     {summary?.incomplete && <p>{t("Only attempts with matching evidence in this report are counted.","仅统计此报告中有对应记录的作答。")}</p>}

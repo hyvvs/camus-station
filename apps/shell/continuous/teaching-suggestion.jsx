@@ -101,13 +101,13 @@ function Decision({choice, props, zh}) {
     return watchEvidence(async signal=>{
       if (request.current) return true;
       const state=await gatewayPost("/study-context/teaching/state",
-        {recipient,pathId:props.pathId,watchChanges:true},false,signal);
-      if (!state.enabled || state.paused || state.changeId!==preview.changeId ||
+        {recipient,pathId:props.pathId,reviewObjective:props.report?.id,watchChanges:true},false,signal);
+      if (!state.enabled || state.paused || state.reviewAllowed===false || state.changeId!==preview.changeId ||
           state.pathVersion!==preview.pathVersion) return false;
       signal.throwIfAborted();
       const saved=await props.readCurrent?.();
       signal.throwIfAborted();
-      return needsRecheck(props.report,state.now,saved)===preview.recheck &&
+      return needsRecheck(props.report,state.now,saved,state.reviewSince)===preview.recheck &&
         await reviewFingerprint({...props,readCurrent:()=>saved})===preview.fingerprint;
     },()=>{if (!request.current) show({stale:true});});
   },[preview]);
@@ -120,17 +120,24 @@ function Decision({choice, props, zh}) {
     status("");
     try {
       const scope={recipient,pathId:props.pathId};
-      const state=await gatewayPost("/study-context/teaching/state",scope,false,controller.signal);
+      const state=await gatewayPost("/study-context/teaching/state",
+        {...scope,reviewObjective:props.report?.id},false,controller.signal);
       if (controller.signal.aborted) return;
       if (!state.enabled || state.paused) {
         show(null);
         status(t("Personalization is off here. Your results remain available.","此处未启用个性化，仍可查看成绩。"));
         return;
       }
+      if (state.reviewAllowed===false) {
+        show(null);
+        status(t("This result includes work outside the current review. Your grades are unchanged.",
+          "此结果包含当前范围外的学习记录。成绩不变。"));
+        return;
+      }
       const facts = observation(props.report,quiz);
       const current = await props.readCurrent?.();
       if (controller.signal.aborted) return;
-      const recheck = needsRecheck(props.report,state.now,current);
+      const recheck = needsRecheck(props.report,state.now,current,state.reviewSince);
       const fingerprint = await reviewFingerprint({...props,readCurrent:()=>current});
       if (controller.signal.aborted) return;
       if (!facts || !fingerprint || (preview?.fingerprint && (

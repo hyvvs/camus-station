@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {laterQuiz,progressText,priorReport,subjectPairs,quizHistory,compareMethods,sessionsForObjective,sessionsForQuiz,compareSessions,extendedReport,exercise} from "../continuous/session-review.mjs";
-import {needsRecheck,REVIEW_AFTER} from "../continuous/learning-review.mjs";
+import {needsRecheck,REVIEW_AFTER,linkedChecks} from "../continuous/learning-review.mjs";
 import {fields,labelChoices} from "../lib/teaching-fields.mjs";
 import {addReviewTask} from "../continuous/review-plan.mjs";
 
@@ -399,6 +399,54 @@ test("an existing dismissal still matches the same sessions after the progress u
   const corrected=await compareSessions(props,1000,20000);
   assert.notEqual(corrected.fingerprint,result.fingerprint);
   assert.equal(corrected.progress.independentRun,1);
+});
+
+test("read-only linked checks stay outside personal practice and preserve native positions",async()=>{
+  const data=report(["first",false],["paused",false],["last",true]);
+  const extra=(source,identity)=>({...data.evidence[0],source,evidence_id:identity,feedback:"private"});
+  data.evidence.push(extra("book","b"),extra("immersive_reading","r"),extra("partner_chat","c"));
+  data.evidence_count=6;
+  const before=JSON.stringify(data);
+  assert.equal(needsRecheck(data,6000,null,2000),true);
+  assert.equal(needsRecheck(data,6000,null,1999),false);
+  const recent={submittedAt:new Date(3).toISOString(),reviewedAt:new Date(9).toISOString()};
+  assert.equal(needsRecheck(null,10,recent,3),true);
+  assert.equal(needsRecheck(null,10,recent,2),false);
+  assert.deepEqual(linkedChecks(data),[{source:"book",count:1,correct:0},
+    {source:"immersive_reading",count:1,correct:0}]);
+  const projection={scoped:true,count:6,attempts:3,entries:[0,2].map((index,group)=>({
+    index,group,at:index+2,assessed:index+2,result:data.evidence[index].result,hints:0}))};
+  const props={pathId:"math",workspace:"study",report:data,readCurrent:async()=>({workspace:"study",report:data})};
+  const compare=history=>compareSessions(props,1000,30000,undefined,history);
+  assert.equal((await compare(null)).status,"incomplete");
+  const result=await compare(projection);
+  const plain={...data,evidence:[data.evidence[0],data.evidence[2]],
+    attempts:[data.attempts[0],data.attempts[2]],evidence_count:2};
+  const prior=await compareSessions({...props,report:plain,readCurrent:async()=>({workspace:"study",report:plain})},1000,30000);
+  assert.equal(result.fingerprint,prior.fingerprint);
+  assert.equal(result.scoped,true);
+  assert.equal(result.expanded,false);
+  assert.deepEqual([result.count,result.misses,result.independent],[2,1,1]);
+  assert.equal(JSON.stringify(data),before);
+  data.evidence.push(extra("book","b"));
+  assert.deepEqual(linkedChecks(data),[{source:"immersive_reading",count:1,correct:0}]);
+});
+
+test("replayed and inconsistent Classroom phases never contribute another vote",async()=>{
+  const edited=complete(a,false);
+  edited.push({...record(a,true),seq:2});
+  const read=async rows=>(await history([a],{a:rows}))?.[0];
+  const saved=await read(edited);
+  assert.equal(saved.version,version);
+  assert.equal(saved.results[0].correct,true);
+  assert.equal(sessionsForQuiz(quiz,[saved,saved],a.id,5,30).status,"incomplete");
+  edited[0].payload.answers.q=["other"];
+  assert.equal((await read(edited)).version,null);
+  edited[0].createdAt=new Date(4).toISOString();
+  assert.equal(await read(edited),undefined);
+  const old=complete(a,false);
+  old[0].createdAt=new Date(15).toISOString();
+  assert.equal(await read(old),undefined);
 });
 
 test("extended windows reconcile attempt order without hiding a distant contradiction",async()=>{

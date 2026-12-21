@@ -85,6 +85,24 @@ class SkillLibraryTests(unittest.TestCase):
         self.assertNotIn("Bearer", response.text)
         self.assertEqual(len({row["id"] for row in value["skills"]}), 4)
 
+    def test_no_store_and_ambiguous_names_fail_only_the_affected_collection(self):
+        self.account.append(dict(self.account[0], description="Uncertain account entry"))
+        response=self.catalog()
+        self.assertIn("no-store",response.headers["cache-control"])
+        result=response.json()
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["engines"]["tutor"]["httpStatus"],502)
+        self.assertEqual([r["origin"] for r in result["skills"]],["classroom"])
+        self.account.pop()
+        self.workspace.append(dict(self.workspace[0]))
+        result=self.catalog("study").json()
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["engines"]["classroom"]["status"],"ready")
+        self.classroom.append(dict(self.classroom[0]))
+        result=self.catalog().json()
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["engines"]["tutor"]["status"],"ready")
+
     def test_workspace_shadowing_and_native_runtime_ceiling_are_preserved(self):
         self.allow = ["shared"]
         rows = self.catalog("study").json()["skills"]

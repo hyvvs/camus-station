@@ -231,7 +231,12 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
     const proposal=()=>turn(page,"review",()=>control(area,"Review teaching suggestion").click());
     const before = await proposal();
     assert.equal(before.subject,"");
-    await area.getByText(/Some answers were correct/).waitFor();
+    // The restored grade predates the lesson pause and the global opt-out.
+    // Review remains available, but this grade cannot preselect a preference.
+    await area.getByText(/Take a fresh check before relying on these results/).waitFor();
+    assert.equal(await area.getByRole("combobox",{name:/^Start with/}).inputValue(),"");
+    assert(await control(area,"Save preference").isDisabled());
+    assert.equal(await area.getByText(/Some answers were correct/).count(),0);
     await area.getByText(/One quiz · 4 of 5 correct/).waitFor();
     await area.getByRole("combobox",{name:/^Start with/}).selectOption("principle");
     await control(area,"Not now").click();

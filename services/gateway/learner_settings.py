@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from credential_vault import RevisionConflict
 from material_resolution import digest
+from teaching_events import session_limits
 from teaching_path import older_results, path_scope, practice_options, read_path
 from merge_contracts.study_context import ContextError, NativePointer
 
@@ -335,8 +336,9 @@ class TeachingSettings:
                 raise HTTPException(409, CHANGED)
             if settings["enabled"] != data["recommendations"]:
                 settings["enabled"] = data["recommendations"]
-                settings["since"] = time.time_ns() // 1_000_000 + 1
-                settings["resumed"] = {}
+                settings["since"] = max(settings["since"], time.time_ns() // 1_000_000 + 1,
+                                        max(settings["resumed"].values(), default=0))
+                # Retain destination-specific boundaries for deliberate reviews.
                 settings = self.store(principal, actor, "recommendations", settings, ("access", access["revision"]))
             return dict(recommendations=settings["enabled"], reviewRevision=settings["revision"])
         if not settings["enabled"]:
@@ -460,6 +462,9 @@ class TeachingSettings:
         linked = methods = False
         if scoped:
             valid(key is not None)
+            if action == "state" and "reviewObjective" in data:
+                objective = data.pop("reviewObjective")
+                valid(isinstance(objective, str) and 0 < len(objective.strip()) <= 512)
             if action == "window" and "objective" in data:
                 objective = data.pop("objective")
                 linked = data.pop("linked", False)
@@ -488,9 +493,10 @@ class TeachingSettings:
                     raise HTTPException(409, CHANGED)
                 history = await older_results(self.app, principal, recipient.reference.id, identifier,
                                               path["revision"], objective, response["since"], response["now"],
+                                              cutoff=session_limits(principal, proof["resolvedWorkspace"], access, consent),
                                               linked=linked, methods=methods,
                                               decision_scope=(key, consent["hidden"]) if linked else None)
-                if methods or linked:
+                if methods or linked or history is not None:
                     check()
                     if (self.vault.revision(principal.subject, KIND, "access") != access["revision"] or
                             self.vault.revision(principal.subject, KIND, "recommendations") != consent["revision"]):
@@ -527,8 +533,11 @@ class TeachingSettings:
                     paused.discard(key)
                 access["paused"] = sorted(paused)
             settings = self.recommendations(principal, actor)
-            if settings["enabled"] and changes_scope:
-                stamp = time.time_ns() // 1_000_000 + 1
+            if changes_scope:
+                # A scope pause still matters to a deliberate one-result
+                # review while cross-session recommendations are off.
+                stamp = max(settings["since"], time.time_ns() // 1_000_000 + 1,
+                            max(settings["resumed"].values(), default=0) if not key else settings["resumed"].get(key, 0))
                 if key:
                     settings["resumed"][key] = stamp
                 else:
@@ -579,6 +588,14 @@ class TeachingSettings:
             result.update(pathVersion=digest([key, path]), **practice_options(result["values"], path))
         if action == "state" and (path or recipient.reference.kind == "stage"):
             result["now"] = time.time_ns() // 1_000_000
+            settings = self.recommendations(principal, actor)
+            result["reviewSince"] = max(settings["since"], settings["resumed"].get(key, 0))
+            if objective and (access["paused"] or settings["resumed"]):
+                result["reviewAllowed"] = await older_results(
+                    self.app, principal, recipient.reference.id, identifier, path["revision"],
+                    objective, 0, result["now"], manual=True,
+                    cutoff=session_limits(principal, proof["resolvedWorkspace"], access, settings))
+                check()
         if key is None:
             result.update(decision_view(decisions, profile))
             settings = self.recommendations(principal, actor)

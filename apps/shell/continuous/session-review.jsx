@@ -105,7 +105,7 @@ export default function SessionReview(props) {
       try {
         const verifyWindow=extra=>gatewayPost("/study-context/teaching/window",
           {recipient,pathId:props.pathId,...extra},false,task.signal);
-        const consent=await verifyWindow(view.expanded ? {objective:report.id} : {});
+        const consent=await verifyWindow(view.fingerprint && report ? {objective:report.id} : {});
         let current=consent.window===view.window;
         if (current && view.fingerprint && !task.signal.aborted) {
           // Native corrections can also arrive while a practice draft is
@@ -183,7 +183,7 @@ export default function SessionReview(props) {
     const stop=message=>{if (!job.signal.aborted) {setView(null); say(message);}};
     try {
       const check=async()=>{
-        const extended=report?.evidence_count>report?.evidence?.length;
+        const comparePath=report && action!=="transfer";
         const extra=action==="linked" || action==="methods";
         if (row) {
           const saved=await post("method-choice",{objective:report.id,window:view.window,
@@ -194,7 +194,7 @@ export default function SessionReview(props) {
           setView(null);
         }
         const consent=await post("window",extra ? {objective:report.id,[action]:true} :
-          extended ? {objective:report.id} : {});
+          comparePath ? {objective:report.id} : {});
         if (job.signal.aborted) return;
         if (!consent.available) return stop(t("Enable guided study and Study recommendations in your learner profile, and resume this lesson if paused.",
           "请在学习档案中启用个性化学习和学习推荐，并恢复已暂停的课程。"));
@@ -298,6 +298,8 @@ export default function SessionReview(props) {
         {view.recent && !view.gapDays && !view.progress?.setback && t(" The latest still had a gap."," 最近一次仍有未掌握的内容。")}
       </>}</p>
       {view.filtered && <p>{t("Only attempts matching this version are included.","仅比较当前版本的作答。")}</p>}
+      {view.scoped && <p>{t("Only eligible practice sessions are compared. Your full history stays in the original review.",
+        "仅比较符合条件的练习会话。完整历史仍保留在原始记录中。")}</p>}
       {view.expanded && <p>{t("Includes earlier graded sessions beyond the latest 20 records.",
         "包括最近二十条记录之前的已评分会话。")}</p>}
       {view.gapDays>0 && <p>

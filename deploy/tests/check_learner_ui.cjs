@@ -131,6 +131,18 @@ async function main(){
         window.activeReport=structuredClone(report);
       };
       import {quizVersion} from "./continuous/quiz-version.mjs";
+      window.freshQuiz=async stageId=>{
+        const questions=["1","2"].map(id=>({id,type:"single",question:"Recall "+id+"?"}));
+        const current={version:await quizVersion(questions),sessionId:"latest",phase:"reviewed",
+          submittedAt:new Date(Date.now()-60000).toISOString(),reviewedAt:new Date(Date.now()-30000).toISOString(),
+          answers:{"1":["a"],"2":["b"]},results:[
+            {questionId:"1",correct:true,earned:1,status:"correct"},
+            {questionId:"2",correct:false,earned:0,status:"incorrect"}]};
+        const quiz={...current,phase:"reviewing",questions,stageId,sceneId:"quiz",attemptId:"quiz"};
+        const container=document.createElement("article");
+        document.querySelector("main").replaceChildren(container);
+        createRoot(container).render(<LearningReview quiz={quiz} readCurrent={async()=>current}/>);
+      };
       window.reviewQuiz=async (stageId,explanation=false)=>{
         const questions=[{id:"1",type:"single",question:"Recall?",
           ...(explanation ? {analysis:"The original quiz explanation."} : {})}];
@@ -187,8 +199,13 @@ async function main(){
      if(u.pathname.endsWith("/compare"))
        assert.doesNotMatch(req.postData(),/answers|earned|results|sessionId|recurringItem|hints_used/);
      if(req.postData().includes('point"') && !u.pathname.endsWith("/compare")) {
-       assert(req.postDataJSON().linked || req.postDataJSON().methods || u.pathname.endsWith("/method-choice"));
-       assert.equal(req.postDataJSON().objective,"point");
+       // Only the native objective locator may cross for the session
+       // consent check. Never include a grade, transcript or session ID.
+       const body=req.postDataJSON();
+       assert(["state","window","method-choice"].includes(u.pathname.split("/").pop()));
+       assert.equal(body.pathId,"geometry");
+       assert.equal(u.pathname.endsWith("/state") ? body.reviewObjective : body.objective,"point");
+       assert.doesNotMatch(req.postData(),/session_id|question_id|feedback|attempts|evidence|hints_used/);
      }
      if (unreachable) return route.abort("connectionfailed");
      if (!["state","inspect","window","review","recommend","compare","changes"].includes(u.pathname.split("/").pop()))
@@ -609,8 +626,18 @@ async function main(){
      queue.push(resolve);
      serviceJob.stdin.write(JSON.stringify(["fixture.quiz",{}])+"\n");
    });
-   await page.evaluate(id=>window.reviewQuiz(id,true),stage);
+   // A current quiz can still offer a suggestion. The restored, pre-consent
+   // counterpart in check_learner_settings must leave the field blank.
    const countBefore=writes.length;
+   await page.evaluate(id=>window.freshQuiz(id),stage);
+   await control(review,"Review attempts").click();
+   await preview();
+   await review.getByText(/Some answers were correct/).waitFor();
+   assert.equal(await field(review,"Start with").inputValue(),"question");
+   await control(review,"Not now").click();
+   assert.equal(writes.length,countBefore);
+   await setup(page);
+   await page.evaluate(id=>window.reviewQuiz(id,true),stage);
    await control(review,"Review attempts").click();
    await control(review,"Compare attempts").click();
    await control(review,"Start practice").click();

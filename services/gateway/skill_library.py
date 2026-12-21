@@ -9,7 +9,7 @@ import hashlib
 import json
 
 import httpx
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 from merge_contracts.study_context import NativeReference
 from deeptutor_client import (DeepTutorClient, TutorUnavailable, SOCRATIC_NATIVE,
                              SOCRATIC_BLOB, LICENSE_BLOB, git_blob, prompt_body)
@@ -79,11 +79,15 @@ class SkillLibrary:
         # account endpoint already resolves account/admin/builtin precedence.
         selected = {}
         for layer, source in [("workspace", workspace), (None, account)]:
+            seen = set()
             for row in source:
                 name = text(row.get("name"), required=True)
                 origin = layer or {"user": "account", "admin": "admin", "builtin": "builtin"}.get(row.get("source"))
                 if origin is None:
                     raise HTTPException(502, "The native skill source was incomplete")
+                if (origin, name) in seen:
+                    raise HTTPException(502, "Duplicate skill identity in this collection")
+                seen.add((origin, name))
                 if name in selected:
                     continue
                 enabled = allowed is None or name in allowed
@@ -155,6 +159,12 @@ class SkillLibrary:
             detail = await self.read_native(http, "/api/skills/" + SOCRATIC_NATIVE)
         # A matching name is insufficient: preserve a changed native package as
         # a distinct item. Never overwrite it or merge unrelated same-name skills.
+        try:
+            latest = registry.detail(principal.owner_id, "socratic-tutor")
+        except (SkillNotFound, OSError, ValueError):
+            raise HTTPException(409, "The reviewed starter package changed") from None
+        if latest["versionRef"] != canonical["versionRef"]:
+            raise HTTPException(409, "The reviewed starter package changed")
         if not isinstance(detail, dict) or detail.get("name") != SOCRATIC_NATIVE or detail.get("source") != "user":
             raise HTTPException(502, "The native starter identity changed")
         try:
@@ -195,7 +205,8 @@ def register_skill_library(app, config, session_dependency):
     app.state.skill_library = library
 
     @app.get("/gateway/skill-library")
-    async def catalog(request: Request, principal=Depends(session_dependency)):
+    async def catalog(request: Request, response: Response, principal=Depends(session_dependency)):
+        response.headers["Cache-Control"] = "private, no-store"
         if not config.continuous_frontend:
             raise HTTPException(404, "Not found")
         if principal.origin != config.authority_origin:

@@ -81,7 +81,10 @@ def inputs(mode, out):
     for path in files:
         if path.startswith("apps/shell/tests/") or path == "apps/shell/scripts/prepare-classroom-identity.cjs":
             continue
-        if not path.startswith(("apps/shell/continuous/", "apps/shell/components/", "apps/shell/lib/")):
+        # The existing @shell/skills route re-exports this page. Its route
+        # table is unchanged, so mount the implementation with its components.
+        if path != "apps/shell/app/skills/page.jsx" and not path.startswith(
+                ("apps/shell/continuous/", "apps/shell/components/", "apps/shell/lib/")):
             raise RuntimeError("Refresh the private base before testing changes to " + path)
         file = source / path
         file.parent.mkdir(parents=True, exist_ok=True)

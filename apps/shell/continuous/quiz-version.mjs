@@ -22,13 +22,24 @@ export async function quizVersion(questions) {
 export function attemptVersion(records, decode) {
   const version=records.at(-1)?.subAnchor;
   if (!/^quiz-v1-[0-9a-f]{64}$/.test(version)) return null;
-  let submitted=false;
+  // A corrected grade may replace a grade, never the submitted answers.
+  // Compare only in memory. Keep the existing question version unchanged.
+  const snapshot=answers=>answers && typeof answers==="object" && !Array.isArray(answers)
+    ? JSON.stringify(Object.keys(answers).sort().map(key=>[key,answers[key]])) : null;
+  let submitted=null;
   for (const record of records) {
     const payload=decode(record);
     if (!payload) return null;
-    if (payload.phase==="draft" && !Object.keys(payload.answers).length) continue;
+    const answers=snapshot(payload.answers);
+    if (!answers) return null;
+    if (payload.phase==="draft") {
+      if (submitted!==null) return null;
+      if (!Object.keys(payload.answers).length) continue;
+    } else if (payload.phase==="submitted") {
+      if (submitted!==null && submitted!==answers) return null;
+      submitted=answers;
+    } else if (payload.phase!=="reviewed" || answers!==submitted) return null;
     if (record.subAnchor!==version) return null;
-    if (payload.phase==="submitted") submitted=true;
   }
   return submitted && decode(records.at(-1))?.phase==="reviewed" ? version : null;
 }
