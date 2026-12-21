@@ -35,8 +35,12 @@ export function objectiveRows(report) {
     const hints = [event.hints_used, event.visual_context?.hints_used ?? 0, attempt.visual_context?.hints_used ?? 0];
     const assisted = attempt.independent === false || hints.some(n=>n>0);
     const independent = attempt.independent === true && hints.every(n=>n===0);
+    const error=event.error_type!=null && event.error_type!=="" && event.error_type!==attempt.error_type
+      ? null : attempt.error_type;
+    // Keep this order for existing snoozes and dismissals. Derived review
+    // patterns stay outside the identity of the learner's original results.
     rows.push({ event:event.evidence_id, question:event.question_id, at: attempt.at,
-      session:event.session_id, assessed:event.timestamp, error:attempt.error_type, result: event.result,
+      session:event.session_id, assessed:event.timestamp, error, result:event.result,
       help: assisted ? "assisted" : independent ? "independent" : "unknown" });
   }
   return rows.sort((a,b) => a.at-b.at);

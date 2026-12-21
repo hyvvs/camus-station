@@ -3,7 +3,7 @@ import { objectiveRows, objectiveReview, classroomReview } from "./learning-revi
 
 // A one-off choice changes the exercise itself. Keep pace, support and
 // emphasis effective even when an opening approach is also specified.
-export function exercise({kind, practice={}, repeated, recent}, t) {
+export function exercise({kind, practice={}, repeated, recent, reviewArea}, t) {
   const {challenge, pace, support, approach}=practice;
   const start={
     question:t("What would you predict before looking at the explanation?","阅读解释前你会如何预测？"),
@@ -41,6 +41,13 @@ export function exercise({kind, practice={}, repeated, recent}, t) {
   if (kind==="refresh")
     task=emphasis || t("Try a fresh example before relying on older results.","先用新例子检验当前掌握情况。");
   else if (emphasis) task=emphasis;
+  else if (recent && repeated && reviewArea)
+    task={
+      application:t("Try one new example. Which rule fits the first step?","换一个例子。第一步适用哪条规则？"),
+      structural:t("Link two ideas in this step. How does one depend on the other?","联系这一步中的两个概念。一个如何依赖另一个？"),
+      deviation:t("Restate the question. What would count as a counterexample?","用自己的话复述问题。什么情况能作为反例？"),
+      metacognitive:t("Write the first step you can justify. What would you check next?","写下你能解释的第一步。接下来要核实什么？")
+    }[reviewArea];
   else if (recent && (repeated || pace==="step" || support==="hint"))
     task=t("Retry the first uncertain step.","重试首个不确定的步骤。");
   else if (kind==="support" && help)
@@ -73,6 +80,11 @@ function summarize(groups, quiz, now) {
       repeated.set(key, (repeated.get(key) || 0)+1);
   }
   const recurring = [...repeated.keys()].filter(k=>repeated.get(k)>1);
+  const independent = quiz ? undefined : groups.filter(clean).length;
+  let independentRun = 0;
+  if (!quiz && misses) {
+    for (let i=groups.length-1;i>=0 && clean(groups[i]);i--) independentRun++;
+  }
   const target = last.rows.find(r=>!r.pass && recurring.includes(r.error)) ||
     last.rows.find(r=>!r.pass) || groups.flatMap(g=>g.rows).findLast(r=>!r.pass) || last.rows[0];
   const kind = misses ? (clean(last) ? "recovery" : wins ? "mixed" : "retry")
@@ -85,11 +97,14 @@ function summarize(groups, quiz, now) {
   const prior=groups.slice(0,-1).some(clean);
   const followup=recent ? (prior ? "setback" : "miss") :
     quiz ? "correct" : clean(last) ? "independent" : "uncertain";
-  return {status:"ready", count:groups.length, wins, misses, helped, recent,
+  return {status:"ready", count:groups.length, wins, misses, helped, recent, independent,
+    progress:!quiz && misses ? {independentRun,setback:followup==="setback",
+      recurring:Object.fromEntries(recurring.map(k=>[k,repeated.get(k)]))} : undefined,
     kind:ageDays>=30 ? "refresh" : kind, ageDays, gapDays, followup,
     itemMisses:quiz ? repeated.get(target.item) || 0 : undefined,
     itemRecovered:quiz && repeated.has(target.item) &&
       last.rows.some(r=>r.item===target.item && r.pass),
+    reviewArea:!quiz && recent && recurring.includes(target.error) ? target.error : undefined,
     repeated:recurring.includes(target.error), item:target.item};
 }
 
@@ -106,7 +121,7 @@ export function sessionsForObjective(report, since, now) {
     g.first = Math.min(g.first, at, assessed);
     g.last = Math.max(g.last, at, assessed);
     g.rows.push({pass:row.result==="correct", help:row.help,
-      error:["application","structural","deviation"].includes(row.error) ? row.error : null});
+      error:["application","structural","deviation","metacognitive"].includes(row.error) ? row.error : null});
     groups.set(row.session,g);
   }
   for (const k of missing) groups.delete(k);
@@ -200,7 +215,13 @@ export async function laterQuiz(props, comparison, signal) {
   const later=groups.filter(g=>g.first>after);
   if (!later.length) return null;
   const correct=g=>g.rows.every(r=>r.pass);
+  // Only the same question on the exact same version is comparable.
+  // Never send item numbers, answers or retry history to the path.
+  const repeated=later.at(-1).rows.map(({item,pass},index)=>({
+    item, resolved:pass, misses:later.filter(g=>!g.rows[index].pass).length
+  })).filter(r=>r.misses>1).sort((a,b)=>a.resolved-b.resolved || b.misses-a.misses);
   return {checks:later.length,misses:later.filter(g=>!correct(g)).length,
+    ...(repeated.length ? {recurringItem:repeated[0]} : {}),
     latest:correct(later.at(-1)),days:Math.floor((later.at(-1).first-after)/86400000)};
 }
 
@@ -223,7 +244,7 @@ export function extendedReport(report, history) {
         !Number.isSafeInteger(row.group) || row.group<0 ||
         attempt.is_correct!==(row.result==="correct")) return null;
     seen.add(row.index);
-    attempts.push(attempt);
+    attempts.push(row.disputed ? {...attempt,error_type:null} : attempt);
     evidence.push({question_id:attempt.question_id, knowledge_point_id:report.id,source:"mastery_path",
       assessment_type:"review", session_id:"group-"+row.group, timestamp:row.assessed,
       result:row.result, hints_used:row.hints});
@@ -293,6 +314,8 @@ export function compareMethods(rows, corrections={}) {
     group.negative ||= report==="not_helped";
     for (const key of ["checks","independent","misses","delayed","delayedMisses"])
       group[key]+=row[key];
+    // Never join a streak or an error pattern across intervening reports.
+    group.progress=row.progress;
     group.latest=row.latest;
     group.stale=row.stale;
     group.days=row.days;
@@ -304,6 +327,41 @@ export function compareMethods(rows, corrections={}) {
     g.disagrees=(g.positive && g.misses>0) || (g.negative && g.independent>0);
   }
   return [...groups.values()];
+}
+
+// Compact observations tied to one objective or one reported interval.
+// No diagnosis, no durable learner label and no answer text.
+export function progressText(progress,t,includeLatest=true) {
+  if (!progress) return "";
+  const areas={
+    application:t("Applying the idea","运用概念"),
+    structural:t("Connecting concepts","联系概念"),
+    deviation:t("Interpreting the idea","理解概念"),
+    metacognitive:t("Checking your reasoning","检查推理"),
+  };
+  const recurring=Object.entries(areas).filter(([key])=>progress.recurring[key]>=2)
+    .sort(([a],[b])=>progress.recurring[b]-progress.recurring[a]);
+  const parts=recurring.map(([key,title])=>{
+    const n=progress.recurring[key];
+    // Native first-pass tags are provisional, including blank answers.
+    return t(`Flagged for review in ${n} sessions · ${title}.`,`有 ${n} 次学习标记了待复习内容「${title}」。`);
+  });
+  const n=progress.independentRun;
+  if (n>1) parts.push(t(`You then completed the last ${n} sessions correctly without help.`,
+    `之后最近 ${n} 次均独立答对。`));
+  else if (includeLatest && n===1) parts.push(t("You completed the latest session correctly without help.","最近一次已独立答对。"));
+  else if (progress.setback && includeLatest) parts.push(t("An error followed earlier independent success.","此前独立答对，之后又出现错误。"));
+  return parts.join(" ");
+}
+
+export function priorReport(row,t) {
+  const reaction={
+    helped:t("You found it helpful","你认为有帮助"),
+    not_helped:t("You didn’t find it helpful","你认为没有帮助"),
+    unknown:t("You were unsure","你不确定")
+  }[row.report];
+  return [t("Reported before the path check","路径测验前的反馈"),methodLabels(t)[row.method],reaction]
+    .filter(Boolean).join(" · ");
 }
 
 export function methodLabels(t) {

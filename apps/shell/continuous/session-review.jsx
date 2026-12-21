@@ -3,7 +3,7 @@
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, labelChoices, watchTeaching} from "../lib/teaching-fields.mjs";
-import {methodLabels, compareSessions, exercise, sameObjective} from "./session-review.mjs";
+import {priorReport, progressText, compareSessions, exercise, sameObjective} from "./session-review.mjs";
 import MethodReview from "./method-review.jsx";
 import TransferReview from "./transfer-review.jsx";
 import {addReviewTask} from "./review-plan.mjs";
@@ -18,7 +18,7 @@ function RelatedChecks({rows, t}) {
       "对照前置目标的独立答对记录和后续目标的表现。你在哪一步运用了以前的方法？")}</p>
     {rows.map((row,i)=><div key={i}>
       <strong>{row.prerequisite ? t("Builds on","前置目标") : t("Leads to","后续目标")} · {row.name}</strong>
-      {row.method && <p>{t("Reported before the path check","路径测验前的反馈")} · {methodLabels(t)[row.method]}</p>}
+      {row.method && <p>{priorReport(row,t)}</p>}
       {row.books && <p>{t("Different assigned books","不同的指定书籍")} · {row.books[0].join(" · ")} → {row.books[1].join(" · ")}</p>}
       {!row.latest ? <p>{t("No clear sequence yet. Check the prerequisite independently, then try the linked objective in a different session.",
         "证据尚不足。请先独立完成前置目标，再在另一次学习中尝试后续目标。")}</p> :
@@ -28,6 +28,7 @@ function RelatedChecks({rows, t}) {
             row.latest==="uncertain" ? t("Independent use is still unconfirmed.","能否独立运用仍待确认。") :
             t("Try explaining the connection without a hint.","试着不用提示说明两者的联系。")}
         </p>}
+      {progressText(row.progress,t) && <p>{progressText(row.progress,t)}</p>}
     </div>)}
   </>;
 }
@@ -267,12 +268,13 @@ export default function SessionReview(props) {
         {view.itemRecovered ? t(" You got it right on your latest try."," 最近一次已答对。") :
           view.repeated && t(" This item needed another look on your latest try."," 最近一次仍需复习此题。")}
       </> : <>
-        {t(`Across ${view.count} sessions on this objective, ${view.wins} included a correct answer and ${view.misses} included a missed or partial answer.`,
-          `本目标共 ${view.count} 次学习，其中 ${view.wins} 次有答对，${view.misses} 次有未答对或部分答对。`)}
-        {view.repeated && t(" An error category recurred."," 同类错误出现多次。")}
-        {view.helped>0 && t(` Support was used in ${view.helped} sessions.`,` 有 ${view.helped} 次在帮助下答对。`)}
-        {view.kind==="recovery" && t(" The latest was correct."," 最近一次已答对。")}
-        {view.recent && t(" The latest still had a gap."," 最近一次仍有未掌握的内容。")}
+        {t(`Across ${view.count} sessions on this objective, ${view.independent} were fully correct without help and ${view.misses} included errors or partial answers.`,
+          `本目标共 ${view.count} 次学习，${view.independent} 次全部独立答对，${view.misses} 次有错误或未完全答对。`)}
+        {view.count>view.independent+view.misses && t(` In the other ${view.count-view.independent-view.misses}, support was used or unclear.`,
+          ` 另有 ${view.count-view.independent-view.misses} 次获得帮助或帮助情况不明。`)}
+        {view.helped>0 && t(` Correct answers with help appeared in ${view.helped} ${view.helped===1?"session":"sessions"}.`,` 有 ${view.helped} 次学习在帮助下答对。`)}
+        {" "}{progressText(view.progress,t,!view.gapDays)}
+        {view.recent && !view.gapDays && !view.progress?.setback && t(" The latest still had a gap."," 最近一次仍有未掌握的内容。")}
       </>}</p>
       {view.filtered && <p>{t("Only attempts matching this version are included.","仅比较当前版本的作答。")}</p>}
       {view.expanded && <p>{t("Includes earlier graded sessions beyond the latest 20 records.",

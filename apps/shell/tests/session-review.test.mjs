@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {laterQuiz,subjectPairs,quizHistory,compareMethods,sessionsForObjective,sessionsForQuiz,compareSessions,extendedReport,exercise} from "../continuous/session-review.mjs";
+import {laterQuiz,progressText,priorReport,subjectPairs,quizHistory,compareMethods,sessionsForObjective,sessionsForQuiz,compareSessions,extendedReport,exercise} from "../continuous/session-review.mjs";
 import {addReviewTask} from "../continuous/review-plan.mjs";
 
 const methodReport={method:"analogy",report:"helped",checks:2,independent:1,misses:0,
@@ -53,6 +53,44 @@ test("all four exercise choices remain effective together, including reassessmen
     }
     assert.match(run({challenge:"transfer"}),/same level/);
   }
+});
+
+test("mixed sessions count once, and only completely unassisted sessions extend progress",()=>{
+  const mixed=[["a",false],["a",true],["a",false],["b",false],["c",true,true],["d",true],["e",true]];
+  const view=evaluate(...mixed);
+  assert.deepEqual([view.count,view.independent,view.helped,view.misses],[5,2,1,2]);
+  assert.deepEqual(view.progress,{recurring:{application:2},independentRun:2,setback:false});
+  assert.deepEqual(evaluate(...mixed,["f",true,true]).progress,
+    {recurring:{application:2},independentRun:0,setback:false});
+  assert.deepEqual(evaluate(...mixed,["f",false]).progress,
+    {recurring:{application:3},independentRun:0,setback:true});
+  assert.deepEqual(evaluate(...mixed.slice(0,3),["d",true]).progress.recurring,{});
+  assert.equal(evaluate(["a",false],["a",true],["b",false]).progress.setback,false);
+  const fresh=evaluate(...mixed,["f",false]);
+  assert.match(exercise(fresh,en=>en),/one new example/);
+  assert.doesNotMatch(exercise(view,en=>en),/one new example/);
+  assert.match(exercise({...fresh,practice:{challenge:"foundation"}},en=>en),/Explain the first step/);
+  assert.match(progressText(view.progress,en=>en),/Flagged for review in 2 sessions.*Applying the idea.*last 2/);
+  assert.match(progressText(view.progress,(_,zh)=>zh),/运用概念.*独立答对/);
+});
+
+test("disputed and free-form classifications are never used as recurring patterns",()=>{
+  const data=report(["a",false],["b",false],["c",false],["d",false]);
+  data.evidence[0].error_type="deviation";
+  data.attempts[2].error_type=data.attempts[3].error_type="private";
+  const review=()=>sessionsForObjective(data,1000,20000);
+  assert.deepEqual(review().progress.recurring,{});
+  assert.doesNotMatch(JSON.stringify(review()),/private/);
+  data.attempts[2].error_type=data.attempts[3].error_type="metacognitive";
+  assert.deepEqual(review().progress.recurring,{metacognitive:2});
+  assert.deepEqual(sessionsForObjective(data,4000,20000),{status:"few"});
+});
+
+test("method progress is local to the latest report included in that review",()=>{
+  const prior={...methodReport,progress:{recurring:{structural:2},independentRun:1,setback:false}};
+  assert.equal(compareMethods([prior,later])[0].progress,undefined);
+  assert.deepEqual(compareMethods([prior,{excluded:true,token:"z"}])[0].progress,prior.progress);
+  assert.match(priorReport(later,en=>en),/Analogy.*didn’t find it helpful/);
 });
 
 function report(...events) {
@@ -119,6 +157,20 @@ const complete=(s,pass)=>[{...record(s,pass),seq:0,payload:{phase:"submitted",an
 const history=(sessions,records)=>quizHistory({
   listSessions:async()=>sessions, listRecords:async id=>records[id] ?? assert.fail("out of scope")
 },r=>r.payload,"st","sc","me","a",5);
+
+test("a recurring quiz item requires later attempts on the same version and says nothing about help",async()=>{
+  const c=session("a:retry:2",30);
+  const saved=await history([a,b,c],{a:complete(a,false),[b.id]:complete(b,false),[c.id]:complete(c,true)});
+  const props={quiz:{...quiz,...grade(true),phase:"reviewing"},
+    readCurrent:async()=>({...grade(true),version,sessionId:c.id}),readHistory:async()=>saved};
+  const run=after=>laterQuiz(props,{since:5,now:35,after});
+  const result=await run(7);
+  assert.deepEqual(result.recurringItem,{item:1,misses:2,resolved:true});
+  assert.equal("independent" in result,false);
+  assert.equal((await run(10)).recurringItem,undefined);
+  saved[0].version="another-quiz";
+  assert.equal((await run(7)).recurringItem,undefined);
+});
 
 test("only terminal grades for the current learner, stage and quiz after consent",async()=>{
   const results=await history([session("a:retry:3",1),session("aa",10),{...a,status:"active"},
@@ -218,6 +270,18 @@ test("long gaps, fresh contrary evidence and due reviews qualify the exercise",(
   assert.equal(review.followup,"correct");
   assert.equal(review.gapDays,1);
   assert.equal(review.kind,"recall");
+});
+
+test("an existing dismissal still matches the same sessions after the progress upgrade",async()=>{
+  const data=report(["first",false],["second",true,true]);
+  const props={pathId:"math",workspace:"study",report:data,readCurrent:async()=>({workspace:"study",report:data})};
+  const result=await compareSessions(props,1000,20000);
+  assert.equal(result.fingerprint,"607c7bebd21e718b65a42f430758ae4e07099a3f9daaacbe9f262d0682cd3f6f");
+  data.evidence[1].hints_used=0;
+  data.attempts[1].independent=true;
+  const corrected=await compareSessions(props,1000,20000);
+  assert.notEqual(corrected.fingerprint,result.fingerprint);
+  assert.equal(corrected.progress.independentRun,1);
 });
 
 test("extended windows reconcile attempt order without hiding a distant contradiction",async()=>{

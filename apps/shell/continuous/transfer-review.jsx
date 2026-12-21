@@ -3,7 +3,7 @@
 import {useEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {quizVersion} from "./quiz-version.mjs";
-import {methodLabels, laterQuiz, sameObjective, subjectPairs} from "./session-review.mjs";
+import {priorReport, laterQuiz, sameObjective, subjectPairs, progressText} from "./session-review.mjs";
 import css from "./learning-review.module.css";
 
 function Subjects({rows,other,first,second,labels,t}) {
@@ -18,12 +18,16 @@ function Subjects({rows,other,first,second,labels,t}) {
           g.positive ? t("Helped","有帮助") : g.negative ? t("Didn’t help","没有帮助") : t("Unsure","不确定")}</strong>
         <p>{t(`${g.independent} correct without help, ${g.misses} with errors, ${g.uncertain} assisted or unclear.`,
           `独立答对 ${g.independent} 次，有错误 ${g.misses} 次，有帮助或不明确 ${g.uncertain} 次。`)}</p>
-        <p>{!g.latest ? t("No check since the latest report.","最近反馈后暂无测验。") :
+        {g.delayed+g.delayedMisses>0 && <p>{t(
+          `At least a day later · ${g.delayed} correct without help, ${g.delayedMisses} with errors.`,
+          `至少一天后，独立答对 ${g.delayed} 次，有错误 ${g.delayedMisses} 次。`)}</p>}
+        {progressText(g.progress,t,false) && <p>{t("Since the latest report","最近一次反馈后")} · {progressText(g.progress,t,false)}</p>}
+        {(g.stale || !(g.progress?.independentRun>1)) && <p>{!g.latest ? t("No check since the latest report.","最近反馈后暂无测验。") :
           g.stale ? t("Last checked at least 30 days ago.","上次测验在至少 30 天前。") :
           g.latest==="miss" ? t("Most recent check had an error.","最近一次有错误。") :
           g.latest==="uncertain" ? t("Independent recall is unclear.","独立回忆情况不明。") :
           g.days>0 ? t("Correct without help after a day or more.","至少一天后独立答对。") :
-          t("Correct without help on the same day.","当天独立答对。")}</p>
+          t("Correct without help on the same day.","当天独立答对。")}</p>}
       </section>)}
       {(mixed || differing || a.disagrees || b.disagrees) && <p>{mixed ?
         t("Evidence varies within a subject. Try a fresh problem in each.","同一科目的结果不一致。请分别试做新题。") :
@@ -39,7 +43,8 @@ function AcrossBooks({result,t}) {
   const {quiz,books,additional,after}=result;
   return <section className={css.method}>
     <strong>{books.length>1 ? t("Shared books","共同书籍") : t("Shared book","共同书籍")} · {books.join(" · ")}</strong>
-    {result.method && <p>{t("Reported before the path check","路径测验前的反馈")} · {methodLabels(t)[result.method]}</p>}
+    {result.method && <p>{priorReport(result,t)}</p>}
+    {progressText(result.progress,t) && <p>{t("On the learning path","在学习路径中")} · {progressText(result.progress,t)}</p>}
     {additional && <p>{t("This quiz also draws on another book.","这次测验还涉及其他书籍。")}</p>}
     {!after ? <p>{t("First complete an independent check on the path objective.","请先在路径目标中独立完成测验。")}</p> :
       !quiz ? <p>{t("No verified attempt on this quiz version after the independent check.",
@@ -47,6 +52,11 @@ function AcrossBooks({result,t}) {
       <>
         <p>{t(`After an unaided path success, ${quiz.checks} quiz attempts included ${quiz.misses} with errors.`,
           `路径独立答对后，共 ${quiz.checks} 次测验，其中 ${quiz.misses} 次有误。`)}</p>
+        {quiz.recurringItem && <p>{t(
+          `Question ${quiz.recurringItem.item} was missed or partial on ${quiz.recurringItem.misses} attempts.`,
+          `第 ${quiz.recurringItem.item} 题有 ${quiz.recurringItem.misses} 次未完全答对。`)}
+          {" "}{quiz.recurringItem.resolved ? t("You answered it correctly on the latest try.","最近一次已答对。") :
+            t("Try that step again with the book open.","请对照书本重试这一步。")}</p>}
         <p>{quiz.latest ? t("The latest attempt was correct.","最近一次作答正确。") :
           t("The latest attempt still had an error.","最近一次仍有错误。")}
           {" "}{quiz.days>0 && t("You tried again at least a day later. ","至少隔一天后再次尝试。")}{t("Help isn’t tracked here. Which step from the book did you reuse?",
@@ -86,8 +96,19 @@ export default function TransferReview({recipient,view,t,props,labels}) {
       if (peer) body.peer=peer;
       if (point) Object.assign(body,{point,scope});
       job.signal.throwIfAborted();
+      // Finish the potentially slow local scan before the gateway rechecks the
+      // selected books and permissions. Never send quiz answers or retry history.
+      let history;
+      if (quiz && point) {
+        if (!Number.isFinite(data.since) || data.since<=0) throw Error("changed");
+        history=await props.readHistory(data.since,job.signal);
+        job.signal.throwIfAborted();
+      }
       const result=await gatewayPost("/study-context/teaching/compare",body,false,job.signal);
-      if (quiz && point && result.after) result.quiz=await laterQuiz(props,result,job.signal);
+      if (quiz && point && result.after) {
+        if (result.since!==data.since) throw Error("changed");
+        result.quiz=await laterQuiz({...props,readHistory:async()=>history},result,job.signal);
+      }
       if (!quiz && !sameObjective(report,await readCurrent(),workspace)) throw Error("changed");
       job.signal.throwIfAborted();
       if (document.hidden || !navigator.onLine) return;

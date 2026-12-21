@@ -609,6 +609,19 @@ This is a proposal for the next part of 3C. It introduces no storage or permissi
 
 **Before changing storage** · Compare replay from originals with the smallest extension using synthetic copies. Test independent subjects, repeated errors followed by improvement, delayed corrections, source withdrawal, multiple sessions, deletion and downgrade. Require owner review under AGENTS.md §5 for a format change. The default keeps the current format. An extension must be removable without changing grades or assignments. Disable its readers and writers first, verify the old version can reopen the same original data and retain learner corrections. Never repopulate from paused intervals or previously declined evidence.
 
+#### Reviewing progress across subjects and books · 21 December 2026
+
+**Work 3C · L6–L8 partial.** [ADR 0057](../adr/0057-reviewing-progress-across-subjects-and-books.md) sets the evidence boundaries. Use the existing review controls with learner guidance and review suggestions enabled.
+
+1. **Review attempts → Compare sessions.** Mix a correct answer and two similar mistakes in one session. Verify one missed session. Repeat the tag in a second session, then record assistance, two independent successes and a later error. Check the exercise, corrected results, delayed assessment, earlier dismissals and consent cutoff. Exercise the expanded native history as well as a compact report.
+2. **Compare methods → Compare subjects.** Compare the same method under different subject assignments. Verify that a learner report can disagree with performance. Change the reporting interval, exclude and restore the report and correct the original. Check that the progress summary follows only eligible evidence. Keep independent performance, support and attempts with errors separate.
+3. **Check linked objectives.** Use two direct objectives with different book assignments. Show the prior method and learner response, then only later checks for the next objective. Exclude the report and confirm the eligible grades remain. A later assisted baseline blocks the comparison.
+4. **Classroom → Compare with a path.** Pause the local read, change the book revision under the same title, resume and require a fresh selection. Confirm the previous selection no longer works and a different quiz version contributes no retries. Verify repeated questions, a recovered item, a later setback and offline clearing. Inspect the outgoing request for private quiz data.
+
+Run `deploy/tests/check_learning_session_parity.py` in the gateway environment with Node on PATH. The 625 four-session combinations include visual help, unknown help, partial and mixed sessions. Compare counts and progress for both projections. Use `test_path_reassessment`, `test_teaching_transfer`, `apps/shell/tests/session-review.test.mjs`, `deploy/tests/check_learner_ui.cjs` and the restored native `--method-recovery` check for decisions, scope and recovery.
+
+**Remaining** · Continue with uncertain and conflicting observations across reassignment, corrections and changing editions. Keep evidence reviewable, preserve explicit choices and avoid inferring sensitive traits. Use the mapping above before proposing storage. Live destinations and physical devices remain separate.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

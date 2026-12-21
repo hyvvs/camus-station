@@ -2,7 +2,7 @@
 
 import {useState} from "react";
 import TransferReview from "./transfer-review.jsx";
-import {compareMethods, methodLabels} from "./session-review.mjs";
+import {compareMethods, methodLabels, progressText} from "./session-review.mjs";
 import css from "./learning-review.module.css";
 
 export default function MethodReview({rows,t,change,busy,recent,comparison}) {
@@ -31,16 +31,17 @@ export default function MethodReview({rows,t,change,busy,recent,comparison}) {
         {(g.delayed+g.delayedMisses)>0 && <p>{t(`At least a day later · ${g.delayed} correct without help, ${g.delayedMisses} with errors.`,
           `至少一天后，独立答对 ${g.delayed} 次，有错误 ${g.delayedMisses} 次。`)}</p>}
       </>}
+      {progressText(g.progress,t,false) && <p>{t("Since the latest report","最近一次反馈后")} · {progressText(g.progress,t,false)}</p>}
       {(g.mixedChecks || g.disagrees) && <p>{g.mixedChecks ?
         t("Later results were mixed. Which step still needs work?","后续表现不一。哪一步还需要练习？") :
         t("The results and your feedback differ. Try another problem before deciding.","后续成绩和反馈不一致。再做一道题后再判断。")}</p>}
-      <p>{!g.latest ? t("No separate check since the latest report. Try a new problem without hints.",
+      {(g.stale || !(g.progress?.independentRun>1)) && <p>{!g.latest ? t("No separate check since the latest report. Try a new problem without hints.",
         "最近一次反馈后暂无单独测验。请尝试独立完成新题。") :
         g.stale ? t("The last check is at least 30 days old. Check again.","上次测验已过去至少 30 天。请重新检查。") :
         g.latest==="miss" ? t("The latest check had an error.","最近一次测验仍有错误。") :
         g.latest==="uncertain" ? t("The latest check didn’t confirm independent recall.","最近一次测验未确认能独立回忆。") :
         g.days<1 ? t("Correct without help. Try again on another day.","已独立答对。请改天再试。") :
-        t("Correct without help on the latest check.","最近一次测验独立答对。")}</p>
+        t("Correct without help on the latest check.","最近一次测验独立答对。")}</p>}
     </section>)}
     {!corrected && !busy && groups.length>0 && <TransferReview {...comparison} labels={labels}/>}
     {corrected && <p role="status">{t("Preview only. Reset to exclude or restore a report.","仅预览。重置后可排除或恢复反馈。")}</p>}

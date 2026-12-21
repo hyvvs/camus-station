@@ -269,6 +269,40 @@ class PathReview(unittest.TestCase):
         return dict(self.scope,objective="shared",token=review["methods"][0]["token"],
                     window=review["window"],excluded=excluded)
 
+    def test_recurring_errors_and_progress_belong_to_one_feedback_period(self):
+        self.method_fixture()
+        for day, sid in ((1,"first"), (1.1,"first"), (2,"second")):
+            self.grade(day,sid,"partial")
+            self.progress["quiz_attempts"][-1]["error_type"]="application"
+        self.grade(1.2,"first")
+        self.grade(3,"third")
+        self.grade(4,"fourth")
+        row, = self.methods()
+        self.assertEqual((row["checks"], row["misses"], row["independent"]), (4,2,2))
+        self.assertEqual(row["progress"],dict(recurring={"application":2}, independentRun=2,setback=False))
+        self.progress["quiz_attempts"][-1]["visual_context"]={"hints_used":1}
+        self.assertEqual(self.methods()[0]["progress"]["independentRun"],0)
+        self.grade(5,"new","incorrect")
+        self.assertTrue(self.methods()[0]["progress"]["setback"])
+        self.progress["learning_evidence"][2]["error_type"]="structural"
+        self.assertEqual(self.methods()[0]["progress"]["recurring"],{})
+        self.progress["learning_evidence"][2].pop("error_type")
+        self.notes["next"]=dict(self.notes["private key"],updated_at=100+1.5*86400,
+                                 session_id="new lesson",turn_id="next",outcome="not_helped")
+        before, after = self.methods()
+        self.assertNotIn("progress",before)
+        self.assertEqual(after["progress"],dict(recurring={},independentRun=0,setback=True))
+        self.assertEqual(after["report"],"not_helped")
+
+    def test_ambiguous_evidence_and_unrecognized_error_types_give_no_pattern(self):
+        self.method_fixture()
+        for i in range(1,4):
+            self.grade(i,str(i),"incorrect")
+            self.progress["quiz_attempts"][-1]["error_type"]="private label"
+        self.assertEqual(self.methods()[0]["progress"]["recurring"],{})
+        self.progress["learning_evidence"][-1]["evidence_id"]=[]
+        self.assertIsNone(self.methods())
+
     def test_method_feedback_never_counts_as_mastery_or_independent_recall(self):
         self.method_fixture()
         self.grade(0,"same-time")

@@ -117,7 +117,7 @@ def evidence_window(progress, objective, since, now, *, grouped=False):
     questions, seen, old = {}, set(), set()
     for event in events:
         q, uid = event.get("question_id"), event.get("evidence_id")
-        if not label(q) or q in questions or (uid and (not label(uid) or uid in seen)):
+        if not label(q) or q in questions or (uid not in (None, "") and (not label(uid) or uid in seen)):
             return None
         seen.add(uid)
         questions[q] = event
@@ -145,15 +145,64 @@ def evidence_window(progress, objective, since, now, *, grouped=False):
         context = event.get("visual_context", {})
         if not isinstance(context, dict):
             return None
-        hints = (event.get("hints_used"), context.get("hints_used", 0))
+        # The compact native attempt view omits visual hints. Carry only the
+        # effective count into an expanded review, never the visual context.
+        visual = attempt.get("visual_context", {})
+        hints = (event.get("hints_used"), context.get("hints_used", 0),
+                 visual.get("hints_used", 0) if isinstance(visual, dict) else None)
         known = all(type(h) is int and h >= 0 for h in hints)
-        eligible.append((session, dict(index=i, at=at, assessed=assessed, result=result,
-                                        hints=max(hints) if known else None)))
+        fact = dict(index=i, at=at, assessed=assessed, result=result,
+                    hints=max(hints) if known else None)
+        if event.get("error_type") not in (None, "", attempt.get("error_type")):
+            fact["disputed"] = True
+        eligible.append((session, fact))
     selected = []
     for session, fact in eligible:
         if session not in old:
             selected.append(dict(fact, group=groups.setdefault(session, len(groups))))
     return dict(count=len(attempts), entries=selected)
+
+
+# The native mastery schema supplies these codes. Never classify learner
+# text or free-form notes, and count each difficulty once per session.
+DIFFICULTIES = ("application", "structural", "deviation", "metacognitive")
+
+
+def assessment_groups(rows, window):
+    events = {e["question_id"]: e for e in rows["learning_evidence"]}
+    sessions = {}
+    for entry in window["entries"]:
+        attempt = rows["quiz_attempts"][entry["index"]]
+        event = events[attempt["question_id"]]
+        start, end = sorted([entry["at"], entry["assessed"]])
+        group = sessions.setdefault(event["session_id"], dict(
+            start=start, end=end, independent=True, miss=False, difficulties=set()))
+        group["start"] = min(group["start"], start)
+        group["end"] = max(group["end"], end)
+        correct = entry["result"] == "correct"
+        group["miss"] |= not correct
+        group["independent"] &= correct and attempt.get("independent") is True and entry["hints"] == 0
+        category = attempt.get("error_type")
+        if not correct and category in DIFFICULTIES and not entry.get("disputed"):
+            group["difficulties"].add(category)
+    return sessions
+
+
+def difficulty_progress(groups):
+    """Return only closed counts for a single ordered, eligible interval."""
+    if len(groups) < 2 or not any(g["miss"] for g in groups):
+        return {}
+    counts = {code: sum(code in g["difficulties"] for g in groups) for code in DIFFICULTIES}
+    run = 0
+    for g in reversed(groups):
+        if not g["independent"]:
+            break
+        run += 1
+    return {"progress": {
+        "recurring": {k:n for k,n in counts.items() if n >= 2},
+        "independentRun": run,
+        "setback": groups[-1]["miss"] and any(g["independent"] for g in groups[:-1]),
+    }}
 
 
 def linked_results(progress, objective, since, now, *, links=None):
@@ -233,19 +282,7 @@ def linked_results(progress, objective, since, now, *, links=None):
         window = evidence_window(data, None, since, now, grouped=True)
         if window is None:
             return []
-        groups = {}
-        for record in window["entries"]:
-            attempt = data["quiz_attempts"][record["index"]]
-            start, end = sorted([record["at"], record["assessed"]])
-            group = groups.setdefault(record["group"], dict(start=start, end=end, independent=True, miss=False))
-            group["start"] = min(group["start"], start)
-            group["end"] = max(group["end"], end)
-            group["miss"] |= record["result"] != "correct"
-            context = attempt.get("visual_context", {})
-            hints = context.get("hints_used", 0) if isinstance(context, dict) else None
-            group["independent"] &= (attempt.get("independent") is True and record["hints"] == 0
-                                     and type(hints) is int and hints == 0
-                                     and record["result"] == "correct")
+        groups = assessment_groups(data, window)
         ordered = sorted(groups.values(), key=lambda g: g["start"])
         if any(a["end"] >= b["start"] for a, b in zip(ordered, ordered[1:])):
             return []
@@ -266,6 +303,7 @@ def linked_results(progress, objective, since, now, *, links=None):
             baseline = before[-1]
             later = [g for g in after if g["start"] > baseline["end"]]
             if baseline["independent"] and later:
+                row.update(difficulty_progress(later))
                 row.update(independent=sum(g["independent"] for g in later),
                            misses=sum(g["miss"] for g in later), checks=len(later),
                            days=int((later[-1]["start"] - baseline["end"]) // 86400),
@@ -300,6 +338,7 @@ async def older_results(app, principal, workspace, path, version, objective, sin
                 if "method" in baseline:
                     for row in rows:
                         row["method"] = baseline["method"]
+                        row["report"] = baseline["report"]
         if links and any(point.get("topic_source_ids") for a,b,_ in links for point in (a,b)):
             await attach_books(app, principal, workspace, path, version, links)
         return result

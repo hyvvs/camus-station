@@ -4,7 +4,7 @@ import unicodedata
 from collections import Counter
 
 from material_resolution import digest
-from teaching_path import evidence_window
+from teaching_path import assessment_groups, difficulty_progress, evidence_window
 
 
 # Labels only. Never classify the actual text of a conversation, a preference,
@@ -34,7 +34,6 @@ def checks(progress, objective, since, now):
     """Collapse a session once. Repeating a question cannot add another vote."""
     rows = {}
     shared = set()
-    sessions = {}
     for field in ("quiz_attempts", "learning_evidence"):
         data = progress.get(field)
         if not isinstance(data, list) or not all(isinstance(r, dict) for r in data):
@@ -56,19 +55,7 @@ def checks(progress, objective, since, now):
     window = evidence_window(rows, None, since, now, grouped=True)
     if window is None:
         return None
-    events = {e["question_id"]: e for e in rows["learning_evidence"]}
-    for entry in window["entries"]:
-        attempt = rows["quiz_attempts"][entry["index"]]
-        sid = events[attempt["question_id"]]["session_id"]
-        start, end = sorted([entry["at"], entry["assessed"]])
-        group = sessions.setdefault(sid, dict(start=start, end=end, independent=True, miss=False))
-        group["start"] = min(group["start"], start)
-        group["end"] = max(group["end"], end)
-        group["miss"] |= entry["result"] != "correct"
-        context = attempt.get("visual_context", {})
-        hints = context.get("hints_used", 0) if isinstance(context, dict) else None
-        group["independent"] &= (attempt.get("independent") is True and entry["hints"] == 0
-                                 and type(hints) is int and hints == 0)
+    sessions = assessment_groups(rows, window)
     ordered = sorted(sessions.values(), key=lambda g: g["start"])
     if any(a["end"] >= b["start"] for a, b in zip(ordered, ordered[1:])):
         return None
@@ -163,6 +150,7 @@ def method_results(progress, objective, since, now, *, at_check=None):
                 summary["latest"] = "independent"
             else:
                 summary["latest"] = "uncertain"
+        summary.update(difficulty_progress(later))
         if later:
             summary["stale"] = now / 1000 - later[-1]["end"] >= 30 * DAY
         rows.append((digest([objective, key, note]), summary))

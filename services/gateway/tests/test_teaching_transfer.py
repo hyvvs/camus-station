@@ -79,6 +79,64 @@ class Transfer(unittest.TestCase):
         self.sources[1]["metadata"] = {}
         self.assertNotIn("books", link())
 
+    def test_only_later_objective_sessions_show_recurrence_across_books(self):
+        def link():
+            return self.post("window", **self.scope, objective="shared", linked=True)["linked"][0]
+        for day in (4,5):
+            self.grade(day, "later-"+str(day), "partial", objective="elsewhere")
+            self.progress["quiz_attempts"][-1]["error_type"]="structural"
+        for day in (6,7):
+            self.grade(day, "later-"+str(day), objective="elsewhere")
+        row = link()
+        self.assertEqual(row["books"], [["Book a"], ["Book b"]])
+        self.assertEqual(row["report"], "helped")
+        self.assertEqual((row["checks"],row["independent"],row["misses"]),(5,3,2))
+        self.assertEqual(row["progress"], dict(recurring={"structural":2},independentRun=2,setback=False))
+        self.post("method-choice", **self.decision())
+        revised = link()
+        self.assertNotIn("method",revised)
+        self.assertNotIn("report",revised)
+        self.assertEqual(revised["progress"],row["progress"])
+        self.grade(8, "recent-source", hints=1)
+        self.assertNotIn("progress",link())
+
+    def test_subjects_keep_separate_misses_even_for_identical_question_and_session_ids(self):
+        for day in (4,5):
+            self.grade(day,"check-"+str(day),"incorrect")
+            self.progress["quiz_attempts"][-1]["error_type"]="application"
+        self.peer["quiz_attempts"]=copy.deepcopy(self.progress["quiz_attempts"])
+        self.peer["learning_evidence"]=copy.deepcopy(self.progress["learning_evidence"])
+        for attempt in self.peer["quiz_attempts"][-2:]:
+            attempt["error_type"]="metacognitive"
+        self.grade(6,"latest")
+        body = self.bind()
+        other, = self.post("compare", **self.choose(body,"ethics"))["methods"]
+        own, = self.methods()
+        self.assertEqual(other["progress"],dict(recurring={"metacognitive":2},independentRun=0,setback=True))
+        self.assertEqual(own["progress"],dict(recurring={"application":2},independentRun=1,setback=False))
+        self.assertEqual([own["report"],other["report"]],["helped","not_helped"])
+
+    @patch("teaching_transfer.inspect_source")
+    def test_recheck_edition_after_selection_and_during_final_authorization(self, inspect):
+        body = self.lesson()
+        self.books[1]["title"]=self.books[0]["title"]
+        preview = self.post("compare", **body, peer="math")
+        self.assertEqual(preview["goals"],[dict(id="shared",name="Foundation")])
+        query = self.choose(body, "math")
+        self.books[0]["revision"] += 1
+        self.post("compare",409,**query)
+        fresh = self.choose(body, "math")
+        self.assertEqual(self.post("compare",**fresh)["report"],"helped")
+        inspect.reset_mock()
+        def change(*args):
+            if inspect.await_count == 3:
+                self.books[0]["revision"] += 1
+        inspect.side_effect = change
+        self.post("compare",409,**fresh)
+        self.assertGreaterEqual(inspect.await_count,3)
+        self.sources[0]["source_id"]="book-b"
+        self.assertEqual(self.post("compare", **body, peer="math")["goals"],[])
+
     def test_unrelated_objective_in_session_and_visual_assistance_prevent_credit(self):
         def link():
             return self.post("window", **self.scope, objective="shared", linked=True)["linked"][0]
@@ -114,6 +172,44 @@ class Transfer(unittest.TestCase):
         result = self.post("compare", **self.choose(self.request(self.scope), "ethics"))
         self.assertEqual(result["methods"], [])
         self.assertEqual(self.peer, original)
+
+    def test_reassign_during_comparison_requires_fresh_subject_choices_and_keeps_native_grades(self):
+        body = self.bind()
+        query = self.choose(body, "ethics")
+        original = copy.deepcopy(self.peer)
+        # Another session changes the assignment while the assessment is read.
+        self.after = lambda: self.assign(self.other,self.choice)
+        self.post("compare",409,**query)
+        self.after = None
+        self.post("compare",409,**query)
+        self.assertEqual(self.post("compare", **self.request(self.scope))["paths"],[])
+        self.assertEqual(self.peer,original)
+        self.assertEqual(self.methods()[0]["report"],"helped")
+
+    @patch("teaching_transfer.inspect_source")
+    def test_older_patterns_cannot_override_new_assistance_or_reopen_corrected_feedback(self, inspect):
+        body = self.lesson()
+        for day in (4,5):
+            self.grade(day,"uncertain-"+str(day),"incorrect")
+            self.progress["quiz_attempts"][-1]["error_type"]="deviation"
+        self.grade(6,"latest")
+        query = self.choose(body,"math")
+        value = self.post("compare",**query)
+        self.assertEqual(value["progress"],dict(recurring={"deviation":2}, independentRun=1,setback=False))
+        self.assertEqual(value["report"],"helped")
+        self.notes["private key"]["updated_at"] = 100+7*86400
+        self.notes["private key"]["outcome"] = "not_helped"
+        self.revision += 1
+        self.progress["version"] = self.revision
+        self.post("compare",409,**query)
+        fresh = self.choose(body,"math")
+        corrected = self.post("compare",**fresh)
+        self.assertNotIn("report",corrected)
+        self.assertEqual(corrected["progress"],value["progress"])
+        self.progress["quiz_attempts"][-1]["visual_context"] = {"hints_used":1}
+        assisted = self.post("compare",**fresh)
+        for key in ("after","progress","method","report"):
+            self.assertNotIn(key,assisted)
 
     def test_disallow_self_comparison_and_pause_while_reading(self):
         body = self.bind()

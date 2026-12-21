@@ -9,7 +9,7 @@ from merge_contracts.study_context import ContextError, NativePointer
 from source_access import inspect_source
 from study_citations import KIND as CITATIONS, lesson_key, lesson_state
 from teaching_methods import checks, label
-from teaching_path import path_scope
+from teaching_path import difficulty_progress, path_scope
 
 
 def current(ok):
@@ -81,7 +81,9 @@ async def assigned_books(app, principal, workspace, sources, goals):
         key = book["id"]
         ready = (key not in titles and book.get("status") == "ready" and label(book.get("title"))
                  and type(book.get("revision")) is int and book["revision"] > 0)
-        titles[key] = book["title"][:120] if ready else None
+        # Reused identifiers and equal titles cannot prove the same edition.
+        # Keep the native revision inside the comparison proof, never the UI.
+        titles[key] = (book["title"][:120], book["revision"]) if ready else None
     return {goal:{k:titles[k] for k in books} for goal,books in ids.items()
             if all(titles.get(k) for k in books)}
 
@@ -93,11 +95,13 @@ async def attach_books(app, principal, workspace, path, version, links):
     books = await assigned_books(app, principal, workspace, value.get("sources"), goals.values())
     if not books:
         return
-    current((await topic(app, principal, workspace, path))["path_revision"] == version)
+    latest = await topic(app, principal, workspace, path)
+    current(latest["path_revision"] == version)
+    current(books == await assigned_books(app, principal, workspace, latest.get("sources"), goals.values()))
     for a,b,row in links:
         source, target = books.get(a["id"]), books.get(b["id"])
         if source and target and source.keys().isdisjoint(target):
-            row["books"] = [list(source.values()), list(target.values())]
+            row["books"] = [[title for title, _ in side.values()] for side in (source, target)]
 
 
 def quiz_matches(scene, version):
@@ -144,7 +148,7 @@ async def classroom_sources(service, principal, stage, scene, version, guard):
     for claim in saved["claims"]:
         await inspect_source(selection, principal, claim["origin"], guard)
     await guard()
-    return workspace, books
+    return workspace, books, digest(saved)
 
 
 def later_baseline(progress, objective, since, now, key, hidden):
@@ -159,13 +163,15 @@ def later_baseline(progress, objective, since, now, key, hidden):
     if any(e.get("knowledge_point_id")==objective and e["timestamp"]>last["end"]
            for e in progress["learning_evidence"]):
         return {}
-    result = {"after":math.ceil(last["end"] * 1000)}
+    ordered = sorted(sessions.values(), key=lambda row:row["start"])
+    result = {"after":math.ceil(last["end"] * 1000), **difficulty_progress(ordered)}
     from teaching_methods import method_results
     observations = method_results(progress,objective,since,now,at_check=last["end"])
     if observations and len(observations)==1:
         identity,summary=observations[0]
         if hidden.get(digest(["method-review",key,identity])) != -1:
             result["method"] = summary["method"]
+            result["report"] = summary["report"]
     return result
 
 
@@ -213,7 +219,7 @@ async def compare(service, principal, data, check):
         if not match:
             await guard()
             return dict(paths=[], reason="unlinked")
-        workspace, lesson_books = match
+        workspace, lesson_books, lesson_stamp = match
     else:
         workspace = recipient.reference.id
     work = NativePointer.from_payload(dict(reference=dict(engine="tutor",kind="workspace",id=workspace),
@@ -254,9 +260,7 @@ async def compare(service, principal, data, check):
     current(peer in paths)
     target = {"recipient":work.to_payload(), "pathId":peer}
     target_window = await window(target)
-    result["scope"] = digest([data["window"], peer, target_window["window"]])
-    if "point" in data:
-        current(result["scope"] == data["scope"])
+    scope = [data["window"], peer, target_window["window"]]
     detail = await topic(service.app, principal, workspace, peer)
     await guard()
     progress = await native(service.app, principal, workspace, "mastery-paths/progress/" + segment(peer))
@@ -265,15 +269,26 @@ async def compare(service, principal, data, check):
     await guard()
     if classroom:
         books = await assigned_books(service.app,principal,workspace,detail.get("sources"),goals.values())
+        await guard()
         goals = {k:g for k,g in goals.items() if lesson_books.intersection(books.get(k, {}))}
+        # The client can finish reading local history before the final
+        # authorization and grade checks. Bind that lower bound to the choice.
+        result["since"] = max(initial["since"],target_window["since"])
+        scope.append(result["since"])
+        scope.extend([lesson_stamp, data["scene"], data["version"],
+                      {k:books[k] for k in goals}])
     result["goals"] = [dict(id=k, name=p["name"][:160]) for k,p in goals.items()]
+    # The prompt to choose a goal and the result must refer to the same
+    # authorized sources. Grades can change, so always read those afresh.
+    result["scope"] = digest([scope, result["goals"]])
     if "point" in data:
+        current(result["scope"] == data["scope"])
         point = data["point"]
         current(point in goals)
         if classroom:
-            since = max(initial["since"],target_window["since"])
-            result.update(since=since, now=initial["now"],
-                          books=[title for k,title in books[point].items() if k in lesson_books],
+            since = result["since"]
+            result.update(now=initial["now"],
+                          books=[title for k,(title, _) in books[point].items() if k in lesson_books],
                           additional=bool(lesson_books.difference(books[point])))
             result.update(later_baseline(progress,point,since,initial["now"],
                                          path_scope(key,peer), settings["hidden"]))
@@ -287,5 +302,10 @@ async def compare(service, principal, data, check):
     current((await window(source))["window"] == data["window"])
     if classroom:
         current(await classroom_sources(service,principal,recipient,data["scene"],data["version"],guard) == match)
+        latest = await topic(service.app, principal, workspace, peer)
+        current(latest["path_revision"] == detail["path_revision"])
+        await guard()
+        current(await assigned_books(service.app, principal, workspace, latest.get("sources"),
+                                     goals.values()) == {k:books[k] for k in goals})
     await guard()
     return result

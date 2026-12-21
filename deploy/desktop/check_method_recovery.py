@@ -39,11 +39,14 @@ service.record_learner_profile(path,fields={},session_id='fixture-'+phase,turn_i
             outcome='helped' if positive else 'not_helped',strategy='analogy' if phase!='correct' else 'example')])
 if phase!='correct':
     with store.transaction(path) as tx:
-        for i in range(3 if positive else 1):
+        # Use the real native grader. Two application tags on the peer
+        # are followed by two separate, unassisted successes.
+        for i in range(3 if positive else 4):
+            missed=i==2 if positive else i<2
             service._apply_grade(tx.progress,question_id='test-'+str(i),knowledge_point_id='method-demo',
-                module_id='module',user_answer='B' if i==2 else 'A',expected_answer='A',
-                question_type='single_choice',assistance_used=i==1,session_id='graded-'+str(i),
-                verdict={'result':'incorrect' if i==2 else 'correct'})
+                module_id='module',user_answer='B' if missed else 'A',expected_answer='A',
+                question_type='single_choice',assistance_used=positive and i==1,session_id='graded-'+str(i),
+                verdict={'result':'incorrect' if missed else 'correct'})
         tx.touch()
 else:
     current=store.load(path)
@@ -119,7 +122,8 @@ def prepare_review(project, request, compose):
         answer=teaching('compare',**query,point='method-demo',scope=preview['scope'])
         row,=answer['methods']
         assert row['method']=='analogy' and row['report']=='not_helped'
-        assert (row['checks'],row['independent'],row['misses'])==(1,1,0)
+        assert (row['checks'],row['independent'],row['misses'])==(4,2,2)
+        assert row['progress']==dict(recurring={'application':2},independentRun=2,setback=False)
         assert 'token' not in row
         return dict(query,point='method-demo',scope=preview['scope'])
 
@@ -143,6 +147,7 @@ def prepare_review(project, request, compose):
     row,choice=evidence()
     assert row['method']=='analogy' and row['report']=='helped'
     assert (row['checks'],row['independent'],row['misses'],row['latest'])==(3,1,1,'miss')
+    assert row['progress']==dict(recurring={},independentRun=0,setback=True)
     before_exclusion = teaching('changes')
     assert set(before_exclusion) == {'changeId'}
     assert teaching('method-choice',**choice,excluded=True)['changed']
@@ -169,6 +174,7 @@ def prepare_review(project, request, compose):
         assert teaching('changes') != signal
         restored,old=evidence()
         assert restored['checks']==3 and restored['latest']=='miss'
+        assert restored['progress']==row['progress']
         previous=compare()
         record('correct')
         teaching('compare',409,**previous)
@@ -177,7 +183,7 @@ def prepare_review(project, request, compose):
         teaching('method-choice',409,**old,excluded=True)
         revised,_=evidence()
         assert revised['method']=='example' and revised['report']=='not_helped'
-        assert revised['checks']==0
+        assert revised['checks']==0 and 'progress' not in revised
         assert teaching("review",**outcome)["handled"]
         assert not recommend()["available"]
         live = teaching('changes')

@@ -27,10 +27,16 @@ def topic(request):
     assert key in ("geometry","ethics")
     if "/progress/" in request.url.path:
         reports=notes if key=="geometry" else {k:dict(n,outcome="helped") for k,n in notes.items()}
+        graded,records=attempts,evidence
+        if key=="ethics" and attempts:
+            graded=[dict(attempts[0],question_id="case"+str(i),timestamp=attempts[0]["timestamp"]+i*.01,
+                         is_correct=False,error_type="deviation") for i in range(2)]
+            records=[dict(evidence[0],question_id=r["question_id"],timestamp=r["timestamp"],
+                          session_id="case-"+str(i),result="incorrect") for i,r in enumerate(graded)]
         return httpx.Response(200,json=dict(book_id=key,version=version,
             modules=[dict(knowledge_points=[dict(id="point",name="Similar triangles"),
                          dict(id="scale",name="Scale drawings",prerequisite_ids=["point"])])],
-            learner_profile=dict(teaching_observations=reports),quiz_attempts=attempts,learning_evidence=evidence))
+            learner_profile=dict(teaching_observations=reports),quiz_attempts=graded,learning_evidence=records))
     assert request.url.path=="/api/mastery-paths/topics/"+key
     assert request.url.params["dt_workspace"]=="study"
     return httpx.Response(200,json=dict(path_id=key,path_revision=version,
@@ -70,6 +76,10 @@ try:
         case.enterContext(patch("teaching_transfer.inspect_source"))
         case.lesson()
         print(json.dumps([200,case.stage["reference"]["id"]]),flush=True)
+        continue
+    if action=="fixture.changeEdition":
+        case.books[0]["revision"]+=1
+        print(json.dumps([200,{}]),flush=True)
         continue
     if action=="fixture.pathRevision":
         version+=1
@@ -118,13 +128,17 @@ async function main(){
         const item=(id,t,correct)=>({id,first:t,last:t,version,phase:"reviewed",sessionId:id,
           answers:{"1":["a"]},results:[{questionId:"1",correct,earned:correct?1:0,status:correct?"correct":"incorrect"}]});
         const older=item("prior",80000000,false);
+        const early=item("early",90000000,false);
         const later=item("later",92000000,true);
         const latest=item("latest",190000000,false);
         const quiz={...latest,phase:"reviewing",questions,stageId,sceneId:"quiz",attemptId:"quiz"};
         const container=document.createElement("article");
         document.querySelector("main").replaceChildren(container);
         createRoot(container).render(<LearningReview quiz={quiz} readCurrent={async()=>latest}
-          readHistory={async()=>[older,later,latest]}/>);
+          readHistory={async()=>{
+            if (window.holdQuiz) await new Promise(resolve=>window.releaseQuiz=resolve);
+            return [older,early,later,latest];
+          }}/>);
       };
       const readCurrent=async()=>({workspace:"study",report:window.activeReport});
       const root=createRoot(document.querySelector("main"));
@@ -159,6 +173,8 @@ async function main(){
      if(u.pathname==="/gateway/auth/csrf")return route.fulfill({json:{csrfToken:"test"}});
      if(!u.pathname.startsWith("/gateway/study-context/teaching/"))return route.abort();
      assert.doesNotMatch(req.postData(),/private answer|private scratch|Similar triangles|session-0|incorrect|mastery_path/);
+     if(u.pathname.endsWith("/compare"))
+       assert.doesNotMatch(req.postData(),/answers|earned|results|sessionId|recurringItem|hints_used/);
      if(req.postData().includes('point"') && !u.pathname.endsWith("/compare")) {
        assert(req.postDataJSON().linked || req.postDataJSON().methods || u.pathname.endsWith("/method-choice"));
        assert.equal(req.postDataJSON().objective,"point");
@@ -336,6 +352,7 @@ async function main(){
    await review.getByText(/These subjects differ/).waitFor();
    await review.getByText("Geometry · Didn’t help",{exact:true}).waitFor();
    await review.getByText("Ethics · Helped",{exact:true}).waitFor();
+   await review.getByText(/Flagged for review in 2 sessions · Interpreting the idea/).waitFor();
    for(const width of [1440,320]){
      await page.setViewportSize({width,height:900});
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -399,7 +416,8 @@ async function main(){
    await review.getByText(/Complete two new graded sessions/).waitFor();
    await page.evaluate(()=>window.practice());
    await compare();
-   await review.getByText(/Across 3 sessions/).waitFor();
+   await review.getByText(/Across 3 sessions.*2 were fully correct without help/).waitFor();
+   await review.getByText(/last 2 sessions correctly without help/).waitFor();
    await review.getByText(/Which approach should this exercise use/).waitFor();
    assert.equal(await control(review,"Start practice").count(),0);
    await review.getByRole("button",{name:/^Path · A question/}).click();
@@ -506,10 +524,25 @@ async function main(){
    await field(review,"Learning path").selectOption("math");
    await field(review,"Objective").waitFor();
    assert.deepEqual(await field(review,"Objective").locator("option").allTextContents(),["Choose an objective","Foundation"]);
+   // Block IndexedDB until the source has been replaced under the same title.
+   await page.evaluate(()=>window.holdQuiz=true);
+   await field(review,"Objective").selectOption("shared");
+   await page.waitForFunction(()=>!!window.releaseQuiz);
+   await new Promise(resolve=>{
+     queue.push(resolve);
+     serviceJob.stdin.write(JSON.stringify(["fixture.changeEdition",{}])+"\n");
+   });
+   await page.evaluate(()=>{window.holdQuiz=false;window.releaseQuiz();});
+   await review.getByText(/Reopen the comparison to verify/).waitFor();
+   assert.doesNotMatch(await review.innerText(),/Shared book|quiz attempts included/);
+   await control(review,"Check again").click();
+   await field(review,"Learning path").selectOption("math");
    await field(review,"Objective").selectOption("shared");
    await review.getByText("Shared book · Book a",{exact:true}).waitFor();
    await review.getByText(/Reported before the path check · Worked example/).waitFor();
-   await review.getByText(/2 quiz attempts included 1 with errors/).waitFor();
+   await review.getByText(/3 quiz attempts included 2 with errors/).waitFor();
+   await review.getByText(/Question 1 was missed or partial on 2 attempts/).waitFor();
+   await review.getByText(/Worked example · You found it helpful/).waitFor();
    await review.getByText(/latest attempt still had an error.*Help isn’t tracked/).waitFor();
    for(const width of [1440,320]){
      await page.setViewportSize({width,height:900});
