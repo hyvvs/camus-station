@@ -25,6 +25,35 @@ harness=tests/agent-runtime/runner-skills-registration.test.ts
 cat >> "$harness" <<'CASES'
 
 describe("Camus dispatch guard",()=>{
+  it("checks original instructions after a worker takeover, with fresh choices on a later message", async()=>{
+    vi.stubEnv("MERGE_DESKTOP","1");
+    try {
+      const first={id:"usk_saved",ownerId:"owner-1",name:"my-method",title:"Study",
+        description:"Study questions",content:"Use diagrams",version:1,
+        createdAt:new Date(),updatedAt:new Date()};
+      const prompt="/my-method Start";
+      const events=[{id:1,ts:1,attempt:0,type:"user_message" as const,data:{text:prompt}}];
+      const choose=(skill:typeof first)=>{
+        mocks.listUserSkills.mockResolvedValue([skill]);
+        mocks.findUserSkillByRef.mockResolvedValue(skill);
+      };
+      choose(first);
+      await runToBuildAgent({prompt,skillId:first.id},events);
+      await runToBuildAgent({prompt,skillId:first.id,attempt:2},events);
+      choose({...first,version:2,content:"Use flashcards"});
+      const meta=makeMeta({prompt,skillId:first.id,attempt:3,claimReason:"orphaned"});
+      const session=await makeEntryTree();
+      const store=makeStore(meta,events);
+      mocks.openEntryStorage.mockResolvedValue(session.getStorage());
+      mocks.getAgentSessionStore.mockResolvedValue(store);
+      mocks.buildAgent.mockClear();
+      await runSession({running:new Map(),shuttingDown:false},meta);
+      expect(mocks.buildAgent).not.toHaveBeenCalled();
+      expect(store.finishSession).toHaveBeenCalledWith(SESSION_ID,WORKER_ID,
+        expect.objectContaining({status:"failed",error:expect.stringContaining("Review it in Skills")}));
+      await runToBuildAgent({prompt,skillId:first.id,attempt:4},[{...events[0],id:5}]);
+    } finally { vi.unstubAllEnvs(); }
+  });
   for (const change of ["edited","removed","replacement"]) {
     it("refuses a " + change + " personal method before dispatch and tools",async()=>{
       const skill = {id:"usk_study",ownerId:"owner-1",name:"my-method",title:"Study",
@@ -41,6 +70,8 @@ describe("Camus dispatch guard",()=>{
           [{...skill,...(change==="edited"?{content:"different",version:2}:{id:"usk_new"})}]);
         await expect(options.transformContext!([])).rejects.toThrow("Review it in Skills");
         await expect(read()).rejects.toThrow("Review it in Skills");
+        await expect(options.streamFn({} as Parameters<StreamFn>[0],
+          {systemPrompt:options.systemPrompt,messages:[]})).rejects.toThrow("Review it in Skills");
         checked=true;
       });
       expect(checked).toBe(true);

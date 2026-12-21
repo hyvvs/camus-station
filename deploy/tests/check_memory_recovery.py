@@ -101,6 +101,11 @@ def worker(phase):
     class Packaged:
         @staticmethod
         def find_spec(fullname, path=None, target=None):
+            if fullname in ("deeptutor.services.camus_skill_guard",
+                            "deeptutor.services.skill.service",
+                            "deeptutor.services.partners.runtime"):
+                file = (directory/"hooks").joinpath(*fullname.split(".")[2:]).with_suffix(".py")
+                return importlib.util.spec_from_file_location(fullname, file)
             if fullname in ("deeptutor.services.session.turns.executor",
                             "deeptutor.services.session.turns.request_preparer"):
                 file = directory/"hooks/session/turns"/(fullname.split(".")[-1]+".py")

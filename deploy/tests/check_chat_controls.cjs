@@ -8,6 +8,15 @@ async function run(base, out) {
     args:["--no-proxy-server","--disable-background-networking","--host-resolver-rules=MAP shell.localhost 127.0.0.1"]});
   const page = await browser.newPage({serviceWorkers:"block"});
   page.setDefaultTimeout(16000);
+  const sent=[], rejected=[];
+  page.on("websocket",socket=>{
+    socket.on("framesent",({payload})=>{
+      if(typeof payload==="string" && payload.includes("_camus_skill_choices"))sent.push(JSON.parse(payload));
+    });
+    socket.on("framereceived",({payload})=>{
+      if(typeof payload==="string" && payload.includes("A selected skill changed"))rejected.push(true);
+    });
+  });
   await page.route("**/*",route=>new URL(route.request().url()).origin === base ? route.continue() : route.abort());
   page.on("pageerror",err=>console.log("Browser error",err.message.slice(0,100)));
   try {
@@ -240,6 +249,22 @@ async function run(base, out) {
     await nativeEdit("Compare observations and examples.");
     assert.equal(await editor.inputValue(),"Private skill navigation draft");
     console.log("Two changes under the open picker required a fresh decision and preserved the draft");
+    if(process.env.CAMUS_CHECK_SKILL_PICKERS==="1"){
+      const check=gate();
+      await option.click();
+      assert.equal((await (await check).json()).versionRef,versionRef);
+      await menu.locator('[role="option"][aria-selected="true"]').filter({hasText:handle}).waitFor();
+      await menu.locator(":scope > summary").click();
+      await nativeEdit("Changed between selection and dispatch.");
+      await editor.press("Enter");
+      for(let i=0;i<100 && !rejected.length;i++)await page.waitForTimeout(100);
+      assert.equal(sent.length,1,"Expected a single versioned native Chat command");
+      assert.deepEqual(sent[0].config._camus_skill_choices,[{id:handle,layer:"account",versionRef}]);
+      assert(sent[0].skills.includes(handle));
+      assert(rejected.length,"Edited skill reached admission without rejection");
+      await nativeEdit("Compare observations and examples.");
+      console.log("Ordinary Chat carried the reviewed version and refused a late edit before model dispatch");
+    }
     if(dual && process.env.CAMUS_CHECK_SKILL_PICKERS==="1"){
       const row=await page.evaluate(async handle=>{
         const response=await fetch("/api/agent/skills");

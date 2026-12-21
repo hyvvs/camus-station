@@ -35,7 +35,8 @@ export function useSkillSelection(engine, context, onPick) {
         return;
       }
       show(null);
-      latest.current(option);
+      if(engine==="tutor")latest.current(option,result);
+      else latest.current(option);
     } catch(e) {
       if(current()){
         show(e.status===409 ? "This skill changed. Reopen the picker to check availability." :

@@ -85,21 +85,34 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
    const digest=hash(source);
    if(digest!=='c857a1e799ad15e79ced386191c6d5ecc64278aeed745932db23633495584428'||prepared.has(file))
     throw Error('Review Classroom skill dispatch before packaging');
-   let output="import { guardPersonalSkills } from '@/lib/camus-skill-guard';\n"+source;
+   let output="import { guardPersonalSkills } from '@/lib/camus-skill-guard';\nimport { skillReceipts } from '@/lib/camus-skill-receipts';\n"+source;
    function patch(anchor, replacement) {
     if(output.split(anchor).length!==2)throw Error('Missing Classroom skill boundary: '+anchor);
     output=output.replace(anchor,replacement);
    }
-   patch('    let userFramesSeen = 0;',`    const skillLease = guardPersonalSkills(() => listSkills(meta.ownerId));
+   patch('    let userFramesSeen = 0;',`    const receipts = !teaching && process.env.MERGE_DESKTOP === '1'
+      ? skillReceipts(meta.ownerId, id, () => skillMessageSeq) : null;
+    const skillLease = guardPersonalSkills(() => listSkills(meta.ownerId), receipts?.record);
+    if (receipts) (await receipts.restore(currentSkills())).forEach(skillLease.track);
     skillLease.track(activeSkill);
+    await skillLease.check();
     let userFramesSeen = 0;`);
    patch('          if (!requestedSkill && !pinnedForCurrentTurn()) activeSkill = selected;',
     `          skillLease.track(selected);
           if (!requestedSkill && !pinnedForCurrentTurn()) activeSkill = selected;`);
+   for (const call of ['adoptPreload(preload, true);','adoptPreload(repair, false);']) {
+    patch(call,call+'\n        await skillLease.check();');
+   }
    patch('      if (requestedSkill) return;',`      preload.requested.forEach(skillLease.track);
       if (requestedSkill) return;`);
    patch('      compactionRuntime?.dispose();\n      compactionRuntime = createAgentCompactionRuntime({',
     '      await skillLease.check();\n      compactionRuntime?.dispose();\n      compactionRuntime = createAgentCompactionRuntime({');
+   patch(`        : (model, context, options) =>
+            streamFn(model, { ...context, systemPrompt: execution.systemPromptForTurn() }, options),`,
+    `        : async (model, context, options) => {
+            await skillLease.check();
+            return streamFn(model, { ...context, systemPrompt: execution.systemPromptForTurn() }, options);
+          },`);
    patch('      tools: execution.tools,\n      // Teaching runs',`      tools: teaching ? execution.tools : execution.tools.map(tool => ({
         ...tool,
         execute: async (...args: Parameters<typeof tool.execute>) => {
@@ -114,7 +127,7 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
    sourceHashes[file]=digest;
    overlayHashes[file]=hash(output);
   }
-  for (const [file,name] of [['classroom-skill-guard.ts','lib/camus-skill-guard.ts'],['source-course.ts','lib/camus-source-course.ts'],['source-course-route.ts','app/api/camus-source/route.ts']]) {
+  for (const [file,name] of [['classroom-skill-receipts.ts','lib/camus-skill-receipts.ts'],['classroom-skill-guard.ts','lib/camus-skill-guard.ts'],['source-course.ts','lib/camus-source-course.ts'],['source-course-route.ts','app/api/camus-source/route.ts']]) {
    const text=canonical(fs.readFileSync(path.join(root,'apps/shell/continuous',file),'utf8'));
    prepared.set(name,text);overlayHashes[name]=hash(text);
   }

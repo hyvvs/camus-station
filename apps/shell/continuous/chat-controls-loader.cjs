@@ -14,6 +14,15 @@ module.exports = function chatControls(source) {
     edit('"use client";', '"use client";\nimport {' + symbol + '} from "@camus/continuous/chat-extensions.jsx";');
   }
   switch (name) {
+    case 'ChatStateAdapter.tsx':
+      edit('"use client";', '"use client";\nimport {retainSkillChoices,skillTurnCommand} from "@camus/continuous/skill-choices.mjs";');
+      edit('resourceSelection: action.selection,',
+        'resourceSelection: {...action.selection, skills:retainSkillChoices(session.resourceSelection.skills,action.selection.skills)},');
+      edit('resourceSelection: {skills:[...effectiveResources.skills],mcp:',
+        'resourceSelection: {skills:retainSkillChoices(effectiveResources.skills,[...effectiveResources.skills]),mcp:');
+      edit('      const originalRequest = replaySnapshot?.submissionRequest;',
+        '      command = skillTurnCommand(command, effectiveResources.skills);\n      const originalRequest = replaySnapshot?.submissionRequest;');
+      break;
     case 'ChatWorkspace.tsx':
       use('MainComposer');
       edit('              <ChatComposer\n', '              <MainComposer>\n              <ChatComposer\n');
@@ -52,8 +61,8 @@ module.exports = function chatControls(source) {
     case 'ComposerTray.tsx':
       use('ConversationSkillPicker');
       edit('  const needle = query.trim().toLocaleLowerCase();',
-        '  const {choose, notice} = useSkillSelection("tutor", JSON.stringify([query,selected]), (option: WorkspaceResourceOption) => onChange([...selected,option.id]));\n  const needle = query.trim().toLocaleLowerCase();');
-      edit('"use client";', '"use client";\nimport {useSkillSelection} from "@camus/continuous/skill-selection.jsx";');
+        '  const {choose, notice} = useSkillSelection("tutor", JSON.stringify([query,selected]), (option: WorkspaceResourceOption, decision: {versionRef: string | null}) => onChange(addSkillSelection(selected,option,decision)));\n  const needle = query.trim().toLocaleLowerCase();');
+      edit('"use client";', '"use client";\nimport {addSkillSelection} from "@camus/continuous/skill-choices.mjs";\nimport {useSkillSelection} from "@camus/continuous/skill-selection.jsx";');
       edit('<TrayList label={t("Skills")} multi>', '{notice}\n      <TrayList label={t("Skills")} multi>');
       edit('onChange(checked ? selected.filter((id) => id !== option.id) : [...selected, option.id])',
         'checked ? onChange(selected.filter((id) => id !== option.id)) : choose(option)');

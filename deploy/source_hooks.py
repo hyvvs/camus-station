@@ -27,19 +27,47 @@ def chat_hooks(folder=None):
     # An installed worker replaces both defaults with the reviewed handlers.
     # The packaged worker owns the live turn. Verify a kept skill before
     # constructing its manifest and again after each learner input wait.
+    def replace_one(source, anchor, update):
+        if source.count(anchor) != 1:
+            raise ValueError("Review native skill execution at " + anchor[:60])
+        return source.replace(anchor, update)
+
+    request = checked[TURNS+"request_preparer.py"]
+    config = '        raw_config = dict(payload.get("config", {}) or {})'
+    request = replace_one(request, config, config + """
+        choices = raw_config.pop("_camus_skill_choices", None)
+        if "_camus_skill_choices" in (payload.get("config") or {}):
+            payload = {**payload, "config": dict(raw_config)}
+""")
+    selection = '        payload = {**payload, "skills": selected_skills, "mcp": selected_mcp}'
+    request = replace_one(request, selection, selection + """
+        from deeptutor.services.camus_skill_guard import capture_chat
+        skill_snapshot = None if handle is not None else capture_chat(selected_skills, choices)
+""")
+    checked[TURNS+"request_preparer.py"] = replace_one(
+        request, '            payload=dict(payload),',
+        '            payload={**payload, "_camus_skill_snapshot": skill_snapshot},')
     worker = checked[TURNS+"executor.py"]
+    boundary = "            # A queued turn may start after a learner's material grant changes."
+    worker = replace_one(worker, boundary, """            from deeptutor.services.camus_skill_guard import watch_chat
+            skill_lease = resource_scope.enter_context(watch_chat(
+                payload.pop("_camus_skill_snapshot", None), payload.get("skills") or []))
+""" + boundary)
     start = "            skills_manifest = skill_manifest()"
     resume = "                return await reply_queue.get()"
     dispatch = "            context = UnifiedContext("
     if any(worker.count(anchor) != 1 for anchor in (start, resume, dispatch)):
         raise ValueError("Review native skill dispatch and input resumption")
-    worker = worker.replace(start, """            skill_check = getattr(self, "camus_check_skill_job", None)
+    worker = worker.replace(start, """            skill_lease.check()
+            skill_check = getattr(self, "camus_check_skill_job", None)
             skill_pin = await skill_check(self.store, session_id, turn_id) if skill_check else None
 """ + start)
-    worker = worker.replace(dispatch, """            if skill_check and await skill_check(self.store, session_id, turn_id, skill_pin) != skill_pin:
+    worker = worker.replace(dispatch, """            skill_lease.check()
+            if skill_check and await skill_check(self.store, session_id, turn_id, skill_pin) != skill_pin:
                 raise RuntimeError("The conversation skill changed. Reopen Skills before continuing.")
 """ + dispatch)
     checked[TURNS+"executor.py"] = worker.replace(resume, """                reply = await reply_queue.get()
+                skill_lease.check()
                 if skill_check and skill_pin is not None:
                     await skill_check(self.store, session_id, turn_id, skill_pin)
                     await self.skill_manifest_extension(self.store, session_id, "")
@@ -82,6 +110,33 @@ _camus_install(_camus_sys.modules[__name__])
 """
     checked[reader.with_name("camus_source_memory.py").as_posix()] = (
         ROOT/"services/native-engine/source_memory.py").read_text(encoding="utf-8")
+    checked[(BASE/"camus_skill_guard.py").as_posix()] = (
+        ROOT/"services/native-engine/skill_guard.py").read_text(encoding="utf-8")
+    service = BASE/"skill/service.py"
+    source = (ROOT/"upstream/deeptutor"/service).read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest() != "d79e99afe9f54874f764b5e6c4d1fa0304faa84a397348a93ea42bd3a88a6148":
+        raise ValueError("Review native skill reads before packaging")
+    read = '    def read_skill_file(self, name: str, rel_path: str = "SKILL.md") -> str:'
+    checked[service.as_posix()] = replace_one(source, read, """    from deeptutor.services.camus_skill_guard import checked_read as _camus_read
+    @_camus_read
+""" + read)
+    partner = BASE/"partners/runtime.py"
+    source = (ROOT/"upstream/deeptutor"/partner).read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest() != "a34cc4d4b31ce5d7cc3551a54ecb5c1602ef6f897aa62d74e5c6a705c735bf5f":
+        raise ValueError("Review native Partner and channel execution before packaging")
+    context = "    async def _run_turn("
+    source = replace_one(source, context, """    from deeptutor.services.camus_skill_guard import watch_agent as _camus_agent
+
+    @_camus_agent()
+""" + context)
+    manifest_call = "            skills_manifest = self._build_skills_manifest()"
+    source = replace_one(source, manifest_call, """            from deeptutor.services.camus_skill_guard import bind_agent
+            bind_agent()
+""" + manifest_call)
+    execute = "                    event_stream = get_turn_engine().execute(context)"
+    checked[partner.as_posix()] = replace_one(source, execute, """                    from deeptutor.services.camus_skill_guard import bind_agent
+                    bind_agent()
+""" + execute)
     hashes = {}
     for path, data in checked.items():
         name = Path(path).name

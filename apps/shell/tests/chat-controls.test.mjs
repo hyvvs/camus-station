@@ -34,6 +34,41 @@ test('Classroom checks consumed personal skills by owner, identity and exact ins
   await lease.check();
 });
 
+test('Classroom worker receipts isolate owners, fail closed on partial writes and preserve later messages',async t=>{
+  const fs=await import('node:fs/promises');
+  const dir=await fs.mkdtemp((await import('node:os')).tmpdir()+'/camus-receipts-');
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const text=readFileSync(new URL('../continuous/classroom-skill-receipts.ts',import.meta.url),'utf8');
+  const js=ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022,
+    module:ts.ModuleKind.CommonJS}}).outputText;
+  const api={};
+  new Function("exports","require","process",js)(api,createRequire(import.meta.url),{cwd:()=>dir});
+  const first={id:"usk_one",source:"user",name:"guide",content:"original",virtualFileContent:"exact"};
+  const edited={...first,content:"edited"};
+  let seq=40;
+  const open=(owner="owner")=>api.skillReceipts(owner,"session",()=>seq);
+  await open().record([first]);
+  await open().record([first]);
+  assert.deepEqual(await open().restore([first]),[first]);
+  assert.deepEqual(await open("another").restore([]),[]);
+  for(const copy of [[],[edited],[{...first,id:"usk_two"}],[first,first]]){
+    await assert.rejects(open().restore(copy),/Review it in Skills/);
+  }
+  await assert.rejects(open().record([edited]),/Review it in Skills/);
+  const base=dir+'/data/.camus-skill-jobs/';
+  const [scope]=await fs.readdir(base);
+  const [file]=await fs.readdir(base+scope);
+  const path=base+scope+'/'+file;
+  for(const value of [scope,file,await fs.readFile(path,'utf8')])assert.match(value,/^[a-f0-9]{64}$/);
+  await fs.writeFile(path,'partial');
+  await assert.rejects(open().restore([first]),/Review it in Skills/);
+  await assert.rejects(open().record([first]),/Review it in Skills/);
+  assert.equal(await fs.readFile(path,'utf8'),'partial');
+  seq++;
+  await open().record([edited]);
+  assert.deepEqual(await open().restore([edited]),[edited]);
+});
+
 test('Classroom pointer and keyboard selection share review and preserve the original callback',()=>{
   const resourcePath='components/workbench/compose-extras.tsx';
   const original=readFileSync(new URL('../../../upstream/openmaic/'+resourcePath,import.meta.url),'utf8');
@@ -47,7 +82,26 @@ test('Classroom pointer and keyboard selection share review and preserve the ori
   assert.deepEqual(result.diagnostics.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')),[]);
   assert.throws(()=>adapt.call({resourcePath},original+original),/Review changed/);
 });
+import {addSkillSelection, retainSkillChoices, skillTurnCommand} from '../continuous/skill-choices.mjs';
+test('each draft sends only its own surviving decisions, including on replay',()=>{
+  const pick=(ids,id,versionRef)=>addSkillSelection(ids,{id,source:'account'},{versionRef});
+  const first=pick([], 'my-one', 'v1');
+  const second=pick([], 'my-one', 'v2');
+  const both=pick(first, 'my-two', 'v3');
+  const replay=retainSkillChoices(both,[...both]);
+  const command={config:{other:true}};
+  const versions=ids=>skillTurnCommand(command,ids).config._camus_skill_choices.map(item=>item.versionRef);
+  assert.deepEqual(versions(replay),['v1','v3']);
+  assert.deepEqual(versions(retainSkillChoices(both,['my-two'])),['v3']);
+  assert.deepEqual(versions(retainSkillChoices(first,second)),['v2']);
+  assert.equal(skillTurnCommand(command,retainSkillChoices(first,[])),command);
+  assert.equal(skillTurnCommand(command,['my-one']),command);
+  assert.deepEqual(JSON.parse(JSON.stringify(both)),['my-one','my-two']);
+  assert.deepEqual(skillTurnCommand(command,first).config,{other:true,
+    _camus_skill_choices:[{id:'my-one',layer:'account',versionRef:'v1'}]});
+});
 for (const [file, markers] of Object.entries({
+  'features/chat/ChatStateAdapter':['retainSkillChoices(session.resourceSelection.skills', 'skillTurnCommand(command, effectiveResources.skills)', 'originalRequest?.client_submission_id'],
   'features/chat/components/ChatWorkspace':['<MainComposer>', 'focusInputRef={focusComposerRef}', 'queueWhileStreaming', 'inputPlaceholderCompletion={askHint}'],
   'components/chat/home/ComposerResources':['data-camus-materials', 't("Materials")','onOpenChange(true)', 'selectedCount'],
   'components/chat/home/ComposerTray':['ConversationSkillPicker','resources.selection.skills', 'resources.onChange', 'fallback={<SkillsMenu', 'TrayReuse', 'ConnectorsMenu'],

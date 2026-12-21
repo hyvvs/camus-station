@@ -2,7 +2,10 @@ import type { LoadedSkill } from './server/agent-runtime/skills';
 
 // One lease, one owner. Only track the personal instructions this run
 // actually consumed. A new copy with the same handle is a different skill.
-export function guardPersonalSkills(read: () => Promise<LoadedSkill[]>) {
+export function guardPersonalSkills(
+  read: () => Promise<LoadedSkill[]>,
+  record?: (skills: LoadedSkill[]) => Promise<void>,
+) {
   const pinned = new Map<string, LoadedSkill>();
   function track(skill?: LoadedSkill | null) {
     if (skill?.source === 'user' && !pinned.has(skill.id)) pinned.set(skill.id, { ...skill });
@@ -19,6 +22,7 @@ export function guardPersonalSkills(read: () => Promise<LoadedSkill[]>) {
         throw new Error('A personal skill changed. Review it in Skills before continuing.');
       }
     }
+    await record?.([...pinned.values()]);
   }
   return { track, check };
 }
