@@ -169,12 +169,74 @@ _camus_install(_camus_sys.modules[__name__])
             bind_agent()
 """ + manifest_call)
     execute = "                    event_stream = get_turn_engine().execute(context)"
-    checked[partner.as_posix()] = replace_one(source, execute, """                    from deeptutor.services.camus_skill_guard import bind_agent
+    source = replace_one(source, execute, """                    from deeptutor.services.camus_skill_guard import bind_agent
                     bind_agent()
 """ + execute)
+    event = "                    async for event in event_stream:"
+    source = replace_one(source, event, event + """
+                        if event.type in (StreamEventType.RESULT, StreamEventType.DONE):
+                            bind_agent()""")
+    persist = "            if options.persist:"
+    checked[partner.as_posix()] = replace_one(source, persist, """            from deeptutor.services.camus_skill_guard import check_delivery
+            check_delivery(self, msg)
+""" + persist)
+    checked[(BASE/"camus_skill_schedule.py").as_posix()] = (
+        ROOT/"services/native-engine/skill_schedule.py").read_text(encoding="utf-8")
+
+    def reviewed_cron(file, expected):
+        value = (ROOT/"upstream/deeptutor"/BASE/"cron"/file).read_text(encoding="utf-8")
+        if hashlib.sha256(value.encode()).hexdigest() != expected:
+            raise ValueError("Review native scheduled work before packaging " + file)
+        return value
+
+    reviewed_cron("repository.py", "a42ddd9dc34357401cbbafe12c8b7dd2074c548e78270a689c346310d5441a22")
+    writer = (ROOT/"upstream/deeptutor"/BASE/"session/sqlite_store.py").read_text(encoding="utf-8")
+    if hashlib.sha256(writer.encode()).hexdigest() != "9967ab173870f66aa00703846adc2280becc32281ec269a04658db7f462952e8":
+        raise ValueError("Review native scheduled message transactions before packaging")
+    schedule = reviewed_cron("service.py", "a6f7fe5b66ea32054f40b407e541ef20fbc8ffc9c52187ab3bf27a2d4b382efe")
+    add = "        self._jobs[job.id] = job"
+    schedule = replace_one(schedule, add, """        from deeptutor.services.camus_skill_schedule import admit
+        admit(job)
+""" + add)
+    schedule = replace_one(schedule, "    async def _run_job(self, job: CronJob) -> None:",
+        """    from deeptutor.services.camus_skill_schedule import scheduled as _camus_scheduled
+
+    @_camus_scheduled
+    async def _run_job(self, job: CronJob, occurrence=None) -> None:""")
+    schedule = replace_one(schedule, "                status, error = await self.on_job(job)",
+        """                status, error = (await occurrence.invoke(self.on_job, job)
+                                 if occurrence else await self.on_job(job))""")
+    done = '        if job.delete_after_run or job.schedule.kind == "at":'
+    checked[(BASE/"cron/service.py").as_posix()] = replace_one(schedule, done,
+        """        if occurrence is not None:
+            occurrence.finish(self, job, compute_next_run, _now_ms())
+            return
+""" + done)
+    cron = reviewed_cron("executor.py", "0fdd7fbce19cdde55fab2fec0eeff0481fdb5b1ad969700fecd3e966eb2fd1c6")
+    turn = "async def _run_chat_turn("
+    cron = replace_one(cron, turn, """from deeptutor.services.camus_skill_schedule import chat_turn, validate_chat, save_exchange
+from deeptutor.services.camus_skill_guard import check_delivery, check_schedule
+
+
+@chat_turn
+""" + turn)
+    cron = replace_one(cron, '        active_capability="chat",',
+                       '        active_capability="chat",\n        **await validate_chat(),')
+    save = '    await store.add_message(\n        session_id=job.owner.session_id,\n        role="user",'
+    cron = replace_one(cron, save, """    if await save_exchange(store, job, prompt, final_text):
+        await validate_chat()
+        await _maybe_send_desktop_notification(job, final_text)
+        return "ok", None
+""" + save)
+    for action, check in (
+        ("        await instance.runner.bus.publish_outbound(", "        check_delivery(instance.runner, msg)"),
+        ("    await _maybe_send_desktop_notification(job, final)", "    check_schedule()"),
+    ):
+        cron = replace_one(cron, action, check + "\n" + action)
+    checked[(BASE/"cron/executor.py").as_posix()] = cron
     hashes = {}
     for path, data in checked.items():
-        name = Path(path).name
+        name = path if "/cron/" in path else Path(path).name
         branded = data.encode("utf-8")
         hashes[name] = hashlib.sha256(branded).hexdigest()
         if folder:

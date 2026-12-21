@@ -147,9 +147,9 @@ class SkillPermissions:
             raise ValueError("invalid withdrawal record")
         return token
 
-    def job_decision(self, owner, workspace, chat, skill):
+    def job_decision(self, owner, workspace, chat, skill, *, scheduled=False):
         with _LOCK:
-            decision = self.evaluate(owner, workspace, chat, skill)
+            decision = self.evaluate(owner, workspace, chat, skill, scheduled=scheduled)
             scopes = [skill.key(), _digest(chat) + skill.key()]
             if decision.reason == "workspace trusts all installed skills":
                 scopes.append("all")
@@ -217,7 +217,7 @@ class SkillPermissions:
             self._save(state)
 
     def evaluate(
-        self, owner: str, workspace: str, chat: str, skill: ReviewedSkill
+        self, owner: str, workspace: str, chat: str, skill: ReviewedSkill, *, scheduled=False
     ) -> Decision:
         chat_key = _digest(chat)
         key = skill.key()
@@ -230,7 +230,7 @@ class SkillPermissions:
                 return Decision("denied", frozenset(), "not now")
             if not skill.capabilities:
                 return Decision("approved", frozenset(), "no privileged capability requested")
-            if chat_choice is True:
+            if chat_choice is True and not scheduled:
                 return Decision("approved", skill.capabilities, "chat approval")
             if state["workspace"].get(key) is True:
                 return Decision("approved", skill.capabilities, "workspace approval")

@@ -14,7 +14,7 @@ from skill_registry import ReviewedImport, SkillRegistry, RegistryConflict
 from skill_chats import SkillChats
 from skill_permissions import SkillPermissions
 from skill_preferences import SkillPreferences
-from skill_turns import SkillTurns
+from skill_turns import SkillDispatch, SkillTurns
 
 
 class ExecutionTests(unittest.TestCase):
@@ -48,6 +48,118 @@ class ExecutionTests(unittest.TestCase):
         row = self.state()
         return self.registry.stage_update(self.owner, "sample", data, review,
             installation_id=row["installationId"], expected_revision=row["revision"])["versions"][-1]
+
+    def dispatch(self, *steps, pin=None, engine="tutor"):
+        if pin is None:
+            return self.turns.prepare_dispatch(*self.args[:3], engine=engine, steps=steps)
+        return self.turns.resume_dispatch(*self.args[:3], engine=engine, steps=steps, pin=pin)
+
+    def root_step(self, schedule=None):
+        return SkillDispatch("root", "teacher", "sample", self.sample.version,
+                             self.sample.capabilities, schedule)
+
+    def test_delegation_is_scoped_and_never_grants_access(self):
+        parent = self.root_step()
+        child = self.install("child", {"network"})
+        leaf = SkillDispatch("child", "coach", "child", child.version, child.capabilities)
+        with self.assertRaises(ValueError):
+            self.dispatch(parent, leaf)
+        original = self.dispatch(parent)
+        with self.assertRaises(ValueError):
+            self.dispatch(parent, leaf)
+        self.policy.decide(*self.args[:3], child, "allow")
+        pin = self.dispatch(parent, leaf)
+        result = self.dispatch(parent, leaf, pin=pin)
+        self.assertEqual([x["skillId"] for x in result["skills"]], ["child"])
+        for bad in (replace(leaf, agent_id="other"), replace(leaf, schedule_id="weekly"),
+                    replace(leaf, ceiling=frozenset({"network","files"})),
+                    replace(leaf, job_id="new", ceiling=frozenset()),
+                    replace(parent, job_id="loop")):
+            with self.assertRaises(ValueError):
+                self.dispatch(parent, bad)
+        with self.assertRaises(ValueError):
+            self.dispatch(leaf, pin=pin)
+        self.chats.cancel_job(*self.args[:3], "tutor", "child")
+        with self.assertRaises(ValueError):
+            self.dispatch(parent, leaf, pin=pin)
+        self.assertTrue(self.dispatch(parent, pin=original))
+        self.chats.cancel_job(*self.args[:3], "tutor", "root")
+        self.chats.cancel_job(*self.args[:3], "tutor", "root")
+        with self.assertRaises(ValueError):
+            self.dispatch(parent, replace(leaf, job_id="fresh"))
+
+    def test_scheduled_grants_and_parent_revocation_during_child_read(self):
+        parent = self.root_step("weekly")
+        child = self.install("child", {"network"})
+        leaf = SkillDispatch("nested", "coach", "child", child.version, child.capabilities)
+        self.policy.decide(*self.args[:3], child, "allow")
+        with self.assertRaises(ValueError):
+            self.dispatch(parent)
+        self.policy.decide(*self.args[:3], self.sample, "always-allow")
+        self.dispatch(parent)
+        with self.assertRaises(ValueError):
+            self.dispatch(parent, leaf)
+        self.policy.decide(*self.args[:3], child, "always-allow")
+        pin = self.dispatch(parent, leaf)
+        verify = self.registry.verified_package
+        def withdraw(*args):
+            payload = verify(*args)
+            if args[1] == "child":
+                self.policy.revoke(self.owner, self.workspace, self.sample)
+                self.policy.decide(*self.args[:3], self.sample, "always-allow")
+            return payload
+        with patch.object(self.registry, "verified_package", side_effect=withdraw):
+            with self.assertRaises(ValueError):
+                self.dispatch(parent, leaf, pin=pin)
+        with self.assertRaises(ValueError):
+            self.dispatch(parent)
+
+    def test_rollback_requires_new_occurrence_and_resume_requires_receipt(self):
+        parent = self.root_step("daily")
+        self.policy.decide(*self.args[:3], self.sample, "always-allow")
+        pin = self.dispatch(parent, engine="classroom")
+        changed = self.stage()
+        self.assertTrue(self.dispatch(parent, engine="classroom", pin=pin))
+        self.change("switch", changed)
+        with self.assertRaises(ValueError):
+            self.dispatch(parent, engine="classroom", pin=pin)
+        self.change("switch", self.sample.version)
+        self.change("enable")
+        with self.assertRaises(ValueError):
+            self.dispatch(parent, engine="classroom")
+        self.assertTrue(self.dispatch(replace(parent, job_id="next"), engine="classroom"))
+        path = self.chats._job_path(*self.args[:3], "classroom", "original")
+        path.unlink()
+        with self.assertRaises(ValueError):
+            self.resume()
+        self.assertFalse(path.exists())
+        self.chats.cancel_job(*self.args[:3], "classroom", "original")
+        with self.assertRaises(ValueError):
+            self.turns.prepare_job(*self.args, **self.job)
+
+    def test_recurring_trust_never_overrides_refusal_or_restores_old_children(self):
+        scope = self.args[:3]
+        child = self.install("child", {"network"})
+        leaf = SkillDispatch("nested", "coach", "child", child.version, child.capabilities)
+        parent = self.root_step("weekly")
+        self.policy.set_trust_all(*scope[:2], True)
+        jobs = ("classroom", "tutor")
+        for engine in jobs:
+            self.dispatch(parent, engine=engine)
+        self.policy.decide(*scope, child, "not-now")
+        for engine in jobs:
+            with self.assertRaises(ValueError):
+                self.dispatch(parent, leaf, engine=engine)
+        self.policy.decide(*scope, child, "allow")
+        pins = {engine: self.dispatch(parent, leaf, engine=engine) for engine in jobs}
+        self.policy.set_trust_all(*scope[:2], False)
+        self.policy.set_trust_all(*scope[:2], True)
+        for engine in jobs:
+            with self.assertRaises(ValueError):
+                self.dispatch(parent, leaf, engine=engine, pin=pins[engine])
+            later = replace(parent, job_id="new-root")
+            self.dispatch(later, engine=engine)
+            self.assertTrue(self.dispatch(later, replace(leaf, job_id="new-leaf"), engine=engine))
 
     def test_job_identity_and_restart(self):
         self.turns = SkillTurns(SkillRegistry(self.root / "registry"), SkillChats(self.root / "chats"),
@@ -205,6 +317,12 @@ class PackageApiTests(unittest.TestCase):
             self.assertEqual(first.status_code, 200, first.text)
             pin = first.json()["pin"]
             self.assertEqual(send(pin=pin).status_code, 200)
+            scheduled = send(job="firing", schedule="weekly")
+            self.assertEqual(scheduled.status_code, 200, scheduled.text)
+            token = scheduled.json()["pin"]
+            self.assertEqual(send(job="firing", schedule="weekly", pin=token).status_code, 200)
+            self.assertEqual(send(job="firing", schedule="other", pin=token).status_code, 409)
+            self.assertEqual(send(job="firing", pin=token).status_code, 409)
             for extra in ({"session":"other"}, {"job":"replacement","pin":pin}, {"bindings":[]}):
                 self.assertEqual(send(**extra).status_code, 409)
             registry.set_enabled(owner, "personal", key, False, expected_revision=1)

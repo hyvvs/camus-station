@@ -74,7 +74,7 @@ async def kept_skill_manifest(store, session_id, original):
     return original+"\n\n[Conversation skill selection]\n"+state+"\n"+"\n".join(blocks)
 
 
-async def check_skill_job(store, session_id, turn_id, pin=None):
+async def check_skill_job(store, session_id, turn_id, pin=None, *, schedule_id=None):
     """Check the stored projection, never instructions supplied by a message."""
     session = await store.get_session(session_id)
     saved = ((session or {}).get("preferences") or {}).get(KEY)
@@ -91,7 +91,7 @@ async def check_skill_job(store, session_id, turn_id, pin=None):
             response = await client.post("/internal/skills/check",
                 headers={"X-Gateway-Internal-Secret": os.environ["GATEWAY_INTERNAL_SECRET"]},
                 json={"chatId": saved["chatId"], "session": session_id, "bindings": bindings,
-                      "job": turn_id, "pin": pin})
+                      "job": turn_id, "pin": pin, **({"schedule": schedule_id} if schedule_id else {})})
             if response.status_code == 200:
                 current = response.json().get("pin")
                 if isinstance(current, str) and re.fullmatch("[a-f0-9]{64}", current) and (

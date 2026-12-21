@@ -47,7 +47,7 @@ registry.set_enabled(owner,'personal','socratic-tutor',True,expected_revision=0)
     sid = chat["nativeSessionId"]
     assert sid == "camus_" + chat["chatId"].replace("-", "")
 
-    def verify_job(job, expected=None, allowed=True):
+    def verify_job(job, expected=None, allowed=True, *, schedule=None):
         # Read the projection saved by the native service through its own
         # session API. A new process then calls the packaged worker against
         # the live private gateway without ever asking for a model turn.
@@ -59,28 +59,32 @@ registry.set_enabled(owner,'personal','socratic-tutor',True,expected_revision=0)
 import asyncio, json, sys
 sys.path.insert(0,"/bridge")
 from skill_chat_route import check_skill_job
-sid,saved,job,expected,allowed=json.load(sys.stdin)
+sid,saved,job,expected,allowed,schedule=json.load(sys.stdin)
 class Projection:
     async def get_session(self, key):
         assert key==sid
         return {"preferences":{"camus_skill_chat":saved}}
 try:
-    pin=asyncio.run(check_skill_job(Projection(),sid,job,expected))
+    pin=asyncio.run(check_skill_job(Projection(),sid,job,expected,schedule_id=schedule))
 except RuntimeError:
     assert not allowed
     print("refused")
 else:
     assert allowed and pin and (not expected or pin==expected)
     print(pin)
-""", input=json.dumps([sid,saved,job,expected,allowed]).encode())
+""", input=json.dumps([sid,saved,job,expected,allowed,schedule]).encode())
         answer = result.stdout.decode().strip().splitlines()[-1]
         assert (re.fullmatch("[a-f0-9]{64}",answer) if allowed else answer=="refused")
         return answer
 
     pin = verify_job("saved-turn")
+    reminder = verify_job("cron-saved", schedule="weekly")
+    verify_job("cron-saved", reminder, False, schedule="another")
+    verify_job("cron-saved", reminder, False)
 
     def after_restore(headers):
         assert verify_job("saved-turn", pin) == pin
+        assert verify_job("cron-saved", reminder, schedule="weekly") == reminder
 
         def manage(action):
             status, body = request("GET", "/gateway/skill-library?dt_workspace=")
@@ -94,10 +98,15 @@ else:
 
         manage("disable")
         verify_job("saved-turn", pin, False)
+        verify_job("cron-saved", reminder, False, schedule="weekly")
         manage("enable")
         verify_job("saved-turn", allowed=False)
         verify_job("later-turn")
+        verify_job("cron-saved", allowed=False, schedule="weekly")
+        later = verify_job("cron-next", schedule="weekly")
         manage("remove")
+        verify_job("cron-next", later, False, schedule="weekly")
+        print("Scheduled skill identity, withdrawal and changed activation verified after restore", flush=True)
         verify_job("later-turn", allowed=False)
         for action in ("pause", "end"):
             data = {"action":action,"revision":chat["revision"]}

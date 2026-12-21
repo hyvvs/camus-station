@@ -410,6 +410,8 @@ else:
     @pytest.mark.asyncio
     async def test_concurrent_turns_and_late_reads(library):
         path, service, sources = library
+        from contextvars import copy_context
+        independent = copy_context()
         old = guard.capture_chat([NAME], [CHOICE])
         assert BODY not in repr(old)
         with guard.watch_chat(old, [NAME]) as lease:
@@ -423,7 +425,11 @@ else:
                 with guard.watch_chat(current, [NAME]):
                     assert "Edit" in service.read_skill_file(NAME)
 
-            await asyncio.create_task(other())
+            # A copied task is still a child. A separately admitted concurrent
+            # turn has its own context and may select the new version.
+            with pytest.raises(RuntimeError, match="changed"):
+                await asyncio.create_task(other())
+            await asyncio.create_task(other(), context=independent)
             with pytest.raises(RuntimeError, match="changed"):
                 service.read_skill_file(NAME)
         assert "Edit" in service.read_skill_file(NAME)
@@ -524,6 +530,250 @@ else:
             assert "A selected skill changed" in result and not fake_orchestrator.seen_contexts
         if case == "torn":
             assert receipt.read_bytes() == b"partial"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("change", ["narrow", "widen", "parent-edit", "parent-ended", "cancelled"])
+    async def test_nested_reads_and_detached_children(library, change):
+        from deeptutor.services.workspace.resources import turn_resource_selection
+        path, service, sources = library
+        sibling = path.parents[1] / "other" / "SKILL.md"
+        sibling.parent.mkdir()
+        sibling.write_text(TEXT.replace(NAME, "other"))
+        selected = [NAME] if change == "widen" else [NAME, "other"]
+        ready, release = asyncio.Event(), asyncio.Event()
+
+        async def child():
+            names = ["other"] if change == "widen" else [NAME]
+            with turn_resource_selection(skills=names):
+                with guard.watch_chat(guard.capture_chat(names, None), names):
+                    ready.set()
+                    try:
+                        await release.wait()
+                    except asyncio.CancelledError:
+                        pass  # Even a late read in cleanup must be refused.
+                    return await asyncio.to_thread(service.read_skill_file, names[0])
+
+        with turn_resource_selection(skills=selected):
+            with guard.watch_chat(guard.capture_chat(selected, None), selected):
+                task = asyncio.create_task(child())
+                if change == "widen":
+                    release.set()
+                    with pytest.raises(RuntimeError, match="changed"):
+                        await task
+                    return
+                await asyncio.wait_for(ready.wait(), 3)
+                if change == "parent-edit":
+                    sibling.write_text(TEXT.replace(NAME, "other") + "Changed.")
+                if change == "cancelled":
+                    task.cancel()
+                if change != "parent-ended":
+                    release.set()
+                    if change == "narrow":
+                        assert BODY in await task
+                    else:
+                        with pytest.raises(RuntimeError, match="changed"):
+                            await task
+                    return
+        release.set()
+        with pytest.raises(RuntimeError, match="changed"):
+            await task
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("change", ["cancel", "edit", "disable", "stop", "once", "repeat"])
+    async def test_schedule_interruption(partners_root, tmp_path, change):
+        from dataclasses import asdict
+        from deeptutor.services.cron.service import CronService, CronOwner, CronSchedule
+        db = tmp_path / "jobs.sqlite3"
+        ready, cleaned, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+        async def handle(job):
+            try:
+                ready.set()
+                await release.wait()
+                return "ok", None
+            finally:
+                cleaned.set()
+
+        service = CronService(store_path=db, on_job=handle)
+        other = CronService(store_path=db)
+        job = service.add_job(name="Study", message="private study", owner=CronOwner(kind="chat"),
+                              schedule=CronSchedule(kind="every", every_seconds=60),
+                              delete_after_run=change == "once")
+        old = asdict(job)
+        task = asyncio.create_task(service._run_job(job))
+        await asyncio.wait_for(ready.wait(), 3)
+        if change == "cancel":
+            assert not other.cancel_job(job.id, owner_key="other")
+            assert other.cancel_job(job.id, owner_key=job.owner.key)
+        elif change in ("edit", "disable"):
+            other.repository.upsert({**old, "message": "replacement", "enabled": change == "edit"})
+        elif change == "stop":
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            assert cleaned.is_set() and asdict(other.get_job(job.id)) == old
+            return
+        else:
+            release.set()
+        await asyncio.wait_for(task, 4)
+        assert cleaned.is_set()
+        saved = CronService(store_path=db).get_job(job.id)
+        if change in ("once", "cancel"):
+            assert saved is None
+        elif change == "repeat":
+            assert saved.state.last_status == "ok" and len(saved.state.run_history) == 1
+        else:
+            assert saved.message == "replacement" and not saved.state.run_history
+            assert saved.enabled == (change == "edit")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("change", ["ok", "revoked", "edited", "reselected", "passage", "restart",
+                                        "unavailable", "bound", "withdraw", "cancel", "next", "update", "before", "interrupted-save", "admitted"])
+    async def test_chat_reminder(partners_root, tmp_path, library, monkeypatch, change):
+        from deeptutor.services.cron import executor
+        from deeptutor.services.cron.service import CronService, CronOwner, CronSchedule
+        from deeptutor.services.session.turns.executor import TurnExecutor
+        path, service, sources = library
+        store = SQLiteSessionStore(tmp_path / "sessions.sqlite3")
+        sid = (await store.create_session(title="Scheduled study"))["id"]
+        prefs = {"skills": [NAME], "untouched": "kept"}
+        if change in ("bound", "unavailable", "withdraw"):
+            prefs["camus_skill_chat"] = {"bindings": [{"status": "active"}]}
+        if change == "passage":
+            prefs["camus_passage"] = "a" * 64
+        await store.update_session_preferences(sid, prefs)
+        monkeypatch.setattr("deeptutor.services.session.get_sqlite_session_store", lambda: store)
+        db = tmp_path / "jobs.sqlite3"
+        cron = CronService(store_path=db, on_job=executor.execute_job)
+        def add():
+            return cron.add_job(name="Study", message="private study", owner=CronOwner(kind="chat", session_id=sid),
+                                schedule=CronSchedule(kind="every", every_seconds=60))
+        if change in ("before", "admitted"):
+            with guard.watch_chat(guard.capture_chat([NAME], None), [NAME],
+                                  guard.policy_stamp(), guard.session_stamp(prefs)):
+                job = add()
+            if change == "before":
+                path.write_text(TEXT + "Changed before first run.")
+        else:
+            job = add()
+        seen, notifications, checks = [], [], []
+
+        async def check(store, session_id, turn, pin=None, *, schedule_id):
+            assert session_id == sid and schedule_id == job.id and turn.startswith("cron-")
+            assert pin == ("p" if checks else None)
+            checks.append(turn)
+            if seen and change == "withdraw":
+                raise RuntimeError("withdrawn")
+            return "p"
+
+        async def extend(store, session_id, manifest):
+            return manifest + " kept"
+
+        if change in ("bound", "withdraw"):
+            monkeypatch.setattr(TurnExecutor, "camus_check_skill_job", staticmethod(check), raising=False)
+            monkeypatch.setattr(TurnExecutor, "skill_manifest_extension", staticmethod(extend), raising=False)
+
+        async def notify(job, text):
+            notifications.append(text)
+
+        async def execute(context):
+            seen.append(context.skills_manifest)
+            assert NAME in context.skills_manifest
+            assert BODY in service.read_skill_file(NAME)
+            if change == "edited":
+                path.write_text(TEXT + "Changed.")
+            if change == "reselected":
+                await store.update_session_preferences(sid, {"skills": []})
+            if change == "revoked":
+                sources.clear()
+            if change == "cancel":
+                CronService(store_path=db).cancel_job(job.id)
+            if change == "restart":
+                raise asyncio.CancelledError
+            for event in finish("Scheduled answer"):
+                yield event
+
+        monkeypatch.setattr(executor, "_maybe_send_desktop_notification", notify)
+        monkeypatch.setattr("deeptutor.runtime.turn_engine.get_turn_engine",
+                            lambda: SimpleNamespace(execute=execute))
+        if change == "interrupted-save":
+            native_append = SQLiteSessionStore._add_message_sync
+            def interrupted(self, session, role, *args, **kwargs):
+                if role == "assistant":
+                    raise OSError("synthetic write interruption")
+                return native_append(self, session, role, *args, **kwargs)
+            monkeypatch.setattr(SQLiteSessionStore, "_add_message_sync", interrupted)
+        if change == "restart":
+            with pytest.raises(asyncio.CancelledError):
+                await cron._run_job(job)
+            path.write_text(TEXT + "Changed.")
+            cron = CronService(store_path=db, on_job=executor.execute_job)
+        await cron._run_job(cron.get_job(job.id))
+        if change in ("next", "update"):
+            if change == "update":
+                path.write_text(TEXT + "New selection.")
+            await cron._run_job(cron.get_job(job.id))
+        count = 2 if change == "next" else int(change in ("ok", "bound", "update", "admitted"))
+        assert len(seen) == (0 if change in ("passage", "unavailable", "before") else max(1, count))
+        assert notifications == ["Scheduled answer"] * count
+        if change == "bound":
+            assert len(checks) >= 3 and len(set(checks)) == 1 and " kept" in seen[0]
+        detail = await store.get_session_with_messages(sid)
+        assert detail["preferences"]["untouched"] == "kept"
+        assert len(detail["messages"]) == 2 * count
+        assert guard._active.get() is guard._occurrence.get() is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("change", ["ok", "cancel", "edit", "permission", "later"])
+    async def test_partner_reminder(partners_root, fake_orchestrator, tmp_path, monkeypatch, change):
+        from deeptutor.services.cron import executor
+        from deeptutor.services.cron.service import CronService, CronOwner, CronSchedule
+        workspaces = get_content_workspace_service()
+        workspace = workspaces.create_workspace("Study")
+        path = write_skill(Path(workspace["path"]) / "skills")
+        config = PartnerConfig(name="Ada", workspace_id=workspace["workspace_id"])
+        runner = _runner(partners_root, config)
+        instance = SimpleNamespace(runner=runner, running=True)
+        manager = SimpleNamespace(get_partner=lambda partner: instance)
+        monkeypatch.setattr("deeptutor.services.partners.get_partner_manager", lambda: manager)
+        monkeypatch.setattr("deeptutor.modules.catalog.require_module", lambda name: None)
+        db = tmp_path / "jobs.sqlite3"
+        cron = CronService(store_path=db, on_job=executor.execute_job)
+        owner = CronOwner(kind="partner", partner_id="ada", channel="telegram", chat_id="group",
+                          channel_meta={"message_id": 19})
+        job = cron.add_job(name="Practice", message="Review", owner=owner,
+                           schedule=CronSchedule(kind="every", every_seconds=60))
+        sent, seen = [], []
+
+        async def send(message):
+            sent.append(message.content)
+
+        async def handle(self, context):
+            seen.append(context.skills_manifest)
+            if change == "edit":
+                path.write_text(TEXT + "new instructions")
+            elif change == "cancel":
+                CronService(store_path=db).cancel_job(job.id)
+            elif change == "permission":
+                workspaces.update_workspace(workspace["workspace_id"], resources={"skills": []})
+            for event in finish("Partner answer"):
+                yield event
+
+        monkeypatch.setattr(fake_orchestrator, "handle", handle)
+        monkeypatch.setattr(runner.bus, "publish_outbound", send)
+        await cron._run_job(job)
+        if change == "later":
+            path.write_text(TEXT + "changed")
+            await cron._run_job(cron.get_job(job.id))
+        assert len(seen) == 1 and NAME in seen[0]
+        if change in ("ok", "later"):
+            assert sent == ["Partner answer"]
+        else:
+            assert not sent
+        if change == "cancel":
+            assert cron.get_job(job.id) is None
+        else:
+            assert cron.get_job(job.id).state.last_status == ("ok" if change == "ok" else "error")
 
     @pytest.mark.asyncio
     async def test_unstable_delivery_metadata_is_not_a_message_id():

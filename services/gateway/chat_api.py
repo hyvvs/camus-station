@@ -28,7 +28,7 @@ from skill_chats import ChatNotFound, RevisionConflict, SkillChats
 from skill_registry import ReviewedImport, SkillRegistry, SkillNotFound
 from skill_permissions import ReviewedSkill, SkillPermissions
 from skill_preferences import SkillPreferences
-from skill_turns import ReviewedManifest, SkillTurns, SelectionError
+from skill_turns import ReviewedManifest, SkillTurns, SelectionError, SkillDispatch
 
 WORKSPACE = "personal"
 SKILL = "socratic-tutor"
@@ -358,7 +358,13 @@ def register_skill_check(app):
             raise HTTPException(404, "Not found")
         owner = config.local_subject
         try:
-            if set(value) != {"chatId", "session", "bindings", "job", "pin"}:
+            schedule = value.get("schedule")
+            fields = {"chatId", "session", "bindings", "job", "pin"}
+            if schedule is not None:
+                if not isinstance(schedule, str) or not schedule.strip() or len(schedule) > 256:
+                    raise ValueError
+                fields.add("schedule")
+            if set(value) != fields:
                 raise ValueError
             chat_id = value["chatId"]
             sid = value["session"]
@@ -391,7 +397,18 @@ def register_skill_check(app):
                                SkillPreferences(root / "skill-preferences"), reviewed)
             # No learner message crosses the worker boundary. The canonical
             # active binding, job and native session determine this selection.
-            current = turns.prepare_job(owner, WORKSPACE, chat_id, "", engine="tutor", job_id=value["job"])
+            scope = owner, WORKSPACE, chat_id
+            current = value["pin"]
+            if schedule is not None:
+                steps = (SkillDispatch(value["job"], "chat-reminder", SKILL, version, frozenset(), schedule),)
+                if current is None:
+                    current = turns.prepare_dispatch(*scope, engine="tutor", steps=steps)
+                else:
+                    turns.resume_dispatch(*scope, engine="tutor", steps=steps, pin=current)
+            elif current is None:
+                current = turns.prepare_job(*scope, "", engine="tutor", job_id=value["job"])
+            else:
+                turns.resume_job(*scope, "", engine="tutor", job_id=value["job"], pin=current)
             if ((value["pin"] is not None and value["pin"] != current)
                     or chats.get(owner, WORKSPACE, chat_id) != row):
                 raise ValueError

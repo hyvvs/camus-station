@@ -139,6 +139,46 @@ describe("Camus dispatch guard",()=>{
       } finally {check.mockRestore();vi.unstubAllEnvs();}
     });
   }
+  for (const change of ["cancel","replaced","late","closed"]) {
+    it("blocks calls or late results after "+change, async()=>{
+      vi.stubEnv("MERGE_DESKTOP","1");
+      const source=await import("@/lib/camus-source-course-admission");
+      const check=vi.spyOn(source,"savedPassage").mockResolvedValue(false);
+      try {
+        const meta=makeMeta({prompt:"Ordinary course"});
+        const session=await makeEntryTree();
+        const store=makeStore(meta);
+        mocks.openEntryStorage.mockResolvedValue(session.getStorage());
+        mocks.getAgentSessionStore.mockResolvedValue(store);
+        mocks.listUserSkills.mockResolvedValue([method]);
+        let checked=false, read!:()=>Promise<unknown>;
+        mocks.buildAgent.mockImplementation((options:BuildAgentOptions)=>{
+          const agent=makeFakeAgent(()=>{});
+          agent.prompt=async()=>{
+            read=()=>options.tools.find(tool=>tool.name==="read")!.execute(
+              "read-study",{path:"/__openmaic_user_skills__/usk_chosen/SKILL.md"});
+            if(change==="closed") { checked=true; return; }
+            if(change==="replaced")store.getSession.mockResolvedValue({...meta,lease:{workerId:"other"}});
+            else {
+              if(change==="late")store.getCancelRequestedAt.mockResolvedValueOnce(null);
+              store.getCancelRequestedAt.mockResolvedValue(17 as never);
+            }
+            await expect(read()).rejects.toThrow();
+            await expect(options.streamFn({} as Parameters<StreamFn>[0],
+              {systemPrompt:options.systemPrompt,messages:[]})).rejects.toThrow();
+            checked=true;
+          };
+          return agent;
+        });
+        await runSession({running:new Map(),shuttingDown:false},meta);
+        expect(checked).toBe(true);
+        if(change==="closed")await expect(read()).rejects.toThrow("ended");
+        if(change==="replaced")expect(store.finishSession).not.toHaveBeenCalled();
+        if(change==="cancel"||change==="late")expect(store.finishSession).toHaveBeenCalledWith(
+          SESSION_ID,WORKER_ID,expect.objectContaining({status:"cancelled",consumeCancelRequestedAt:17}));
+      } finally {check.mockRestore();vi.unstubAllEnvs();}
+    });
+  }
   it("rechecks attached course restrictions at stream and tool boundaries",async()=>{
     vi.stubEnv("MERGE_DESKTOP","1");
     const source=await import("@/lib/camus-source-course-admission");

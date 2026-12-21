@@ -119,6 +119,34 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
         if (skillMessageSeq !== through) throw Error('The active message changed. Review it in Skills.');
       }
     };
+    let dispatchClosed = false;
+    cleanup.add(() => { dispatchClosed = true; });
+    const checkSkillDispatch = async () => {
+      const through = skillMessageSeq;
+      if (receipts) {
+        if (dispatchClosed) throw Error('This work has ended.');
+        abort.signal.throwIfAborted();
+      }
+      await skillLease.check();
+      if (!receipts) return;
+      // Do not wait for the background wakeup or heartbeat when a late
+      // tool returns or an old worker is about to start another model call.
+      const [current, requested] = await Promise.all([
+        store.getSession(id), store.getCancelRequestedAt(id),
+      ]);
+      if (dispatchClosed) throw Error('This work has ended.');
+      if (!leaseMatches(current, WORKER_ID, attempt)) {
+        markLeaseLost();
+        throw new AgentSessionLeaseLostError(id, WORKER_ID, attempt);
+      }
+      if (requested !== null) {
+        cancelRequestedAt = requested;
+        cancelled = true;
+        abort.abort();
+      }
+      abort.signal.throwIfAborted();
+      if (through !== skillMessageSeq) throw Error('The active message changed. Review it in Skills.');
+    };
     skillLease.track(activeSkill);
     await skillLease.check();
     let userFramesSeen = 0;`);
@@ -135,15 +163,15 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
    patch(`        : (model, context, options) =>
             streamFn(model, { ...context, systemPrompt: execution.systemPromptForTurn() }, options),`,
     `        : async (model, context, options) => {
-            await skillLease.check();
+            await checkSkillDispatch();
             return streamFn(model, { ...context, systemPrompt: execution.systemPromptForTurn() }, options);
           },`);
    patch('      tools: execution.tools,\n      // Teaching runs',`      tools: teaching ? execution.tools : execution.tools.map(tool => ({
         ...tool,
         execute: async (...args: Parameters<typeof tool.execute>) => {
-          await skillLease.check();
+          await checkSkillDispatch();
           const result = await tool.execute(...args);
-          await skillLease.check();
+          await checkSkillDispatch();
           return result;
         },
       })),

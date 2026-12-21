@@ -1,7 +1,8 @@
 """Native selections only narrow access. Re-resolve the actor and grants at use."""
 from contextlib import contextmanager
 from copy import copy
-from contextvars import ContextVar
+from contextvars import ContextVar, copy_context
+import asyncio
 from functools import wraps
 from hashlib import sha256
 import json
@@ -10,6 +11,13 @@ import os
 
 _STOP = "A selected skill changed or is unavailable. Reopen Skills and select it again."
 _active = ContextVar("camus_active_skill_lease", default=None)
+_occurrence = ContextVar("camus_schedule_occurrence", default=None)
+
+
+def check_schedule():
+    firing = _occurrence.get()
+    if firing is not None:
+        firing.check()
 
 
 def _digest(*values):
@@ -133,7 +141,7 @@ def check_policy(stamp):
 
 def session_stamp(preferences):
     return _digest(json.dumps([preferences.get(key) for key in
-        ("workspace_id", "skills", _SAVED, "camus_passage", "camus_skill_chat",
+        ("workspace_id", "skills", "mcp", _SAVED, "camus_passage", "camus_skill_chat",
          "reading_material_id", "reading_workspace_id")], sort_keys=True, separators=(",", ":")))
 
 
@@ -173,6 +181,13 @@ class _Lease:
         self.state = state
         self.snapshot = snapshot
         self.selected = tuple(selected)
+        self.closed = False
+        self.parent = _active.get()
+        try:
+            self.task = asyncio.current_task()
+        except RuntimeError:
+            self.task = None
+        self.scope = copy_context()
 
     async def current(self, store, session_id):
         if self.state is not None:
@@ -182,6 +197,23 @@ class _Lease:
         self.check()
 
     def check(self, service=None, name=None):
+        if self.closed or (self.task is not None and self.task.cancelling()):
+            raise RuntimeError(_STOP)
+        check_schedule()
+        if self.parent is not None:
+            # Recheck the parent's own selection in its original context. The
+            # child may narrow that selection, but may never add a new copy.
+            parent = self.parent
+            parent.scope.copy().run(parent.check)
+            if parent.snapshot is not None and self.snapshot is not None:
+                if (not self.snapshot or self.snapshot[0] != parent.snapshot[0]
+                        or not self.snapshot[1].keys() <= parent.snapshot[1].keys()):
+                    raise RuntimeError(_STOP)
+                # Compare explicit pins even when the parent inherited builtins.
+                if self.snapshot[1]:
+                    names = list(self.snapshot[1])
+                    if parent.scope.copy().run(_snapshot, names) != _snapshot(names):
+                        raise RuntimeError(_STOP)
         check_policy(self.policy)
         if self.snapshot is None:
             return
@@ -205,6 +237,7 @@ def watch_chat(snapshot, selected, policy=None, state=None):
         lease.check()
         yield lease
     finally:
+        lease.closed = True
         _active.reset(token)
 
 
@@ -216,6 +249,10 @@ def _delivery_key(runner, msg):
     metadata = msg.metadata or {}
     # Scheduled reminders may inherit routing metadata from the message
     # that created them. That message does not identify a particular firing.
+    firing = _occurrence.get()
+    if firing is not None:
+        firing.check()
+        return _digest("partner", runner.partner_id, firing.key)[7:]
     if "_cron_job_id" in metadata:
         return None
     event = next(((field, metadata[field]) for field in ("message_id", "event_id", "client_submission_id")
@@ -309,10 +346,30 @@ def watch_agent(run):
             lease.snapshot = saved[1] if saved and saved[0] == getattr(msg.actor, "id", None) else ()
         token = _active.set(lease)
         try:
-            return await run(runner, msg, *args, **kwargs)
+            result = await run(runner, msg, *args, **kwargs)
+            if _occurrence.get() is not None:
+                # The native fallback can convert a permission exception into
+                # text. Do not send it as a successful scheduled answer.
+                from deeptutor.services.partners.workspace_binding import partner_content_context
+                with partner_content_context(runner.partner_id, runner.config):
+                    bind_agent()
+            return result
         finally:
+            lease.closed = True
             _active.reset(token)
     return invoke
+
+
+def check_delivery(runner, msg):
+    """The native runner can turn exceptions into a fallback or user-visible error."""
+    if _occurrence.get() is None:
+        return
+    from deeptutor.services.partners.workspace_binding import partner_content_context
+    check_schedule()
+    saved = getattr(msg, "_camus_delivery", None)
+    with partner_content_context(runner.partner_id, runner.config):
+        if not saved or saved[0] != getattr(msg.actor, "id", None) or saved[1] != _snapshot([]):
+            raise RuntimeError(_STOP)
 
 
 def bind_agent():
@@ -322,8 +379,13 @@ def bind_agent():
     if isinstance(lease, _AgentLease) and os.environ.get("CAMUS_LOCAL_WORKSPACE") == "1":
         if lease.snapshot is None:
             lease.snapshot = _snapshot([])
-        else:
-            lease.check()
+        if lease.policy is None:
+            lease.policy = policy_stamp()
+            lease.scope = copy_context()
+        lease.check()
+        firing = _occurrence.get()
+        if firing is not None:
+            firing.bind(lease)
 
 
 def checked_read(reader):

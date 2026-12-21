@@ -34,6 +34,18 @@ class ReviewedManifest:
     authorization: ReviewedSkill
 
 
+@dataclass(frozen=True)
+class SkillDispatch:
+    """Trusted worker assignment. The ceiling limits a grant, never creates one."""
+
+    job_id: str
+    agent_id: str
+    skill_id: str
+    version_ref: str
+    ceiling: frozenset[str]
+    schedule_id: str | None = None
+
+
 class SelectionError(ValueError):
     pass
 
@@ -88,13 +100,31 @@ class SkillTurns:
             skill_id=skill_id, version_ref=enabled[skill_id]["versionRef"],
         )
 
-    def _checkpoint(self, owner, workspace, chat_id, text, engine, job_id, subject):
+    def _checkpoint(self, owner, workspace, chat_id, text, engine, job_id, subject,
+                    *, step=None, parent=None, scheduled=False):
         """Recompute a job pin from current stores. Never trust a client-supplied plan."""
         if engine not in ("tutor", "classroom") or not isinstance(job_id, str) or not job_id:
             raise SelectionError("a native job identity is required")
         chat = self.chats.get(owner, workspace, chat_id)
         prefs = self.preferences.get(owner, workspace)
-        plan = self.prepare_turn(owner, workspace, chat_id, text, subject=subject)
+        if step is None:
+            plan = self.prepare_turn(owner, workspace, chat_id, text, subject=subject)
+        else:
+            enabled, reviewed = self._catalog(owner, workspace)
+            name = step.skill_id
+            entry = reviewed.get(name)
+            if (not entry or enabled[name]["versionRef"] != step.version_ref
+                    or not entry.authorization.capabilities <= step.ceiling
+                    or any(b["skillId"] == name and (b["status"] != "active"
+                           or b["versionRef"] != step.version_ref) for b in chat["bindings"])):
+                raise SelectionError("skill unavailable for this assignment")
+            decision = self.permissions.evaluate(owner, workspace, chat_id, entry.authorization,
+                                                 scheduled=scheduled)
+            if decision.status != "approved":
+                raise SelectionError("review skill permissions for this assignment")
+            plan = {"skills": [dict(skillId=name, versionRef=step.version_ref, origin="agent",
+                                    capabilities=sorted(decision.capabilities), status="approved")],
+                    "invocation": None, "suggestion": None, "ruleRefs": []}
         if not plan["skills"] or any(item["status"] != "approved" for item in plan["skills"]):
             raise SelectionError("review skill availability and permissions before continuing")
         evidence = []
@@ -107,7 +137,9 @@ class SkillTurns:
                     or entry.manifest.get("id") != name):
                 raise SelectionError("the reviewed package changed")
             payload = self.registry.verified_package(owner, name, version)
-            if payload["SKILL.md"].decode("utf-8-sig") != item["guidance"]:
+            if step is not None:
+                item["guidance"] = payload["SKILL.md"].decode("utf-8-sig")
+            elif payload["SKILL.md"].decode("utf-8-sig") != item["guidance"]:
                 raise SelectionError("skill text changed")
             evidence.append((row, entry))
         # Verify again after the last file read. This also covers a permission
@@ -116,7 +148,7 @@ class SkillTurns:
         for item, (row, entry) in zip(plan["skills"], evidence):
             name = row["skillId"]
             auth = entry.authorization
-            decision, withdrawals = self.permissions.job_decision(owner, workspace, chat_id, auth)
+            decision, withdrawals = self.permissions.job_decision(owner, workspace, chat_id, auth, scheduled=scheduled)
             if (decision.status != "approved" or sorted(decision.capabilities) != item["capabilities"]
                     or self.resolve_manifest(owner, name, row["versionRef"]) != entry
                     or self.registry.detail(owner, name, workspace=workspace) != row):
@@ -129,6 +161,8 @@ class SkillTurns:
             raise SelectionError("conversation or skill settings changed")
         material = [owner, workspace, chat_id, engine, job_id, chat["revision"], prefs["revision"],
                     subject, text, stamps]
+        if step is not None:
+            material.append([step.agent_id, sorted(step.ceiling), step.schedule_id, parent])
         pin = hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"),
                                         allow_nan=False).encode()).hexdigest()
         return pin, plan
@@ -144,8 +178,49 @@ class SkillTurns:
         current, plan = self._checkpoint(owner, workspace, chat_id, text, engine, job_id, subject)
         if current != pin:
             raise SelectionError("skill selection changed since this job was prepared")
-        self.chats.check_job(owner, workspace, chat_id, engine, job_id, current)
+        self.chats.check_job(owner, workspace, chat_id, engine, job_id, current, resume=True)
         return plan
+
+    def _dispatch(self, owner, workspace, chat, engine, steps, *, resume, pin=None):
+        """Every ancestor must be an admitted job. Only the leaf receives guidance."""
+        if (not steps or len({s.skill_id for s in steps}) != len(steps)
+                or len({s.job_id for s in steps}) != len(steps)):
+            raise SelectionError("invalid skill delegation")
+        scope = owner, workspace, chat
+        scheduled = steps[0].schedule_id is not None
+        parent = ceiling = None
+        chain = []
+        for i, step in enumerate(steps):
+            if (not isinstance(step.agent_id, str) or not step.agent_id.strip()
+                    or not isinstance(step.ceiling, frozenset)
+                    or (step.schedule_id is not None and
+                        (i or not isinstance(step.schedule_id, str) or not step.schedule_id.strip()))
+                    or (ceiling is not None and not step.ceiling <= ceiling)):
+                raise SelectionError("invalid delegation scope")
+            current, plan = self._checkpoint(*scope, "", engine, step.job_id, None,
+                step=step, parent=parent, scheduled=scheduled)
+            leaf = i == len(steps) - 1
+            if leaf and resume and pin != current:
+                raise SelectionError("skill assignment changed")
+            self.chats.check_job(*scope, engine, step.job_id, current, resume=resume or not leaf)
+            chain.append((step, parent, current))
+            parent, ceiling = current, frozenset(plan["skills"][0]["capabilities"])
+        # A later package read can overlap revocation, cancellation or an update
+        # of an earlier one. Recheck the chain before any handoff.
+        for step, previous, expected in reversed(chain[:-1]):
+            actual, _ = self._checkpoint(*scope, "", engine, step.job_id, None,
+                step=step, parent=previous, scheduled=scheduled)
+            if actual != expected:
+                raise SelectionError("parent assignment changed")
+        for step, _, expected in chain:
+            self.chats.check_job(*scope, engine, step.job_id, expected, resume=True)
+        return parent, plan
+
+    def prepare_dispatch(self, owner, workspace, chat, *, engine, steps):
+        return self._dispatch(owner, workspace, chat, engine, tuple(steps), resume=False)[0]
+
+    def resume_dispatch(self, owner, workspace, chat, *, engine, steps, pin):
+        return self._dispatch(owner, workspace, chat, engine, tuple(steps), resume=True, pin=pin)[1]
 
     def prepare_turn(self, owner: str, workspace: str, chat_id: str, text: str, *,
                      subject: str | None = None) -> dict:
