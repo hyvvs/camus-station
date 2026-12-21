@@ -166,6 +166,34 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
       assert.equal(chatState.subject,"");
       assert.deepEqual(chatState.values,{approach:"example",pace:"concise"});
       await chatPanel.getByText("An example · A concise overview",{exact:true}).waitFor();
+      // No shared browser storage, focus event or manual refresh. A general
+      // correction must reach both destinations and respect their overrides.
+      const independent=await page.context().browser().newContext({serviceWorkers:"block",locale:"en-US"});
+      try {
+        await independent.route("**/*",route=>new URL(route.request().url()).origin===origin ? route.continue() : route.abort());
+        const peer=await independent.newPage();
+        await peer.goto(origin+"/settings/progress",{waitUntil:"domcontentloaded"});
+        await peer.getByRole("heading",{name:"Learning progress",exact:true}).first().waitFor();
+        const previous=await teaching(peer,"inspect",{watchChanges:true});
+        assert.notEqual(previous.viewId,(await teaching(page,"inspect")).viewId);
+        const corrected=await teaching(peer,"save",{
+          viewId:previous.viewId,revision:previous.revision,accessRevision:previous.accessRevision,
+          subject:"",name:"",values:{...previous.general,goal:"remember",interest:"music"}});
+        const inherited=async suffix=>{
+          await Promise.all([[chatPanel,"An example"],[section,"A principle"]].map(([panel,approach])=>
+            panel.getByText(approach+" · A concise overview"+suffix,{exact:true}).waitFor({timeout:28500})));
+        };
+        await inherited(" · Remember key ideas · Music");
+        assert.deepEqual((await teaching(page,"state",geometry)).values,
+          {...corrected.general,approach:"principle"});
+        assert.deepEqual((await teaching(page,"state",ethics)).values,corrected.general);
+        const undo=await teaching(peer,"undo",{viewId:previous.viewId,accessRevision:corrected.accessRevision,
+          revision:corrected.revision});
+        assert.deepEqual(undo.general,previous.general);
+        await inherited("");
+        assert.deepEqual((await teaching(page,"state",geometry)).values,bound.values);
+        console.log("Independent correction and undo reached active Chat, Classroom and two Mastery paths");
+      } finally {await independent.close();}
       await turn(chatPage,"pause",()=>control(chatPanel,"Pause for this chat").click());
       await control(chatPanel,"Resume for this chat").waitFor();
       await chatPage.screenshot({path:path.join(out,"teaching-chat.png")});

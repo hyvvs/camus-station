@@ -141,6 +141,7 @@ async function main(){
         const early=item("early",90000000,false);
         const later=item("later",92000000,true);
         const latest=item("latest",190000000,false);
+        window.correctPrior=()=>{early.results[0]={questionId:"1",correct:true,earned:1,status:"correct"};};
         const quiz={...latest,phase:"reviewing",questions,stageId,sceneId:"quiz",attemptId:"quiz"};
         const container=document.createElement("article");
         document.querySelector("main").replaceChildren(container);
@@ -213,6 +214,21 @@ async function main(){
      await summary.waitFor();
      return summary;
    };
+   // Run foreground timers without tab visibility events or a 30 s sleep.
+   await page.addInitScript(()=>{
+     const checks=new Map(),add=window.setInterval.bind(window),remove=window.clearInterval.bind(window);
+     window.setInterval=(cb,ms,...args)=>{
+       const id=add(cb,ms,...args);
+       if (ms===30000) checks.set(id,cb);
+       return id;
+     };
+     window.clearInterval=id=>{checks.delete(id);remove(id);};
+     window.pollEvidence=async()=>{
+       if (!checks.size) throw Error("No active evidence watcher");
+       await Promise.all([...checks.values()].map(callback=>callback()));
+     };
+   });
+   const pollEvidence=()=>page.evaluate(()=>window.pollEvidence());
    const head=await setup(page);
    assert.equal(opened,0);
    await head.focus();
@@ -304,6 +320,24 @@ async function main(){
    const review=page.locator("[data-camus-learning-review]");
    await control(review,"Review attempts").click();
    const preview=()=>control(review,"Review teaching suggestion").click();
+   const previewWrites=writes.length;
+   await preview();
+   await control(review,"Save preference").waitFor();
+   await pollEvidence();
+   await control(review,"Save preference").waitFor();
+   await page.evaluate(()=>window.activeReport.evidence[0].voided=true);
+   await pollEvidence();
+   await review.getByText(/The review changed/).waitFor();
+   await page.evaluate(()=>delete window.activeReport.evidence[0].voided);
+   await preview();
+   await control(review,"Save preference").waitFor();
+   await new Promise(resolve=>{
+     queue.push(resolve);
+     serviceJob.stdin.write(JSON.stringify(["fixture.pathRevision",{}])+"\n");
+   });
+   await pollEvidence();
+   await review.getByText(/The review changed/).waitFor();
+   assert.equal(writes.length,previewWrites);
    await preview();
    await review.getByText(/Take a fresh check/).waitFor();
    assert(await control(review,"Save preference").isDisabled());
@@ -519,12 +553,12 @@ async function main(){
    await review.getByText(/Try a fresh example.*one hint/).waitFor();
    assert.equal(writes.length,count);
    daysAhead=0;
-   // A delayed correction can arrive independently of any settings save.
-   await page.evaluate(()=>{
-     window.route("hidden");
-     window.activeReport.evidence[1].voided=true;
-     window.route("visible");
-   });
+   // A delayed correction can arrive while a draft is visible. A clean
+   // check keeps the private answer, a changed grade retires the exercise.
+   await pollEvidence();
+   assert.equal(await review.getByRole("textbox").inputValue(),"private scratch");
+   await page.evaluate(()=>window.activeReport.evidence[1].voided=true);
+   await pollEvidence();
    await review.getByText(/results or settings changed/).waitFor();
    assert.equal(await review.locator("textarea").count(),0);
    assert.equal(writes.length,count);
@@ -585,6 +619,11 @@ async function main(){
    await review.getByText("The original quiz explanation.",{exact:true}).waitFor();
    await field(review,"Help for this exercise").selectOption("try");
    assert.equal(await review.getByText("The original quiz explanation.",{exact:true}).count(),0);
+   await pollEvidence();
+   assert.equal(await field(review,"Help for this exercise").inputValue(),"try");
+   await page.evaluate(()=>window.correctPrior());
+   await pollEvidence();
+   await review.getByText(/results or settings changed/).waitFor();
    assert.equal(writes.length,countBefore);
    await control(review,"Review attempts").click();
    await control(review,"Review attempts").click();

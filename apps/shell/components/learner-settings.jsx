@@ -6,7 +6,7 @@ import {ChevronDown, SlidersHorizontal} from "lucide-react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import css from "./learner-settings.module.css";
 
-import {fields, options, channelName, labelChoices, watchTeaching} from "../lib/teaching-fields.mjs";
+import {fields, options, channelName, labelChoices, watchTeaching, watchEvidence} from "../lib/teaching-fields.mjs";
 
 function useTeaching(recipient, dirty=false, pathId, resetDraft) {
   const viewId=useRef(null);
@@ -117,6 +117,12 @@ function useTeaching(recipient, dirty=false, pathId, resetDraft) {
         setError("Unable to verify teaching settings. Reload to try again.");
       } else void load(true);
     });
+    const stopPath = pathId && record?.pathVersion && !locked ? watchEvidence(async signal=>{
+      if (controller.current) return true;
+      const state=await gatewayPost("/study-context/teaching/state",
+        {recipient,pathId,viewId:viewId.current},false,signal);
+      return state.pathVersion===record.pathVersion;
+    },refresh) : null;
     if (bus) bus.onmessage = invalidate;
     window.addEventListener("focus", refresh);
     window.addEventListener("offline", reconnect);
@@ -130,6 +136,7 @@ function useTeaching(recipient, dirty=false, pathId, resetDraft) {
       window.removeEventListener("pagehide", reconnect);
       document.removeEventListener("visibilitychange", reconnect);
       stop?.();
+      stopPath?.();
       bus?.close();
       channel.current = null;
     };

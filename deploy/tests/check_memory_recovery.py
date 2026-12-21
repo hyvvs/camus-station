@@ -154,10 +154,16 @@ def contracts(folder):
     guard_local_desktop_storage()
     names = ("snapshot_adapters", "snapshot_probes", "snapshot_connection_lifetime",
              "snapshot_workspace_aggregation", "recall", "partner_archive_snapshot",
-             "partner_snapshot_records")
+             "partner_snapshot_records", "store", "document", "dedup_source_refs")
+    paths = [f"tests/services/memory/test_{name}.py" for name in names]
+    paths.extend(f"tests/api/test_{name}.py" for name in (
+        "memory_router_contract", "memory_resolver", "mastery_path_reviews", "mastery_path_turn_cancellation"))
+    paths.extend(f"tests/capabilities/test_mastery_{name}.py" for name in (
+        "profile_continuity", "bounded_memory", "memory_route", "reviewed_revision",
+        "semantic_assessment", "source_assistance", "history_sharing"))
+    paths.extend(f"tests/multi_user/test_{name}.py" for name in ("learner_profile", "learning_records_isolation"))
     expected = {}
-    for name in names:
-        path = f"tests/services/memory/test_{name}.py"
+    for path in paths:
         data = (ROOT/"upstream/deeptutor"/path).read_text(encoding="utf-8")
         expected[path] = hashlib.sha256(data.encode()).hexdigest()
     mounts = []

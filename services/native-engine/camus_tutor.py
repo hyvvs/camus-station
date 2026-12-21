@@ -18,7 +18,8 @@ install_progress_route(app,lambda:get_path_service().get_workspace_dir()/"learni
 
 # Preserve the actual native configuration handlers, not a parallel settings store.
 from deeptutor.api.routers.memory import router as native_memory_router
-from settings_routes import install_memory_settings
+from settings_routes import install_memory_settings, install_memory_editor
+install_memory_editor(app,require_learning_surface,lambda:native_auth().AUTH_ENABLED)
 install_memory_settings(app,native_memory_router,require_learning_surface,lambda:native_auth().AUTH_ENABLED)
 
 from deeptutor.api.routers.auth import require_admin

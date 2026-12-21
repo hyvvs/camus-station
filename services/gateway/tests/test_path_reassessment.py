@@ -93,6 +93,35 @@ class PathReview(unittest.TestCase):
         self.assertEqual(self.post("state",**self.scope)["subject"],"")
         self.assertFalse(self.post("state",**self.scope)["conflict"])
 
+    def test_path_correction_retires_only_the_original_proof(self):
+        self.enable()
+        profile = self.post("inspect")
+        signal = self.post("changes")
+        target = dict(self.scope, fingerprint="d"*64)
+        state = self.post("state", **self.scope)
+        first = self.post("review", **target)
+        self.assertEqual(first["pathVersion"], state["pathVersion"])
+        # A native profile correction does not change the teaching vault.
+        self.paths["math"] = "Start with a question."
+        self.assertEqual(self.post("changes"), signal)
+        replacement = self.post("review", **target)
+        self.assertFalse(replacement["handled"])
+        self.assertNotEqual(first["pathVersion"], replacement["pathVersion"])
+        self.assertNotEqual(first["proof"], replacement["proof"])
+        keys = ("revision", "accessRevision", "proof", "subject")
+        self.post("decline", 409, **target, **{k:first[k] for k in keys})
+        self.assertEqual(self.post("inspect"), profile)
+        self.post("decline", **target, **{k:replacement[k] for k in keys})
+        self.revision += 1
+        handled = self.post("review", **target)
+        self.assertTrue(handled["handled"])
+        self.assertNotIn("pathVersion", handled)
+        self.post("pause", **self.scope, accessRevision=1, paused=True)
+        self.calls.clear()
+        self.assertNotIn("pathVersion", self.post("review", **target))
+        self.assertNotIn("pathVersion", self.post("state", **self.scope))
+        self.assertFalse(self.calls)
+
     def test_same_id_is_separate_across_workspaces_but_default_alias_is_shared(self):
         self.enable()
         def scope(workspace):

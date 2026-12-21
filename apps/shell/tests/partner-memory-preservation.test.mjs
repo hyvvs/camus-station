@@ -10,6 +10,24 @@ function nodes(tree,predicate){const found=[];function visit(n){if(predicate(n))
 test('group presentation retains original asynchronous CRUD and download operations',async()=>{const [before,after]=await sources('app/(workspace)/partners/groups/[groupId]/page.tsx');const asyncArrow=n=>ts.isArrowFunction(n)&&n.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)&&!n.body.getText().includes('await getPartnerGroup(groupId)');assert.deepEqual(nodes(after,asyncArrow),nodes(before,asyncArrow));});
 test('channel schema labels retain every native value conversion and secret action',async()=>{const [before,after]=await sources('components/partners/schema-form.tsx');const handlers=n=>ts.isJsxAttribute(n)&&['onChange','onClick'].includes(n.name.getText());assert.deepEqual(nodes(after,handlers),nodes(before,handlers));});
 test('discussion picker presentation retains session loading, selection, creation and deletion handlers',async()=>{const [before,after]=await sources('components/partners/group/GroupSessionPicker.tsx');const handlers=n=>ts.isJsxAttribute(n)&&n.name.getText()==='onClick';assert.deepEqual(nodes(after,handlers),nodes(before,handlers));});
+test('checked L2 and L3 edits retain native navigation, review tools and document rendering',async()=>{
+  const file='components/memory/MemoryWorkbench.tsx';
+  const [,branded]=await sources(file);
+  const edit=require('../continuous/memory-editor-loader.cjs');
+  const source=edit(branded.getFullText());
+  const adapted=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  assert.deepEqual(adapted.parseDiagnostics,[]);
+  for(const name of ['MemoryRunPanel','MarkdownRenderer','LineNumberedView','LayerSwitcher','ViewSwitch']){
+    const match=n=>ts.isJsxSelfClosingElement(n)&&n.tagName.getText()===name;
+    assert.equal(nodes(branded,match).length,1);
+    assert.deepEqual(nodes(adapted,match),nodes(branded,match));
+  }
+  assert.ok(source.includes('aria-label={t("Edit raw")}'));
+  assert.ok(source.includes('useMemoryEditor({layer,docKey,apiFetch,apiUrl,setToast,t})'));
+  assert.ok(!source.includes('method: "PUT"'));
+  assert.throws(()=>edit(branded.getFullText().replace('const saveDoc =','const changed =')),/Memory editor/);
+});
+
 test('memory job presentation retains all controls and original native callback bodies',async()=>{const [before,after]=await sources('components/memory/MemoryRunPanel.tsx');const handlers=n=>ts.isJsxAttribute(n)&&['onClick','onChange','onRunComplete','onDocUpdated'].includes(n.name.getText());assert.deepEqual(nodes(after,handlers),nodes(before,handlers));});
 
 

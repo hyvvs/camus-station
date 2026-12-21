@@ -553,6 +553,8 @@ class TeachingSettings:
             result = proposal(access, profile, decisions, key, data.pop("fingerprint", None),
                               principal.session_hash, action, data, path, legacy)
             if result is not None:
+                if path and not result["handled"]:
+                    result["pathVersion"] = digest([key, path])
                 return result
             check()
             self.store(principal, actor, "choices", profile, ("access", access["revision"]), decisions)

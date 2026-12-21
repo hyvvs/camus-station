@@ -107,9 +107,9 @@ export default function SessionReview(props) {
           {recipient,pathId:props.pathId,...extra},false,task.signal);
         const consent=await verifyWindow(view.expanded ? {objective:report.id} : {});
         let current=consent.window===view.window;
-        if (current && !quiet && view.fingerprint && !task.signal.aborted) {
-          // A grade can change while the page is asleep without a change
-          // to teaching preferences. Verify both sides of the native read.
+        if (current && view.fingerprint && !task.signal.aborted) {
+          // Native corrections can also arrive while a practice draft is
+          // visible. Check both sides of the read without hiding a valid draft.
           const result=await compareSessions(props,consent.since,consent.now,task.signal,consent.history,
             view.started ? view.item : undefined);
           current=result.fingerprint===view.fingerprint && !task.signal.aborted &&
@@ -121,6 +121,7 @@ export default function SessionReview(props) {
             } else schedule(result.recheckIn);
           }
         }
+        if (quiet && request.current) return;
         if (!task.signal.aborted && !current) {
           request.current?.abort(); setView(null); say(changed);
         } else if (!task.signal.aborted) setDisconnected(false);
@@ -136,7 +137,7 @@ export default function SessionReview(props) {
       if (!available) setDisconnected(true);
       else {probe?.abort(); setView(null); say(changed);}
     });
-    const timer=view.methods || view.transfer || view.linked ? setInterval(()=>verify("poll"),30000) : null;
+    const timer=setInterval(()=>verify("poll"),30000);
     document.addEventListener("visibilitychange",verify);
     window.addEventListener("offline",verify);
     window.addEventListener("online",verify);

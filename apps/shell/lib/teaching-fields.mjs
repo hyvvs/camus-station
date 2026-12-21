@@ -47,6 +47,30 @@ export function watchTeaching(changeId, invalidate) {
   };
 }
 
+// Native grades and learning-path preferences have their own revision.
+// Check only while their private controls are open. Never replay a write.
+export function watchEvidence(read, invalidate) {
+  let job;
+  const timer = setInterval(async ()=>{
+    if (document.hidden || job) return;
+    const task = job = new AbortController();
+    const timeout = setTimeout(()=>task.abort(), 12000);
+    try {
+      if (!(await read(task.signal)) && job===task) invalidate();
+    } catch {
+      if (job===task) invalidate();
+    } finally {
+      clearTimeout(timeout);
+      if (job===task) job=null;
+    }
+  },30000);
+  return ()=>{
+    clearInterval(timer);
+    job?.abort();
+    job=null;
+  };
+}
+
 export const fields = {
   approach: ["Start with", {example:"An example", principle:"A principle", question:"A question"}],
   pace: ["Pace", {step:"One step at a time", concise:"A concise overview"}],

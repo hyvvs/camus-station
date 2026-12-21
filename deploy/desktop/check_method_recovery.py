@@ -55,11 +55,11 @@ else:
 """
 
 
-def prepare_review(project, request, compose):
+def prepare_review(project, request, compose, device):
     if not re.fullmatch('camus-runtime-smoke-[0-9a-f]{10}', project):
         raise ValueError('Use the disposable runtime check')
 
-    def post(path, payload, expected=200):
+    def post(path, payload, expected=200, request=request):
         status, body = request('GET','/gateway/auth/csrf')
         assert status == 200
         headers = {'X-CSRF-Token':json.loads(body)['csrfToken']}
@@ -69,6 +69,25 @@ def prepare_review(project, request, compose):
 
     def teaching(action, expected=200, **values):
         return post('/gateway/study-context/teaching/'+action,values,expected)
+
+    def other(action, expected=200, **values):
+        return post('/gateway/study-context/teaching/'+action,values,expected,device)
+
+    def open_device():
+        assert post('/gateway/workspace/open',{},200,device)['authenticated']
+        first=teaching('inspect',watchChanges=True)
+        second=other('inspect',watchChanges=True)
+        assert first['viewId']!=second['viewId'] and first['changeId']!=second['changeId']
+        assert first['general']==second['general'] and first['subjects']==second['subjects']
+
+    def memory(client, doc, edit=None, expected=200, checked=True):
+        url='/native/tutor/api/memory/doc/'+doc+('/checked' if checked else '')
+        status,body=client('GET',url) if edit is None else client('PUT',url,json.dumps(edit).encode())
+        assert status==expected,(doc,status,expected)
+        result=json.loads(body)
+        if expected==200 and checked:
+            assert set(result)=={'content','revision'} and len(result['revision'])==64
+        return result
 
     def set_access(enabled):
         state=teaching('inspect')
@@ -81,6 +100,27 @@ def prepare_review(project, request, compose):
             teaching('enable',accessRevision=state['accessRevision'],enabled=False)
 
     assert post('/gateway/workspace/open',{})['authenticated']
+    open_device()
+    empty=teaching('inspect')
+    originals={}
+    for doc in ('L2/chat','L3/preferences'):
+        first=memory(request,doc)
+        assert first==memory(device,doc) and first['content']==''
+        saved=memory(request,doc,dict(first,content='# Private example\\n'))
+        assert saved['revision']!=first['revision']
+        stale_edit=dict(first,content='Replace with a forgotten preference')
+        memory(device,doc,stale_edit,409)
+        assert saved==memory(device,doc)
+        assert saved['content']==memory(request,doc,checked=False)['content']
+        originals[doc]=saved
+    # The unmodified native client still reads and writes the same document.
+    old=originals["L2/chat"]
+    native={"content":"# Original client edit\\n"}
+    assert memory(device,"L2/chat",native,checked=False)["saved"]
+    memory(request,"L2/chat",old,409)
+    originals["L2/chat"]=memory(request,"L2/chat")
+    assert originals["L2/chat"]["content"]==native["content"]
+    assert empty==teaching('inspect')
     set_access(True)
     result=post('/native/tutor/api/mastery-paths/topics?dt_workspace=',
                 {'name':'Method review fixture','goal':'Check mixed evidence in a synthetic path'})
@@ -171,7 +211,16 @@ def prepare_review(project, request, compose):
 
     def after_restart():
         assert post('/gateway/workspace/open',{})['authenticated']
+        open_device()
         signal=teaching("changes")
+        for doc,saved in originals.items():
+            assert memory(request,doc)==saved==memory(device,doc)
+            update=memory(device,doc,dict(saved,content='# Corrected locally\\n'))
+            memory(request,doc,dict(saved,content='Old draft'),409)
+            assert update==memory(request,doc)
+            assert memory(request,doc,checked=False)['content']==update['content']
+        assert signal==teaching("changes")
+        assert evidence()[0]['excluded']
         assert teaching("review",**outcome)["handled"]
         assert not teaching("review",**dict(outcome,pathId=peer))["handled"]
         assert not recommend()["available"]
@@ -207,11 +256,16 @@ def prepare_review(project, request, compose):
         previous=compare()
         old_exercise=practice_for('Physics')
         def change_subject(action,**data):
-            state=teaching("inspect")
-            teaching(action,revision=state["revision"],accessRevision=state["accessRevision"],**data)
+            state=other("inspect")
+            other(action,revision=state["revision"],accessRevision=state["accessRevision"],**data)
+        before=teaching('state',**target)
         change_subject("save",subject=subjects["Physics"],name="Physics",values=dict(goal="exam",interest="history"))
         teaching("recommend",409,**old_exercise)
         teaching("compare",409,**previous)
+        revised_state=teaching('state',**target)
+        assert revised_state['values']==dict(goal="exam",interest="history")
+        assert revised_state['values']==other('state',**target)['values']
+        teaching('select',409,**target,subject='',**{k:before[k] for k in ('revision','accessRevision','pathVersion')})
         change_subject("undo")
         practice_for('Physics')
         assert not recommend()["available"]
@@ -220,7 +274,12 @@ def prepare_review(project, request, compose):
         previous=compare()
         print('Restored goals and examples followed the current subject, correction and undo.')
         print('Reassignment kept native outcomes and decisions. Superseded comparisons stayed closed.')
+        pending=practice_for('Physics')
+        current=other('state',**target)
         record('correct')
+        assert other('state',**target)['pathVersion']!=current['pathVersion']
+        other('select',409,**target,subject='',**{k:current[k] for k in ('revision','accessRevision','pathVersion')})
+        teaching('recommend',409,**pending)
         teaching('compare',409,**previous)
         compare()
         print('Separate teaching reports and grades across two restored subjects verified')
@@ -231,9 +290,20 @@ def prepare_review(project, request, compose):
         assert teaching("review",**outcome)["handled"]
         assert not recommend()["available"]
         live = teaching('changes')
+        # The correction and undo above are new, intentional journal entries.
+        corrected_history=teaching("inspect")["history"]
+        assert corrected_history==other("inspect")["history"] and corrected_history!=history
         previous = compare()
         set_access(False)
         assert teaching('changes') != live
+        assert other('state',**target)['enabled'] is False
+        for doc in originals:
+            current=memory(device,doc)
+            assert current['content']=='# Corrected locally\\n'
+            forgotten=memory(device,doc,dict(current,content=''))
+            memory(request,doc,current,409)
+            assert forgotten==memory(request,doc) and forgotten['content']==''
+        assert corrected_history==teaching("inspect")["history"]
         teaching('compare',409,**previous)
         assert teaching('window',**scope,methods=True)=={'available':False}
         print('Method exclusion, restore, correction, old decision rejection and opt-out passed')

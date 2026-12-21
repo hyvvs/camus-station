@@ -2,7 +2,7 @@
 
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
-import {channelName, fields, chinese, watchTeaching} from "../lib/teaching-fields.mjs";
+import {channelName, fields, chinese, watchTeaching, watchEvidence} from "../lib/teaching-fields.mjs";
 import {needsRecheck, observation, outcomeChoice, reviewFingerprint} from "./learning-review.mjs";
 import css from "./learning-review.module.css";
 
@@ -96,6 +96,22 @@ function Decision({choice, props, zh}) {
     {reference:{engine:"classroom",kind:"stage",id:quiz.stageId},workspace:null} :
     {reference:{engine:"tutor",kind:"workspace",id:workspace},workspace:null};
 
+  useEffect(()=>{
+    if (!preview?.proof) return;
+    return watchEvidence(async signal=>{
+      if (request.current) return true;
+      const state=await gatewayPost("/study-context/teaching/state",
+        {recipient,pathId:props.pathId,watchChanges:true},false,signal);
+      if (!state.enabled || state.paused || state.changeId!==preview.changeId ||
+          state.pathVersion!==preview.pathVersion) return false;
+      signal.throwIfAborted();
+      const saved=await props.readCurrent?.();
+      signal.throwIfAborted();
+      return needsRecheck(props.report,state.now,saved)===preview.recheck &&
+        await reviewFingerprint({...props,readCurrent:()=>saved})===preview.fingerprint;
+    },()=>{if (!request.current) show({stale:true});});
+  },[preview]);
+
   async function run(action, subject) {
     if (request.current) return;
     const controller = new AbortController();
@@ -136,7 +152,8 @@ function Decision({choice, props, zh}) {
       const result = await gatewayPost("/study-context/teaching/"+action,payload,false,controller.signal);
       if (controller.signal.aborted) return;
       if (action==="review" && result.enabled && !result.handled && !result.paused &&
-          (state.accessRevision!==result.accessRevision || state.revision!==result.revision)) {
+          (state.accessRevision!==result.accessRevision || state.revision!==result.revision ||
+           state.pathVersion!==result.pathVersion)) {
         show(null);status(stale);return;
       }
       if (action !== "review") {

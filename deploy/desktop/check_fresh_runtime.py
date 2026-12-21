@@ -11,6 +11,7 @@ import hashlib
 from http.client import HTTPConnection
 from http.cookies import SimpleCookie
 import json
+import os
 import secrets
 import socket
 import subprocess
@@ -191,7 +192,7 @@ with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.
                             f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=110,check=True)
             checks.append('Chat controls on desktop and compact displays in a fresh browser')
         jar=SimpleCookie()
-        def browser_request(method,path,body=None,extra=None,host=runtime_host):
+        def browser_request(method,path,body=None,extra=None,host=runtime_host,*,jar=jar):
             headers={'Host':f'{host}:{PORT}','Origin':f'http://{host}:{PORT}'}
             if jar:headers['Cookie']='; '.join(f'{k}={v.value}' for k,v in jar.items())
             if extra:headers.update(extra)
@@ -570,10 +571,16 @@ HTTPServer(("127.0.0.1",18947), Handler).serve_forever()
 
         if args.method_recovery:
             from check_method_recovery import prepare_review
-            check_review=prepare_review(project,browser_request,compose)
+            from functools import partial
+            check_review=prepare_review(project,browser_request,compose,partial(browser_request,jar=SimpleCookie()))
             guard_local_desktop_storage()
             restore_volumes()
             check_review()
+            if os.environ.get("CAMUS_CHECK_TEACHING")=="1":
+                subprocess.run(['node',str(ROOT/'deploy/tests/check_memory_editor.cjs'),
+                                f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=125,check=True)
+                checks.append('Memory editor conflict, comparison, retry and cancel across separate browsers')
+            checks.append('Independent Memory revisions, stale device edits, Mastery and opt-out across restore')
             checks.append('Native method feedback, conflicting evidence, exclusion across cold restore and correction')
         if args.collections:
             if args.direct_lesson and documents:
