@@ -1,5 +1,6 @@
 """Read-only comparisons. Never persist a link, answer, grade or inferred preference."""
 import math
+from typing import NamedTuple
 
 from fastapi import HTTPException
 
@@ -41,6 +42,30 @@ def points(progress):
     return result
 
 
+class BookAssignment(NamedTuple):
+    title: str
+    revision: int
+    binding: str
+    added: float | None
+    created: float | None
+    updated: float | None
+
+
+def recorded(value):
+    return value if type(value) in (float, int) and 0 < value < 1e12 else None
+
+
+def book_period(books, first):
+    """Native clocks can disprove a historical link. They cannot prove use."""
+    dates = [stamp for b in books for stamp in (b.added,b.created,b.updated)]
+    boundary = max((d for d in dates if d is not None), default=0)
+    if boundary >= first:
+        return "older", boundary
+    if None in dates or any(b.updated < b.created for b in books):
+        return "unknown", boundary
+    return "current", boundary
+
+
 async def assigned_books(app, principal, workspace, sources, goals):
     """Match original source IDs in their declared workspace, never display titles."""
     if not isinstance(sources, list):
@@ -66,9 +91,9 @@ async def assigned_books(app, principal, workspace, sources, goals):
             if (not isinstance(meta, dict) or (meta.get("content_workspace_id") or "") != workspace
                     or not label(item.get("source_id"))):
                 break
-            books.append(item["source_id"])
+            books.append((item["source_id"],key,recorded(item.get("created_at"))))
         else:
-            if books and len(books) == len(set(books)):
+            if books and len(books) == len({k for k,_,_ in books}):
                 ids[goal["id"]] = books
     if not ids:
         return {}
@@ -83,25 +108,34 @@ async def assigned_books(app, principal, workspace, sources, goals):
                  and type(book.get("revision")) is int and book["revision"] > 0)
         # Reused identifiers and equal titles cannot prove the same edition.
         # Keep the native revision inside the comparison proof, never the UI.
-        titles[key] = (book["title"][:120], book["revision"]) if ready else None
-    return {goal:{k:titles[k] for k in books} for goal,books in ids.items()
-            if all(titles.get(k) for k in books)}
+        titles[key] = book if ready else None
+    return {
+        goal: {k:BookAssignment(titles[k]["title"][:120], titles[k]["revision"], binding, added,
+                                recorded(titles[k].get("created_at")), recorded(titles[k].get("updated_at")))
+               for k,binding,added in books}
+        for goal,books in ids.items() if all(titles.get(k) for k,_,_ in books)
+    }
 
 
 async def attach_books(app, principal, workspace, path, version, links):
     value = await topic(app, principal, workspace, path)
     current(value["path_revision"] == version)
-    goals = {point["id"]:point for a,b,_ in links for point in (a,b)}
+    goals = {point["id"]:point for a,b,_,_ in links for point in (a,b)}
     books = await assigned_books(app, principal, workspace, value.get("sources"), goals.values())
     if not books:
         return
     latest = await topic(app, principal, workspace, path)
     current(latest["path_revision"] == version)
     current(books == await assigned_books(app, principal, workspace, latest.get("sources"), goals.values()))
-    for a,b,row in links:
+    for a,b,row,starts in links:
         source, target = books.get(a["id"]), books.get(b["id"])
         if source and target and source.keys().isdisjoint(target):
-            row["books"] = [[title for title, _ in side.values()] for side in (source, target)]
+            row["books"] = [[book.title for book in side.values()] for side in (source, target)]
+            if starts:
+                periods = [book_period(side.values(), start)[0]
+                           for side,start in zip((source,target),starts)]
+                row["bookHistory"] = ("older" if "older" in periods else
+                                      "unknown" if "unknown" in periods else "current")
 
 
 def quiz_matches(scene, version):
@@ -151,7 +185,7 @@ async def classroom_sources(service, principal, stage, scene, version, guard):
     return workspace, books, digest(saved)
 
 
-def later_baseline(progress, objective, since, now, key, hidden):
+def later_baseline(progress, objective, since, now, key, hidden, *, books=None):
     sessions = checks(progress, objective, since, now)
     if not sessions:
         return {}
@@ -163,8 +197,18 @@ def later_baseline(progress, objective, since, now, key, hidden):
     if any(e.get("knowledge_point_id")==objective and e["timestamp"]>last["end"]
            for e in progress["learning_evidence"]):
         return {}
-    ordered = sorted(sessions.values(), key=lambda row:row["start"])
-    result = {"after":math.ceil(last["end"] * 1000), **difficulty_progress(ordered)}
+    result = {}
+    if books:
+        # Keep older grades on the path. Do not present them as evidence
+        # of transfer from a book that was assigned or changed later.
+        period, boundary = book_period(books.values(), last["start"])
+        result["bookHistory"] = period
+        if period == "older":
+            return result
+        since = max(since, boundary * 1000)
+    ordered = sorted((g for g in sessions.values() if g["start"]*1000 > since),
+                     key=lambda row:row["start"])
+    result.update(after=math.ceil(last["end"] * 1000), **difficulty_progress(ordered))
     from teaching_methods import method_results
     observations = method_results(progress,objective,since,now,at_check=last["end"])
     if observations and len(observations)==1:
@@ -235,6 +279,7 @@ async def compare(service, principal, data, check):
     topics = (await native(service.app, principal, workspace, "mastery-paths/topics/index")).get("topics")
     current(isinstance(topics, list))
     paths = {}
+    source_name = None
     seen = set()
     for entry in topics:
         current(isinstance(entry, dict) and label(entry.get("name")) and label(entry.get("path_id")))
@@ -244,6 +289,8 @@ async def compare(service, principal, data, check):
         scoped = path_scope(key, identifier)
         if scoped in access["paused"]:
             continue
+        if identifier == data.get("pathId"):
+            source_name = entry["name"][:120]
         subject = assignments.get(scoped)
         if classroom or (subject != own and subject in profile["subjects"]):
             paths[identifier] = dict(id=identifier, name=entry["name"][:120])
@@ -252,6 +299,7 @@ async def compare(service, principal, data, check):
     result = dict(paths=list(paths.values()))
     if not classroom:
         result["subject"] = profile["subjects"][own]["name"]
+        result["sourcePath"] = source_name
     await guard()
     if "peer" not in data:
         return result
@@ -260,7 +308,7 @@ async def compare(service, principal, data, check):
     current(peer in paths)
     target = {"recipient":work.to_payload(), "pathId":peer}
     target_window = await window(target)
-    scope = [data["window"], peer, target_window["window"]]
+    scope = [data["window"], peer, target_window["window"], source_name, paths[peer]]
     detail = await topic(service.app, principal, workspace, peer)
     await guard()
     progress = await native(service.app, principal, workspace, "mastery-paths/progress/" + segment(peer))
@@ -288,10 +336,10 @@ async def compare(service, principal, data, check):
         if classroom:
             since = result["since"]
             result.update(now=initial["now"],
-                          books=[title for k,(title, _) in books[point].items() if k in lesson_books],
+                          books=[book.title for k,book in books[point].items() if k in lesson_books],
                           additional=bool(lesson_books.difference(books[point])))
             result.update(later_baseline(progress,point,since,initial["now"],
-                                         path_scope(key,peer), settings["hidden"]))
+                                         path_scope(key,peer), settings["hidden"], books=books[point]))
         else:
             review = await window(target, objective=point, methods=True)
             current(review["window"] == target_window["window"] and isinstance(review["methods"], list))

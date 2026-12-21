@@ -60,6 +60,85 @@ class Transfer(unittest.TestCase):
         preview = self.post("compare", **body, peer=peer)
         return dict(body, peer=peer, point="shared", scope=preview["scope"])
 
+    def date_books(self):
+        for item, book in zip(self.sources, self.books):
+            item["created_at"] = 20
+            book.update(created_at=5, updated_at=15)
+
+    def test_current_assignment_is_context_and_does_not_rewrite_old_performance(self):
+        def link():
+            return self.post("window", **self.scope, objective="shared", linked=True)["linked"][0]
+        original = copy.deepcopy(self.progress)
+        unknown = link()
+        self.assertEqual(unknown.pop("bookHistory"),"unknown")
+        self.date_books()
+        current = link()
+        self.assertEqual(current.pop("bookHistory"),"current")
+        self.assertEqual(unknown,current)
+        # Replacing a source on either side qualifies the historical result.
+        for source in self.sources:
+            source["created_at"] = 400000
+            older = link()
+            self.assertEqual(older.pop("bookHistory"),"older")
+            self.assertEqual(older,current)
+            source["created_at"] = 20
+        self.books[0]["updated_at"] = 86500
+        self.assertEqual(link()["bookHistory"],"older")
+        self.books[0]["updated_at"] = "missing"
+        self.assertEqual(link()["bookHistory"],"unknown")
+        self.assertEqual(self.progress,original)
+
+    @patch("teaching_transfer.inspect_source")
+    def test_new_edition_requires_new_baseline_and_cannot_inherit_an_older_method(self, inspect):
+        self.date_books()
+        body = self.lesson()
+        query = self.choose(body, "math")
+        initial = self.post("compare",**query)
+        self.assertEqual(initial["bookHistory"],"current")
+        self.assertEqual(initial["method"],"worked")
+        self.books[0].update(revision=3, updated_at=90000)
+        self.post("compare",409,**query)
+        fresh = self.choose(body, "math")
+        older = self.post("compare",**fresh)
+        self.assertEqual(older["bookHistory"],"older")
+        for key in ("after","progress","method","report"):
+            self.assertNotIn(key,older)
+        self.grade(4,"new-edition")
+        current = self.post("compare",**fresh)
+        self.assertEqual(current["bookHistory"],"current")
+        self.assertEqual(current["after"],345700000)
+        self.assertNotIn("method",current)
+        self.assertEqual(self.methods()[0]["report"],"helped")
+        self.sources[0]["created_at"] = 400000
+        self.post("compare",409,**fresh)
+        self.assertEqual(self.post("compare",**self.choose(body,"math"))["bookHistory"],"older")
+
+    def test_subject_change_and_book_rebinding_invalidate_an_unfinished_correction(self):
+        body = self.bind()
+        choice = self.post("review",**self.scope,fingerprint="b"*64)
+        decision = {key:choice[key] for key in ("proof","accessRevision","revision","subject")}
+        self.sources[0]["source_id"] = "book-b"
+        self.post("apply",409,**self.scope,**decision,fingerprint="b"*64,field="pace",value="step")
+        self.assertFalse(self.post("review",**self.scope,fingerprint="b"*64)["handled"])
+        self.assertEqual(self.post("inspect")["revision"],choice["revision"])
+        self.post("compare",409,**body,peer="ethics")
+        fresh = self.post("review",**self.scope,fingerprint="b"*64)
+        self.sources[0]["metadata"]["content_workspace_id"] = "elsewhere"
+        self.post("decline",409,**self.scope,fingerprint="b"*64,
+                  **{k:fresh[k] for k in decision})
+        fresh = self.post("review",**self.scope,fingerprint="b"*64)
+        self.assign(self.scope,"")
+        self.post("decline",409,**self.scope,fingerprint="b"*64,
+                  **{k:fresh[k] for k in decision})
+        self.assertFalse(self.post("review",**self.scope,fingerprint="b"*64)["handled"])
+
+    def test_subject_comparison_names_the_original_path_independently_of_current_subject(self):
+        body = self.bind()
+        result = self.post("compare", **self.choose(body,"ethics"))
+        self.assertEqual(result["sourcePath"],"Math")
+        self.assertNotEqual(result["sourcePath"],result["subject"])
+        self.assertEqual(result["methods"][0]["report"],"not_helped")
+
     def test_book_links_require_distinct_available_ids_in_workspace(self):
         def link():
             return self.post("window", **self.scope, objective="shared", linked=True)["linked"][0]

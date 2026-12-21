@@ -3,7 +3,7 @@
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, fields, chinese, watchTeaching} from "../lib/teaching-fields.mjs";
-import {outcomeChoice, reviewFingerprint} from "./learning-review.mjs";
+import {observation, outcomeChoice, reviewFingerprint} from "./learning-review.mjs";
 import css from "./learning-review.module.css";
 
 const reasons = {
@@ -26,17 +26,35 @@ const reasons = {
 };
 
 
+function Evidence({facts,t}) {
+  const {basis,total,missed,independent,assisted,unknown,sessions,unaided}=facts;
+  if (basis==="quiz") return <p>{t(
+    `One quiz · ${total-missed} of ${total} correct. This result alone can’t show how much you’ll remember later.`,
+    `一次测验 · 共 ${total} 题，答对 ${total-missed} 题。仅凭这次成绩无法判断之后能记住多少。`)}</p>;
+  return <p>
+    {t(`${total} answers · ${independent} correct without help, ${missed} missed or partial.`,
+      `共 ${total} 次作答，独立答对 ${independent} 次，未完全答对 ${missed} 次。`)}
+    {assisted>0 && t(` Correct with help · ${assisted}.`,` 有帮助时答对 ${assisted} 次。`)}
+    {unknown>0 && t(` Correct with help unrecorded · ${unknown}.`,` 答对但帮助情况不明 ${unknown} 次。`)}
+    {" "}{basis==="unverified" ? t("Separate sessions couldn’t be verified.","无法确认是否跨多次学习。") :
+      basis==="single" ? t("These answers came from one session.","这些作答来自同一次学习。") :
+      t(`Fully correct without help in ${unaided} of ${sessions} sessions.`,`${sessions} 次学习中有 ${unaided} 次全部独立答对。`)}
+  </p>;
+}
+
 export default function TeachingSuggestion(props) {
   const {report, quiz, zh} = props;
   const choice = outcomeChoice(report, quiz);
   if (!choice) return null;
-  return <Decision key={choice.reason} {...{choice, props, zh}}/>;
+  const identity=JSON.stringify([props.workspace,props.pathId,report?.id,quiz?.stageId,quiz?.sceneId,quiz?.attemptId,choice.reason]);
+  return <Decision key={identity} {...{choice, props, zh}}/>;
 }
 
 function Decision({choice, props, zh}) {
   const t = (en,cn)=>zh ? cn : en;
   const {quiz, workspace} = props;
   const [preview, show] = useState(null);
+  const [field, selectField] = useState(choice.field);
   const [value, choose] = useState(choice.value);
   const [busy, setBusy] = useState(false);
   const [message, status] = useState("");
@@ -72,7 +90,6 @@ function Decision({choice, props, zh}) {
   useEffect(()=>watchTeaching(preview?.changeId, ()=>{
     if (!request.current) show({stale:true});
   }), [preview?.changeId]);
-  const field = choice.field;
   const [label, list] = fields[field];
   const format = id=>zh ? chinese[id] : list[id];
   const recipient = quiz ?
@@ -94,9 +111,13 @@ function Decision({choice, props, zh}) {
         status(t("Personalization is off here. Your results remain available.","此处未启用个性化，仍可查看成绩。"));
         return;
       }
+      const facts = observation(props.report,quiz);
       const fingerprint = await reviewFingerprint(props);
       if (controller.signal.aborted) return;
-      if (!fingerprint || (preview?.fingerprint && preview.fingerprint!==fingerprint)) {
+      if (!facts || !fingerprint || (preview?.fingerprint && (
+          preview.fingerprint!==fingerprint || JSON.stringify(preview.facts)!==JSON.stringify(facts) ||
+          state.revision!==preview.revision || state.accessRevision!==preview.accessRevision ||
+          state.pathVersion!==preview.pathVersion))) {
         show(null);
         status(stale);
         return;
@@ -124,8 +145,11 @@ function Decision({choice, props, zh}) {
         status(result.handled ? t("Already reviewed. Your choices are unchanged.","已处理，设置未改变。") :
           t("Personalization is off here. Your results remain available.","此处未启用个性化，仍可查看成绩。"));
       } else {
-        show({...result, fingerprint});
-        if (!preview) choose(choice.value);
+        show({...result, fingerprint, facts, pathVersion:state.pathVersion});
+        if (!preview?.fingerprint) {
+          selectField(choice.field);
+          choose(choice.value);
+        }
       }
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -145,25 +169,40 @@ function Decision({choice, props, zh}) {
       event.stopPropagation();
   }}>
     {preview && !preview.stale ? <>
+      <strong>{t("A practice idea","练习建议")}</strong>
       <p>{reasons[choice.reason][zh ? 1 : 0]}</p>
-      <p>{t("Only your chosen preference is saved. This won’t change grades or assign a subject to a lesson.",
-        "仅保存你选择的偏好，不会更改成绩或指定课程科目。")}</p>
+      <Evidence facts={preview.facts} t={t}/>
+      <p>{t("Only your chosen preference is saved. Grades and subject assignments stay the same.",
+        "这只是建议。仅保存你选择的偏好，成绩和科目设置保持不变。")}</p>
       {preview.conflict && <p>{t("This path has a different request. Saving here leaves that request unchanged.",
         "此路径另有要求。在此保存不会更改原路径。")}</p>}
-      <label>{t("Save preference for","偏好范围")}
-        <select value={preview.subject} disabled={busy} onChange={event=>run("review",event.target.value)}>
-          <option value="">{t("General","通用")}</option>
-          {Object.entries(preview.subjects).map(([id,name])=><option key={id} value={id}>{name}</option>)}
-        </select>
-      </label>
-      <label>{zh ? chinese[field] : label}
-        <select value={value} disabled={busy} onChange={event=>choose(event.target.value)}>
-          {Object.keys(list).map(id=><option key={id} value={id}>{format(id)}</option>)}
-        </select>
-      </label>
+      <div className={css.preferences}>
+        <label>{t("Save preference for","偏好范围")}
+          <select value={preview.subject} disabled={busy} onChange={event=>run("review",event.target.value)}>
+            <option value="">{t("General","通用")}</option>
+            {Object.entries(preview.subjects).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <label>{t("Preference to change","要修改的偏好")}
+          <select value={field} disabled={busy} onChange={event=>{
+            const next=event.target.value;
+            selectField(next);
+            choose(next===choice.field ? choice.value : "");
+          }}>
+            {Object.entries(fields).map(([id,[name]])=>
+              <option key={id} value={id}>{zh ? chinese[id] : name}</option>)}
+          </select>
+        </label>
+        <label>{t("New value","新设置")}
+          <select aria-label={`${zh ? chinese[field] : label} · ${t("New value","新设置")}`} value={value} disabled={busy} onChange={event=>choose(event.target.value)}>
+            {!value && <option value="">{t("Choose a preference","选择偏好")}</option>}
+            {Object.keys(list).map(id=><option key={id} value={id}>{format(id)}</option>)}
+          </select>
+        </label>
+      </div>
       <p>{t("Current choice","当前偏好")} · {format(preview.values[field]) || t("No preference","未指定")}</p>
       <div>
-        <button type="button" disabled={busy} onClick={()=>run("apply",preview.subject)}>
+        <button type="button" disabled={busy || !value} onClick={()=>run("apply",preview.subject)}>
           {t("Save preference","保存偏好")}</button>
         <button type="button" disabled={busy} onClick={()=>run("decline",preview.subject)}>
           {t("Decline","拒绝")}</button>

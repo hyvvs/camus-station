@@ -130,6 +130,31 @@ export function outcomeChoice(report, quiz) {
   return {reason:"recall", field:"approach", value:"question"};
 }
 
+// Explain the evidence locally. Session boundaries and grading times affect
+// what we may say, but must never re-key an earlier decline of the same grades.
+export function observation(report, quiz) {
+  if (!outcomeChoice(report,quiz)) return null;
+  if (!report) {
+    const {partial,revisit}=classroomReview(quiz);
+    return {basis:"quiz", total:quiz.questions.length, missed:partial.length+revisit.length};
+  }
+  const rows=objectiveRows(report);
+  const groups=new Map();
+  for (const row of rows) {
+    const group=groups.get(row.session) || {first:Infinity,last:0,independent:true};
+    group.first=Math.min(group.first,row.at,row.assessed);
+    group.last=Math.max(group.last,row.at,row.assessed);
+    group.independent &&= row.result==="correct" && row.help==="independent";
+    groups.set(row.session,group);
+  }
+  const ordered=[...groups.values()].sort((a,b)=>a.first-b.first);
+  const unclear=rows.some(r=>!id(r.session)) || ordered.some((g,i)=>i && ordered[i-1].last>=g.first);
+  const {independent,assisted,unknown,revisit,partial}=objectiveReview(report).counts;
+  return {basis:unclear ? "unverified" : groups.size===1 ? "single" : "sessions",
+    total:rows.length, independent, assisted, unknown, missed:revisit+partial,
+    ...(unclear ? {} : {sessions:groups.size,unaided:ordered.filter(g=>g.independent).length})};
+}
+
 // Only an opaque fingerprint leaves the browser. Do not copy prompts,
 // answers, commentary, topic names or the local learner key into a request.
 function revision(report, quiz) {
@@ -152,7 +177,8 @@ export async function reviewFingerprint({report, quiz, pathId, workspace, readCu
   if (report) {
     if (!id(pathId) || typeof workspace !== "string" ||
         current.workspace !== workspace || revision(current.report) !== snapshot ||
-        outcomeChoice(current.report)?.reason !== outcomeChoice(report).reason) return null;
+        outcomeChoice(current.report)?.reason !== outcomeChoice(report).reason ||
+        JSON.stringify(observation(current.report))!==JSON.stringify(observation(report))) return null;
     lineage = ["objective", pathId];
   } else {
     if (current.phase !== "reviewed" || !id(current.sessionId) ||

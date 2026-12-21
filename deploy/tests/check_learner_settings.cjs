@@ -200,11 +200,15 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
     const before = await proposal();
     assert.equal(before.subject,"");
     await area.getByText(/Some answers were correct/).waitFor();
+    await area.getByText(/One quiz · 4 of 5 correct/).waitFor();
     await area.getByRole("combobox",{name:/^Start with/}).selectOption("principle");
     await control(area,"Not now").click();
     assert.equal((await proposal()).revision,before.revision);
+    await area.getByRole("combobox",{name:"Preference to change"}).selectOption("challenge");
+    assert(await control(area,"Save preference").isDisabled());
+    const corrected=before.values.challenge==="transfer"?"foundation":"transfer";
+    await area.getByRole("combobox",{name:/^Emphasis/}).selectOption(corrected);
     await page.screenshot({path:path.join(out,"review-suggestion.png")});
-    await area.getByRole("combobox",{name:/^Start with/}).selectOption("principle");
     await turn(page,"apply",()=>control(area,"Save preference").click());
     await area.getByText("Saved in your learner profile.",{exact:true}).waitFor();
     await profile.locator("summary",{hasText:"Correction history"}).click();
@@ -213,6 +217,8 @@ exports.check = async (page, out, closeStudy, chat, retryQuiz) => {
     await editor.screenshot({path:path.join(out,"correction-history.png")});
     const undone=await turn(editor,"undo",()=>button("Undo last edit").click());
     assert.equal(undone.general.approach,"example");
+    assert.deepEqual(undone.general,before.values);
+    assert.deepEqual(undone.history[0].changes.challenge,[corrected,before.values.challenge??null]);
     assert((await proposal()).handled);
     await area.getByText("Question 2",{exact:true}).waitFor();
     await control(area,"Review attempts").click();

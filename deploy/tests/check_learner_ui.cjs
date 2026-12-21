@@ -77,6 +77,15 @@ try:
         case.lesson()
         print(json.dumps([200,case.stage["reference"]["id"]]),flush=True)
         continue
+    if action=="fixture.datedEdition":
+        case.date_books()
+        case.books[0].update(revision=4,updated_at=90000)
+        print(json.dumps([200,{}]),flush=True)
+        continue
+    if action=="fixture.newCheck":
+        case.grade(1.05,"fresh-check")
+        print(json.dumps([200,{}]),flush=True)
+        continue
     if action=="fixture.changeEdition":
         case.books[0]["revision"]+=1
         print(json.dumps([200,{}]),flush=True)
@@ -295,6 +304,23 @@ async function main(){
    const preview=()=>control(review,"Review teaching suggestion").click();
    await preview();
    await review.getByText(/Your latest answer was independent/).waitFor();
+   await review.getByText(/Separate sessions couldn’t be verified/).waitFor();
+   await field(review,"Preference to change").selectOption("pace");
+   assert.equal(await control(review,"Save preference").isDisabled(),true);
+   await field(review,"Pace").selectOption("step");
+   assert.equal(await control(review,"Save preference").isEnabled(),true);
+   const viewport=page.viewportSize();
+   for(const width of [320,1366]){
+     await page.setViewportSize({width,height:900});
+     const positions=await Promise.all(["Save preference for","Preference to change","Pace"]
+       .map(name=>field(review,name).boundingBox()));
+     assert(positions.every(r=>r && r.x>=0 && r.x+r.width<=width));
+     const [a,b,c]=positions;
+     if(width===320) assert(a.y+a.height<=b.y && b.y+b.height<=c.y);
+     else assert(a.x+a.width<=b.x && b.x+b.width<=c.x && Math.abs(a.y-c.y)<2);
+     await review.screenshot({path:path.join(out,"correct-preference-"+width+".png")});
+   }
+   await page.setViewportSize(viewport);
    await page.evaluate(()=>{window.route("hidden");window.route("visible");});
    await review.getByText(/The review changed/).waitFor();
    assert.equal(await control(review,"Save preference").count(),0);
@@ -349,7 +375,8 @@ async function main(){
    await control(review,"Compare subjects").click();
    await field(review,"Compare with").selectOption("ethics");
    await field(review,"Objective").selectOption("point");
-   await review.getByText(/These subjects differ/).waitFor();
+   await review.getByText(/These paths differ/).waitFor();
+   await review.getByText(/Results belong to each path/).waitFor();
    await review.getByText("Geometry · Didn’t help",{exact:true}).waitFor();
    await review.getByText("Ethics · Helped",{exact:true}).waitFor();
    await review.getByText(/Flagged for review in 2 sessions · Interpreting the idea/).waitFor();
@@ -539,6 +566,7 @@ async function main(){
    await field(review,"Learning path").selectOption("math");
    await field(review,"Objective").selectOption("shared");
    await review.getByText("Shared book · Book a",{exact:true}).waitFor();
+   await review.getByText(/The edition used for earlier checks is unknown/).waitFor();
    await review.getByText(/Reported before the path check · Worked example/).waitFor();
    await review.getByText(/3 quiz attempts included 2 with errors/).waitFor();
    await review.getByText(/Question 1 was missed or partial on 2 attempts/).waitFor();
@@ -549,6 +577,24 @@ async function main(){
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
      await review.screenshot({path:path.join(out,"transfer-"+width+".png")});
    }
+   async function reopenWith(action){
+     await field(review,"Learning path").selectOption("");
+     await field(review,"Objective").waitFor({state:"detached"});
+     await new Promise(resolve=>{
+       queue.push(resolve);
+       serviceJob.stdin.write(JSON.stringify([action,{}])+"\n");
+     });
+     await field(review,"Learning path").selectOption("math");
+     await field(review,"Objective").selectOption("shared");
+   }
+   await reopenWith("fixture.datedEdition");
+   await review.getByText(/Try a new independent check/).waitFor();
+   assert.doesNotMatch(await review.innerText(),/Worked example|quiz attempts included/);
+   await review.screenshot({path:path.join(out,"earlier-edition-320.png")});
+   await reopenWith("fixture.newCheck");
+   await review.getByText(/The dates fit the current assignment/).waitFor();
+   await review.getByText(/2 quiz attempts included 1 with errors/).waitFor();
+   assert.doesNotMatch(await review.innerText(),/Worked example|Question 1 was missed/);
    await notify("offline");
    await review.getByText(/Shared book/).waitFor({state:"detached"});
    assert.equal(writes.length,countBefore);

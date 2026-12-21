@@ -79,7 +79,21 @@ async def read_path(app, principal, workspace, path):
     if (value.get("path_id") != path or type(revision) is not int or revision < 0 or
             (profile is not None and not isinstance(profile, dict))):
         raise HTTPException(409, "The learning path changed. Reopen this objective.")
-    return dict(revision=revision, **path_choices(profile or {}))
+    result = dict(revision=revision, **path_choices(profile or {}))
+    # A reassignment can be saved separately from the grade aggregate.
+    # Invalidate outstanding reviews even when the path revision stayed put.
+    sources = value.get("sources")
+    if sources:
+        if not isinstance(sources, list) or not all(isinstance(row, dict) for row in sources):
+            raise HTTPException(409, "The learning path changed. Reopen this objective.")
+        bindings = []
+        for row in sources:
+            meta = row.get("metadata")
+            origin = meta.get("content_workspace_id") if isinstance(meta, dict) else None
+            bindings.append([origin, row.get("id"), row.get("kind"), row.get("source_id"),
+                             row.get("available"), row.get("created_at")])
+        result["bindings"] = digest(bindings)
+    return result
 
 
 def practice_options(values, path):
@@ -297,12 +311,14 @@ def linked_results(progress, objective, since, now, *, links=None):
             return None
         row = dict(name=title[:160], prerequisite=target == objective)
         before, after = history[source], history[target]
+        starts = None
         if before and after:
             # Use the most recent prerequisite check. A setback or hint on
             # that check prevents an older success from carrying the claim.
             baseline = before[-1]
             later = [g for g in after if g["start"] > baseline["end"]]
             if baseline["independent"] and later:
+                starts = baseline["start"], later[0]["start"]
                 row.update(difficulty_progress(later))
                 row.update(independent=sum(g["independent"] for g in later),
                            misses=sum(g["miss"] for g in later), checks=len(later),
@@ -310,7 +326,7 @@ def linked_results(progress, objective, since, now, *, links=None):
                            latest="miss" if later[-1]["miss"] else
                            "independent" if later[-1]["independent"] else "uncertain")
         if links is not None:
-            links.append((points[source], points[target], row))
+            links.append((points[source], points[target], row, starts))
         result.append(row)
     return result
 
@@ -332,14 +348,14 @@ async def older_results(app, principal, workspace, path, version, objective, sin
             from teaching_transfer import later_baseline
             # Keep the optional method tied to the selected objective. Do not
             # open another objective's feedback for a reverse link.
-            rows = [r for source,_,r in links if source["id"] == objective and r.get("latest")]
+            rows = [r for source,_,r,_ in links if source["id"] == objective and r.get("latest")]
             if rows:
                 baseline = later_baseline(value, objective, since, now, *decision_scope)
                 if "method" in baseline:
                     for row in rows:
                         row["method"] = baseline["method"]
                         row["report"] = baseline["report"]
-        if links and any(point.get("topic_source_ids") for a,b,_ in links for point in (a,b)):
+        if links and any(point.get("topic_source_ids") for a,b,_,_ in links for point in (a,b)):
             await attach_books(app, principal, workspace, path, version, links)
         return result
     return evidence_window(value, objective, since, now)

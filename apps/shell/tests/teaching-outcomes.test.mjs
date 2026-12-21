@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {readFileSync} from "node:fs";
 import test from "node:test";
-import {outcomeChoice, reviewFingerprint} from "../continuous/learning-review.mjs";
+import {observation, outcomeChoice, reviewFingerprint} from "../continuous/learning-review.mjs";
 
 function report(...events) {
   return {id:"same-objective",gate:"quantitative",attempts:events.map(([result,help],i)=>({
@@ -19,6 +19,38 @@ const quiz = {phase:"reviewing",stageId:"s",sceneId:"x",attemptId:"a",
   questions:[{id:"q",question:"Q"},{id:"r",question:"R"}],answers:{q:"a",r:"b"},
   results:[{questionId:"q",correct:true,status:"correct",earned:1},
     {questionId:"r",correct:false,status:"incorrect",earned:0}]};
+
+test("explain uncertainty without treating individual questions as separate sessions",async()=>{
+  const data=report(miss,win,assisted,win);
+  assert.deepEqual(observation(data),{basis:"unverified",total:4,missed:1,
+    independent:2,assisted:1,unknown:0});
+  const read=current=>reviewFingerprint({report:data,pathId:"math",workspace:"study",
+    readCurrent:async()=>({workspace:"study",report:current})});
+  const original=await read(data);
+  const updated=structuredClone(data);
+  for(const row of updated.evidence) row.session_id="private session";
+  assert.equal(await read(updated),null);
+  for(const row of data.evidence) row.session_id="private session";
+  assert.equal(observation(data).basis,"single");
+  assert.equal(observation(data).unaided,0);
+  assert.equal(await read(data),original);
+  data.evidence[3].session_id="other";
+  assert.equal(observation(data).basis,"sessions");
+  assert.equal(observation(data).unaided,1);
+  data.evidence[1].timestamp=5;
+  assert.equal(observation(data).basis,"unverified");
+  assert.doesNotMatch(JSON.stringify(observation(data)),/private|other|session_id|q[0-9]/);
+  delete data.attempts[3].independent;
+  assert.equal(observation(data).unknown,1);
+  data.evidence.pop();
+  assert.equal(observation(data),null);
+});
+
+test("quiz evidence identifies the current questions only and never assumes independence",()=>{
+  assert.deepEqual(observation(null,quiz),{basis:"quiz",total:2,missed:1});
+  assert.equal(observation(null,{...quiz,answers:{}}),null);
+  assert.equal(observation(null,{...quiz,results:quiz.results.slice(1)}),null);
+});
 
 test("a later recovery and a later miss both retain the contrary evidence",()=>{
   assert.equal(outcomeChoice(mixed).reason,"recovery");

@@ -104,13 +104,18 @@ def prepare_review(project, request, compose):
     assert peer and peer!=path
     compose('exec','-T','tutor-core-api','python','-B','-',peer,'peer',input=NATIVE)
 
+    def assign(target,subject):
+        args=dict(recipient=scope['recipient'],pathId=target)
+        state=teaching('state',**args)
+        teaching('select',subject=subject,**args,**{k:state[k] for k in ('revision','accessRevision','pathVersion')})
+
+    subjects={}
     for target,name in ((path,'Physics'),(peer,'Geometry')):
         profile=teaching('inspect')
         subject=teaching('save',revision=profile['revision'],accessRevision=profile['accessRevision'],
                          subject=None,name=name,values=dict(pace='step'))['focus']
-        args=dict(recipient=scope['recipient'],pathId=target)
-        state=teaching('state',**args)
-        teaching('select',subject=subject,**args,**{k:state[k] for k in ('revision','accessRevision','pathVersion')})
+        subjects[name]=subject
+        assign(target,subject)
 
     def compare():
         source=dict(recipient=scope['recipient'],pathId=path)
@@ -176,6 +181,19 @@ def prepare_review(project, request, compose):
         assert restored['checks']==3 and restored['latest']=='miss'
         assert restored['progress']==row['progress']
         previous=compare()
+        assign(path,subjects['Geometry'])
+        teaching('compare',409,**previous)
+        teaching('method-choice',409,**old,excluded=True)
+        assert teaching("review",**outcome)["handled"]
+        assert not recommend()["available"]
+        same,_=evidence()
+        def without_token(result):
+            return {k:v for k,v in result.items() if k!='token'}
+        assert without_token(same)==without_token(restored)
+        assign(path,subjects['Physics'])
+        teaching('compare',409,**previous)
+        previous=compare()
+        print('Reassignment kept native outcomes and decisions. Superseded comparisons stayed closed.')
         record('correct')
         teaching('compare',409,**previous)
         compare()

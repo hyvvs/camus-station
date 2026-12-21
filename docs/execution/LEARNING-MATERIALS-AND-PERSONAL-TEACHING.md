@@ -622,6 +622,19 @@ Run `deploy/tests/check_learning_session_parity.py` in the gateway environment w
 
 **Remaining** · Continue with uncertain and conflicting observations across reassignment, corrections and changing editions. Keep evidence reviewable, preserve explicit choices and avoid inferring sensitive traits. Use the mapping above before proposing storage. Live destinations and physical devices remain separate.
 
+#### Uncertain evidence and learner corrections · 21 December 2026
+
+**Work 3C · L6–L8 partial.** [ADR 0058](../adr/0058-uncertain-evidence-and-learner-corrections.md) separates what can be observed from how a learner wants to be taught. Use the existing private controls in both engines.
+
+1. **Review teaching suggestion.** Check one sitting, missing session identities, overlapping assessments, multiple sessions, partial answers and help. A quiz can show accuracy only. Change the proposed preference category and require an explicit value. Check the destination, ignore, decline, save and undo. Verify the grade is unchanged and no evidence text leaves the private UI.
+2. **Compare subjects.** Display the originating path and distinguish the current subject. Reassign a path, check stale decisions and compare again after restoring its previous assignment. Preserve native feedback, grade summaries and earlier dismissals.
+3. **Check linked objectives.** Test each side with a book updated or assigned after the earlier check. Keep earlier objective evidence. Qualify unknown dates, same-title replacements, changed workspaces and uncertain historical links.
+4. **Compare with a path.** A new edition after the last independent result blocks that baseline. Add a later independent result. Show only later retries and exclude earlier method feedback. Preserve the original records and check access again after a slow local read.
+
+Reproduce with `test_teaching_transfer`, `apps/shell/tests/teaching-outcomes.test.mjs`, `deploy/tests/check_learner_ui.cjs`, `deploy/tests/check_learning_session_parity.py` and the restored native runs documented in the [handoff](../STATUS.md). The existing [minimal observation mapping](#minimal-observation-mapping-for-review) remains sufficient.
+
+**Remaining** · Continue L6–L8 with the learner’s stated goals and interests, gradual changes in support, and reassessment after extended gaps. Verify current scope and corrections across repeated work without deriving sensitive traits or treating subject changes as historical evidence. Keep external acceptance separate.
+
 ### Work 4 — Apply the layers in both engines
 
 1. **S5-01/03/04.** Use the canonical skills registry, permissions and native conversation bindings. Keep the full native Tutor Chat. Reconcile `services/gateway/skill_turns.py`, `apps/shell/components/native-chat-skills.jsx` and Classroom's native runtime with that same selection. Do not introduce a second skill installation or alternate transcript.

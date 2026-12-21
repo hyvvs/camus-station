@@ -5,7 +5,7 @@ import {gatewayPost} from "../lib/gateway.mjs";
 import {channelName, labelChoices, watchTeaching} from "../lib/teaching-fields.mjs";
 import {priorReport, progressText, compareSessions, exercise, sameObjective} from "./session-review.mjs";
 import MethodReview from "./method-review.jsx";
-import TransferReview from "./transfer-review.jsx";
+import TransferReview, {BookHistory} from "./transfer-review.jsx";
 import {addReviewTask} from "./review-plan.mjs";
 import css from "./learning-review.module.css";
 
@@ -20,6 +20,7 @@ function RelatedChecks({rows, t}) {
       <strong>{row.prerequisite ? t("Builds on","前置目标") : t("Leads to","后续目标")} · {row.name}</strong>
       {row.method && <p>{priorReport(row,t)}</p>}
       {row.books && <p>{t("Different assigned books","不同的指定书籍")} · {row.books[0].join(" · ")} → {row.books[1].join(" · ")}</p>}
+      <BookHistory period={row.bookHistory} t={t}/>
       {!row.latest ? <p>{t("No clear sequence yet. Check the prerequisite independently, then try the linked objective in a different session.",
         "证据尚不足。请先独立完成前置目标，再在另一次学习中尝试后续目标。")}</p> :
         <p>{t(`Later sessions · ${row.checks}. Correct without help · ${row.independent}. Missed or partial · ${row.misses}.`,

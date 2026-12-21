@@ -6,16 +6,20 @@ import {quizVersion} from "./quiz-version.mjs";
 import {priorReport, laterQuiz, sameObjective, subjectPairs, progressText} from "./session-review.mjs";
 import css from "./learning-review.module.css";
 
-function Subjects({rows,other,first,second,labels,t}) {
+function Subjects({rows,other,paths,labels,t}) {
   const match=subjectPairs(rows,other);
   if (!match.length) return <p>{t("No shared method with feedback on these two objectives yet.",
     "这两个目标暂时没有相同方法的反馈。")}</p>;
-  return <>{match.map(({a,b,method,mixed,differing})=>
+  return <>
+    <p>{t("Results belong to each path. The current subject may have changed since these checks.",
+      "成绩归于各自的路径。当前科目可能与作答时不同。")}</p>
+    {match.map(({a,b,method,mixed,differing})=>
     <section key={method} className={css.method}>
       <strong>{labels[method]}</strong>
       {[a,b].map((g,i)=><section key={i}>
-        <strong>{i ? second : first} · {g.mixedFeedback ? t("Feedback varied","反馈不一") :
+        <strong>{paths[i].name || t("This path","当前路径")} · {g.mixedFeedback ? t("Feedback varied","反馈不一") :
           g.positive ? t("Helped","有帮助") : g.negative ? t("Didn’t help","没有帮助") : t("Unsure","不确定")}</strong>
+        {paths[i].subject!==paths[i].name && <p>{t("Current subject","当前科目")} · {paths[i].subject}</p>}
         <p>{t(`${g.independent} correct without help, ${g.misses} with errors, ${g.uncertain} assisted or unclear.`,
           `独立答对 ${g.independent} 次，有错误 ${g.misses} 次，有帮助或不明确 ${g.uncertain} 次。`)}</p>
         {g.delayed+g.delayedMisses>0 && <p>{t(
@@ -31,7 +35,7 @@ function Subjects({rows,other,first,second,labels,t}) {
       </section>)}
       {(mixed || differing || a.disagrees || b.disagrees) && <p>{mixed ?
         t("Evidence varies within a subject. Try a fresh problem in each.","同一科目的结果不一致。请分别试做新题。") :
-        differing ? t("These subjects differ. What would you change for each one?","两个科目表现不同。你会如何分别调整？") :
+        differing ? t("These paths differ. What would you change for each one?","两条路径表现不同。你会如何分别调整？") :
         t("Feedback and later checks differ. Revisit the difficult step.","反馈与后续表现不一致。请重试难点。")}</p>}
     </section>)}
     <p>{t("The tasks may differ in difficulty. Your subject settings stay separate.",
@@ -39,14 +43,30 @@ function Subjects({rows,other,first,second,labels,t}) {
   </>;
 }
 
+export function BookHistory({period,t}) {
+  if (!period) return null;
+  return <p>{period==="older" ? t(
+    "Some checks predate the current book or its assignment. They describe the objective only.",
+    "部分测验早于当前书籍更新或指定时间，仅反映目标的学习情况。") :
+    period==="unknown" ? t(
+    "These are the current assignments. The edition used for earlier checks is unknown.",
+    "这里只显示当前指定的书籍。早期测验所用版本不明。") :
+    t("The dates fit the current assignment. They don’t show which edition you used.",
+      "时间与当前指定的书籍相符，但无法证明作答时使用了哪个版本。")}</p>;
+}
+
 function AcrossBooks({result,t}) {
   const {quiz,books,additional,after}=result;
   return <section className={css.method}>
     <strong>{books.length>1 ? t("Shared books","共同书籍") : t("Shared book","共同书籍")} · {books.join(" · ")}</strong>
+    <BookHistory period={result.bookHistory} t={t}/>
     {result.method && <p>{priorReport(result,t)}</p>}
     {progressText(result.progress,t) && <p>{t("On the learning path","在学习路径中")} · {progressText(result.progress,t)}</p>}
     {additional && <p>{t("This quiz also draws on another book.","这次测验还涉及其他书籍。")}</p>}
-    {!after ? <p>{t("First complete an independent check on the path objective.","请先在路径目标中独立完成测验。")}</p> :
+    {result.bookHistory==="older" ? <p>{t(
+      "Try a new independent check on this objective before comparing quiz attempts.",
+      "请先对这个目标重新独立测验，再比较答题记录。")}</p> :
+      !after ? <p>{t("First complete an independent check on the path objective.","请先在路径目标中独立完成测验。")}</p> :
       !quiz ? <p>{t("No verified attempt on this quiz version after the independent check.",
         "独立测验后，此版本暂无可核实的作答。")}</p> :
       <>
@@ -133,7 +153,7 @@ export default function TransferReview({recipient,view,t,props,labels}) {
       window.removeEventListener("offline",interrupt);
     };
   },[view]);
-  const peerName=data?.paths?.find(p=>p.id===data.peer)?.subject;
+  const peer=data?.paths?.find(p=>p.id===data.peer);
   return <section className={css.transfer} aria-busy={busy}>
     {busy && <p role="status">{t("Checking results…","正在核对成绩…")}</p>}
     {notice && <p role="status">{notice}</p>}
@@ -160,7 +180,7 @@ export default function TransferReview({recipient,view,t,props,labels}) {
           </select>
         </label>)}
       {data.point && (quiz ? <AcrossBooks result={data} t={t}/> :
-        <Subjects rows={view.methods} other={data.methods} first={data.subject} second={peerName} labels={labels} t={t}/>)}
+        <Subjects rows={view.methods} other={data.methods} paths={[{name:data.sourcePath,subject:data.subject},peer]} labels={labels} t={t}/>)}
       {!quiz && <button type="button" onClick={clear}>{t("Close comparison","关闭比较")}</button>}
     </>}
   </section>;
