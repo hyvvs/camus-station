@@ -87,17 +87,26 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
    const digest=hash(source);
    if(digest!=='c857a1e799ad15e79ced386191c6d5ecc64278aeed745932db23633495584428'||prepared.has(file))
     throw Error('Review Classroom skill dispatch before packaging');
-   let output="import { guardPersonalSkills } from '@/lib/camus-skill-guard';\nimport { skillReceipts } from '@/lib/camus-skill-receipts';\n"+source;
+   let output="import { guardPersonalSkills, guardSessionSources } from '@/lib/camus-skill-guard';\nimport { savedPassage } from '@/lib/camus-source-course-admission';\nimport { skillReceipts } from '@/lib/camus-skill-receipts';\n"+source;
    function patch(anchor, replacement) {
     if(output.split(anchor).length!==2)throw Error('Missing Classroom skill boundary: '+anchor);
     output=output.replace(anchor,replacement);
    }
+   patch('    loggedMessages.forEach(rememberLocale);', `    loggedMessages.forEach(rememberLocale);
+    const courseLease = !teaching && process.env.MERGE_DESKTOP === '1'
+      ? guardSessionSources(meta.ownerId, meta.stageId, savedPassage) : null;
+    if (courseLease) {
+      for (const message of loggedMessages) courseLease.remember(message.seq, toFollowUp(message));
+    }`);
+   patch('        const followUp = toFollowUp(message);', `        const followUp = toFollowUp(message);
+        courseLease?.remember(message.seq, followUp);`);
    patch('    let userFramesSeen = 0;',`    const receipts = !teaching && process.env.MERGE_DESKTOP === '1'
       ? skillReceipts(meta.ownerId, id, () => skillMessageSeq) : null;
     const skillLease = guardPersonalSkills(() => listSkills(meta.ownerId), receipts?.record);
     const verifiedLease = skillLease.check;
     let checkedSkillSeq: number | undefined;
     skillLease.check = async () => {
+      const through = skillMessageSeq;
       if (receipts && checkedSkillSeq !== skillMessageSeq) {
         const seq = skillMessageSeq;
         (await receipts.restore(currentSkills())).forEach(skillLease.track);
@@ -105,6 +114,10 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
         if (seq !== skillMessageSeq) throw Error('The active message changed. Review it in Skills.');
       }
       await verifiedLease();
+      if (courseLease) {
+        await courseLease.check(through);
+        if (skillMessageSeq !== through) throw Error('The active message changed. Review it in Skills.');
+      }
     };
     skillLease.track(activeSkill);
     await skillLease.check();

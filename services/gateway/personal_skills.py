@@ -329,19 +329,8 @@ async def select(library, principal, data, check):
         rows = await library.classroom(principal)
     else:
         rows = await library.tutor(principal, workspace)
-        # Native assigned skills can shadow a built-in even when the editor
-        # only lists the latter. The turn resource list is authoritative here.
-        check()
-        async with client_for(library, principal, engine) as client:
-            options = await library.read_native(client, "/api/settings/workspace/resources",
-                                                params={"workspace_id":workspace, "dt_workspace":workspace})
-        skills = options.get("skills") if isinstance(options, dict) else None
-        actual = [r for r in skills if isinstance(r, dict) and r.get("id") == native_id] if isinstance(skills, list) else []
-        if len(actual) != 1 or actual[0].get("source") != layer:
-            raise HTTPException(409, CONFLICT)
     check()
-    layers = ("admin", "builtin") if engine == "tutor" and layer == "admin" else (layer,)
-    matches = [r for r in rows if r["native"]["id"] == native_id and r["native"]["layer"] in layers]
+    matches = [r for r in rows if r["native"]["id"] == native_id and r["native"]["layer"] == layer]
     if len(matches) != 1 or matches[0]["availability"][engine] != "available":
         raise HTTPException(409, "This skill changed or is no longer available. Reopen the picker.")
     row = matches[0]
@@ -365,6 +354,24 @@ async def select(library, principal, data, check):
             result["review"] = "changed" if bound else "independent"
             if confirm != choice:
                 result["confirm"] = choice
+    elif engine == "tutor" and layer != "builtin":
+        # Native packages may have front matter or an assignment with the
+        # same name as a builtin. Only the active runtime can identify it.
+        async with client_for(library, principal, engine) as client:
+            try:
+                reply = await client.post("/internal/camus/skill-choice",
+                    headers={"X-Gateway-Internal-Secret": library.config.internal_secret},
+                    params={"dt_workspace": workspace}, json={"id": native_id, "layer": layer})
+                if reply.status_code in (403, 409):
+                    raise HTTPException(409, CONFLICT)
+                reply.raise_for_status()
+                version = reply.json().get("versionRef")
+                if not isinstance(version, str) or not re.fullmatch(r"sha256:[a-f0-9]{64}", version):
+                    raise ValueError
+            except (httpx.HTTPError, AttributeError, ValueError):
+                raise HTTPException(503, "Chat could not verify this skill. Reopen Skills and try again.") from None
+        check()
+        result["versionRef"] = version
     if confirm and result["review"] not in ("changed", "independent"):
         raise HTTPException(409, CONFLICT)
     return result

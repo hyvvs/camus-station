@@ -95,6 +95,69 @@ describe("Camus dispatch guard",()=>{
       } finally {vi.unstubAllEnvs();}
     });
   }
+  it("uses only consumed references, including earlier turns and element selections",async()=>{
+    const {guardSessionSources}=await import("@/lib/camus-skill-guard");
+    const lookup=vi.fn(async (_owner:string,ids:string[])=>ids.includes("later"));
+    const lease=guardSessionSources(method.ownerId,"start",lookup);
+    lease.remember(8,{courseRefs:[{stageId:"later"}]});
+    lease.remember(2,{elementRefs:[{stageId:"first"},{stageId:"first"}]});
+    await lease.check(5);
+    expect(lookup).toHaveBeenLastCalledWith(method.ownerId,["start","first"]);
+    await expect(lease.check(8)).rejects.toThrow("Guide or Reader");
+    await expect(lease.check(15)).rejects.toThrow("Guide or Reader");
+    lookup.mockRejectedValueOnce(Error("private connection"));
+    await expect(lease.check(2)).rejects.toThrow("could not verify");
+  });
+  for (const change of ["bound","offline","both"]) {
+    it("rechecks the course and method on a disconnected lease: "+change, async()=>{
+      vi.stubEnv("MERGE_DESKTOP","1");
+      const source=await import("@/lib/camus-source-course-admission");
+      const check=vi.spyOn(source,"savedPassage");
+      try {
+        const {admitSkills,recordAdmission}=await import("@/lib/camus-skill-admission");
+        const seq=41+["bound","offline","both"].indexOf(change);
+        const prompt="Check /my-compare";
+        const events=[{id:seq,ts:1,attempt:0,type:"user_message" as const,data:{text:prompt}}];
+        mocks.listUserSkills.mockResolvedValue([method]);
+        const admission=await admitSkills(method.ownerId,prompt,{});
+        const meta=makeMeta({prompt,attempt:2});
+        await admission!.run(()=>recordAdmission(meta,seq));
+        if(change==="offline")check.mockRejectedValue(Error("private storage"));
+        else check.mockResolvedValue(true);
+        if(change==="both")mocks.listUserSkills.mockResolvedValue([]);
+        const session=await makeEntryTree();
+        const store=makeStore(meta,events);
+        mocks.openEntryStorage.mockResolvedValue(session.getStorage());
+        mocks.getAgentSessionStore.mockResolvedValue(store);
+        mocks.buildAgent.mockClear();
+        await runSession({running:new Map(),shuttingDown:false},meta);
+        expect(mocks.buildAgent).not.toHaveBeenCalled();
+        const error=change==="both"?"Review it in Skills":change==="offline"?"could not verify":"Guide or Reader";
+        expect(store.finishSession).toHaveBeenCalledWith(SESSION_ID,WORKER_ID,
+          expect.objectContaining({status:"failed",error:expect.stringContaining(error)}));
+        if(change!=="both")expect(check).toHaveBeenCalledWith(meta.ownerId,[meta.stageId]);
+      } finally {check.mockRestore();vi.unstubAllEnvs();}
+    });
+  }
+  it("rechecks attached course restrictions at stream and tool boundaries",async()=>{
+    vi.stubEnv("MERGE_DESKTOP","1");
+    const source=await import("@/lib/camus-source-course-admission");
+    const check=vi.spyOn(source,"savedPassage").mockResolvedValue(false);
+    try {
+      mocks.listUserSkills.mockResolvedValue([method]);
+      let checked=false;
+      await runToBuildAgent({prompt:"Ordinary course"},[],[],async (options)=>{
+        check.mockResolvedValue(true);
+        await expect(options.transformContext!([])).rejects.toThrow("Guide or Reader");
+        await expect(options.tools.find(tool=>tool.name==="read")!.execute(
+          "read-study",{path:"/__openmaic_user_skills__/usk_chosen/SKILL.md"})).rejects.toThrow("Guide or Reader");
+        await expect(options.streamFn({} as Parameters<StreamFn>[0],
+          {systemPrompt:options.systemPrompt,messages:[]})).rejects.toThrow("Guide or Reader");
+        checked=true;
+      });
+      expect(checked).toBe(true);
+    } finally {check.mockRestore();vi.unstubAllEnvs();}
+  });
   it("creates an owner skill without activating it and checks edits in the next conversation",async()=>{
     const db=await import("@/lib/server/agent-runtime/user-skills");
     const saved={id:"usk_created",name:"my-compare-method",title:"Compare two ideas",

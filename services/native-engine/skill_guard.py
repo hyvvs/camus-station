@@ -64,14 +64,23 @@ def _snapshot(selected, choices=None):
                 detail = service.get_detail(name)
                 if detail.name != name:
                     raise RuntimeError(_STOP)
-                if choice and choice["versionRef"] is not None:
-                    if layer != "account" or choice["versionRef"] != _version(detail):
-                        raise RuntimeError(_STOP)
                 body = detail.content
             pins[name] = _digest(layer, str(service.root), body)
+            if choice and choice["versionRef"] is not None:
+                # The shared personal format intentionally omits native headers.
+                # Other selections pin the exact runtime layer and content.
+                if choice["versionRef"] != _digest(scope, pins[name]):
+                    if layer != "account" or choice["versionRef"] != _version(detail):
+                        raise RuntimeError(_STOP)
         return scope, pins
     except Exception:
         raise RuntimeError(_STOP) from None
+
+
+def choice_version(name, layer):
+    """Return an opaque decision only for the effective, permitted copy."""
+    scope, pins = _snapshot([name], [{"id": name, "layer": layer, "versionRef": None}])
+    return _digest(scope, pins[name])
 
 
 def capture_chat(selected, choices):
@@ -93,7 +102,10 @@ def reconcile_chat(snapshot, selected, choices, previous):
         if selected:
             raise RuntimeError(_STOP)
         prior = {}
-    picked = {item["id"] for item in choices or ()}
+    # A legacy, unversioned picker can still start a turn. It cannot
+    # acknowledge a changed saved copy on behalf of the learner.
+    picked = {item["id"] for item in choices or () if item.get("versionRef") is not None
+              or item.get("layer") == "builtin"}
     current = {}
     for name in selected:
         key = _digest(name)
@@ -103,23 +115,74 @@ def reconcile_chat(snapshot, selected, choices, previous):
     return current
 
 
+_LIMIT = "Study access changed. Reopen this conversation before continuing."
+
+
+def policy_stamp():
+    """Only native learning-account restrictions. Never read a private learner profile."""
+    if os.environ.get("CAMUS_LOCAL_WORKSPACE") != "1":
+        return None
+    from deeptutor.multi_user.learning_access import current_learning_policy
+    return _digest(json.dumps(current_learning_policy(), sort_keys=True, separators=(",", ":")))
+
+
+def check_policy(stamp):
+    if stamp is not None and policy_stamp() != stamp:
+        raise RuntimeError(_LIMIT)
+
+
+def session_stamp(preferences):
+    return _digest(json.dumps([preferences.get(key) for key in
+        ("workspace_id", "skills", _SAVED, "camus_passage", "camus_skill_chat",
+         "reading_material_id", "reading_workspace_id")], sort_keys=True, separators=(",", ":")))
+
+
+@contextmanager
+def chat_workspace(workspace):
+    """Direct jobs may not have the request middleware's workspace context."""
+    if os.environ.get("CAMUS_LOCAL_WORKSPACE") != "1":
+        yield
+        return
+    from deeptutor.services.workspace.context import get_workspace_scope, workspace_context
+    current = get_workspace_scope()
+    if current is None:
+        with workspace_context(workspace) as bound:
+            if bound.archived:
+                raise RuntimeError(_LIMIT)
+            yield
+    elif current.workspace_id == workspace and not current.archived:
+        yield
+    else:
+        raise RuntimeError(_LIMIT)
+
+
 async def retain_chat(store, session_id, previous, update, versions):
     """Under the native turn lease, reject stale writes without replacing preferences."""
-    if versions is None or (not versions and _SAVED not in previous):
+    if versions is None:
         return
     latest = await store.get_session(session_id)
-    if not latest or any((latest.get("preferences") or {}).get(key) != previous.get(key)
-                         for key in ("skills", _SAVED)):
+    if not latest or session_stamp(latest.get("preferences") or {}) != session_stamp(previous):
         raise RuntimeError(_STOP)
-    update[_SAVED] = versions
+    if versions or _SAVED in previous:
+        update[_SAVED] = versions
 
 
 class _Lease:
-    def __init__(self, snapshot, selected):
+    def __init__(self, snapshot, selected, policy=None, state=None):
+        self.policy = policy
+        self.state = state
         self.snapshot = snapshot
         self.selected = tuple(selected)
 
+    async def current(self, store, session_id):
+        if self.state is not None:
+            session = await store.get_session(session_id)
+            if not session or session_stamp(session.get("preferences") or {}) != self.state:
+                raise RuntimeError(_LIMIT)
+        self.check()
+
     def check(self, service=None, name=None):
+        check_policy(self.policy)
         if self.snapshot is None:
             return
         if _snapshot(self.selected) != self.snapshot:
@@ -131,13 +194,12 @@ class _Lease:
 
 
 @contextmanager
-def watch_chat(snapshot, selected):
+def watch_chat(snapshot, selected, policy=None, state=None):
     if snapshot is None and os.environ.get("CAMUS_LOCAL_WORKSPACE") == "1":
-        # Standalone workers cannot reconstruct the original decision on resume.
-        if selected:
-            raise RuntimeError(_STOP)
-        snapshot = _snapshot([])
-    lease = _Lease(snapshot, selected)
+        # A detached worker cannot infer an earlier inherited catalog from
+        # today's grants. Legacy clients get a snapshot at normal admission.
+        raise RuntimeError(_STOP)
+    lease = _Lease(snapshot, selected, policy, state)
     token = _active.set(lease)
     try:
         lease.check()
@@ -158,7 +220,7 @@ def _delivery_key(runner, msg):
         return None
     event = next(((field, metadata[field]) for field in ("message_id", "event_id", "client_submission_id")
                   if type(metadata.get(field)) in (int, str) and str(metadata[field]).strip()), None)
-    if event is None and msg.channel in ("slack", "msteams"):
+    if event is None and msg.channel in ("slack", "msteams", "mattermost"):
         # Native adapters nest message identities. Thread and conversation
         # IDs belong to many submissions and cannot identify one delivery.
         nested = metadata.get(msg.channel)
@@ -167,6 +229,9 @@ def _delivery_key(runner, msg):
                 item = nested.get("event")
                 value = item.get("ts") if isinstance(item, dict) else None
                 field = "slack.event.ts"
+            elif msg.channel == "mattermost":
+                value = nested.get("post_id")
+                field = "mattermost.post_id"
             else:
                 value = nested.get("activity_id")
                 field = "msteams.activity_id"

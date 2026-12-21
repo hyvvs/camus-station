@@ -183,7 +183,9 @@ else:
         updated = ("scope", {"a":"three","b":"four"})
         with pytest.raises(RuntimeError, match="changed"):
             guard.reconcile_chat(updated, ["a","b"], [{"id":"a"}], preferences)
-        new = guard.reconcile_chat(updated, ["a"], [{"id":"a"}], preferences)
+        with pytest.raises(RuntimeError, match="changed"):
+            guard.reconcile_chat(updated, ["a"], [{"id":"a", "layer":"account", "versionRef":None}], preferences)
+        new = guard.reconcile_chat(updated, ["a"], [{"id":"a", "versionRef":"reviewed"}], preferences)
         assert list(new) == [guard._digest("a")]
         store = SQLiteSessionStore(tmp_path / "shared.db")
         sid = (await store.create_session(title="Study"))["id"]
@@ -191,6 +193,199 @@ else:
         with pytest.raises(RuntimeError, match="changed"):
             await guard.retain_chat(store, sid, preferences, {}, old)
         assert (await store.get_session(sid))["preferences"]["camus_skill_versions"] == new
+
+    @pytest.fixture
+    def learner(partners_root, tmp_path, monkeypatch):
+        from deeptutor.multi_user import grants, paths
+        from deeptutor.multi_user.context import user_from_token_payload
+        from deeptutor.services.skill.service import get_admin_skill_service
+        monkeypatch.setattr(grants, "GRANTS_DIR", tmp_path / "grants")
+        user = user_from_token_payload(SimpleNamespace(user_id="u_student", username="student", role="user"))
+        path = write_skill(get_admin_skill_service().root)
+
+        def assign(enabled, *, reading=None, teaching="9-12"):
+            grant = grants.empty_grant(user.id)
+            if reading is not None:
+                grant = grants.learner_grant(user.id)
+                grant["learning_policy"]["reading"]["material_ids"] = reading
+                grant["learning_policy"]["age_band"] = teaching
+            if enabled:
+                grant["skills"] = [{"skill_id": NAME, "access": "use", "source": "admin"}]
+            file = grants.grant_path(user.id)
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(json.dumps(grant), encoding="utf-8")
+
+        assign(True)
+        with paths.user_context(user):
+            service = get_content_workspace_service()
+            workspace = service.create_workspace("Seminar")
+            yield SimpleNamespace(assign=assign, admin=path, service=service,
+                                  wid=workspace["workspace_id"], root=Path(workspace["path"]) / "skills")
+
+    @pytest.mark.parametrize("layer", ["admin", "account", "workspace"])
+    def test_native_layer_precedence_and_exact_draft(learner, layer):
+        from deeptutor.services.skill import get_skill_service
+        from deeptutor.services.workspace.context import workspace_context
+        from deeptutor.services.workspace.resources import turn_resource_selection
+        path = learner.admin
+        if layer != "admin":
+            path = write_skill(get_skill_service().root)
+        if layer == "workspace":
+            path = write_skill(learner.root)
+        with workspace_context(learner.wid):
+            version = guard.choice_version(NAME, layer)
+            pick = dict(CHOICE, layer=layer, versionRef=version)
+            snapshot = guard.capture_chat([NAME], [pick])
+            assert BODY not in repr(snapshot) and str(path.parent) not in repr(snapshot)
+            with turn_resource_selection(skills=[NAME]), guard.watch_chat(snapshot, [NAME]) as lease:
+                assert BODY in resolve_runtime_skill(NAME).read_skill_file(NAME)
+                if layer != "admin":
+                    learner.assign(False)
+                    lease.check()  # withdrawing a hidden grant cannot remove the effective copy
+                path.write_text(TEXT.replace("description:", "always: true\ndescription:"), encoding="utf-8")
+                with pytest.raises(RuntimeError, match="changed"):
+                    lease.check()
+            with pytest.raises(RuntimeError, match="changed"):
+                guard.capture_chat([NAME], [pick])
+            fresh = guard.choice_version(NAME, layer)
+            assert fresh != version
+            path.rename(path.with_suffix(".old"))
+            with pytest.raises(RuntimeError, match="changed"):
+                guard.capture_chat([NAME], [dict(pick, versionRef=fresh)])
+            assert path.with_suffix(".old").exists()
+
+    @pytest.mark.parametrize("change", ["assignment", "ceiling", "shadow", "other-workspace", "inherit-more"])
+    def test_native_inheritance_rechecks_the_live_ceiling(learner, change):
+        from deeptutor.services.workspace.context import workspace_context
+        update = lambda skills: learner.service.update_workspace(learner.wid, resources={"skills": skills})
+        update([NAME])
+        with workspace_context(learner.wid):
+            snapshot = guard.capture_chat([], None)
+            assert set(snapshot[1]) == {NAME}
+            with guard.watch_chat(snapshot, []) as lease:
+                assert BODY in resolve_runtime_skill(NAME).read_skill_file(NAME)
+                if change == "assignment":
+                    learner.assign(False)
+                elif change == "ceiling":
+                    update([])
+                    assert not guard.capture_chat([], None)[1]
+                    with pytest.raises(RuntimeError, match="changed"):
+                        guard.choice_version(NAME, "admin")
+                elif change == "shadow":
+                    write_skill(learner.root)
+                elif change == "inherit-more":
+                    other = learner.root / "other"
+                    other.mkdir(parents=True, exist_ok=True)
+                    (other / "SKILL.md").write_text(TEXT.replace(NAME, "other"))
+                    lease.check()
+                    update(None)
+                else:
+                    with workspace_context(""), pytest.raises(RuntimeError, match="changed"):
+                        lease.check()
+                    lease.check()
+                    return
+                with pytest.raises(RuntimeError, match="changed"):
+                    lease.check()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("explicit", [True, False])
+    @pytest.mark.parametrize("when", ["queue", "wait"])
+    @pytest.mark.parametrize("change", ["unchanged", "unrelated", "grant", "workspace", "material",
+                                         "teaching", "passage", "selection", "combined"])
+    async def test_unscoped_client_rechecks_combined_access(learner, fake_orchestrator,
+                                                             tmp_path, monkeypatch, when, change, explicit):
+        from deeptutor.services.workspace.context import get_workspace_scope
+        assert get_workspace_scope() is None
+        selected = [NAME] if explicit else []
+        replacement = [] if explicit else [NAME]
+        material = "a"*16
+        learner.assign(True, reading=[material])
+        workspace = learner.wid
+        learner.service.update_workspace(workspace, resources={"skills": [NAME]})
+        store = SQLiteSessionStore(tmp_path / "scoped.db")
+        manager = TurnRuntimeManager(store)
+        seen = []
+
+        async def change_access(sid):
+            if change in {"grant", "material", "teaching", "combined"}:
+                learner.assign(change not in {"grant", "combined"},
+                               reading=[] if change in {"material", "combined"} else [material],
+                               teaching="13-15" if change in {"teaching", "combined"} else "9-12")
+            if change in {"workspace", "combined"}:
+                learner.service.update_workspace(workspace, resources={"skills": []})
+            if change == "selection":
+                await store.update_session_preferences(sid, {"skills": replacement})
+            if change in {"passage", "combined"}:
+                await store.update_session_preferences(sid, {"camus_passage": "c"*64})
+            if change == "unrelated":
+                await store.update_session_preferences(sid, {"unrelated": "kept"})
+
+        async def noop(*args, **kwargs):
+            pass
+
+        async def handle(self, context):
+            assert get_workspace_scope().workspace_id == workspace
+            service = resolve_runtime_skill(NAME)
+            assert BODY in service.read_skill_file(NAME)
+            seen.append("start")
+            if when == "wait":
+                answer = await asyncio.wait_for(context.runtime.wait_for_user_reply(), 6)
+                seen.append(answer["text"])
+            for event in finish("Done"):
+                yield event
+
+        run = manager._run_turn
+        async def dispatch(execution):
+            if when == "queue":
+                await change_access(execution.session_id)
+            await run(execution)
+
+        monkeypatch.setattr(manager, "_run_turn", dispatch)
+        monkeypatch.setattr(fake_orchestrator, "handle", handle)
+        monkeypatch.setattr(TurnRuntimeManager, "_maybe_generate_session_title", noop)
+        monkeypatch.setattr("deeptutor.services.llm.config.get_llm_config", lambda: SimpleNamespace())
+        monkeypatch.setattr("deeptutor.services.memory.get_memory_store",
+                            lambda: SimpleNamespace(read_l3_concat=lambda: "", emit=noop))
+        # Isolate only provider selection. Real grants, material checks, the
+        # teaching policy and native skill resolution remain in the path.
+        monkeypatch.setattr("deeptutor.multi_user.model_access.apply_allowed_llm_selection", lambda v: v)
+        monkeypatch.setattr("deeptutor.services.model_selection.apply_llm_selection_to_catalog", lambda *a: None)
+        monkeypatch.setattr("deeptutor.services.model_selection.runtime.activate_llm_selection",
+                            lambda _: (SimpleNamespace(), None))
+        command = dict(content="Study", workspace_id=workspace, skills=selected, language="en",
+                       llm_selection={"profile_id":"offline", "model_id":"fixture"},
+                       capability="chat", reading_material_id=material)
+        session, turn = await manager.start_turn(command)
+        if when == "wait":
+            execution = manager._executions[turn["id"]]
+            for _ in range(500):
+                if execution.awaiting_user_reply or execution.task.done():
+                    break
+                await asyncio.sleep(.01)
+            if execution.awaiting_user_reply:
+                await change_access(session["id"])
+                assert await manager.submit_user_reply(turn["id"], "Continue")
+        events = [event async for event in manager.subscribe_turn(turn["id"], after_seq=0)]
+        detail = await store.get_session_with_messages(session["id"])
+        assert detail["preferences"]["skills"] == (replacement if change == "selection" else selected)
+        assert "_camus_" not in repr(detail) and "age_band" not in repr(detail)
+        assert get_workspace_scope() is None
+        if change in {"unchanged", "unrelated"}:
+            assert seen == (["start", "Continue"] if when == "wait" else ["start"]), str(events)[-500:]
+            assert (await store.get_turn(turn["id"]))["status"] == "completed"
+        else:
+            assert seen == (["start"] if when == "wait" else []), str(events)[-500:]
+            assert (await store.get_turn(turn["id"]))["status"] != "completed"
+            assert any(key in str(events) for key in ("access changed", "skill changed",
+                "Resume this passage", "is not assigned")), str(events)[-500:]
+        await manager.close()
+
+    @pytest.mark.parametrize("selected", [[], [NAME]])
+    def test_detached_worker_needs_original_decision(library, selected):
+        with pytest.raises(RuntimeError, match="changed"), guard.watch_chat(None, selected):
+            pytest.fail("A disconnected worker inferred a new selection")
+        with guard.watch_chat(guard.capture_chat(selected, None), selected):
+            assert BODY in resolve_runtime_skill(NAME).read_skill_file(NAME)
 
     def test_multiple_skills_grants_and_shadowing(library):
         path, service, sources = library
@@ -282,6 +477,7 @@ else:
         ("web", "client_submission_id", "private-submission"),
         ("slack", "slack", {"thread_ts":"parent", "event":{"ts":"505.001"}}),
         ("msteams", "msteams", {"activity_id":"activity", "conversation_id":"thread"}),
+        ("mattermost", "mattermost", {"post_id":"first", "root_id":"thread"}),
     ])
     async def test_delivery(partners_root, fake_orchestrator, case, channel, field, identifier):
         from deeptutor.multi_user.paths import SYSTEM_ROOT
@@ -314,6 +510,7 @@ else:
             if case == "new-message":
                 msg.metadata[field] = ({"thread_ts":"parent", "event":{"ts":"505.002"}} if field=="slack"
                                        else {"activity_id":"next", "conversation_id":"thread"} if field=="msteams"
+                                       else {"post_id":"second", "root_id":"thread"} if field=="mattermost"
                                        else "next")
                 previous = _msg(content="private question", channel=channel)
                 previous.metadata.update(original)
@@ -334,6 +531,9 @@ else:
         for channel, metadata in (
             ("slack", {"slack":{"thread_ts":"shared", "event":{"thread_ts":"shared"}}}),
             ("msteams", {"msteams":{"conversation_id":"topic"}}),
+            ("mattermost", {"mattermost":{"root_id":"topic"}}),
+            ("dingtalk", {"sender_name":"sender", "conversation_type":"group"}),
+            ("email", {"uid":"17", "message_id":""}),
             ("telegram", {"_cron_job_id":"recurring", "message_id":19}),
             ("web", {"client_submission_id":True}),
         ):

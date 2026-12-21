@@ -75,32 +75,28 @@ class SkillLibrary:
                 raise HTTPException(502, "The native workspace skill selection was incomplete")
             if limits is not None:
                 limits["skills"] = allowed
-            account = items(await self.read_native(client, "/api/skills/list", params={"dt_workspace": scope}), wrapped=True)
-            workspace = items(await self.read_native(client, "/api/skills/list", params={"dt_workspace": scope, "skill_workspace": scope}), wrapped=True) if scope else []
-        # Original order: workspace, account, assigned admin, builtins. The
-        # account endpoint already resolves account/admin/builtin precedence.
+            # The editor hides assignments that shadow a built-in. Ask the same
+            # native catalog as the composer, including workspace precedence.
+            catalog = items(await self.read_native(client, "/api/settings/workspace/resources",
+                params={"workspace_id": scope, "dt_workspace": scope}), wrapped=True)
         selected = {}
-        for layer, source in [("workspace", workspace), (None, account)]:
-            seen = set()
-            for row in source:
-                name = text(row.get("name"), required=True)
-                origin = layer or {"user": "account", "admin": "admin", "builtin": "builtin"}.get(row.get("source"))
-                if origin is None:
-                    raise HTTPException(502, "The native skill source was incomplete")
-                if (origin, name) in seen:
-                    raise HTTPException(502, "Duplicate skill identity in this collection")
-                seen.add((origin, name))
-                if name in selected:
-                    continue
-                enabled = allowed is None or name in allowed
-                selected[name] = {
-                    "id": identity("tutor", origin, canonical if origin == "workspace" else None, name),
-                    "name": name, "description": text(row.get("description", "")),
-                    "origin": "tutor", "native": {"engine": "tutor", "id": name, "layer": origin,
-                        "workspace": scope if origin == "workspace" else None},
-                    "availability": {"tutor": "available" if enabled else "workspace-disabled"},
-                    "versionRef": None, "review": "native-not-evaluated",
-                }
+        for row in catalog:
+            name = text(row.get("id"), required=True)
+            origin = row.get("source")
+            if (origin not in ("workspace", "account", "admin", "builtin")
+                    or (origin == "workspace" and not scope) or row.get("name") != name):
+                raise HTTPException(502, "The native skill source was incomplete")
+            if name in selected:
+                raise HTTPException(502, "Duplicate skill identity in this collection")
+            enabled = allowed is None or name in allowed
+            selected[name] = {
+                "id": identity("tutor", origin, canonical if origin == "workspace" else None, name),
+                "name": name, "description": text(row.get("description", "")),
+                "origin": "tutor", "native": {"engine": "tutor", "id": name, "layer": origin,
+                    "workspace": scope if origin == "workspace" else None},
+                "availability": {"tutor": "available" if enabled else "workspace-disabled"},
+                "versionRef": None, "review": "native-not-evaluated",
+            }
         return list(selected.values())
 
     async def classroom(self, principal):

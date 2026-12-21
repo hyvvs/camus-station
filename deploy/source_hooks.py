@@ -39,42 +39,65 @@ def chat_hooks(folder=None):
         if "_camus_skill_choices" in (payload.get("config") or {}):
             payload = {**payload, "config": dict(raw_config)}
 """)
-    selection = '        payload = {**payload, "skills": selected_skills, "mcp": selected_mcp}'
-    request = replace_one(request, selection, selection + """
-        from deeptutor.services.camus_skill_guard import capture_chat, reconcile_chat, retain_chat
-        skill_snapshot = None if handle is not None else capture_chat(selected_skills, choices)
-        skill_versions = reconcile_chat(skill_snapshot, selected_skills, choices, preferences)
+    policy = "            from deeptutor.multi_user.learning_access import apply_learning_policy"
+    request = replace_one(request, policy, policy + """
+            from deeptutor.services.camus_skill_guard import policy_stamp
+            admission_policy = policy_stamp()
 """)
+    # Resolve after the native parent/session binding. A direct client can
+    # inherit a workspace from a parent even with no request middleware.
+    selection = '        lease = None\n        if self.coordinator is not None:'
+    request = replace_one(request, selection, """        from deeptutor.services.camus_skill_guard import (
+            capture_chat, chat_workspace, check_policy, reconcile_chat, retain_chat, session_stamp)
+        check_policy(admission_policy)
+        skill_workspace = preference_update.get("workspace_id", content_workspace_id) or ""
+        with chat_workspace(skill_workspace):
+            skill_snapshot = None if handle is not None else capture_chat(selected_skills, choices)
+        skill_versions = reconcile_chat(skill_snapshot, selected_skills, choices, preferences)
+""" + selection)
     save = '                await self.store.update_session_preferences(session["id"], preference_update)'
     request = replace_one(request, save, """                await retain_chat(self.store, session["id"], preferences, preference_update, skill_versions)
 """ + save)
     checked[TURNS+"request_preparer.py"] = replace_one(
         request, '            payload=dict(payload),',
-        '            payload={**payload, "_camus_skill_snapshot": skill_snapshot},')
+        """            payload={**payload, "_camus_skill_snapshot": skill_snapshot,
+                     "_camus_skill_workspace": skill_workspace, "_camus_policy": admission_policy,
+                     "_camus_session": None if skill_snapshot is None else session_stamp(
+                         preferences if payload.get("preserve_session_preferences") else
+                         {**preferences, **preference_update})},""")
     worker = checked[TURNS+"executor.py"]
     boundary = "            # A queued turn may start after a learner's material grant changes."
-    worker = replace_one(worker, boundary, """            from deeptutor.services.camus_skill_guard import watch_chat
+    worker = replace_one(worker, boundary, """            from deeptutor.services.camus_skill_guard import chat_workspace, watch_chat
+            if "_camus_skill_workspace" in payload:
+                resource_scope.enter_context(chat_workspace(payload.pop("_camus_skill_workspace")))
             skill_lease = resource_scope.enter_context(watch_chat(
-                payload.pop("_camus_skill_snapshot", None), payload.get("skills") or []))
+                payload.pop("_camus_skill_snapshot", None), payload.get("skills") or [],
+                payload.pop("_camus_policy", None), payload.pop("_camus_session", None)))
+            await skill_lease.current(self.store, session_id)
 """ + boundary)
     start = "            skills_manifest = skill_manifest()"
     resume = "                return await reply_queue.get()"
     dispatch = "            context = UnifiedContext("
     if any(worker.count(anchor) != 1 for anchor in (start, resume, dispatch)):
         raise ValueError("Review native skill dispatch and input resumption")
-    worker = worker.replace(start, """            skill_lease.check()
+    worker = worker.replace(start, """            await skill_lease.current(self.store, session_id)
             skill_check = getattr(self, "camus_check_skill_job", None)
             skill_pin = await skill_check(self.store, session_id, turn_id) if skill_check else None
 """ + start)
     worker = worker.replace(dispatch, """            skill_lease.check()
             if skill_check and await skill_check(self.store, session_id, turn_id, skill_pin) != skill_pin:
                 raise RuntimeError("The conversation skill changed. Reopen Skills before continuing.")
+            await skill_lease.current(self.store, session_id)
 """ + dispatch)
     checked[TURNS+"executor.py"] = worker.replace(resume, """                reply = await reply_queue.get()
                 skill_lease.check()
-                if skill_check and skill_pin is not None:
-                    await skill_check(self.store, session_id, turn_id, skill_pin)
+                if skill_check and await skill_check(self.store, session_id, turn_id, skill_pin) != skill_pin:
+                    raise RuntimeError("The conversation skill changed. Reopen Skills before continuing.")
+                if skill_pin is not None:
                     await self.skill_manifest_extension(self.store, session_id, "")
+                if material_id:
+                    assert_learning_material(material_id)
+                await skill_lease.current(self.store, session_id)
                 return reply""")
     checked[TURNS+"executor.py"] += """
 

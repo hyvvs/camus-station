@@ -75,6 +75,25 @@ async def interrupted_chat(directory, adapters, phase):
         assert not await store.get_messages(sid)
         assert (await store.get_turn(row["id"]))["status"] in ("canceled","cancelled")
     else:
+        # A recovered passage keeps the saved selection without executing it.
+        # A policy change during generation must not land an answer in history.
+        from deeptutor.multi_user import learning_access
+        saved = {"skills":["existing"], "camus_skill_versions":{"previous":"kept"}}
+        assert await store.update_session_preferences(sid, saved)
+        with patch.dict(os.environ, {"CAMUS_LOCAL_WORKSPACE":"1"}), patch.object(
+                learning_access, "current_learning_policy", return_value=None) as policy:
+            async def restrict_while_away(*args):
+                policy.return_value = {"allowed_capabilities":["immersive_reading"]}
+                return "no longer allowed"
+
+            with patch.object(source_chat, "ask", new=AsyncMock(side_effect=restrict_while_away)) as ask:
+                row, task = await start()
+                await task
+                ask.assert_awaited_once_with(handle, sid, "private question")
+            assert (await store.get_turn(row["id"]))["status"] != "completed"
+            assert not await store.get_messages(sid)
+            prefs = (await store.get_session(sid))["preferences"]
+            assert all(prefs.get(k)==v for k,v in saved.items()) and prefs["camus_passage"]==handle
         with patch.object(source_chat,"ask",new=AsyncMock(return_value="private answer")) as ask:
             row,task = await start()
             await task

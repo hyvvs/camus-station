@@ -25,6 +25,12 @@ class Binding(BaseModel):
     status: str
     bodySha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
+class NativeChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(min_length=1, max_length=512)
+    layer: str = Field(max_length=16)
+
+
 class Projection(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chatId: str = Field(pattern=r"^[a-f0-9-]{36}$")
@@ -108,6 +114,15 @@ def install_skill_chat_route(app, require_learning, auth_enabled):
         if (os.environ.get("CAMUS_LOCAL_WORKSPACE")!="1" or not auth_enabled() or len(secret)<32 or
             not hmac.compare_digest(secret.encode(),request.headers.get("x-gateway-internal-secret","").encode())):
             raise HTTPException(404,"Not found")
+
+    @app.post("/internal/camus/skill-choice", include_in_schema=False,
+              dependencies=[Depends(private), Depends(require_learning)])
+    def choice(value: NativeChoice):
+        from deeptutor.services.camus_skill_guard import choice_version
+        try:
+            return {"versionRef": choice_version(value.id, value.layer)}
+        except RuntimeError:
+            raise HTTPException(409, "Reopen Skills and select the current copy.") from None
 
     @app.post("/internal/camus/skill-chat",include_in_schema=False,dependencies=[Depends(private),Depends(require_learning)])
     async def project(value:Projection):

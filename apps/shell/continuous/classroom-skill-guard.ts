@@ -1,5 +1,39 @@
 import type { LoadedSkill } from './server/agent-runtime/skills';
 
+type CourseReference = { stageId: string };
+type ReferencedMessage = {
+  courseRefs?: readonly CourseReference[];
+  elementRefs?: readonly CourseReference[];
+};
+
+// A replacement worker restores the reference history from the native log.
+// A queued steer cannot change the permissions of an earlier model call.
+export function guardSessionSources(
+  owner: string,
+  stageId: string | null | undefined,
+  restricted: (owner: string, ids: string[]) => Promise<boolean>,
+) {
+  const firstUse = new Map<string, number>();
+  if (stageId) firstUse.set(stageId, 0);
+  function remember(seq: number, message: ReferencedMessage) {
+    for (const {stageId: id} of [...(message.courseRefs ?? []), ...(message.elementRefs ?? [])]) {
+      if (id) firstUse.set(id, Math.min(seq, firstUse.get(id) ?? seq));
+    }
+  }
+  async function check(through: number) {
+    const ids = [...firstUse].filter(([, seq]) => seq <= through).map(([id]) => id);
+    if (!ids.length) return;
+    let blocked: boolean;
+    try {
+      blocked = await restricted(owner, ids);
+    } catch {
+      throw new Error('Camus could not verify the course. Try again shortly.');
+    }
+    if (blocked) throw new Error('Open this passage in Camus Station and ask the Guide or Reader.');
+  }
+  return {remember, check};
+}
+
 // One lease, one owner. Only track the personal instructions this run
 // actually consumed. A new copy with the same handle is a different skill.
 export function guardPersonalSkills(

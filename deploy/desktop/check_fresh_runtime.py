@@ -723,6 +723,49 @@ asyncio.run(verify())
                     change(installed,'remove')
                     assert not package()
                     checks.append('Reviewed package update, cold restore, rollback, stale removal, enable and removal')
+                if check_pins:
+                    from urllib.parse import quote
+                    registrations = '/native/tutor/api/settings/workspace/registrations'
+                    status, raw = browser_request('POST', registrations, json.dumps({'name':'Skills seminar'}))
+                    assert status == 200, ('skills workspace', status)
+                    wid = json.loads(raw)['workspace']['workspace_id']
+                    segment = quote(wid, safe='')
+                    handle = 'seminar-guide'
+                    def pick(scope, layer, expected=200):
+                        request = dict(engine='tutor', workspace=scope, id=handle, layer=layer, confirm=None)
+                        code, raw = browser_request('POST','/gateway/skill-library/select',json.dumps(request),headers)
+                        assert code == expected, ('review native skill', layer, code)
+                        if code == 200:
+                            data = json.loads(raw)
+                            assert set(data) == {'id','versionRef','review'} and data['id'] == handle
+                            assert data['review'] == 'native' and data['versionRef'].startswith('sha256:')
+                            return data['versionRef']
+                    def ceiling(skills):
+                        code,_ = browser_request('PATCH', registrations+'/'+segment,
+                                                 json.dumps({'resources':{'skills':skills}}))
+                        assert code == 200, ('workspace selection',code)
+                    for suffix in ('', segment):
+                        query = '?dt_workspace='+suffix+'&skill_workspace='+suffix
+                        status,_ = browser_request('POST','/native/tutor/api/skills/create'+query,
+                            json.dumps(dict(name=handle, description='Seminar', content='Ask for one fact.', tags=[])))
+                        assert status == 200, ('create native skill', status)
+                        if not suffix:
+                            original = pick('', 'account')
+                            inherited = pick(wid, 'account')
+                            assert original != inherited
+                    pick(wid, 'account', 409)
+                    scoped = pick(wid, 'workspace')
+                    assert scoped not in (original, inherited)
+                    status,_ = browser_request('PUT','/native/tutor/api/skills/'+handle+query,
+                                               json.dumps({'description':'Changed here'}))
+                    assert status == 200
+                    edited = pick(wid, 'workspace')
+                    assert edited != scoped and pick('', 'account') == original
+                    ceiling([])
+                    pick(wid, 'workspace', 409)
+                    ceiling([handle])
+                    assert pick(wid, 'workspace') == edited and pick('', 'account') == original
+                    checks.append('Native inherited and workspace choices rechecked after shadow, edit and withdrawal')
                 def select_personal(confirm=None):
                     data=dict(engine='tutor',workspace='',id='my-study-check',layer='account',confirm=confirm)
                     status,body=browser_request('POST','/gateway/skill-library/select',json.dumps(data),headers)

@@ -55,8 +55,17 @@ class SkillLibraryTests(unittest.TestCase):
             return httpx.Response(200, json={"root": "private path", "workspaces": [
                 {"workspace_id": "native-general", "kind": "general", "resources": {"skills": self.allow}},
                 {"workspace_id": "study", "kind": "workspace", "resources": {"skills": self.allow}}]})
-        if request.url.path == "/api/skills/list":
-            return httpx.Response(200, json={"skills": self.workspace if request.url.params.get("skill_workspace") else self.account})
+        if request.url.path == "/api/settings/workspace/resources":
+            scope = request.url.params["workspace_id"]
+            self.assertEqual(scope, request.url.params["dt_workspace"])
+            local = self.workspace if scope else []
+            shadowed = {r["name"] for r in local}
+            rows = [dict(r, source="workspace") for r in local]
+            rows += [dict(r, source={"user":"account"}.get(r["source"], r["source"]))
+                     for r in self.account if r["name"] not in shadowed]
+            return httpx.Response(200, json={"skills": [
+                dict(r, id=r["name"], source=getattr(self, "overrides", {}).get(r["name"], r["source"]))
+                for r in rows]})
         if request.url.path == "/api/skills/" + SOCRATIC_NATIVE:
             return httpx.Response(200, json={"name": SOCRATIC_NATIVE, "source": "user", "content": self.native_body})
         return httpx.Response(404)
@@ -113,7 +122,7 @@ class SkillLibraryTests(unittest.TestCase):
         self.assertEqual(shared["native"]["layer"], "workspace")
         self.assertEqual(shared["availability"], {"tutor": "available"})
         self.assertTrue(all(row["availability"]["tutor"] == "workspace-disabled" for row in tutor if row["name"] != "shared"))
-        self.assertIn(("GET", "tutor", "/api/skills/list", {"dt_workspace": "study", "skill_workspace": "study"}), self.seen)
+        self.assertIn(("GET", "tutor", "/api/settings/workspace/resources", {"dt_workspace": "study", "workspace_id": "study"}), self.seen)
 
     def test_explicit_none_does_not_inherit_all_skills(self):
         self.allow = []

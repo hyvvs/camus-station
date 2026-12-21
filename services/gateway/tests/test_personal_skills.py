@@ -27,6 +27,15 @@ class PersonalSkills(unittest.TestCase):
             self.assertNotIn("cookie", request.headers)
             self.assertNotIn("x-owner-id", request.headers)
             self.assertIn("authorization", request.headers)
+            if path == "/internal/camus/skill-choice":
+                self.assertEqual(engine, "tutor")
+                self.assertEqual(request.headers["X-Gateway-Internal-Secret"], self.config.internal_secret)
+                self.assertEqual(set(json.loads(request.content)), {"id", "layer"})
+                self.checked = (request.url.params["dt_workspace"], json.loads(request.content))
+                if self.revoke:
+                    self.app.state.gateway_sessions.revoke_all(self.config.local_subject)
+                return httpx.Response(getattr(self, "check_code", 200),
+                    json={"versionRef": getattr(self, "version", "sha256:" + "a"*64), "extra": "Private fixture"})
             self.assertNotIn(engine, self.saved)
             self.created.append(engine)
             if engine == "tutor":
@@ -49,12 +58,6 @@ class PersonalSkills(unittest.TestCase):
                 if self.change:
                     self.saved["tutor"] = "Updated elsewhere"
             return httpx.Response(201, json={})
-        if path == "/api/settings/workspace/resources":
-            entries = {r["name"]: {"user": "account"}.get(r["source"], r["source"]) for r in self.account}
-            if request.url.params.get("workspace_id"):
-                entries.update({r["name"]: "workspace" for r in self.workspace})
-            entries.update(getattr(self, "overrides", {}))
-            return httpx.Response(200, json={"skills": [dict(id=k, source=v) for k, v in entries.items()]})
         if path == "/api/skills/" + fixture.SOCRATIC_NATIVE:
             return httpx.Response(200, json=dict(self.account[-1], content=self.native_body))
         if path == "/api/skills/my-review":
@@ -323,6 +326,24 @@ class PersonalSkills(unittest.TestCase):
         self.choose(code=400, owner="other")
         self.revoke = True
         self.choose("classroom", code=401, id="shared", layer="builtin")
+
+    def test_runtime_layer_choice_rechecks_access_and_returns_only_the_pin(self):
+        self.overrides = {"builtin": "admin"}
+        rows = self.client.get("/gateway/skill-library?dt_workspace=").json()["skills"]
+        self.assertEqual([r["native"]["layer"] for r in rows if r["name"] == "builtin"], ["admin"])
+        for layer, name, scope in [("admin", "builtin", ""), ("account", "shared", ""),
+                                   ("workspace", "shared", "study")]:
+            result = self.choose(layer=layer, id=name, workspace=scope)
+            self.assertEqual(result["versionRef"], "sha256:" + "a"*64)
+            self.assertEqual(self.checked, (scope, {"id":name, "layer":layer}))
+        self.version = None
+        self.choose(layer="admin", id="builtin", code=503)
+        self.check_code = 409
+        self.choose(layer="admin", id="builtin", code=409)
+        self.check_code = 200
+        self.version = "sha256:" + "b"*64
+        self.revoke = True
+        self.choose(layer="admin", id="builtin", code=401)
 
     def test_unreadable_pins_leave_original_entries_visible_without_silent_authorization(self):
         self.install()

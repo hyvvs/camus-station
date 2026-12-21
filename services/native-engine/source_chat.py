@@ -67,6 +67,9 @@ async def execute(manager, execution):
         check_worker()
         session = await manager.store.get_session(sid)
         check_worker()
+        if handle is not None and payload.get("_camus_policy") is not None:
+            from deeptutor.services.camus_skill_guard import check_policy
+            check_policy(payload["_camus_policy"])
         if not session or (session.get("preferences") or {}).get(KEY) != handle:
             raise RuntimeError(CHANGED)
 
