@@ -1,0 +1,170 @@
+"""Read-only, activation-bound instructions shared by the two desktop engines."""
+import hashlib
+import hmac
+import json
+import os
+import re
+
+from fastapi import Depends, HTTPException, Request, Response
+
+from skill_imports import origin_for
+from skill_registry import SkillRegistry, SkillNotFound, _LOCK as packages_lock
+from skill_permissions import SkillPermissions, ReviewedSkill, _LOCK as policy_lock
+
+SPACE = "personal"
+HANDLE = re.compile(r"cs-[a-z0-9-]{1,28}-[0-9a-f]{20}")
+ENGINES = ("tutor", "classroom")
+
+
+def stamp(*fields):
+    return hashlib.sha256(json.dumps(fields, separators=(",", ":")).encode()).hexdigest()
+
+
+def parse(payload):
+    """Allow a narrow Markdown profile. Never load resources, YAML, code or plugins."""
+    raw = payload.get("SKILL.md", b"")
+    if len(raw) > 16000:
+        return None
+    body = raw.decode("utf-8-sig").replace("\r\n", "\n").strip()
+    if any(ord(c) < 32 and c not in "\n\t" for c in body):
+        return None
+    fields = {}
+    if body.startswith("---"):
+        header, end, body = body[4:].partition("\n---\n") if body.startswith("---\n") else ("", "", "")
+        if not end:
+            return None
+        for line in header.splitlines():
+            if not line.strip():
+                continue
+            key, sep, value = line.partition(":")
+            if (not sep or key not in {"name", "description", "license", "title"} or key in fields
+                    or not value.strip() or len(value) > 512):
+                return None
+            fields[key] = value.strip().strip("'\"")
+    if not body.strip():
+        return None
+    return fields.get("description", "")[:240], body.strip()
+
+
+def reviewed(registry, owner, row):
+    origin = origin_for(registry, owner, row)
+    if not origin or row["executableCandidates"] or row["skillId"] == "socratic-tutor":
+        return None
+    prefix = row["selectedSkillFile"][:-8]
+    if any(path != "SKILL.md" and prefix + path not in row["reviewedLicenseFiles"] for path in row["files"]):
+        return None
+    payload = registry.verified_package(owner, row["skillId"], row["versionRef"])
+    instructions = parse(payload)
+    if not instructions:
+        return None
+    activation = stamp(row["versionRef"], row["installationId"], row["enablementRevision"])
+    grant = ReviewedSkill(row["skillId"], "sha256:" + activation, frozenset(), verified_source=origin.pin())
+    return grant, instructions
+
+
+def ready(engine):
+    return engine == "tutor" or (engine == "classroom" and len(os.getenv("CAMUS_CLASSROOM_SKILLS_KEY", "")) >= 32)
+
+
+def project(registry, policy, owner, row):
+    """No implicit trust. An explicit decision authorizes this activation only."""
+    found = reviewed(registry, owner, row)
+    if not found:
+        return None
+    grant, (description, body) = found
+    state, _ = policy.review_state(owner, SPACE)
+    if not row["enabled"] or state["workspace"].get(grant.key()) is not True:
+        return {"eligible": True}
+    withdrawal = policy.job_decision(owner, SPACE, "hub", grant)[1][0]
+    pin = stamp(owner, grant.key(), grant.verified_source, withdrawal)
+    slug = re.sub("[^a-z0-9]+", "-", row["skillId"])[:28].strip("-")
+    alias = "cs-" + slug + "-" + pin[:20]
+    return dict(eligible=True, id=alias, title=row["displayName"], description=description,
+                versionRef="sha256:" + pin, body=body)
+
+
+def public(row):
+    return {key: value for key, value in row.items() if key != "body"}
+
+
+def available(config, owner, engine, ids=None):
+    if (engine not in ENGINES or not ready(engine) or not config.local_workspace
+            or config.local_subject != owner or not config.continuous_frontend):
+        return []
+    registry = SkillRegistry(config.state_dir / "skills")
+    policy = SkillPermissions(config.state_dir / "skill-permissions")
+    with packages_lock, policy_lock:
+        rows = []
+        for record in registry.list(owner, workspace=SPACE):
+            if not record["enabled"]:
+                continue
+            row = project(registry, policy, owner, record)
+            if row and row.get("id") and (ids is None or row["id"] in ids):
+                rows.append(row)
+        return rows
+
+
+def fits(name, engine, native, limits):
+    if engine == "tutor" and limits.get("skills") is not None and name not in limits["skills"]:
+        return False
+    return not any(row["native"]["id"] == name or row.get("handle") == name
+                   for row in native if row["native"]["engine"] == engine)
+
+
+def select(config, principal, engine, workspace, name, confirm, native, limits):
+    if workspace or confirm is not None or not fits(name, engine, native, limits):
+        raise HTTPException(409, "Check the selected workspace and skill.")
+    rows = available(config, principal.owner_id, engine, [name])
+    if len(rows) != 1:
+        raise HTTPException(409, "This skill changed. Check Skills before continuing.")
+    return dict(id=name, versionRef=rows[0]["versionRef"], review="package-instructions")
+
+
+def register_guidance(app, config, current):
+    @app.get("/gateway/skill-library/guidance/{engine}")
+    async def options(engine: str, request: Request, response: Response, principal=Depends(current)):
+        response.headers["Cache-Control"] = "private, no-store"
+        if principal.origin != config.authority_origin or request.query_params:
+            raise HTTPException(403, "Use Skills in General.")
+        try:
+            rows = available(config, principal.owner_id, engine)
+            if rows:
+                # The engine may be disabled even with a valid package grant.
+                library, limits = app.state.skill_library, {}
+                try:
+                    native = (await library.tutor(principal, "", limits) if engine == "tutor"
+                              else await library.classroom(principal))
+                except HTTPException as error:
+                    if engine != "classroom" or error.status_code != 404:
+                        raise
+                    rows = []
+                else:
+                    rows = [r for r in rows if fits(r["id"], engine, native, limits)]
+            if current(request).session_hash != principal.session_hash:
+                raise HTTPException(401, "Session changed.")
+            return [public(row) for row in rows]
+        except (ValueError, KeyError, OSError, SkillNotFound):
+            raise HTTPException(409, "Reopen Skills to review the installed version.") from None
+
+    @app.post("/internal/skills/instructions/{engine}", include_in_schema=False)
+    def instructions(engine: str, request: Request, response: Response, value: dict):
+        response.headers["Cache-Control"] = "private, no-store"
+        key = config.internal_secret if engine == "tutor" else os.getenv("CAMUS_CLASSROOM_SKILLS_KEY", "")
+        if (engine not in ENGINES or not config.local_workspace or not config.continuous_frontend
+                or len(key) < 32 or request.query_params
+                or not hmac.compare_digest(key.encode(), request.headers.get("x-camus-reader", "").encode())):
+            raise HTTPException(404, "Not found")
+        ids = value.get("ids")
+        owner = config.local_subject
+        expected = "user:" + owner if engine == "classroom" else config.local_username
+        if (set(value) != {"owner", "ids"} or value["owner"] != expected or not isinstance(ids, list)
+                or not 1 <= len(ids) <= 3 or not all(isinstance(i, str) and HANDLE.fullmatch(i) for i in ids)
+                or len(set(ids)) != len(ids)):
+            raise HTTPException(409, "Review the selected guidance.")
+        try:
+            result = available(config, owner, engine, ids)
+            if {r["id"] for r in result} == set(ids) and len(ids) == len(result):
+                return result
+        except (ValueError, KeyError, OSError, SkillNotFound):
+            pass
+        raise HTTPException(409, "Review the selected guidance.")

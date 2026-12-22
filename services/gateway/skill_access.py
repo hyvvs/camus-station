@@ -78,6 +78,13 @@ def register_access(app, config, csrf, current):
                 if chat and assignments.get(name) != version:
                     continue
                 grant = reviewed_authorization(registry, owner, row)
+                guidance = False
+                if grant is None and not chat and config.local_workspace:
+                    from skill_guidance import reviewed
+                    projection = reviewed(registry, owner, row)
+                    if projection:
+                        guidance = True
+                        grant = projection[0]
                 if grant is None:
                     if not chat:
                         from skill_imports import origin_for
@@ -87,7 +94,7 @@ def register_access(app, config, csrf, current):
                             sources.add(origin.pin())
                     # An archive safety review is not a capability manifest.
                     continue
-                if (grant.skill_id, grant.version) != (name, version):
+                if not guidance and (grant.skill_id, grant.version) != (name, version):
                     raise ValueError("review changed")
                 grants[name] = grant
                 if grant.verified_source:
@@ -99,7 +106,9 @@ def register_access(app, config, csrf, current):
                     scopeRevision=row["enablementRevision"], enabled=row["enabled"],
                     capabilities=sorted(grant.capabilities), starter=grant.starter_pack,
                     workspace=state["workspace"].get(grant.key()),
-                    status=decision.status, scheduled=unattended.status,
+                    status=("ask" if guidance and grant.key() not in state["workspace"] else decision.status),
+                    scheduled="denied" if guidance else unattended.status,
+                    **({"guidance": True} if guidance else {}),
                     chatChoice=policy.chat_choice(state, chat_id, grant) if chat else None))
             source_keys = {"source:" + hashlib.sha256(name.encode()).hexdigest(): name
                            for name in sorted(sources)} if not chat else {}

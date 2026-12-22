@@ -202,10 +202,15 @@ def content(name, origin, sha, payload, notices, scripts):
     ]:
         if any(value in sample for value in markers):
             findings.append(label)
+    from skill_guidance import parse
+    plain = not scripts and parse(payload) and all(
+        path == "SKILL.md" or any(note == path or note.endswith("/" + path) for note in notices)
+        for path in payload)
     return dict(name=name, source=origin.label(), digest=sha, files=sorted(payload),
                 instructions=text, description=declared(text, "description")[:400],
                 notices=[dict(path=key, text=value.decode("utf-8-sig")) for key, value in sorted(notices.items())],
-                compatibility="Stored for review only · No Chat or Classroom runner",
+                compatibility="Instructions only · Enable and approve in Skills to use" if plain else
+                              "Stored for review only · No Chat or Classroom runner",
                 warnings=(["Contains possible executables. Camus keeps these files inactive."] if scripts else [])
                 + findings + ["Sampled file check only. No tool access granted. External audit unavailable."])
 

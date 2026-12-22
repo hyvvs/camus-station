@@ -16,6 +16,7 @@ const destinations={tutor:"Chat", classroom:"Classroom", installed:"Installed"};
 const sources={...destinations,personal:"Personal skills",starterBinding:"Socratic tutor"};
 
 function matches(row,key){
+  if(row.package?.guidance?.id && (key==="tutor" || key==="classroom"))return row.availability[key]==="available";
   return row.targets ? Boolean(row.targets[key]) : (row.native?.engine || "installed")===key;
 }
 
@@ -132,7 +133,7 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
 }
 
 function PackageControls({row,onChange}) {
-  const {skillId,installationId,revision,scopeRevision,enabled,versions}=row.package;
+  const {skillId,installationId,revision,scopeRevision,enabled,versions,guidance}=row.package;
   const [pending,review]=useState(null), [busy,work]=useState(false), [error,warn]=useState("");
   const ref=value=>value.replace(/^sha256:/,"").slice(0,12);
   async function apply(action,target=null) {
@@ -154,6 +155,10 @@ function PackageControls({row,onChange}) {
   }
   return <details className={css.package} onToggle={e=>{if(!e.currentTarget.open)review(null);}}>
     <summary>Package · {enabled ? "On" : "Off"} in General · {ref(row.versionRef)}</summary>
+    {guidance && enabled && !guidance.id && <button onClick={()=>{
+      const panel=document.getElementById("skill-permissions");
+      if(panel){panel.open=true;panel.querySelector("summary")?.focus();panel.scrollIntoView({block:"start"});}
+    }}>Review instruction access</button>}
     {row.package.origin && <PackageImport installed={row.package.origin} onDone={name=>onChange(name+" · Update staged for review.")}/>}
     <p>{row.licenseIds.join(", ")} · Package changes leave native copies, conversations and saved work intact.</p>
     {!pending ? <>
@@ -256,7 +261,7 @@ function PersonalActions({row}){
     <div className={css.actions}>
       {context?.useInDraft && ["tutor","classroom"].map(engine=>row.availability[engine]==="available" &&
         <button key={engine} type="button" disabled={busy} onClick={()=>start(engine)}>Use in {destinations[engine]}</button>)}
-      <button type="button" disabled={busy} onClick={download}>Download SKILL.md</button>
+      {!row.package && <button type="button" disabled={busy} onClick={download}>Download SKILL.md</button>}
     </div>
     {error && <p role="alert">{error}</p>}
   </div>;
@@ -267,7 +272,8 @@ function Entry({row,onChange,general}) {
   const target=native?.engine || "installed";
   const Icon=target==="tutor" ? MessageCircle : target==="classroom" ? Presentation : Shapes;
   const disabled=availability.tutor==="workspace-disabled";
-  const label=disabled ? "Off in this workspace" : native ? layers[native.layer] : "No linked tool";
+  const canLaunch=row.package?.guidance?.id && Object.values(availability).includes("available");
+  const label=row.package?.guidance ? (canLaunch?"Ready in General":row.package.guidance.id?"No available destination":"Instructions only") : disabled ? "Off in this workspace" : native ? layers[native.layer] : "No linked tool";
   return <li className={css.row}>
     <Icon size={18} aria-hidden="true"/>
     <div>
@@ -285,6 +291,7 @@ function Entry({row,onChange,general}) {
     {general && !disabled && !row.targets && row.canReviewCopy &&
       <CopyReview row={row} onChange={onChange}/>}
     {general && !disabled && row.review==="personal-instructions" && <PersonalActions row={row}/>}
+    {canLaunch && <PersonalActions row={{...row,review:"package-instructions"}}/>}
     {row.package && <PackageControls row={row} onChange={onChange}/>}
   </li>;
 }
@@ -393,6 +400,7 @@ function Collection({scope,learningHref,classroomHref}) {
         }}/>
         <PersonalSkill key={formKey} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
       {scope==="" && <SkillAccess revision={attempt} onSaved={review=>{
+        if(review.packages.some(item=>item.guidance))refresh();
         const blocked=review.packages.some(r=>r.skillId==="socratic-tutor" && r.workspace===false);
         show(previous=>previous?.rows ? {...previous,rows:previous.rows.map(r=>
           r.package?.skillId==="socratic-tutor" ? {...r,package:{...r.package,blocked}} : r)} : previous);

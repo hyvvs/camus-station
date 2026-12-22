@@ -12,12 +12,14 @@ services:
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"
+      CAMUS_CLASSROOM_SKILLS_KEY: ${CAMUS_CLASSROOM_SKILLS_KEY:-}
       CLASSROOM_DELETE_WORKSPACE_ACTION: "405ebb9b87ff0bf4bc3c626caad6125d047b269396"
   classroom:
     image: sha256:1d62ae9daced5d86f543ec1d005e6e0634e896fd9ad1722ab699fca90344031e
     build: !reset null
     environment:
       CAMUS_CONTINUOUS_FRONTEND: "1"
+      CAMUS_CLASSROOM_SKILLS_KEY: ${CAMUS_CLASSROOM_SKILLS_KEY:-}
       GATEWAY_INSTALLATION_OWNER_SUBJECT: ${GATEWAY_LOCAL_SUBJECT:?Verify the original owner subject}
   caddy:
     environment:

@@ -91,18 +91,28 @@ module.exports = function chatControls(source) {
         '  courseRefs: readonly CourseRef[] = [],\n  picked?: {camusSkillChoices?: unknown},\n): Promise<{ elementRefsAccepted:');
       edit('      text,\n      ...(materials.length', '      text,\n      ...(picked?.camusSkillChoices ? {camusSkillChoices: picked.camusSkillChoices} : {}),\n      ...(materials.length');
       break;
+    case 'use-skill-chip-names.ts':
+      edit("'use client';", "'use client';\nimport {useClassroomGuidance} from '@camus/continuous/skill-selection.jsx';");
+      edit('  const answered =', '  const guidance = useClassroomGuidance() as readonly {id:string;title:string}[];\n  const answered =');
+      edit('    return new Map(list.map((skill) => [skill.name, skillTitle(skill, t) ?? skill.name]));',
+        '    const labels = new Map(list.map((skill) => [skill.name, skillTitle(skill, t) ?? skill.name]));\n    for (const row of guidance) if (!labels.has(row.id)) labels.set(row.id, row.title);\n    return labels;');
+      edit('  }, [answered, skills, t]);','  }, [answered, skills, t, guidance]);');
+      break;
     case 'compose-extras.tsx':
+      edit('/{skill.name}', '{("camusPackage" in skill && skill.camusPackage) ? "Camus" : "/" + skill.name}');
       edit("'use client';", "'use client';\nimport {useSkillSelection} from '@camus/continuous/skill-selection.jsx';");
       edit('  onPick,\n  onDismiss,', '  onPick: chooseNativeSkill,\n  onDismiss,');
-      edit('  const matches = [...skills]', '  const {choose: onPick, notice} = useSkillSelection("classroom", filter, chooseNativeSkill);\n  const matches = [...skills]');
+      edit('  const matches = [...skills]', '  const {choose: onPick, notice, extend} = useSkillSelection("classroom", filter, chooseNativeSkill);\n  const matches = [...(extend(skills) as AgentSkillInfo[])]');
       edit('{title}\n      </p>\n      <ul className="max-h-56', '{title}\n      </p>\n      {notice}\n      <ul className="max-h-56');
       break;
     case 'ComposerTray.tsx':
       use('ConversationSkillPicker');
       edit('"use client";', '"use client";\nimport {HubProposal} from "@camus/continuous/hub-proposal.jsx";');
       edit('  const needle = query.trim().toLocaleLowerCase();',
-        '  const {choose, notice} = useSkillSelection("tutor", JSON.stringify([query,selected]), (option: WorkspaceResourceOption, decision: {versionRef: string | null}) => onChange(addSkillSelection(selected,option,decision)));\n  const needle = query.trim().toLocaleLowerCase();');
+        '  const {choose, notice, extend} = useSkillSelection("tutor", JSON.stringify([query,selected]), (option: WorkspaceResourceOption, decision: {versionRef: string | null}) => onChange(addSkillSelection(selected,option,decision)));\n  const needle = query.trim().toLocaleLowerCase();');
       edit('"use client";', '"use client";\nimport {addSkillSelection} from "@camus/continuous/skill-choices.mjs";\nimport {useSkillSelection} from "@camus/continuous/skill-selection.jsx";');
+      edit('  const rows = options.filter((option) =>', '  const visibleSkills = extend(options,selected) as WorkspaceResourceOption[];\n  const rows = visibleSkills.filter((option) =>');
+      edit('{options.length >= SEARCH_FROM && (\n        <TraySearch value={query} onChange={setQuery} placeholder={t("composer.tray.searchSkills")}', '{visibleSkills.length >= SEARCH_FROM && (\n        <TraySearch value={query} onChange={setQuery} placeholder={t("composer.tray.searchSkills")}');
       edit('<TrayList label={t("Skills")} multi>', '{notice}\n      <TrayList label={t("Skills")} multi>');
       edit('onChange(checked ? selected.filter((id) => id !== option.id) : [...selected, option.id])',
         'checked ? onChange(selected.filter((id) => id !== option.id)) : choose(option)');

@@ -87,22 +87,32 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
    const digest=hash(source);
    if(digest!=='c857a1e799ad15e79ced386191c6d5ecc64278aeed745932db23633495584428'||prepared.has(file))
     throw Error('Review Classroom skill dispatch before packaging');
-   let output="import { guardPersonalSkills, guardSessionSources } from '@/lib/camus-skill-guard';\nimport { savedPassage } from '@/lib/camus-source-course-admission';\nimport { skillReceipts } from '@/lib/camus-skill-receipts';\n"+source;
+   let output="import { packageScope } from '@/lib/camus-skill-admission';\nimport { guardPersonalSkills, guardSessionSources } from '@/lib/camus-skill-guard';\nimport { savedPassage } from '@/lib/camus-source-course-admission';\nimport { skillReceipts } from '@/lib/camus-skill-receipts';\n"+source;
    function patch(anchor, replacement) {
     if(output.split(anchor).length!==2)throw Error('Missing Classroom skill boundary: '+anchor);
     output=output.replace(anchor,replacement);
    }
    patch('    loggedMessages.forEach(rememberLocale);', `    loggedMessages.forEach(rememberLocale);
+    const packages = packageScope(meta.ownerId, !teaching && process.env.MERGE_DESKTOP === '1', installedSkills);
     const courseLease = !teaching && process.env.MERGE_DESKTOP === '1'
       ? guardSessionSources(meta.ownerId, meta.stageId, savedPassage) : null;
     if (courseLease) {
-      for (const message of loggedMessages) courseLease.remember(message.seq, toFollowUp(message));
+      for (const message of loggedMessages) {
+        courseLease.remember(message.seq, toFollowUp(message));
+      }
     }`);
    patch('        const followUp = toFollowUp(message);', `        const followUp = toFollowUp(message);
-        courseLease?.remember(message.seq, followUp);`);
+        courseLease?.remember(message.seq, followUp);
+        await packages.remember(message.seq, message.text);`);
+   patch('      installedSkills.filter((skill) => skillAvailableForMessage(skill, seq));',
+     '      [...installedSkills, ...packages.visible(seq)].filter((skill) => skillAvailableForMessage(skill, seq));');
+   patch('    const currentSkills = () => skillsForMessage(skillMessageSeq);',
+     `    const skillMessage = loggedMessages.findLast(message => message.seq <= skillMessageSeq);
+    await packages.remember(skillMessage?.seq ?? 0, skillMessage?.text ?? meta.prompt ?? '');
+    const currentSkills = () => skillsForMessage(skillMessageSeq);`);
    patch('    let userFramesSeen = 0;',`    const receipts = !teaching && process.env.MERGE_DESKTOP === '1'
       ? skillReceipts(meta.ownerId, id, () => skillMessageSeq) : null;
-    const skillLease = guardPersonalSkills(() => listSkills(meta.ownerId), receipts?.record);
+    const skillLease = guardPersonalSkills(async () => packages.live(await listSkills(meta.ownerId),skillMessageSeq), receipts?.record);
     const verifiedLease = skillLease.check;
     let checkedSkillSeq: number | undefined;
     skillLease.check = async () => {

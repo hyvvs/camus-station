@@ -190,6 +190,143 @@ class ImportTests(unittest.TestCase):
             self.post("install", data, 409)
         self.assertEqual(self.registry.list(self.owner), [])
 
+    def test_reference_packages_and_richer_manifests_remain_contained(self):
+        from skill_guidance import parse, reviewed
+        self.post("install", self.review())
+        self.assertIsNone(reviewed(self.registry, self.owner, self.current()))
+        for body in [b"---\nallowed-tools: all\n---\nText", b"---\nname: duplicate\nname: other\n---\nBody",
+                     b"x" * 16001, b"\0", b"---\ntitle: Empty\n---\n"]:
+            self.assertIsNone(parse({"SKILL.md": body}))
+
+    @patch.dict("os.environ", {"CAMUS_CLASSROOM_SKILLS_KEY": "z"*48})
+    def test_discovery_and_worker_reads_are_bound_to_one_active_decision(self):
+        del self.files["book/notes.txt"]
+        self.post("install", self.review())
+        name = "study-sample"
+        base = "/gateway/skill-library/"
+        def decide(action, skill=name):
+            response = self.client.post(base+"permissions/review", headers=self.headers, json={"chatId": None})
+            body = dict(chatId=None, skillId=skill, review=response.json()["review"], decision=action)
+            result = self.client.post(base+"permissions/decide", headers=self.headers, json=body)
+            self.assertEqual(result.status_code, 200, result.text)
+
+        def options(engine):
+            result = self.client.get(base+"guidance/"+engine)
+            self.assertIn("no-store", result.headers["cache-control"])
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertNotIn("Use an example.", result.text)
+            return result.json()
+
+        self.registry.set_enabled(self.owner, "personal", name, True, expected_revision=0)
+        self.assertEqual(options("tutor"), [])  # legacy multi-user setup
+        from dataclasses import replace
+        self.config = replace(self.config, local_workspace=True)
+        self.app = library.create_app(self.config)
+        self.app.state.skill_library.transport = httpx.MockTransport(self.native)
+        self.app.state.native_context_resolver.transport = httpx.MockTransport(self.native)
+        self.client = TestClient(self.app, base_url=self.config.authority_origin)
+        self.addCleanup(self.client.close)
+        token, _ = self.app.state.gateway_sessions.issue(self.config.authority_origin, "synthetic.native.session")
+        self.client.cookies.set(self.config.session_cookie, token)
+        self.headers["X-CSRF-Token"] = self.client.get("/gateway/auth/csrf").json()["csrfToken"]
+        decide("trust-all", None)
+        self.assertEqual(options("tutor"), [])
+        decide("always-allow")
+        self.check_guidance_decision(options, decide, base)
+
+    def check_guidance_decision(self, options, decide, base):
+        tutor, = options("tutor")
+        self.assertEqual([tutor], options("classroom"))
+        with patch.dict("os.environ", {"CAMUS_CLASSROOM_SKILLS_KEY": ""}):
+            self.assertEqual(options("classroom"), [])
+        self.assertEqual(tutor["title"], "study-sample")
+        def destinations():
+            inventory = self.client.get(base[:-1]+"?dt_workspace=").json()
+            return next(row["availability"] for row in inventory["skills"] if row["id"]=="installed:study-sample")
+
+        self.assertEqual(destinations(), {"tutor": "available", "classroom": "available"})
+        self.fail = "classroom"
+        self.assertEqual(options("classroom"), [])
+        self.assertEqual(destinations(), {"tutor": "available"})
+        self.fail = None
+        self.allow = []
+        self.assertEqual(options("tutor"), [])
+        self.assertEqual(destinations(), {"classroom": "available"})
+        self.allow = None
+        self.classroom.append(dict(id="local", name=tutor["id"], source="user"))
+        self.assertEqual(options("classroom"), [])
+        self.assertEqual(destinations(), {"tutor": "available"})
+        self.classroom.pop()
+
+        def read(engine, key, owner, status, row=tutor):
+            result = self.client.post("/internal/skills/instructions/"+engine,
+                headers={"X-Camus-Reader": key}, json={"ids": [row["id"]], "owner": owner})
+            self.assertEqual(result.status_code, status, result.text)
+            if status == 200:
+                self.assertEqual(result.json(), [dict(row, body="Use an example.")])
+        for engine, key, owner in (("tutor", self.config.internal_secret, self.config.local_username),
+                                   ("classroom", "z"*48, "user:"+self.owner)):
+            read(engine, "x"*48, owner, 404)
+            read(engine, key, "another", 409)
+            read(engine, key, owner, 200)
+            pick = dict(engine=engine, id=tutor["id"], layer="package", workspace="", confirm=None)
+            result = self.client.post(base+"select", json=pick, headers=self.headers)
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()["versionRef"], tutor["versionRef"])
+            self.assertNotIn("Use an example.", result.text)
+            self.assertNotEqual(self.client.post(base+"select", headers=self.headers,
+                                json=dict(pick, workspace="course")).status_code, 200)
+        decide("revoke")
+        self.assertEqual(options("tutor"), [])
+        decide("always-allow")
+        renewed, = options("classroom")
+        self.assertNotEqual(renewed["id"], tutor["id"])
+        read("classroom", key, owner, 409)
+        read("classroom", key, owner, 200, renewed)
+        for enabled, revision in [(False, 1), (True, 2)]:
+            self.registry.set_enabled(self.owner, "personal", "study-sample", enabled, expected_revision=revision)
+            self.assertEqual(options("tutor"), [])
+            read("classroom", key, owner, 409, renewed)
+
+        def activate():
+            row = self.current()
+            name = row["skillId"]
+            if not row["enabled"]:
+                self.registry.set_enabled(self.owner, "personal", name, True,
+                                          expected_revision=row["enablementRevision"])
+            self.assertEqual(options("tutor"), [])
+            decide("always-allow")
+            return options("tutor")[0]
+
+        def switch(target):
+            row = self.current()
+            self.registry.manage(self.owner, "personal", row["skillId"], installation_id=row["installationId"],
+                                 expected_revision=row["revision"], scope_revision=row["enablementRevision"],
+                                 action="switch", target=target)
+
+        live = activate()
+        first = self.current()["versionRef"]
+        original = self.files["book/SKILL.md"]
+        self.files["book/SKILL.md"] += "\nUse a second example."
+        self.post("install", self.review())
+        self.assertEqual(options("tutor"), [live])  # staging leaves the selected job alone
+        switch(self.current()["versions"][-1])
+        new = activate()
+        read("classroom", key, owner, 409, live)
+        switch(first)
+        rollback = activate()
+        read("classroom", key, owner, 409, new)
+        read("classroom", key, owner, 409, live)
+        read("classroom", key, owner, 200, rollback)
+        self.registry.remove(self.owner, "study-sample", expected_revision=self.current()["revision"])
+        self.assertEqual(options("classroom"), [])
+        self.files["book/SKILL.md"] = original
+        self.post("install", self.review())
+        restored = activate()
+        self.assertEqual(self.current()["versionRef"], first)
+        read("classroom", key, owner, 409, rollback)
+        read("classroom", key, owner, 200, restored)
+
     def test_explicit_repository_pin_update_and_source_withdrawal(self):
         self.post("install", self.review({"source": "npx skills add demo/test --skill book"}))
         ref = self.selection()

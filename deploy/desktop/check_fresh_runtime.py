@@ -127,7 +127,7 @@ def main():
     config['services']['caddy']['networks']['test-ingress']=None
     compose_file=out/'compose.private.json';compose_file.write_text(json.dumps(config),encoding='utf-8')
     password=secrets.token_urlsafe(32)
-    values={name:secrets.token_hex(24) for name in ['GATEWAY_LOCAL_SUBJECT','GATEWAY_SESSION_SECRET','GATEWAY_INTERNAL_SECRET','PERSISTENCE_POSTGRES_PASSWORD']}
+    values={name:secrets.token_hex(24) for name in ['GATEWAY_LOCAL_SUBJECT','GATEWAY_SESSION_SECRET','GATEWAY_INTERNAL_SECRET','CAMUS_CLASSROOM_SKILLS_KEY','PERSISTENCE_POSTGRES_PASSWORD']}
     values['MERGE_PROXY_PORT']=str(PORT)
     def command(args,*,input=None,timeout=120,check=True):
         result=subprocess.run([str(x) for x in args],cwd=ROOT,input=input,capture_output=True,timeout=timeout)
@@ -270,9 +270,10 @@ for(const key of keys){
                         archive.writestr("demo/SKILL.md","---\nname: study-sample\n---\n"+prompt)
                         archive.writestr("LICENSE","SPDX-License-Identifier: MIT\nSynthetic fixture.")
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
-                                f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=125,check=True)
+                                f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=170,check=True,
+                                env=dict(os.environ,CAMUS_TEST_PACKAGE_CLASSROOM="1" if args.paired_skills else "0"))
             restored_starter=verify_starter(project,compose,browser_request,csrf,
-                                            check_permissions if args.chat_controls else None)
+                                            check_permissions if args.chat_controls else None, paired=args.paired_skills)
             if args.chat_controls:
                 checks.append('Skills, Settings and launch controls revoke permission without reviving an earlier job')
         def check_optional(expected=True):

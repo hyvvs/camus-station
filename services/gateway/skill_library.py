@@ -140,6 +140,13 @@ class SkillLibrary:
                     ReviewedSkill(row["skillId"], row["versionRef"], frozenset(), starter_pack=True))
             from skill_imports import origin_for, handle
             origin = origin_for(registry, principal.owner_id, row)
+            guidance = None
+            if origin and self.config.local_workspace:
+                from skill_guidance import public, project
+                policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+                entry = project(registry, policy, principal.owner_id, row)
+                if entry:
+                    guidance = public(entry)
             active = row["versions"].index(row["versionRef"])
             versions = [dict(registry.changes(principal.owner_id, row["skillId"], ref),
                              kind="rollback" if index < active else "update")
@@ -147,6 +154,7 @@ class SkillLibrary:
             return {"package": dict(skillId=row["skillId"], installationId=row["installationId"],
                                     revision=row["revision"], scopeRevision=row["enablementRevision"],
                                     enabled=row["enabled"], versions=versions, blocked=blocked,
+                                    **({"guidance": guidance} if guidance else {}),
                                     **({"origin": handle(row, origin)} if origin else {}))}
         return [{**controls(row), "id": "installed:" + row["skillId"], "name": row["displayName"],
             "description": "", "origin": "installed", "native": None,
@@ -200,8 +208,8 @@ class SkillLibrary:
         return [row for row in rows if row is not native]
 
     async def catalog(self, principal, scope):
-        result, states = [], {}
-        for engine, read in [("tutor", lambda: self.tutor(principal, scope)), ("classroom", lambda: self.classroom(principal))]:
+        result, states, limits = [], {}, {}
+        for engine, read in [("tutor", lambda: self.tutor(principal, scope, limits)), ("classroom", lambda: self.classroom(principal))]:
             try:
                 result.extend(await read())
                 states[engine] = {"status": "ready"}
@@ -210,7 +218,16 @@ class SkillLibrary:
                 # complete catalogue, or hide malformed metadata as success.
                 states[engine] = {"status": "unavailable", "httpStatus": error.status_code}
         try:
-            result.extend(self.installed(principal, scope))
+            from skill_guidance import fits, ready
+            installed = self.installed(principal, scope)
+            for row in installed:
+                selection = row.get("package", {}).get("guidance", {}).get("id")
+                if selection:
+                    for engine in ("tutor", "classroom"):
+                        if (states[engine]["status"] == "ready" and ready(engine)
+                                and fits(selection, engine, result, limits)):
+                            row["availability"][engine] = "available"
+            result.extend(installed)
         except (ValueError, OSError, SkillNotFound):
             states["installed"] = {"status": "unavailable", "httpStatus": 409}
         try:
@@ -229,6 +246,8 @@ def register_skill_library(app, config, session_dependency):
     from personal_skills import register_personal_skills, reconcile
     from skill_access import register_access
     from skill_imports import register_imports
+    from skill_guidance import register_guidance
+    register_guidance(app, config, require_gateway_session)
     register_imports(app, library, require_gateway_csrf, require_gateway_session)
     register_access(app, config, require_gateway_csrf, require_gateway_session)
     register_personal_skills(app, library, require_gateway_csrf, require_gateway_session)

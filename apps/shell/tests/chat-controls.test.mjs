@@ -103,6 +103,28 @@ test('Both Classroom composers and first and subsequent requests carry only thei
   }
 });
 
+test('Classroom chips use current package titles without caching them or renaming native skills',()=>{
+  const resourcePath='lib/workbench/use-skill-chip-names.ts';
+  const original=readFileSync(new URL('../../../upstream/openmaic/'+resourcePath,import.meta.url),'utf8');
+  const js=ts.transpileModule(adapt.call({resourcePath},original),{compilerOptions:{
+    target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+  const native=[{name:"practice",title:"Practice"}];
+  const current=[{id:"practice",title:"Shadow"},{id:"cs-selected",title:"Guided study"}];
+  const api={},saved=[];
+  const modules={
+    react:{useMemo:fn=>fn(),useEffect:fn=>fn()},
+    "@/lib/i18n/workbench":{},
+    "@camus/continuous/skill-selection.jsx":{useClassroomGuidance:()=>current},
+    "./agent-skills":{useAgentSkills:()=>({skills:native}),skillTitle:row=>row.title},
+    "./remembered-skills":{rememberSkills:rows=>saved.push(...rows)}
+  };
+  new Function("exports","require",js)(api,name=>modules[name]);
+  assert.deepEqual([...api.useSkillChipNames()],[[native[0].name,"Practice"],["cs-selected","Guided study"]]);
+  assert.deepEqual(saved,native);
+  current.length=0;
+  assert.equal(api.useSkillChipNames().has("cs-selected"),false);
+});
+
 test('Classroom pointer and keyboard selection share review and preserve the original callback',()=>{
   const resourcePath='components/workbench/compose-extras.tsx';
   const original=readFileSync(new URL('../../../upstream/openmaic/'+resourcePath,import.meta.url),'utf8');

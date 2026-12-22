@@ -11,6 +11,19 @@ import provision_local_owner as provision
 
 
 class PreflightTests(unittest.TestCase):
+    def test_fresh_configuration_separates_classroom_reads_and_preserves_old_config(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder) / "owner.env"
+            provision.prepare_config(config, "synthetic", "private synthetic fixture", 18091)
+            fields = dict(line.split("=", 1) for line in config.read_text().splitlines() if "=" in line)
+            self.assertTrue(len(fields["CAMUS_CLASSROOM_SKILLS_KEY"].strip("'")) == 64)
+            self.assertTrue(fields["CAMUS_CLASSROOM_SKILLS_KEY"] != fields["GATEWAY_INTERNAL_SECRET"])
+            old = b"# existing fixture without a classroom reader\n"
+            config.write_bytes(old)
+            with self.assertRaises(FileExistsError):
+                provision.prepare_config(config, "synthetic", "another synthetic fixture", 18091)
+            self.assertEqual(config.read_bytes(), old)
+
     def test_existing_start_retains_only_explicit_reviewed_profile(self):
         import json
         with tempfile.TemporaryDirectory() as folder:

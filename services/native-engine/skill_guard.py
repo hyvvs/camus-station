@@ -7,6 +7,7 @@ from functools import wraps
 from hashlib import sha256
 import json
 import os
+import re
 
 
 _STOP = "A selected skill changed or is unavailable. Reopen Skills and select it again."
@@ -47,6 +48,46 @@ def _resolve():
                                        for name, service in resolved.items()}
 
 
+_PACKAGE = re.compile(r"cs-[a-z0-9-]{1,28}-[0-9a-f]{20}")
+
+
+def _personal():
+    from deeptutor.multi_user.context import get_current_user_or_none
+    from deeptutor.services.workspace.context import current_workspace_id
+    actor = get_current_user_or_none()
+    if (os.environ.get("CAMUS_LOCAL_WORKSPACE") != "1" or not actor or current_workspace_id()
+            or _occurrence.get() is not None or isinstance(_active.get(), _AgentLease)):
+        raise RuntimeError(_STOP)
+    return actor.username
+
+
+async def package_instructions(selected, snapshot, choices=None):
+    if not snapshot:
+        return []
+    ids = [name for name in selected if _PACKAGE.fullmatch(name)
+           and snapshot[1].get(name) == _digest("camus-package", name)]
+    if not ids:
+        return []
+    import httpx
+    try:
+        async with httpx.AsyncClient(base_url="http://gateway:8000", timeout=6,
+                                     trust_env=False, follow_redirects=False) as client:
+            response = await client.post("/internal/skills/instructions/tutor",
+                headers={"X-Camus-Reader": os.environ["GATEWAY_INTERNAL_SECRET"]},
+                json={"owner": _personal(), "ids": ids})
+            response.raise_for_status()
+            rows = {item["id"]: item for item in response.json()}
+            if set(ids) != set(rows) or any(row["versionRef"][7:27] != key[-20:] for key, row in rows.items()):
+                raise ValueError
+            for pick in choices or ():
+                if pick["id"] in rows and (pick["layer"] != "package"
+                                           or pick["versionRef"] != rows[pick["id"]]["versionRef"]):
+                    raise ValueError
+            return [rows[name] for name in ids]
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+        raise RuntimeError(_STOP) from None
+
+
 def _snapshot(selected, choices=None):
     """No paths, instruction text or permission claims in the execution payload."""
     try:
@@ -61,8 +102,19 @@ def _snapshot(selected, choices=None):
                 expected[item["id"]] = item
         pins = {}
         for name in selected or available:
-            layer, service = available[name]
             choice = expected.get(name)
+            if name not in available and selected and _PACKAGE.fullmatch(name):
+                from deeptutor.services.workspace.resources import current_resources
+                _personal()
+                allowed = current_resources().skills
+                if allowed is not None and name not in allowed:
+                    raise RuntimeError(_STOP)
+                if choice and (choice["layer"] != "package" or not isinstance(choice["versionRef"], str)
+                               or choice["versionRef"][7:27] != name[-20:]):
+                    raise RuntimeError(_STOP)
+                pins[name] = _digest("camus-package", name)
+                continue
+            layer, service = available[name]
             if choice and choice["layer"] != layer:
                 raise RuntimeError(_STOP)
             # Builtins in an inherited catalog are immutable application files.
@@ -118,6 +170,9 @@ def reconcile_chat(snapshot, selected, choices, previous):
     for name in selected:
         key = _digest(name)
         current[key] = _digest(scope, pins[name])
+        if _PACKAGE.fullmatch(name) and pins[name] == _digest("camus-package", name):
+            if name not in picked and prior.get(key) != current[key]:
+                raise RuntimeError(_STOP)
         if key in prior and prior[key] != current[key] and name not in picked:
             raise RuntimeError(_STOP)
     return current
@@ -195,6 +250,10 @@ class _Lease:
             if not session or session_stamp(session.get("preferences") or {}) != self.state:
                 raise RuntimeError(_LIMIT)
         self.check()
+        rows = await package_instructions(self.selected, self.snapshot)
+        if rows:
+            self.check()
+        return rows
 
     def check(self, service=None, name=None):
         if self.closed or (self.task is not None and self.task.cancelling()):

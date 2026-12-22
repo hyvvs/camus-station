@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 
-def verify_starter(project, compose, request, csrf, check_permissions=None):
+def verify_starter(project, compose, request, csrf, check_permissions=None, *, paired=False):
     if not re.fullmatch("camus-runtime-smoke-[0-9a-f]{10}", project):
         raise ValueError("An isolated rehearsal is required")
     root = Path(__file__).resolve().parents[2] / ".phase0-artifacts/ui-reviewed-socratic"
@@ -86,7 +86,58 @@ else:
     verify_job("cron-saved", reminder, False, schedule="another")
     verify_job("cron-saved", reminder, False)
 
+    # Separate, disposable package decisions. Both must survive service
+    # replacement, including the absence of a grant on the pending package.
+    def hub(route, data, headers, expected=200):
+        status, body = request("POST", "/gateway/skill-library/"+route, json.dumps(data), headers)
+        assert status == expected, (route, status)
+        return json.loads(body)
+
+    def packages(headers):
+        review = hub("permissions/review", {"chatId": None}, headers)
+        return {r["skillId"]: r["status"] for r in review["packages"] if r.get("guidance")}, review["review"]
+
+    def picker(engine):
+        status, body = request("GET", "/gateway/skill-library/guidance/"+engine)
+        assert status == 200 and b"illustrated example" not in body
+        return json.loads(body)
+
+    if check_permissions:
+        import io, zipfile
+        before_headers = {"X-CSRF-Token": csrf}
+        for name in ("saved-method", "pending-method"):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as archive:
+                archive.writestr("demo/SKILL.md", "---\nname: " + name + "\n---\nUse an illustrated example.")
+                archive.writestr("LICENSE", "SPDX-License-Identifier: MIT")
+            ticket = hub("imports/preview", {"archive": base64.b64encode(data.getvalue()).decode()}, before_headers)
+            package = dict(token=ticket["token"], selected="demo/SKILL.md")
+            review = hub("imports/details", package, before_headers)
+            hub("imports/install", dict(package, confirmed=True, licenses=["MIT"], review=review["review"]), before_headers)
+            status, body = request("GET", "/gateway/skill-library?dt_workspace=")
+            assert status == 200
+            row, = [r["package"] for r in json.loads(body)["skills"] if r["id"]=="installed:"+name]
+            identity = {k: row[k] for k in ("skillId","installationId","revision","scopeRevision")}
+            hub("packages/manage", dict(identity, action="enable", target=None), before_headers)
+        hub("permissions/decide", dict(skillId="saved-method", chatId=None,
+            decision="always-allow", review=packages(before_headers)[1]), before_headers)
+        saved_method, = picker("tutor")
+        assert saved_method["title"] == "saved-method"
+        expected_classroom = [saved_method] if paired else []
+        assert picker("classroom") == expected_classroom
+
     def after_restore(headers):
+        if check_permissions:
+            states, ticket = packages(headers)
+            assert states == {"saved-method": "approved", "pending-method": "ask"}, states
+            assert picker("tutor") == [saved_method] and picker("classroom") == expected_classroom
+            hub("permissions/decide", dict(skillId="saved-method", chatId=None,
+                decision="revoke", review=ticket), headers)
+            for engine in ("tutor", "classroom"):
+                assert not picker(engine)
+                hub("select", dict(engine=engine, workspace="", layer="package",
+                    id=saved_method["id"], confirm=None), headers, 404 if engine == "classroom" and not paired else 409)
+            print("Both restored pickers kept explicit approval, withheld pending access and rejected stale selections", flush=True)
         assert verify_job("saved-turn", pin) == pin
         assert verify_job("cron-saved", reminder, schedule="weekly") == reminder
 

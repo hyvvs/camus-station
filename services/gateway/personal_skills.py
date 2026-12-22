@@ -334,13 +334,20 @@ async def select(library, principal, data, check):
             or not isinstance(native_id, str) or not native_id or len(native_id) > 512
             or not isinstance(layer, str) or (confirm is not None and not isinstance(confirm, str))):
         raise HTTPException(400, "Invalid skill selection.")
+    limits = {}
     if engine == "classroom":
         if workspace:
             raise HTTPException(400, "Classroom uses the personal library.")
         rows = await library.classroom(principal)
     else:
-        rows = await library.tutor(principal, workspace)
+        rows = await library.tutor(principal, workspace, limits)
     check()
+    if layer == "package":
+        from skill_guidance import select as choose
+        try:
+            return choose(library.config, principal, engine, workspace, native_id, confirm, rows, limits)
+        except (ValueError, KeyError, OSError, LookupError):
+            raise HTTPException(409, "Check the selected instructions in Skills.") from None
     matches = [r for r in rows if r["native"]["id"] == native_id and r["native"]["layer"] == layer]
     if len(matches) != 1 or matches[0]["availability"][engine] != "available":
         raise HTTPException(409, "This skill changed or is no longer available. Reopen the picker.")

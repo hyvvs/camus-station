@@ -63,6 +63,60 @@ describe("Camus dispatch guard",()=>{
       expect(await admitSkills(method.ownerId,prompt,{camusSkillChoices:[pick]})).toBeNull();
     } finally {vi.unstubAllEnvs();}
   });
+  for (const change of ["same","withdrawn","disabled"]) {
+    it("uses the reviewed package in a disconnected Classroom worker: "+change, async()=>{
+      vi.stubEnv("MERGE_DESKTOP","1");
+      vi.stubEnv("CAMUS_CLASSROOM_SKILLS_KEY","q".repeat(48));
+      vi.stubEnv("GATEWAY_INSTALLATION_OWNER_SUBJECT","local");
+      const ownerId="user:local", id="cs-short-study-"+"7".repeat(20);
+      const pick={id,versionRef:"sha256:"+"7".repeat(64)};
+      let current=true;
+      const read=vi.fn(async (url:string, init:RequestInit)=>{
+        expect(url).toBe("http://gateway:8000/internal/skills/instructions/classroom");
+        expect(JSON.parse(String(init.body))).toEqual({owner:ownerId,ids:[id]});
+        expect(new Headers(init.headers).get("x-camus-reader")).toBe("q".repeat(48));
+        return current?Response.json([{...pick,title:"Short study",description:"A prompt",
+          body:"Explain using a blue triangle."}]):new Response("",{status:409});
+      });
+      vi.stubGlobal("fetch",read);
+      try {
+        const {admitSkills,recordAdmission,packageScope}=await import("@/lib/camus-skill-admission");
+        const seq=71+["same","withdrawn","disabled"].indexOf(change);
+        const prompt="Check /"+id, choices={camusSkillChoices:[pick]};
+        const events=[{id:seq,ts:1,attempt:0,type:"user_message" as const,data:{text:prompt}}];
+        mocks.listUserSkills.mockResolvedValue([]);
+        expect(await admitSkills("user:other",prompt,choices)).toBeNull();
+        expect(read).not.toHaveBeenCalled();
+        expect(await admitSkills(ownerId,prompt,{camusSkillChoices:[{...pick,versionRef:"old"}]})).toBeNull();
+        const picked=await admitSkills(ownerId,prompt,choices);
+        const meta=makeMeta({ownerId,prompt});
+        await picked!.run(()=>recordAdmission(meta,seq));
+        const scope=packageScope(ownerId,true,[]);
+        await scope.remember(seq,prompt);
+        expect(scope.visible(seq-1)).toEqual([]);
+        expect(scope.visible(seq)[0].content).toContain("blue triangle");
+        if(change==="same"){
+          const old={...events[0],id:seq-1,data:{text:"/cs-old-"+"9".repeat(20)}};
+          const result=await runToBuildAgent({ownerId,prompt,deliveredUserMessageSeq:seq-1},[old,...events]);
+          expect(JSON.stringify(result.promptedWith)).toContain("blue triangle");
+          expect(read.mock.calls.length).toBeGreaterThan(4);
+          return;
+        }
+        if(change==="withdrawn")current=false;
+        else vi.stubEnv("CAMUS_CLASSROOM_SKILLS_KEY","");
+        expect(await admitSkills(ownerId,prompt,choices)).toBeNull();
+        const session=await makeEntryTree();
+        const store=makeStore(meta,events);
+        mocks.openEntryStorage.mockResolvedValue(session.getStorage());
+        mocks.getAgentSessionStore.mockResolvedValue(store);
+        mocks.buildAgent.mockClear();
+        await runSession({running:new Map(),shuttingDown:false},meta);
+        expect(mocks.buildAgent).not.toHaveBeenCalled();
+        expect(store.finishSession).toHaveBeenCalledWith(SESSION_ID,WORKER_ID,
+          expect.objectContaining({status:"failed",error:expect.stringContaining("Review")}));
+      } finally {vi.unstubAllEnvs();vi.unstubAllGlobals();}
+    });
+  }
   for (const change of ["same","edited","removed","recreated"]) {
     it("checks a disconnected message before its first agent is built: "+change, async()=>{
       vi.stubEnv("MERGE_DESKTOP","1");

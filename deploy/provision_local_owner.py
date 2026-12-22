@@ -135,6 +135,7 @@ def prepare_config(env_file, username, password, port):
         "GATEWAY_LOCAL_PASSWORD_SCRYPT": hash_password(password),
         "GATEWAY_SESSION_SECRET": secrets.token_urlsafe(48),
         "GATEWAY_INTERNAL_SECRET": secrets.token_urlsafe(48),
+        "CAMUS_CLASSROOM_SKILLS_KEY": secrets.token_hex(32),
         "PERSISTENCE_POSTGRES_PASSWORD": secrets.token_hex(32),
     }
     # Single-quoted dotenv values prevent Compose expanding '$' in scrypt.

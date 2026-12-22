@@ -14,6 +14,7 @@ const confirmation = {
   "trust-source":"Pre-approve reviewed capabilities from this verified source in General, including scheduled work? Individual blocks still apply.",
   "remove-trust":"Remove this source’s automatic approval? Separate explicit permissions remain in effect.",
   "reset-agents":"Clear agent-specific approvals and refusals in General? Existing skill and source permissions will still apply.",
+  "allow-guidance":"Use these instructions when selected in Chat or Classroom? The text goes to your chosen model. This grants no extra tools or scheduled access.",
   "agent-always":"Allow this agent chain to use this version in General for the run type shown?",
   "agent-block":"Block this agent chain for this version in General?",
   "trust-all":"Trust all reviewed skills in General, including future versions and scheduled runs? Explicit blocks still apply.",
@@ -86,7 +87,7 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
     confirm(null);warn("");announce("");working(true);
     try {
       const updated=await gatewayPost("/skill-library/permissions/decide",{
-        chatId,skillId:skillId==="" ? null : skillId,decision:({"agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
+        chatId,skillId:skillId==="" ? null : skillId,decision:({"allow-guidance":"always-allow","agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
       });
       if(ticket===generation.current){
         show(updated);announce("Permission saved.");onSaved?.(updated);
@@ -158,12 +159,13 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
             <summary>{chatId?"This chat":"General"} · Version {row.versionRef.split(":").at(-1).slice(0,12)}</summary>
             <code>{row.versionRef}</code>
           </details>
-          <p>{chatId ? "Chat assistant · Allow applies only to this conversation." : "Chat assistant and scheduled reminders in General."}</p>
+          <p>{row.guidance?"Use by selection in Chat and Classroom. No scheduled runs.":chatId ? "Chat assistant · Allow applies only to this conversation." : "Chat assistant and scheduled reminders in General."}</p>
           <p>{row.capabilities.length ? row.capabilities.map(key=>labels[key]).join(" · ") :
             "Instructions only. No extra tool permissions."}</p>
-          {row.enabled && <p>{row.scheduled==="denied" ? "Scheduled runs are blocked." : row.scheduled==="approved" ?
+          {row.enabled && !row.guidance && <p>{row.scheduled==="denied" ? "Scheduled runs are blocked." : row.scheduled==="approved" ?
             "Scheduled runs are allowed." : "Scheduled runs need workspace approval."}</p>}
           <div className={css.actions}>
+            {row.enabled && row.guidance && row.workspace==null && action("allow-guidance","Allow instructions",row.skillId)}
             {chatId && row.enabled && row.workspace!==false && row.status!=="approved" &&
               action("allow","Allow",row.skillId)}
             {row.enabled && row.workspace!==true && (!chatId || row.workspace!==false) && row.capabilities.length>0 &&

@@ -10,6 +10,15 @@ async function run(base,out,sid){
   const page=await browser.newPage({serviceWorkers:"block",viewport:{width:1440,height:900}});
   page.setDefaultTimeout(12500);
   await page.route("**/*",route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+  const messages=[],events=[];
+  page.on("websocket",socket=>{
+    socket.on("framesent",({payload})=>{
+      if(typeof payload==="string" && payload.includes("_camus_skill_choices"))messages.push(JSON.parse(payload));
+    });
+    socket.on("framereceived",({payload})=>{
+      if(typeof payload==="string" && messages.length)events.push(JSON.parse(payload));
+    });
+  });
   const go=url=>page.goto(base+url,{waitUntil:"domcontentloaded"});
   const button=(panel,name)=>panel.getByRole("button",{name,exact:true}).click();
   const status=(panel,text)=>panel.getByText(text,{exact:true}).waitFor();
@@ -78,7 +87,80 @@ async function run(base,out,sid){
     await open();
     await button(page,"Review update");
     await button(page,"Cancel");
-    await button(page,"Remove package");
+    await button(page,"Enable in General");
+    await status(page,"study-sample · Enabled in General.");
+    const general=page.locator("#skill-permissions:visible");
+    await general.locator(":scope > summary").click();
+    await button(general,"Allow instructions");
+    await button(general,"Confirm");
+    const entry=page.getByRole("listitem").filter({has:page.getByRole("heading",{name:"study-sample",exact:true})});
+    await entry.getByRole("button",{name:"Use in Chat",exact:true}).waitFor();
+    assert.equal(await entry.getByRole("button",{name:"Use in Classroom",exact:true}).count(),
+      process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"?1:0);
+    await button(entry,"Use in Chat");
+    const invitation=page.locator('[data-camus-skill-offer="tutor"]:visible');
+    const gate=()=>page.waitForResponse(r=>r.url()===base+"/gateway/skill-library/select");
+    const invited=gate();
+    await button(invitation,"Add to draft");
+    const original=await (await invited).json();
+    assert.equal(original.review,"package-instructions");
+    await invitation.waitFor({state:"hidden"});
+    const choices=page.locator(".camus-skill-menu:visible");
+    await choices.locator(":scope > summary").click();
+    const active=choices.getByRole("option",{name:/^study-sample/});
+    await choices.getByRole("option",{name:/^study-sample/,selected:true}).waitFor();
+    await active.click();
+    await choices.getByRole("option",{name:/^study-sample/,selected:false}).waitFor();
+    const picked=gate();
+    await active.click();
+    const decision=await (await picked).json();
+    assert.equal(decision.review,"package-instructions");
+    assert.deepEqual(decision,original);
+    await choices.getByRole("option",{name:/^study-sample/,selected:true}).waitFor();
+    await choices.locator(":scope > summary").click();
+    const editor=page.locator("textarea:visible").first();
+    await editor.fill("Use a short example.");
+    await editor.press("Enter");
+    for(let i=0;i<100 && !events.some(e=>e.turn_id || e.type==="error");i++)await page.waitForTimeout(100);
+    assert.deepEqual(messages[0]?.config._camus_skill_choices,[{id:decision.id,layer:"package",versionRef:decision.versionRef}]);
+    assert(!JSON.stringify(events).includes("A selected skill changed"),"Imported guidance denied at Chat admission");
+    assert(events.some(e=>e.turn_id),JSON.stringify(events.map(e=>[e.type,Object.keys(e)]).slice(0,5)));
+    console.log("Imported instructions admitted to ordinary Chat");
+    await go("/skills");
+    if(process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"){
+      await button(entry,"Use in Classroom");
+      await page.getByTestId("workspace-tour-skip").click();
+      const draft=page.getByTestId("pro-launch-prompt");
+      const offer=page.locator('[data-camus-skill-offer="classroom"]:visible');
+      await button(offer,"Dismiss");
+      await draft.fill("A short study session");
+      await page.getByTestId("pro-launch-skill").click();
+      const approval=gate();
+      await page.getByTestId("workbench-skill-option-"+decision.id).click();
+      assert.equal((await (await approval).json()).versionRef,decision.versionRef);
+      const chip=draft.locator('[data-chip="skill"]');
+      await chip.waitFor();
+      assert((await chip.innerText()).includes("study-sample"));
+      assert(!(await draft.innerText()).includes(decision.id));
+      const submit=page.waitForResponse(r=>r.request().method()==="POST" && r.url()===base+"/api/agent/sessions");
+      await page.getByTestId("pro-launch-start").click();
+      const created=await submit;
+      assert.deepEqual(created.request().postDataJSON().camusSkillChoices,[{id:decision.id,versionRef:decision.versionRef}]);
+      assert.equal(created.status(),202);
+      console.log("Imported instructions reached Classroom admission at the Chat version");
+      await go("/skills");
+    }
+    await general.locator(":scope > summary").click();
+    const card=general.locator("div").filter({has:page.getByText("study-sample",{exact:true})})
+      .filter({has:page.getByRole("button",{name:"Revoke access",exact:true})}).last();
+    await button(card,"Revoke access");
+    await button(card,"Confirm");
+    await status(general,"Blocked in General");
+    await entry.waitFor();
+    assert(!await entry.getByRole("button",{name:"Use in Chat"}).count());
+    await entry.getByText(/^Package · On in General/).click();
+    console.log("Reviewed package picked in Chat, revoked and removed from launch choices");
+    await button(entry,"Remove package");
     await button(page,"Confirm removal");
     await status(page,"study-sample · Package removed.");
     console.log("Package inspection, selection, staged drop, rollback and removal verified");

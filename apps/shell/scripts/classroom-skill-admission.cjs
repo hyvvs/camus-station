@@ -18,6 +18,14 @@ module.exports = function skillAdmission(prepared, original, overlay, stock, has
   // Observe the exact row used by the native loader, before user text is
   // wrapped for the model. Never issue a second, potentially divergent read.
   edit('lib/server/agent-runtime/skills.ts', 'b2004a26a0151b9128325e80ee03c607542f9c5784dda02338c4f1eaa65f9859', [
+    ['export async function listSkills(ownerId?: string)', `export function packageGuidance(row: {id:string;title:string;description:string;body:string}): LoadedSkill {
+  const content = wrapUserSkillContent(row.body);
+  return {id:row.id,name:row.id,title:row.title,description:row.description,content,
+    filePath:USER_SKILL_VIRTUAL_ROOT+'/'+row.id+'/SKILL.md',virtualFileContent:content,
+    constraints:null,source:'user'};
+}
+
+export async function listSkills(ownerId?: string)`],
     ['function listSkills(ownerId?: string)', 'function listSkills(ownerId?: string, observe?: (row: Awaited<ReturnType<typeof listUserSkills>>[number]) => void)'],
     ['      const content = wrapUserSkillContent(skill.content);',
      '      observe?.(skill);\n      const content = wrapUserSkillContent(skill.content);'],

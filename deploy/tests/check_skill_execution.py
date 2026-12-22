@@ -76,6 +76,92 @@ else:
         return path, service, sources
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("mode", ["reopen", "queued", "paused", "wrong-pin", "no-choice"])
+    async def test_imported_guidance(partners_root, fake_orchestrator, library, tmp_path, monkeypatch, mode):
+        import httpx
+        alias = "cs-short-study-" + "7"*20
+        version = "sha256:" + "7"*64
+        choice = {"id": alias, "layer": "package", "versionRef": version}
+        monkeypatch.setenv("GATEWAY_INTERNAL_SECRET", "synthetic-only")
+        from deeptutor.multi_user.paths import local_admin_user
+        monkeypatch.setattr("deeptutor.multi_user.context.get_current_user_or_none", local_admin_user)
+        current = True
+        checks, seen = [], []
+
+        def read(request):
+            checks.append(request.url.path)
+            assert request.headers["X-Camus-Reader"] == "synthetic-only"
+            assert json.loads(request.content) == {"owner": local_admin_user().username, "ids": [alias]}
+            assert request.url.path == "/internal/skills/instructions/tutor"
+            if not current:
+                return httpx.Response(409)
+            return httpx.Response(200, json=[dict(id=alias, title="Short study", body=BODY, versionRef=version)])
+
+        client = httpx.AsyncClient
+        monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(read), **kw))
+        store = SQLiteSessionStore(tmp_path / "imported.sqlite3")
+        runtime = TurnRuntimeManager(store)
+        run = runtime._run_turn
+
+        async def dispatch(execution):
+            nonlocal current
+            if mode == "queued":
+                current = False
+            await run(execution)
+
+        async def handle(self, context):
+            seen.append(context.skills_manifest)
+            if mode == "paused":
+                await asyncio.wait_for(context.runtime.wait_for_user_reply(), 4)
+                seen.append("continued")
+            for event in finish("Done"):
+                yield event
+
+        async def noop(*args, **kwargs):
+            pass
+
+        monkeypatch.setattr(runtime, "_run_turn", dispatch)
+        monkeypatch.setattr(fake_orchestrator, "handle", handle)
+        monkeypatch.setattr(TurnRuntimeManager, "_maybe_generate_session_title", noop)
+        monkeypatch.setattr("deeptutor.services.llm.config.get_llm_config", lambda: SimpleNamespace())
+        monkeypatch.setattr("deeptutor.services.memory.get_memory_store",
+                            lambda: SimpleNamespace(read_l3_concat=lambda: "", emit=noop))
+        if mode == "wrong-pin":
+            choice["versionRef"] = version[:-1] + "8"
+        command = {"type": "start_turn", "content": "Study", "skills": [alias], "language": "en",
+                   "config": {"_camus_skill_choices": [] if mode == "no-choice" else [choice]}}
+        if mode in {"wrong-pin", "no-choice"}:
+            with pytest.raises(RuntimeError, match="A selected skill changed"):
+                await runtime.start_turn(command)
+            assert checks and not seen
+            return
+        session, turn = await runtime.start_turn(command)
+        if mode == "paused":
+            for _ in range(300):
+                if runtime._executions[turn["id"]].awaiting_user_reply:
+                    break
+                await asyncio.sleep(.01)
+            current = False
+            assert await runtime.submit_user_reply(turn["id"], "Continue")
+        events = [event async for event in runtime.subscribe_turn(turn["id"], after_seq=0)]
+        preferences = (await store.get_session(session["id"]))["preferences"]
+        assert BODY not in repr(preferences) and preferences["skills"] == [alias]
+        assert len(checks) >= 2
+        if mode == "reopen":
+            reopened = TurnRuntimeManager(store)
+            follow = dict(session_id=session["id"], content="Continue", language="en")
+            _, job = await reopened.start_turn(follow)
+            async for _ in reopened.subscribe_turn(job["id"], after_seq=0):
+                pass
+            assert len(seen) == 2 and all(value.count(BODY) == 1 for value in seen)
+            current = False
+            with pytest.raises(RuntimeError, match="A selected skill changed"):
+                await reopened.start_turn(follow)
+        else:
+            assert len(seen) == int(mode == "paused")
+            assert "A selected skill changed" in str(events)
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize("change", ["none", "queued", "edited", "withdrawn", "shadow", "paused", "resume", "reopen"])
     async def test_native_turn(partners_root, fake_orchestrator, library, tmp_path, monkeypatch, change):
         path, service, sources = library

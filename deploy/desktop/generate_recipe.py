@@ -40,7 +40,7 @@ def generate(platform, *, gateway_image=None, provider_image=None, shell_image=N
         assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==value
     out=ROOT/'.phase0-artifacts'/('desktop-runtime-recipe-'+secrets.token_hex(5));out.mkdir(parents=True)
     project='camus-packaging-template'
-    values={name:secrets.token_hex(24) for name in ['GATEWAY_LOCAL_SUBJECT','GATEWAY_LOCAL_PASSWORD_SCRYPT','GATEWAY_SESSION_SECRET','GATEWAY_INTERNAL_SECRET','PERSISTENCE_POSTGRES_PASSWORD']}
+    values={name:secrets.token_hex(24) for name in ['GATEWAY_LOCAL_SUBJECT','GATEWAY_LOCAL_PASSWORD_SCRYPT','GATEWAY_SESSION_SECRET','GATEWAY_INTERNAL_SECRET','CAMUS_CLASSROOM_SKILLS_KEY','PERSISTENCE_POSTGRES_PASSWORD']}
     values.update({'GATEWAY_LOCAL_USERNAME':'workspace-owner','MERGE_PROXY_PORT':'18099','CLASSROOM_OWNER_BRIDGE_ENABLED':'1'})
     with tempfile.TemporaryDirectory(prefix='synthetic-recipe-',dir=out) as temp:
         folder=Path(temp);env=folder/'synthetic.env'

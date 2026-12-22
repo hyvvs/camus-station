@@ -13,8 +13,8 @@ export function HubProposal({engine,options,selected=[],onAdd}){
   const [busy,working]=useState(false),[error,warn]=useState("");
   const request=useRef(null),apply=useRef(null);
   const pick=intent?.engine===engine ? intent : null;
-  const match=pick && (engine==="tutor" ? options?.find(item=>item.id===pick.id && item.source===pick.layer) : pick);
-  const existing=pick && selected.includes(engine==="tutor"?pick.id:"/"+pick.name);
+  const match=pick && (pick.layer==="package" ? {...pick,source:"package",name:engine==="tutor"?pick.name:pick.id} : engine==="tutor" ? options?.find(item=>item.id===pick.id && item.source===pick.layer) : pick);
+  const existing=pick && selected.includes(engine==="tutor"?pick.id:"/"+match.name);
   useLayoutEffect(()=>{
     apply.current=match && !existing ? decision=>onAdd(match,decision) : null;
   });
@@ -35,7 +35,7 @@ export function HubProposal({engine,options,selected=[],onAdd}){
       },false,controller.signal);
       if(controller.signal.aborted)return;
       if(start!==location.href || activeWorkspaceId()!=="" || !apply.current ||
-         data.review!=="personal-instructions" || data.confirm ||
+         data.review!==(pick.layer==="package"?"package-instructions":"personal-instructions") || data.confirm ||
          data.versionRef!==pick.versionRef || data.id!==pick.id)throw Error();
       apply.current(data);
       pick.dismiss();
