@@ -26,6 +26,16 @@ export function draftMessages(chat,id){
   return result;
 }
 
+// Exports are inert plain text. Hidden and tool-only records never enter draftMessages.
+export function exportReplies(messages,indices){
+  const wanted=new Set(indices);
+  const output=messages.filter((row,i)=>wanted.has(i) && row.role==="assistant")
+    .map(row=>row.text).join("\n\n");
+  if(!output || new TextEncoder().encode(output).length>1024*1024)
+    throw Error("Choose up to 1 MiB of replies.");
+  return output+"\n";
+}
+
 export function draftExcerpt(messages,indices){
   const text=messages.filter((_,i)=>indices.includes(i)).map(m=>m.text).join("\n\n");
   if(!text || /^---[ \t]*(\n|$)/.test(text) || /[\0\ud800-\udfff]/u.test(text) ||

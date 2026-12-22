@@ -32,6 +32,14 @@
 .access .confirm { width: 100%; padding: 10px; margin-block: 8px; background: var(--quiet); border-radius: 12px; }
 .inline .content { padding-inline: 8px; }
 .inline .entry { padding: 8px 0; }
+.worker { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--rim); font-size: 13px; }
+.worker .setting { padding: 3px 0; }
+.start summary { padding: 7px 0; font-weight: 500; }
+.start label, .start code { display: block; margin-block: 9px; }
+.start code { user-select: all; overflow-wrap: anywhere; }
+.start input { display: block; box-sizing: border-box; width: 100%; margin-top: 5px; background: var(--quiet);
+  color: inherit; border: 1px solid var(--rim); padding: 9px; font: inherit; border-radius: 9px; }
+.start :is(input,code):focus-visible { outline: 2px solid currentColor; }
 .advanced { margin-top: 6px; border-top: 1px solid var(--rim); }
 .advanced > summary { font-size: 13px; }
 .advanced > .entry { margin-top: 10px; font-size: 13px; }

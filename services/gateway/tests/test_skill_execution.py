@@ -313,6 +313,81 @@ class PackageApiTests(unittest.TestCase):
             cfg.local_subject, "personal", skill_id=key, version_ref=version)
         return chat["chatId"], registry, turns.ReviewedSkill(key, version, frozenset(), starter_pack=True)
 
+    @patch.dict("os.environ", {"CAMUS_CLASSROOM_SKILLS_KEY":"c"*40})
+    def test_worker_assignments_require_separate_owner_consent(self):
+        chat, registry, grant = self.access_fixture()
+        from httpx import MockTransport
+        self.config = cfg = replace(self.config, local_workspace=True)
+        self.app = create_app(cfg)
+        self.app.state.skill_library.transport = MockTransport(self.native)
+        self.app.state.native_context_resolver.transport = MockTransport(self.native)
+        self.client = TestClient(self.app, base_url=cfg.authority_origin)
+        self.addCleanup(self.client.close)
+        token, _ = self.app.state.gateway_sessions.issue(cfg.authority_origin, "synthetic.native.session")
+        self.client.cookies.set(cfg.session_cookie, token)
+        self.headers["X-CSRF-Token"] = self.client.get("/gateway/auth/csrf").json()["csrfToken"]
+        def workers():
+            return {r["worker"]: r for r in self.access().json()["workers"]}
+        def decide(worker, choice="always-allow"):
+            self.assertEqual(self.access(None, self.access().json(), choice, workers()[worker]["token"]).status_code, 200)
+        def resolve(engine, alias, status, owner=None, key=None):
+            response = self.client.post("/internal/skills/instructions/" + engine, headers={
+                "X-Camus-Reader": key or ("c"*40 if engine == "classroom" else cfg.internal_secret)},
+                json={"ids":[alias], "owner":owner or (
+                    "user:" + cfg.local_subject if engine=="classroom" else cfg.local_username)})
+            self.assertEqual(response.status_code, status, response.text)
+            if status == 200:
+                self.assertEqual(response.json()[0]["body"], self.source.decode())
+        def options(engine):
+            return self.client.get("/gateway/skill-library/guidance/"+engine, headers=self.headers).json()
+        self.assertNotIn("workers", self.access(chat).json())
+        stale = self.access().json()
+        self.assertEqual(self.access(None, stale, "trust-all", None).status_code, 200)
+        self.assertEqual(set(workers()), {"partner","classroom"})
+        self.assertFalse(any(row["approved"] for row in workers().values()))
+        self.assertFalse(options("classroom"))
+        token = workers()["partner"]["token"]
+        self.assertEqual(self.access(None, stale, "always-allow", token).status_code, 409)
+        self.assertEqual(self.access(chat, self.access(chat).json(), "always-allow", token).status_code, 400)
+        decide("partner")
+        first = workers()["partner"]["id"]
+        self.assertFalse(options("classroom"))
+        self.assertFalse(options("partner"))
+        resolve("partner", first, 200)
+        resolve("partner", first, 409, owner="other")
+        resolve("partner", first, 404, key="c"*40)
+        resolve("tutor", first, 409)
+        resolve("classroom", first, 409)
+        decide("classroom")
+        course, = options("classroom")
+        self.assertNotIn("body", course)
+        self.assertNotIn("Synthetic reviewed", self.access().text)
+        self.assertEqual(course["id"], workers()["classroom"]["id"])
+        resolve("classroom", course["id"], 200)
+        resolve("partner", course["id"], 409)
+        decide("partner", "revoke")
+        resolve("partner", first, 409)
+        resolve("classroom", course["id"], 200)
+        decide("partner")
+        second = workers()["partner"]["id"]
+        self.assertNotEqual(first, second)
+        resolve("partner", first, 409)
+        self.assertEqual(self.access(None, self.access().json(), "reset-agents", None).status_code, 200)
+        resolve("partner", second, 409)
+        resolve("classroom", course["id"], 409)
+        decide("classroom")
+        last = workers()["classroom"]["id"]
+        self.assertEqual(self.access(None, self.access().json(), "revoke").status_code, 200)
+        resolve("classroom", last, 409)
+        self.assertTrue(workers()["partner"]["blocked"])
+        self.assertEqual(self.access(None, self.access().json(), "reset").status_code, 200)
+        resolve("classroom", last, 409)
+        decide("partner")
+        prior = workers()["partner"]["id"]
+        registry.set_enabled(cfg.local_subject, "personal", grant.skill_id, False, expected_revision=1)
+        registry.set_enabled(cfg.local_subject, "personal", grant.skill_id, True, expected_revision=2)
+        resolve("partner", prior, 409)
+
     def test_permission_review_is_private_and_never_uses_client_metadata(self):
         self.assertNotEqual(self.client.post("/gateway/skill-library/permissions/review",
                                              json={"chatId":None}).status_code, 200)

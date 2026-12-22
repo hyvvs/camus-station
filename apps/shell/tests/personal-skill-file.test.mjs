@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {draftChats,draftMessages,draftExcerpt,readSkill,serializeSkill,versionDraft} from "../lib/personal-skill-file.mjs";
+import {draftChats,draftMessages,draftExcerpt,exportReplies,readSkill,serializeSkill,versionDraft} from "../lib/personal-skill-file.mjs";
+test("Reply downloads use only selected visible responses, in order, as plain text",()=>{
+  const messages=draftMessages({id:"test",content_workspace_id:"",messages:[
+    {role:"user",content:"private prompt"},{role:"assistant",content:"A"},
+    {role:"assistant",content:"hidden",metadata:{internal:true}},
+    {role:"assistant",content:"tool",tool_call_id:"t"},
+    {role:"assistant",content:"failed",status:"error"},
+    {role:"assistant",content:"<img src=example>"},
+    {role:"assistant",content:"unselected"}]},"test");
+  assert.equal(exportReplies(messages,[2,1,1,0]),"A\n\n<img src=example>\n");
+  assert.throws(()=>exportReplies(messages,[0]));
+  assert.throws(()=>exportReplies([{role:"assistant",text:"é".repeat(530000)}],[0]));
+});
 test("Version drafts are separate copies with a bounded handle and no inherited authority",()=>{
   const row={review:"personal-instructions",name:"my-compare",versionRef:"sha256:"+"e".repeat(64)};
   const skill={handle:row.name,description:"Check",instructions:"One question",destinations:["tutor"],grant:"private"};

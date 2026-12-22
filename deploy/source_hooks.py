@@ -173,9 +173,15 @@ _camus_install(_camus_sys.modules[__name__])
     source = replace_one(source, manifest_call, """            from deeptutor.services.camus_skill_guard import bind_agent
             bind_agent()
 """ + manifest_call)
+    source = replace_one(source, manifest_call, manifest_call + """
+            from deeptutor.services.camus_skill_guard import partner_guidance
+            skills_manifest = partner_guidance(msg, skills_manifest)""")
     execute = "                    event_stream = get_turn_engine().execute(context)"
     source = replace_one(source, execute, """                    from deeptutor.services.camus_skill_guard import bind_agent
                     bind_agent()
+                    if hasattr(msg, "_camus_coach"):
+                        from deeptutor.services.camus_skill_guard import check_frame
+                        await check_frame(self, msg)
 """ + execute)
     event = "                    async for event in event_stream:"
     source = replace_one(source, event, event + """
@@ -187,7 +193,11 @@ _camus_install(_camus_sys.modules[__name__])
                                 await check_frame(self, msg)""")
     persist = "            if options.persist:"
     source = replace_one(source, persist, """            from deeptutor.services.camus_skill_guard import current_delivery, _STOP
-            if not current_delivery(self, msg):
+            if hasattr(msg, "_camus_coach"):
+                accepted = await asyncio.to_thread(current_delivery, self, msg)
+            else:
+                accepted = current_delivery(self, msg)
+            if not accepted:
                 return _STOP
 """ + persist)
     outbound = "        if final:\n            await self.bus.publish_outbound("

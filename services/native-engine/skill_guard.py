@@ -304,6 +304,70 @@ class _AgentLease(_Lease):
     """The channel sender is not necessarily the Partner's content owner."""
 
 
+    coach = None
+    guidance = ""
+
+    def check(self, service=None, name=None):
+        super().check(service, name)
+        if self.coach:
+            owner, alias, digest, client = self.coach
+            if _digest(_read_coach(client, owner, alias)) != digest:
+                raise RuntimeError(_STOP)
+
+
+_COACH = re.compile(r"@(cs-coach-[0-9a-f]{20})(?=\s|$)")
+
+
+def _read_coach(client, owner, alias):
+    import httpx
+    try:
+        response = client.post("/internal/skills/instructions/partner",
+            headers={"X-Camus-Reader": os.environ["GATEWAY_INTERNAL_SECRET"]},
+            json={"owner": owner, "ids": [alias]})
+        response.raise_for_status()
+        row, = response.json()
+        if (row["id"] != alias or not re.fullmatch(r"sha256:[0-9a-f]{64}", row["versionRef"])
+                or row["versionRef"][7:27] != alias[-20:]
+                or not isinstance(row["body"], str) or not row["body"].strip()):
+            raise ValueError
+        return row["body"]
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+        raise RuntimeError(_STOP) from None
+
+
+def _direct_coach(runner, msg, options):
+    from deeptutor.services.workspace.context import current_workspace_id
+    from deeptutor.services.workspace.resources import current_resources
+    from deeptutor.multi_user.context import get_current_user_or_none
+    match = _COACH.match(msg.content or "")
+    if not match:
+        return None
+    actor = get_current_user_or_none()
+    if (msg.channel != "web" or msg.sender_id != "web" or not actor or actor != msg.actor
+            or current_workspace_id() or getattr(runner.config, "workspace_id", "")
+            or _occurrence.get() is not None or _active.get() is not None
+            or (msg.metadata or {}).get("is_group") or "_cron_job_id" in (msg.metadata or {})
+            or options is None or options.conversation_history is not None or options.shared_context
+            or options.group_id or options.group_name or options.group_members or options.allow_invoke_other
+            or not options.persist or not msg.content[match.end():].strip()):
+        raise RuntimeError(_STOP)
+    allowed = current_resources().skills
+    if allowed is not None and match[1] not in allowed:
+        raise RuntimeError(_STOP)
+    return actor.username, match[1]
+
+
+def partner_guidance(msg, manifest):
+    """Keep instructions in this turn's manifest, out of the Partner and chat stores."""
+    lease = _active.get()
+    if not isinstance(lease, _AgentLease) or not lease.coach:
+        return manifest
+    owner, alias, digest, client = lease.coach
+    if getattr(msg, "_camus_coach", None) != (owner, alias, digest):
+        raise RuntimeError(_STOP)
+    return (manifest or "") + "\n\n## Selected teaching method for this turn only\n" + lease.guidance
+
+
 def _delivery_key(runner, msg):
     metadata = msg.metadata or {}
     # Scheduled reminders may inherit routing metadata from the message
@@ -370,8 +434,10 @@ def _receipt(key, stamp, *, read_only=False):
 
 
 def _route(runner, msg):
+    marker = _COACH.match(msg.content or "")
     return _digest(runner.partner_id, msg.channel, msg.chat_id, msg.sender_id,
-                   msg.session_key, getattr(msg.actor, "id", None))
+                   msg.session_key, getattr(msg.actor, "id", None),
+                   (marker[1], getattr(msg.actor, "username", None)) if marker else None)
 
 
 def stage_delivery(runner, msg):
@@ -388,7 +454,9 @@ def stage_delivery(runner, msg):
             scope, pins = _snapshot([])
         key = _delivery_key(runner, msg)
         if key:
-            stamp = _digest(scope, actor, msg.session_key, sorted(pins.items()))[7:].encode()
+            marker = _COACH.match(msg.content or "")
+            extra = [marker[1]] if marker else []
+            stamp = _digest(scope, actor, msg.session_key, sorted(pins.items()), *extra)[7:].encode()
             _receipt(key, stamp)
         msg._camus_delivery = (actor, (scope, pins), _route(runner, identity))
     except Exception:
@@ -419,6 +487,25 @@ def watch_agent(run):
         if os.environ.get("CAMUS_LOCAL_WORKSPACE") == "1":
             lease.snapshot = saved[1] if saved and saved[2] == _route(runner, msg) else ()
             msg._camus_started = True
+        client = None
+        if os.environ.get("CAMUS_LOCAL_WORKSPACE") == "1" and _COACH.match(msg.content or ""):
+            import httpx
+            msg._camus_coach = None
+            try:
+                owner, alias = _direct_coach(runner, msg, kwargs.get("options"))
+                if not saved or saved[2] != _route(runner, msg):
+                    raise RuntimeError(_STOP)
+                client = httpx.Client(base_url="http://gateway:8000", timeout=4, trust_env=False,
+                                      follow_redirects=False)
+                body = await asyncio.to_thread(_read_coach, client, owner, alias)
+                msg._camus_coach = (owner, alias, _digest(body))
+                lease.coach = (*msg._camus_coach, client)
+                lease.guidance = body
+            except Exception:
+                return _STOP, [], []
+            finally:
+                if client and not lease.coach:
+                    client.close()
         token = _active.set(lease)
         try:
             result = await run(runner, msg, *args, **kwargs)
@@ -434,6 +521,9 @@ def watch_agent(run):
         finally:
             lease.closed = True
             _active.reset(token)
+            if client:
+                lease.guidance = ""
+                client.close()
     return invoke
 
 
@@ -458,6 +548,15 @@ def check_delivery(runner, msg):
     from deeptutor.services.partners.workspace_binding import partner_content_context
     check_schedule()
     saved = getattr(msg, "_camus_delivery", None)
+    if hasattr(msg, "_camus_coach"):
+        import httpx
+        if not msg._camus_coach or getattr(runner.config, "workspace_id", ""):
+            raise RuntimeError(_STOP)
+        owner, alias, digest = msg._camus_coach
+        with httpx.Client(base_url="http://gateway:8000", timeout=4, trust_env=False,
+                          follow_redirects=False) as client:
+            if _digest(_read_coach(client, owner, alias)) != digest:
+                raise RuntimeError(_STOP)
     with partner_content_context(runner.partner_id, runner.config):
         check_policy(getattr(msg, "_camus_policy", None))
         if not saved or saved[2] != _route(runner, msg) or saved[1] != _snapshot([]):
@@ -485,7 +584,12 @@ def bind_agent():
         if lease.policy is None:
             lease.policy = policy_stamp()
             lease.scope = copy_context()
-        lease.check()
+        # A fresh worker read runs off the event loop just before execute,
+        # including fallback attempts. The scope itself is synchronous here.
+        if lease.coach:
+            _Lease.check(lease)
+        else:
+            lease.check()
         firing = _occurrence.get()
         if firing is not None:
             firing.bind(lease)

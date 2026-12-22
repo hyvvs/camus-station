@@ -87,8 +87,52 @@ def public(row):
     return {key: value for key, value in row.items() if key != "body"}
 
 
+WORKERS = {"classroom": ("classroom", "classroom-agent", "socratic"),
+           "partner": ("tutor", "private-partner", "coach")}
+
+
+def worker_offer(policy, owner, record, grant, worker):
+    """The owner chooses a worker separately, even for trusted, zero-tool starters."""
+    if not grant or not grant.starter_pack or grant.capabilities or grant.skill_id != "socratic-tutor":
+        raise ValueError("unreviewed worker")
+    engine, actor, slug = WORKERS[worker]
+    path = [engine, [[actor, grant.skill_id, grant.version, [], None]],
+            record["installationId"], record["enablementRevision"]]
+    decision, stamps, scoped, blocked = policy.agent_decision(
+        owner, SPACE, "worker-" + actor, grant, path, scheduled=False)
+    explicit = policy.review_state(owner, SPACE)[0]["workspace"].get(scoped.key()) is True
+    offer = dict(worker=worker, skillId=grant.skill_id, token="worker:" + scoped.key(),
+                 blocked=blocked or not record["enabled"], approved=False)
+    if explicit and not offer["blocked"] and decision.status == "approved":
+        pin = stamp(owner, scoped.key(), stamps)
+        offer.update(approved=True, id="cs-" + slug + "-" + pin[:20], versionRef="sha256:" + pin)
+    return offer, scoped
+
+
+def worker_projection(registry, policy, owner, record, worker, ids):
+    from skill_access import reviewed_authorization
+    from deeptutor_client import prompt_body, TutorUnavailable
+    grant = reviewed_authorization(registry, owner, record)
+    if not grant:
+        return None
+    offer, _ = worker_offer(policy, owner, record, grant, worker)
+    if not offer["approved"] or (ids is not None and offer["id"] not in ids):
+        return None
+    data = registry.verified_package(owner, grant.skill_id, grant.version)
+    try:
+        body = prompt_body(data["SKILL.md"].decode("utf-8-sig"))
+    except TutorUnavailable:
+        return None
+    if not body:
+        return None
+    return dict(eligible=True, id=offer["id"], title="Socratic tutor",
+                description="Guide the learner with questions, one step at a time.",
+                body=body, versionRef=offer["versionRef"])
+
+
 def available(config, owner, engine, ids=None):
-    if (engine not in ENGINES or not ready(engine) or not config.local_workspace
+    private_turn = engine == "partner" and ids is not None and len(ids) == 1
+    if (not (private_turn or ready(engine)) or not config.local_workspace
             or config.local_subject != owner or not config.continuous_frontend):
         return []
     registry = SkillRegistry(config.state_dir / "skills")
@@ -98,7 +142,12 @@ def available(config, owner, engine, ids=None):
         for record in registry.list(owner, workspace=SPACE):
             if not record["enabled"]:
                 continue
-            row = project(registry, policy, owner, record)
+            if engine in WORKERS and record["skillId"] == "socratic-tutor":
+                row = worker_projection(registry, policy, owner, record, engine, ids)
+            elif engine == "partner":
+                continue
+            else:
+                row = project(registry, policy, owner, record)
             if row and row.get("id") and (ids is None or row["id"] in ids):
                 rows.append(row)
         return rows
@@ -112,7 +161,7 @@ def fits(name, engine, native, limits):
 
 
 def select(config, principal, engine, workspace, name, confirm, native, limits):
-    if workspace or confirm is not None or not fits(name, engine, native, limits):
+    if engine not in ENGINES or workspace or confirm is not None or not fits(name, engine, native, limits):
         raise HTTPException(409, "Check the selected workspace and skill.")
     rows = available(config, principal.owner_id, engine, [name])
     if len(rows) != 1:
@@ -149,8 +198,8 @@ def register_guidance(app, config, current):
     @app.post("/internal/skills/instructions/{engine}", include_in_schema=False)
     def instructions(engine: str, request: Request, response: Response, value: dict):
         response.headers["Cache-Control"] = "private, no-store"
-        key = config.internal_secret if engine == "tutor" else os.getenv("CAMUS_CLASSROOM_SKILLS_KEY", "")
-        if (engine not in ENGINES or not config.local_workspace or not config.continuous_frontend
+        key = config.internal_secret if engine in ("tutor", "partner") else os.getenv("CAMUS_CLASSROOM_SKILLS_KEY", "")
+        if (engine not in (*ENGINES, "partner") or not config.local_workspace or not config.continuous_frontend
                 or len(key) < 32 or request.query_params
                 or not hmac.compare_digest(key.encode(), request.headers.get("x-camus-reader", "").encode())):
             raise HTTPException(404, "Not found")

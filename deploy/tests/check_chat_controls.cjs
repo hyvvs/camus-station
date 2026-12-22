@@ -231,6 +231,12 @@ async function run(base, out) {
         const area=await panel.boundingBox();
         assert(area && area.x>=0 && area.x+area.width<=width+1,"Builder width");
       }
+      const replyDownload=page.waitForEvent("download");
+      await panel.getByRole("button",{name:"Download selected replies"}).click();
+      const exportedReply=await replyDownload;
+      assert.equal(exportedReply.suggestedFilename(),"camus-replies.txt");
+      assert.equal(require("node:fs").readFileSync(await exportedReply.path(),"utf8"),"Ask for a counterexample.\n");
+      await exportedReply.delete();
       await panel.getByRole("button",{name:"Use selected text"}).click();
       await form.getByRole("button",{name:"Replace draft"}).click();
       assert.equal(await form.getByLabel("Instructions").inputValue(),"Ask for a counterexample.\n\nGive a hint.");
@@ -328,7 +334,61 @@ async function run(base, out) {
       await form.getByRole("button",{name:"Restore original text"}).click();
       await form.getByRole("button",{name:"Replace draft"}).click();
       assert.equal(await instructions.inputValue(),original);
+      const trials=base+"/gateway/skill-library/trial/";
+      let reviews=0,runs=0;
+      const literal="<img src='/unused-demo'> What would change?";
+      await page.route(trials+"*",route=>{
+        const body=route.request().postDataJSON();
+        const run=route.request().url()===trials+"run";
+        const expected={instructions:"New version text.",engine:"tutor",question:"Compare these."};
+        if(run){
+          runs++;
+          assert.deepEqual(body,{...expected,review:"approved"});
+          return route.fulfill({json:{answer:literal}});
+        }
+        reviews++;
+        assert.deepEqual(body,expected);
+        return route.fulfill({json:{review:"approved",provider:"Simulated",model:"Offline"}});
+      });
+      const history=form.locator("details").filter({has:page.getByText(/^Trials and draft history/)}).last();
+      const press=name=>form.getByRole("button",{name,exact:true}).click();
+      await form.getByText(/^Trials and draft history/).click();
+      await press("Save checkpoint");
+      await instructions.fill("New version text.");
+      await form.getByLabel("Trial question").fill("Compare these.");
+      await press("Review trial");
+      await form.getByText(/Simulated · Offline/).waitFor();
+      await press("Cancel trial");
+      assert.equal(runs,0);
+      await press("Review trial");
+      await press("Run once");
+      await form.getByText(literal,{exact:true}).waitFor();
+      assert.equal(await form.locator("img").count(),0);
+      assert.equal(runs,1);assert.equal(reviews,2);
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:900});
+        for(const node of await history.locator("button:visible,textarea:visible,summary:visible,pre:visible").all()){
+          const b=await node.boundingBox();
+          assert(b && b.x>=0 && b.x+b.width<=width+1,"Trial width at "+width);
+        }
+        const result=form.getByText(literal,{exact:true});
+        await result.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        await page.screenshot({path:path.join(out,"trial-"+width+".png")});
+      }
+      await page.setViewportSize({width:1440,height:900});
+      const downloadResult=page.waitForEvent("download");
+      await press("Download result");
+      const artifact=await downloadResult;
+      assert.equal(artifact.suggestedFilename(),"camus-trial.txt");
+      assert.equal(require("node:fs").readFileSync(await artifact.path(),"utf8"),"Compare these.\n\n"+literal+"\n");
+      await artifact.delete();
+      await press("Clear entry");
+      await press("Confirm clear");
+      await press("Restore draft");
+      await press("Replace draft");
+      assert.equal(await instructions.inputValue(),original);
       assert.equal(writes,0);
+      console.log("Trial consent, result export, clear and checkpoint restoration passed at three widths");
       page.off("request",count);
       await library.getByRole("button",{name:"Close form",exact:true}).click();
       console.log("Version draft, original comparison, cancel and restore verified without writes");
@@ -361,9 +421,18 @@ async function run(base, out) {
       await candidate.getByRole("button",{name:"Use in Chat"}).click();
       const offer=second.locator('[data-camus-skill-offer="tutor"]:visible');
       await offer.getByText("Version "+versionRef.slice(7,19)).waitFor();
+      const input=second.locator("textarea:visible").first();
+      await input.fill("Keep existing text");
+      await offer.getByLabel("Study topic").fill("/unrelated");
+      await offer.getByRole("button",{name:"Add to draft"}).click();
+      await offer.getByRole("alert").waitFor();
+      assert.equal(await input.inputValue(),"Keep existing text");
+      await offer.getByLabel("Study topic").fill("Why does ice float?");
       const next=second.waitForResponse(r=>r.url()===base+"/gateway/skill-library/select");
       await offer.getByRole("button",{name:"Add to draft"}).click();
       assert.equal((await (await next).json()).versionRef,versionRef);
+      await offer.waitFor({state:"hidden"});
+      assert.equal(await input.inputValue(),"Keep existing text\nWhy does ice float?");
       await second.locator(".camus-skill-menu:visible > summary").click();
       const picked=second.locator('.camus-skill-menu:visible [role="option"][aria-selected="true"]').filter({hasText:handle});
       await picked.waitFor();
@@ -375,9 +444,11 @@ async function run(base, out) {
         const draft=second.getByTestId("pro-launch-prompt");
         await draft.fill("Keep my question");
         const confirm=second.locator('[data-camus-skill-offer="classroom"]:visible');
+        await confirm.getByLabel("Study topic").fill("What makes ice expand?");
         await confirm.getByRole("button",{name:"Add to draft"}).click();
         await draft.locator('[data-chip="skill"]').waitFor();
         assert((await draft.innerText()).includes("Keep my question"));
+        assert((await draft.innerText()).includes("What makes ice expand?"));
         await second.goto(base+"/skills",{waitUntil:"domcontentloaded"});
       }
       await candidate.waitFor();

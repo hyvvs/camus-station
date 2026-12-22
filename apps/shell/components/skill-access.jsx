@@ -14,6 +14,8 @@ const confirmation = {
   "trust-source":"Pre-approve reviewed capabilities from this verified source in General, including scheduled work? Individual blocks still apply.",
   "remove-trust":"Remove this source’s automatic approval? Separate explicit permissions remain in effect.",
   "reset-agents":"Clear agent-specific approvals and refusals in General? Existing skill and source permissions will still apply.",
+  "worker-allow":"Allow this worker to use this version when selected? Its instructions go to the chosen model for that task. No extra tools, channels or scheduled access.",
+  "worker-revoke":"Withdraw access for this worker? New and resumed requests must use a fresh selection. Already delivered text stays in place.",
   "allow-guidance":"Use these instructions when selected in Chat or Classroom? The text goes to your chosen model. This grants no extra tools or scheduled access.",
   "agent-always":"Allow this agent chain to use this version in General for the run type shown?",
   "agent-block":"Block this agent chain for this version in General?",
@@ -32,6 +34,26 @@ function status(row) {
   if (row.chatChoice===true) return "Allowed here";
   if (row.starter) return "Approved starter";
   return row.capabilities.length ? "Trusted" : "Instructions only";
+}
+
+function PartnerStart({id}){
+  const [topic,edit]=useState(""), [result,notify]=useState("");
+  const message="@"+id+" "+topic.trim();
+  async function copy(){
+    try{await navigator.clipboard.writeText(message);notify("Copied. Paste into a private Partner chat in General.");}
+    catch{notify("Select and copy the message below.");}
+  }
+  return <details className={css.start}>
+    <summary>Prepare a Partner question</summary>
+    <p>For one message in a private Partner chat in General. Nothing is sent here.</p>
+    <label>Question<input value={topic} maxLength={1500} dir="auto"
+      onChange={event=>{edit(event.target.value);notify("");}}/></label>
+    {topic.trim() && <>
+      <div className={css.actions}><button type="button" onClick={copy}>Copy message</button>
+        {result && <span role="status">{result}</span>}</div>
+      <code tabIndex={0}>{message}</code>
+    </>}
+  </details>;
 }
 
 export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved, revision=""}) {
@@ -87,7 +109,7 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
     confirm(null);warn("");announce("");working(true);
     try {
       const updated=await gatewayPost("/skill-library/permissions/decide",{
-        chatId,skillId:skillId==="" ? null : skillId,decision:({"allow-guidance":"always-allow","agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
+        chatId,skillId:skillId==="" ? null : skillId,decision:({"worker-allow":"always-allow","worker-revoke":"revoke","allow-guidance":"always-allow","agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
       });
       if(ticket===generation.current){
         show(updated);announce("Permission saved.");onSaved?.(updated);
@@ -180,6 +202,20 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
             {chatId && row.workspace===false && <a href="/skills#skill-permissions">Review workspace access</a>}
           </div>
           {ask(row.skillId)}
+          {review.workers?.filter(item=>item.skillId===row.skillId && !item.blocked).map(item=>{
+            const label=item.worker==="classroom"?"Classroom":"private Partners";
+            return <div key={item.token} className={css.worker}>
+              <div className={css.setting}>
+                <span>{label==="Classroom"?label:"Private Partners"} · {item.approved?"Allowed":"Off"}</span>
+                {item.approved ? action("worker-revoke","Revoke for "+label,item.token) :
+                  action("worker-allow","Allow in "+label,item.token)}
+              </div>
+              {ask(item.token)}
+              {item.approved && (item.worker==="classroom" ?
+                <p>Choose Socratic tutor in the Classroom skill menu for your next lesson.</p> :
+                <PartnerStart key={item.id} id={item.id}/>)}
+            </div>;
+          })}
         </div>)}
         {!inline && <details className={css.advanced}>
           <summary>Trusted sources and agents</summary>

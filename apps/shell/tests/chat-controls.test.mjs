@@ -160,6 +160,7 @@ for (const [file, markers] of Object.entries({
   'features/chat/ChatStateAdapter':['retainSkillChoices(session.resourceSelection.skills', 'skillTurnCommand(command, effectiveResources.skills)', 'originalRequest?.client_submission_id'],
   'features/chat/components/ChatWorkspace':['<MainComposer>', 'focusInputRef={focusComposerRef}', 'queueWhileStreaming', 'inputPlaceholderCompletion={askHint}'],
   'components/chat/home/ComposerResources':['data-camus-materials', 't("Materials")','onOpenChange(true)', 'selectedCount'],
+  'components/chat/home/ChatComposer':['useDraftInput(inputHandleRef)','handleInputChange','collectDraft'],
   'components/chat/home/ComposerTray':['ConversationSkillPicker','resources.selection.skills', 'resources.onChange', 'fallback={<SkillsMenu', 'TrayReuse', 'ConnectorsMenu'],
   'components/chat/home/AnswerModeMenu':['t("Personalization")','t("Preferences")','persona.onChange','PartnerLinkMenu'],
 })) {

@@ -897,6 +897,74 @@ else:
             assert guard._delivery_key(runner, msg) is None
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("change", ["none","queued","stream","missing","channel","group","shared",
+                                         "changed","offline","actor","revoked","ordinary","empty","dispatch","cancel"])
+    async def test_partner_direct_approval(partners_root, fake_orchestrator, monkeypatch, change):
+        import httpx
+        from deeptutor.multi_user.context import get_current_user
+        from deeptutor.services.partners.runtime import PartnerTurnOptions
+        actor = get_current_user()
+        alias = "cs-coach-" + "7"*20
+        content = "@" + alias + " Help me learn"
+        if change == "ordinary":
+            content = "@another-partner Hi"
+        if change == "empty":
+            content = "@" + alias
+        msg = _msg(content, channel="web" if change != "channel" else "telegram")
+        msg.sender_id = "web"
+        msg.actor = actor if change != "actor" else None
+        workspace = get_content_workspace_service().create_workspace("Study") if change == "shared" else None
+        config = PartnerConfig(name="Ada", workspace_id=workspace["workspace_id"] if workspace else "")
+        runner = _runner(partners_root, config)
+        monkeypatch.setenv("GATEWAY_INTERNAL_SECRET", "test-reader")
+        calls, attempts = [], []
+        def request(client, path, *, headers, json):
+            assert path == "/internal/skills/instructions/partner"
+            assert headers == {"X-Camus-Reader":"test-reader"}
+            assert json == {"owner":actor.username, "ids":[alias]}
+            calls.append(alias)
+            if change == "offline":
+                raise httpx.ConnectError("offline")
+            deny = (change == "missing" or (change == "revoked" and attempts)
+                    or (change == "dispatch" and len(calls) > 1))
+            body = "changed" if change == "changed" and attempts else "Teach with questions."
+            return httpx.Response(409 if deny else 200, request=httpx.Request("POST","http://gateway"),
+                json=[dict(id=alias,versionRef="sha256:"+"7"*64,body=body)])
+        async def handle(self, context):
+            attempts.append(context.skills_manifest)
+            if change == "cancel":
+                raise asyncio.CancelledError()
+            assert context.user_message == content
+            if change == "stream":
+                msg.chat_id = "elsewhere"
+            for item in finish("Done"):
+                yield item
+        monkeypatch.setattr(httpx.Client, "post", request)
+        monkeypatch.setattr(fake_orchestrator, "handle", handle)
+        guard.stage_delivery(runner, msg)
+        if change == "queued":
+            msg.content = "@" + "cs-coach-" + "6"*20 + " Help"
+        options = PartnerTurnOptions(group_id="group") if change == "group" else None
+        if change == "cancel":
+            with pytest.raises(asyncio.CancelledError):
+                await runner.process_message(msg, options=options)
+            assert not runner._store_for(msg).conversation_history(msg.session_key)
+            assert guard._active.get() is None
+            return
+        answer = await runner.process_message(msg, options=options)
+        if change in {"ordinary","none"}:
+            assert answer == "Done"
+            assert ("Teach with questions." in attempts[0]) == (change == "none")
+            history = runner._store_for(msg).conversation_history(msg.session_key)
+            assert "Teach with questions." not in str(history) and content in str(history)
+        else:
+            assert answer == guard._STOP
+            assert not runner._store_for(msg).conversation_history(msg.session_key)
+        assert bool(attempts) == (change in {"ordinary","none","stream","changed","revoked"})
+        assert bool(calls) == (change in {"none","stream","missing","changed","offline","revoked","dispatch"})
+        assert guard._active.get() is None
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize("change", ["none", "queued", "stream", "callback", "route", "final"])
     async def test_partner_delivery_boundaries(partners_root, fake_orchestrator, monkeypatch, change):
         from deeptutor.core.stream import StreamEventType

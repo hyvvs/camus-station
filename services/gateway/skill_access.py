@@ -66,7 +66,7 @@ def register_access(app, config, csrf, current):
             state, stamp = policy.review_state(owner, SPACE)
             chat = chats.get(owner, SPACE, chat_id) if chat_id else None
             assignments = {item["skillId"]: item["versionRef"] for item in chat["bindings"]} if chat else {}
-            rows, grants = [], {}
+            rows, grants, workers = [], {}, {}
             sources = set(state["trustedSources"])
             requests = {}
             for info, conversation, scoped in pending(policy, owner, SPACE, chat_id, app.state.skill_dispatch):
@@ -97,6 +97,13 @@ def register_access(app, config, csrf, current):
                 if not guidance and (grant.skill_id, grant.version) != (name, version):
                     raise ValueError("review changed")
                 grants[name] = grant
+                if (not chat and config.local_workspace and owner == config.local_subject
+                        and grant.starter_pack and name == "socratic-tutor" and not grant.capabilities):
+                    from skill_guidance import WORKERS, ready, worker_offer
+                    for worker, (engine, _, _) in WORKERS.items():
+                        if ready(engine) and (worker != "partner" or len(config.internal_secret) >= 32):
+                            offer, scoped = worker_offer(policy, owner, row, grant, worker)
+                            workers[offer["token"]] = (offer, scoped)
                 if grant.verified_source:
                     sources.add(grant.verified_source)
                 decision = policy.evaluate(owner, SPACE, chat_id or "workspace", grant)
@@ -116,18 +123,20 @@ def register_access(app, config, csrf, current):
                           requests=[item[0] for item in requests.values()],
                           sources=[dict(token=key, source=value, trusted=value in state["trustedSources"])
                                    for key, value in source_keys.items()])
+            if workers:
+                result["workers"] = [offer for offer, _ in workers.values()]
             material = [principal.session_hash, owner, SPACE, stamp, state, result,
                         [chat_id, chat["revision"], chat["bindings"]] if chat else None]
             result["review"] = hashlib.sha256(json.dumps(material, sort_keys=True,
                 separators=(",", ":"), allow_nan=False).encode()).hexdigest()
-            return result, grants, requests, source_keys
+            return result, grants, requests, source_keys, workers
 
         try:
             # One local gateway process. Keep the compare and durable write
             # together with version switches, chat edits and job checks.
             with packages_lock, chats_lock, policy_lock:
                 active()
-                result, grants, requests, sources = snapshot()
+                result, grants, requests, sources, workers = snapshot()
                 if operation == "review":
                     return result
                 if not hmac.compare_digest(result["review"].encode(), data["review"].encode()):
@@ -140,6 +149,14 @@ def register_access(app, config, csrf, current):
                     policy.reset_delegations(owner, SPACE)
                 elif name in sources and choice in ("trust-source", "remove-trust"):
                     policy.set_trusted_source(owner, SPACE, sources[name], choice == "trust-source")
+                elif name in workers:
+                    offer, scoped = workers[name]
+                    if choice == "revoke":
+                        policy.revoke(owner, SPACE, scoped)
+                    elif choice == "always-allow" and not offer["blocked"]:
+                        policy.decide(owner, SPACE, None, scoped, choice)
+                    else:
+                        raise HTTPException(409, "Check the worker and workspace permissions.")
                 elif name in requests:
                     item, conversation, scoped = requests[name]
                     if choice == "revoke":

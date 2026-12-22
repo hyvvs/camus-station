@@ -109,10 +109,19 @@ async function run(base,out,sid){
     };
     await open();
     await button(page,"Review update");
+    await button(page,"Compare instructions");
+    const comparison=page.getByRole("region",{name:"Version history"});
+    await comparison.getByText("Selected version",{exact:true}).waitFor();
+    assert.deepEqual((await comparison.locator("pre").allTextContents()).map(text=>text.split("\n").at(-1)),
+      ["Ask for a worked example.","Ask for a second example."]);
     await button(page,"Apply update");
     await status(page,"study-sample · Version changed. Enable it when you’re ready.");
     await open();
     await button(page,"Review rollback");
+    await button(page,"Compare instructions");
+    await comparison.getByText("Selected version",{exact:true}).waitFor();
+    assert.deepEqual((await comparison.locator("pre").allTextContents()).map(text=>text.split("\n").at(-1)),
+      ["Ask for a second example.","Ask for a worked example."]);
     const refreshed=page.waitForResponse(r=>r.request().method()==="GET" && r.url().includes("/skill-library?"));
     await button(page,"Roll back");
     await refreshed;
@@ -200,6 +209,39 @@ async function run(base,out,sid){
     const panel=page.locator("#skill-permissions:visible");
     await panel.locator(":scope > summary").click();
     await status(panel,"Approved starter");
+    if(process.env.CAMUS_CHECK_SKILL_BUILDER==="1" && process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"){
+      await button(panel,"Allow in private Partners");
+      await button(panel,"Cancel");
+      await button(panel,"Allow in private Partners");
+      await button(panel,"Confirm");
+      await panel.getByText("Prepare a Partner question",{exact:true}).click();
+      await panel.getByLabel("Question",{exact:true}).fill("How do seasons change?");
+      const message=await panel.getByText(/^@cs-coach-/).innerText();
+      assert.match(message,/^@cs-coach-[0-9a-f]{20} How do seasons change\?$/);
+      await button(panel,"Allow in Classroom");
+      await button(panel,"Confirm");
+      await status(panel,"Classroom · Allowed");
+      const catalog=async()=>page.evaluate(async()=>{
+        const res=await fetch("/gateway/skill-library/guidance/classroom",{cache:"no-store"});
+        if(!res.ok)throw Error("Classroom guidance "+res.status);
+        return res.json();
+      });
+      const row=(await catalog()).find(row=>row.title==="Socratic tutor");
+      assert(row && !row.body && /^cs-socratic-/.test(row.id));
+      await checkLayout(panel,"workers");
+      await go("/settings/connections#skill-permissions");
+      await button(panel,"Revoke for private Partners");
+      await button(panel,"Confirm");
+      await panel.getByRole("button",{name:"Allow in private Partners",exact:true}).waitFor();
+      await button(panel,"Revoke for Classroom");
+      await button(panel,"Confirm");
+      await panel.getByRole("button",{name:"Allow in Classroom",exact:true}).waitFor();
+      assert(!(await catalog()).some(value=>value.id===row.id));
+      await go("/skills");
+      await panel.locator(":scope > summary").click();
+      await status(panel,"Approved starter");
+      console.log("Separate Classroom and private Partner approvals verified in Skills and Settings");
+    }
     await button(panel,"Revoke access");
     await button(panel,"Cancel");
     await status(panel,"Approved starter");

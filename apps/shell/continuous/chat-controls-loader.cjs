@@ -64,9 +64,9 @@ module.exports = function chatControls(source) {
       if (launch) {
         edit("'use client';", "'use client';\nimport {HubProposal} from '@camus/continuous/hub-proposal.jsx';");
         edit("{openMenu === 'skill' && slash !== null ? (",
-          '<HubProposal engine="classroom" selected={prompt.split(/\\s+/)} onAdd={(option: any, decision: any) => {\n' +
+          '<HubProposal engine="classroom" selected={prompt.split(/\\s+/)} onAdd={(option: any, decision: any, topic: string) => {\n' +
           '          pickedSkills.remember({...option,camusVersion:decision.versionRef});\n' +
-          '          setPrompt(current => current + (current && !/\\s$/.test(current) ? " " : "") + "/" + option.name + " ");\n' +
+          '          setPrompt(current => current + (current && !/\\s$/.test(current) ? " " : "") + "/" + option.name + " " + topic);\n' +
           '          inputRef.current?.focus();\n' +
           '        }} />\n        {openMenu === \'skill\' && slash !== null ? (');
         edit('const session = await createWorkbenchSession({', 'const session = await createWorkbenchSession({\n        ...pickedSkills.forMessage(text),');
@@ -104,6 +104,11 @@ module.exports = function chatControls(source) {
       edit('  onPick,\n  onDismiss,', '  onPick: chooseNativeSkill,\n  onDismiss,');
       edit('  const matches = [...skills]', '  const {choose: onPick, notice, extend} = useSkillSelection("classroom", filter, chooseNativeSkill);\n  const matches = [...(extend(skills) as AgentSkillInfo[])]');
       edit('{title}\n      </p>\n      <ul className="max-h-56', '{title}\n      </p>\n      {notice}\n      <ul className="max-h-56');
+      break;
+    case 'ChatComposer.tsx':
+      use("useDraftInput");
+      edit("  const inputHandleRef = useRef<ComposerInputHandle>(null);",
+        "  const inputHandleRef = useRef<ComposerInputHandle>(null);\n  useDraftInput(inputHandleRef);");
       break;
     case 'ComposerTray.tsx':
       use('ConversationSkillPicker');

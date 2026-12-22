@@ -9,7 +9,7 @@ import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
 import {SkillAccess} from "./skill-access.jsx";
 
-import {draftChats,draftMessages,draftExcerpt,readSkill,serializeSkill,versionDraft} from "../lib/personal-skill-file.mjs";
+import {draftChats,draftMessages,draftExcerpt,exportReplies,readSkill,serializeSkill,versionDraft} from "../lib/personal-skill-file.mjs";
 
 const layers={workspace:"Workspace", account:"Personal", user:"Personal", admin:"Shared", builtin:"Built in"};
 const destinations={tutor:"Chat", classroom:"Classroom", installed:"Installed"};
@@ -67,6 +67,10 @@ function ChatExcerpt({choose,cancel}){
       <button type="button" onClick={cancel}>Cancel selection</button>
       {chat ? <>
         <button type="button" onClick={()=>open(null)}>Back to chats</button>
+        {indices.some(i=>data?.messages?.[i]?.role==="assistant") && <button type="button" onClick={()=>{
+          try{downloadText(exportReplies(data.messages,indices),"camus-replies.txt");}
+          catch(e){warn(e.message);}
+        }}>Download selected replies</button>}
         <button type="button" className={css.primary} disabled={!indices.length} onClick={useText}>Use selected text</button>
       </> : <>
         {offset>0 && <button type="button" onClick={()=>page(offset-32)}>Newer chats</button>}
@@ -76,12 +80,123 @@ function ChatExcerpt({choose,cancel}){
   </section>;
 }
 
-function saveMarkdown(skill){
-  const file=new Blob([serializeSkill(skill)],{type:"text/markdown;charset=utf-8"});
+function downloadText(text,name,type="text/plain"){
+  const file=new Blob([text],{type:type+";charset=utf-8"});
   const href=URL.createObjectURL(file);
   const a=document.createElement("a");
-  a.href=href;a.download="SKILL.md";a.click();
+  a.href=href;a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(href),30000);
+}
+
+function saveMarkdown(skill){
+  downloadText(serializeSkill(skill),"SKILL.md","text/markdown");
+}
+
+function Trial({instructions,available,record,full}){
+  const [engine,choose]=useState("tutor"),[question,ask]=useState("");
+  const [review,check]=useState(null), [error,warn]=useState(""), [running,work]=useState(false);
+  const request=useRef(null);
+  function cancel(){
+    request.current?.abort();request.current=null;
+    work(false);check(null);warn("");
+  }
+  useEffect(()=>{
+    cancel();
+    return ()=>{request.current?.abort();request.current=null;};
+  },[instructions,question,engine]);
+  const ready=available(engine);
+  const reviewed=review && review.instructions===instructions && review.engine===engine && review.question===question;
+  async function send(){
+    if(request.current || !ready || full)return;
+    const controller=request.current=new AbortController();
+    const data={instructions,engine,question};
+    work(true);warn("");
+    try{
+      const response=await gatewayPost("/skill-library/trial/"+(reviewed?"run":"review"),
+        reviewed?{...data,review:review.review}:data,false,controller.signal);
+      if(controller.signal.aborted)return;
+      if(!reviewed)check({...response,...data});
+      else{
+        record({...data,model:review.model,provider:review.provider,answer:response.answer});
+        check(null);
+      }
+    }catch(e){
+      if(!controller.signal.aborted){check(null);warn(e.status?e.message:"Couldn’t finish the trial. Check the connection.");}
+    }finally{
+      if(request.current===controller){request.current=null;work(false);}
+    }
+  }
+  return <section aria-label="Model trial">
+    <p>One question with the draft instructions above. No tools, files, chat history or learner profile. The provider may retain the request.</p>
+    <div className={css.actions}>
+      {Object.keys(destinations).slice(0,2).map(key=>
+        <button type="button" key={key} aria-pressed={key===engine} disabled={running || !available(key)}
+          onClick={()=>choose(key)}>{destinations[key]} model</button>)}
+    </div>
+    <label>Trial question<textarea dir="auto" rows={2} maxLength={2000} value={question} disabled={running}
+      onChange={event=>ask(event.target.value)}/></label>
+    {reviewed && <p role="status">Send the instructions and question to <bdi>{review.provider} · {review.model}</bdi>?
+      This uses your plan or provider credits. Stopping a sent request may still count.</p>}
+    {error && <p role="alert">{error}</p>}
+    {full && <p>Download and clear a result before starting another trial.</p>}
+    <div className={css.actions}>
+      {(running || reviewed) && <button type="button" onClick={cancel}>{running?"Stop trial":"Cancel trial"}</button>}
+      <button type="button" className={css.primary} disabled={running || full || !ready || !question.trim() || !instructions.trim()}
+        onClick={send}>{running?"Working…":reviewed?"Run once":"Review trial"}</button>
+    </div>
+  </section>;
+}
+
+function DraftTrials({visible,values,unavailable,restore,disabled,history,update}){
+  const [open,toggle]=useState(false);
+  const [removing,remove]=useState(null);
+  const full=history.length>=12;
+  const {instructions,handle,description}=values;
+  const same=row=>row.instructions===instructions && row.handle===handle && row.description===description;
+  function save(result){
+    if(full)return;
+    update(old=>[{handle,description,instructions,...result,id:crypto.randomUUID()},...old]);
+    remove(null);
+  }
+  return <details className={css.excerpt} onToggle={e=>{
+    if(e.currentTarget===e.target)toggle(e.currentTarget.open);
+  }}>
+    <summary>Trials and draft history{history.length?" · "+history.length:""}</summary>
+    {visible && open && <>
+      <p>Kept here until you leave Skills or refresh. Download anything you want to keep.</p>
+      <div className={css.actions}>
+        <button type="button" disabled={disabled || full || !instructions.trim() || history.some(same)}
+          onClick={()=>save({})}>Save checkpoint</button>
+      </div>
+      {instructions.trim() && !disabled && <Trial instructions={instructions} available={key=>!unavailable(key)}
+        record={save} full={full}/>}
+      {history.length>0 && <div className={css.history}>
+        {history.map((row,index)=><details key={row.id} open={index===0}>
+          <summary>{row.answer?"Trial":"Checkpoint"} {history.length-index} · <bdi>{row.handle?"my-"+row.handle:"Untitled"}</bdi>
+            {same(row)?" · Current text":""}</summary>
+          {row.answer && <>
+            <p>{destinations[row.engine]} · <bdi>{row.provider} · {row.model}</bdi></p>
+            <strong dir="auto">{row.question}</strong>
+            <pre tabIndex={0} dir="auto">{row.answer}</pre>
+          </>}
+          <p dir="auto">{row.description}</p>
+          <details><summary>Saved instructions</summary><pre tabIndex={0} dir="auto">{row.instructions}</pre></details>
+          <div className={css.actions}>
+            <button type="button" disabled={same(row) || disabled} onClick={()=>restore({
+              instructions:row.instructions,handle:row.handle,description:row.description
+            })}>Restore draft</button>
+            <button type="button" onClick={()=>downloadText(row.instructions,"camus-instructions.txt")}>Download text</button>
+            {row.answer && <button type="button" onClick={()=>downloadText(row.question+"\n\n"+row.answer+"\n",
+              "camus-trial.txt")}>Download result</button>}
+            {removing===row.id ? <>
+              <button type="button" onClick={()=>remove(null)}>Keep</button>
+              <button type="button" onClick={()=>{update(old=>old.filter(item=>item.id!==row.id));remove(null);}}>Confirm clear</button>
+            </> : <button type="button" onClick={()=>remove(row.id)}>Clear entry</button>}
+          </div>
+        </details>)}
+      </div>}
+    </>}
+  </details>;
 }
 
 function readReviewedCopy(row){
@@ -89,7 +204,7 @@ function readReviewedCopy(row){
     id:row.targets ? row.nativeRowId : row.id,review:row.versionRef});
 }
 
-function PersonalSkill({inventory,onDone,onRefresh,visible}) {
+function PersonalSkill({inventory,onDone,onRefresh,visible,history,update}) {
   const [base,compare]=useState(null);
   const copies=(inventory?.rows || []).filter(row=>row.review==="personal-instructions" &&
     !row.package && row.native && row.availability.tutor!=="workspace-disabled");
@@ -229,6 +344,8 @@ function PersonalSkill({inventory,onDone,onRefresh,visible}) {
       </div>
       <label>Instructions<textarea required rows={4} value={values.instructions}
         onChange={e=>input("instructions",e.target.value)} placeholder="Describe how you want to study…"/></label>
+      <DraftTrials {...{visible,values,unavailable,history,update}} restore={propose}
+        disabled={!!source || !!pending || !!review}/>
       {values.instructions && <details className={css.excerpt}>
         <summary>Preview Markdown</summary>
         <pre dir="auto">{serializeSkill({...values,handle:"my-"+values.handle.trim()})}</pre>
@@ -261,6 +378,29 @@ function PersonalSkill({inventory,onDone,onRefresh,visible}) {
       </div>
     </fieldset>
   </form>;
+}
+
+function CompareVersions({row,target}){
+  const [detail,show]=useState(null), [error,warn]=useState(""), [busy,work]=useState(false);
+  async function compare(){
+    const {skillId,installationId,revision}=row.package;
+    work(true);warn("");
+    try{show(await gatewayPost("/skill-library/packages/compare",{
+      skillId,installationId,revision,versionRef:row.versionRef,target
+    }));}catch(e){warn(e.status?e.message:"Couldn’t check these versions. Try again.");}
+    finally{work(false);}
+  }
+  return <section aria-label="Version history">
+    {!detail ? <button type="button" disabled={busy} onClick={compare}>{busy?"Checking…":"Compare instructions"}</button> :
+      detail.current===detail.proposed ? <p>The instruction files match.</p> :
+      <div className={css.fields}>
+        {["current","proposed"].map(key=><div key={key}>
+          <strong>{key==="current"?"Current version":"Selected version"}</strong>
+          <pre className={css.instructions} tabIndex={0} dir="auto">{detail[key]}</pre>
+        </div>)}
+      </div>}
+    {error && <p role="alert">{error}</p>}
+  </section>;
 }
 
 function PackageControls({row,onChange}) {
@@ -309,6 +449,7 @@ function PackageControls({row,onChange}) {
           <p>Files · {pending.added} added · {pending.modified} changed · {pending.removed} removed
             {pending.noticesChanged && " · License notices changed"}
             {pending.executables>0 && " · Executable files blocked ("+pending.executables+")"}</p>
+          <CompareVersions key={row.package.installationId+pending.versionRef} row={row} target={pending.versionRef}/>
         </>}
       <div className={css.actions}>
         <button disabled={busy} onClick={()=>review(null)}>Cancel</button>
@@ -436,6 +577,7 @@ function Collection({scope,learningHref,classroomHref}) {
   const [attempt,retry]=useState(0);
   const [adding,add]=useState(false),[installed,confirm]=useState("");
   const [formKey,resetForm]=useState(0);
+  const [history,update]=useState([]);
   const refresh=()=>retry(n=>n+1);
   function finished(handle,where){
     search(handle);
@@ -523,7 +665,7 @@ function Collection({scope,learningHref,classroomHref}) {
           search(name);select("");confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
           add(false);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/>
-        <PersonalSkill key={formKey} visible={adding} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
+        <PersonalSkill key={formKey} history={history} update={update} visible={adding} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
       {scope==="" && <SkillAccess revision={attempt} onSaved={review=>{
         if(review.packages.some(item=>item.guidance))refresh();
         const blocked=review.packages.some(r=>r.skillId==="socratic-tutor" && r.workspace===false);

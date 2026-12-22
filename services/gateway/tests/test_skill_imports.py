@@ -83,6 +83,30 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200)
         return next(r["package"]["origin"] for r in result.json()["skills"] if r.get("package"))
 
+    def test_installed_text_comparison_never_switches_versions(self):
+        self.post("install", self.review())
+        old = self.current()
+        original = self.files["book/SKILL.md"]
+        self.files["book/SKILL.md"] += "\nShow a second example."
+        self.post("install", self.review())
+        now = self.current()
+        target = now["versions"][-1]
+        url = "/gateway/skill-library/packages/compare"
+        payload = {key:now[key] for key in ("skillId","installationId","versionRef","revision")}
+        payload["target"] = target
+        self.assertEqual(now["versionRef"], old["versionRef"])
+        self.assertNotEqual(now["versionRef"], target)
+        self.assertNotEqual(self.client.post(url,json=payload).status_code,200)
+        for key in payload:
+            wrong = old["revision"] if key == "revision" else "other"
+            response = self.client.post(url, headers=self.headers, json={**payload,key:wrong})
+            self.assertEqual(response.status_code,409)
+            self.assertNotIn("Show a second example", response.text)
+        good = self.client.post(url, headers=self.headers, json=payload)
+        self.assertEqual(good.json(), dict(current=original, proposed=self.files["book/SKILL.md"]))
+        self.assertIn("no-store",good.headers["cache-control"])
+        self.assertEqual(now, self.current())
+
     def test_exact_selection_authority_storage_and_consumption(self):
         self.files["book/scripts/probe.sh"] = "Example text only"
         data = self.review()

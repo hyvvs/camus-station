@@ -247,10 +247,45 @@ def register_skill_library(app, config, session_dependency):
     from skill_access import register_access
     from skill_imports import register_imports
     from skill_guidance import register_guidance
+    from skill_trial import register_trials
+    register_trials(app, library, require_gateway_csrf, require_gateway_session)
     register_guidance(app, config, require_gateway_session)
     register_imports(app, library, require_gateway_csrf, require_gateway_session)
     register_access(app, config, require_gateway_csrf, require_gateway_session)
     register_personal_skills(app, library, require_gateway_csrf, require_gateway_session)
+
+    @app.post("/gateway/skill-library/packages/compare")
+    async def compare(request: Request, response: Response, principal=Depends(require_gateway_csrf)):
+        from personal_skills import instructions
+        from skill_registry import _LOCK
+        response.headers["Cache-Control"] = "private, no-store"
+        if not config.continuous_frontend:
+            raise HTTPException(404, "Not found")
+        if principal.origin != config.authority_origin or request.query_params:
+            raise HTTPException(403, "Use Skills in General.")
+        data = await instructions(request, limit=4096)
+        if (set(data) != {"skillId","installationId","revision","versionRef","target"}
+                or type(data["revision"]) is not int or any(not isinstance(v,str) for k,v in data.items() if k != "revision")):
+            raise HTTPException(400, "Choose an installed version in Skills.")
+        owner, name = principal.owner_id, data["skillId"]
+        registry = SkillRegistry(config.state_dir / "skills")
+        try:
+            with _LOCK:
+                row = registry.detail(owner, name)
+                if (any(row[k] != data[k] for k in ("installationId","revision","versionRef"))
+                        or data["target"] == row["versionRef"] or data["target"] not in row["versions"]):
+                    raise ValueError
+                def read(ref):
+                    raw = registry.verified_package(owner, name, ref)["SKILL.md"]
+                    if len(raw) > 160*1024:
+                        raise HTTPException(413, "These instructions are too large to compare here.")
+                    return raw.decode("utf-8-sig")
+                old, new = read(row["versionRef"]), read(data["target"])
+            if require_gateway_session(request).session_hash != principal.session_hash:
+                raise HTTPException(401, "Session changed. Reopen Skills.")
+            return {"current":old,"proposed":new}
+        except (ValueError, KeyError, TypeError, OSError, SkillNotFound):
+            raise HTTPException(409, "Couldn’t verify both versions. Refresh Skills.") from None
 
     @app.post("/gateway/skill-library/packages/manage")
     async def manage(request: Request, response: Response, principal=Depends(require_gateway_csrf)):

@@ -126,6 +126,51 @@ else:
         expected_classroom = [saved_method] if paired else []
         assert picker("classroom") == ([] if upgrade else expected_classroom)
 
+    def change_grant(headers, worker, choice):
+        state = hub("permissions/review", {"chatId":None}, headers)
+        row, = [r for r in state["workers"] if r["worker"] == worker]
+        result = hub("permissions/decide", {"chatId":None, "skillId":row["token"],
+                     "decision":choice, "review":state["review"]}, headers)
+        value, = [r for r in result["workers"] if r["worker"] == worker]
+        assert value["approved"] == (choice == "always-allow")
+        return value.get("id")
+
+    def readers(grants, allowed):
+        # Use the actual packaged clients with their own reader identities.
+        # Neither the instruction text nor any credential leaves the stack.
+        username = compose("exec","-T","gateway","printenv","GATEWAY_LOCAL_USERNAME").stdout.decode().strip()
+        assert username and len(username) <= 128
+        compose("exec","-T","tutor-core-api","python","-B","-c","""
+import httpx, json, sys
+from deeptutor.services.camus_skill_guard import _read_coach
+name, alias, ok = json.load(sys.stdin)
+with httpx.Client(base_url='http://gateway:8000', timeout=5, trust_env=False) as client:
+    try:
+        answer = _read_coach(client, name, alias)
+    except RuntimeError:
+        assert not ok
+    else:
+        assert ok and len(answer)>100
+""", input=json.dumps([username, grants["partner"], allowed]).encode())
+        if "classroom" in grants:
+            compose("exec","-T","classroom","node","-e","""
+const [id,expected]=process.argv.slice(1);
+fetch("http://gateway:8000/internal/skills/instructions/classroom",{
+ method:"POST", headers:{"Content-Type":"application/json","X-Camus-Reader":process.env.CAMUS_CLASSROOM_SKILLS_KEY},
+ body:JSON.stringify({owner:"user:"+process.env.GATEWAY_INSTALLATION_OWNER_SUBJECT,ids:[id]})
+}).then(async res=>{
+ if(expected==="deny"){if(res.status!==409)process.exitCode=1;return;}
+ const rows=await res.json();
+ if(!res.ok || rows.length!==1 || rows[0].id!==id || rows[0].body.length<100)process.exitCode=1;
+}).catch(()=>{process.exitCode=1;});
+""",grants["classroom"],"allow" if allowed else "deny")
+
+    grants = {}
+    if check_permissions:
+        for actor in (["partner","classroom"] if paired and not upgrade else ["partner"]):
+            grants[actor] = change_grant(before_headers, actor, "always-allow")
+        readers(grants, True)
+
     def worker(stage, state):
         source_file = Path(__file__).with_name("check_delegated_restore.py")
         result = compose("exec", "-T", "-w", "/tmp/gateway", "gateway", "python", "-B", "-",
@@ -141,6 +186,16 @@ else:
             resumed = worker("resume", decisions)
             worker("withdrawn", resumed)
             print("Both delegated queues restored, new worker reviews required, stale schedules refused", flush=True)
+            readers(grants, True)
+            for actor in grants:
+                change_grant(headers, actor, "revoke")
+            readers(grants, False)
+            for actor in grants:
+                assert change_grant(headers, actor, "always-allow") != grants[actor]
+            readers(grants, False)
+            for actor in grants:
+                change_grant(headers, actor, "revoke")
+            print("Worker grants survived restoration and retired selections stayed withdrawn", flush=True)
             states, ticket = packages(headers)
             assert states == {"saved-method": "approved", "pending-method": "ask"}, states
             assert picker("tutor") == [saved_method] and picker("classroom") == expected_classroom

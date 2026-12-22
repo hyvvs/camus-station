@@ -152,7 +152,6 @@ def extract(obj, engine, mode, citation):
 
 async def generate(service, principal, engine, model, options, citation, guard, *, lesson=False, guidance=""):
     """Use the existing model bridge with no history, tool schema, memory or fallback."""
-    bridge = service.app.state.provider_bridge
     mode = options["mode"]
     if lesson and isinstance(citation, list):
         if engine != "classroom" or mode != "sources-only":
@@ -169,6 +168,13 @@ async def generate(service, principal, engine, model, options, citation, guard, 
         messages = prompt(engine,options["question"],citation["quote"],mode,lesson=lesson)
     if guidance:
         messages[0]["content"] += guidance
+    raw = await complete_once(service, principal, engine, model, messages, guard)
+    return validate(raw, engine, mode, citation, lesson=lesson)
+
+
+async def complete_once(service, principal, engine, model, messages, guard):
+    """Single stateless request with the engine's verified model and bounded reply."""
+    bridge = service.app.state.provider_bridge
     body = json.dumps({"model":model["model"],"stream":False,"messages":messages}).encode()
 
     async def receive():
@@ -195,7 +201,7 @@ async def generate(service, principal, engine, model, options, citation, guard, 
             raw = response.body
         if len(raw)>65536:
             refuse()
-        return validate(raw, engine, mode, citation, lesson=lesson)
+        return raw
     except (ConnectionError, httpx.HTTPError, ValueError, UnicodeError, RecursionError):
         raise HTTPException(502, "Study generation stopped. Check Connections & models and try again.") from None
 

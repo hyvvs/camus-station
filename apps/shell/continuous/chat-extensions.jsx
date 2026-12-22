@@ -1,12 +1,32 @@
 "use client";
-import {createContext, useContext} from 'react';
+import {createContext, useContext, useLayoutEffect, useRef} from 'react';
 import {createPortal} from 'react-dom';
 
 export const ChatExtensionsContext = createContext(null);
 const PrimaryComposer = createContext(false);
 
 export function MainComposer({children}) {
-  return <PrimaryComposer.Provider value={true}>{children}</PrimaryComposer.Provider>;
+  const draft=useRef(null);
+  return <PrimaryComposer.Provider value={draft}>{children}</PrimaryComposer.Provider>;
+}
+
+export function useDraftInput(input) {
+  const draft=useContext(PrimaryComposer);
+  useLayoutEffect(()=>{
+    if(!draft)return;
+    draft.current=input;
+    return ()=>{if(draft.current===input)draft.current=null;};
+  },[draft,input]);
+}
+
+export function useTopicWriter(){
+  const draft=useContext(PrimaryComposer);
+  return topic=>{
+    const input=draft?.current?.current;
+    if(!input)throw Error();
+    const previous=input.getValue();
+    input.setValue(previous+(previous && !/\s$/.test(previous)?"\n":"")+topic);
+  };
 }
 
 export function useMainComposer() {

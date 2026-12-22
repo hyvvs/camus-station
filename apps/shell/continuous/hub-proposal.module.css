@@ -19,4 +19,7 @@
 .offer > div > button { width:auto; padding:6px 10px; cursor:pointer; color:inherit; border-radius:8px; }
 .offer > div > button:first-child { background:var(--quiet); font-weight:550; }
 .offer > div > button:focus-visible { outline:2px solid currentColor; }
+.offer input { width:100%; min-width:0; flex:1 1 235px; color:inherit; font:inherit; box-sizing:border-box;
+  background:var(--quiet); padding:7px 9px; border:1px solid var(--rim); border-radius:8px; }
+.offer input:focus-visible { outline:2px solid currentColor; }
 .offer button:disabled { opacity:.65; }
