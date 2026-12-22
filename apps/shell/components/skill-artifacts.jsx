@@ -14,21 +14,35 @@ function LinkAction({name,kind,artifactId,sourceId,Save}){
   </div>;
 }
 
-export function GeneratedLinks({chat,messages,indices,Save}){
+function Original({record,sourceId,scope,Save,history}){
+  const [selected,select]=useState(null);
+  return <>
+    {Save && <LinkAction {...record} sourceId={sourceId} Save={Save}/>}
+    <div className={css.tools}>
+      <button type="button" aria-expanded={!!selected} onClick={()=>select(selected ? null :
+        {sourceId,scope,kind:record.kind,artifactId:record.artifactId})}>
+        {selected?"Close":"Preview"} <bdi>{record.name}</bdi>
+      </button>
+    </div>
+    {selected && <ArtifactViewer compact history={history} item={selected}/>}
+  </>;
+}
+
+export function GeneratedLinks({chat,messages,indices,Save,scope="",history=false}){
   const [result,show]=useState(null);
   useEffect(()=>{
     const controller=new AbortController();
     const update=items=>{if(!controller.signal.aborted)show({items,indices,messages});};
-    artifacts(indices.map(i=>messages[i]),controller.signal).then(update,()=>update(null));
+    artifacts(indices.map(i=>messages[i]),controller.signal,scope).then(update,()=>update(null));
     return ()=>controller.abort();
-  },[indices,messages]);
+  },[indices,messages,scope]);
   if(result?.indices!==indices || result.messages!==messages || !indices.length)return null;
   if(!result.items)return <p>Couldn’t read generated links. Reopen this chat to try again.</p>;
   if(!result.items.length)return null;
   return <section aria-label="Generated files and pages">
-    <strong>Generated files and pages</strong>
-    <p>Save a link to the original. It stays available while you can open the reply and file.</p>
-    {result.items.map(record=><LinkAction key={record.artifactId} {...record} sourceId={chat.id} Save={Save}/>)}
+    {Save && <strong>Generated files and pages</strong>}
+    {Save && <p>Save a link to the original. It stays available while you can open the reply and file.</p>}
+    {result.items.map(record=><Original history={history} key={record.artifactId} record={record} scope={scope} sourceId={chat.id} Save={Save}/>)}
   </section>;
 }
 
@@ -62,7 +76,7 @@ function download(source){
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
 
-export function ArtifactViewer({item}){
+export function ArtifactViewer({item,compact=false,history=false}){
   const [result,show]=useState(null), [attempt,reload]=useState(0);
   const [notice,announce]=useState("");
   useEffect(()=>{
@@ -84,14 +98,14 @@ export function ArtifactViewer({item}){
     <p>Download to review the full file.</p>;
   return <section aria-label="Linked output">
     {error ? <p role="alert">{error}</p> : <>
-      <strong><bdi>{source.name}</bdi></strong>
-      {page ? <InteractivePage item={item} source={source.text}>
+      {!compact && <strong><bdi>{source.name}</bdi></strong>}
+      {page && !item.scope ? <InteractivePage item={item} source={source.text}>
         <p>Text preview · Open the page for offline study controls.</p>
         {textView}
       </InteractivePage> : textView}
     </>}
     <div className={css.tools}>
-      {source && <a href={"/chat/"+encodeURIComponent(item.sourceId)+"?dt_workspace="}>Open in Chat</a>}
+      {!history && source && <a href={"/chat/"+encodeURIComponent(item.sourceId)+"?dt_workspace="+encodeURIComponent(item.scope || "")}>Open in Chat</a>}
       {source && <button type="button" onClick={()=>download(source)}>{page?"Download page source":"Download file"}</button>}
       {source && page && <button type="button" onClick={async()=>{
         try{await navigator.clipboard.writeText(source.text);announce("Source copied.");}

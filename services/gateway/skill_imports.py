@@ -240,6 +240,16 @@ def declared(text, key):
     return match[1].strip().strip("'\"") if match else ""
 
 
+def inactive_files(payload, scripts):
+    """Report archive findings without importing, evaluating or exposing script bodies."""
+    kinds = {"py": "Python", "mjs": "JavaScript module", "js": "JavaScript",
+             "cjs": "CommonJS", "sh": "Shell", "ps1": "PowerShell",
+             "cmd": "Windows command", "bat": "Windows batch", "exe": "Windows binary"}
+    return [dict(path=path, kind=kinds.get(path.lower().rpartition(".")[2], "Possible executable"),
+                 size=len(payload[path]), digest=hashlib.sha256(payload[path]).hexdigest())
+            for path in sorted(scripts)]
+
+
 def content(name, origin, sha, payload, notices, scripts, prefix):
     text = payload["SKILL.md"].decode("utf-8-sig").replace("\r\n", "\n")
     tools = declared(text, "allowed-tools") or declared(text, "tools")
@@ -269,6 +279,7 @@ def content(name, origin, sha, payload, notices, scripts, prefix):
         reasons.append("Use a nonempty SKILL.md up to 16,000 bytes with simple name, title, description or license fields.")
     plain = not reasons
     return dict(name=name, source=origin.label(), digest=sha, files=sorted(payload),
+                **({"inactiveFiles": inactive_files(payload, scripts)} if scripts else {}),
                 instructions=text, description=declared(text, "description")[:400],
                 **({"launcher": form} if form else {}),
                 notices=[dict(path=key, text=value.decode("utf-8-sig")) for key, value in sorted(notices.items())],
@@ -312,7 +323,8 @@ def details(registry, owner, ticket, token, selected):
         fallback = origin.repo.split("/")[1]
     name = _canonical_id(title if re.fullmatch(r"[a-zA-Z0-9._-]+", title) else
                          fallback or "skill-" + audit.sha256[:12])
-    result = content(name, origin, audit.sha256, payload, notices, set(paths) & set(audit.executable_candidates), prefix)
+    scripts = {path[len(prefix):] for path in paths if path in audit.executable_candidates}
+    result = content(name, origin, audit.sha256, payload, notices, scripts, prefix)
     version = "sha256:" + _content_digest(payload, {k: v for k, v in notices.items() if k not in paths})
     blocked = None
     existing = None

@@ -157,6 +157,32 @@ class SkillPermissions:
                 scopes.append("source-" + _digest(skill.verified_source))
             return decision, [self._withdrawal(owner, workspace, scope) for scope in scopes]
 
+    @staticmethod
+    def _pause_key(operation):
+        if operation not in CAPABILITIES:
+            raise ValueError("unknown worker operation")
+        return _digest("camus:paused-worker-operation:" + operation)
+
+    def paused_operations(self, owner, workspace):
+        with _LOCK:
+            choices = self._load(owner, workspace)["workspace"]
+            return sorted(op for op in CAPABILITIES if choices.get(self._pause_key(op)) is False)
+
+    def set_worker_pause(self, owner, workspace, operation, paused):
+        """Apply a veto only. Restoring it cannot grant an operation."""
+        key = self._pause_key(operation)
+        with _LOCK:
+            state = self._load(owner, workspace)
+            if (state["workspace"].get(key) is False) == paused:
+                return
+            # Rotate first. Even a failed write cannot revive pending work.
+            self._withdrawal(owner, workspace, key, rotate=True)
+            if paused:
+                state["workspace"][key] = False
+            else:
+                state["workspace"].pop(key, None)
+            self._save(state)
+
     def agent_decision(self, owner, workspace, chat, skill, path, *, scheduled):
         """A delegated exception can narrow an existing grant or answer a prompt.
 
@@ -170,6 +196,13 @@ class SkillPermissions:
                 separators=(",", ":")).encode()).hexdigest()
             scoped = ReviewedSkill("delegation-" + identity, skill.version, skill.capabilities)
             state = self._load(owner, workspace)
+            for operation in sorted(skill.capabilities):
+                key = self._pause_key(operation)
+                if state["workspace"].get(key) is False:
+                    return Decision("denied", frozenset(), "worker operation paused"), stamps, scoped, True
+                marker = self._withdrawal(owner, workspace, key)
+                if marker is not None:
+                    stamps.append(marker)
             here = self.chat_choice(state, chat, scoped)
             global_choice = state["workspace"].get(scoped.key())
             if base.status == "denied":

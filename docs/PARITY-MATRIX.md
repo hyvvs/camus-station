@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 22 December · S5-01 and partial S5-02/S5-03 · A10, A15, B8, C11, C16, C27 and C28 · [Worker pauses and workspace history](adr/0079-worker-pauses-and-workspace-history.md). A delegated operation veto survives restart and retires old receipts. Named workspace history reopens scoped Chat and notebook originals and verifies published files. Selected scripts are inventoried and remain inactive. External identities, multi-principal sharing and third-party execution remain open.
+
 - 22 December · S5-01 and partial S5-02/S5-03 · A10, A15, B8, C10, C11, C13, C16, C20, C27 and C30 · [Private review cards, skill launchers and study pages](adr/0078-review-cards-and-interactive-pages.md). Channel-bound card decisions, pinned forms in both native draft offers, live original catalogs, explicit full trials and private links, a restricted offline study frame and a reviewed draft handoff. Synthetic and restored scope only. [Checks and remaining work](STATUS.md).
 
 - 22 December · S5-01 and partial S5-02 · A10, A15, B8, C10, C11, C13, C16, C20, C27 and C30 · [Linked questions, study options and generated work](adr/0077-linked-questions-and-generated-work.md). Independent direct-message and answer-saving grants, current link and event checks, study fields and equivalent flags in native launch offers, private bookmarks for generated attachments and HTML answers, source rechecks, text preview, download and link-only removal. [Reproduction and scope](STATUS.md). Other channels and privileged actions, command-specific launchers, full run history, interactive page execution and live-service acceptance stay open.

@@ -2,7 +2,20 @@ import {catalogUrl,projectCatalog} from "./home-study.mjs";
 import {draftMessages} from "./personal-skill-file.mjs";
 
 export const historyGroups={skills:"Skill chats",chats:"Chat",sessions:"Classroom runs",lessons:"Lessons",notes:"Notebooks"};
-export function runPage(group,body){
+export function groupsFor(scope){
+  return scope ? {chats:historyGroups.chats,notes:historyGroups.notes} : historyGroups;
+}
+function requireGroup(group,scope){
+  if(typeof scope!=="string" || !Object.hasOwn(groupsFor(scope),group))throw Error();
+}
+export function runPage(group,body,scope=""){
+  requireGroup(group,scope);
+  if(group==="notes"){
+    if(!Array.isArray(body?.notebooks))throw Error();
+    // Native notebook lists are already data-workspace scoped.
+    body={notebooks:body.notebooks.filter(row=>row && (row.content_workspace_id===undefined ||
+      row.content_workspace_id===scope))};
+  }
   if(group==="sessions"){
     if(!Array.isArray(body))throw Error();
     const statuses={queued:"Queued",running:"Running",succeeded:"Completed",failed:"Failed",cancelled:"Cancelled"};
@@ -16,10 +29,10 @@ export function runPage(group,body){
   }
   if(group==="chats"){
     if(!Array.isArray(body?.sessions))throw Error();
-    body={sessions:body.sessions.filter(row=>row?.content_workspace_id==="" &&
+    body={sessions:body.sessions.filter(row=>row?.content_workspace_id===scope &&
       /^[A-Za-z0-9_-]{1,256}$/.test(row.id ?? row.session_id ?? ""))};
   }
-  return projectCatalog(group,body,"");
+  return projectCatalog(group,body,scope);
 }
 
 export function timeline(groups){
@@ -45,14 +58,16 @@ async function current(url,signal){
   return response.json();
 }
 
-export async function originals(group,offset,signal){
-  const url=group==="sessions"?"/api/agent/sessions":catalogUrl(group,"")+(group==="chats"?"&offset="+offset:"");
+export async function originals(group,offset,signal,scope=""){
+  requireGroup(group,scope);
+  const url=group==="sessions"?"/api/agent/sessions":catalogUrl(group,scope)+(group==="chats"?"&offset="+offset:"");
   const body=await current(url,signal);
-  return {rows:runPage(group,body),more:group==="chats" && body.sessions.length===32};
+  return {rows:runPage(group,body,scope),more:group==="chats" && body.sessions.length===32};
 }
 
-export async function outputMessages(id,signal){
+export async function outputMessages(id,signal,scope=""){
+  if(typeof scope!=="string")throw Error();
   if(!/^[a-zA-Z0-9_-]{1,256}$/u.test(id))throw Error();
-  const body=await current("/native/tutor/api/sessions/"+id+"?dt_workspace=",signal);
-  return draftMessages(body,id).filter(row=>row.role==="assistant");
+  const body=await current("/native/tutor/api/sessions/"+id+"?dt_workspace="+encodeURIComponent(scope),signal);
+  return draftMessages(body,id,scope).filter(row=>row.role==="assistant");
 }

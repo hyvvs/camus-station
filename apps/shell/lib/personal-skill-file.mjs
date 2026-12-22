@@ -11,9 +11,26 @@ export function draftChats(page){
   return projectCatalog("chats",{sessions},"").map(({id,title})=>({id,title}));
 }
 
-export function draftMessages(chat,id){
-  if((chat?.id ?? chat?.session_id)!==id || (chat.content_workspace_id ?? "")!=="" ||
-      !Array.isArray(chat.messages))throw Error("Reopen this chat in General.");
+// A publication lives in a physical workspace, distinct from the data
+// workspace selected in Chat. Keep only the reference bound to this reply.
+function publication(file,scope){
+  if(file?.generated!==true || file.hidden || file.internal || file.origin!=="workspace" ||
+     !/^ws_[a-f0-9]{32}$/u.test(file.workspace_id) || !/^wsi_[a-f0-9]{32}$/u.test(file.workspace_item_id) ||
+     !/^[a-f0-9]{64}$/u.test(file.sha256) || typeof file.filename!=="string" ||
+     !/^[\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}_. -]{0,234}\.(?:md|txt|csv|docx|pptx|xlsx|pdf|png|jpe?g|webp|wav|mp[34]|webm|htm[l]?)$/iu.test(file.filename) ||
+     (file.data_workspace_id!==undefined && file.data_workspace_id!==scope))return [];
+  const path="/files/workspace-items/"+file.workspace_id+"/"+file.workspace_item_id;
+  const url=path+"?dt_workspace="+encodeURIComponent(scope);
+  if(file.url!==url && file.url!=="/native/tutor"+url && (scope || file.url!==path))return [];
+  return [{name:file.filename,path:"/native/tutor"+path,digest:file.sha256}];
+}
+
+export function draftMessages(chat,id,scope=""){
+  // The list exposes content_workspace_id. Native session details use preferences.
+  const selected=chat?.content_workspace_id ?? chat?.preferences?.workspace_id ?? "";
+  if((chat?.id ?? chat?.session_id)!==id || typeof scope!=="string" || selected!==scope ||
+      (chat?.preferences?.workspace_id!=null && chat.preferences.workspace_id!==scope) ||
+      !Array.isArray(chat.messages))throw Error("Reopen this chat in its workspace.");
   const result=[];
   for(const item of chat.messages){
     if(!["user","assistant"].includes(item?.role) || typeof item.content!=="string" ||
@@ -21,11 +38,14 @@ export function draftMessages(chat,id){
        item.status==="error" || item.status==="failed" || item.tool_call_id)continue;
     const value=item.content.replace(/\r\n?/g,"\n");
     const text=(item.role==="user"? value.replace(/^Use the installed merge-socratic-tutor-[a-f0-9]{12} skill for this turn\. Read its guidance with read_skill before answering\.\n\n/,""):value).trim();
-    const generated=item.role==="assistant" && Array.isArray(item.attachments) ?
+    const files=item.role==="assistant" && Array.isArray(item.attachments) ? item.attachments : [];
+    const publications=files.flatMap(file=>publication(file,scope));
+    const generated=!scope && files.length ?
       item.attachments.filter(file=>file?.generated===true && typeof file.url==="string" &&
         !file.hidden && !file.internal && !file.workspace_id && !file.workspace_item_id &&
         /^\/(?:native\/tutor\/)?files\/outputs\//.test(file.url)).map(file=>file.url) : [];
-    if(text || generated.length)result.push({role:item.role,text,...(generated.length?{generated}:{})});
+    if(text || generated.length || publications.length)result.push({role:item.role,text,
+      ...(generated.length?{generated}:{}),...(publications.length?{publications}:{})});
   }
   return result;
 }

@@ -135,7 +135,16 @@ else:
         assert value["approved"] == (choice == "always-allow")
         return value.get("id")
 
-    def readers(grants, allowed):
+    def pause_saving(headers, paused):
+        state = hub("permissions/review", {"chatId": None}, headers)
+        assert state["pausedOperations"] == ([] if paused else ["workspace-write"])
+        result = hub("permissions/decide", {"chatId": None, "skillId": "workspace-write",
+                     "decision": "pause-operation" if paused else "resume-operation",
+                     "review": state["review"]}, headers)
+        assert result["pausedOperations"] == (["workspace-write"] if paused else [])
+        return {r["worker"]: r["id"] for r in result["workers"] if r["approved"]}
+
+    def readers(grants, allowed, *, save=True):
         # Use the actual packaged clients with their own reader identities.
         # Neither the instruction text nor any credential leaves the stack.
         username = compose("exec","-T","gateway","printenv","GATEWAY_LOCAL_USERNAME").stdout.decode().strip()
@@ -143,7 +152,7 @@ else:
         compose("exec","-T","tutor-core-api","python","-B","-c","""
 import httpx, json, sys
 from deeptutor.services.camus_skill_guard import _read_coach
-name, selections, ok = json.load(sys.stdin)
+name, selections, ok, save = json.load(sys.stdin)
 with httpx.Client(base_url='http://gateway:8000', timeout=5, trust_env=False) as client:
     for alias in selections:
         try:
@@ -152,13 +161,13 @@ with httpx.Client(base_url='http://gateway:8000', timeout=5, trust_env=False) as
             assert not ok
         else:
             assert ok and len(answer)>100
-        if alias.startswith(("cs-save-", "cs-telegram-", "cs-slack-", "cs-mattermost-")):
+        if save and alias.startswith(("cs-save-", "cs-telegram-", "cs-slack-", "cs-mattermost-")):
             import os
             result = client.post("/internal/skills/partner-answer",
                 headers={"X-Camus-Reader":os.environ["GATEWAY_INTERNAL_SECRET"]},
                 json=dict(owner=name,id=alias,run="8"*64,text="One reviewed answer"))
             assert result.status_code == (200 if ok and alias.startswith("cs-save-") else 409)
-""", input=json.dumps([username, [v for k,v in grants.items() if k != "classroom"], allowed]).encode())
+""", input=json.dumps([username, [v for k,v in grants.items() if k != "classroom"], allowed, save]).encode())
         if "classroom" in grants:
             compose("exec","-T","classroom","node","-e","""
 const [id,expected]=process.argv.slice(1);
@@ -192,6 +201,12 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
                 ref = hub("saved/save", data, before_headers)
                 copies.append((dict(id=ref["id"],revision=ref["revision"]), data))
         readers(grants, True)
+        if not upgrade:
+            writing = {k:v for k,v in grants.items() if k.startswith("save")}
+            reading = {k:v for k,v in grants.items() if k not in writing}
+            assert len(writing) == 8
+            assert pause_saving(before_headers, True) == reading
+            readers(writing, False)
 
     def worker(stage, state):
         source_file = Path(__file__).with_name("check_delegated_restore.py")
@@ -208,7 +223,18 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
             resumed = worker("resume", decisions)
             worker("withdrawn", resumed)
             print("Both delegated queues restored, new worker reviews required, stale schedules refused", flush=True)
-            readers(grants, True)
+            if not upgrade:
+                readers(writing, False)
+                readers(reading, True)
+                restored = pause_saving(headers, False)
+                assert set(restored) == set(grants)
+                assert all(restored[k] != v for k,v in writing.items())
+                readers(writing, False)
+                grants.update(restored)
+                readers(grants, True, save=False)
+                print("Paused eight writers across restart and refused retired grants after resume", flush=True)
+            else:
+                readers(grants, True)
             for ref, data in copies:
                 row = hub("saved/open",ref,headers)
                 assert all(row[k] == v for k,v in data.items())

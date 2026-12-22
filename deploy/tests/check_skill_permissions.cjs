@@ -35,7 +35,8 @@ async function run(base,out,sid){
         await status(panel,"Blocked here");
       }
       const controls=panel.locator("summary:visible,button:visible");
-      const target=name==="search"?panel.getByLabel("Public GitHub search"):controls.last();
+      const target=name==="search"?panel.getByLabel("Public GitHub search"):
+        name==="inactive-files"?panel.getByText("Python · 24 bytes",{exact:true}):controls.last();
       await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
       for(const field of await controls.all()){
         const box=await field.boundingBox();
@@ -73,6 +74,12 @@ async function run(base,out,sid){
     await status(importer,"alternate");
     assert.equal(await importer.getByText("study-sample",{exact:true}).count(),0);
     await importer.getByRole("button",{name:/alternate/}).click();
+    await importer.getByText("Inactive files (1)",{exact:true}).click();
+    await importer.locator("bdi").filter({hasText:/^run\.py$/}).waitFor();
+    await status(importer,"Python · 24 bytes");
+    assert(!(await importer.innerText()).includes("INACTIVE_FIXTURE_CONTENT"));
+    await checkLayout(importer,"inactive-files");
+    console.log("Inactive executable inventory inspected without loading program contents");
     await importer.getByLabel("MIT",{exact:true}).check();
     await importer.getByLabel(/I verified the origin/).check();
     await filter.fill("unmatched");
@@ -81,6 +88,7 @@ async function run(base,out,sid){
     await filter.fill("demo study");
     await checkLayout(importer,"choices");
     await importer.getByRole("button",{name:/study-sample/}).click();
+    await importer.getByText("Inactive files (1)",{exact:true}).waitFor({state:"detached"});
     assert.equal(await importer.getByLabel("MIT",{exact:true}).isChecked(),false);
     await importer.getByLabel("MIT",{exact:true}).check();
     await importer.getByLabel(/I verified the origin/).check();
@@ -242,6 +250,14 @@ async function run(base,out,sid){
       await panel.getByLabel("Make a private review card").check();
       assert(!await save.isChecked());
       assert.match(await panel.getByText(/^@cs-save-card-/).innerText(),/^@cs-save-card-[0-9a-f]{20} How do seasons change\?$/);
+      await panel.getByText("Worker operations",{exact:true}).click();
+      const writes=panel.getByText(/^Saving files and cards/).locator("..");
+      await button(writes,"Pause");
+      await button(panel,"Confirm");
+      await button(writes,"Resume");
+      assert(!await panel.getByLabel("Make a private review card").count());
+      await button(panel,"Confirm");
+      await panel.getByLabel("Make a private review card").waitFor();
       await button(panel,"Revoke cards");
       await button(panel,"Confirm");
       await panel.getByText(/^@cs-coach-/).waitFor();

@@ -680,6 +680,7 @@ function Collection({scope,learningHref,classroomHref}) {
           search(name);select("");confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
           add(false);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/></div>}
+      {scope && inventory && <OriginalHistory key={scope} scope={scope}/>}
       {scope==="" && <PersonalSkill key={formKey} history={history} update={update} visible={adding}
         add={add} inventory={inventory} onDone={finished} onRefresh={refresh}/>}
 

@@ -107,6 +107,21 @@ class ImportTests(unittest.TestCase):
         self.assertIn("no-store",good.headers["cache-control"])
         self.assertEqual(now, self.current())
 
+    def test_inactive_files_are_local_to_selection_and_identical_after_install(self):
+        import hashlib
+        code = "Harmless test fixture. Never include these bytes in the file review."
+        self.files.update({"book/run.py":code, "book/scripts/lesson.mjs":code,
+                           "other/skip.js":"Unselected"})
+        expected = [dict(path=name, kind=kind, size=len(code), digest=hashlib.sha256(code.encode()).hexdigest())
+                    for name, kind in [("run.py","Python"), ("scripts/lesson.mjs","JavaScript module")]]
+        preview = self.post("details", self.preview())
+        self.post("install", self.review())
+        for info in (preview, self.post("installed", self.selection())):
+            self.assertEqual(info["inactiveFiles"], expected)
+            self.assertNotIn(code, str(info))
+            self.assertIn("review only", info["compatibility"])
+        self.assertFalse(self.current()["enabled"])
+
     def test_exact_selection_authority_storage_and_consumption(self):
         self.files["book/scripts/probe.sh"] = "Example text only"
         data = self.review()

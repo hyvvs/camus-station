@@ -3,6 +3,29 @@ import assert from "node:assert/strict";
 import {originals,outputMessages,runPage,timeline} from "../lib/skill-history.mjs";
 import {pageRequest,plainReply,studyDocument} from "../lib/study-page.mjs";
 
+test("Only selected workspace originals are loaded, including earlier chat pages",async t=>{
+  const scope="class_a", signal=new AbortController().signal,calls=[];
+  t.mock.method(globalThis,"fetch",async url=>{
+    calls.push(url);
+    if(url.includes("notebooks"))return Response.json({notebooks:[{id:"field",name:"Fieldwork"},
+      {id:"old",content_workspace_id:"",name:"General"}]});
+    if(url.includes("/sessions/c?"))return Response.json({id:"c",content_workspace_id:"",
+      messages:[{role:"assistant",content:"Wrong workspace"}]});
+    return Response.json({sessions:[scope,undefined,"","class_b"].map((id,i)=>({
+      id:i?"other"+i:"c",title:"Chat",content_workspace_id:id,message_count:1
+    }))});
+  });
+  const result=await originals("chats",32,signal,scope);
+  assert.deepEqual(result.rows.map(row=>row.href),["/chat/c?dt_workspace=class_a"]);
+  const notes=await originals("notes",0,signal,scope);
+  assert.deepEqual(notes.rows.map(row=>row.href),["/notebooks/field?dt_workspace=class_a"]);
+  await assert.rejects(outputMessages("c",signal,scope));
+  for(const kind of ["sessions","skills","lessons"])await assert.rejects(originals(kind,0,signal,scope));
+  assert.equal(calls.length,3);
+  assert(calls.every(url=>url.includes("dt_workspace=class_a")));
+  assert(calls[0].endsWith("&offset=32"));
+});
+
 test("Original sessions stay scoped, linked skill chats appear once, and runs remain reopenable",async()=>{
   const session={id:"abc",content_workspace_id:"",message_count:2,title:"Sample"};
   const chats=runPage("chats",{sessions:[session,{...session,id:"other",content_workspace_id:"other"},

@@ -234,9 +234,10 @@ registry.stage_update(owner,'study-package', *edition('A revised exercise'),
     expected_revision=row['revision'],installation_id=row['installationId'])
 """)
         if chat_controls:
+            history_scope = ""
             if os.environ.get("CAMUS_CHECK_SKILL_BUILDER")=="1":
                 assert packages and project.startswith("camus-runtime-smoke-")
-                compose('exec','-T','tutor-core-api','python','-B','-',input=b"""
+                fixture = compose('exec','-T','tutor-core-api','python','-B','-',input=b"""
 import asyncio
 from deeptutor.services.session import get_session_store
 
@@ -268,10 +269,36 @@ async def seed():
         attachments=[{"type":"document","filename":"notes.md","mime_type":"text/markdown",
                       "url":"/files/outputs/"+relative,"generated":True}])
 
+    from pathlib import Path
+    from types import SimpleNamespace
+    from deeptutor.services.workspace import get_content_workspace_service
+    from deeptutor.services.workspace.context import workspace_context
+    from deeptutor.services.notebook.service import NotebookManager
+    from deeptutor.services.session.artifact_attachments import artifact_attachments, StreamEventType
+    service = get_content_workspace_service()
+    wid = service.create_workspace("Output history")["workspace_id"]
+    with workspace_context(wid):
+        sid = "synthetic-published"
+        scoped = get_session_store()
+        assert await scoped.get_session(sid) is None
+        await scoped.create_session(title="Seminar results",session_id=sid)
+        await scoped.add_message(sid,"user","Create an exercise.")
+        ctx = service.create_runtime_context(capability="chat",session_id=sid,turn_id="example",workspace_id=wid)
+        with Path(ctx.output_dir,"Exercise.md").open("x", encoding="utf-8") as file:
+            file.write("Published exercise")
+        item, = service.publish(service.binding_by_id(wid), [{"path":ctx.logical_output_dir+"/Exercise.md"}])
+        assert item.generated and item.data_workspace_id == wid
+        event = SimpleNamespace(type=StreamEventType.TOOL_RESULT,metadata={"tool_metadata":{"workspace_items":[item.to_dict()]}})
+        await scoped.add_message(sid,"assistant","Exercise ready",attachments=artifact_attachments(event))
+        NotebookManager().create_notebook("Seminar notes")
+    print("SCOPE="+wid)
+
 asyncio.run(seed())
 """)
+                history_scope = next(line[6:] for line in fixture.stdout.decode().splitlines() if line.startswith("SCOPE="))
             subprocess.run(['node',str(ROOT/'deploy/tests/check_chat_controls.cjs'),
-                            f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=160,check=True)
+                            f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=185,check=True,
+                            env={**os.environ,"CAMUS_OUTPUT_HISTORY_SCOPE": history_scope})
             checks.append('Chat controls on desktop and compact displays in a fresh browser')
             def check_classroom_receipts():
                 if args.paired_skills and os.environ.get("CAMUS_CHECK_SKILL_PICKERS")=="1":
@@ -322,6 +349,7 @@ for(const key of keys){
                 for name,prompt in (("sample","Ask for a worked example."),("change","Ask for a second example.")):
                     with zipfile.ZipFile(out/(name+".zip"),"w") as archive:
                         if name == "sample":
+                            archive.writestr("other/run.py", "INACTIVE_FIXTURE_CONTENT")
                             archive.writestr("other/SKILL.md","---\nname: alternate\ndescription: Review vocabulary\n---\nDraft")
                         archive.writestr("demo/SKILL.md","---\nname: study-sample\n---\n"+prompt)
                         archive.writestr("demo/skill.ui.json",'{"commands":[{"name":"review","label":"Review chapter","fields":[{"name":"chapter","label":"Chapter","type":"number","required":true},{"name":"focus","label":"Focus","type":"choice","options":["Practice","Review"]}]}]}')

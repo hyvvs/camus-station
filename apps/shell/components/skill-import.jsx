@@ -67,6 +67,15 @@ function Contents({item}){
     {item.limitations?.map(reason=><p key={reason}>{reason}</p>)}
     <code dir="ltr">{item.source}</code>
     <code dir="ltr">Archive SHA-256 · {item.digest}</code>
+    {!!item.inactiveFiles?.length && <details>
+      <summary>Inactive files ({item.inactiveFiles.length})</summary>
+      <p>These files are stored for review. Camus does not run them. File types are based on names.</p>
+      {item.inactiveFiles.map(file=><div key={file.path}>
+        <strong><bdi>{file.path}</bdi></strong>
+        <p>{file.kind} · {file.size.toLocaleString()} bytes</p>
+        <code dir="ltr">SHA-256 · {file.digest}</code>
+      </div>)}
+    </details>}
     <details><summary>Files ({item.files.length})</summary>
       {item.files.map(name=><code key={name}>{name}</code>)}</details>
     {item.launcher && <details><summary>Review launcher fields</summary>

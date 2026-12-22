@@ -35,7 +35,17 @@
 .excerpt summary { cursor:pointer; }
 .historySource { max-width:100%; min-width:0; font:inherit; color:inherit; border:1px solid var(--rim); background:var(--quiet); border-radius:10px; padding:8px; }
 .historySource option { color:CanvasText; background:Canvas; }
-.saved .excerptList .excerptList { max-height:none; overflow:visible; }
+.saved .excerptList .excerptList, .originals .excerptList { max-height:none; overflow:visible; }
+.originals { margin-block:10px; }
+.originals .excerptList { margin:0; }
+.originals details[open] { background:var(--quiet); border:1px solid var(--rim); border-radius:12px; padding:4px 12px; }
+.originals .tools { margin:4px 0; gap:4px; }
+.originals .tools button, .originals .actions button { width:auto; max-width:100%; align-items:center;
+  font-weight:550; gap:5px; background:var(--quiet); border:1px solid var(--rim); padding:7px 10px; }
+.originals .tools button bdi { min-width:0; overflow-wrap:anywhere; }
+.originals pre { margin:6px 0; }
+.originals .tools a { padding-inline:8px; }
+.originals .savedRow > button { scroll-margin-block:96px; }
 .saved { padding:0; background:none; border:none; }
 .saved summary { padding:8px 0; font-weight:550; }
 .saved .tools { margin-block:8px; }

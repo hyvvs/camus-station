@@ -12,7 +12,13 @@ const labels = {
   "workspace-read":"Read approved workspace files", "workspace-write":"Save workspace files",
   mcp:"Use connected tools"
 };
+const workerOperations = {
+  "workspace-write":"Saving files and cards", "workspace-read":"Reading files",
+  network:"Network access", exec:"Isolated commands", mcp:"Connected tools"
+};
 const confirmation = {
+  "pause-operation":"Stop delegated skills that need this operation at their next permission check? Saved work and individual decisions stay in place.",
+  "resume-operation":"Restore the existing permission rules? Interrupted jobs still need a new request.",
   "trust-source":"Pre-approve reviewed capabilities from this verified source in General, including scheduled work? Individual blocks still apply.",
   "remove-trust":"Remove this source’s automatic approval? Separate explicit permissions remain in effect.",
   "reset-agents":"Clear agent-specific approvals and refusals in General? Existing skill and source permissions will still apply.",
@@ -169,6 +175,20 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
           {review.trustAll?action("ask","Ask once per skill"):action("trust-all","Trust all skills")}
           {ask(null)}
         </div>}
+        {!inline && review.pausedOperations && <details className={css.advanced}>
+          <summary>Worker operations{review.pausedOperations.length ? " · "+review.pausedOperations.length+" paused" : ""}</summary>
+          <p>Pause delegated skills in General, including scheduled work. These controls can only restrict existing permissions.</p>
+          {Object.entries(workerOperations).map(([key,title])=>{
+            const paused=review.pausedOperations.includes(key);
+            return <div key={key}>
+              <div className={css.setting}>
+                <span>{title}{paused?" · Paused":""}</span>
+                {action(paused?"resume-operation":"pause-operation",paused?"Resume":"Pause",key)}
+              </div>
+              {ask(key)}
+            </div>;
+          })}
+        </details>}
         {review.requests.map(row=><div key={row.token} className={css.entry}>
           <div className={css.title}>
             <strong><bdi>{row.agent==="chat-reminder" && row.engine==="tutor" && row.schedule ? "Chat reminder" : row.agent}</bdi> · <bdi>{row.name}</bdi></strong>

@@ -14,6 +14,48 @@ const lookup=async index=>{
   return {kind,artifactId,sourceId:session.id};
 };
 
+test("Verify native publications against the visible reply, active scope and file contents",async()=>{
+  const workspace_id="ws_"+"1".repeat(32), workspace_item_id="wsi_"+"2".repeat(32);
+  const bytes="A new result";
+  const sha256=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(bytes))).toString("hex");
+  const path="/files/workspace-items/"+workspace_id+"/"+workspace_item_id;
+  for(const scope of ["","course_7"]){
+    const query="?dt_workspace="+scope;
+    const file={origin:"workspace",generated:true,workspace_id,workspace_item_id,sha256,filename:"Study.md",url:path+query};
+    const invalid=[{hidden:true},{internal:true},{generated:false},{url:path+"?dt_workspace=other"},
+      {workspace_item_id:"wsi_"+"3".repeat(32)},{data_workspace_id:"other"},{filename:"../Study.md"},
+      {origin:"upload"},{sha256:""},{url:"https://example.org"+path+query}];
+    const draft={id:"lesson",content_workspace_id:scope,messages:[
+      {role:"assistant",content:"",attachments:invalid.map(change=>({...file,...change}))},
+      {role:"assistant",content:"",attachments:[file]},
+      {role:"assistant",content:"withdrawn",hidden:true,attachments:[file]}
+    ]};
+    const rows=draftMessages(draft,"lesson",scope);
+    const session={...draft,content_workspace_id:undefined,preferences:{workspace_id:scope}};
+    assert.deepEqual(draftMessages(session,"lesson",scope),rows);
+    assert.throws(()=>draftMessages({...session,content_workspace_id:"other"},"lesson",scope));
+    assert.equal(rows.length,1);
+    const refs=await artifacts(rows,signal,scope);
+    assert.deepEqual(refs.map(r=>r.name),["Study.md"]);
+    const item={kind:"file",artifactId:refs[0].artifactId,sourceId:"lesson",scope};
+    let text=bytes, revoked=false;
+    const request=async(url,opts)=>{
+      assert.equal(opts.redirect,"error");
+      if(url==="/native/tutor/api/sessions/lesson"+query)return Response.json(draft);
+      assert.equal(url,"/native/tutor"+path+query);
+      return new Response(text,{status:revoked?403:200});
+    };
+    assert.equal((await openArtifact(item,signal,request)).text,bytes);
+    text="another edition";
+    await assert.rejects(openArtifact(item,signal,request));
+    text=bytes;revoked=true;
+    await assert.rejects(openArtifact(item,signal,request));
+    if(scope)assert.deepEqual(await artifacts(messages.slice(0,1),signal,scope),[]);
+    draft.messages=[];
+    await assert.rejects(openArtifact(item,signal,request));
+  }
+});
+
 test("only expose native generated links and explicitly fenced HTML from replies",async()=>{
   const results=await artifacts([...messages,...messages,{role:"user",text:ref+"private.txt"},
     reply(root+"outputs/chat/a/b/cli/notes.pdf"),

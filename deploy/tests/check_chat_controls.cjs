@@ -571,6 +571,90 @@ async function run(base, out) {
       await originals.getByText(/^Answer 1/).click();
       await originals.getByRole("button",{name:"Link file"}).waitFor();
       await originals.getByRole("button",{name:"Link page"}).waitFor();
+      await originals.getByRole("button",{name:"Preview notes.md"}).click();
+      const nativePreview=originals.getByRole("region",{name:"Linked output"});
+      await nativePreview.getByText("Ice expands.",{exact:true}).waitFor();
+      await originals.getByRole("button",{name:"Close notes.md"}).click();
+      const workspace="ws_"+"1".repeat(32),item="wsi_"+"2".repeat(32);
+      const publication="/files/workspace-items/"+workspace+"/"+item+"?dt_workspace=";
+      const publicationUrl=base+"/native/tutor"+publication;
+      const published="Workspace result";
+      const sha256=require("node:crypto").createHash("sha256").update(published).digest("hex");
+      await page.route(sourceChat,route=>route.fulfill({json:{id:"synthetic-artifacts",content_workspace_id:"",
+        messages:[{role:"assistant",content:"",attachments:[{origin:"workspace",generated:true,
+          filename:"Exercise.md",workspace_id:workspace,workspace_item_id:item,url:publication,sha256}]}]}}));
+      let withdrawn=false;
+      await page.route(publicationUrl,route=>route.fulfill(withdrawn?{status:403}:{body:published}));
+      const example=originals.getByRole("button",{name:/^Generated example/});
+      await example.click();await example.click();
+      await originals.getByText(/^Answer 1/).click();
+      await originals.getByRole("button",{name:"Preview Exercise.md"}).click();
+      await nativePreview.getByText(published,{exact:true}).waitFor();
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:900});
+        assert(await originals.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"History overflow at "+width);
+      }
+      withdrawn=true;
+      await nativePreview.getByRole("button",{name:"Check again"}).click();
+      await nativePreview.getByRole("alert").waitFor();
+      assert(!await nativePreview.locator("pre").count());
+      await page.unroute(sourceChat);
+      await page.unroute(publicationUrl);
+      const older=base+"/native/tutor/api/sessions?limit=32&dt_workspace=&offset=0";
+      await page.route(older,route=>route.fulfill({json:{sessions:Array.from({length:15},(_,i)=>({
+        id:"older"+i,title:"Earlier result "+i,content_workspace_id:"",message_count:2,updated_at:1800000000-i
+      }))}}));
+      await originals.getByRole("button",{name:"Refresh originals"}).click();
+      await originals.getByLabel("Search originals").fill("Earlier result");
+      const earlier=originals.getByRole("button",{name:/^Earlier result/});
+      await earlier.first().waitFor();
+      assert.equal(await earlier.count(),12);
+      await originals.getByRole("button",{name:"Show more originals"}).click();
+      assert.equal(await earlier.count(),15);
+      await page.unroute(older);
+      console.log("Published workspace preview, withdrawal and three widths passed");
+      const scope=process.env.CAMUS_OUTPUT_HISTORY_SCOPE;
+      if(scope){
+        assert.match(scope,/^ws_[a-f0-9]{32}$/);
+        const tab=await browser.newPage({serviceWorkers:"block"});
+        tab.setDefaultTimeout(10000);
+        const seen=[];
+        await tab.route("**/*",route=>{
+          const url=new URL(route.request().url());
+          if(url.origin!==base)return route.abort();
+          if(url.pathname.startsWith("/native/tutor/files/workspace-items/"))seen.push(url);
+          return route.continue();
+        });
+        try{
+          await tab.goto(base+"/skills?dt_workspace="+scope,{waitUntil:"domcontentloaded"});
+          await tab.getByText("Session and output history",{exact:true}).click();
+          const shared=tab.getByRole("region",{name:"Original history"});
+          await shared.getByRole("button",{name:/^Seminar notes/}).waitFor();
+          await shared.getByRole("button",{name:/^Seminar results/}).click();
+          assert(!await shared.getByText(/Generated example/).count());
+          await shared.getByText(/^Answer 1/).click();
+          await shared.getByRole("button",{name:"Preview Exercise.md"}).click();
+          await shared.getByText("Published exercise",{exact:true}).waitFor();
+          const download=tab.waitForEvent("download");
+          await shared.getByRole("button",{name:"Download file"}).click();
+          const exercise=await download;
+          assert.equal(exercise.suggestedFilename(),"Exercise.md");
+          assert.equal(require("node:fs").readFileSync(await exercise.path(),"utf8"),"Published exercise");
+          assert.equal(seen.length,1);
+          assert.equal(seen[0].searchParams.get("dt_workspace"),scope);
+          assert(!await shared.getByRole("button",{name:/^(Link |Save )/}).count());
+          assert((await shared.getByRole("link",{name:"Open in Chat"}).getAttribute("href")).endsWith("?dt_workspace="+scope));
+          for(const width of [1440,390,320]){
+            await tab.setViewportSize({width,height:900});
+            assert(await shared.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            await shared.getByText("Published exercise",{exact:true}).evaluate(el=>
+              el.scrollIntoView({block:"center",behavior:"instant"}));
+            await shared.getByRole("button",{name:"Download file"}).click({trial:true});
+            await tab.screenshot({path:path.join(out,"workspace-history-"+width+".png")});
+          }
+          console.log("Named workspace original Chat, notebook and native publication verified");
+        }finally{await tab.close();}
+      }
       await library.getByText("Session and output history",{exact:true}).click();
       console.log("Original output history, assistant files, pages and full trial reopening passed");
       console.log("Generated file and page links, text-only rendering, withdrawal and removal passed at three widths");

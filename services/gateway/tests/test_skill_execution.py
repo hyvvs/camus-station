@@ -88,6 +88,32 @@ class ExecutionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.dispatch(parent, replace(leaf, job_id="fresh"))
 
+    def test_pause_between_nested_approval_and_handoff_invalidates_jobs_on_both_engines(self):
+        child = self.install("child", {"network"})
+        for skill in (self.sample, child):
+            self.policy.decide(*self.args[:3], skill, "always-allow")
+        for engine in ("tutor", "classroom"):
+            parent = self.root_step("weekly")
+            leaf = SkillDispatch("nested", "coach", "child", child.version, child.capabilities)
+            self.dispatch(parent, engine=engine)
+            pin = self.dispatch(parent, leaf, engine=engine)
+            verify = self.registry.verified_package
+            def pause(*args):
+                payload = verify(*args)
+                if args[1] == "child":
+                    self.policy.set_worker_pause(self.owner, self.workspace, "network", True)
+                return payload
+            with patch.object(self.registry, "verified_package", side_effect=pause):
+                with self.assertRaises(ValueError):
+                    self.dispatch(parent, leaf, pin=pin, engine=engine)
+            self.assertEqual(self.policy.paused_operations(self.owner, self.workspace), ["network"])
+            self.policy.set_worker_pause(self.owner, self.workspace, "network", False)
+            with self.assertRaises(ValueError):
+                self.dispatch(parent, leaf, pin=pin, engine=engine)
+            replacement = replace(parent, job_id="replacement")
+            self.dispatch(replacement, engine=engine)
+            self.dispatch(replacement, replace(leaf, job_id="new-child"), engine=engine)
+
     def test_scheduled_grants_and_parent_revocation_during_child_read(self):
         parent = self.root_step("weekly")
         child = self.install("child", {"network"})
@@ -385,6 +411,21 @@ class PackageApiTests(unittest.TestCase):
             self.assertFalse(workers()[card]["approved"])
             decide(card)
             alias = workers()[card]["id"]
+            if service == "partner":
+                prior = self.access().json()
+                self.assertEqual(self.access(chat,self.access(chat).json(),"pause-operation","workspace-write").status_code,400)
+                paused = self.access(None,prior,"pause-operation","workspace-write").json()
+                self.assertEqual(paused["pausedOperations"],["workspace-write"])
+                self.assertEqual(self.access(None,prior,"resume-operation","workspace-write").status_code,409)
+                resolve("partner",first,200)
+                resolve("partner",alias,409)
+                save(alias)
+                self.assertNotIn(card,workers())
+                self.assertEqual(self.access(None,paused,"resume-operation","workspace-write").status_code,200)
+                resolve("partner",alias,409)
+                save(alias)
+                self.assertFalse(shelf("list",{}).json())
+                alias = workers()[card]["id"]
             resolve("partner",alias,200)
             resolve("tutor",alias,409)
             resolve("classroom",alias,409)

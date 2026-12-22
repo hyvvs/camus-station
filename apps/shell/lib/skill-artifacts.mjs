@@ -32,18 +32,28 @@ function output(path){
     path:"/native/tutor"+prefix+parts.map(encodeURIComponent).join("/")};
 }
 
-export async function artifacts(messages, signal){
+async function digest(bytes){
+  const hash=await crypto.subtle.digest("SHA-256",bytes);
+  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+}
+
+export async function artifacts(messages, signal, scope=""){
   const found=new Map();
   async function add(record){
     if(signal?.aborted || found.size>=64)return;
     const bytes=new TextEncoder().encode(record.path || ("inline-page\n"+record.inline));
-    const hash=await crypto.subtle.digest("SHA-256",bytes);
-    const artifactId=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+    const artifactId=await digest(scope || record.digest ?
+      new TextEncoder().encode(JSON.stringify([scope,record.digest,record.name,record.path,record.inline])) : bytes);
     found.set(artifactId,{...record,artifactId});
   }
   for(const row of messages){
     if(row?.role!=="assistant" || typeof row.text!=="string")continue;
-    for(const url of row.generated || []){
+    for(const file of row.publications || []){
+      if(signal?.aborted || found.size>=64)return [...found.values()];
+      const ext=file.name.split(".").at(-1).toLowerCase();
+      await add({...file,ext,kind:["html","htm"].includes(ext)?"page":"file"});
+    }
+    for(const url of scope ? [] : row.generated || []){
       if(signal?.aborted || found.size>=64)return [...found.values()];
       const record=output(url);
       if(record && ![...found.values()].some(entry=>entry.path===record.path))await add(record);
@@ -62,6 +72,7 @@ export async function artifacts(messages, signal){
       }
       const start=/^\s*(\x60{3,}|~{3,})(.*)$/u.exec(line);
       if(start){fence={marker:start[1],html:/^html$/iu.test(start[2].trim()),lines:[]};continue;}
+      if(scope)continue; // Legacy paths have no workspace binding.
       for(const match of line.matchAll(/(?:^|\s|\]\(|<)(\/(?:native\/tutor\/)?files\/outputs\/[^\s)>]+)/gu)){
         const record=output(match[1]);
         if(record && ![...found.values()].some(entry=>entry.path===record.path))await add(record);
@@ -91,23 +102,26 @@ async function bodyBytes(response){
 }
 
 export async function openArtifact(item,signal,request=fetch){
-  const {kind,artifactId,sourceId}=item;
+  const {kind,artifactId,sourceId,scope=""}=item;
+  if(typeof scope!=="string")throw Error();
+  const query="?dt_workspace="+encodeURIComponent(scope);
   if(!["file","page"].includes(kind) || !/^[A-Za-z0-9_-]{1,256}$/u.test(sourceId) ||
      !/^[0-9a-f]{64}$/u.test(artifactId))throw Error();
-  const session=await request("/native/tutor/api/sessions/"+sourceId+"?dt_workspace=",options(signal));
+  const session=await request("/native/tutor/api/sessions/"+sourceId+query,options(signal));
   if(!session.ok)throw Error();
   const transcript=await session.json();
   let ref;
-  for(const row of draftMessages(transcript,sourceId)){
-    const list=await artifacts([row],signal);
+  for(const row of draftMessages(transcript,sourceId,scope)){
+    const list=await artifacts([row],signal,scope);
     ref=list.find(r=>r.kind===kind && r.artifactId===artifactId);
     if(ref || signal.aborted)break;
   }
   if(!ref || signal.aborted)throw Error();
   if(ref.inline)return {...ref,text:ref.inline,blob:new Blob([ref.inline],{type:"text/plain"})};
-  const response=await request(ref.path+"?dt_workspace=",options(signal));
+  const response=await request(ref.path+query,options(signal));
   if(!response.ok || response.status!==200)throw Error();
   const blob=await bodyBytes(response);
+  if(ref.digest && await digest(await blob.arrayBuffer())!==ref.digest)throw Error();
   const text=["md","txt","csv","html","htm"].includes(ref.ext) ? await blob.text() : null;
   return {...ref,text,blob};
 }

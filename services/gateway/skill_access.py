@@ -9,7 +9,7 @@ from deeptutor_client import git_blob, SOCRATIC_BLOB, LICENSE_BLOB, SOCRATIC_COM
 from skill_delegations import pending
 from skill_registry import SkillRegistry, SkillNotFound, _LOCK as packages_lock
 from skill_chats import SkillChats, ChatNotFound, _LOCK as chats_lock
-from skill_permissions import ReviewedSkill, SkillPermissions, _LOCK as policy_lock
+from skill_permissions import CAPABILITIES, ReviewedSkill, SkillPermissions, _LOCK as policy_lock
 
 
 SPACE = "personal"
@@ -124,6 +124,8 @@ def register_access(app, config, csrf, current):
                           requests=[item[0] for item in requests.values()],
                           sources=[dict(token=key, source=value, trusted=value in state["trustedSources"])
                                    for key, value in source_keys.items()])
+            if not chat_id and config.local_workspace and owner == config.local_subject:
+                result["pausedOperations"] = policy.paused_operations(owner, SPACE)
             if workers:
                 result["workers"] = [offer for offer, _ in workers.values()]
             material = [principal.session_hash, owner, SPACE, stamp, state, result,
@@ -144,7 +146,11 @@ def register_access(app, config, csrf, current):
                     raise HTTPException(409, "Permissions or the installed version changed. Review again.")
                 active()
                 name, choice = data["skillId"], data["decision"]
-                if name is None and not chat_id and choice in ("trust-all", "ask"):
+                if choice in ("pause-operation", "resume-operation"):
+                    if "pausedOperations" not in result or name not in CAPABILITIES:
+                        raise HTTPException(400, "Invalid worker operation.")
+                    policy.set_worker_pause(owner, SPACE, name, choice == "pause-operation")
+                elif name is None and not chat_id and choice in ("trust-all", "ask"):
                     policy.set_trust_all(owner, SPACE, choice == "trust-all")
                 elif name is None and not chat_id and choice == "reset-agents":
                     policy.reset_delegations(owner, SPACE)
