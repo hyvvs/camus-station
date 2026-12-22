@@ -142,11 +142,15 @@ class SkillLibrary:
             origin = origin_for(registry, principal.owner_id, row)
             guidance = None
             if origin and self.config.local_workspace:
-                from skill_guidance import public, project
+                from skill_guidance import public, project, launcher
                 policy = SkillPermissions(self.config.state_dir / "skill-permissions")
                 entry = project(registry, policy, principal.owner_id, row)
                 if entry:
                     guidance = public(entry)
+                    if entry.get("id") and "skill.ui.json" in row["files"]:
+                        form = launcher(registry.verified_package(principal.owner_id, row["skillId"], row["versionRef"]))
+                        if form:
+                            guidance["launcher"] = form
             active = row["versions"].index(row["versionRef"])
             versions = [dict(registry.changes(principal.owner_id, row["skillId"], ref),
                              kind="rollback" if index < active else "update")

@@ -24,4 +24,5 @@
 .offer input { width:100%; min-width:0; flex:1 1 235px; color:inherit; font:inherit; box-sizing:border-box;
   background:var(--quiet); padding:7px 9px; border:1px solid var(--rim); border-radius:8px; }
 .offer input:focus-visible { outline:2px solid currentColor; }
+.preview { width:100%; min-width:0; max-height:8em; overflow:auto; white-space:pre-wrap; padding:8px; border-radius:8px; background:var(--quiet); }
 .offer button:disabled { opacity:.65; }

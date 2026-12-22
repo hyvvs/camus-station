@@ -1,7 +1,8 @@
 "use client";
 import {createContext,useContext,useLayoutEffect,useRef,useState} from "react";
-import {StudyOptions} from "../components/study-options.jsx";
-import {studyPrompt} from "../lib/skill-launch.mjs";
+import {CommandOptions,StudyOptions} from "../components/study-options.jsx";
+import {plainReply} from "../lib/study-page.mjs";
+import {commandPrompt,studyPrompt} from "../lib/skill-launch.mjs";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {activeWorkspaceId} from "./tutor-workspace-scope";
 import {useTopicWriter} from "./chat-extensions.jsx";
@@ -30,7 +31,9 @@ export function HubProposal({engine,options,selected=[],onAdd}){
   const hub=useContext(HubContext), intent=hub?.offer;
   const writeTopic=useTopicWriter();
   const {topic="",fields={},expanded=false}=hub?.draft || {};
-  const prompt=studyPrompt(topic,fields);
+  const {command="",values={}}=hub?.draft || {};
+  const specific=intent?.launcher ? commandPrompt(topic,intent.launcher,command,values) : null;
+  const prompt=specific || studyPrompt(topic,fields);
   const [busy,working]=useState(false),[error,warn]=useState("");
   const request=useRef(null),apply=useRef(null);
   const pick=intent?.engine===engine ? intent : null;
@@ -47,6 +50,21 @@ export function HubProposal({engine,options,selected=[],onAdd}){
     return ()=>{request.current?.abort();request.current=null;};
   },[pick]);
   if(!pick)return null;
+  if(pick.reply)return <div className={css.offer} data-camus-page-reply="">
+    <strong>Page reply</strong>
+    <output dir="auto" className={css.preview}>{pick.reply}</output>
+    <div>
+      <button type="button" onClick={()=>{
+        try{
+          if(engine!=="tutor" || location.pathname!==pick.path || activeWorkspaceId()!=="" || !plainReply(pick.reply))throw Error();
+          writeTopic(pick.reply);
+          pick.dismiss();
+        }catch{warn("Check the conversation and draft, then try again.");}
+      }}>Add reply to draft</button>
+      <button type="button" onClick={pick.dismiss}>Dismiss</button>
+    </div>
+    {error && <span role="alert">{error}</span>}
+  </div>;
   async function add(){
     if(request.current || !apply.current)return;
     const {text}=prompt;
@@ -78,7 +96,10 @@ export function HubProposal({engine,options,selected=[],onAdd}){
       dir="auto" maxLength={1500} disabled={busy} value={topic}
       onChange={event=>{hub.change({topic:event.target.value});warn("");}}
       onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter")event.preventDefault();}}/>}
-    {!existing && <StudyOptions fields={fields} prompt={prompt} busy={busy}
+    {!existing && pick.launcher && <CommandOptions launcher={pick.launcher} command={command} values={values} busy={busy}
+      change={patch=>{hub.change(patch);warn("");}}/>}
+    {!existing && specific?.text && <output aria-label="Draft preview" dir="auto" className={css.preview}>{specific.text}</output>}
+    {!existing && !specific && <StudyOptions fields={fields} prompt={prompt} busy={busy}
       expanded={expanded} expand={value=>hub.change({expanded:value})}
       change={value=>{hub.change({fields:value});warn("");}}/>}
     <div>

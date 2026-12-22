@@ -59,9 +59,13 @@ class SkillTrialTests(unittest.TestCase):
         call("save",dict(kind="replies",text=" "),400)
         call("save",dict(kind="tutor",text="a"*131073),400)
         records = [original,{**original,"instructions":"Another version"}]
+        trial=dict(kind="trial",engine="tutor",model="Example",provider="Local",instructions="Ask first",question="Why?",text="Think")
+        for bad in [dict(engine="bad"),dict(path="no"),dict(question="a"*2001),dict(provider=None)]:
+            call("save",{**trial,**bad},400)
+        records.extend([trial,{**trial,"engine":"classroom"}])
         for kind in ("tutor","classroom","replies"):
             records.append(dict(kind=kind,text="Example <script>"))
-        for kind in ("notes","lessons","skills"):
+        for kind in ("notes","lessons","skills","sessions"):
             call("save",dict(kind=kind,sourceId="../missing"),400)
             call("save",dict(kind=kind,sourceId="native",title="not stored"),400)
             records.append(dict(kind=kind,sourceId="native-01"))

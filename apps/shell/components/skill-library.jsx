@@ -3,6 +3,7 @@
 import {useContext, useEffect, useRef, useState} from "react";
 import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, Search, Shapes} from "lucide-react";
 import {StudyHomeContext} from "./frame-boundary.jsx";
+import {OriginalHistory} from "./skill-history.jsx";
 import {GeneratedLinks} from "./skill-artifacts.jsx";
 import {SaveCopy,SavedItems,downloadText,saveMarkdown} from "./saved-skills.jsx";
 import PackageImport from "./skill-import.jsx";
@@ -189,6 +190,12 @@ function DraftTrials({visible,values,unavailable,restore,disabled,history,update
             {row.answer && <button type="button" onClick={()=>downloadText(row.question+"\n\n"+row.answer+"\n",
               "camus-trial.txt")}>Download result</button>}
             {row.answer && <SaveCopy label="Save answer" read={()=>({kind:row.engine,text:row.answer})}/>}
+            {row.answer && <details>
+              <summary>Keep full trial</summary>
+              <p>Save the instructions, question, answer, model and provider in your private history.</p>
+              <SaveCopy label="Save full trial" read={()=>({kind:"trial",engine:row.engine,provider:row.provider,
+                model:row.model,instructions:row.instructions,question:row.question,text:row.answer})}/>
+            </details>}
 
             {removing===row.id ? <>
               <button type="button" onClick={()=>remove(null)}>Keep</button>
@@ -299,6 +306,7 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
     }
   }
   return <>
+    <OriginalHistory Save={SaveCopy}/>
     <SavedItems disabled={busy || !!pending || !!source || !!review} restore={draft=>{
       add(true);propose(draft);
       requestAnimationFrame(()=>document.getElementById("personal-skill")?.scrollIntoView({block:"start"}));

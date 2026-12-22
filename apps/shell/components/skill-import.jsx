@@ -69,6 +69,11 @@ function Contents({item}){
     <code dir="ltr">Archive SHA-256 · {item.digest}</code>
     <details><summary>Files ({item.files.length})</summary>
       {item.files.map(name=><code key={name}>{name}</code>)}</details>
+    {item.launcher && <details><summary>Review launcher fields</summary>
+      {item.launcher.commands.map(command=><p key={command.name}>
+        <strong>{command.label}</strong> {command.fields.map(f=>f.label+(f.required?" (required)":"")).join(" · ")}
+      </p>)}
+    </details>}
     <details><summary>Read instructions</summary><pre dir="auto">{item.instructions}</pre></details>
     <button type="button" onClick={copy}>Copy skill text</button>
     <span role="status">{notice}</span>

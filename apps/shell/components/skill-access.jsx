@@ -17,6 +17,7 @@ const confirmation = {
   "remove-trust":"Remove this source’s automatic approval? Separate explicit permissions remain in effect.",
   "reset-agents":"Clear agent-specific approvals and refusals in General? Existing skill and source permissions will still apply.",
   "worker-allow":"Allow this worker to use this version when selected? Its instructions go to the chosen model for that task. No extra tools, channels or scheduled access.",
+  "card-allow":"Allow this worker to create a private review card only when you choose it for a question? It saves just the final answer in Skills. It cannot read other cards, attachments or chat history.",
   "save-allow":"Let this Partner skill save a copy of the final text in Skills only when you choose Save answer? No chat history, attachments or access to other files.",
   "channel-allow":"Allow Socratic questions from your linked accounts on this service? Only direct messages can use this selection. The question goes through the channel and the chosen model.",
   "channel-save":"Let this channel save the final text in your personal Skills library for questions marked Save answer? Groups, attachments and chat history are excluded.",
@@ -43,13 +44,14 @@ function status(row) {
 
 const channels={telegram:"Telegram",slack:"Slack",mattermost:"Mattermost"};
 
-function PartnerStart({id,saveId,channel}){
-  const [save,setSave]=useState(false);
+function PartnerStart({id,saveId,cardId,channel}){
+  const [operation,choose]=useState("");
   const target=channel?"a direct message to your linked "+channel+" bot":"a private Partner chat in General";
   const [topic,edit]=useState(""), [result,notify]=useState("");
   const [fields,configure]=useState({});
   const prompt=studyPrompt(topic,fields);
-  const message="@"+(save && saveId ? saveId : id)+" "+prompt.text.replaceAll("\n"," · ");
+  useEffect(()=>{choose("");notify("");},[id,cardId,saveId]);
+  const message="@"+((operation==="answer"?saveId:operation==="card"?cardId:null) || id)+" "+prompt.text.replaceAll("\n"," · ");
   async function copy(){
     try{await navigator.clipboard.writeText(message);notify("Copied. Paste into "+target+".");}
     catch{notify("Select and copy the message below.");}
@@ -57,8 +59,10 @@ function PartnerStart({id,saveId,channel}){
   return <details className={css.start}>
     <summary>{channel?"Prepare a "+channel+" question":"Prepare a Partner question"}</summary>
     <p>For one message in {target}. Nothing is sent here.</p>
-    {saveId && <div className={css.actions}><label><input type="checkbox" checked={save}
-      onChange={event=>{setSave(event.target.checked);notify("");}}/> Save answer in Skills</label></div>}
+    {saveId && <div className={css.actions}><label><input type="checkbox" checked={operation==="answer"}
+      onChange={event=>{choose(event.target.checked?"answer":"");notify("");}}/> Save answer in Skills</label></div>}
+    {cardId && <div className={css.actions}><label><input type="checkbox" checked={operation==="card"}
+      onChange={event=>{choose(event.target.checked?"card":"");notify("");}}/> Make a private review card</label></div>}
     <label>{channel?channel+" question":"Question"}<input value={topic} maxLength={1500} dir="auto"
       onChange={event=>{edit(event.target.value);notify("");}}/></label>
     <StudyOptions fields={fields} prompt={prompt} change={value=>{configure(value);notify("");}}/>
@@ -124,7 +128,7 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
     confirm(null);warn("");announce("");working(true);
     try {
       const updated=await gatewayPost("/skill-library/permissions/decide",{
-        chatId,skillId:skillId==="" ? null : skillId,decision:({"worker-allow":"always-allow","save-allow":"always-allow","channel-allow":"always-allow","channel-save":"always-allow","worker-revoke":"revoke","allow-guidance":"always-allow","agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
+        chatId,skillId:skillId==="" ? null : skillId,decision:({"worker-allow":"always-allow","card-allow":"always-allow","save-allow":"always-allow","channel-allow":"always-allow","channel-save":"always-allow","worker-revoke":"revoke","allow-guidance":"always-allow","agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
       });
       if(ticket===generation.current){
         show(updated);announce("Permission saved.");onSaved?.(updated);
@@ -219,7 +223,9 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
           {ask(row.skillId)}
           {review.workers?.filter(item=>item.skillId===row.skillId && !item.blocked && !item.savesFor).map(item=>{
             const channel=channels[item.worker];
-            const writer=review.workers.find(option=>option.savesFor===item.worker && option.skillId===row.skillId);
+            const linked=review.workers.filter(option=>option.savesFor===item.worker && option.skillId===row.skillId);
+            const writer=linked.find(option=>option.operation!=="card");
+            const card=linked.find(option=>option.operation==="card");
             const label=channel || (item.worker==="classroom"?"Classroom":"private Partners");
             const suffix=channel?" from "+channel:"";
             return <div key={item.token} className={css.worker}>
@@ -238,9 +244,17 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
                 </div>
                 {ask(writer.token)}
               </>}
+              {card && <>
+                <div className={css.setting}>
+                  <span>Create review cards · {card.approved?"Allowed":"Off"}</span>
+                  {card.approved ? action("worker-revoke","Revoke cards"+suffix,card.token) :
+                    action("card-allow","Allow cards"+suffix,card.token)}
+                </div>
+                {ask(card.token)}
+              </>}
               {item.approved && (item.worker==="classroom" ?
                 <p>Choose Socratic tutor in the Classroom skill menu for your next lesson.</p> :
-                <PartnerStart key={item.id} id={item.id} channel={channel} saveId={writer?.id}/>)}
+                <PartnerStart key={item.id} id={item.id} channel={channel} saveId={writer?.id} cardId={card?.id}/>)}
             </div>;
           })}
         </div>)}

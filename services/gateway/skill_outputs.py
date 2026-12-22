@@ -1,6 +1,6 @@
 """Owner-selected snapshots in the existing encrypted record store.
 
-The Partner writer has one operation. It cannot read, choose a path, replace
+Each Partner writer has one operation. It cannot read, choose a path, replace
 a record, or use another channel's approval.
 """
 from datetime import datetime, timezone
@@ -13,7 +13,7 @@ from fastapi import Depends, HTTPException, Request, Response
 
 from credential_vault import RevisionConflict
 from personal_skills import instructions, validate
-from skill_guidance import WRITERS, available, packages_lock, policy_lock, stamp
+from skill_guidance import CARD_WRITERS, WRITERS, available, packages_lock, policy_lock, stamp
 from skill_registry import SkillNotFound
 
 KIND = "skill-shelf"
@@ -30,6 +30,14 @@ def text_only(value):
 
 def snapshot(data):
     kind = data.get("kind")
+    if kind == "trial":
+        if (set(data) != {"kind","engine","model","provider","instructions","question","text"}
+                or data["engine"] not in ("tutor","classroom")):
+            raise HTTPException(400, "Choose a completed trial.")
+        for field, limit in (("model",256), ("provider",256), ("question",2000), ("instructions",16000)):
+            if len(text_only(data[field])) > limit:
+                raise HTTPException(400, "Choose a shorter trial.")
+        return dict(data, text=text_only(data["text"]))
     if kind == "version":
         if set(data) != {"kind", "handle", "description", "instructions"}:
             raise HTTPException(400, "Save just the skill text.")
@@ -51,10 +59,12 @@ def snapshot(data):
                 link["label"] = label.strip()
             return link
         raise HTTPException(400, "Choose a file or page from Chat.")
-    if kind in ("lessons", "notes", "skills") and set(data) == {"kind", "sourceId"}:
+    if kind in ("lessons", "notes", "skills", "sessions") and set(data) == {"kind", "sourceId"}:
         # IDs are opaque catalog keys. The reader must resolve them against
         # the current list. Never save a destination URL, title or source text.
         key = data["sourceId"]
+        if kind == "sessions" and (not isinstance(key, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,256}", key)):
+            raise HTTPException(400, "Choose an original Classroom run.")
         if (isinstance(key, str) and key not in (".", "..") and len(key) <= 1536
                 and re.fullmatch(r"(?:[a-zA-Z0-9_.!~*'()-]|%[0-9A-F]{2})+", key)):
             return dict(kind=kind, sourceId=key)
@@ -76,7 +86,7 @@ def store(vault, owner, key, fields):
 
 
 def summary(row):
-    return {k:row[k] for k in ("id", "revision", "kind", "savedAt", "handle", "description", "sourceId", "channel", "label") if k in row}
+    return {k:row[k] for k in ("id", "revision", "kind", "savedAt", "handle", "description", "sourceId", "channel", "label", "engine") if k in row}
 
 
 def register_outputs(app, library, csrf, current):
@@ -102,7 +112,8 @@ def register_outputs(app, library, csrf, current):
                 if not available(cfg, owner, "partner", [alias]):
                     raise HTTPException(409, "Review Partner saving in Skills.")
                 store(app.state.connection_vault, owner, stamp(owner, alias, run),
-                      dict(kind="partner", channel=WRITERS[alias[3:-21]], text=answer))
+                      dict(kind="card" if alias[3:-21] in CARD_WRITERS else "partner",
+                           channel=WRITERS[alias[3:-21]], text=answer))
         except (ValueError, KeyError, OSError, StorageError, SkillNotFound):
             raise HTTPException(409, "Could not save this answer.") from None
         return {"saved": True}
@@ -134,7 +145,7 @@ def register_outputs(app, library, csrf, current):
                 raise HTTPException(409, "This copy changed. Refresh your saved items.")
             if action == "open":
                 return row
-            if row["kind"] == "partner":
+            if row["kind"] in ("partner","card"):
                 # Keep only an empty receipt. A redelivered job cannot recreate deleted text.
                 vault.put(owner, KIND, key, {}, row["revision"])
             else:

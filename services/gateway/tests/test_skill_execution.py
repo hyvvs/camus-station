@@ -378,6 +378,32 @@ class PackageApiTests(unittest.TestCase):
         self.assertEqual(shelf("remove",ref).status_code, 200)
         save(writer)
         self.assertFalse(shelf("list", {}).json())
+        for service in ("partner","slack","mattermost","telegram"):
+            if service not in ("telegram","partner"):
+                decide(service)
+            card = "save-card" + ("" if service=="partner" else "-"+service)
+            self.assertFalse(workers()[card]["approved"])
+            decide(card)
+            alias = workers()[card]["id"]
+            resolve("partner",alias,200)
+            resolve("tutor",alias,409)
+            resolve("classroom",alias,409)
+            save(alias,200)
+            save(alias,200)
+            item, = shelf("list",{}).json()
+            self.assertEqual((item["kind"], item["channel"]),("card",service))
+            self.assertNotIn("text",item)
+            self.assertEqual(shelf("remove",dict(id=item["id"],revision=1)).status_code,200)
+            save(alias)
+            decide(card,"revoke")
+            resolve("partner",alias,409)
+            decide(card)
+            self.assertNotEqual(workers()[card]["id"],alias)
+            resolve("partner",alias,409)
+            if service=="partner":
+                continue
+            if service!="telegram":
+                decide(service,"revoke")
         for service in ("slack","mattermost","telegram"):
             if service != "telegram":
                 decide(service)

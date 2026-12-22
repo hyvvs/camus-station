@@ -2,6 +2,30 @@
 import {studyChoices} from "../lib/skill-launch.mjs";
 import css from "./study-options.module.css";
 
+export function CommandOptions({launcher,command,values,change,busy}){
+  const item=launcher.commands.find(c=>c.name===command);
+  return <section className={css.options} onKeyDown={event=>event.stopPropagation()}>
+    <fieldset disabled={busy}>
+      <label>Skill action
+        <select value={command} onChange={event=>change({command:event.target.value,values:{}})}>
+          <option value="">Plain question</option>
+          {launcher.commands.map(c=><option key={c.name} value={c.name}>{c.label} (/{c.name})</option>)}
+        </select>
+      </label>
+      {item?.fields.map(field=>{
+        const props={value:values[field.name] || "",required:!!field.required,
+          onChange:event=>change({values:{...values,[field.name]:event.target.value}})};
+        return <label key={field.name}>{field.label}{field.required?" *":""}
+          {field.type==="choice" ? <select {...props}><option value="">Choose…</option>
+            {field.options.map(choice=><option key={choice}>{choice}</option>)}</select> :
+            <input {...props} inputMode={field.type==="number"?"numeric":"text"} dir="auto" maxLength={field.type==="number"?4:320}/>}
+        </label>;
+      })}
+    </fieldset>
+    {item && <p>To type this in Plain question, use <code>/{item.name} {item.fields.map(f=>"--"+f.name+" "+(f.options?.[0] || (f.type==="number"?"1":"…"))).join(" ")}</code></p>}
+  </section>;
+}
+
 export function StudyOptions({fields,change,prompt,busy,expanded,expand}) {
   const update=(key,value)=>change({...fields,[key]:value,
     ...(key==="mode"?{with:"",count:""}:{})});

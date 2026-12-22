@@ -20,6 +20,59 @@ def stamp(*fields):
     return hashlib.sha256(json.dumps(fields, separators=(",", ":")).encode()).hexdigest()
 
 
+def launcher(payload):
+    """A pinned, optional form description. No actions, markup or remote fields."""
+    raw = payload.get("skill.ui.json")
+    if raw is None:
+        return None
+    def unique(entries):
+        result = dict(entries)
+        if len(result) != len(entries):
+            raise ValueError("duplicate key")
+        return result
+
+    def name(value):
+        return isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,23}", value)
+
+    def label(value):
+        return (isinstance(value, str) and 1 <= len(value) <= 64
+                and value.strip() == value and value.isprintable()
+                and not re.search(r"[<>]|(?:^|\s)[@/]\S", value))
+
+    try:
+        if len(raw) > 8192:
+            return False
+        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
+        if (not isinstance(data, dict) or set(data) != {"commands"} or
+                not isinstance(data["commands"], list) or not 1 <= len(data["commands"]) <= 8):
+            return False
+        commands = set()
+        for item in data["commands"]:
+            if (not isinstance(item, dict) or set(item) != {"name","label","fields"}
+                    or not name(item["name"]) or item["name"] in commands or not label(item["label"])
+                    or not isinstance(item["fields"], list) or len(item["fields"]) > 6):
+                return False
+            commands.add(item["name"])
+            fields = set()
+            for field in item["fields"]:
+                if (not isinstance(field, dict) or set(field)-{"name","label","type","required","options"}
+                        or not name(field.get("name")) or field["name"] in fields
+                        or not label(field.get("label")) or type(field.get("required",False)) is not bool
+                        or field.get("type") not in ("text","number","choice")):
+                    return False
+                fields.add(field["name"])
+                options = field.get("options")
+                if field["type"] == "choice":
+                    if (not isinstance(options,list) or not 1 <= len(options) <= 12
+                            or not all(map(label,options)) or len(set(options)) != len(options)):
+                        return False
+                elif "options" in field:
+                    return False
+        return data
+    except (ValueError, RecursionError, UnicodeError):
+        return False
+
+
 def parse(payload):
     """Allow a narrow Markdown profile. Never load resources, YAML, code or plugins."""
     raw = payload.get("SKILL.md", b"")
@@ -51,11 +104,11 @@ def reviewed(registry, owner, row):
     if not origin or row["executableCandidates"] or row["skillId"] == "socratic-tutor":
         return None
     prefix = row["selectedSkillFile"][:-8]
-    if any(path != "SKILL.md" and prefix + path not in row["reviewedLicenseFiles"] for path in row["files"]):
+    if any(path not in ("SKILL.md","skill.ui.json") and prefix + path not in row["reviewedLicenseFiles"] for path in row["files"]):
         return None
     payload = registry.verified_package(owner, row["skillId"], row["versionRef"])
     instructions = parse(payload)
-    if not instructions:
+    if not instructions or launcher(payload) is False:
         return None
     activation = stamp(row["versionRef"], row["installationId"], row["enablementRevision"])
     grant = ReviewedSkill(row["skillId"], "sha256:" + activation, frozenset(), verified_source=origin.pin())
@@ -99,6 +152,16 @@ for channel in ("telegram", "slack", "mattermost"):
     WORKERS["save-" + channel] = ("tutor", "linked-" + channel + "-answer", "save-" + channel)
 
 
+# Creating a private practice card is a separate capability decision. Never
+# infer consent from an existing answer writer, or the other way round.
+CARD_WRITERS = {}
+for destination in ("partner", "telegram", "slack", "mattermost"):
+    code = "save-card" + ("" if destination == "partner" else "-" + destination)
+    CARD_WRITERS[code] = destination
+    WORKERS[code] = ("tutor", "private-" + destination + "-card", code)
+WRITERS.update(CARD_WRITERS)
+
+
 def worker_offer(policy, owner, record, grant, worker):
     """The owner chooses a worker separately, even for trusted, zero-tool starters."""
     if not grant or not grant.starter_pack or grant.capabilities or grant.skill_id != "socratic-tutor":
@@ -123,6 +186,7 @@ def worker_offer(policy, owner, record, grant, worker):
                  approved=False)
     if parent:
         offer["savesFor"] = parent["worker"]
+        offer["operation"] = "card" if worker in CARD_WRITERS else "answer"
     if explicit and not offer["blocked"] and decision.status == "approved":
         pin = stamp(owner, scoped.key(), stamps)
         offer.update(approved=True, id="cs-" + slug + "-" + pin[:20], versionRef="sha256:" + pin)

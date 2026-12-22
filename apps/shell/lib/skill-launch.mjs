@@ -7,6 +7,43 @@ export const studyChoices = {
 const flags = ["mode","with","count","level","format"];
 const bad = error => ({error,text:""});
 
+// A package can describe named inputs for its instructions. Never pass raw
+// command text to a native parser or execute a command from a manifest.
+export function commandPrompt(raw,launcher,command="",values={}){
+  const typed=/^\/([a-z][a-z0-9-]*)(?:\s+|$)/u.exec(raw.trim());
+  if(!command && !typed)return null;
+  if(typed && command)return bad("Choose the plain question option before typing a command.");
+  const item=launcher.commands.find(option=>option.name===(typed?.[1] || command));
+  if(!item)return bad("Choose a command listed for this skill.");
+  const parts=typed ? raw.trim().slice(typed[0].length).split(/(?:^|\s+)--(?=\S)/u) : [raw];
+  const topic=parts.shift().trim();
+  const inputs=new Map(Object.entries(values));
+  for(const entry of parts){
+    const pair=/^([a-z][a-z0-9-]*)(?:=|\s+)(.+)$/u.exec(entry);
+    if(!pair || inputs.has(pair[1]))return bad("Check the flags. Give each flag one value.");
+    const value=pair[2].trim();
+    if(value.startsWith('"')!==value.endsWith('"'))return bad("Close the quoted option.");
+    inputs.set(pair[1],value.replace(/^"(.*)"$/u,"$1"));
+  }
+  if([...inputs.keys()].some(key=>!item.fields.some(field=>field.name===key)))
+    return bad("Use only the flags shown for this command.");
+  const safe=s=>s.length<=1500 && !/[\u0000-\u001f]|(?:^|\s)[@/]\S/u.test(s);
+  if(!safe(topic))return bad("Keep mentions and other commands in the native draft.");
+  const lines=[item.label+" ("+item.name+")"];
+  if(topic)lines.push(topic);
+  for(const field of item.fields){
+    const value=(inputs.get(field.name) || "").trim();
+    if(!value && !field.required)continue;
+    if(!value || !safe(value) || value.length>320 ||
+       (field.type==="choice" && !field.options.includes(value)) ||
+       (field.type==="number" && !/^[1-9]\d{0,3}$/u.test(value)))
+      return bad("Check “"+field.label+"”"+(field.type==="number"?". Use a number from 1 to 9999.":"."));
+    lines.push(field.label+": "+value);
+  }
+  const text=lines.join("\n");
+  return text.length<=1500?{text,error:"",structured:true}:bad("Shorten the prompt to 1,500 characters.");
+}
+
 export function studyPrompt(raw, fields={}) {
   if(typeof raw!=="string" || raw.length>1500 || /[\u0000-\u001f]/u.test(raw))
     return bad("Use a single line of up to 1,500 characters.");

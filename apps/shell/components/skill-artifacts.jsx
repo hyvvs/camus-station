@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {artifacts,openArtifact} from "../lib/skill-artifacts.mjs";
+import {InteractivePage} from "./interactive-page.jsx";
 import css from "./skill-library.module.css";
 
 function LinkAction({name,kind,artifactId,sourceId,Save}){
@@ -48,7 +49,7 @@ function pageText(source){
     const node=walk.currentNode;
     if(node.nodeType===Node.TEXT_NODE)parts.push(node.data);
     else if(/^(h[1-6]|p|br|div|li|tr|section|article|pre|blockquote)$/i.test(node.localName))parts.push("\n");
-    else if(/^(td|th)$/i.test(node.localName))parts.push("  ");
+    else if(/^(td|th|label|button|option)$/i.test(node.localName))parts.push("  ");
   }
   return parts.join("").replace(/\n{3,}/g,"\n\n").trim();
 }
@@ -79,12 +80,15 @@ export function ArtifactViewer({item}){
   if(!result)return <p role="status">Checking original…</p>;
   const {error,source,preview}=result;
   const page=item.kind==="page";
+  const textView=preview ? <pre dir="auto" tabIndex={0}>{preview.slice(0,32000)}{preview.length>32000?"…":""}</pre> :
+    <p>Download to review the full file.</p>;
   return <section aria-label="Linked output">
     {error ? <p role="alert">{error}</p> : <>
       <strong><bdi>{source.name}</bdi></strong>
-      {page && <p>Text preview only. Scripts and interactive elements stay disabled.</p>}
-      {preview ? <pre dir="auto" tabIndex={0}>{preview.slice(0,32000)}{preview.length>32000?"…":""}</pre> :
-        <p>Download to review the full file.</p>}
+      {page ? <InteractivePage item={item} source={source.text}>
+        <p>Text preview · Open the page for offline study controls.</p>
+        {textView}
+      </InteractivePage> : textView}
     </>}
     <div className={css.tools}>
       {source && <a href={"/chat/"+encodeURIComponent(item.sourceId)+"?dt_workspace="}>Open in Chat</a>}

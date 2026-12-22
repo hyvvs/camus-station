@@ -4,8 +4,9 @@ import {useEffect,useRef,useState} from "react";
 import {ArtifactViewer} from "./skill-artifacts.jsx";
 import {RefreshCw} from "lucide-react";
 import {gatewayPost} from "../lib/gateway.mjs";
-import {catalogUrl,projectCatalog} from "../lib/home-study.mjs";
+import {originals} from "../lib/skill-history.mjs";
 import {serializeSkill} from "../lib/personal-skill-file.mjs";
+import {InteractivePage} from "./interactive-page.jsx";
 import css from "./skill-library.module.css";
 
 export function downloadText(text,name,type="text/plain"){
@@ -22,7 +23,7 @@ export function saveMarkdown(skill){
 
 const savedPath="/skill-library/saved/";
 const answerLabels={slack:"Slack answer",mattermost:"Mattermost answer",telegram:"Telegram answer"};
-const savedLabels={file:"Generated file",page:"Generated page",tutor:"Chat trial",classroom:"Classroom trial",partner:"Partner answer",replies:"Chat replies"};
+const savedLabels={trial:"Full trial",card:"Review card",file:"Generated file",page:"Generated page",tutor:"Chat trial",classroom:"Classroom trial",partner:"Partner answer",replies:"Chat replies"};
 
 export function SaveCopy({label,read,disabled,onSaved}){
   const [busy,working]=useState(false),[error,warn]=useState(""),[done,mark]=useState(false);
@@ -51,7 +52,7 @@ export function SaveCopy({label,read,disabled,onSaved}){
   </>;
 }
 
-const catalogs={lessons:"Lessons",notes:"Notebooks",skills:"Skill chats"};
+const catalogs={lessons:"Lessons",notes:"Notebooks",skills:"Skill chats",sessions:"Classroom runs"};
 
 // Keep only an ID. Resolve names and destinations through the same live,
 // scoped inventories as Home, including after a rename or withdrawal.
@@ -66,9 +67,7 @@ function useCatalog(kind,active,revision,selection){
     set(null);
     (async()=>{
       try{
-        const response=await fetch(catalogUrl(kind,""),{signal:controller.signal,credentials:"same-origin",cache:"no-store"});
-        if(!response.ok)throw Error();
-        const choices=projectCatalog(kind,await response.json(),"");
+        const {rows:choices}=await originals(kind,0,controller.signal);
         if(live)set({revision,inspect,data:new Map(choices.map(row=>[row.id,row]))});
       }catch{if(live)set({revision,inspect,data:false});}
       finally{clearTimeout(timeout);}
@@ -116,6 +115,7 @@ export function SavedItems({restore,disabled}){
     lessons:useCatalog("lessons",needs("lessons"),rows,item),
     notes:useCatalog("notes",needs("notes"),rows,item),
     skills:useCatalog("skills",needs("skills"),rows,item),
+    sessions:useCatalog("sessions",needs("sessions"),rows,item),
   };
   async function act(action,ref={}){
     const ticket=++request.current;
@@ -145,12 +145,39 @@ export function SavedItems({restore,disabled}){
   },[open]);
   const [query,search]=useState("");
   const generated=kind=>kind==="file" || kind==="page";
-  const filtered=rows.filter(r=>filter==="generated" ? generated(r.kind) &&
-    (r.label || savedLabels[r.kind]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()) : !filter || (filter==="version")===(r.kind==="version"));
+  function title(row){
+    if(row.kind==="card")return "Review card · "+(row.channel==="partner"?"Partner":answerLabels[row.channel]);
+    if(row.kind==="trial")return "Full trial · "+(row.engine==="tutor"?"Chat":"Classroom");
+    if(row.kind==="version")return row.handle;
+    if(generated(row.kind))return (row.label?row.label+" · ":"")+savedLabels[row.kind];
+    if(Object.hasOwn(catalogs,row.kind))return links[row.kind]?.get?.(row.sourceId)?.title || catalogs[row.kind];
+    return answerLabels[row.channel] || savedLabels[row.kind];
+  }
+  async function earlier(){
+    if(!rows.length)return act("list");
+    const ticket=++request.current;
+    let before=rows.at(-1).id;
+    work(true);warn("");confirm(false);
+    try{
+      while(ticket===request.current){
+        const data=await gatewayPost(savedPath+"list",{before});
+        if(ticket!==request.current)return;
+        if(data.length && data.at(-1).id===before)throw Error();
+        list(previous=>[...previous,...data]);
+        extend(data.length===20);
+        if(data.length<20)return;
+        before=data.at(-1).id;
+      }
+    }catch{if(ticket===request.current)warn("History changed. Refresh to try again.");}
+    finally{if(ticket===request.current)work(false);}
+  }
+  const filtered=rows.filter(r=>(filter==="generated" ? generated(r.kind) :
+    !filter || (filter==="version")===(r.kind==="version")) &&
+    title(r)?.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <details className={css.excerpt+" "+css.saved} open={open}
     onToggle={e=>{if(e.target===e.currentTarget){
       toggle(e.currentTarget.open);
-      if(!e.currentTarget.open){choose("");show(null);list([]);warn("");confirm(false);extend(false);}
+      if(!e.currentTarget.open){choose("");search("");show(null);list([]);warn("");confirm(false);extend(false);work(false);}
     }}}>
     <summary>Saved versions and outputs</summary>
     {open && <section aria-label="Saved items">
@@ -159,19 +186,25 @@ export function SavedItems({restore,disabled}){
           <button type="button" key={key} aria-pressed={filter===key} disabled={busy}
             onClick={()=>{choose("");search("");select(key);show(null);confirm(false);}}>{title}</button>)}
         <button type="button" aria-expanded={!!picker} disabled={busy}
-          onClick={()=>{choose(picker?"":"lessons");select("");confirm(false);show(null);}}>
+          onClick={()=>{choose(picker?"":"lessons");select("");search("");confirm(false);show(null);}}>
           {picker?"Close picker":"Link original"}</button>
         <button type="button" aria-label="Refresh saved items" disabled={busy} onClick={()=>act("list")}><RefreshCw size={16}/></button>
       </div>
-      {filter==="generated" && <label className={css.search}><input type="search" aria-label="Find saved links"
-        placeholder="Find by label" value={query} onChange={event=>{search(event.target.value);show(null);confirm(false);}}/></label>}
+      {!picker && <label className={css.search}><input type="search"
+        aria-label={filter==="generated"?"Find saved links":"Search saved history"}
+        placeholder={filter==="generated"?"Find by label":"Find a label, source or type"} value={query}
+        onChange={event=>{search(event.target.value);show(null);confirm(false);}}/></label>}
+      {more && <div className={css.tools}>
+        <button type="button" disabled={busy} onClick={earlier}>Load all earlier items</button>
+      </div>}
       {picker && <LinkPicker kind={picker} choose={choose} available={links[picker]} rows={rows}/>}
       {busy && <p role="status">Updating saved items…</p>}
       {error && <p role="alert">{error}</p>}
       {!busy && !error && !filtered.length && <p>{more?"No matches here. Load earlier items to continue.":
         filter==="generated"?"Select an assistant reply with a file or HTML page under From a chat, then link it here.":
         "Save a draft version, trial answer or selected chat replies to find them here."}</p>}
-      {filtered.map(({id,revision,kind,handle,savedAt,sourceId,channel,label})=>{
+      {filtered.map(row=>{
+        const {id,revision,kind,handle,savedAt,sourceId}=row;
         const artifact=generated(kind);
         const linked=artifact || Object.hasOwn(catalogs,kind);
         const original=linked && links[kind] && links[kind].get(sourceId);
@@ -180,12 +213,17 @@ export function SavedItems({restore,disabled}){
           <button type="button" aria-expanded={active} disabled={busy} onClick={()=>{
             confirm(false);if(active)show(null);else act("open",{id,revision});
           }}>
-            <strong><bdi>{artifact?(label?label+" · "+savedLabels[kind]:savedLabels[kind]):linked?(original?.title || catalogs[kind]):version?handle:answerLabels[channel] || savedLabels[kind]}</bdi></strong>
+            <strong><bdi>{title(row)}</bdi></strong>
             <time dateTime={savedAt}>{new Date(savedAt).toLocaleString()}</time>
           </button>
           {active && <>
             {version && <p dir="auto">{item.description}</p>}
-            {artifact ? <ArtifactViewer item={item}/> : linked ? (original ? <a href={original.href}>Open original · {original.kind}</a> :
+            {kind==="trial" && <>
+              <p><bdi>{item.provider} · {item.model}</bdi></p>
+              <details><summary>Trial instructions</summary><pre dir="auto" tabIndex={0}>{item.instructions}</pre></details>
+              <strong dir="auto">{item.question}</strong>
+            </>}
+            {kind==="card" ? <><InteractivePage item={item} card source={item.text}/><details><summary>Answer text</summary><pre dir="auto" tabIndex={0}>{item.text}</pre></details></> : artifact ? <ArtifactViewer item={item}/> : linked ? (original ? <a href={original.href}>Open original · {original.kind}</a> :
               <p>{links[kind]===null?"Checking access…":"Original unavailable. Refresh to check access."}</p>) :
               <pre dir="auto" tabIndex={0}>{version?item.instructions:item.text}</pre>}
             <div className={css.tools}>
@@ -195,6 +233,8 @@ export function SavedItems({restore,disabled}){
               }}>Use as draft</button>}
               {!linked && <button type="button" onClick={()=>version?saveMarkdown(item):downloadText(item.text,"camus-"+kind+".txt")}>
                 {version?"Download SKILL.md":"Download text"}</button>}
+              {kind==="trial" && <button type="button" onClick={()=>downloadText(
+                [item.engine,item.provider,item.model,item.instructions,item.question,item.text].join("\n\n"),"camus-trial.txt")}>Download full trial</button>}
               {pending ? <>
                 <span>{linked?"Remove just this link?":"Remove just this saved copy?"}</span>
                 <button type="button" onClick={()=>confirm(false)}>Keep</button>

@@ -73,6 +73,13 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   const timeout=setTimeout(()=>propose(null),120000);
   return ()=>clearTimeout(timeout);
  },[offer,pathname,workspace]);
+ const reviewReply=(reply,id)=>{
+  if(workspace!=="" || activeWorkspaceId()!=="" || location.pathname!=="/skills" ||
+     typeof id!=="string" || !/^[a-zA-Z0-9_-]{0,256}$/u.test(id))throw Error();
+  const path=id?"/chat/"+id:"/chat";
+  propose({engine:"tutor",path,reply,dismiss:()=>propose(null)});
+  router.push(path+"?dt_workspace=");
+ };
  const useInDraft=async (row,engine)=>{
   const guidance=row.package?.guidance;
   const destination=guidance?.id ? {engine,id:guidance.id,layer:"package"} : row.targets?.[engine] || row.native;
@@ -81,7 +88,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   if(location.pathname!=="/skills" || activeWorkspaceId()!=="")return;
   const url=engine==="tutor" ? (resumeChat || localHref("/chat")) : "/workspace";
   const path=new URL(url,location.href).pathname;
-  propose({engine,path,id:destination.id,layer:destination.layer,name:row.name,versionRef:guidance?.versionRef||row.versionRef,dismiss:()=>propose(null)});
+  propose({engine,path,id:destination.id,layer:destination.layer,name:row.name,versionRef:guidance?.versionRef||row.versionRef,launcher:guidance?.launcher,dismiss:()=>propose(null)});
   router.push(url);
  };
  const styleReady=useCallback(value=>setStyled(value),[]);
@@ -169,7 +176,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  return <ContinuousFrameContext.Provider value={true}>
   <NativeViewport engine={owner}/><NativeFieldLabels engine={owner}/><NativeModalInteractions engine={owner}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
   <div id="merge-desktop-root"><SessionContinuity contextError={rejected&&!chatUnavailable?'':contextError.message} newChat={chatUnavailable?localHref('/chat'):null} onRetryContext={()=>contextClient.retry()}/><NativeStyles engine={owner} onReady={styleReady}/>
-   <Desktop hasLessonSources={binding?.hasSources} passageBound={binding?.bound} sourceCount={binding?.collection?.length} studyPanel={studyPanel} active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={{...homeContext,useInDraft}}>{children}</StudyHomeContext.Provider>:null}</Desktop>
+   <Desktop hasLessonSources={binding?.hasSources} passageBound={binding?.bound} sourceCount={binding?.collection?.length} studyPanel={studyPanel} active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={{...homeContext,useInDraft,reviewReply}}>{children}</StudyHomeContext.Provider>:null}</Desktop>
    {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}
    {ready&&owner!=='shell'&&styled!==owner&&styled!=='failed'&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
   </div>

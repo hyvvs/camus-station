@@ -256,17 +256,21 @@ def content(name, origin, sha, payload, notices, scripts, prefix):
     ]:
         if any(value in sample for value in markers):
             findings.append(label)
-    from skill_guidance import parse
+    from skill_guidance import parse, launcher
+    form = launcher(payload)
     reasons = []
+    if form is False:
+        reasons.append("This skill.ui.json does not match the supported form fields.")
     if scripts:
         reasons.append("Executable files stay inactive.")
-    if any(path != "SKILL.md" and prefix + path not in notices for path in payload):
+    if any(path not in ("SKILL.md","skill.ui.json") and prefix + path not in notices for path in payload):
         reasons.append("This package includes supporting files that the instruction reader cannot load.")
     if not parse(payload):
         reasons.append("Use a nonempty SKILL.md up to 16,000 bytes with simple name, title, description or license fields.")
     plain = not reasons
     return dict(name=name, source=origin.label(), digest=sha, files=sorted(payload),
                 instructions=text, description=declared(text, "description")[:400],
+                **({"launcher": form} if form else {}),
                 notices=[dict(path=key, text=value.decode("utf-8-sig")) for key, value in sorted(notices.items())],
                 compatibility="Instructions only · Enable and approve in Skills to use" if plain else
                               "Stored for review only · No Chat or Classroom runner",

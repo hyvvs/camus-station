@@ -901,7 +901,9 @@ else:
     @pytest.mark.parametrize("case", ["save","failed-write","write-revoked","channel","group","unlinked",
                                       "wrong-chat","web-prefix","missing-event","unlink","relink","channel-save",
                                       "outbound","late-unlink","queued-relink","cancel-write","error-write","linked-write","linked-cancel",
-                                      "linked-withdraw","other-channel","event-change"])
+                                      "linked-withdraw","other-channel","event-change",
+                                      "card:linked-write","card:linked-cancel","card:linked-withdraw",
+                                      "card:save","card:write-revoked","card:cancel-write","card:error-write"])
     async def test_partner_restricted_workers(partners_root, fake_orchestrator, monkeypatch, case, network):
         import httpx
         from deeptutor.multi_user.context import get_current_user
@@ -909,10 +911,14 @@ else:
         from deeptutor.multi_user import identity
         actor = get_current_user()
         runner = _runner(partners_root, PartnerConfig(name="Ada"))
+        card = case.startswith("card:")
+        case = case.removeprefix("card:")
         writing = case in ("save","failed-write","write-revoked","cancel-write","error-write")
         saving, web = writing or case == "channel-save", writing or case == "web-prefix"
         channel = ("slack" if network != "slack" else "telegram") if case == "other-channel" else network
         prefix = "save" if saving else ("save-" if case.startswith("linked-") else "") + channel
+        if card:
+            prefix = prefix.replace("save","save-card",1)
         alias = "cs-" + prefix + "-" + "4"*20
         msg = _msg("@"+alias+" Help", channel="web" if web else network)
         msg.sender_id = "web" if web else "42|student"

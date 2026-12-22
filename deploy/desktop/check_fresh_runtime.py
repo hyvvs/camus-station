@@ -263,7 +263,7 @@ async def seed():
     assert await store.get_session(sid) is None
     await store.create_session(title="Generated example",session_id=sid)
     await store.add_message(sid,"user","Explain floating ice.")
-    page='<h2>Floating ice</h2><p>Density matters.</p><script>window.injected=1</script><img src="/unrequested-pixel">'
+    page='<h2>Floating ice</h2><p>Density matters.</p><label><input type="radio" name="state" value="Solid">Ice</label><button data-camus-copy="Density">Copy term</button><script>window.injected=1</script><img src="/unrequested-pixel">'
     await store.add_message(sid,"assistant",chr(10).join(("```html", page, "```")),
         attachments=[{"type":"document","filename":"notes.md","mime_type":"text/markdown",
                       "url":"/files/outputs/"+relative,"generated":True}])
@@ -324,6 +324,7 @@ for(const key of keys){
                         if name == "sample":
                             archive.writestr("other/SKILL.md","---\nname: alternate\ndescription: Review vocabulary\n---\nDraft")
                         archive.writestr("demo/SKILL.md","---\nname: study-sample\n---\n"+prompt)
+                        archive.writestr("demo/skill.ui.json",'{"commands":[{"name":"review","label":"Review chapter","fields":[{"name":"chapter","label":"Chapter","type":"number","required":true},{"name":"focus","label":"Focus","type":"choice","options":["Practice","Review"]}]}]}')
                         archive.writestr("LICENSE","SPDX-License-Identifier: MIT\nSynthetic fixture.")
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=170,check=True,

@@ -178,12 +178,16 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
             grants[actor] = change_grant(before_headers, actor, "always-allow")
         copies = []
         if not upgrade:
-            for actor in ("save","telegram","slack","mattermost","save-telegram","save-slack","save-mattermost"):
+            for actor in ("save","telegram","slack","mattermost","save-telegram","save-slack","save-mattermost",
+                          "save-card","save-card-telegram","save-card-slack","save-card-mattermost"):
                 grants[actor] = change_grant(before_headers, actor, "always-allow")
             for data in [dict(kind="version",handle="my-restored",description="Test",instructions="Study one."),
                          dict(kind="version",handle="my-restored",description="Test",instructions="Study two."),
                          dict(kind="page",sourceId="chat_1",artifactId="b"*64),
                          dict(kind="file",sourceId="chat_1",artifactId="c"*64),
+                         dict(kind="sessions",sourceId="run-1"),
+                         dict(kind="trial",engine="classroom",model="Offline",provider="Simulated",
+                              instructions="Study one.",question="How?",text="One step."),
                          dict(kind="classroom",text="Simulated Classroom result.")]:
                 ref = hub("saved/save", data, before_headers)
                 copies.append((dict(id=ref["id"],revision=ref["revision"]), data))
@@ -213,7 +217,9 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
             if copies:
                 answers = [r for r in hub("saved/list",{},headers) if r["kind"]=="partner"]
                 assert sorted(r["channel"] for r in answers) == ["mattermost","partner","slack","telegram"]
-                for answer in answers:
+                cards = [r for r in hub("saved/list",{},headers) if r["kind"]=="card"]
+                assert sorted(r["channel"] for r in cards) == sorted(r["channel"] for r in answers)
+                for answer in answers+cards:
                     ref = dict(id=answer["id"],revision=answer["revision"])
                     assert hub("saved/open",ref,headers)["text"] == "One reviewed answer"
                     hub("saved/remove",ref,headers)

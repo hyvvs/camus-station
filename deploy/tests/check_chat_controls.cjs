@@ -211,7 +211,7 @@ async function run(base, out) {
     await form.getByLabel("Skill handle").fill("draft");
     const transcript=base+"/native/tutor/api/sessions/synthetic-draft?dt_workspace=";
     const outputPath="/files/outputs/workspace/chat/chat/sample/exec/notes.md";
-    const pageSource='<h2>Floating ice</h2><p>Density matters.</p><script>window.injected=1</script><img src="/unrequested-pixel">';
+    const pageSource='<h2>Floating ice</h2><p>Density matters.</p><label><input type="radio" name="state" value="Solid">Ice</label><button data-camus-copy="Density">Copy term</button><script>window.injected=1</script><img src="/unrequested-pixel">';
     const sourceChat=base+"/native/tutor/api/sessions/synthetic-artifacts?dt_workspace=";
     const sourceFile=base+"/native/tutor"+outputPath+"?dt_workspace=";
     let fileReads=0,pixel=0;
@@ -413,6 +413,9 @@ async function run(base, out) {
       await form.getByText("Saved in Skills",{exact:true}).waitFor();
       await press("Save answer");
       await form.getByText("Saved in Skills",{exact:true}).nth(1).waitFor();
+      await form.getByText("Keep full trial",{exact:true}).click();
+      await press("Save full trial");
+      await form.getByText("Saved in Skills",{exact:true}).nth(2).waitFor();
       await press("Clear entry");
       await press("Confirm clear");
       await press("Restore draft");
@@ -447,7 +450,89 @@ async function run(base, out) {
         await file.delete();
       };
       await downloadOutput(/^Download page source$/,"Chat page.html.txt",pageSource);
+      await savedButton(/^Open interactive page$/);
+      const iframe=preview.locator("iframe");
+      assert.equal(await iframe.getAttribute("sandbox"),"allow-scripts");
+      const study=preview.frameLocator("iframe");
+      await study.getByText("Density matters.",{exact:true}).waitFor();
+      assert.equal(await study.locator("script").count(),1);
+      assert.equal(await study.locator("img,iframe,a,form").count(),0);
+      assert.equal(await study.locator("body").evaluate(el=>el.ownerDocument.defaultView.injected),undefined);
+      await study.getByRole("button",{name:"Copy term"}).click();
+      assert.equal(await preview.getByLabel("Review text to copy").inputValue(),"Density");
+      await savedButton(/^Dismiss$/);
+      await study.getByRole("radio").check();
+      await study.getByLabel("Your response").fill("Why does ice float?");
+      await savedButton(/^(Light|Dark) page$/);
+      assert.equal(await study.getByLabel("Your response").inputValue(),"Why does ice float?");
+      await study.getByText("Review reply").click();
+      const reply=preview.getByLabel("Review your reply");
+      assert.equal(await reply.inputValue(),"Solid\nWhy does ice float?");
+      await reply.fill("/unwanted");
+      assert(await preview.getByRole("button",{name:"Review in Chat"}).isDisabled());
+      await reply.fill("Why does ice float?");
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:900});
+        const area=await iframe.boundingBox();
+        assert(area && area.x>=0 && area.x+area.width<=width+1,"Interactive page width");
+        await iframe.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        await page.screenshot({path:path.join(out,"interactive-"+width+".png")});
+      }
+      await page.setViewportSize({width:1440,height:900});
+      await page.route(sourceChat,route=>route.fulfill({status:404}));
+      await savedButton(/^Review in Chat$/);
+      await preview.getByText(/Couldn.t confirm the original/).waitFor();
+      await page.unroute(sourceChat);
+      // A separate isolated tab lets the original builder keep its draft.
+      const tab=await browser.newPage({serviceWorkers:"block"});
+      tab.setDefaultTimeout(16000);
+      try{
+        await tab.route("**/*",route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+        await tab.goto(base+"/skills");
+        await tab.getByText("Saved versions and outputs",{exact:true}).click();
+        const copies=tab.getByRole("region",{name:"Saved items"});
+        await copies.getByRole("button",{name:/^Density/}).click();
+        await copies.getByRole("button",{name:"Open interactive page"}).click();
+        const inside=copies.frameLocator("iframe");
+        await inside.getByLabel("Your response").fill("Why does ice float?");
+        await inside.getByText("Review reply").click();
+        await copies.getByRole("button",{name:"Review in Chat"}).click();
+        const offer=tab.locator("[data-camus-page-reply]:visible");
+        await offer.getByText("Why does ice float?").waitFor();
+        assert.equal(new URL(tab.url()).pathname,"/chat/synthetic-artifacts");
+        assert(!tab.url().includes("float"));
+        const composer=tab.locator("textarea:visible").first();
+        assert.equal(await composer.inputValue(),"");
+        await composer.fill("Continue");
+        await offer.getByRole("button",{name:"Add reply to draft"}).click();
+        assert.equal(await composer.inputValue(),"Continue\nWhy does ice float?");
+        // A synthetic 21-row index puts the private card on the next page.
+        // The separate restore check exercises real worker and vault writes.
+        const card={kind:"card",channel:"partner",id:"a".repeat(64),revision:1,savedAt:"2026-01-02T03:04:05Z"};
+        const prior=Array.from({length:20},(_,i)=>({...card,kind:"partner",id:String(i).padStart(64,"0")}));
+        const savedUrl=base+"/gateway/skill-library/saved/";
+        await tab.route(savedUrl+"list",route=>{
+          const before=route.request().postDataJSON().before;
+          if(before)assert.equal(before,prior.at(-1).id);
+          return route.fulfill({json:before?[card]:prior});
+        });
+        await tab.route(savedUrl+"open",route=>{
+          assert.deepEqual(route.request().postDataJSON(),{id:card.id,revision:1});
+          return route.fulfill({json:{...card,text:"Make a prediction. <img src=missing>"}});
+        });
+        await tab.goto(base+"/skills");
+        await tab.getByText("Saved versions and outputs",{exact:true}).click();
+        await copies.getByLabel("Search saved history").fill("review card");
+        await copies.getByRole("button",{name:"Load all earlier items"}).click();
+        await copies.getByRole("button",{name:/^Review card/}).click();
+        await copies.getByRole("button",{name:"Study this card"}).click();
+        await inside.getByText("Reveal answer").click();
+        await inside.getByText("Make a prediction. <img src=missing>",{exact:true}).waitFor();
+        assert.equal(await inside.locator("img").count(),0);
+        console.log("Earlier saved history and inert private review card reveal verified");
+      }finally{await tab.close();}
       assert.equal(pixel,0);
+      console.log("Interactive study page isolated, reviewed, rechecked and appended to original Chat draft");
       await findLink.fill("");
       await savedButton(/^Generated file/);
       await preview.getByText("Ice expands.").waitFor();
@@ -473,8 +558,24 @@ async function run(base, out) {
       assert.equal(await page.evaluate(async url=>await (await fetch(url,{cache:"no-store"})).text(),sourceFile),"Ice expands.");
       await page.unroute(base+"/unrequested-pixel");
       await savedButton(/^All saved$/);
+      await savedButton(/^Full trial/);
+      await savedItems.getByText("Compare these.",{exact:true}).waitFor();
+      await savedItems.getByText("Trial instructions",{exact:true}).click();
+      await savedItems.getByText("New version text.",{exact:true}).waitFor();
+      await savedItems.getByText(literal,{exact:true}).waitFor();
+      assert(!await savedItems.locator("img").count());
+      await library.getByText("Session and output history",{exact:true}).click();
+      const originals=library.getByRole("region",{name:"Original history"});
+      await originals.getByLabel("Search originals").fill("Generated example");
+      await originals.getByRole("button",{name:/^Generated example/}).click();
+      await originals.getByText(/^Answer 1/).click();
+      await originals.getByRole("button",{name:"Link file"}).waitFor();
+      await originals.getByRole("button",{name:"Link page"}).waitFor();
+      await library.getByText("Session and output history",{exact:true}).click();
+      console.log("Original output history, assistant files, pages and full trial reopening passed");
       console.log("Generated file and page links, text-only rendering, withdrawal and removal passed at three widths");
       await savedButton(/^Chat replies/);
+      await savedItems.getByText("Ask for a counterexample.",{exact:true}).waitFor();
       assert.equal((await savedItems.locator("pre").textContent()).trim(),"Ask for a counterexample.");
       await savedButton(/^Chat trial/);
       await savedItems.getByText(literal,{exact:true}).waitFor();
@@ -519,6 +620,8 @@ async function run(base, out) {
       await savedButton(/^Remove link$/);
       await savedItems.getByText("Remove just this link?").waitFor({state:"detached"});
       for(const [kind,tab,source,payload,target] of [
+        ["sessions","Classroom runs","/api/agent/sessions",
+          [{id:"test-run",title:"Selected original",status:"succeeded"}],"/workspace?session=test-run"],
         ["notes","Notebooks","/native/tutor/api/notebooks?dt_workspace=",
           {notebooks:[{id:"saved-note",name:"Selected original",record_count:2}]},"/notebooks/saved-note?dt_workspace="],
         ["skills","Skill chats","/gateway/skill-chats",

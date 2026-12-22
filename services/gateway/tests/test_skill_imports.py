@@ -214,6 +214,21 @@ class ImportTests(unittest.TestCase):
             self.post("install", data, 409)
         self.assertEqual(self.registry.list(self.owner), [])
 
+    def test_launcher_is_a_data_only_reviewed_form(self):
+        import json
+        from skill_guidance import launcher
+        sample=json.loads('{"commands":[{"name":"review","label":"Review chapter","fields":[{"name":"chapter","label":"Chapter","type":"number","required":true},{"name":"focus","label":"Focus","type":"choice","options":["Practice","Review"]}]}]}')
+        payload=lambda value: {"skill.ui.json":json.dumps(value).encode()}
+        self.assertEqual(launcher(payload(sample)),sample)
+        self.assertIsNone(launcher({}))
+        for raw in [b"{}",b"{",b'{"commands":[],"commands":[]}',b"a"*8193]:
+            self.assertIs(launcher({"skill.ui.json":raw}),False)
+        cmd=sample["commands"][0]
+        for extra in [dict(url="external"),dict(script="exec"),dict(name="bad name"), dict(label="@other"),
+                      dict(fields=[{"name":"bad","type":"password","label":"Test"}]),
+                      dict(fields=cmd["fields"]*2)]:
+            self.assertIs(launcher(payload({"commands":[dict(cmd,**extra)]})),False)
+
     def test_reference_packages_and_richer_manifests_remain_contained(self):
         from skill_guidance import parse, reviewed
         self.post("install", self.review())

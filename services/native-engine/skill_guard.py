@@ -315,12 +315,14 @@ class _AgentLease(_Lease):
                 raise RuntimeError(_STOP)
 
 
-_COACH = re.compile(r"@(cs-(?:coach|save|(?:save-)?(?:telegram|slack|mattermost))-[0-9a-f]{20})(?=\s|$)")
+_COACH = re.compile(r"@(cs-(?:coach|save(?:-card)?|(?:save-(?:card-)?)?(?:telegram|slack|mattermost))-[0-9a-f]{20})(?=\s|$)")
 
 
 def _coach_channel(alias):
     code = alias[3:-21]
-    return "web" if code in ("save", "coach") else code.removeprefix("save-")
+    if code in ("save", "coach", "save-card"):
+        return "web"
+    return code.removeprefix("save-").removeprefix("card-")
 
 
 def _read_coach(client, owner, alias):
