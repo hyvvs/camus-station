@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {commandExample,commandPrompt,studyPrompt} from "../lib/skill-launch.mjs";
+import {commandExample,commandPrompt,commandSuggestions,studyPrompt} from "../lib/skill-launch.mjs";
 
 test("package actions preserve quoted topics, flags and escaped quotes as inert draft text",()=>{
   const item={name:"compare",label:"Compare",fields:[
@@ -36,6 +36,21 @@ test("plain Markdown templates use literal positional and whole-question substit
     "/compare A /other",'/compare "first"tail B',"/compare A --other B",'/compare "" B']){
     assert.ok(commandPrompt(raw,launcher).error,raw);
   }
+});
+
+test("named Markdown fields, flags, quoted positions and suggestions agree",()=>{
+  const fields=["topic","second_book"].map(name=>({name,label:name,type:"text",required:true}));
+  const item={name:"compare",fields,template:"Read $1.\nCompare $2 with $1."};
+  const launcher={commands:[item,{name:"quiz",fields:[]}]};
+  const expected=commandPrompt("",launcher,"compare",{topic:"Ada's work",second_book:"Study notes"});
+  assert.equal(expected.text,"Read Ada's work.\nCompare Study notes with Ada's work.");
+  assert.deepEqual(commandPrompt(`/compare "Ada's work" 'Study notes'`,launcher),expected);
+  assert.deepEqual(commandPrompt("/compare --second_book 'Study notes' --topic Ada's work",launcher),expected);
+  assert.ok(commandPrompt("/compare 'incomplete value",launcher).error);
+  assert.deepEqual(commandSuggestions("/co",launcher),[item]);
+  assert.equal(commandSuggestions("/",launcher).length,2);
+  assert.deepEqual(commandSuggestions("/compare topic",launcher),[]);
+  assert.ok(commandPrompt("/",launcher).error);
 });
 
 test("pinned skill form and typed arguments are identical draft text",()=>{

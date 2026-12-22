@@ -287,9 +287,17 @@ def register_skill_library(app, config, session_dependency):
                         raise HTTPException(413, "These instructions are too large to compare here.")
                     return raw.decode("utf-8-sig"), launcher(package)
                 (old, before), (new, after) = read(row["versionRef"]), read(data["target"])
+                from skill_imports import origin_for
+                pins = {}
+                for key, ref in [("current",row["versionRef"]), ("proposed",data["target"])]:
+                    origin = origin_for(registry, owner, dict(row, versionRef=ref))
+                    if origin and origin.pin():
+                        pins[key] = origin.pin()
             if require_gateway_session(request).session_hash != principal.session_hash:
                 raise HTTPException(401, "Session changed. Reopen Skills.")
             result = {"current":old,"proposed":new}
+            if pins:
+                result["sources"] = pins
             if before is not None or after is not None:
                 result["actions"] = {"current":before, "proposed":after, "changed":before != after}
             return result

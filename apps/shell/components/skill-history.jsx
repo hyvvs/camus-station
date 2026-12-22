@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {groupsFor,originals,outputMessages,timeline,watchWorkspace} from "../lib/skill-history.mjs";
+import {conversationOutputs,historyPageSize,groupsFor,originals,outputMessages,timeline,watchWorkspace} from "../lib/skill-history.mjs";
 import {matchOutputs,outputIndex} from "../lib/skill-artifacts.mjs";
 import {GeneratedLinks} from "./skill-artifacts.jsx";
 import css from "./skill-library.module.css";
@@ -40,7 +40,14 @@ function Replies({id,scope,Save}){
   if(!results.length)return <p>No visible answers yet.</p>;
   const matches=matchOutputs(index,results,kind,query);
   return <section aria-label="Conversation outputs" className={css.excerptList}>
-    {(scope || results.length>1 || index.some(row=>row.files.length) || query || kind) && <div className={css.tools}>
+    {(scope || results.length>1 || index.some(row=>row.files.length) || query || kind) && <OutputFilters {...{query,search,kind,filter}}/>}
+    {!matches.length && <p role="status">No matching answers in this conversation.</p>}
+    {matches.map(({index,files})=><Reply key={index} reply={results[index]} {...{id,scope,results,index,files,Save}}/>)}
+  </section>;
+}
+
+function OutputFilters({query,search,kind,filter}){
+  return <div className={css.tools}>
       <label className={css.search}><input type="search" aria-label="Find an answer or file" placeholder="Find an answer or file"
         value={query} onChange={event=>search(event.target.value)}/></label>
       <select aria-label="Conversation output type" className={css.historySource} value={kind} onChange={event=>filter(event.target.value)}>
@@ -48,9 +55,54 @@ function Replies({id,scope,Save}){
         <option value="file">With files</option>
         <option value="page">With pages</option>
       </select>
-    </div>}
-    {!matches.length && <p role="status">No matching answers in this conversation.</p>}
-    {matches.map(({index,files})=><Reply key={index} reply={results[index]} {...{id,scope,results,index,files,Save}}/>)}
+    </div>;
+}
+
+function AcrossChats({scope,Save}){
+  const [offset,page]=useState(0),[limit,extend]=useState(12);
+  const [query,search]=useState(""),[kind,filter]=useState("");
+  const [snapshot,set]=useState(null);
+  useEffect(()=>watchWorkspace(async signal=>{
+    const data=await conversationOutputs(offset,signal,scope);
+    if(!signal.aborted)set(old=>JSON.stringify(old)===JSON.stringify(data)?old:data);
+  },()=>set(false)),[offset,scope]);
+  const matches=useMemo(()=>snapshot?snapshot.rows.map(row=>({
+    row,answers:matchOutputs(row.index,row.results,kind,query)
+  })).filter(group=>group.answers.length):[],[snapshot,query,kind]);
+  const count=matches.reduce((n,group)=>n+group.answers.length,0);
+  function turn(delta){
+    set(null);
+    extend(12);
+    page(offset+delta*historyPageSize);
+  }
+  let remaining=limit;
+  return <section aria-label="Outputs across chats" className={css.originals}>
+    <p>Page {offset/historyPageSize+1} · Search replies and filenames in up to {historyPageSize} chats on this page.</p>
+    <OutputFilters {...{query,kind}} search={value=>{search(value);extend(12);}} filter={value=>{filter(value);extend(12);}}/>
+    {snapshot===null && <p role="status">Reading conversations…</p>}
+    {(snapshot===false || snapshot?.unavailable) && <p role="status">{snapshot===false?
+      "Conversations are unavailable.":"Some conversations are unavailable."}</p>}
+    {snapshot && !count && <p role="status">No matching answers on this page.</p>}
+    {matches.map(({row,answers})=>{
+      if(remaining<=0)return null;
+      const visible=answers.slice(0,remaining);
+      remaining-=visible.length;
+      return <div key={row.key} className={css.savedRow}>
+        <div className={css.tools}>
+          <strong><bdi>{row.title}</bdi></strong>
+          <a href={row.href}>Open in Chat</a>
+        </div>
+        <div className={css.excerptList}>
+          {visible.map(({index,files})=><Reply key={row.results[index].messageId ?? index}
+            id={row.id} results={row.results} reply={row.results[index]} {...{index,files,scope,Save}}/>)}
+        </div>
+      </div>;
+    })}
+    <div className={css.tools}>
+      {count>limit && <button type="button" onClick={()=>extend(n=>n+12)}>Show more answers</button>}
+      {offset>0 && <button type="button" onClick={()=>turn(-1)}>Newer chats</button>}
+      {snapshot?.more && <button type="button" onClick={()=>turn(1)}>Earlier chats</button>}
+    </div>
   </section>;
 }
 
@@ -137,12 +189,21 @@ function Recent({Save,scope}){
 
 export function OriginalHistory({Save,scope=""}){
   const [open,toggle]=useState(false),[revision,refresh]=useState(0);
+  const [across,choose]=useState(false);
+  const View=across?AcrossChats:Recent;
   return <details className={css.excerpt+" "+css.saved}
-    onToggle={event=>{if(event.target===event.currentTarget)toggle(event.currentTarget.open);}}>
+    onToggle={event=>{
+      if(event.target!==event.currentTarget)return;
+      toggle(event.currentTarget.open);
+      if(!event.currentTarget.open)choose(false);
+    }}>
     <summary>Session and output history</summary>
     {open && <section aria-label="Original history">
-      <Recent key={revision} scope={scope} Save={scope?undefined:Save}/>
-      <div className={css.tools}><button type="button" onClick={()=>refresh(v=>v+1)}>Refresh originals</button></div>
+      <div className={css.tools}>
+        <button type="button" onClick={()=>choose(!across)}>{across?"Back to originals":"Search across chats"}</button>
+        <button type="button" onClick={()=>refresh(v=>v+1)}>Refresh originals</button>
+      </div>
+      <View key={scope+"/"+revision} scope={scope} Save={scope?undefined:Save}/>
     </section>}
   </details>;
 }

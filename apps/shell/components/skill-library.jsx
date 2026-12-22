@@ -406,9 +406,10 @@ function CompareVersions({row,target}){
       <>
       {detail.actions && <p>{detail.actions.changed?"Package actions changed.":detail.actions.current===false?"Both action definitions are unsupported.":"Package actions match."}</p>}
       {detail.current===detail.proposed && <p>The instruction files match.</p>}
-      {(detail.current!==detail.proposed || detail.actions) && <div className={css.comparison}>
+      {(detail.current!==detail.proposed || detail.actions || detail.sources) && <div className={css.comparison}>
         {["current","proposed"].map(key=><div key={key}>
           <strong>{key==="current"?"Current version":"Selected version"}</strong>
+          {detail.sources?.[key] && <p><code dir="ltr">{detail.sources[key]}</code></p>}
           {detail.actions && <PackageActions form={detail.actions[key]}/>}
           {detail.current!==detail.proposed && <pre className={css.instructions} tabIndex={0} dir="auto">{detail[key]}</pre>}
         </div>)}

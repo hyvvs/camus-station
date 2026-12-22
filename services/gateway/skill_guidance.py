@@ -27,8 +27,86 @@ def instruction_file(path):
     return path in ("SKILL.md", "skill.ui.json") or bool(_COMMAND.fullmatch(path))
 
 
+def _command(name, text):
+    """Translate a bounded text-only subset, without loading YAML or evaluating directives."""
+    meta = {}
+    if text.startswith("---"):
+        head, end, text = text[4:].partition("\n---\n") if text.startswith("---\n") else ("", "", "")
+        if not end:
+            return None
+        for line in head.splitlines():
+            key, sep, value = line.partition(":")
+            if (not sep or key not in {"description", "arguments", "argument-hint"} or key in meta
+                    or not value.strip() or len(value) > 160):
+                return None
+            value = value.strip()
+            if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+                value = value[1:-1].strip()
+            meta[key] = value
+    text = text.strip()
+    title = meta.get("description", name.replace("-", " ").capitalize())
+    lines = text.split("\n")
+    if (not title or len(title) > 64 or "$" in title or not text or len(text) > 800 or len(lines) > 24
+            or any(not v.isprintable() or re.search(r"[<>@/#!\x60\\{}]|\]\(", v) for v in [title, *lines])
+            or any(line.strip() in ("---", "...") for line in lines)):
+        return None
+
+    names = []
+    if "arguments" in meta:
+        raw = meta["arguments"]
+        names = [s.strip() for s in raw[1:-1].split(",")] if raw.startswith("[") and raw.endswith("]") else raw.split()
+        if (not 1 <= len(names) <= 6 or len(set(names)) != len(names)
+                or not all(re.fullmatch(r"[a-z][a-z0-9_-]{0,23}", n) for n in names)):
+            return None
+    hint = meta.get("argument-hint", "")
+    if "argument-hint" in meta and (not hint or not hint.isprintable() or re.search(r"[<>@/#!\x60\\{}\x24]", hint)):
+        return None
+
+    # Legacy Camus templates use $1 for the first input. An explicit indexed
+    # reference, a $0 or an arguments declaration selects zero-based shorthand.
+    pattern = re.compile(r"\$(?:ARGUMENTS\[([0-5])\](?!\w)|([0-6])\b|([a-z][a-z0-9_-]*|ARGUMENTS)\b)")
+    slots = list(pattern.finditer(text))
+    if (len(slots) != text.count("$") or len(slots) > 12
+            or any(m[3] == "ARGUMENTS" and text[m.end():].startswith("[") for m in slots)):
+        return None
+    indexed = bool(names) or any(m[1] or m[2] == "0" for m in slots)
+    used = set()
+    parts, start = [], 0
+    for m in slots:
+        if m[3] == "ARGUMENTS":
+            if indexed:
+                return None
+            continue
+        if m[1] is not None:
+            pos = int(m[1])
+        elif m[2] is not None:
+            pos = int(m[2]) if indexed else int(m[2])-1
+        elif m[3] in names:
+            pos = names.index(m[3])
+        else:
+            return None
+        if not 0 <= pos < 6:
+            return None
+        used.add(pos)
+        parts.extend((text[start:m.start()], "$"+str(pos+1)))
+        start = m.end()
+    count = len(names) or len(used)
+    if used != set(range(count)) or (used and any(m[3] == "ARGUMENTS" for m in slots)):
+        return None
+    template = "".join(parts) + text[start:]
+    fields = [dict(name=names[i] if names else f"arg{i+1}",
+                   label=names[i].replace("-", " ").replace("_", " ").capitalize() if names else f"Argument {i+1}",
+                   type="text", required=True) for i in range(count)]
+    result = dict(name=name, label=title, template=template, fields=fields)
+    if template != text:
+        result["originalTemplate"] = text
+    if hint:
+        result["hint"] = hint
+    return result
+
+
 def launcher(payload):
-    """Adapt only static, one-line text templates. Never evaluate package syntax."""
+    """Adapt only static text templates. Never evaluate package syntax."""
     form = _declared_form(payload)
     paths = sorted(path for path in payload if _COMMAND.fullmatch(path))
     if not paths or form is False:
@@ -44,24 +122,10 @@ def launcher(payload):
             body = payload[path].decode("utf-8-sig").replace("\r\n", "\n").strip()
         except UnicodeError:
             return False
-        title = name.replace("-", " ").capitalize()
-        if body.startswith("---"):
-            match = re.fullmatch(r"---\ndescription: *([^\n]{1,64})\n---\n+([^\n]+)", body)
-            if not match:
-                return False
-            title, body = match[1].strip(), match[2].strip()
-        if any(not value or not value.isprintable() or re.search(r"[<>@/#!\x60\\{}]|\]\(", value)
-               for value in (title, body)) or len(body) > 800 or "$" in title:
+        command = _command(name, body)
+        if not command:
             return False
-        slots = re.findall(r"\$(ARGUMENTS|[1-6])\b", body)
-        if body.count("$") != len(slots) or len(slots) > 12:
-            return False
-        numbered = set(slots) - {"ARGUMENTS"}
-        if numbered and ("ARGUMENTS" in slots or numbered != {str(i+1) for i in range(len(numbered))}):
-            return False
-        fields = [dict(name=f"arg{i+1}", label=f"Argument {i+1}", type="text", required=True)
-                  for i in range(len(numbered))]
-        commands.append(dict(name=name, label=title, template=body, fields=fields))
+        commands.append(command)
     return {"commands": commands}
 
 

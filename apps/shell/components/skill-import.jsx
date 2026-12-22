@@ -58,7 +58,8 @@ export function PackageActions({form}){
   if(!form)return <p>{form===false?"Unsupported action definition. Actions stay inactive.":"No package actions."}</p>;
   return form.commands.map(command=><div key={command.name}>
     <p><strong><bdi>{command.label}</bdi></strong> <code dir="ltr">/{command.name}</code></p>
-    {command.template && <p dir="auto">{command.template}</p>}
+    {command.hint && <p dir="auto">{command.hint}</p>}
+    {command.template && <p style={{whiteSpace:"pre-wrap"}} dir="auto">{command.originalTemplate || command.template}</p>}
     {command.fields.map(field=><p key={field.name}>
       <code dir="ltr">--{field.name}</code> <bdi>{field.label}</bdi> · {field.required?"Required":"Optional"} · {field.type==="choice"?
         field.options.map((v,i)=><bdi key={v}>{i?", ":""}{v}</bdi>):field.type==="number"?"1–9999":"Text"}
@@ -102,6 +103,28 @@ function Contents({item,selection}){
     {item.warnings.map(value=><p key={value}>{value}</p>)}
     {selection && item.localTrial && <LocalSkillTrial {...item.localTrial} selection={selection}/>}
   </>;
+}
+
+function TrustedVersions({busy,perform,preview}){
+  const [pins,setPins]=useState(null);
+  const refresh=()=>perform(async()=>{
+    setPins(null);
+    setPins(await post("pins",{}));
+  });
+  return <details onToggle={event=>{if(event.target===event.currentTarget && event.currentTarget.open)refresh();}}>
+    <summary>Trusted GitHub versions</summary>
+    <p>Preview fetches only the selected commit. Review licenses and allow instructions separately.</p>
+    {pins?.length===0 && <p>No trusted GitHub versions in General.</p>}
+    {pins?.map(pin=><div key={pin.token}>
+      <strong dir="ltr">{pin.repo}</strong>
+      <code dir="ltr">{pin.commit}</code>
+      <p>Publisher and repository IDs · {pin.identity}</p>
+      <button type="button" disabled={busy} onClick={()=>preview(()=>({pin:pin.token}))}>
+        Preview {pin.commit.slice(0,12)}
+      </button>
+    </div>)}
+    <button type="button" disabled={busy} onClick={refresh}>Refresh trusted versions</button>
+  </details>;
 }
 
 function FindPackage({busy,perform,preview}){
@@ -199,7 +222,10 @@ export default function PackageImport({onDone,installed}){
       <button disabled={busy} onClick={reopen}>Review installed files</button>
       {installed.remote && <button disabled={busy} onClick={()=>preview(()=>({update:installed}))}>Check GitHub for updates</button>}
     </div> : <>
-      {!bundle && <FindPackage busy={busy} perform={perform} preview={preview}/>}
+      {!bundle && <>
+        <TrustedVersions busy={busy} perform={perform} preview={preview}/>
+        <FindPackage busy={busy} perform={perform} preview={preview}/>
+      </>}
       <p className={css.drop} onDragOver={e=>e.preventDefault()} onDrop={e=>{
         e.preventDefault();
         const files=Array.from(e.dataTransfer.files);

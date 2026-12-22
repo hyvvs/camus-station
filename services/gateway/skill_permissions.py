@@ -246,6 +246,13 @@ class SkillPermissions:
             state["trustedSources"] = sorted(sources)
             self._save(state)
 
+    def trusted_source_receipts(self, owner, workspace):
+        """A removal permanently retires outstanding reviews, even after reapproval."""
+        with _LOCK:
+            state = self._load(owner, workspace)
+            return [(source, self._withdrawal(owner, workspace, "source-" + _digest(source)))
+                    for source in state["trustedSources"]]
+
     def review_state(self, owner, workspace):
         with _LOCK:
             return self._load(owner, workspace), self._withdrawal(owner, workspace, "review")

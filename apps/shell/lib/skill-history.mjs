@@ -1,5 +1,6 @@
 import {catalogUrl,projectCatalog} from "./home-study.mjs";
 import {draftMessages} from "./personal-skill-file.mjs";
+import {outputIndex} from "./skill-artifacts.mjs";
 
 export const historyGroups={skills:"Skill chats",chats:"Chat",sessions:"Classroom runs",lessons:"Lessons",notes:"Notebooks"};
 export function groupsFor(scope){
@@ -119,6 +120,43 @@ export async function originals(group,offset,signal,scope=""){
   const url=group==="sessions"?"/api/agent/sessions":catalogUrl(group,scope)+(group==="chats"?"&offset="+offset:"");
   const body=await current(url,signal);
   return {rows:runPage(group,body,scope),more:group==="chats" && body.sessions.length===32};
+}
+
+// Read transcripts only on explicit request. One extra catalogue row tells
+// us whether to offer an earlier page without fetching that conversation.
+export const historyPageSize=8;
+export async function conversationOutputs(offset,signal,scope=""){
+  if(!Number.isSafeInteger(offset) || offset<0)throw Error();
+  signal.throwIfAborted();
+  const [path,query]=catalogUrl("chats",scope).split("?");
+  const params=new URLSearchParams(query);
+  params.set("limit",historyPageSize+1);
+  params.set("offset",offset);
+  const body=await current(path+"?"+params,signal);
+  signal.throwIfAborted();
+  if(!Array.isArray(body?.sessions))throw Error();
+  const page=runPage("chats",{sessions:body.sessions.slice(0,historyPageSize)},scope);
+  const chats=[...new Map(page.map(row=>[row.id,row])).values()];
+  const rows=new Array(chats.length);
+  let next=0;
+  async function worker(){
+    while(next<chats.length){
+      signal.throwIfAborted();
+      const position=next++,row=chats[position];
+      try{
+        const results=await outputMessages(row.id,signal,scope);
+        signal.throwIfAborted();
+        rows[position]={...row,results,index:outputIndex(results,scope)};
+      }catch{
+        signal.throwIfAborted();
+        // A missing or moved original must not leave even its title behind.
+        rows[position]=null;
+      }
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(3,chats.length)},worker));
+  signal.throwIfAborted();
+  return {rows:rows.filter(Boolean),unavailable:rows.includes(null),more:body.sessions.length>historyPageSize};
 }
 
 export async function outputMessages(id,signal,scope=""){

@@ -1,7 +1,64 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {originals,outputMessages,runPage,timeline} from "../lib/skill-history.mjs";
+import {conversationOutputs,originals,outputMessages,runPage,timeline} from "../lib/skill-history.mjs";
 import {pageRequest,plainReply,studyDocument} from "../lib/study-page.mjs";
+
+test("Cross-chat pages read distinct scoped originals with bounded concurrency and isolate denials",async t=>{
+  const scope="ws_a",signal=new AbortController().signal;
+  const ids=["first","second","other","first","gone","moved","third","fourth","next"];
+  let active=0,peak=0,revoked=false;
+  const calls=[];
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    const {pathname,searchParams}=new URL(url,"https://camus.test");
+    assert.equal(searchParams.get("dt_workspace"),scope);
+    assert.equal(options.cache,"no-store");
+    if(pathname.endsWith("/sessions")){
+      assert.equal(searchParams.get("limit"),"9");
+      return Response.json({sessions:ids.slice(Number(searchParams.get("offset"))).map(id=>({
+        id,title:"Chat "+id,content_workspace_id:id==="other"?"ws_b":scope,message_count:4
+      }))});
+    }
+    const id=pathname.split("/").pop();
+    calls.push(id);
+    peak=Math.max(peak,++active);
+    await new Promise(resolve=>setTimeout(resolve,id==="first"?12:1));
+    active--;
+    if(id==="gone" || (revoked && id==="second"))return new Response("",{status:403});
+    return Response.json({id,preferences:{workspace_id:id==="moved"?"ws_b":scope,selected_branches:{"1":3}},
+      messages:[{role:"user",id:1,content:"Question"},
+        {role:"assistant",id:2,parent_message_id:1,content:"Other branch"},
+        {role:"assistant",id:3,parent_message_id:1,content:"Visible "+id},
+        {role:"assistant",id:4,parent_message_id:3,hidden:true,content:"Internal"}]});
+  });
+  const first=await conversationOutputs(0,signal,scope);
+  assert.equal(peak,3);
+  assert.deepEqual(calls.sort(),["first","fourth","gone","moved","second","third"]);
+  assert(first.more && first.unavailable);
+  assert.deepEqual(first.rows.map(r=>r.id),["first","second","third","fourth"]);
+  assert(!/Question|Internal|Other branch|gone|moved/.test(JSON.stringify(first)));
+  for(const row of first.rows)assert.deepEqual(row.results.map(r=>r.text),["Visible "+row.id]);
+  revoked=true;
+  assert(!JSON.stringify(await conversationOutputs(0,signal,scope)).includes("second"));
+  const last=await conversationOutputs(8,signal,scope);
+  assert(!last.more && !last.unavailable);
+  assert.deepEqual(last.rows.map(r=>r.href),["/chat/next?dt_workspace=ws_a"]);
+});
+
+test("An interrupted cross-chat search drops late results and cancels outstanding work",async t=>{
+  const controller=new AbortController();
+  let requests=0;
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(url.includes("limit="))return Response.json({sessions:Array.from({length:8},(_,i)=>({
+      id:"c"+i,content_workspace_id:"",message_count:1
+    }))});
+    requests++;
+    controller.abort();
+    return Response.json({id:"c0",messages:[{role:"assistant",content:"Late reply"}]});
+  });
+  await assert.rejects(conversationOutputs(0,controller.signal),{name:"AbortError"});
+  await assert.rejects(conversationOutputs(0,controller.signal),{name:"AbortError"});
+  assert.equal(requests,1);
+});
 
 test("A workspace edit on another client removes the old branch and its publications",async t=>{
   const scope="ws_a",signal=new AbortController().signal;

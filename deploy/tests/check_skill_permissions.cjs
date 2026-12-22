@@ -35,7 +35,7 @@ async function run(base,out,sid){
         await status(panel,"Blocked here");
       }
       const controls=panel.locator(name==="version-actions"?"pre:visible,code:visible":"summary:visible,button:visible");
-      const target=name==="search"?panel.getByLabel("Public GitHub search"):
+      const target=name==="pins"?panel.getByText("a".repeat(40),{exact:true}):name==="search"?panel.getByLabel("Public GitHub search"):
         name==="inactive-files"?panel.getByText("Python · 24 bytes",{exact:true}):controls.last();
       await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
       for(const field of await controls.all()){
@@ -51,6 +51,31 @@ async function run(base,out,sid){
     await button(page,"Add skill");
     const importer=page.locator("details").filter({has:page.getByText("Install a skill package",{exact:true})}).last();
     await importer.locator(":scope > summary").click();
+    const pinned=importer.getByText("Trusted GitHub versions",{exact:true});
+    await pinned.click();
+    await status(importer,"No trusted GitHub versions in General.");
+    const pinsUrl="**/gateway/skill-library/imports/pins";
+    const previewUrl="**/gateway/skill-library/imports/preview";
+    const token="b".repeat(64),commit="a".repeat(40);
+    await page.route(pinsUrl,route=>route.fulfill({json:[{repo:"demo/practice",commit,identity:"12.24",token}]}));
+    await button(importer,"Refresh trusted versions");
+    await status(importer,commit);
+    let attempts=0;
+    await page.route(previewUrl,route=>{
+      assert.deepEqual(route.request().postDataJSON(),{pin:token});
+      attempts++;
+      return route.fulfill({status:409,json:{detail:"Source approval changed. Reopen trusted versions."}});
+    });
+    await checkLayout(importer,"pins");
+    assert.equal(attempts,0);
+    await button(importer,"Preview "+commit.slice(0,12));
+    await status(importer,"Source approval changed. Reopen trusted versions.");
+    assert.equal(attempts,1);
+    await page.unroute(pinsUrl);
+    await page.unroute(previewUrl);
+    await button(importer,"Refresh trusted versions");
+    await status(importer,"No trusted GitHub versions in General.");
+    await pinned.click();
     await importer.getByText("Find skills on GitHub",{exact:true}).click();
     const search=importer.getByLabel("Public GitHub search");
     const api="**/gateway/skill-library/imports/search";
@@ -164,6 +189,13 @@ async function run(base,out,sid){
     await invitation.getByLabel(/^Argument 2/).fill("a second idea");
     const rendered="Contrast a first idea with a second idea.";
     await invitation.getByText(rendered,{exact:true}).waitFor();
+    await action.selectOption("");
+    await invitation.getByLabel("Study topic").fill("/conn");
+    await invitation.getByRole("button",{name:"/connect · Connect",exact:true}).click();
+    await invitation.getByLabel(/^Topic/).fill("a first idea");
+    await invitation.getByLabel(/^Source book/).fill("Example book");
+    const connected="Study a first idea.\nConnect Example book with a first idea.";
+    assert.equal(await invitation.getByLabel("Draft preview").textContent(),connected);
     await action.selectOption("review");
     await button(invitation,"Add to draft");
     await invitation.getByRole("alert").waitFor();
@@ -207,6 +239,8 @@ async function run(base,out,sid){
       const offer=page.locator('[data-camus-skill-offer="classroom"]:visible');
       await offer.getByLabel("Study topic").fill('/contrast "a first idea" "a second idea"');
       await offer.getByText(rendered,{exact:true}).waitFor();
+      await offer.getByLabel("Study topic").fill("/connect 'a first idea' 'Example book'");
+      assert.equal(await offer.getByLabel("Draft preview").textContent(),connected);
       await offer.getByLabel("Study topic").fill("/review --chapter 4 --focus Practice");
       await offer.getByLabel("Draft preview").filter({hasText:"Focus: Practice"}).waitFor();
       assert.equal(await offer.getByLabel("Draft preview").textContent(),prompt);

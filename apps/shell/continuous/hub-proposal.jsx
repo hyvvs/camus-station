@@ -96,7 +96,7 @@ export function HubProposal({engine,options,selected=[],onAdd}){
       dir="auto" maxLength={1500} disabled={busy} value={topic}
       onChange={event=>{hub.change({topic:event.target.value});warn("");}}
       onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter")event.preventDefault();}}/>}
-    {!existing && pick.launcher && <CommandOptions launcher={pick.launcher} command={command} values={values} busy={busy}
+    {!existing && pick.launcher && <CommandOptions launcher={pick.launcher} topic={topic} command={command} values={values} busy={busy}
       change={patch=>{hub.change(patch);warn("");}}/>}
     {!existing && specific?.text && <output aria-label="Draft preview" dir="auto" className={css.preview}>{specific.text}</output>}
     {!existing && !specific && <StudyOptions fields={fields} prompt={prompt} busy={busy}

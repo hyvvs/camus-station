@@ -1,13 +1,20 @@
 "use client";
-import {commandExample,studyChoices} from "../lib/skill-launch.mjs";
+import {commandExample,commandSuggestions,studyChoices} from "../lib/skill-launch.mjs";
 import css from "./study-options.module.css";
 
-export function CommandOptions({launcher,command,values,change,busy}){
+export function CommandOptions({launcher,command,values,change,busy,topic}){
   const item=launcher.commands.find(c=>c.name===command);
+  const suggestions=command?[]:commandSuggestions(topic,launcher);
   return <section className={css.options} onKeyDown={event=>event.stopPropagation()}>
+    {suggestions.length>0 && <div role="group" aria-label="Matching skill actions" className={css.suggestions}>
+      {suggestions.map(action=><button type="button" disabled={busy} key={action.name}
+        onClick={()=>change({command:action.name,topic:"",values:{}})}>
+        /{action.name} · {action.label}
+      </button>)}
+    </div>}
     <fieldset disabled={busy}>
       <label>Skill action
-        <select value={command} onChange={event=>change({command:event.target.value,values:{}})}>
+        <select value={command} onChange={event=>change({command:event.target.value,values:{},...(suggestions.length?{topic:""}:{})})}>
           <option value="">Plain question</option>
           {launcher.commands.map(c=><option key={c.name} value={c.name}>{c.label} (/{c.name})</option>)}
         </select>
@@ -22,7 +29,8 @@ export function CommandOptions({launcher,command,values,change,busy}){
         </label>;
       })}
     </fieldset>
-    {item?.template && <p dir="auto">{item.template}</p>}
+    {item?.hint && <p dir="auto">{item.hint}</p>}
+    {item?.template && <p className={css.template} dir="auto">{item.originalTemplate || item.template}</p>}
     {item && <p>To type this in Plain question, use <code>{commandExample(item)}</code></p>}
   </section>;
 }

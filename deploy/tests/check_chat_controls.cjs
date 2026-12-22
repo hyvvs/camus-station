@@ -645,6 +645,46 @@ async function run(base, out) {
       await originals.getByRole("button",{name:"Show more originals"}).click();
       assert.equal(await earlier.count(),15);
       await page.unroute(older);
+      {
+        const batch=base+"/native/tutor/api/sessions?limit=9&dt_workspace=&offset=*";
+        const detail=base+"/native/tutor/api/sessions/older*";
+        await page.route(batch,route=>{
+          const offset=Number(new URL(route.request().url()).searchParams.get("offset"));
+          return route.fulfill({json:{sessions:Array.from({length:offset?1:9},(_,i)=>({
+            id:"older"+(offset+i),title:"Earlier result "+(offset+i),content_workspace_id:"",message_count:14
+          }))}});
+        });
+        await page.route(detail,route=>{
+          const id=new URL(route.request().url()).pathname.split("/").pop();
+          const messages=Array.from({length:id==="older8"?14:1},(_,i)=>({
+            role:"assistant",content:"Result "+id+" · passage "+(i+1)
+          }));
+          return route.fulfill({json:{id,content_workspace_id:"",messages}});
+        });
+        await originals.getByRole("button",{name:"Search across chats"}).click();
+        const results=originals.getByRole("region",{name:"Outputs across chats"});
+        await results.getByText("Result older7 · passage 1",{exact:true}).waitFor();
+        const search=results.getByLabel("Find an answer or file");
+        await search.fill("older8");
+        await results.getByText("No matching answers on this page.").waitFor();
+        await results.getByRole("button",{name:"Earlier chats"}).click();
+        const last=results.getByText("Result older8 · passage 14",{exact:true});
+        await results.getByRole("button",{name:"Show more answers"}).click();
+        await last.waitFor();
+        assert.equal(await search.inputValue(),"older8");
+        assert.equal(await results.getByRole("button",{name:"Earlier chats"}).count(),0);
+        await page.evaluate(()=>window.dispatchEvent(new Event("offline")));
+        await last.waitFor({state:"detached"});
+        await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+        await last.waitFor();
+        await results.getByRole("button",{name:"Newer chats"}).click();
+        await results.getByText("No matching answers on this page.").waitFor();
+        assert.equal(await search.inputValue(),"older8");
+        await originals.getByRole("button",{name:"Back to originals"}).click();
+        await page.unroute(batch);
+        await page.unroute(detail);
+        console.log("Earlier and newer output pages, extended answers and offline recovery kept the search");
+      }
       console.log("Published workspace preview, withdrawal and three widths passed");
       const scope=process.env.CAMUS_OUTPUT_HISTORY_SCOPE;
       if(scope){
@@ -663,6 +703,39 @@ async function run(base, out) {
           await tab.getByText("Session and output history",{exact:true}).click();
           const shared=tab.getByRole("region",{name:"Original history"});
           await shared.getByRole("button",{name:/^Seminar notes/}).waitFor();
+          await shared.getByRole("button",{name:"Search across chats"}).click();
+          const across=shared.getByRole("region",{name:"Outputs across chats"});
+          await across.getByText("Survey notes ready",{exact:true}).waitFor();
+          await across.getByText("Exercise ready",{exact:true}).waitFor();
+          assert(!await across.getByText("Alternative exercise",{exact:true}).count());
+          assert.equal(await across.getByRole("link",{name:"Open in Chat"}).count(),2);
+          assert(!await across.getByText(/Generated example/).count());
+          for(const width of [1440,390,320]){
+            await tab.setViewportSize({width,height:900});
+            await across.scrollIntoViewIfNeeded();
+            assert(await across.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"Workspace search overflow "+width);
+            await tab.screenshot({path:path.join(out,"workspace-outputs-"+width+".png")});
+          }
+          await tab.setViewportSize({width:1440,height:900});
+          await across.getByLabel("Find an answer or file").fill("exercise.MD");
+          const types=across.getByLabel("Conversation output type");
+          await types.selectOption("page");
+          await across.getByText("No matching answers on this page.").waitFor();
+          await types.selectOption("file");
+          assert.equal(await across.getByRole("link",{name:"Open in Chat"}).getAttribute("href"),
+            "/chat/synthetic-published?dt_workspace="+scope);
+          await across.getByText(/^Answer 1/).click();
+          await across.getByRole("button",{name:"Preview Exercise.md"}).waitFor();
+          assert.equal(seen.length,0);
+          const denied="**/native/tutor/api/sessions/synthetic-published?*";
+          await tab.route(denied,route=>route.fulfill({status:403}));
+          await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
+          await across.getByText("Some conversations are unavailable.").waitFor();
+          assert.equal(await across.getByText("Seminar results",{exact:true}).count(),0);
+          assert(!await across.getByRole("button",{name:"Preview Exercise.md"}).count());
+          await tab.unroute(denied);
+          await shared.getByRole("button",{name:"Back to originals"}).click();
+          console.log("Scoped cross-chat search, filename filters and withdrawal passed");
           await shared.getByRole("button",{name:/^Seminar results/}).click();
           assert(!await shared.getByText(/Generated example/).count());
           const findOutput=shared.getByLabel("Find an answer or file");

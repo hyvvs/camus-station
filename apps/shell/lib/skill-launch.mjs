@@ -9,10 +9,12 @@ const bad = error => ({error,text:""});
 
 // Quoted topics and values may contain literal flag names. Only the
 // enclosing quotes, escaped quotes and escaped backslashes are syntax.
-function commandArgs(line,positions=0){
+function commandArgs(line,fields=[]){
+  let positions=fields.length;
   let rest=line.trim();
   function take(){
-    if(!rest.startsWith('"')){
+    const quote=rest[0];
+    if(quote!=='"' && quote!=="'"){
       const end=rest.search(positions?/\s/u:/\s+--(?=\S)/u);
       const value=end<0?rest:rest.slice(0,end);
       rest=end<0?"":rest.slice(end).trimStart();
@@ -21,13 +23,13 @@ function commandArgs(line,positions=0){
     let value="";
     for(let i=1;i<rest.length;i++){
       const c=rest[i];
-      if(c==='"'){
+      if(c===quote){
         const boundary=positions?/^(?:\s|$)/u:/^(?:\s+--\S|$)/u;
         if(!boundary.test(rest.slice(i+1)))return null;
         rest=rest.slice(i+1).trimStart();
         return value;
       }
-      value+=c==="\\" && /["\\]/u.test(rest[i+1]) ? rest[++i] : c;
+      value+=c==="\\" && (rest[i+1]===quote || rest[i+1]==="\\") ? rest[++i] : c;
     }
     return null;
   }
@@ -37,7 +39,7 @@ function commandArgs(line,positions=0){
       if(!rest || rest.startsWith("--"))return bad("Provide "+positions+" arguments. Quote multi-word arguments.");
       const value=take();
       if(value===null)return bad("Check the quotes around argument "+i+".");
-      inputs.set("arg"+i,value);
+      inputs.set(fields[i-1].name,value);
     }
     if(rest)return bad("Too many arguments. Quote multi-word arguments.");
     return {topic:"",inputs};
@@ -47,7 +49,7 @@ function commandArgs(line,positions=0){
   if(topic===null)return bad("Check the quotes around the topic.");
   const inputs=new Map();
   while(rest){
-    const flag=/^--([a-z][a-z0-9-]*)(?:=|\s+)/u.exec(rest);
+    const flag=/^--([a-z][a-z0-9_-]*)(?:=|\s+)/u.exec(rest);
     if(!flag || inputs.has(flag[1]))return bad("Check the flags. Give each flag one value.");
     rest=rest.slice(flag[0].length).trimStart();
     const value=/^--\S/u.test(rest)?"":take();
@@ -56,6 +58,12 @@ function commandArgs(line,positions=0){
     inputs.set(flag[1],value);
   }
   return {topic,inputs};
+}
+
+export function commandSuggestions(topic,launcher){
+  if(!/^\/[a-z0-9-]*$/u.test(topic.trim()))return [];
+  const query=topic.trim().slice(1);
+  return launcher.commands.filter(item=>item.name.startsWith(query));
 }
 
 export function commandExample(item){
@@ -73,11 +81,11 @@ export function commandPrompt(raw,launcher,command="",values={}){
   if(typeof raw!=="string" || raw.length>1500 || /[\u0000-\u001f]/u.test(raw))
     return bad("Use a single line of up to 1,500 characters.");
   const typed=/^\/([a-z][a-z0-9-]*)(?:\s+|$)/u.exec(raw.trim());
-  if(!command && !typed)return null;
+  if(!command && !typed)return raw.trim()==="/"?bad("Choose an action from this skill."):null;
   if(typed && command)return bad("Choose the plain question option before typing a command.");
   const item=launcher.commands.find(option=>option.name===(typed?.[1] || command));
   if(!item)return bad("Choose a command listed for this skill.");
-  const args=typed ? commandArgs(raw.trim().slice(typed[0].length),item.template?item.fields.length:0) :
+  const args=typed ? commandArgs(raw.trim().slice(typed[0].length),item.template?item.fields:[]) :
     {topic:raw.trim(),inputs:new Map(Object.entries(values))};
   if(args.error)return args;
   const {topic,inputs}=args;
@@ -104,8 +112,8 @@ export function commandPrompt(raw,launcher,command="",values={}){
     if(rest && !topic)return bad("Add a topic or question for this action.");
     // One literal pass. User text is never reinterpreted as a placeholder.
     const filled=item.template.replace(/\$(ARGUMENTS|[1-6])\b/gu,
-      (_,slot)=>slot==="ARGUMENTS"?topic:inputs.get("arg"+slot));
-    if(!safe(filled))return bad("Keep the action and its arguments to one short line.");
+      (_,slot)=>slot==="ARGUMENTS"?topic:inputs.get(item.fields[Number(slot)-1].name));
+    if(filled.length>1500 || !filled.split("\n").every(safe))return bad("Check the action text and shorten its arguments.");
     lines.splice(0,lines.length,filled,...(!rest && topic?[topic]:[]));
   }
   const text=lines.join("\n");

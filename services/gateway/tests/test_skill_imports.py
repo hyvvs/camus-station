@@ -235,6 +235,11 @@ class ImportTests(unittest.TestCase):
         self.files["book/notes.txt"] = "another source"
         self.post("install", self.review({"update": ref}))
         self.assertEqual(len(sources()["sources"]), 1)
+        row = self.current()
+        payload = {key:row[key] for key in ("skillId","installationId","versionRef","revision")}
+        result = self.client.post("/gateway/skill-library/packages/compare", headers=self.headers,
+                                  json=dict(payload,target=row["versions"][-1]))
+        self.assertEqual(result.json()["sources"],dict(current=source["source"],proposed="github.com/demo/test#100.200@"+self.pin))
         def switch(target):
             row = self.current()
             self.registry.manage(self.owner, "personal", row["skillId"],
@@ -274,7 +279,7 @@ class ImportTests(unittest.TestCase):
         self.assertEqual([row["name"] for row in action["fields"]],["arg1","arg2"])
         self.assertTrue(all(row["required"] for row in action["fields"]))
         self.assertEqual(other["template"],"Explain $ARGUMENTS.")
-        for invalid in [b"",b"Test $2.",b"$ARGUMENTS $1",b"Try $11",b"Use $ENV",b"Text\nmore",
+        for invalid in [b"",b"Test $2.",b"$ARGUMENTS $1",b"Try $11",b"Use $ENV",b"Text\n\x00more",
                         b"---\nallowed-tools: Read\n---\nTry",b"!command",b"Text @mention",
                         b"Run /command",b"Try <tag>",b"https://example.invalid",b"bad \xff",b"x"*801]:
             self.assertIs(launcher({path:invalid}),False,invalid)
@@ -282,6 +287,29 @@ class ImportTests(unittest.TestCase):
         duplicate = b'{"commands":[{"name":"contrast","label":"A","fields":[]}]}'
         self.assertIs(launcher({path:valid,"skill.ui.json":duplicate}), False)
         self.assertIs(launcher({"skill.ui.json":duplicate.replace(b'"fields"',b'"template":"bad","fields"')}), False)
+
+    def test_command_inputs_preserve_legacy_positions_and_support_explicit_arguments(self):
+        from skill_guidance import launcher
+        def read(text):
+            value = launcher({"commands/read.md": text.encode()})
+            return value["commands"][0] if value else value
+        self.assertEqual(read("Compare $1 with $2")["template"],"Compare $1 with $2")
+        for text in ("Compare $0 with $1","Compare $ARGUMENTS[0] with $ARGUMENTS[1]"):
+            cmd = read(text)
+            self.assertEqual(cmd["originalTemplate"],text)
+            self.assertEqual(cmd["template"],"Compare $1 with $2")
+        header = "---\ndescription: Check ideas\narguments: [first, second_book]\nargument-hint: '[first] [second]'\n---\n"
+        cmd = read(header+"Read $first.\n\nCompare $second_book with $0.")
+        self.assertEqual(cmd["template"],"Read $1.\n\nCompare $2 with $1.")
+        self.assertEqual(cmd["hint"],"[first] [second]")
+        self.assertEqual([f["name"] for f in cmd["fields"]],["first","second_book"])
+        self.assertEqual(read(header.replace("[first, second_book]", "first second_book")+"$first $second_book")["template"],"$1 $2")
+        for invalid in ("$ARGUMENTS[7]", "$ARGUMENTS[-1]", "$0 $2", "$0 $ARGUMENTS", "$0 $6",
+                        header+"$first", header+"$second_book $missing", header+"$first $second_book\n!action",
+                        header.replace("description","model")+"$0 $1", "Text\n---\nmore",
+                        header.replace("first, second_book","first, first")+"$first",
+                        header.replace("second_book","@private")+"$first","line\n"*26):
+            self.assertIs(read(invalid),False,invalid)
 
     def test_command_package_requires_an_explicit_grant_and_current_approval(self):
         self.files["book/commands/contrast.md"] = "Compare $1 to $2."
@@ -447,6 +475,85 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(self.current()["versionRef"], first)
         read("classroom", key, owner, 409, rollback)
         read("classroom", key, owner, 200, restored)
+
+    def test_trusted_commit_review_rechecks_approval_and_never_uses_default_branch(self):
+        from skill_permissions import SkillPermissions
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+        label = "github.com/demo/test#100.200@" + self.pin
+        def trust(value):
+            policy.set_trusted_source(self.owner, "personal", label, value)
+        policy.set_trust_all(self.owner, "personal", True)
+        policy.set_trusted_source(self.owner, "personal", "github.com/demo/test@"+self.pin, True)
+        self.assertEqual(self.post("pins", {}), [])
+        trust(True)
+        pin, = self.post("pins", {})
+        self.assertEqual((pin["repo"],pin["identity"],pin["commit"]), ("demo/test","100.200",self.pin))
+        self.post("preview", {"pin":label}, 409)
+        self.post("preview", {"pin":pin["token"], "source":"https://github.com/demo/test"}, 400)
+        self.assertFalse(self.calls)
+        selected = {"pin":pin["token"]}
+        ticket = self.preview(selected)
+        self.assertIn("https://api.github.com/repos/demo/test/commits/"+self.pin, self.calls)
+        self.assertFalse(any(url.endswith("/main") for url in self.calls))
+        install = self.review(selected)
+        trust(False)
+        self.post("details",ticket,409)
+        trust(True)
+        self.post("install",install,409)
+        self.post("preview",selected,409)
+        self.assertEqual(self.registry.list(self.owner),[])
+        fresh, = self.post("pins", {})
+        self.assertNotEqual(fresh["token"],pin["token"])
+        self.post("install",self.review({"pin":fresh["token"]}))
+        self.assertFalse(self.current()["enabled"])
+        self.assertEqual(self.post("installed",self.selection())["source"],label)
+
+    def test_trusted_versions_are_relisted_for_each_open_session(self):
+        from skill_permissions import SkillPermissions
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+        label = "github.com/demo/test#100.200@" + self.pin
+        policy.set_trusted_source(self.owner, "personal", label, True)
+        first, = self.post("pins", {})
+        with TestClient(self.app, base_url=self.config.authority_origin) as second:
+            token, _ = self.app.state.gateway_sessions.issue(self.config.authority_origin, "synthetic.native.session")
+            second.cookies.set(self.config.session_cookie, token)
+            headers = dict(self.headers)
+            headers["X-CSRF-Token"] = second.get("/gateway/auth/csrf").json()["csrfToken"]
+            response = second.post(self.url+"pins", headers=headers, json={})
+            self.assertIn("no-store", response.headers["cache-control"])
+            current, = response.json()
+            self.assertEqual(current["commit"], first["commit"])
+            self.assertNotEqual(current["token"], first["token"])
+            def review(pin):
+                return second.post(self.url+"preview", headers=headers, json={"pin":pin["token"]})
+            self.assertEqual(review(first).status_code, 409)
+            self.post("preview", {"pin":current["token"]}, 409)
+            self.assertFalse(self.calls)
+            self.assertEqual(review(current).status_code, 200)
+            policy.set_trusted_source(self.owner, "personal", label, False)
+            self.assertEqual(review(current).status_code, 409)
+            self.assertEqual(self.post("pins", {}), [])
+
+    def test_trusted_commit_stops_on_transfer_drift_and_withdrawal_during_fetch(self):
+        from skill_permissions import SkillPermissions
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+        label = "github.com/demo/test#100.200@" + self.pin
+        policy.set_trusted_source(self.owner,"personal",label,True)
+        pin, = self.post("pins", {})
+        selected = {"pin":pin["token"]}
+        self.publisher += 1
+        self.post("preview",selected,409)
+        self.publisher -= 1
+        self.pin="2"*40
+        self.post("preview",selected,409)
+        self.pin="1"*40
+        def revoke(request):
+            if request.url.host == "codeload.github.com":
+                policy.set_trusted_source(self.owner,"personal",label,False)
+            return self.remote(request)
+        self.app.state.skill_library.import_transport = httpx.MockTransport(revoke)
+        self.post("preview",selected,409)
+        self.assertEqual(self.registry.list(self.owner),[])
 
     def test_explicit_repository_pin_update_and_source_withdrawal(self):
         self.post("install", self.review({"source": "npx skills add demo/test --skill book"}))

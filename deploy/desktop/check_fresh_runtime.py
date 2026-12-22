@@ -292,6 +292,10 @@ async def seed():
         published = await scoped.add_message(sid,"assistant","Exercise ready",attachments=artifact_attachments(event))
         await scoped.add_message(sid,"assistant","Alternative exercise",parent_message_id=parent)
         await scoped.update_session_preferences(sid,{"selected_branches":{str(parent):published}})
+        other = "synthetic-second"
+        await scoped.create_session(title="Field observations",session_id=other)
+        await scoped.add_message(other,"user","Recap the field trip.")
+        await scoped.add_message(other,"assistant","Survey notes ready")
         NotebookManager().create_notebook("Seminar notes")
     print("SCOPE="+wid)
 
@@ -358,6 +362,7 @@ for(const key of keys){
                                   {"name":"focus","label":"Focus","type":"choice",
                                    "options":["Practice" if name == "sample" else "Discuss","Review"]}]
                         archive.writestr("demo/commands/contrast.md", "Contrast $1 with $2.")
+                        archive.writestr("demo/commands/connect.md", "---\narguments: [topic, source_book]\nargument-hint: '[topic] [book]'\n---\nStudy $topic.\nConnect $source_book with $0.")
                         archive.writestr("demo/skill.ui.json", json.dumps({"commands":[
                             {"name":"review","label":"Review chapter","fields":fields}]}))
                         archive.writestr("LICENSE","SPDX-License-Identifier: MIT\nSynthetic fixture.")

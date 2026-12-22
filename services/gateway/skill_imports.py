@@ -19,6 +19,7 @@ from skill_registry import (SkillRegistry, SkillNotFound, ReviewedImport, _LOCK,
                             _canonical_id, _applicable_license_files, _selected_files,
                             _PERMISSIVE_LICENSES, _content_digest)
 from skill_sources import parse_skill_source
+from skill_permissions import SkillPermissions, _LOCK as policy_lock
 
 
 def digest(value):
@@ -186,6 +187,25 @@ class Ticket:
     audit: ArchivePreview
     paths: tuple
     update: dict | None
+    pin_token: str | None = None
+
+
+def approved_pins(policy, session):
+    """Only numeric GitHub receipts can be resolved again. Local and starter labels cannot."""
+    result = {}
+    for value, epoch in policy.trusted_source_receipts(session[0], "personal"):
+        match = re.fullmatch(r"github\.com/([^/#]+/[^/#]+)#([1-9][0-9]{0,19}\.[1-9][0-9]{0,19})@([a-f0-9]{40})", value)
+        if not match:
+            continue
+        repo, ids, commit = match.groups()
+        try:
+            parsed = parse_skill_source("https://github.com/" + repo)
+        except ValueError:
+            continue
+        if parsed.owner + "/" + parsed.repo != repo:
+            continue
+        result[digest(["trusted-import", session, value, epoch])] = Origin("github", repo, ids, commit)
+    return result
 
 
 def candidates(data, origin, source, update):
@@ -270,7 +290,7 @@ def content(name, origin, sha, payload, notices, scripts, prefix):
     form = launcher(payload)
     reasons = []
     if form is False:
-        reasons.append("Check the package actions. Camus supports simple forms and single-line text commands."
+        reasons.append("Check the package actions. Camus supports simple forms and static text commands."
                        if any(path.startswith("commands/") for path in payload) else
                        "This skill.ui.json does not match the supported form fields.")
     if scripts:
@@ -369,12 +389,20 @@ def register_imports(app, library, csrf, current):
     @app.post("/gateway/skill-library/imports/{operation}")
     async def imports(operation: str, request: Request, response: Response, principal=Depends(csrf)):
         response.headers["Cache-Control"] = "private, no-store"
-        require(config.continuous_frontend and operation in {"search", "preview", "details", "installed", "install"},
+        require(config.continuous_frontend and operation in {"pins", "search", "preview", "details", "installed", "install"},
                 "Not found", 404)
         require(principal.origin == config.authority_origin and not request.query_params, "Use Skills in General.", 403)
         owner = principal.owner_id
         session = (owner, principal.session_hash)
         registry = SkillRegistry(config.state_dir / "skills")
+
+        policy = SkillPermissions(config.state_dir / "skill-permissions")
+
+        def trusted(token):
+            require(isinstance(token, str), "Choose a trusted version.")
+            origin = approved_pins(policy, session).get(token)
+            require(origin is not None, "Source approval changed. Reopen trusted versions.", 409)
+            return origin
 
         def active():
             actor = current(request)
@@ -388,13 +416,21 @@ def register_imports(app, library, csrf, current):
             async with slots:
                 body = await instructions(request, 24 * 1024**2 if operation == "preview" else 16 * 1024)
                 active()
+                if operation == "pins":
+                    require(body == {}, "Refresh trusted versions.")
+                    return [dict(token=key, repo=pin.repo, commit=pin.commit, identity=pin.ids)
+                            for key, pin in approved_pins(policy, session).items()]
                 if operation == "search":
                     results = await asyncio.wait_for(discover(body, getattr(library, "import_transport", None)), timeout=15)
                     active()
                     return results
                 if operation == "preview":
-                    source = expected = update = identity_hint = None
-                    if set(body) == {"update"}:
+                    source = expected = update = identity_hint = pin_token = None
+                    if set(body) == {"pin"}:
+                        pin_token = body["pin"]
+                        expected = trusted(pin_token)
+                        source = parse_skill_source("https://github.com/" + expected.repo + "/tree/" + expected.commit)
+                    elif set(body) == {"update"}:
                         with _LOCK:
                             update, expected, _ = installed(registry, owner, body["update"])
                         require(expected.repo, "Review a local update from Add skill.")
@@ -412,12 +448,14 @@ def register_imports(app, library, csrf, current):
                         data, origin = await asyncio.to_thread(local, body)
                     audit, paths, labels = await asyncio.to_thread(candidates, data, origin, source, update)
                     active()
+                    if pin_token:
+                        require(trusted(pin_token) == origin, "This download does not match the approved version.", 409)
                     while len(tickets) >= 12 or sum(len(t.data) for t in tickets.values()) + len(data) > 48 * 1024**2:
                         tickets.pop(next(iter(tickets)))
                     token = secrets.token_urlsafe(24)
-                    tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update)
+                    tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update, pin_token)
                     return dict(token=token, paths=paths, labels=labels, source=origin.label())
-                with _LOCK:
+                with _LOCK, policy_lock:
                     if operation == "installed":
                         row, _, info = installed(registry, owner, body)
                         local_entry = getattr(app.state, "local_trial_entry", None)
@@ -436,6 +474,8 @@ def register_imports(app, library, csrf, current):
                     token = body["token"]
                     ticket = tickets.get(token)
                     require(ticket and ticket.session == session, "Preview expired. Choose the source again.", 409)
+                    if ticket.pin_token:
+                        require(trusted(ticket.pin_token) == ticket.origin, "Review the trusted version again.", 409)
                     info = details(registry, owner, ticket, token, body["selected"])
                     if operation == "details":
                         return info
