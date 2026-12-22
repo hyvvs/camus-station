@@ -161,7 +161,7 @@ with httpx.Client(base_url='http://gateway:8000', timeout=5, trust_env=False) as
             assert not ok
         else:
             assert ok and len(answer)>100
-        if save and alias.startswith(("cs-save-", "cs-telegram-", "cs-slack-", "cs-mattermost-")):
+        if save and not alias.startswith("cs-coach-"):
             import os
             result = client.post("/internal/skills/partner-answer",
                 headers={"X-Camus-Reader":os.environ["GATEWAY_INTERNAL_SECRET"]},
@@ -187,8 +187,9 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
             grants[actor] = change_grant(before_headers, actor, "always-allow")
         copies = []
         if not upgrade:
-            for actor in ("save","telegram","slack","mattermost","save-telegram","save-slack","save-mattermost",
-                          "save-card","save-card-telegram","save-card-slack","save-card-mattermost"):
+            channels = ("telegram","slack","mattermost","feishu","napcat","whatsapp","zulip")
+            for actor in ("save", *channels, *("save-"+ch for ch in channels),
+                          "save-card", *("save-card-"+ch for ch in channels)):
                 grants[actor] = change_grant(before_headers, actor, "always-allow")
             for data in [dict(kind="version",handle="my-restored",description="Test",instructions="Study one."),
                          dict(kind="version",handle="my-restored",description="Test",instructions="Study two."),
@@ -204,7 +205,7 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
         if not upgrade:
             writing = {k:v for k,v in grants.items() if k.startswith("save")}
             reading = {k:v for k,v in grants.items() if k not in writing}
-            assert len(writing) == 8
+            assert len(writing) == 2 * (1 + len(channels))
             assert pause_saving(before_headers, True) == reading
             readers(writing, False)
 
@@ -232,7 +233,7 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
                 readers(writing, False)
                 grants.update(restored)
                 readers(grants, True, save=False)
-                print("Paused eight writers across restart and refused retired grants after resume", flush=True)
+                print("Paused sixteen writers across restart and refused retired grants after resume", flush=True)
             else:
                 readers(grants, True)
             for ref, data in copies:
@@ -242,7 +243,7 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
                 hub("saved/open",ref,headers,409)
             if copies:
                 answers = [r for r in hub("saved/list",{},headers) if r["kind"]=="partner"]
-                assert sorted(r["channel"] for r in answers) == ["mattermost","partner","slack","telegram"]
+                assert sorted(r["channel"] for r in answers) == sorted(("partner", *channels))
                 cards = [r for r in hub("saved/list",{},headers) if r["kind"]=="card"]
                 assert sorted(r["channel"] for r in cards) == sorted(r["channel"] for r in answers)
                 for answer in answers+cards:

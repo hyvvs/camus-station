@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {groupsFor,originals,outputMessages,timeline} from "../lib/skill-history.mjs";
+import {groupsFor,originals,outputMessages,timeline,watchWorkspace} from "../lib/skill-history.mjs";
 import {GeneratedLinks} from "./skill-artifacts.jsx";
 import css from "./skill-library.module.css";
 
@@ -22,10 +22,13 @@ function Reply({id,scope,reply,results,index,Save}){
 function Replies({id,scope,Save}){
   const [results,set]=useState(null);
   useEffect(()=>{
+    async function read(signal){
+      const data=await outputMessages(id,signal,scope);
+      if(!signal.aborted)set(old=>scope && JSON.stringify(old)===JSON.stringify(data)?old:data);
+    }
+    if(scope)return watchWorkspace(read,()=>set(false));
     const controller=new AbortController();
-    outputMessages(id,controller.signal,scope).then(data=>{
-      if(!controller.signal.aborted)set(data);
-    },()=>{if(!controller.signal.aborted)set(false);});
+    read(controller.signal).catch(()=>{if(!controller.signal.aborted)set(false);});
     return ()=>controller.abort();
   },[id,scope]);
   if(!results)return <p role="status">{results===false?"This conversation is unavailable.":"Reading replies…"}</p>;
@@ -40,6 +43,26 @@ function Recent({Save,scope}){
   const [state,set]=useState({}),[query,search]=useState(""),[group,filter]=useState("");
   const [selected,expand]=useState(""),[offset,next]=useState(0),[limit,extend]=useState(12);
   useEffect(()=>{
+    if(scope){
+      // A refreshed page replaces its old rows. Appending here would retain
+      // revoked titles, and miss deletions that shifted the next page up.
+      const stop=Object.keys(historyGroups).map(kind=>{
+        const unavailable=()=>set(old=>({...old,[kind]:{rows:[],error:true}}));
+        return watchWorkspace(async signal=>{
+          const rows=[];
+          let more=false;
+          for(let start=0;start<=offset;start+=32){
+            const page=await originals(kind,start,signal,scope);
+            if(signal.aborted)return;
+            rows.push(...page.rows);
+            more=page.more;
+            if(!more)break;
+          }
+          set(old=>({...old,[kind]:{rows,more}}));
+        },unavailable);
+      });
+      return ()=>stop.forEach(end=>end());
+    }
     const controller=new AbortController();
     const {signal}=controller;
     for(const kind of (offset?["chats"]:Object.keys(historyGroups))){

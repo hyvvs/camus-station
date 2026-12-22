@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {artifacts,openArtifact} from "../lib/skill-artifacts.mjs";
+import {artifacts,checkArtifactAccess,openArtifact} from "../lib/skill-artifacts.mjs";
+import {watchWorkspace} from "../lib/skill-history.mjs";
 import {InteractivePage} from "./interactive-page.jsx";
 import css from "./skill-library.module.css";
 
@@ -97,6 +98,21 @@ export function ArtifactViewer({item,compact=false,history=false}){
       transfer.current=null;
     };
   },[item,attempt]);
+  useEffect(()=>{
+    if(!item.scope || !result?.source || result.item!==item || result.attempt!==attempt)return;
+    function unavailable(){
+      transfer.current?.abort();
+      transfer.current=null;
+      setChecking(false);
+      announce("");
+      show({item,attempt,error:"Couldn’t verify this original. Check access in Chat."});
+    }
+    return watchWorkspace(async signal=>{
+      // Recheck identity and publication access without downloading a second
+      // large file. The actual copy/download always verifies the full bytes.
+      await checkArtifactAccess(item,signal);
+    },unavailable,{initial:false});
+  },[item,attempt,result]);
   if(!result || result.item!==item || result.attempt!==attempt)return <p role="status">Checking original…</p>;
   const {error,source,preview}=result;
   const page=item.kind==="page";

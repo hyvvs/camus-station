@@ -144,6 +144,8 @@ _camus_install(_camus_sys.modules[__name__])
         ROOT/"services/native-engine/source_memory.py").read_text(encoding="utf-8")
     checked[(BASE/"camus_skill_guard.py").as_posix()] = (
         ROOT/"services/native-engine/skill_guard.py").read_text(encoding="utf-8")
+    checked[(BASE/"camus_tool_guard.py").as_posix()] = (
+        ROOT/"services/native-engine/skill_tool_guard.py").read_text(encoding="utf-8")
     service = BASE/"skill/service.py"
     source = (ROOT/"upstream/deeptutor"/service).read_text(encoding="utf-8")
     if hashlib.sha256(source.encode()).hexdigest() != "d79e99afe9f54874f764b5e6c4d1fa0304faa84a397348a93ea42bd3a88a6148":

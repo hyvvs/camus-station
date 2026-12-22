@@ -310,6 +310,198 @@ else:
             yield SimpleNamespace(assign=assign, admin=path, service=service,
                                   wid=workspace["workspace_id"], root=Path(workspace["path"]) / "skills")
 
+    @pytest.mark.asyncio
+    async def test_native_publication_account_and_workspace_isolation(learner):
+        from deeptutor.api.routers.workspace import read_workspace_item
+        from deeptutor.multi_user import paths
+        from deeptutor.multi_user.context import get_current_user, user_from_token_payload
+        from deeptutor.services.workspace.context import workspace_context
+        from fastapi import HTTPException
+
+        service = learner.service
+        owner = get_current_user()
+        other = user_from_token_payload(SimpleNamespace(user_id="u_guest", username="guest", role="user"))
+        with workspace_context(learner.wid):
+            binding = service.binding_by_id(learner.wid)
+            (binding.root / "example.md").write_text("Study", encoding="utf-8")
+            item, = service.publish(binding, [{"path":"example.md"}])
+        another = service.create_workspace("Second")["workspace_id"]
+        with paths.user_context(other):
+            same_name = service.create_workspace("Seminar")["workspace_id"]
+
+        async def open_item(user, workspace, allowed):
+            with paths.user_context(user), workspace_context(workspace):
+                await asyncio.sleep(0)
+                if allowed:
+                    response = await read_workspace_item(item.workspace_id,item.workspace_item_id)
+                    assert Path(response.path).read_text(encoding="utf-8") == "Study"
+                else:
+                    with pytest.raises(HTTPException) as exc:
+                        await read_workspace_item(item.workspace_id,item.workspace_item_id)
+                    assert exc.value.status_code == 404
+
+        await asyncio.gather(open_item(owner,learner.wid,True), open_item(other,same_name,False),
+                             open_item(owner,another,False), open_item(owner,"",False))
+        await open_item(owner,learner.wid,True)
+
+    def tool_fixture(name, calls, kind="", provider="", owner="_shared", during=None):
+        from deeptutor.core.tool_protocol import ToolResult
+
+        async def execute(**kwargs):
+            calls.append((name, kwargs))
+            if during:
+                await during()
+            return ToolResult(content="fixture output")
+
+        return SimpleNamespace(name=name, execute=execute, provider_kind=kind, provider_id=provider,
+                               owner=owner, deferred=bool(kind))
+
+    @pytest.mark.asyncio
+    async def test_real_tool_dispatch_intersects_parent_turn_workspace_and_account(learner):
+        from deeptutor.runtime.registry.tool_registry import ToolRegistry
+        from deeptutor.runtime.registry.scoped_registry import ScopedToolRegistry
+        from deeptutor.runtime.providers.allowlist import Allowlist
+        from deeptutor.services.workspace.context import workspace_context
+        from deeptutor.services.workspace.resources import turn_resource_selection
+        from deeptutor.multi_user.paths import current_owner_id
+
+        calls = []
+        base = ToolRegistry()
+        for name in ("web_search", "brainstorm", "exec", "rag"):
+            base.register(tool_fixture(name, calls))
+        base.register(tool_fixture("server_tool", calls, "mcp", "study"))
+        base.register(tool_fixture("other_tool", calls, "mcp", "other"))
+        overlay = [tool_fixture("private", calls, "mcp", "mine", current_owner_id()),
+                   tool_fixture("foreign", calls, "mcp", "mine", "another-account"),
+                   tool_fixture("cli_read", calls, "cli", "reader"),
+                   tool_fixture("cli_write", calls, "cli", "writer")]
+        registry = ScopedToolRegistry(base=base, overlay=overlay)
+        restricted = ScopedToolRegistry(base=base, overlay=overlay, allowed=Allowlist.of([]))
+        tools = dict(enabled_tools=["web_search"], mcp_tools=["server_tool","other_tool"],
+                     cli_apps=["reader"], exec_enabled=True)
+        learner.assign(True, tools=tools)
+        capture = lambda:guard.watch_chat(guard.capture_chat([NAME], None),[NAME],guard.policy_stamp())
+        with workspace_context(learner.wid), turn_resource_selection(mcp=["deployment:study","account:mine"]), capture():
+            assert (await registry.execute("rag_hybrid", name="book")).success
+            assert (await registry.execute("web_search", name="brainstorm")).success
+            assert (await registry.execute("server_tool")).success
+            assert (await registry.execute("private")).success
+            assert (await registry.execute("cli_read")).success
+            assert not (await restricted.execute("server_tool")).success
+            assert not (await restricted.execute("private")).success
+            for name in ("brainstorm", "other_tool", "foreign", "cli_write"):
+                assert not (await registry.execute(name)).success
+            with turn_resource_selection(mcp=["deployment:other"]), capture():
+                assert not (await registry.execute("other_tool")).success
+                assert not (await registry.execute("server_tool")).success
+            with pytest.raises(KeyError):
+                await base.execute("not-a-tool")
+        learner.assign(True, tools={**tools, "exec_enabled":False})
+        with workspace_context(learner.wid), capture():
+            assert not (await base.execute("exec")).success
+            assert not (await registry.execute("cli_read")).success
+        assert calls == [("rag", {"mode":"hybrid","name":"book"}), ("web_search", {"name":"brainstorm"}),
+                         ("server_tool", {}), ("private", {}), ("cli_read", {})]
+        assert (await base.execute("brainstorm")).success  # native callers outside this turn
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("change", ["grant", "workspace", "registry", "cancel", "closed"])
+    async def test_tool_result_rechecks_live_grant_and_identity(learner, change):
+        from deeptutor.runtime.registry.tool_registry import ToolRegistry
+        from deeptutor.services.workspace.context import workspace_context
+        calls, started, release = [], asyncio.Event(), asyncio.Event()
+
+        async def during():
+            started.set()
+            await release.wait()
+
+        base = ToolRegistry()
+        base.register(tool_fixture("server_tool", calls, "mcp", "study", during=during))
+        learner.assign(True, tools={"mcp_tools":["server_tool"]})
+        with workspace_context(learner.wid), guard.watch_chat(guard.capture_chat([NAME], None),[NAME],guard.policy_stamp()):
+            task = asyncio.create_task(base.execute("server_tool"))
+            await asyncio.wait_for(started.wait(), 4)
+            if change == "grant":
+                learner.assign(True, tools={"mcp_tools":[]})
+            elif change == "workspace":
+                learner.service.update_workspace(learner.wid, resources={"mcp":[]})
+            elif change == "registry":
+                base.register(tool_fixture("server_tool", calls, "mcp", "study"))
+            elif change == "cancel":
+                task.cancel()
+            if change != "closed":
+                release.set()
+                with pytest.raises(asyncio.CancelledError if change=="cancel" else RuntimeError):
+                    await task
+        if change == "closed":
+            release.set()
+            with pytest.raises(RuntimeError):
+                await task
+        assert len(calls) == 1
+
+    @pytest.mark.asyncio
+    async def test_partner_private_tools_use_live_human_owner(learner, partners_root, fake_orchestrator, monkeypatch):
+        from deeptutor.multi_user.context import get_current_user
+        from deeptutor.services.partners import workspace_binding
+        from deeptutor.runtime.registry.tool_registry import ToolRegistry
+
+        owner = get_current_user()
+        monkeypatch.setattr(workspace_binding, "actor_for_account", lambda uid: owner if uid == owner.id else None)
+        learner.assign(True, tools={"mcp_tools":["study_lookup"]})
+        runner = _runner(partners_root, PartnerConfig(name="Ada", owner_id=owner.id,
+                         mcp_tools=["study_lookup","other_lookup"], llm_selection={"profile_id":"p1","model_id":"m1"}))
+        calls, seen = [], []
+        base = ToolRegistry()
+        for name in ("study_lookup","other_lookup"):
+            base.register(tool_fixture(name, calls, "mcp", "study"))
+
+        async def handle(self, context):
+            assert get_current_user().id != owner.id
+            seen.append((await base.execute("study_lookup")).success)
+            seen.append((await base.execute("other_lookup")).success)
+            learner.assign(True, tools={"mcp_tools":[]})
+            with pytest.raises(RuntimeError):
+                await base.execute("study_lookup")
+            seen.append("changed")
+            for output in finish("not delivered"):
+                yield output
+
+        monkeypatch.setattr(fake_orchestrator, "handle", handle)
+        assert "not delivered" not in await runner.process_message(_msg(channel="telegram"))
+        assert seen == [True,False,"changed"]
+        assert calls == [("study_lookup", {})]
+
+    @pytest.mark.asyncio
+    async def test_partner_tool_dispatch_and_child_turn(partners_root, fake_orchestrator, monkeypatch):
+        from deeptutor.runtime.registry.tool_registry import ToolRegistry
+        calls, seen = [], []
+        base = ToolRegistry()
+        for name in ("web_search", "brainstorm", "read_memory", "rag"):
+            base.register(tool_fixture(name, calls))
+        base.register(tool_fixture("server_tool", calls, "mcp", "study"))
+        base.register(tool_fixture("cli_read", calls, "cli", "reader"))
+        base.register(tool_fixture("other_server_tool", calls, "mcp", "study"))
+        runner = _runner(partners_root, PartnerConfig(name="Ada", enabled_tools=["web_search"], builtin_tools=[],
+                         mcp_tools=["other_server_tool"],
+                         llm_selection={"profile_id":"p1","model_id":"m1"}))
+
+        async def handle(self, context):
+            for name in ("web_search","brainstorm","read_memory","server_tool","cli_read","other_server_tool","rag_hybrid"):
+                seen.append((await base.execute(name)).success)
+            with guard.watch_chat(guard.capture_chat([], None),[],guard.policy_stamp()):
+                seen.append((await base.execute("read_memory")).success)
+            runner.config.enabled_tools = []
+            with pytest.raises(RuntimeError):
+                await base.execute("web_search")
+            seen.append("changed")
+            for output in finish("not delivered"):
+                yield output
+
+        monkeypatch.setattr(fake_orchestrator, "handle", handle)
+        assert "not delivered" not in await runner.process_message(_msg(channel="telegram"))
+        assert seen == [True,False,False,False,False,True,False,False,"changed"]
+        assert calls == [("web_search", {}), ("other_server_tool", {})]
+
     @pytest.mark.parametrize("field", ["enabled_tools","mcp_tools","cli_apps","exec_enabled"])
     def test_native_tool_withdrawal_nested_and_reopened_schedule(learner, tmp_path, field):
         from dataclasses import asdict
@@ -619,7 +811,9 @@ else:
         assert guard._active.get() is None
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("case", ["same", "queue-edit", "restart-edit", "torn", "new-message", "no-id", "scope"])
+    @pytest.mark.parametrize("case", ["same", "queue-edit", "restart-edit", "torn", "new-message", "no-id", "scope",
+                                      "queue-tools", "restart-tools", "restart-widen",
+                                      "legacy-receipt", "reordered-tools"])
     @pytest.mark.parametrize(("channel", "field", "identifier"), [
         ("telegram", "message_id", 192),
         ("matrix", "event_id", "$private-event"),
@@ -635,6 +829,8 @@ else:
         path = write_skill(Path(workspace["path"]) / "skills")
         config = PartnerConfig(name="Ada", workspace_id=workspace["workspace_id"])
         runner = _runner(partners_root, config)
+        if case == "reordered-tools":
+            config.mcp_tools = ["study", "archive"]
         msg = _msg(content="private question", channel=channel)
         if case != "no-id":
             msg.metadata[field] = identifier
@@ -652,7 +848,17 @@ else:
             receipt.write_bytes(b"partial")
         if case == "scope":
             config = PartnerConfig(name="Ada", workspace_id=service.create_workspace("Other")["workspace_id"])
-        if case not in {"queue-edit", "no-id"}:
+        if case in {"queue-tools","restart-tools"}:
+            config.enabled_tools = []
+        if case == "restart-widen":
+            config.mcp_tools = None
+        if case == "reordered-tools":
+            config.mcp_tools.reverse()
+        if case == "legacy-receipt":
+            actor, (scope, pins), _ = msg._camus_delivery
+            old = guard._digest(scope, actor, msg.session_key, sorted(pins.items()))[7:].encode()
+            receipt.write_bytes(old)
+        if case not in {"queue-edit", "queue-tools", "no-id"}:
             runner = _runner(partners_root, config)
             msg = _msg(content="private question", channel=channel)
             msg.metadata[field] = original[field]
@@ -667,7 +873,9 @@ else:
                 assert guard._delivery_key(runner, msg) != guard._delivery_key(runner, previous)
         fake_orchestrator.script = finish("Done")
         result = await runner.process_message(msg)
-        if case in {"same", "new-message"}:
+        if case == "legacy-receipt":
+            assert receipt.read_bytes() == old
+        if case in {"same", "new-message", "reordered-tools"}:
             assert result == "Done" and len(fake_orchestrator.seen_contexts) == 1
         else:
             assert "A selected skill changed" in result and not fake_orchestrator.seen_contexts
@@ -872,7 +1080,7 @@ else:
         assert guard._active.get() is guard._occurrence.get() is None
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("change", ["ok", "cancel", "edit", "permission", "later", "uncertain", "published"])
+    @pytest.mark.parametrize("change", ["ok", "cancel", "edit", "permission", "later", "uncertain", "published", "tools"])
     async def test_partner_reminder(partners_root, fake_orchestrator, tmp_path, monkeypatch, change):
         from deeptutor.services.cron import executor
         from deeptutor.services.cron.service import CronService, CronOwner, CronSchedule
@@ -924,11 +1132,15 @@ else:
         await cron._run_job(job)
         if change == "uncertain":
             assert "Delivery uncertain" in cron.get_job(job.id).state.last_error
-        if change == "later":
-            path.write_text(TEXT + "changed")
+        if change in ("later", "tools"):
+            if change == "later":
+                path.write_text(TEXT + "changed")
+            else:
+                config.builtin_tools = []
+                cron = CronService(store_path=db, on_job=executor.execute_job)
             await cron._run_job(cron.get_job(job.id))
         assert len(seen) == 1 and NAME in seen[0]
-        if change in ("ok", "later", "uncertain", "published"):
+        if change in ("ok", "later", "uncertain", "published", "tools"):
             assert sent == ["Partner answer"]
         else:
             assert not sent
@@ -954,6 +1166,30 @@ else:
             assert guard._delivery_key(runner, msg) is None
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("network", [
+        "telegram","slack","mattermost","feishu","napcat","whatsapp","zulip","discord",
+        "matrix","mochat","dingtalk","msteams","qq","weixin","wecom","email",
+    ])
+    async def test_ordinary_inbound_turn_needs_no_private_writer(
+            partners_root, fake_orchestrator, monkeypatch, network):
+        import httpx
+        from deeptutor.partners.channels.registry import discover_channel_names
+
+        def unexpected(*args, **kwargs):
+            pytest.fail("An ordinary inbound question attempted private coaching or saving")
+
+        assert network in discover_channel_names()
+        monkeypatch.setattr(httpx.Client, "post", unexpected)
+        runner = _runner(partners_root, PartnerConfig(name="Ada"))
+        fake_orchestrator.script = finish("Ordinary answer")
+        question = _msg(content="Help me study", channel=network)
+        await runner.bus.publish_inbound(question)
+        inbound = await runner.bus.consume_inbound()
+        assert await runner.process_message(inbound) == "Ordinary answer"
+        assert not getattr(inbound, "_camus_coach", None)
+        assert len(fake_orchestrator.seen_contexts) == 1
+
+    @pytest.mark.asyncio
     async def test_unassigned_native_destinations_cannot_inherit_a_private_writer(
             partners_root, fake_orchestrator, monkeypatch):
         import httpx
@@ -967,18 +1203,22 @@ else:
             pytest.fail("An unassigned destination reached a worker or publisher")
         monkeypatch.setattr(httpx.Client, "post", unexpected)
         monkeypatch.setattr(fake_orchestrator, "handle", unexpected)
-        others = set(discover_channel_names()) - {"telegram","slack","mattermost"}
-        assert {"discord","matrix","feishu","wecom"} <= others
+        direct = {"telegram","slack","mattermost","feishu","napcat","whatsapp","zulip"}
+        discovered = set(discover_channel_names())
+        assert direct <= discovered
+        others = discovered - direct
+        assert {"discord","matrix","wecom"} <= others
         for channel in sorted(others):
-            for prefix in ("save","save-card","save-telegram","save-card-slack","save-mattermost"):
+            for prefix in ("save","save-card", *("save-"+ch for ch in sorted(direct)),
+                           *("save-card-"+ch for ch in sorted(direct))):
                 msg = _msg("@cs-"+prefix+"-"+"4"*20+" Help",channel=channel)
                 msg.actor = get_current_user()
                 assert await runner.process_message(msg) == guard._STOP, (channel,prefix)
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("network", ["telegram","slack","mattermost"])
+    @pytest.mark.parametrize("network", ["telegram","slack","mattermost","feishu","napcat","whatsapp","zulip"])
     @pytest.mark.parametrize("case", ["save","failed-write","write-revoked","channel","group","unlinked",
-                                      "wrong-chat","web-prefix","missing-event","unlink","relink","channel-save",
+                                      "wrong-chat","web-prefix","missing-event","ambiguous-event","unlink","relink","channel-save",
                                       "outbound","late-unlink","queued-relink","cancel-write","error-write","linked-write","linked-cancel",
                                       "linked-withdraw","other-channel","linked-other-channel","card:linked-other-channel","event-change",
                                       "card:linked-write","card:linked-cancel","card:linked-withdraw",
@@ -1024,7 +1264,49 @@ else:
             assert msg.channel == network and msg.content == "@"+alias+" Help"
         if not web and network != "telegram":
             msg.sender_id, msg.chat_id = "student", "direct"
-            if network == "slack":
+            if network in ("feishu","napcat","whatsapp","zulip"):
+                # Feed the exact native adapter, including group DM and identity evidence.
+                from deeptutor.partners.bus.queue import MessageBus
+                from unittest.mock import AsyncMock
+                bus = MessageBus()
+                config = {"allow_from":["*"], "enabled":True}
+                if network == "feishu":
+                    from deeptutor.partners.channels.feishu import FeishuChannel
+                    adapter = FeishuChannel(config, bus)
+                    monkeypatch.setattr(adapter, "_add_reaction", AsyncMock())
+                    message = SimpleNamespace(message_id="om_012345", chat_type="p2p", chat_id="oc_0123",
+                        content=json.dumps({"text":msg.content}), message_type="text")
+                    sender = SimpleNamespace(sender_type="user", sender_id=SimpleNamespace(open_id="ou_012345"))
+                    await adapter._on_message(SimpleNamespace(event=SimpleNamespace(message=message,sender=sender)))
+                elif network == "napcat":
+                    from deeptutor.partners.channels.napcat import NapcatChannel
+                    await NapcatChannel(config, bus)._on_message(
+                        dict(message_id=91, user_id=42, message_type="private",message=msg.content))
+                elif network == "whatsapp":
+                    from deeptutor.partners.channels.whatsapp import WhatsAppChannel
+                    await WhatsAppChannel(config, bus)._handle_bridge_message(json.dumps(
+                        dict(type="message",id="ABC123",sender="42@lid",content=msg.content,isGroup=False)))
+                else:
+                    from deeptutor.partners.channels.zulip import ZulipChannel
+                    adapter = ZulipChannel(config, bus)
+                    adapter._loop = asyncio.get_running_loop()
+                    monkeypatch.setattr(adapter, "_start_typing_async", AsyncMock())
+                    adapter._on_message(dict(type="private",id=91,sender_id=42,content=msg.content,
+                        display_recipient=[{"id":42},{"id":81}]))
+                msg = await asyncio.wait_for(bus.consume_inbound(),timeout=1)
+                assert msg.channel == network and msg.content == "@"+alias+" Help"
+                if case=="group":
+                    if network=="zulip":
+                        msg.metadata["display_recipient"].append({"id":84})
+                    elif network=="feishu":
+                        msg.metadata["chat_type"]="group"
+                    else:
+                        msg.metadata["is_group"]=True
+                elif case=="wrong-chat":
+                    msg.chat_id = "other"
+                elif case=="missing-event":
+                    del msg.metadata["message_id"]
+            elif network == "slack":
                 event = dict(user="other" if case == "wrong-chat" else msg.sender_id, channel=msg.chat_id,
                              type="message",channel_type="im",ts="" if case=="missing-event" else "1234.560000")
                 msg.metadata = dict(slack=dict(event=event,channel_type="channel" if case=="group" else "im"))
@@ -1033,7 +1315,8 @@ else:
                                                     post_id=None if case=="missing-event" else "f"*26))
                 if case=="wrong-chat":
                     msg.metadata["message_id"] = "ambiguous"
-            if case in ("linked-write","linked-withdraw","linked-cancel","outbound","late-unlink","queued-relink","linked-other-channel"):
+            if network in ("slack","mattermost") and case in (
+                    "linked-write","linked-withdraw","linked-cancel","outbound","late-unlink","queued-relink","linked-other-channel"):
                 # Exercise the actual inbound adapters without starting any
                 # client. Capture their envelopes exactly as the bus sees them.
                 from deeptutor.partners.bus.queue import MessageBus
@@ -1053,6 +1336,8 @@ else:
                     await MattermostChannel(config,bus)._handle_posted({"channel_type":"D","post":json.dumps(post)})
                 msg = await asyncio.wait_for(bus.consume_inbound(),timeout=1)
                 assert msg.channel == network and msg.content == "@"+alias+" Help"
+        if case == "ambiguous-event":
+            msg.metadata["event_id"] = "conflicting"
         def link():
             code = links.issue_link_code(runner.partner_id, actor.id)
             assert links.redeem_link_code(runner.partner_id, code.code, channel=network,
@@ -1089,8 +1374,10 @@ else:
             if case == "error-write":
                 raise RuntimeError("Simulated model error")
             if case == "event-change":
-                if network=="telegram":
+                if network in ("telegram","napcat","zulip"):
                     msg.metadata["message_id"] += 1
+                elif network in ("feishu","whatsapp"):
+                    msg.metadata["message_id"] += "2"
                 elif network=="slack":
                     msg.metadata["slack"]["event"]["ts"] = "4321.987654"
                 else:
@@ -1099,6 +1386,14 @@ else:
                 links.remove_link(runner.partner_id, actor.id, links.link_key(network, msg.sender_id))
                 if case == "relink":
                     link()
+                # An adapter may still be inside a model turn when the account
+                # is disconnected. Do not start a tool for that old sender.
+                from deeptutor.runtime.registry.tool_registry import ToolRegistry
+                registry = ToolRegistry()
+                registry.register(tool_fixture("web_search", calls))
+                with pytest.raises(RuntimeError):
+                    await registry.execute("web_search")
+                calls.append("withdrawn")
             for item in finish("One answer"):
                 yield item
         monkeypatch.setattr(httpx.Client, "post", request)
@@ -1138,6 +1433,8 @@ else:
         else:
             assert not writes
             assert answer == ("One answer" if case == "channel" else guard._STOP)
+        if case in ("unlink","relink"):
+            assert calls == [1,"withdrawn"]
         assert bool(calls) == (case in ("save","failed-write","write-revoked","channel","unlink","relink",
                                        "event-change","linked-write","linked-withdraw"))
 

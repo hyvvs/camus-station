@@ -607,7 +607,9 @@ function Collection({scope,learningHref,classroomHref}) {
     async function refresh(){
       const ticket=++generation;
       const current=()=>active && generation===ticket;
-      show(null);
+      // Keep filters and expanded originals while a named workspace is
+      // rechecked. A denied inventory must unmount all of its history.
+      if(!scope)show(null);
       try {
         const value=await gatewayGet("/skill-library?dt_workspace="+encodeURIComponent(scope));
         if(!current())return;
@@ -680,7 +682,7 @@ function Collection({scope,learningHref,classroomHref}) {
           search(name);select("");confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
           add(false);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/></div>}
-      {scope && inventory && <OriginalHistory key={scope} scope={scope}/>}
+      {scope && inventory && !inventory.error && !inventory.missing.includes(sources.tutor) && <OriginalHistory key={scope} scope={scope}/>}
       {scope==="" && <PersonalSkill key={formKey} history={history} update={update} visible={adding}
         add={add} inventory={inventory} onDone={finished} onRefresh={refresh}/>}
 

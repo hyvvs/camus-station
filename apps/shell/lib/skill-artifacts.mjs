@@ -101,26 +101,38 @@ async function bodyBytes(response){
   return new Blob(chunks,{type:"application/octet-stream"});
 }
 
-export async function openArtifact(item,signal,request=fetch){
+async function currentReference(item,signal,request){
   const {kind,artifactId,sourceId,scope=""}=item;
   if(typeof scope!=="string")throw Error();
   const query="?dt_workspace="+encodeURIComponent(scope);
   if(!["file","page"].includes(kind) || !/^[A-Za-z0-9_-]{1,256}$/u.test(sourceId) ||
      !/^[0-9a-f]{64}$/u.test(artifactId))throw Error();
-  async function currentReference(){
+  if(signal.aborted)throw Error();
+  const session=await request("/native/tutor/api/sessions/"+sourceId+query,options(signal));
+  if(!session.ok)throw Error();
+  const transcript=await session.json();
+  for(const row of draftMessages(transcript,sourceId,scope)){
+    const list=await artifacts([row],signal,scope);
+    const ref=list.find(r=>r.kind===kind && r.artifactId===artifactId);
     if(signal.aborted)throw Error();
-    const session=await request("/native/tutor/api/sessions/"+sourceId+query,options(signal));
-    if(!session.ok)throw Error();
-    const transcript=await session.json();
-    for(const row of draftMessages(transcript,sourceId,scope)){
-      const list=await artifacts([row],signal,scope);
-      const ref=list.find(r=>r.kind===kind && r.artifactId===artifactId);
-      if(signal.aborted)throw Error();
-      if(ref)return ref;
-    }
-    throw Error();
+    if(ref)return ref;
   }
-  const ref=await currentReference();
+  throw Error();
+}
+
+export async function checkArtifactAccess(item,signal,request=fetch){
+  const ref=await currentReference(item,signal,request);
+  if(ref.inline)return;
+  // Named-workspace files are verified native publications with a HEAD route.
+  const response=await request(ref.path+"?dt_workspace="+encodeURIComponent(item.scope || ""),
+    {...options(signal),method:"HEAD"});
+  if(signal.aborted || response.status!==200)throw Error();
+}
+
+export async function openArtifact(item,signal,request=fetch){
+  const scope=item.scope || "";
+  const query="?dt_workspace="+encodeURIComponent(scope);
+  const ref=await currentReference(item,signal,request);
   if(ref.inline)return {...ref,text:ref.inline,blob:new Blob([ref.inline],{type:"text/plain"})};
   const response=await request(ref.path+query,options(signal));
   if(!response.ok || response.status!==200)throw Error();
@@ -129,7 +141,7 @@ export async function openArtifact(item,signal,request=fetch){
   const text=["md","txt","csv","html","htm"].includes(ref.ext) ? await blob.text() : null;
   // A publication can disappear from the conversation while bytes are in flight.
   // Never release a file from a hidden reply or previous workspace.
-  if(scope || ref.digest)await currentReference();
+  if(scope || ref.digest)await currentReference(item,signal,request);
   if(signal.aborted)throw Error();
   return {...ref,text,blob};
 }

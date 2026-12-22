@@ -22,7 +22,8 @@ export function saveMarkdown(skill){
 }
 
 const savedPath="/skill-library/saved/";
-const answerLabels={slack:"Slack answer",mattermost:"Mattermost answer",telegram:"Telegram answer"};
+const answerLabels={slack:"Slack answer",mattermost:"Mattermost answer",telegram:"Telegram answer",
+  feishu:"Feishu answer",napcat:"NapCat answer",whatsapp:"WhatsApp answer",zulip:"Zulip answer"};
 const savedLabels={trial:"Full trial",card:"Review card",file:"Generated file",page:"Generated page",tutor:"Chat trial",classroom:"Classroom trial",partner:"Partner answer",replies:"Saved replies"};
 
 export function SaveCopy({label,read,disabled,onSaved}){

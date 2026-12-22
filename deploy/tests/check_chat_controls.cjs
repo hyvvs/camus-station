@@ -652,6 +652,39 @@ async function run(base, out) {
             await shared.getByRole("button",{name:"Download file"}).click({trial:true});
             await tab.screenshot({path:path.join(out,"workspace-history-"+width+".png")});
           }
+          // A separate browser context uses the actual native service and its
+          // own local workspace session. Only edit the freshly seeded fixture.
+          const second=await browser.newPage({serviceWorkers:"block",viewport:{width:390,height:900}});
+          second.setDefaultTimeout(12500);
+          await second.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+          try{
+            await second.goto(base+"/skills?dt_workspace="+scope,{waitUntil:"domcontentloaded"});
+            await second.getByText("Session and output history",{exact:true}).click();
+            const other=second.getByRole("region",{name:"Original history"});
+            await other.getByRole("button",{name:/^Seminar results/}).click();
+            await other.getByText(/^Answer 1/).click();
+            await other.getByRole("button",{name:"Preview Exercise.md"}).click();
+            await other.getByText("Published exercise",{exact:true}).waitFor();
+            const rename=title=>second.evaluate(async ({title,scope})=>{
+              const path="/native/tutor/api/sessions/synthetic-published?dt_workspace="+scope;
+              const response=await fetch(path,{method:"PATCH",headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({title})});
+              return response.status;
+            },{title,scope});
+            assert.equal(await rename("Updated seminar"),200);
+            await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
+            await shared.getByRole("button",{name:/^Updated seminar/}).waitFor();
+            await shared.getByText("Published exercise",{exact:true}).waitFor();
+            assert.equal(await rename("Seminar results"),200);
+            await second.route(seen[0].href,route=>route.fulfill({status:403}));
+            await second.evaluate(()=>window.dispatchEvent(new Event("focus")));
+            await other.getByRole("alert").filter({hasText:"Check access in Chat."}).waitFor();
+            assert(!await other.getByText("Published exercise",{exact:true}).count());
+            await tab.evaluate(()=>window.dispatchEvent(new Event("online")));
+            await shared.getByRole("button",{name:/^Seminar results/}).waitFor();
+            await shared.getByText("Published exercise",{exact:true}).waitFor();
+            console.log("Independent workspace sessions reflected native renames and isolated publication denial");
+          }finally{await second.close();}
           // Model access being withdrawn on a second device after the successful preview.
           await tab.route(seen[0].href,route=>route.fulfill({status:403}));
           const unexpected=[];

@@ -48,7 +48,8 @@ function status(row) {
   return row.capabilities.length ? "Trusted" : "Instructions only";
 }
 
-const channels={telegram:"Telegram",slack:"Slack",mattermost:"Mattermost"};
+const channels={telegram:"Telegram",slack:"Slack",mattermost:"Mattermost",
+  feishu:"Feishu",napcat:"NapCat",whatsapp:"WhatsApp",zulip:"Zulip"};
 
 function PartnerStart({id,saveId,cardId,channel}){
   const [operation,choose]=useState("");

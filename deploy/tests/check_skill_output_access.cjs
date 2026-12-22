@@ -15,36 +15,52 @@ const published={generated:true,origin:"workspace",filename:"Study.html",workspa
 const draft={id,content_workspace_id:scope,messages:[{role:"assistant",content:"",attachments:[published]}]};
 const source=`
   import {createRoot} from "react-dom/client";
+  import {OriginalHistory} from "./components/skill-history.jsx";
   import {ArtifactViewer} from "./components/skill-artifacts.jsx";
   import {artifacts} from "./lib/skill-artifacts.mjs";
   import {draftMessages} from "./lib/personal-skill-file.mjs";
   const draft=${JSON.stringify(draft)},scope=draft.content_workspace_id;
   artifacts(draftMessages(draft,draft.id,scope),null,scope).then(([record])=>{
     const item={kind:record.kind,sourceId:draft.id,scope,artifactId:record.artifactId};
-    createRoot(document.getElementById("root")).render(<ArtifactViewer history item={item}/>);
+    createRoot(document.getElementById("root")).render(
+      window.historyMode ? <OriginalHistory scope={scope}/> : <ArtifactViewer history item={item}/>);
+
   });`;
 const build=esbuild.buildSync({stdin:{contents:source,resolveDir:root,loader:"jsx"},jsx:"automatic",
   bundle:true,loader:{".css":"local-css"},define:{"process.env.NODE_ENV":'"production"'},outdir:"out",write:false});
 const script=build.outputFiles.find(file=>file.path.endsWith(".js")).text;
 
-async function viewer(browser,width){
+async function viewer(browser,width,history=false){
   const page=await browser.newPage({serviceWorkers:"block",viewport:{width,height:800}});
-  const fixture={page,allow:true,withdrawOnFile:false,files:0,copies:[],unexpected:[]};
+  const fixture={page,allow:true,withdrawOnFile:false,files:0,probes:0,copies:[],unexpected:[]};
   page.setDefaultTimeout(7500);
   page.on("pageerror",error=>fixture.unexpected.push(error.message));
   page.on("download",()=>fixture.unexpected.push("download"));
   await page.exposeFunction("recordFixtureCopy",text=>{fixture.copies.push(text);});
+  await page.addInitScript(mode=>{window.historyMode=mode;},history);
   await page.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:window.recordFixtureCopy}}));
   await page.route("**/*",route=>{
     const request=new URL(route.request().url()), target=request.pathname+request.search;
     if(request.origin==="http://fixture.localhost"){
       if(target==="/")return route.fulfill({contentType:"text/html",body:'<!doctype html><meta charset="utf-8"><div id="root"></div>'});
+      if(history && target==="/native/tutor/api/sessions?limit=32&dt_workspace="+scope+"&offset=0"){
+        const sessions=fixture.removed?[]:[{id,content_workspace_id:scope,title:fixture.title || "Seminar chat",message_count:2}];
+        return route.fulfill(fixture.allow?{json:{sessions}}:{status:403});
+      }
+      if(history && target==="/native/tutor/api/notebooks"+query){
+        return route.fulfill(fixture.allow?{json:{notebooks:[]}}:{status:403});
+      }
       if(target==="/native/tutor/api/sessions/"+id+query){
-        return route.fulfill(fixture.allow?{json:draft}:{status:403});
+        const messages=fixture.hidden?[]:[{...draft.messages[0],content:"Review only"}];
+        return route.fulfill(fixture.allow?{json:history?{...draft,messages}:draft}:{status:403});
       }
       if(target==="/native/tutor"+url){
+        if(route.request().method()==="HEAD"){
+          fixture.probes++;
+          return route.fulfill({status:fixture.allow && !fixture.unpublished?200:403});
+        }
         fixture.files++;
-        if(!fixture.allow)return route.fulfill({status:403});
+        if(!fixture.allow || fixture.unpublished)return route.fulfill({status:403});
         if(fixture.withdrawOnFile)fixture.allow=false;
         return route.fulfill({body});
       }
@@ -54,6 +70,12 @@ async function viewer(browser,width){
   });
   await page.goto("http://fixture.localhost/");
   await page.addScriptTag({content:script});
+  if(history){
+    await page.getByText("Session and output history").click();
+    await page.getByRole("button",{name:/Seminar chat/}).click();
+    await page.getByText(/^Answer 1/).click();
+    await page.getByRole("button",{name:/Preview Study/}).click();
+  }
   await page.getByText("Seminar exercise",{exact:true}).waitFor();
   return fixture;
 }
@@ -82,7 +104,71 @@ async function main(){
     await left.page.getByRole("alert").waitFor();
     assert.equal(left.files,3,"denied transcript must stop before another file read");
     assert.deepEqual(left.copies,[]);
-    for(const actor of [left,right])assert.deepEqual(actor.unexpected,[]);
+    const notify=(fixture,event)=>fixture.page.evaluate(name=>window.dispatchEvent(new Event(name)),event);
+    const reads=right.files;
+    right.unpublished=true;
+    await notify(right,"focus");
+    await right.page.getByRole("alert").waitFor();
+    assert(!await right.page.locator("pre").count());
+    assert(right.probes>0);
+    assert.equal(right.files,reads);
+    assert.deepEqual(right.copies,[body]);
+    const [tablet,desktop]=await Promise.all([viewer(browser,390,true),viewer(browser,1440,true)]);
+    const preview=fixture=>fixture.page.getByText("Seminar exercise",{exact:true});
+    const search=tablet.page.getByLabel("Search originals");
+    await search.fill("Seminar");
+    await tablet.page.getByRole("button",{name:/Seminar chat/}).click();
+    await tablet.page.getByText(/^Answer 1/).click();
+    await tablet.page.getByRole("button",{name:/Preview Study/}).click();
+    await preview(tablet).waitFor();
+    tablet.title="Seminar revised";
+    await notify(tablet,"pageshow");
+    await tablet.page.getByText("Seminar revised").waitFor();
+    assert.equal(await search.inputValue(),"Seminar");
+    await preview(tablet).waitFor();
+    tablet.hidden=true;
+    await notify(tablet,"focus");
+    await tablet.page.getByText("No visible answers yet.").waitFor();
+    assert(!await preview(tablet).count());
+    assert(await preview(desktop).isVisible());
+    tablet.allow=false;
+    await notify(tablet,"online");
+    await tablet.page.getByText(/^Unavailable/).waitFor();
+    await tablet.page.getByText("Seminar revised").waitFor({state:"detached"});
+    tablet.allow=true;
+    await notify(tablet,"online");
+    await tablet.page.getByText("Seminar revised").waitFor();
+    assert.equal(await search.inputValue(),"Seminar");
+    desktop.removed=true;
+    await notify(desktop,"camus:skills-refresh");
+    await desktop.page.getByText("No matching originals here.").waitFor();
+    assert(!await preview(desktop).count());
+    // The device that stays open must also see a remote withdrawal, even
+    // without focus or visibility events. Advance only this disposable clock.
+    const passive=await viewer(browser,390,true);
+    await passive.page.clock.install();
+    const probe=passive.page.waitForResponse(response=>response.request().method()==="HEAD");
+    await notify(passive,"online");
+    await probe;
+    await passive.page.waitForLoadState("networkidle");
+    const before=passive.probes;
+    passive.unpublished=true;
+    await passive.page.clock.fastForward(61000);
+    await passive.page.getByRole("alert").waitFor();
+    assert(passive.probes>before);
+    assert(!await preview(passive).count());
+    assert.equal(passive.files,1);
+    // A disconnected history is removed. Returning online must read the
+    // current list, rather than bringing the old selection back from cache.
+    await notify(passive,"offline");
+    await passive.page.getByRole("button",{name:/^Seminar chat/}).waitFor({state:"detached"});
+    passive.title="Current seminar";
+    await notify(passive,"online");
+    await passive.page.getByRole("button",{name:/^Current seminar/}).waitFor();
+    assert(!await preview(passive).count());
+    for(const actor of [left,right,tablet,desktop,passive])assert.deepEqual(actor.unexpected,[]);
+    console.log("Visible idle withdrawal and offline recovery without a stale preview passed");
+    console.log("Workspace rename, unpublished preview, hidden reply, denial, recovery and independent histories passed");
     console.log("Independent previews, revoked in-flight copy, restore and denied download passed");
   }finally{await browser.close();}
 }

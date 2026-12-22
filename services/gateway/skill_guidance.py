@@ -142,12 +142,12 @@ def public(row):
 
 WORKERS = {"classroom": ("classroom", "classroom-agent", "socratic"),
            "partner": ("tutor", "private-partner", "coach"),
-           "save": ("tutor", "private-partner-answer", "save"),
-           "telegram": ("tutor", "linked-telegram-direct", "telegram"),
-           "slack": ("tutor", "linked-slack-direct", "slack"),
-           "mattermost": ("tutor", "linked-mattermost-direct", "mattermost")}
+           "save": ("tutor", "private-partner-answer", "save")}
+DIRECT_CHANNELS = ("telegram", "slack", "mattermost", "feishu", "napcat", "whatsapp", "zulip")
 WRITERS = {"save": "partner"}
-for channel in ("telegram", "slack", "mattermost"):
+for channel in DIRECT_CHANNELS:
+    WORKERS[channel] = ("tutor", "linked-" + channel + "-direct", channel)
+for channel in DIRECT_CHANNELS:
     WRITERS["save-" + channel] = channel
     WORKERS["save-" + channel] = ("tutor", "linked-" + channel + "-answer", "save-" + channel)
 
@@ -155,7 +155,7 @@ for channel in ("telegram", "slack", "mattermost"):
 # Creating a private practice card is a separate capability decision. Never
 # infer consent from an existing answer writer, or the other way round.
 CARD_WRITERS = {}
-for destination in ("partner", "telegram", "slack", "mattermost"):
+for destination in ("partner", *DIRECT_CHANNELS):
     code = "save-card" + ("" if destination == "partner" else "-" + destination)
     CARD_WRITERS[code] = destination
     WORKERS[code] = ("tutor", "private-" + destination + "-card", code)

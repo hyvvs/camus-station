@@ -251,6 +251,10 @@ class _Lease:
         self.snapshot = snapshot
         self.selected = tuple(selected)
         self.closed = False
+        self.guard_tools = os.environ.get("CAMUS_LOCAL_WORKSPACE") == "1"
+        if self.guard_tools:
+            from deeptutor.services.camus_tool_guard import install
+            install()
         self.parent = _active.get()
         try:
             self.task = asyncio.current_task()
@@ -314,6 +318,24 @@ def watch_chat(snapshot, selected, policy=None, state=None):
         _active.reset(token)
 
 
+def _partner_tools(runner):
+    config = runner.config
+
+    def names(value):
+        return None if value is None else sorted(set(value))
+
+    owner_id = getattr(config, "owner_id", "")
+    owner_policy = None
+    if owner_id and not getattr(config, "workspace_id", ""):
+        from deeptutor.multi_user.paths import user_context
+        from deeptutor.services.partners.workspace_binding import workspace_owner
+        with user_context(workspace_owner(owner_id)):
+            owner_policy = policy_stamp()
+    return _digest(getattr(config, "workspace_id", ""), owner_id, owner_policy,
+                   names(getattr(config, "enabled_tools", None)),
+                   names(getattr(config, "builtin_tools", None)), names(getattr(config, "mcp_tools", ())))
+
+
 class _AgentLease(_Lease):
     """The channel sender is not necessarily the Partner's content owner."""
 
@@ -323,13 +345,16 @@ class _AgentLease(_Lease):
 
     def check(self, service=None, name=None):
         super().check(service, name)
+        if hasattr(self, "runner") and self.tools != _partner_tools(self.runner):
+            raise RuntimeError(_LIMIT)
         if self.coach:
             owner, alias, digest, client = self.coach
-            if _digest(_read_coach(client, owner, alias)) != digest:
+            if (_digest(_read_coach(client, owner, alias)) != digest
+                    or self.route != _route(self.runner, self.message)):
                 raise RuntimeError(_STOP)
 
 
-_COACH = re.compile(r"@(cs-(?:coach|save(?:-card)?|(?:save-(?:card-)?)?(?:telegram|slack|mattermost))-[0-9a-f]{20})(?=\s|$)")
+_COACH = re.compile(r"@(cs-(?:coach|save(?:-card)?|(?:save-(?:card-)?)?(?:telegram|slack|mattermost|feishu|napcat|whatsapp|zulip))-[0-9a-f]{20})(?=\s|$)")
 
 
 def _coach_channel(alias):
@@ -365,7 +390,39 @@ def _linked_direct(runner, msg, alias):
     if (msg.channel != channel or meta.get("is_group") or not isinstance(sender, str)
             or not sender.strip() or not isinstance(msg.chat_id, str) or not msg.chat_id.strip()):
         raise RuntimeError(_STOP)
-    if channel == "telegram":
+    if any(field in meta for field in ("client_submission_id", "event_id")):
+        raise RuntimeError(_STOP)
+    if channel in ("feishu", "napcat", "whatsapp", "zulip"):
+        event = meta.get("message_id")
+        if channel == "feishu":
+            if (meta.get("chat_type") != "p2p" or meta.get("msg_type") != "text"
+                    or sender != msg.chat_id or not re.fullmatch(r"ou_[a-zA-Z0-9_-]+", sender)
+                    or not isinstance(event, str) or not re.fullmatch(r"om_[a-zA-Z0-9_-]+", event)):
+                raise RuntimeError(_STOP)
+        elif channel == "napcat":
+            if (meta.get("is_group") is not False or not re.fullmatch(r"[1-9][0-9]*", sender)
+                    or msg.chat_id != f"private:{sender}" or type(event) is not int or not event):
+                raise RuntimeError(_STOP)
+        elif channel == "whatsapp":
+            # The bridge can supply an unrelated phone alias for a LID.
+            # Only accept a direct address that itself matches the linked sender.
+            if (meta.get("is_group") is not False or not re.fullmatch(r"[1-9][0-9]*", sender)
+                    or msg.chat_id not in (sender+"@lid", sender+"@s.whatsapp.net")
+                    or not isinstance(event, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", event)):
+                raise RuntimeError(_STOP)
+        else:
+            # Zulip uses "private" for both group DMs and one-to-one messages.
+            people = meta.get("display_recipient")
+            user = meta.get("recipient_user_id")
+            ids = [row.get("id") for row in people if isinstance(row, dict)] if isinstance(people, list) else []
+            if (meta.get("msg_type") != "private" or type(user) is not int or user <= 0
+                    or sender.split("|", 1)[0] != str(user) or msg.chat_id != f"pm:{user}"
+                    or not isinstance(people, list) or len(people) != 2 or len(ids) != 2
+                    or any(type(i) is not int or i <= 0 for i in ids) or ids[0] == ids[1] or user not in ids
+                    or type(event) is not int or event <= 0):
+                raise RuntimeError(_STOP)
+            event = (event, sorted(ids))
+    elif channel == "telegram":
         user, event = meta.get("user_id"), meta.get("message_id")
         if (meta.get("is_group") is not False or meta.get("is_forum")
                 or type(user) is not int or user <= 0 or type(event) is not int or event <= 0
@@ -514,7 +571,7 @@ def _route(runner, msg):
     if marker and _coach_channel(marker[1]) != "web":
         extra = (_linked_direct(runner, msg, marker[1]),)
     return _digest(runner.partner_id, msg.channel, msg.chat_id, msg.sender_id,
-                   msg.session_key, getattr(msg.actor, "id", None),
+                   msg.session_key, getattr(msg.actor, "id", None), _partner_tools(runner),
                    (marker[1], getattr(msg.actor, "username", None)) if marker else None, *extra)
 
 
@@ -530,15 +587,14 @@ def stage_delivery(runner, msg):
         actor = getattr(identity.actor, "id", None)
         with partner_content_context(runner.partner_id, runner.config):
             scope, pins = _snapshot([])
+        route = _route(runner, identity)
         key = _delivery_key(runner, msg)
         if key:
-            marker = _COACH.match(msg.content or "")
-            extra = [marker[1]] if marker else []
-            if marker and _coach_channel(marker[1]) != "web":
-                extra.append(_linked_direct(runner, identity, marker[1]))
-            stamp = _digest(scope, actor, msg.session_key, sorted(pins.items()), *extra)[7:].encode()
+            # The same delivery after restart must still refer to the original
+            # linked sender, destination, owner ceiling and Partner selection.
+            stamp = _digest(scope, actor, msg.session_key, sorted(pins.items()), route)[7:].encode()
             _receipt(key, stamp)
-        msg._camus_delivery = (actor, (scope, pins), _route(runner, identity))
+        msg._camus_delivery = (actor, (scope, pins), route)
     except Exception:
         # Keep routing and non-model commands available. Orchestration fails
         # closed inside the ordinary Partner error and channel delivery path.
@@ -565,6 +621,11 @@ def watch_agent(run):
         saved = getattr(msg, "_camus_delivery", None)
         lease = _AgentLease(None, ())
         if os.environ.get("CAMUS_LOCAL_WORKSPACE") == "1":
+            lease.runner = runner
+            lease.tools = _partner_tools(runner)
+            # Partner schedules use the existing turn-state slot to pin
+            # permissions across firings, as Chat does for session preferences.
+            lease.state = lease.tools
             lease.snapshot = saved[1] if saved and saved[2] == _route(runner, msg) else ()
             msg._camus_started = True
         client = None
@@ -579,6 +640,7 @@ def watch_agent(run):
                                       follow_redirects=False)
                 body = await asyncio.to_thread(_read_coach, client, owner, alias)
                 msg._camus_coach = (owner, alias, _digest(body))
+                lease.message, lease.route = msg, saved[2]
                 lease.coach = (*msg._camus_coach, client)
                 lease.guidance = body
             except Exception:

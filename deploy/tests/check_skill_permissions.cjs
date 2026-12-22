@@ -266,7 +266,7 @@ async function run(base,out,sid){
       await panel.getByText("Prepare a Telegram question",{exact:true}).click();
       await panel.getByLabel("Telegram question",{exact:true}).fill("Direct question");
       assert.match(await panel.getByText(/^@cs-telegram-/).innerText(),/^@cs-telegram-[0-9a-f]{20} Direct question$/);
-      for(const channel of ["Slack","Mattermost"]){
+      for(const channel of ["Slack","Mattermost","Feishu","NapCat","WhatsApp","Zulip"]){
         await button(panel,"Allow in "+channel);
         await button(panel,"Confirm");
         await button(panel,"Allow saving from "+channel);
@@ -295,7 +295,7 @@ async function run(base,out,sid){
       await button(panel,"Confirm");
       await panel.getByRole("button",{name:"Allow in private Partners",exact:true}).waitFor();
       assert(!await panel.getByRole("button",{name:"Revoke saving",exact:true}).count());
-      for(const channel of ["Slack","Mattermost"]){
+      for(const channel of ["Slack","Mattermost","Feishu","NapCat","WhatsApp","Zulip"]){
         await button(panel,"Revoke for "+channel);
         await button(panel,"Confirm");
         await panel.getByRole("button",{name:"Allow in "+channel,exact:true}).waitFor();

@@ -58,6 +58,62 @@ async function current(url,signal){
   return response.json();
 }
 
+// Only keep a subscription for a visible, open named workspace. Each new
+// check supersedes any previous in-flight read, even if its fetch ignores abort.
+export function watchWorkspace(read,deny,{initial=true}={}){
+  let pending=null, timer, deadline, closed=false;
+  function stop(){
+    clearTimeout(deadline);
+    clearTimeout(timer);
+    pending?.abort();
+    pending=null;
+  }
+  function schedule(){
+    if(!closed && !document.hidden)timer=setTimeout(refresh,60000);
+  }
+  function refresh(){
+    stop();
+    if(closed || document.hidden)return;
+    const controller=new AbortController();
+    pending=controller;
+    deadline=setTimeout(()=>{
+      if(pending!==controller)return;
+      stop();
+      deny();
+      schedule();
+    },20000);
+    Promise.resolve().then(()=>read(controller.signal)).catch(()=>{
+      if(!controller.signal.aborted)deny();
+    }).finally(()=>{
+      if(pending===controller){
+        clearTimeout(deadline);
+        pending=null;
+        schedule();
+      }
+    });
+  }
+  function suspend(){
+    stop();
+    deny();
+  }
+  function visible(){
+    if(document.hidden)stop();
+    else refresh();
+  }
+  const events={focus:refresh,pageshow:refresh,online:refresh,offline:suspend,pagehide:suspend,
+    "camus:skills-refresh":refresh};
+  for(const [key,fn] of Object.entries(events))window.addEventListener(key,fn);
+  document.addEventListener("visibilitychange",visible);
+  if(initial)refresh();
+  else schedule();
+  return ()=>{
+    closed=true;
+    stop();
+    document.removeEventListener("visibilitychange",visible);
+    for(const [key,fn] of Object.entries(events))window.removeEventListener(key,fn);
+  };
+}
+
 export async function originals(group,offset,signal,scope=""){
   requireGroup(group,scope);
   const url=group==="sessions"?"/api/agent/sessions":catalogUrl(group,scope)+(group==="chats"?"&offset="+offset:"");
