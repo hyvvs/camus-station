@@ -75,7 +75,52 @@ def compose_args(project, env_file):
             *[item for profile in PROFILES for item in ("--profile", profile)]]
 
 
-def installed_compose_args(project, env_file):
+def classroom_reader_file(env_file, *, upgrade=False):
+    """Add one private dotenv alongside a legacy owner file on explicit rebuild only."""
+    from tempfile import mkstemp
+
+    key = b"CAMUS_CLASSROOM_SKILLS_KEY"
+    target = env_file.with_suffix(".skills.env")
+    if not upgrade and not os.path.lexists(target):
+        return None
+
+    def plain(path, limit):
+        if (path.is_symlink() or not path.is_file() or path.resolve() != path.absolute()
+                or path.stat().st_size > limit):
+            raise RuntimeError("Review the private local setup before upgrading Skills.")
+        return path.read_bytes()
+
+    # Never rewrite the owner's dotenv or interpolate any of its other fields.
+    original = plain(env_file, 1024 * 1024)
+    present = re.findall(rb"(?m)^[ \t]*(?:export[ \t]+)?" + key + rb"\b[^\r\n]*", original)
+    if present:
+        if (len(present) != 1 or os.path.lexists(target) or not re.fullmatch(
+                rb"[ \t]*(?:export[ \t]+)?" + key + rb"""[ \t]*=[ \t]*(['"]?)[a-zA-Z0-9_-]{32,256}\1[ \t]*""", present[0])):
+            raise RuntimeError("Conflicting or incomplete Classroom reader settings. Existing settings were preserved.")
+        return None
+    if not os.path.lexists(target):
+        if not upgrade:
+            raise RuntimeError("The private Skills configuration changed during startup.")
+        fd, draft = mkstemp(dir=target.parent, prefix="." + target.name + ".")
+        try:
+            with os.fdopen(fd, "wb") as file:
+                file.write(key + b"='" + secrets.token_hex(32).encode("ascii") + b"'\n")
+                file.flush()
+                os.fsync(file.fileno())
+            if original != plain(env_file, 1024 * 1024):
+                raise RuntimeError("Local configuration changed. Retry the upgrade.")
+            try:
+                os.link(draft, target)  # Atomic, exclusive publication. A racing rebuild reuses the winner.
+            except FileExistsError:
+                pass
+        finally:
+            Path(draft).unlink(missing_ok=True)
+    if not re.fullmatch(key + rb"='[0-9a-f]{64}'\n", plain(target, 128)):
+        raise RuntimeError("Invalid private Skills configuration. No credentials were replaced.")
+    return target
+
+
+def installed_compose_args(project, env_file, *, upgrade=False):
     """Retain an explicitly installed local profile across start/stop/rebuild.
 
     Fresh provisioning remains unchanged. This receipt never selects arbitrary
@@ -101,6 +146,10 @@ def installed_compose_args(project, env_file):
         if not (ROOT / file).is_file() or (ROOT / file).is_symlink():
             raise RuntimeError("Installed runtime overlay is missing; refusing a fallback to another profile.")
         args.extend(["-f", file])
+    reader = classroom_reader_file(env_file, upgrade=upgrade)
+    if reader:
+        index = args.index("--env-file") + 2
+        args[index:index] = ["--env-file", str(reader)]
     return args
 
 
@@ -201,7 +250,7 @@ def main():
         else:
             if not ENV_FILE.is_file() or ENV_FILE.is_symlink():
                 raise RuntimeError("No local owner config; run init once in an interactive terminal.")
-            compose = installed_compose_args(PROJECT, ENV_FILE)
+            compose = installed_compose_args(PROJECT, ENV_FILE, upgrade=args.action == "rebuild")
             if args.action == "stop":
                 run([*compose, "stop"], timeout=300)
             else:

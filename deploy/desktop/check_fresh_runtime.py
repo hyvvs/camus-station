@@ -52,7 +52,10 @@ def main():
     parser.add_argument('--method-recovery', action='store_true',
                         help='Check synthetic path feedback before and after a full cold restore')
     parser.add_argument('--paired-skills', action='store_true', help='Enable Classroom skills only in the private Skills restore fixture')
+    parser.add_argument('--upgrade-skills', action='store_true', help='Restore a pre-reader personal installation with its original identity')
     args=parser.parse_args()
+    if args.upgrade_skills and (not args.paired_skills or os.environ.get("CAMUS_CHECK_SKILL_PACKAGES")!="1"):
+        parser.error('Skill upgrade needs the paired Skills package rehearsal')
     if args.paired_skills and not (args.method_recovery and args.chat_controls):
         parser.error('Paired Skills require the isolated method restore and browser checks')
     if args.method_recovery and (not (args.candidate and args.private_sites and args.gateway and args.tutor)
@@ -128,6 +131,13 @@ def main():
     compose_file=out/'compose.private.json';compose_file.write_text(json.dumps(config),encoding='utf-8')
     password=secrets.token_urlsafe(32)
     values={name:secrets.token_hex(24) for name in ['GATEWAY_LOCAL_SUBJECT','GATEWAY_SESSION_SECRET','GATEWAY_INTERNAL_SECRET','CAMUS_CLASSROOM_SKILLS_KEY','PERSISTENCE_POSTGRES_PASSWORD']}
+    if args.upgrade_skills:
+        # Simulate the original Compose overlay and untouched pre-upgrade dotenv.
+        reader_key = "CAMUS_CLASSROOM_SKILLS_KEY"
+        values.pop(reader_key)
+        readers = {name: service["environment"].pop(reader_key)
+                   for name, service in config["services"].items() if reader_key in service.get("environment", {})}
+        assert set(readers) == {"gateway", "classroom"}
     values['MERGE_PROXY_PORT']=str(PORT)
     def command(args,*,input=None,timeout=120,check=True):
         result=subprocess.run([str(x) for x in args],cwd=ROOT,input=input,capture_output=True,timeout=timeout)
@@ -267,13 +277,16 @@ for(const key of keys){
                 import zipfile
                 for name,prompt in (("sample","Ask for a worked example."),("change","Ask for a second example.")):
                     with zipfile.ZipFile(out/(name+".zip"),"w") as archive:
+                        if name == "sample":
+                            archive.writestr("other/SKILL.md","---\nname: alternate\ndescription: Review vocabulary\n---\nDraft")
                         archive.writestr("demo/SKILL.md","---\nname: study-sample\n---\n"+prompt)
                         archive.writestr("LICENSE","SPDX-License-Identifier: MIT\nSynthetic fixture.")
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=170,check=True,
-                                env=dict(os.environ,CAMUS_TEST_PACKAGE_CLASSROOM="1" if args.paired_skills else "0"))
+                                env=dict(os.environ,CAMUS_TEST_PACKAGE_CLASSROOM="1" if args.paired_skills and not args.upgrade_skills else "0"))
             restored_starter=verify_starter(project,compose,browser_request,csrf,
-                                            check_permissions if args.chat_controls else None, paired=args.paired_skills)
+                                            check_permissions if args.chat_controls else None,
+                                            paired=args.paired_skills, upgrade=args.upgrade_skills)
             if args.chat_controls:
                 checks.append('Skills, Settings and launch controls revoke permission without reviving an earlier job')
         def check_optional(expected=True):
@@ -662,6 +675,20 @@ asyncio.run(verify())
         checks.append('Restart retains all persistent volume mappings and synthetic data bytes')
 
         def restore_volumes():
+            if args.upgrade_skills:
+                from provision_local_owner import classroom_reader_file
+                before_upgrade = env_file.read_bytes()
+                assert classroom_reader_file(env_file) is None
+                extra = classroom_reader_file(env_file, upgrade=True)
+                assert extra == out/'synthetic.skills.env'
+                stack.callback(extra.unlink, missing_ok=True)
+                overlay = extra.read_bytes()
+                assert extra == classroom_reader_file(env_file, upgrade=True) == classroom_reader_file(env_file)
+                assert extra.read_bytes() == overlay and env_file.read_bytes() == before_upgrade
+                values[reader_key] = overlay.split(b"'")[1].decode("ascii")
+                compose_args[4:4] = ['--env-file', str(extra)]
+                for name, value in readers.items():
+                    config['services'][name]['environment'][reader_key] = value
             restored=cold_copy(stack,out,config,pending,compose,compose_file)
             health()
             new_ids=compose('ps','-q').stdout.decode().split()
@@ -710,6 +737,8 @@ asyncio.run(verify())
                 headers={'X-CSRF-Token':json.loads(body)['csrfToken']}
                 if packages:
                     restored_starter(headers)
+                    if args.upgrade_skills:
+                        checks.append("Legacy owner configuration preserved, separate Classroom reader enabled on cold restore")
                     checks.append('Kept skill authorization across worker restart, pause, re-enable and removal')
                     def package():
                         status,body=browser_request('GET','/gateway/skill-library?dt_workspace=')
@@ -753,9 +782,15 @@ asyncio.run(verify())
                             assert data['review'] == 'native' and data['versionRef'].startswith('sha256:')
                             return data['versionRef']
                     def ceiling(skills):
-                        code,_ = browser_request('PATCH', registrations+'/'+segment,
-                                                 json.dumps({'resources':{'skills':skills}}))
-                        assert code == 200, ('workspace selection',code)
+                        # A concurrent native read may briefly hold the data lease.
+                        # Retry only an explicit refusal before any write occurred.
+                        for attempt in range(6):
+                            code, raw = browser_request('PATCH', registrations+'/'+segment,
+                                                        json.dumps({'resources':{'skills':skills}}))
+                            if code != 400 or b'Workspace data is busy.' not in raw or attempt == 5:
+                                break
+                            time.sleep(.2)
+                        assert code == 200, ('workspace selection', code, raw[:120])
                     for suffix in ('', segment):
                         query = '?dt_workspace='+suffix+'&skill_workspace='+suffix
                         status,_ = browser_request('POST','/native/tutor/api/skills/create'+query,

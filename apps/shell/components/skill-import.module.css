@@ -30,5 +30,13 @@
 .box button:disabled { opacity: .6; cursor: default; }
 .box button:enabled:hover { border-color: currentColor; }
 .box input[type=checkbox] { vertical-align: middle; margin-right: 6px; }
+.find { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.find input { flex: 1 1 13rem; min-width: 0; }
+.results { display: grid; grid-template-columns: minmax(0,1fr); max-height: min(42vh,21rem); overflow: auto; }
+.results button { text-align: start; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.results button[aria-pressed=true] { border-color: currentColor; }
+.results button:focus-visible { outline-offset: -3px; }
+.results span { display: block; color: var(--desktop-muted,var(--text)); font-size: 13px; }
+.results code { margin-top: 2px; opacity: .84; }
 .row { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: center; }
 .row > label:has(input[type=file]) { flex: 1 1 230px; }

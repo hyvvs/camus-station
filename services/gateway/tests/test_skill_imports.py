@@ -350,6 +350,75 @@ class ImportTests(unittest.TestCase):
         self.post("preview", {"update": ref}, 409)
         self.assertEqual(len(self.current()["versions"]), 2)
 
+    def test_public_search_is_explicit_and_binds_the_publisher_before_download(self):
+        real = self.remote
+
+        def search(request):
+            if request.url.path != "/search/repositories":
+                return real(request)
+            self.assertEqual(request.method, "GET")
+            self.assertEqual(request.url.host, "api.github.com")
+            self.assertNotIn("cookie", request.headers)
+            self.assertNotIn("authorization", request.headers)
+            self.assertEqual(dict(request.url.params), {"q": "book study topic:agent-skill archived:false",
+                                                        "per_page": "12"})
+            item = dict(full_name="Demo/Test", owner={"id": 100}, id=200, private=False,
+                        description="Sample \u202e materials", html_url="https://example.invalid/untrusted")
+            return httpx.Response(200, json=dict(incomplete_results=True, items=[
+                dict(item, private=True), dict(item, archived=True), dict(item, id=True),
+                dict(item, full_name="demo/test/../other"), None, item]))
+
+        self.app.state.skill_library.import_transport = httpx.MockTransport(search)
+        for data in ({"query": "user:someone"}, {"query": None}, {"query": "x"*97},
+                     {"query": "a\nb"}, {"query": "example", "workspace": "personal"}):
+            self.post("search", data, 400)
+        self.assertIn(self.client.post(self.url+"search", json={"query":"private"}).status_code, (401,403))
+        result = self.post("search", {"query": "book   study"})
+        self.assertTrue(result["partial"])
+        row, = result["results"]
+        self.assertEqual(row, dict(repo="Demo/Test", source="https://github.com/demo/test",
+                                   identity="100.200", description="Sample materials"))
+        data = dict(source=row["source"], identity=row["identity"])
+        self.publisher += 1
+        self.post("preview", data, 409)
+        self.assertEqual(self.calls, ["https://api.github.com/repos/demo/test"])
+        self.publisher -= 1
+        preview = self.post("preview", data)
+        self.assertIn(self.pin, preview["source"])
+        self.assertEqual(len(preview["labels"]), 2)
+        self.assertFalse(self.registry.list(self.owner))
+
+    def test_search_limits_and_unavailable_source_leave_local_review_working(self):
+        for status, expected in ((429, 429), (302, 502), (500, 502)):
+            self.app.state.skill_library.import_transport = httpx.MockTransport(lambda req: httpx.Response(status))
+            self.post("search", {"query": ""}, expected)
+        self.assertTrue(self.review())
+
+    def test_multi_skill_headers_and_source_scope_do_not_authorize_siblings(self):
+        self.files["other/SKILL.md"] = "---\nname: study-sample\ndescription: Check recall\n---\nPrivate body"
+        ticket = self.post("preview", {"archive": encode(packed(self.files))})
+        self.assertNotIn("Private body", str(ticket))
+        self.assertEqual({row["path"] for row in ticket["labels"]}, set(ticket["paths"]))
+        self.assertEqual([row["description"] for row in ticket["labels"] if row["path"].startswith("other/")],
+                         ["Check recall"])
+        data = dict(token=ticket["token"], selected="other/SKILL.md")
+        info = self.post("details", data)
+        self.post("install", dict(data, selected="book/SKILL.md", confirmed=True, licenses=["MIT"],
+                                  review=info["review"]), 409)
+        self.assertFalse(self.registry.list(self.owner))
+        self.files["book/nested/SKILL.md"] = "Nested"
+        blob = "https://github.com/demo/test/blob/main/book/SKILL.md"
+        ticket = self.post("preview", {"source": blob})
+        self.assertEqual(ticket["paths"], ["test-"+self.pin+"/book/SKILL.md"])
+        self.post("details", dict(token=ticket["token"], selected=ticket["paths"][0]), 400)
+        self.post("preview", {"source": "https://github.com/demo/test/blob/main/SKILL.md"}, 400)
+        ticket = self.post("preview", {"source":"npx skills add demo/test"})
+        self.assertEqual(len(ticket["paths"]), 3)
+        info = self.post("details", dict(token=ticket["token"], selected=next(
+            path for path in ticket["paths"] if path.endswith("other/SKILL.md"))))
+        self.assertEqual(info["limitations"], [])
+        self.assertNotIn("book/notes.txt", info["files"])
+
     def test_no_network_for_invalid_paste_or_missing_csrf(self):
         for source in ["npx skills add demo/test --skill book; run", "https://example.invalid/demo/test"]:
             self.post("preview", {"source": source}, 400)

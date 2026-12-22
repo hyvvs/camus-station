@@ -429,8 +429,8 @@ class PackageApiTests(unittest.TestCase):
         self.chats = SkillChats(root / "skill-chats")
         self.policy = SkillPermissions(root / "skill-permissions")
         self.manifests = {}
-        self.turns = SkillTurns(self.registry, self.chats, self.policy, SkillPreferences(root / "skill-preferences"),
-            lambda owner, skill, version: self.manifests.get((owner, skill, version)))
+        self.turns = self.app.state.skill_dispatch
+        self.turns.resolve_manifest = lambda owner, skill, version: self.manifests.get((owner, skill, version))
         parent = turns.TurnSelectionTests.install(self, "guide", {"network"})
         leaf = turns.TurnSelectionTests.install(self, "reader", {"network"})
         key = self.owner, leaf.skill_id, leaf.version
@@ -450,6 +450,112 @@ class PackageApiTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             dispatch()
         return chat, top, child, dispatch
+
+    def restart_gateway(self):
+        self.client.close()
+        self.app = create_app(self.config)
+        self.client = TestClient(self.app, base_url=self.config.authority_origin)
+        self.addCleanup(self.client.close)
+        self.client.cookies.set(self.config.session_cookie, self.token)
+        self.headers["X-CSRF-Token"] = self.client.get("/gateway/auth/csrf").json()["csrfToken"]
+        self.turns = self.app.state.skill_dispatch
+        # The encrypted request must never stand in for trusted worker registration.
+        self.assertEqual(self.access().json()["requests"], [])
+        self.turns.resolve_manifest = lambda owner, skill, version: self.manifests.get((owner, skill, version))
+
+    def test_fresh_gateway_reviews_again_and_preserves_revocation(self):
+        chat, parent, child, dispatch = self.delegation()
+        first = self.access(chat).json()
+        old = first["requests"][0]["token"]
+        self.restart_gateway()
+        second = self.access(chat).json()
+        item, = second["requests"]
+        self.assertNotEqual(item["token"], old)
+        self.assertEqual(self.access(chat, first, "allow", old).status_code, 409)
+        self.assertEqual(self.access(chat, second, "allow", item["token"]).status_code, 200)
+        pin = dispatch()
+        self.restart_gateway()
+        self.assertTrue(dispatch(pin=pin))
+        restored = self.access().json()
+        item, = restored["requests"]
+        self.assertTrue(item["admitted"])
+        self.assertEqual(self.access(None, restored, "revoke", item["token"]).status_code, 200)
+        self.restart_gateway()
+        with self.assertRaises(ValueError):
+            dispatch(pin=pin)
+        self.chats.cancel_job(self.owner, self.workspace, chat, "tutor", parent.job_id)
+        self.restart_gateway()
+        self.assertFalse(self.access().json()["requests"])
+
+    def test_pending_private_schedule_is_encrypted_and_revalidated(self):
+        chat, parent, child, dispatch = self.delegation(True)
+        vault = self.turns.review_store
+        row, = vault.list(self.owner, "skill-request")
+        self.assertEqual(set(row), {"id", "revision", "created", "nonce", "stamp", "steps",
+                                    "workspace", "engine", "chat"})
+        self.assertNotIn(b"private schedule", vault.path.read_bytes())
+        self.restart_gateway()
+        restored = self.access().json()
+        item, = restored["requests"]
+        self.assertNotIn("private schedule", str(restored))
+        self.assertEqual(self.access(None, restored, "allow", item["token"]).status_code, 409)
+        key = self.owner, child.skill_id, child.version_ref
+        old = self.manifests[key]
+        self.manifests[key] = replace(old, authorization=replace(old.authorization, verified_source=None))
+        self.assertFalse(self.access().json()["requests"])
+        self.manifests[key] = old
+        self.assertEqual(self.access(None, restored, "always-allow", item["token"]).status_code, 200)
+        self.restart_gateway()
+        self.assertTrue(dispatch())
+
+    def test_gateway_expiry_clock_rollback_and_queue_cap(self):
+        with patch("skill_delegations._now", return_value=2000), patch("skill_delegations._LIMIT", 2):
+            chat, parent, child, dispatch = self.delegation()
+            for name in ("second", "third"):
+                with self.assertRaises(ValueError):
+                    dispatch(last=replace(child, job_id=name, agent_id=name))
+            rows = self.access(chat).json()["requests"]
+            self.assertEqual([r["agent"] for r in rows], ["second", "third"])
+        with patch("skill_delegations._now", return_value=2899):
+            self.restart_gateway()
+            with self.assertRaises(ValueError):
+                dispatch(last=replace(child, job_id="third", agent_id="third"))
+            self.assertEqual(len(self.access(chat).json()["requests"]), 2)
+        with patch("skill_delegations._now", return_value=2900):
+            self.assertFalse(self.access(chat).json()["requests"])
+            with self.assertRaises(ValueError):
+                dispatch()
+        with patch("skill_delegations._now", return_value=2899):
+            self.assertFalse(self.access(chat).json()["requests"])
+            self.assertFalse(self.turns.review_store.list(self.owner, "skill-request"))
+
+    def test_reissued_request_rejects_disconnected_view_and_changed_actor(self):
+        with patch("skill_delegations._now", return_value=2000):
+            chat, parent, child, dispatch = self.delegation(True)
+            first = self.access().json()
+        with patch("skill_delegations._now", return_value=2901):
+            self.restart_gateway()
+            self.assertFalse(self.access().json()["requests"])
+            with self.assertRaises(ValueError):
+                dispatch()
+            second = self.access().json()
+            old = first["requests"][0]["token"]
+            self.assertNotEqual(second["requests"][0]["token"], old)
+            self.assertEqual(self.access(None, first, "always-allow", old).status_code, 409)
+            alternate = replace(child, agent_id="other tutor")
+            with self.assertRaises(ValueError):
+                dispatch(last=alternate)
+            stale = second["requests"][0]["token"]
+            self.assertEqual(self.access(None, second, "always-allow", stale).status_code, 409)
+            self.restart_gateway()
+            latest = self.access().json()
+            row, = latest["requests"]
+            self.assertEqual(row["agent"], "other tutor")
+            self.assertEqual(self.access(None, latest, "always-allow", row["token"]).status_code, 200)
+            pin = dispatch(last=alternate)
+            with self.assertRaises(ValueError):
+                dispatch(pin=pin)
+            self.assertTrue(dispatch(last=alternate, pin=pin))
 
     def test_pending_decision_is_agent_parent_scope_and_install_specific(self):
         chat, parent, child, dispatch = self.delegation()

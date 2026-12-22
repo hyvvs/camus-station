@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 
-def verify_starter(project, compose, request, csrf, check_permissions=None, *, paired=False):
+def verify_starter(project, compose, request, csrf, check_permissions=None, *, paired=False, upgrade=False):
     if not re.fullmatch("camus-runtime-smoke-[0-9a-f]{10}", project):
         raise ValueError("An isolated rehearsal is required")
     root = Path(__file__).resolve().parents[2] / ".phase0-artifacts/ui-reviewed-socratic"
@@ -124,13 +124,40 @@ else:
         saved_method, = picker("tutor")
         assert saved_method["title"] == "saved-method"
         expected_classroom = [saved_method] if paired else []
-        assert picker("classroom") == expected_classroom
+        assert picker("classroom") == ([] if upgrade else expected_classroom)
+
+    def worker(stage, state):
+        source_file = Path(__file__).with_name("check_delegated_restore.py")
+        result = compose("exec", "-T", "-w", "/tmp/gateway", "gateway", "python", "-B", "-",
+                         stage, json.dumps(state), input=source_file.read_bytes())
+        return json.loads(result.stdout.decode().splitlines()[-1])
+
+    if check_permissions:
+        pending_jobs = worker("request", {})
 
     def after_restore(headers):
         if check_permissions:
+            decisions = worker("decide", pending_jobs)
+            resumed = worker("resume", decisions)
+            worker("withdrawn", resumed)
+            print("Both delegated queues restored, new worker reviews required, stale schedules refused", flush=True)
             states, ticket = packages(headers)
             assert states == {"saved-method": "approved", "pending-method": "ask"}, states
             assert picker("tutor") == [saved_method] and picker("classroom") == expected_classroom
+            if upgrade:
+                # The actual service reads its own private identity. Neither
+                # key nor package text is returned to the browser or host.
+                compose("exec", "-T", "classroom", "node", "-e", """
+const id = process.argv[1];
+fetch('http://gateway:8000/internal/skills/instructions/classroom', {
+  method:'POST', headers:{'Content-Type':'application/json','X-Camus-Reader':process.env.CAMUS_CLASSROOM_SKILLS_KEY},
+  body:JSON.stringify({owner:'user:'+process.env.GATEWAY_INSTALLATION_OWNER_SUBJECT,ids:[id]})
+}).then(async res=>{
+  const rows=await res.json();
+  if(!res.ok || rows.length!==1 || rows[0].id!==id || rows[0].body!=='Use an illustrated example.')process.exitCode=1;
+}).catch(()=>{process.exitCode=1});
+""", saved_method["id"])
+                print("Restored Classroom read the approved instructions with its new dedicated key", flush=True)
             hub("permissions/decide", dict(skillId="saved-method", chatId=None,
                 decision="revoke", review=ticket), headers)
             for engine in ("tutor", "classroom"):

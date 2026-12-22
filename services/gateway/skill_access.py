@@ -69,7 +69,7 @@ def register_access(app, config, csrf, current):
             rows, grants = [], {}
             sources = set(state["trustedSources"])
             requests = {}
-            for info, conversation, scoped in pending(policy, owner, SPACE, chat_id):
+            for info, conversation, scoped in pending(policy, owner, SPACE, chat_id, app.state.skill_dispatch):
                 requests[info["token"]] = (info, conversation, scoped)
                 if info["source"]:
                     sources.add(info["source"])

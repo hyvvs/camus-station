@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 22 December · S5-01 and partial S5-02 · A15, B8, C9, C11 and C19 · [Skills upgrades and recovery](adr/0072-skills-upgrades-and-recovery.md) and [handoff](STATUS.md). Restored a legacy Compose configuration with an independent reader, preserved the owner file and exercised fresh gateway reviews against synthetic trusted worker assignments. Verified explicit GitHub searches with offline responses, changed publisher refusal and per-file selection in a multi-skill import. Packaged upgrades, real privileged workers, live marketplace results and audit verification remain open.
+
 - 22 December · S5-01 and partial S5-02 · A15, B8, C9, C10 and C11 · [Reviewed instructions](adr/0071-reviewed-native-guidance.md) and [handoff](STATUS.md). One active installation feeds both native pickers. Checked explicit permission, exact choices, native dispatch and recovery, rejection after withdrawal, staged edits, rollback and identical reinstall. Upgraded installations, delegated recovery, additional manifests, discovery and external evidence remain open.
 
 - 22 December · S5-01 and partial S5-02 · A15, B8, C9, C10 and C11 · [Delegated access and package review](adr/0070-delegated-access-and-package-review.md) and [handoff](STATUS.md). Agent-chain and schedule decisions, source withdrawal, local and simulated remote installs, license and version conflicts, staged updates, rollback and removal. Additional execution manifests, discovery, external audits and universal compatibility remain open.

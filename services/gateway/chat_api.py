@@ -362,6 +362,23 @@ def make_chat_router(require_session, require_csrf):
 
 def register_skill_check(app):
     """Private native worker check. Never expose a chat, a file or a grant."""
+    config = app.state.gateway_config
+    root = config.state_dir
+    registry = SkillRegistry(root / "skills")
+
+    def reviewed(owner, skill, version):
+        if (owner, skill) != (config.local_subject, SKILL):
+            return None
+        notice = registry.read(owner, SKILL, "LICENSE.md", version_ref=version, inherited_notice=True)
+        if (git_blob(registry.read(owner, SKILL, version_ref=version)) != SOCRATIC_BLOB
+                or git_blob(notice) != LICENSE_BLOB):
+            return None
+        return ReviewedManifest(MANIFEST, ReviewedSkill(SKILL, version, frozenset(), starter_pack=True))
+
+    app.state.skill_dispatch = SkillTurns(
+        registry, SkillChats(root / "skill-chats"), SkillPermissions(root / "skill-permissions"),
+        SkillPreferences(root / "skill-preferences"), reviewed, review_store=app.state.connection_vault)
+
     @app.post("/internal/skills/check", include_in_schema=False)
     def check(request: Request, value: dict):
         config = request.app.state.gateway_config
@@ -401,13 +418,7 @@ def register_skill_check(app):
                     git_blob(registry.read(owner, SKILL, version_ref=version)) != SOCRATIC_BLOB):
                 raise ValueError
 
-            def reviewed(o, skill, ref):
-                if (o, skill, ref) == (owner, SKILL, version):
-                    return ReviewedManifest(MANIFEST, ReviewedSkill(SKILL, version, frozenset(), starter_pack=True))
-                return None
-
-            turns = SkillTurns(registry, chats, SkillPermissions(root / "skill-permissions"),
-                               SkillPreferences(root / "skill-preferences"), reviewed)
+            turns = app.state.skill_dispatch
             # No learner message crosses the worker boundary. The canonical
             # active binding, job and native session determine this selection.
             scope = owner, WORKSPACE, chat_id

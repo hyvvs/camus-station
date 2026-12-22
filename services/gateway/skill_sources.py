@@ -21,6 +21,7 @@ class SkillSource:
     skill: str | None = None
     ref: str | None = None
     path: str | None = None
+    exact_file: bool = False
 
     @property
     def repository_url(self) -> str:
@@ -71,7 +72,7 @@ def _url(value: str) -> SkillSource:
         tail = tail[:-1]
     # GitHub permits slash-containing refs. Resolving ref/path ambiguity is
     # the fetcher's responsibility, not a reason to guess a commit here.
-    return SkillSource(owner, repo, ref=ref, path="/".join(tail) or None)
+    return SkillSource(owner, repo, ref=ref, path="/".join(tail) or None, exact_file=parts[2] == "blob")
 
 
 def parse_skill_source(value: str) -> SkillSource:
@@ -93,14 +94,17 @@ def parse_skill_source(value: str) -> SkillSource:
         tokens = shlex.split(value, posix=True)
     except ValueError:
         raise ValueError("invalid install command quoting") from None
-    if len(tokens) != 6 or tokens[:3] != ["npx", "skills", "add"] or tokens[4] != "--skill":
+    if (len(tokens) not in (4, 6) or tokens[:3] != ["npx", "skills", "add"]
+            or (len(tokens) == 6 and tokens[4] != "--skill")):
         raise ValueError("use npx skills add <repo> --skill <name> (pasted text only)")
-    source, skill = tokens[3], _name(tokens[5])
+    source, skill = tokens[3], _name(tokens[5]) if len(tokens) == 6 else None
     if source.startswith("https://"):
         result = _url(source)
+        if skill is None:
+            return result
         if result.skill is not None and result.skill != skill:
             raise ValueError("conflicting skill names")
-        return SkillSource(result.owner, result.repo, skill, result.ref, result.path)
+        return SkillSource(result.owner, result.repo, skill, result.ref, result.path, result.exact_file)
     parts = source.split("/")
     if len(parts) != 2:
         raise ValueError("repository must be owner/repo or an HTTPS URL")

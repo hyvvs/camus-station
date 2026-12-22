@@ -64,6 +64,7 @@ function Contents({item}){
   return <>
     <p><strong dir="auto">{item.name}</strong> · {item.compatibility}</p>
     {item.description && <p dir="auto">{item.description}</p>}
+    {item.limitations?.map(reason=><p key={reason}>{reason}</p>)}
     <code dir="ltr">{item.source}</code>
     <code dir="ltr">Archive SHA-256 · {item.digest}</code>
     <details><summary>Files ({item.files.length})</summary>
@@ -74,6 +75,60 @@ function Contents({item}){
     {item.notices.map(row=><details key={row.path}>
       <summary>Notice · <bdi>{row.path}</bdi></summary><pre dir="auto">{row.text}</pre></details>)}
     {item.warnings.map(value=><p key={value}>{value}</p>)}
+  </>;
+}
+
+function FindPackage({busy,perform,preview}){
+  const [query,write]=useState(""), [page,show]=useState(null);
+  const search=()=>perform(async()=>{
+    show(null);
+    show(await post("search",{query:query.trim()}));
+  });
+  return <details>
+    <summary>Find skills on GitHub</summary>
+    <p>Search public repositories tagged agent-skill. Only the terms below go to GitHub when you search.</p>
+    <div className={css.find}>
+      <input type="search" aria-label="Public GitHub search" value={query} maxLength={96}
+        autoComplete="off" disabled={busy} placeholder="Topic or keyword" onChange={e=>{write(e.target.value);show(null);}}
+        onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing){e.preventDefault();search();}}}/>
+      <button type="button" disabled={busy} onClick={search}>{query.trim()?"Search GitHub":"Browse GitHub"}</button>
+    </div>
+    {page && <>
+      <p role="status">{page.results.length?
+        (page.partial?"Partial results. ":"")+"Choose a repository to check its current version and files.":
+        "No matches. Try another term or paste a repository link."}</p>
+      <div className={css.results}>
+        {page.results.map(({repo,source,identity,description})=><button type="button" key={repo}
+          disabled={busy} onClick={()=>preview(()=>({source,identity}))}>
+          <strong dir="ltr">{repo}</strong>{description && <span dir="auto">{description}</span>}
+        </button>)}
+      </div>
+    </>}
+  </details>;
+}
+
+function PackageChoices({bundle,item,busy,reset,choose}){
+  const [query,filter]=useState(""), [limit,more]=useState(12);
+  const terms=query.trim().toLowerCase().split(/\s+/);
+  const all=bundle.labels?.length?bundle.labels:bundle.paths.map(path=>({path}));
+  const matches=all.filter(row=>terms.every(t=>[row.name,row.description,row.path]
+    .some(field=>field?.toLowerCase().includes(t))));
+  return <>
+    <code dir="ltr">{bundle.source}</code>
+    <label>Filter by name, purpose or path
+      <input type="search" autoComplete="off" value={query} disabled={busy}
+        onChange={e=>{filter(e.target.value);more(12);reset();}}/>
+    </label>
+    <p role="status">{matches.length?"Choose a skill to review · "+matches.length+" of "+all.length:"No matching skills in this package."}</p>
+    <div className={css.results}>
+      {matches.slice(0,limit).map(({path,name,description})=>
+        <button type="button" disabled={busy} key={path} aria-pressed={path===item?.selected} onClick={()=>choose(path)}>
+          {name && <strong dir="auto">{name}</strong>}
+          {description && <span dir="auto">{description}</span>}
+          <code dir="ltr">{path}</code>
+        </button>)}
+      {matches.length>limit && <button type="button" onClick={()=>more(limit+12)}>Show more skills</button>}
+    </div>
   </>;
 }
 
@@ -118,6 +173,7 @@ export default function PackageImport({onDone,installed}){
       <button disabled={busy} onClick={reopen}>Review installed files</button>
       {installed.remote && <button disabled={busy} onClick={()=>preview(()=>({update:installed}))}>Check GitHub for updates</button>}
     </div> : <>
+      {!bundle && <FindPackage busy={busy} perform={perform} preview={preview}/>}
       <p className={css.drop} onDragOver={e=>e.preventDefault()} onDrop={e=>{
         e.preventDefault();
         const files=Array.from(e.dataTransfer.files);
@@ -138,11 +194,10 @@ export default function PackageImport({onDone,installed}){
     </>}
     {bundle && <>
       <p>Review expires after 10 minutes. {bundle.paths.length} {bundle.paths.length===1?"skill":"skills"} found.</p>
-      <label>Skill file<select disabled={busy} value={item?.selected||""}
-        onChange={e=>{const path=e.target.value;perform(()=>choose(bundle,path));}}>
-        <option value="">Choose a skill</option>
-        {bundle.paths.map(path=><option key={path}>{path}</option>)}
-      </select></label>
+      {bundle.paths.length>1 && <PackageChoices key={bundle.token} bundle={bundle} item={item}
+        busy={busy} reset={clear} choose={path=>perform(()=>choose(bundle,path))}/>}
+      {bundle.paths.length===1 && !item && !busy &&
+        <button type="button" onClick={()=>perform(()=>choose(bundle,bundle.paths[0]))}>Retry file review</button>}
     </>}
     {item && <Contents key={item.digest+item.name} item={item}/>}
     {item && bundle && (item.blocked?<p role="status">{item.blocked}</p>:<>

@@ -35,7 +35,8 @@ async function run(base,out,sid){
         await status(panel,"Blocked here");
       }
       const controls=panel.locator("summary:visible,button:visible");
-      await controls.last().evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
+      const target=name==="search"?panel.getByLabel("Public GitHub search"):controls.last();
+      await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
       for(const field of await controls.all()){
         const box=await field.boundingBox();
         assert(box && box.x>=-1 && box.x+box.width<=width+1,name+" overflow at "+width);
@@ -49,7 +50,38 @@ async function run(base,out,sid){
     await button(page,"Add skill");
     const importer=page.locator("details").filter({has:page.getByText("Install a skill package",{exact:true})}).last();
     await importer.locator(":scope > summary").click();
+    await importer.getByText("Find skills on GitHub",{exact:true}).click();
+    const search=importer.getByLabel("Public GitHub search");
+    const api="**/gateway/skill-library/imports/search";
+    let searches=0;
+    await page.route(api,route=>{
+      assert.deepEqual(route.request().postDataJSON(),{query:"spaced practice"});
+      searches++;
+      return route.fulfill({json:{results:[{repo:"demo/practice",source:"https://github.com/demo/practice",
+        identity:"12.24",description:"Space out review sessions"}],partial:false}});
+    });
+    await search.fill("spaced practice");
+    assert.equal(searches,0);
+    await search.press("Enter");
+    await status(importer,"demo/practice");
+    assert.equal(searches,1);
+    await checkLayout(importer,"search");
+    await page.unroute(api);
     await importer.locator("input[accept^='.zip']").setInputFiles(path.join(out,"sample.zip"));
+    const filter=importer.getByLabel(/Filter by name, purpose or path/);
+    await filter.fill("vocabulary");
+    await status(importer,"alternate");
+    assert.equal(await importer.getByText("study-sample",{exact:true}).count(),0);
+    await importer.getByRole("button",{name:/alternate/}).click();
+    await importer.getByLabel("MIT",{exact:true}).check();
+    await importer.getByLabel(/I verified the origin/).check();
+    await filter.fill("unmatched");
+    await status(importer,"No matching skills in this package.");
+    assert.equal(await importer.getByRole("button",{name:"Install package"}).count(),0);
+    await filter.fill("demo study");
+    await checkLayout(importer,"choices");
+    await importer.getByRole("button",{name:/study-sample/}).click();
+    assert.equal(await importer.getByLabel("MIT",{exact:true}).isChecked(),false);
     await importer.getByLabel("MIT",{exact:true}).check();
     await importer.getByLabel(/I verified the origin/).check();
     await checkLayout(importer,"import");

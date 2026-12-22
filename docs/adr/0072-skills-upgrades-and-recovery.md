@@ -1,0 +1,25 @@
+# 0072 · Upgrading Skills and recovering delegated reviews
+
+22 December 2026 · Work 4, S5-01 and the discovery portion of S5-02. Extends [native instructions](0071-reviewed-native-guidance.md) and supersedes the in-process-only review lifetime in [delegated access](0070-delegated-access-and-package-review.md). Private candidate.
+
+## Existing installations
+
+A local Compose installation with a recognized continuous or native-personal receipt can gain Classroom access to approved instructions during an explicit rebuild. Preserve the existing profile, overlays and private owner file. Ordinary start and stop never generate credentials. A fresh installation keeps its original reader key. An older installation with no reader setting gains only a separate private `gateway.owner.skills.env` next to its existing environment. Publish complete bytes exclusively and reuse the winning file if another rebuild creates it first. Reject conflicting, incomplete or redirected configuration. Keep the two private files together for backup and restoration. Never include either file in Git or a build context.
+
+The additional key is scoped to the Classroom reader. It cannot grant an imported skill, approve tools, change an account or update an installed version. A missing reader disables imported Classroom instructions. Native choices remain available. No change to signed or hash-checked desktop manifests, volumes or the installed owner's setup. Replacement of a packaged desktop recipe needs its own verified upgrade path.
+
+## Pending assignments
+
+The local gateway shares one trusted dispatcher with permission review. Keep up to 128 recent requests per owner in a separate encrypted record kind in the existing vault. The store uses the existing gateway key and schema. The runner receives no access to the vault. Keep only the job and actor chain, scope, engine, exact version, capability ceiling, schedule identity, review fingerprint and freshness data. Omit instruction bodies, messages, credentials, outputs and grants. Standalone callers without a vault keep their existing process-local behavior.
+
+1. Repeated presentation of the same request does not extend its 15-minute window. Expire records on access, including timestamps ahead of the current clock. An expired request can be presented again by a worker. Durable grants, refusals and withdrawals keep their existing lifetime and independent policy records.
+2. On restart derive new review tokens for the current worker. A saved browser view cannot approve a restored request. Rebuild a request only through the currently registered trusted resolver. Recheck the version, enabled installation, manifest, assignment chain, parent receipts, cancellation, permissions, source and conversation. A missing resolver leaves the request unavailable. No public job registration or new execution permission.
+3. Exercise scheduled parent and child assignments under both engine identities using disposable worker manifests. A Chat decision cannot approve the Classroom chain. Source withdrawal and independent revocation invalidate matching receipts even when trust later returns. This fixture performs no tool or outbound network action. The production resolver remains limited to the independently pinned starter. Privileged worker integration still requires a reviewed manifest and the contained runner.
+
+## Finding and reviewing packages
+
+GitHub discovery is optional and user-initiated. Only the dedicated search field contributes to the query. Use the fixed [public repository search endpoint](https://docs.github.com/en/rest/search/search#search-repositories) for the agent-skill topic with at most twelve results. Keep credentials, private drafts and selected documents out of discovery. Reconstruct the public link from validated repository segments. Recheck publisher and repository IDs before downloading the commit-pinned archive. Redirects, stale results and failed searches grant no access. Local ZIP and folder review remain available.
+
+A bare pasted repository install command now opens discovery for the repository. A specific SKILL.md link addresses only that file. Keep the existing tree, skill name and update filters. Search local results by name, purpose and path using bounded display hints. Changing a filter or selection clears the previous confirmation. Review and approve the exact file and notices. No automatic download on typing, installation on search or transfer of permission between siblings. Rich packages show why the native instruction reader cannot use them. Existing launch, staging, rollback and removal rules still apply.
+
+The [skills.sh documentation](https://www.skills.sh/docs/api) describes authenticated search and requires a project identity for audit lookups. Keep support for pasted links through the pinned GitHub resolver. Show external audit evidence as unavailable until a supported identity and matching results can be verified. No website scraping, account reuse or invented audit status. See the [public API terms](https://www.skills.sh/terms).

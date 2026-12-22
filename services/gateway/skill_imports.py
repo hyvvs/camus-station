@@ -75,6 +75,9 @@ def handle(row, origin):
 
 async def fetch(client, url, maximum):
     async with client.stream("GET", url, headers={"Accept-Encoding": "identity"}) as response:
+        require(response.status_code != 429 and not (response.status_code == 403
+                and response.headers.get("x-ratelimit-remaining") == "0"),
+                "GitHub is limiting requests. Try later or open a local ZIP.", 429)
         require(response.status_code == 200 and response.headers.get("content-encoding", "identity") == "identity",
                 "GitHub could not verify this public source. Check the URL or try again later.", 502)
         result = bytearray()
@@ -84,7 +87,41 @@ async def fetch(client, url, maximum):
         return bytes(result)
 
 
-async def remote(source, transport, expected=None):
+async def discover(body, transport):
+    """Only explicit public topic searches. Never forward a session, draft or source URL."""
+    query = body.get("query")
+    require(set(body) == {"query"} and isinstance(query, str) and len(query) <= 96
+            and re.fullmatch(r"[\w +.#-]*", query) and (not query.strip() or len(query.strip()) >= 2),
+            "Search by topic or leave the field blank to browse.")
+    query = " ".join(query.split())
+    url = "https://api.github.com/search/repositories?q=" + quote(
+        (query + " topic:agent-skill archived:false").strip(), safe="") + "&per_page=12"
+    async with httpx.AsyncClient(transport=transport, follow_redirects=False, trust_env=False,
+                                 timeout=12) as client:
+        result = json.loads(await fetch(client, url, 512 * 1024))
+    require(isinstance(result, dict) and isinstance(result.get("items"), list),
+            "GitHub returned an incomplete search. Try again.", 502)
+    matches = {}
+    for item in result["items"][:12]:
+        try:
+            if item["private"] is not False or item.get("archived") or item.get("disabled"):
+                continue
+            repo = item["full_name"]
+            candidate = parse_skill_source("https://github.com/" + repo)
+            if repo.lower() != candidate.owner + "/" + candidate.repo:
+                continue
+            ids = (item["owner"]["id"], item["id"])
+            if not all(type(i) is int and 0 < i < 10**20 for i in ids):
+                continue
+            description = item.get("description")
+            matches[repo.lower()] = dict(source=candidate.repository_url, repo=repo, identity=".".join(map(str, ids)),
+                description=label(description, 160) if isinstance(description, str) else "")
+        except (KeyError, ValueError, TypeError):
+            continue
+    return dict(results=list(matches.values()), partial=result.get("incomplete_results") is True)
+
+
+async def remote(source, transport, expected=None, identity_hint=None):
     repo = source.owner + "/" + source.repo
     api = "https://api.github.com/repos/" + repo
     async with httpx.AsyncClient(transport=transport, follow_redirects=False, trust_env=False,
@@ -98,6 +135,7 @@ async def remote(source, transport, expected=None):
             return ".".join(map(str, ids)), info["default_branch"]
 
         ids, branch = await identity()
+        require(identity_hint is None or identity_hint == ids, "This search result changed. Search again.", 409)
         require(not expected or expected.ids == ids, "Publisher or repository changed. Update stopped.", 409)
         ref = source.ref or branch
         exact = re.fullmatch("[0-9a-fA-F]{40}", ref)
@@ -162,6 +200,9 @@ def candidates(data, origin, source, update):
         if update:
             relative = update["selectedSkillFile"].partition("/")[2]
             paths = tuple(name for name in paths if name[len(root):] == relative)
+        elif source.exact_file:
+            target = (source.path + "/" if source.path else "") + "SKILL.md"
+            paths = tuple(name for name in paths if name[len(root):] == target)
         elif source.path:
             paths = tuple(name for name in paths if name[len(root):].startswith(source.path + "/"))
         if source.skill:
@@ -174,7 +215,20 @@ def candidates(data, origin, source, update):
                     return declared(text, "name") == source.skill
                 paths = tuple(name for name in paths if match(name))
     require(paths, "No matching SKILL.md found. Check the selected folder and source.")
-    return audit, paths
+    labels = []
+    if len(paths) > 1:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for path in paths:
+                # Read only a bounded header. Descriptions never enter the manifest resolver.
+                with archive.open(path) as file:
+                    header = file.read(8192).decode("utf-8-sig", "replace").replace("\r\n", "\n")
+                labels.append(dict(path=path, name=label(declared(header, "name"), 100),
+                                   description=label(declared(header, "description"), 160)))
+    return audit, paths, labels
+
+
+def label(text, limit):
+    return " ".join("".join(c for c in text[:512] if c.isprintable() or c.isspace()).split())[:limit]
 
 
 def declared(text, key):
@@ -186,7 +240,7 @@ def declared(text, key):
     return match[1].strip().strip("'\"") if match else ""
 
 
-def content(name, origin, sha, payload, notices, scripts):
+def content(name, origin, sha, payload, notices, scripts, prefix):
     text = payload["SKILL.md"].decode("utf-8-sig").replace("\r\n", "\n")
     tools = declared(text, "allowed-tools") or declared(text, "tools")
     findings = []
@@ -203,14 +257,20 @@ def content(name, origin, sha, payload, notices, scripts):
         if any(value in sample for value in markers):
             findings.append(label)
     from skill_guidance import parse
-    plain = not scripts and parse(payload) and all(
-        path == "SKILL.md" or any(note == path or note.endswith("/" + path) for note in notices)
-        for path in payload)
+    reasons = []
+    if scripts:
+        reasons.append("Executable files stay inactive.")
+    if any(path != "SKILL.md" and prefix + path not in notices for path in payload):
+        reasons.append("This package includes supporting files that the instruction reader cannot load.")
+    if not parse(payload):
+        reasons.append("Use a nonempty SKILL.md up to 16,000 bytes with simple name, title, description or license fields.")
+    plain = not reasons
     return dict(name=name, source=origin.label(), digest=sha, files=sorted(payload),
                 instructions=text, description=declared(text, "description")[:400],
                 notices=[dict(path=key, text=value.decode("utf-8-sig")) for key, value in sorted(notices.items())],
                 compatibility="Instructions only · Enable and approve in Skills to use" if plain else
                               "Stored for review only · No Chat or Classroom runner",
+                limitations=reasons,
                 warnings=(["Contains possible executables. Camus keeps these files inactive."] if scripts else [])
                 + findings + ["Sampled file check only. No tool access granted. External audit unavailable."])
 
@@ -227,7 +287,7 @@ def installed(registry, owner, selection):
                registry.read(owner, row["skillId"], path, inherited_notice=True, version_ref=row["versionRef"])
                for path in row["reviewedLicenseFiles"]}
     return row, origin, content(row["skillId"], origin, row["archiveSha256"], payload, notices,
-                                row["executableCandidates"])
+                                row["executableCandidates"], prefix)
 
 
 def details(registry, owner, ticket, token, selected):
@@ -248,7 +308,7 @@ def details(registry, owner, ticket, token, selected):
         fallback = origin.repo.split("/")[1]
     name = _canonical_id(title if re.fullmatch(r"[a-zA-Z0-9._-]+", title) else
                          fallback or "skill-" + audit.sha256[:12])
-    result = content(name, origin, audit.sha256, payload, notices, set(paths) & set(audit.executable_candidates))
+    result = content(name, origin, audit.sha256, payload, notices, set(paths) & set(audit.executable_candidates), prefix)
     version = "sha256:" + _content_digest(payload, {k: v for k, v in notices.items() if k not in paths})
     blocked = None
     existing = None
@@ -291,7 +351,7 @@ def register_imports(app, library, csrf, current):
     @app.post("/gateway/skill-library/imports/{operation}")
     async def imports(operation: str, request: Request, response: Response, principal=Depends(csrf)):
         response.headers["Cache-Control"] = "private, no-store"
-        require(config.continuous_frontend and operation in {"preview", "details", "installed", "install"},
+        require(config.continuous_frontend and operation in {"search", "preview", "details", "installed", "install"},
                 "Not found", 404)
         require(principal.origin == config.authority_origin and not request.query_params, "Use Skills in General.", 403)
         owner = principal.owner_id
@@ -310,27 +370,35 @@ def register_imports(app, library, csrf, current):
             async with slots:
                 body = await instructions(request, 24 * 1024**2 if operation == "preview" else 16 * 1024)
                 active()
+                if operation == "search":
+                    results = await asyncio.wait_for(discover(body, getattr(library, "import_transport", None)), timeout=15)
+                    active()
+                    return results
                 if operation == "preview":
-                    source = expected = update = None
+                    source = expected = update = identity_hint = None
                     if set(body) == {"update"}:
                         with _LOCK:
                             update, expected, _ = installed(registry, owner, body["update"])
                         require(expected.repo, "Review a local update from Add skill.")
                         source = parse_skill_source("https://github.com/" + expected.repo)
-                    elif set(body) == {"source"}:
+                    elif set(body) in ({"source"}, {"source", "identity"}):
                         source = parse_skill_source(body["source"])
+                        if "identity" in body:
+                            identity_hint = body["identity"]
+                            require(isinstance(identity_hint, str) and re.fullmatch(r"[0-9]{1,20}\.[0-9]{1,20}", identity_hint),
+                                    "Choose a search result again.")
                     if source:
                         data, origin = await asyncio.wait_for(
-                            remote(source, getattr(library, "import_transport", None), expected), timeout=40)
+                            remote(source, getattr(library, "import_transport", None), expected, identity_hint), timeout=40)
                     else:
                         data, origin = await asyncio.to_thread(local, body)
-                    audit, paths = await asyncio.to_thread(candidates, data, origin, source, update)
+                    audit, paths, labels = await asyncio.to_thread(candidates, data, origin, source, update)
                     active()
                     while len(tickets) >= 12 or sum(len(t.data) for t in tickets.values()) + len(data) > 48 * 1024**2:
                         tickets.pop(next(iter(tickets)))
                     token = secrets.token_urlsafe(24)
                     tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update)
-                    return dict(token=token, paths=paths)
+                    return dict(token=token, paths=paths, labels=labels, source=origin.label())
                 with _LOCK:
                     if operation == "installed":
                         return installed(registry, owner, body)[2]

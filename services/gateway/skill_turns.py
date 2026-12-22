@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
+import secrets
 from typing import Callable
 
 from merge_contracts import parse_invocation, validate_manifests
@@ -54,13 +55,15 @@ class SkillTurns:
     def __init__(
         self, registry: SkillRegistry, chats: SkillChats,
         permissions: SkillPermissions, preferences: SkillPreferences,
-        manifest_resolver: Callable[[str, str, str], ReviewedManifest | None],
+        manifest_resolver: Callable[[str, str, str], ReviewedManifest | None], *, review_store=None,
     ):
         self.registry = registry
         self.chats = chats
         self.permissions = permissions
         self.preferences = preferences
         self.resolve_manifest = manifest_resolver
+        self.review_store = review_store
+        self.review_epoch = secrets.token_hex(16)
 
     def _catalog(self, owner: str, workspace: str) -> tuple[dict, dict]:
         enabled = {row["skillId"]: row for row in self.registry.enabled_catalog(owner, workspace)}
