@@ -45,6 +45,77 @@ class SkillTrialTests(unittest.TestCase):
             self.assertIn("no-store", res.headers["cache-control"])
         return res.json()
 
+    def test_private_saved_copies(self):
+        f = self.fixture
+        def call(action, data, status=200):
+            result = f.client.post("/gateway/skill-library/saved/"+action,json=data,headers=f.headers)
+            self.assertEqual(result.status_code,status,result.text)
+            if status == 200:
+                self.assertIn("no-store",result.headers["cache-control"])
+            return result.json()
+        original = dict(kind="version",handle="my-study",description="Test",instructions="Private material")
+        call("save",{**original,"destinations":["tutor"]},400)
+        call("save",dict(kind="partner",text="Fake"),400)
+        call("save",dict(kind="replies",text=" "),400)
+        call("save",dict(kind="tutor",text="a"*131073),400)
+        records = [original,{**original,"instructions":"Another version"}]
+        for kind in ("tutor","classroom","replies"):
+            records.append(dict(kind=kind,text="Example <script>"))
+        for kind in ("notes","lessons","skills"):
+            call("save",dict(kind=kind,sourceId="../missing"),400)
+            call("save",dict(kind=kind,sourceId="native",title="not stored"),400)
+            records.append(dict(kind=kind,sourceId="native-01"))
+        for record in records:
+            call("save",record)
+        index = call("list", {})
+        self.assertEqual(len(index), len(records))
+        for row, record in zip(index,reversed(records)):
+            self.assertFalse({"instructions","text"} & set(row))
+            key = dict(id=row["id"],revision=row["revision"])
+            self.assertEqual(call("open",key),{**row,**record})
+            call("remove",{**key,"revision":0},409)
+            call("remove",key)
+            call("open",key,409)
+        self.assertEqual(call("list",{}),[])
+        self.assertFalse(self.sent)
+
+    def test_saved_items_require_private_session_and_fresh_access(self):
+        f = self.fixture
+        path = "/gateway/skill-library/saved/"
+        value = dict(kind="replies",text="Private text only.")
+        self.assertNotEqual(f.client.post(path+"save",json=value).status_code,200)
+        saved = f.client.post(path+"save",json=value,headers=f.headers).json()
+        ref = dict(id=saved["id"],revision=saved["revision"])
+        library = f.app.state.skill_library
+        original = library.config
+        for changes in (dict(local_workspace=False),dict(continuous_frontend=False),
+                        dict(local_subject="different")):
+            library.config = replace(original,**changes)
+            for action,body in [("list",{}),("open",ref),("remove",ref),("save",value)]:
+                result = f.client.post(path+action,json=body,headers=f.headers)
+                self.assertEqual(result.status_code,403)
+                self.assertNotIn(value["text"],result.text)
+        library.config = original
+        cookie, _ = f.app.state.gateway_sessions.issue(f.config.authority_origin, "synthetic.native.session")
+        f.client.cookies.clear()
+        f.client.cookies.set(f.config.session_cookie, cookie)
+        self.assertNotEqual(f.client.post(path+"remove",json=ref,headers=f.headers).status_code,200)
+        f.headers["X-CSRF-Token"] = f.client.get("/gateway/auth/csrf").json()["csrfToken"]
+        answer = f.client.post(path+"open",json=ref,headers=f.headers).json()
+        self.assertEqual(answer["text"],value["text"])
+        self.assertFalse(self.sent)
+
+    def test_saved_index_boundary_and_other_owner(self):
+        vault = self.fixture.app.state.connection_vault
+        for seq in range(24):
+            vault.put("one","skill-shelf",str(seq),{"text":str(seq)},0)
+        vault.put("one","skill-shelf","20",{},1)
+        vault.put("two","skill-shelf","23",{"text":"other"},0)
+        page = vault.creations("one","skill-shelf")
+        self.assertEqual(len(page),20)
+        page += vault.creations("one","skill-shelf",page[-1]["id"])
+        self.assertEqual([r["text"] for r in page],[str(i) for i in reversed(range(24)) if i!=20])
+
     def test_isolated_trial_both_engines_and_replay(self):
         for engine in ("tutor","classroom"):
             self.body["engine"] = engine

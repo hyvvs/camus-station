@@ -88,7 +88,9 @@ def public(row):
 
 
 WORKERS = {"classroom": ("classroom", "classroom-agent", "socratic"),
-           "partner": ("tutor", "private-partner", "coach")}
+           "partner": ("tutor", "private-partner", "coach"),
+           "save": ("tutor", "private-partner-answer", "save"),
+           "telegram": ("tutor", "linked-telegram-direct", "telegram")}
 
 
 def worker_offer(policy, owner, record, grant, worker):
@@ -96,13 +98,23 @@ def worker_offer(policy, owner, record, grant, worker):
     if not grant or not grant.starter_pack or grant.capabilities or grant.skill_id != "socratic-tutor":
         raise ValueError("unreviewed worker")
     engine, actor, slug = WORKERS[worker]
-    path = [engine, [[actor, grant.skill_id, grant.version, [], None]],
+    # Only the built-in private answer writer gets a write capability. Bind it
+    # to the parent approval epoch so re-enabling a Partner cannot revive it.
+    parent = None
+    if worker == "save":
+        parent, _ = worker_offer(policy, owner, record, grant, "partner")
+        grant = ReviewedSkill(grant.skill_id, grant.version, frozenset({"workspace-write"}),
+                              verified_source=grant.verified_source)
+    path = [engine, [[actor, grant.skill_id, grant.version, sorted(grant.capabilities), None]],
             record["installationId"], record["enablementRevision"]]
+    if parent:
+        path.append(parent.get("id"))
     decision, stamps, scoped, blocked = policy.agent_decision(
         owner, SPACE, "worker-" + actor, grant, path, scheduled=False)
     explicit = policy.review_state(owner, SPACE)[0]["workspace"].get(scoped.key()) is True
     offer = dict(worker=worker, skillId=grant.skill_id, token="worker:" + scoped.key(),
-                 blocked=blocked or not record["enabled"], approved=False)
+                 blocked=blocked or not record["enabled"] or bool(parent and not parent["approved"]),
+                 approved=False)
     if explicit and not offer["blocked"] and decision.status == "approved":
         pin = stamp(owner, scoped.key(), stamps)
         offer.update(approved=True, id="cs-" + slug + "-" + pin[:20], versionRef="sha256:" + pin)
@@ -135,6 +147,12 @@ def available(config, owner, engine, ids=None):
     if (not (private_turn or ready(engine)) or not config.local_workspace
             or config.local_subject != owner or not config.continuous_frontend):
         return []
+    worker = engine
+    if private_turn:
+        if ids[0].startswith("cs-save-"):
+            worker = "save"
+        elif ids[0].startswith("cs-telegram-"):
+            worker = "telegram"
     registry = SkillRegistry(config.state_dir / "skills")
     policy = SkillPermissions(config.state_dir / "skill-permissions")
     with packages_lock, policy_lock:
@@ -143,7 +161,7 @@ def available(config, owner, engine, ids=None):
             if not record["enabled"]:
                 continue
             if engine in WORKERS and record["skillId"] == "socratic-tutor":
-                row = worker_projection(registry, policy, owner, record, engine, ids)
+                row = worker_projection(registry, policy, owner, record, worker, ids)
             elif engine == "partner":
                 continue
             else:

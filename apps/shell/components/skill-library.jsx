@@ -3,6 +3,7 @@
 import {useContext, useEffect, useRef, useState} from "react";
 import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, Search, Shapes} from "lucide-react";
 import {StudyHomeContext} from "./frame-boundary.jsx";
+import {SaveCopy,SavedItems,downloadText,saveMarkdown} from "./saved-skills.jsx";
 import PackageImport from "./skill-import.jsx";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
@@ -71,6 +72,10 @@ function ChatExcerpt({choose,cancel}){
           try{downloadText(exportReplies(data.messages,indices),"camus-replies.txt");}
           catch(e){warn(e.message);}
         }}>Download selected replies</button>}
+        {indices.some(i=>data?.messages?.[i]?.role==="assistant") &&
+          <SaveCopy key={indices.join(",")} label="Save selected replies"
+            read={()=>({kind:"replies",text:exportReplies(data.messages,indices)})}/>}
+
         <button type="button" className={css.primary} disabled={!indices.length} onClick={useText}>Use selected text</button>
       </> : <>
         {offset>0 && <button type="button" onClick={()=>page(offset-32)}>Newer chats</button>}
@@ -78,18 +83,6 @@ function ChatExcerpt({choose,cancel}){
       </>}
     </div>
   </section>;
-}
-
-function downloadText(text,name,type="text/plain"){
-  const file=new Blob([text],{type:type+";charset=utf-8"});
-  const href=URL.createObjectURL(file);
-  const a=document.createElement("a");
-  a.href=href;a.download=name;a.click();
-  setTimeout(()=>URL.revokeObjectURL(href),30000);
-}
-
-function saveMarkdown(skill){
-  downloadText(serializeSkill(skill),"SKILL.md","text/markdown");
 }
 
 function Trial({instructions,available,record,full}){
@@ -163,10 +156,13 @@ function DraftTrials({visible,values,unavailable,restore,disabled,history,update
   }}>
     <summary>Trials and draft history{history.length?" · "+history.length:""}</summary>
     {visible && open && <>
-      <p>Kept here until you leave Skills or refresh. Download anything you want to keep.</p>
+      <p>Checkpoints and trials clear on refresh. Save a version or answer to keep it in Skills.</p>
       <div className={css.actions}>
         <button type="button" disabled={disabled || full || !instructions.trim() || history.some(same)}
           onClick={()=>save({})}>Save checkpoint</button>
+        <SaveCopy label="Save version" key={JSON.stringify([handle,description,instructions])}
+          disabled={disabled || !handle.trim() || !description.trim() || !instructions.trim()}
+          read={()=>({kind:"version",handle:"my-"+handle.trim(),description,instructions})}/>
       </div>
       {instructions.trim() && !disabled && <Trial instructions={instructions} available={key=>!unavailable(key)}
         record={save} full={full}/>}
@@ -188,6 +184,8 @@ function DraftTrials({visible,values,unavailable,restore,disabled,history,update
             <button type="button" onClick={()=>downloadText(row.instructions,"camus-instructions.txt")}>Download text</button>
             {row.answer && <button type="button" onClick={()=>downloadText(row.question+"\n\n"+row.answer+"\n",
               "camus-trial.txt")}>Download result</button>}
+            {row.answer && <SaveCopy label="Save answer" read={()=>({kind:row.engine,text:row.answer})}/>}
+
             {removing===row.id ? <>
               <button type="button" onClick={()=>remove(null)}>Keep</button>
               <button type="button" onClick={()=>{update(old=>old.filter(item=>item.id!==row.id));remove(null);}}>Confirm clear</button>
@@ -204,7 +202,7 @@ function readReviewedCopy(row){
     id:row.targets ? row.nativeRowId : row.id,review:row.versionRef});
 }
 
-function PersonalSkill({inventory,onDone,onRefresh,visible,history,update}) {
+function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) {
   const [base,compare]=useState(null);
   const copies=(inventory?.rows || []).filter(row=>row.review==="personal-instructions" &&
     !row.package && row.native && row.availability.tutor!=="workspace-disabled");
@@ -296,7 +294,12 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update}) {
       work(false);
     }
   }
-  return <form id="personal-skill" className={css.form} onSubmit={submit}>
+  return <>
+    <SavedItems disabled={busy || !!pending || !!source || !!review} restore={draft=>{
+      add(true);propose(draft);
+      requestAnimationFrame(()=>document.getElementById("personal-skill")?.scrollIntoView({block:"start"}));
+    }}/>
+    <form hidden={!visible} id="personal-skill" className={css.form} onSubmit={submit}>
     <fieldset disabled={busy}>
       <legend>Personal skill</legend>
       <p>Write instructions once and choose where to install them. Each tool keeps its own permissions.</p>
@@ -377,7 +380,7 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update}) {
       {error && <p role="alert">{error}</p>}
       </div>
     </fieldset>
-  </form>;
+  </form></>;
 }
 
 function CompareVersions({row,target}){
@@ -664,8 +667,10 @@ function Collection({scope,learningHref,classroomHref}) {
         <PackageImport onDone={(name,staged)=>{
           search(name);select("");confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
           add(false);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
-        }}/>
-        <PersonalSkill key={formKey} history={history} update={update} visible={adding} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
+        }}/></div>}
+      {scope==="" && <PersonalSkill key={formKey} history={history} update={update} visible={adding}
+        add={add} inventory={inventory} onDone={finished} onRefresh={refresh}/>}
+
       {scope==="" && <SkillAccess revision={attempt} onSaved={review=>{
         if(review.packages.some(item=>item.guidance))refresh();
         const blocked=review.packages.some(r=>r.skillId==="socratic-tutor" && r.workspace===false);

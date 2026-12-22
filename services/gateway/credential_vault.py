@@ -85,6 +85,21 @@ class CredentialVault:
             rows = db.execute("SELECT id,revision,cipher FROM records WHERE owner=? AND kind=? ORDER BY rowid", (owner, kind)).fetchall()
         return [self.decode(owner, kind, *row) for row in rows]
 
+    def creations(self, owner, kind, before=None):
+        """One newest-first page for create-only collections. Revisions > 1 are receipts."""
+        with self.connect() as db:
+            args = [owner, kind]
+            query = "SELECT id,revision,cipher FROM records WHERE owner=? AND kind=? AND revision=1"
+            if before is not None:
+                cursor = db.execute("SELECT rowid FROM records WHERE owner=? AND kind=? AND id=?",
+                                    (owner, kind, before)).fetchone()
+                if not cursor:
+                    raise RevisionConflict("Refresh the collection.")
+                query += " AND rowid < ?"
+                args.append(cursor[0])
+            rows = db.execute(query + " ORDER BY rowid DESC LIMIT 20", args).fetchall()
+        return [self.decode(owner, kind, *row) for row in rows]
+
     def _encode(self, owner, kind, id, value):
         raw = json.dumps(value, separators=(",", ":")).encode()
         if len(raw) > 2 * 1024 * 1024:

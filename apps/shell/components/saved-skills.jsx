@@ -1,0 +1,202 @@
+"use client";
+
+import {useEffect,useRef,useState} from "react";
+import {RefreshCw} from "lucide-react";
+import {gatewayPost} from "../lib/gateway.mjs";
+import {catalogUrl,projectCatalog} from "../lib/home-study.mjs";
+import {serializeSkill} from "../lib/personal-skill-file.mjs";
+import css from "./skill-library.module.css";
+
+export function downloadText(text,name,type="text/plain"){
+  const file=new Blob([text],{type:type+";charset=utf-8"});
+  const href=URL.createObjectURL(file);
+  const a=document.createElement("a");
+  a.href=href;a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(href),30000);
+}
+
+export function saveMarkdown(skill){
+  downloadText(serializeSkill(skill),"SKILL.md","text/markdown");
+}
+
+const savedPath="/skill-library/saved/";
+const savedLabels={tutor:"Chat trial",classroom:"Classroom trial",partner:"Partner answer",replies:"Chat replies"};
+
+export function SaveCopy({label,read,disabled}){
+  const [busy,working]=useState(false),[error,warn]=useState(""),[done,mark]=useState(false);
+  useEffect(()=>{
+    if(!done)return;
+    const removed=event=>{if(event.detail===done)mark(false);};
+    window.addEventListener("camus:removed-skill-copy",removed);
+    return ()=>window.removeEventListener("camus:removed-skill-copy",removed);
+  },[done]);
+  async function save(){
+    working(true);warn("");
+    try{
+      let value;
+      try{value=read();}catch(e){warn(e.message);return;}
+      const saved=await gatewayPost(savedPath+"save",value);
+      mark(saved.id);
+      window.dispatchEvent(new Event("camus:saved-skill-copy"));
+    }catch(e){warn(e.status ? e.message : "Couldn’t confirm saving. Check saved items before retrying.");}
+    finally{working(false);}
+  }
+  return <>
+    <button type="button" disabled={disabled || busy || !!done} onClick={save}>
+      {busy?"Saving…":done?"Saved in Skills":label}
+    </button>
+    {error && <span role="alert">{error}</span>}
+  </>;
+}
+
+const catalogs={lessons:"Lessons",notes:"Notebooks",skills:"Skill chats"};
+
+// Keep only an ID. Resolve names and destinations through the same live,
+// scoped inventories as Home, including after a rename or withdrawal.
+function useCatalog(kind,active,revision,selection){
+  const [values,set]=useState(null);
+  const inspect=selection?.kind===kind ? selection.id : null;
+  useEffect(()=>{
+    if(!active){set(null);return;}
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),12000);
+    let live=true;
+    set(null);
+    (async()=>{
+      try{
+        const response=await fetch(catalogUrl(kind,""),{signal:controller.signal,credentials:"same-origin",cache:"no-store"});
+        if(!response.ok)throw Error();
+        const choices=projectCatalog(kind,await response.json(),"");
+        if(live)set({revision,inspect,data:new Map(choices.map(row=>[row.id,row]))});
+      }catch{if(live)set({revision,inspect,data:false});}
+      finally{clearTimeout(timeout);}
+    })();
+    return ()=>{live=false;controller.abort();clearTimeout(timeout);};
+  },[active,kind,revision,inspect]);
+  return values?.revision===revision && values.inspect===inspect ? values.data : null;
+}
+
+function LinkPicker({kind,choose,available,rows}){
+  const [query,search]=useState("");
+  const items=available && [...available.values()].filter(row=>
+    row.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  return <div className={css.linkPicker}>
+    <p>Link the original in General. Its contents and permissions stay with it.</p>
+    <div className={css.tools}>
+      {Object.entries(catalogs).map(([key,title])=>
+        <button type="button" key={key} aria-pressed={kind===key}
+          onClick={()=>{choose(key);search("");}}>{title}</button>)}
+    </div>
+    {!available ? <p role="status">{available===false?"This list is unavailable. Try refreshing.":"Checking access…"}</p> :
+      <>
+        <label className={css.search}><input type="search" aria-label="Find original" placeholder="Find original"
+          value={query} onChange={event=>search(event.target.value)}/></label>
+        <div className={css.excerptList}>
+          {!items.length && <p>No matching items.</p>}
+          {items.map(row=><div key={row.key} className={css.linkRow}>
+            <span><bdi>{row.title}</bdi></span>
+            {rows.some(r=>r.kind===kind && r.sourceId===row.id) ? <span>Linked</span> :
+              <SaveCopy label="Link" read={()=>({kind,sourceId:row.id})}/>}
+          </div>)}
+        </div>
+      </>}
+  </div>;
+}
+
+export function SavedItems({restore,disabled}){
+  const [open,toggle]=useState(false), [rows,list]=useState([]), [item,show]=useState(null);
+  const [filter,select]=useState(""), [more,extend]=useState(false), [pending,confirm]=useState(false);
+  const [busy,work]=useState(false), [error,warn]=useState("");
+  const request=useRef(0);
+  const [picker,choose]=useState("");
+  const needs=kind=>open && (picker===kind || rows.some(r=>r.kind===kind));
+  const links={
+    lessons:useCatalog("lessons",needs("lessons"),rows,item),
+    notes:useCatalog("notes",needs("notes"),rows,item),
+    skills:useCatalog("skills",needs("skills"),rows,item),
+  };
+  async function act(action,ref={}){
+    const ticket=++request.current;
+    work(true);confirm(false);warn("");
+    try{
+      const data=await gatewayPost(savedPath+action,ref);
+      if(ticket!==request.current)return;
+      if(action==="open")show(data);
+      else if(action==="remove"){
+        window.dispatchEvent(new CustomEvent("camus:removed-skill-copy",{detail:ref.id}));
+        show(null);list(previous=>previous.filter(r=>r.id!==ref.id));
+      }
+      else{
+        show(null);extend(data.length===20);
+        list(previous=>ref.before?[...previous,...data]:data);
+      }
+    }catch(e){
+      if(ticket===request.current)warn(e.status?e.message:"Couldn’t open your saved items. Try refreshing.");
+    }finally{if(ticket===request.current)work(false);}
+  }
+  useEffect(()=>{
+    if(!open)return;
+    const refresh=()=>act("list");
+    refresh();
+    window.addEventListener("camus:saved-skill-copy",refresh);
+    return ()=>{request.current++;window.removeEventListener("camus:saved-skill-copy",refresh);};
+  },[open]);
+  const filtered=rows.filter(r=>!filter || (filter==="version")===(r.kind==="version"));
+  return <details className={css.excerpt+" "+css.saved} open={open}
+    onToggle={e=>{if(e.target===e.currentTarget){
+      toggle(e.currentTarget.open);
+      if(!e.currentTarget.open){choose("");show(null);list([]);warn("");confirm(false);extend(false);}
+    }}}>
+    <summary>Saved versions and outputs</summary>
+    {open && <section aria-label="Saved items">
+      <div className={css.tools}>
+        {[["","All saved"],["version","Versions"],["output","Outputs"]].map(([key,title])=>
+          <button type="button" key={key} aria-pressed={filter===key} disabled={busy}
+            onClick={()=>{choose("");select(key);show(null);confirm(false);}}>{title}</button>)}
+        <button type="button" aria-expanded={!!picker} disabled={busy}
+          onClick={()=>{choose(picker?"":"lessons");select("");confirm(false);show(null);}}>
+          {picker?"Close picker":"Link original"}</button>
+        <button type="button" aria-label="Refresh saved items" disabled={busy} onClick={()=>act("list")}><RefreshCw size={16}/></button>
+      </div>
+      {picker && <LinkPicker kind={picker} choose={choose} available={links[picker]} rows={rows}/>}
+      {busy && <p role="status">Updating saved items…</p>}
+      {error && <p role="alert">{error}</p>}
+      {!busy && !error && !filtered.length && <p>{more?"No matches here. Load earlier items to continue.":
+        "Save a draft version, trial answer or selected chat replies to find them here."}</p>}
+      {filtered.map(({id,revision,kind,handle,savedAt,sourceId})=>{
+        const linked=Object.hasOwn(catalogs,kind);
+        const original=linked && links[kind] && links[kind].get(sourceId);
+        const active=item?.id===id, version=kind==="version";
+        return <div key={id} className={css.savedRow}>
+          <button type="button" aria-expanded={active} disabled={busy} onClick={()=>{
+            confirm(false);if(active)show(null);else act("open",{id,revision});
+          }}>
+            <strong><bdi>{linked?(original?.title || catalogs[kind]):version?handle:savedLabels[kind]}</bdi></strong>
+            <time dateTime={savedAt}>{new Date(savedAt).toLocaleString()}</time>
+          </button>
+          {active && <>
+            {version && <p dir="auto">{item.description}</p>}
+            {linked ? (original ? <a href={original.href}>Open original · {original.kind}</a> :
+              <p>{links[kind]===null?"Checking access…":"Original unavailable. Refresh to check access."}</p>) :
+              <pre dir="auto" tabIndex={0}>{version?item.instructions:item.text}</pre>}
+            <div className={css.tools}>
+              {version && <button type="button" disabled={busy || disabled} onClick={()=>{
+                restore({handle:handle.slice(3),description:item.description,instructions:item.instructions});
+                toggle(false);
+              }}>Use as draft</button>}
+              {!linked && <button type="button" onClick={()=>version?saveMarkdown(item):downloadText(item.text,"camus-"+kind+".txt")}>
+                {version?"Download SKILL.md":"Download text"}</button>}
+              {pending ? <>
+                <span>{linked?"Remove just this link?":"Remove just this saved copy?"}</span>
+                <button type="button" onClick={()=>confirm(false)}>Keep</button>
+                <button type="button" disabled={busy} onClick={()=>act("remove",{id,revision})}>{linked?"Remove link":"Remove copy"}</button>
+              </> : <button type="button" disabled={busy} onClick={()=>confirm(true)}>Remove</button>}
+            </div>
+          </>}
+        </div>;
+      })}
+      {more && <div className={css.tools}><button type="button" disabled={busy}
+        onClick={()=>act("list",rows.length?{before:rows.at(-1).id}:{})}>Earlier items</button></div>}
+    </section>}
+  </details>;
+}

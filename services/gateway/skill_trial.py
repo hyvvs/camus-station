@@ -32,6 +32,8 @@ def reply(raw):
 
 
 def register_trials(app, library, csrf, current):
+    from skill_outputs import register_outputs
+    register_outputs(app, library, csrf, current)
     # Only one-use digests in this gateway process. Restarting cancels reviews.
     tickets, lock = {}, Lock()
 

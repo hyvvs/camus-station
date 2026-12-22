@@ -164,6 +164,19 @@ _camus_install(_camus_sys.modules[__name__])
     source = replace_one(source, waiting, """        from deeptutor.services.camus_skill_guard import stage_delivery
         stage_delivery(self, msg)
 """ + waiting)
+    complete = "        if not final_text and errors:"
+    source = replace_one(source, complete, """        if getattr(msg, "_camus_coach", None):
+            msg._camus_can_save = bool(final_text and not errors and getattr(msg, "_camus_turn", None))
+""" + complete)
+    identity = '            turn_id = str(context.metadata.get("turn_id") or "")'
+    source = replace_one(source, identity, identity + """
+            if getattr(msg, "_camus_coach", None):
+                msg._camus_turn = turn_id""")
+    finish = "            return final\n\n    async def _run_turn("
+    source = replace_one(source, finish, """            if getattr(msg, "_camus_can_save", False) and msg._camus_coach[1].startswith("cs-save-"):
+                from deeptutor.services.camus_skill_guard import save_answer
+                return await asyncio.to_thread(save_answer, self, msg, final)
+""" + finish)
     context = "    async def _run_turn("
     source = replace_one(source, context, """    from deeptutor.services.camus_skill_guard import watch_agent as _camus_agent
 

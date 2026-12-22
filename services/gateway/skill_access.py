@@ -101,9 +101,10 @@ def register_access(app, config, csrf, current):
                         and grant.starter_pack and name == "socratic-tutor" and not grant.capabilities):
                     from skill_guidance import WORKERS, ready, worker_offer
                     for worker, (engine, _, _) in WORKERS.items():
-                        if ready(engine) and (worker != "partner" or len(config.internal_secret) >= 32):
+                        if ready(engine) and (engine != "tutor" or len(config.internal_secret) >= 32):
                             offer, scoped = worker_offer(policy, owner, row, grant, worker)
-                            workers[offer["token"]] = (offer, scoped)
+                            if worker != "save" or not offer["blocked"]:
+                                workers[offer["token"]] = (offer, scoped)
                 if grant.verified_source:
                     sources.add(grant.verified_source)
                 decision = policy.evaluate(owner, SPACE, chat_id or "workspace", grant)

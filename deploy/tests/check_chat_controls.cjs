@@ -237,6 +237,8 @@ async function run(base, out) {
       assert.equal(exportedReply.suggestedFilename(),"camus-replies.txt");
       assert.equal(require("node:fs").readFileSync(await exportedReply.path(),"utf8"),"Ask for a counterexample.\n");
       await exportedReply.delete();
+      await panel.getByRole("button",{name:"Save selected replies",exact:true}).click();
+      await panel.getByText("Saved in Skills",{exact:true}).waitFor();
       await panel.getByRole("button",{name:"Use selected text"}).click();
       await form.getByRole("button",{name:"Replace draft"}).click();
       assert.equal(await form.getByLabel("Instructions").inputValue(),"Ask for a counterexample.\n\nGive a hint.");
@@ -382,11 +384,102 @@ async function run(base, out) {
       assert.equal(artifact.suggestedFilename(),"camus-trial.txt");
       assert.equal(require("node:fs").readFileSync(await artifact.path(),"utf8"),"Compare these.\n\n"+literal+"\n");
       await artifact.delete();
+      await press("Save version");
+      await form.getByText("Saved in Skills",{exact:true}).waitFor();
+      await press("Save answer");
+      await form.getByText("Saved in Skills",{exact:true}).nth(1).waitFor();
       await press("Clear entry");
       await press("Confirm clear");
       await press("Restore draft");
       await press("Replace draft");
       assert.equal(await instructions.inputValue(),original);
+      await library.getByText("Saved versions and outputs",{exact:true}).click();
+      const savedItems=library.getByRole("region",{name:"Saved items"});
+      const savedButton=name=>savedItems.getByRole("button",{name}).click();
+      await savedButton(/^Chat replies/);
+      assert.equal((await savedItems.locator("pre").textContent()).trim(),"Ask for a counterexample.");
+      await savedButton(/^Chat trial/);
+      await savedItems.getByText(literal,{exact:true}).waitFor();
+      assert.equal(await savedItems.locator("img").count(),0);
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:900});
+        for(const node of await savedItems.locator("button:visible,pre:visible").all()){
+          const b=await node.boundingBox();
+          assert(b && b.x>=0 && b.x+b.width<=width+1,"Saved item width at "+width);
+        }
+        await savedItems.locator("pre").evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        await page.screenshot({path:path.join(out,"saved-"+width+".png")});
+      }
+      await page.setViewportSize({width:1440,height:900});
+      await savedButton(/^Remove$/);
+      await savedButton(/^Keep$/);
+      await savedButton(/^Remove$/);
+      await savedButton(/^Remove copy$/);
+      await savedItems.getByRole("button",{name:/^Chat trial/}).waitFor({state:"detached"});
+      const stages=base+"/api/stages";
+      let available=true;
+      await page.route(stages,route=>route.fulfill({json:{stages:available?
+        [{id:"review-lesson",name:"Original lesson",sceneCount:3}]:[]}}));
+      await savedButton(/^Link original$/);
+      await savedItems.getByText("Original lesson",{exact:true}).waitFor();
+      const linked=page.waitForRequest(r=>r.url()===base+"/gateway/skill-library/saved/save");
+      await savedButton(/^Link$/);
+      assert.deepEqual((await linked).postDataJSON(),{kind:"lessons",sourceId:"review-lesson"});
+      await savedItems.getByText("Linked",{exact:true}).waitFor();
+      await savedButton(/^Close picker$/);
+      await savedButton(/^Original lesson/);
+      const lessonLink=savedItems.getByRole("link",{name:/^Open original/});
+      await lessonLink.waitFor();
+      assert.equal(await lessonLink.getAttribute("href"),"/classroom/review-lesson");
+      available=false;
+      await savedButton(/^Refresh saved items$/);
+      await savedButton(/^Lessons/);
+      await savedItems.getByText("Original unavailable. Refresh to check access.",{exact:true}).waitFor();
+      assert(!await lessonLink.count());
+      assert(!await savedItems.getByText("Original lesson",{exact:true}).count());
+      await savedButton(/^Remove$/);
+      await savedButton(/^Remove link$/);
+      await savedItems.getByText("Remove just this link?").waitFor({state:"detached"});
+      for(const [kind,tab,source,payload,target] of [
+        ["notes","Notebooks","/native/tutor/api/notebooks?dt_workspace=",
+          {notebooks:[{id:"saved-note",name:"Selected original",record_count:2}]},"/notebooks/saved-note?dt_workspace="],
+        ["skills","Skill chats","/gateway/skill-chats",
+          {chats:[{chatId:"saved-skill",title:"Selected original"}]},"/skill-chat?id=saved-skill"],
+      ]){
+        const url=base+source;
+        const fixture=route=>route.fulfill({json:payload});
+        await page.route(url,fixture);
+        await savedButton(/^Link original$/);
+        await savedButton(tab);
+        await savedItems.getByText("Selected original",{exact:true}).waitFor();
+        const saving=page.waitForRequest(r=>r.url()===base+"/gateway/skill-library/saved/save");
+        await savedButton(/^Link$/);
+        assert.equal((await saving).postDataJSON().kind,kind);
+        await savedItems.getByText("Linked",{exact:true}).waitFor();
+        await savedButton(/^Close picker$/);
+        await savedButton(/^Selected original/);
+        await lessonLink.waitFor();
+        assert.equal(await lessonLink.getAttribute("href"),target);
+        await savedButton(/^Remove$/);
+        await savedButton(/^Remove link$/);
+        await savedItems.getByText("Remove just this link?").waitFor({state:"detached"});
+        await page.unroute(url,fixture);
+      }
+      console.log("Notebook and skill conversation links opened their original destinations");
+      await page.unroute(stages);
+      console.log("Original lesson link checked against current access without copying the lesson");
+      await savedButton(/^Versions$/);
+      await savedButton(/^my-study-check-v2/);
+      await savedButton(/^Use as draft$/);
+      await press("Keep draft");
+      assert.equal(await instructions.inputValue(),original);
+      await library.getByText("Saved versions and outputs",{exact:true}).click();
+      await savedButton(/^my-study-check-v2/);
+      await savedButton(/^Use as draft$/);
+      await press("Replace draft");
+      assert.equal(await instructions.inputValue(),"New version text.");
+      assert.equal(await form.locator("input[type=checkbox]:checked").count(),0);
+      console.log("Saved skill versions, answer-only copies and private restore verified at three widths");
       assert.equal(writes,0);
       console.log("Trial consent, result export, clear and checkpoint restoration passed at three widths");
       page.off("request",count);

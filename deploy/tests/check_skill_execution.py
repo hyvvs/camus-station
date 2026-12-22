@@ -897,6 +897,106 @@ else:
             assert guard._delivery_key(runner, msg) is None
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("case", ["save","failed-write","write-revoked","channel","group","unlinked",
+                                      "wrong-chat","web-prefix","missing-event","unlink","relink","channel-save",
+                                      "outbound","late-unlink","queued-relink","cancel-write","error-write"])
+    async def test_partner_restricted_workers(partners_root, fake_orchestrator, monkeypatch, case):
+        import httpx
+        from deeptutor.multi_user.context import get_current_user
+        from deeptutor.services.partners import links, interaction
+        from deeptutor.multi_user import identity
+        actor = get_current_user()
+        runner = _runner(partners_root, PartnerConfig(name="Ada"))
+        writing = case in ("save","failed-write","write-revoked","cancel-write","error-write")
+        saving, web = writing or case == "channel-save", writing or case == "web-prefix"
+        alias = ("cs-save-" if saving else "cs-telegram-") + "4"*20
+        msg = _msg("@"+alias+" Help", channel="web" if web else "telegram")
+        msg.sender_id = "web" if web else "42|student"
+        msg.chat_id = "46" if case == "wrong-chat" else "42"
+        msg.metadata.update(user_id=42, is_group=case == "group", message_id=91)
+        if case == "missing-event":
+            del msg.metadata["message_id"]
+        def link():
+            code = links.issue_link_code(runner.partner_id, actor.id)
+            assert links.redeem_link_code(runner.partner_id, code.code, channel="telegram",
+                                          sender_id=msg.sender_id) == actor.id
+        if not web and case != "unlinked":
+            record = identity.save_user("learner", "fixture", "admin")
+            actor = interaction.actor_for_account(record["id"])
+            link()
+            msg.actor = None
+        else:
+            msg.actor = actor
+        monkeypatch.setenv("GATEWAY_INTERNAL_SECRET","test-reader")
+        writes, calls = [], []
+        def request(client, path, *, headers, json):
+            assert headers == {"X-Camus-Reader":"test-reader"}
+            code = 200
+            if path == "/internal/skills/partner-answer":
+                assert runner._store_for(msg).conversation_history(msg.session_key)
+                writes.append(json)
+                code = 409 if case == "failed-write" else 200
+                value = {"saved":True}
+            else:
+                assert path == "/internal/skills/instructions/partner"
+                assert json == {"owner":actor.username, "ids":[alias]}
+                if case == "write-revoked" and calls:
+                    code = 409
+                value = [dict(id=alias,versionRef="sha256:"+"4"*64,body="Ask.")]
+            return httpx.Response(code, request=httpx.Request("POST","http://gateway"), json=value)
+        async def handle(self, context):
+            assert "Ask." in context.skills_manifest
+            calls.append(1)
+            if case == "cancel-write":
+                raise asyncio.CancelledError
+            if case == "error-write":
+                raise RuntimeError("Simulated model error")
+            if case in ("unlink","relink"):
+                links.remove_link(runner.partner_id, actor.id, links.link_key("telegram", msg.sender_id))
+                if case == "relink":
+                    link()
+            for item in finish("One answer"):
+                yield item
+        monkeypatch.setattr(httpx.Client, "post", request)
+        monkeypatch.setattr(fake_orchestrator, "handle", handle)
+        guard.stage_delivery(runner, msg)
+        if case == "cancel-write":
+            with pytest.raises(asyncio.CancelledError):
+                await runner.process_message(msg)
+            assert not writes and not runner._store_for(msg).conversation_history(msg.session_key)
+            return
+        if case == "error-write":
+            assert "Simulated model error" in await runner.process_message(msg)
+            assert not writes
+            return
+        if case in ("outbound","late-unlink","queued-relink"):
+            published = []
+            async def send(frame):
+                published.append(frame.content)
+            async def mirror(inbound, frame):
+                if case == "late-unlink" and frame["type"] == "done":
+                    links.remove_link(runner.partner_id, actor.id, links.link_key("telegram", msg.sender_id))
+            monkeypatch.setattr(runner.bus, "publish_outbound", send)
+            runner.on_channel_activity = mirror
+            if case == "queued-relink":
+                links.remove_link(runner.partner_id, actor.id, links.link_key("telegram", msg.sender_id))
+                link()
+            await runner._handle_inbound(msg)
+            assert ("One answer" in str(published)) == (case == "outbound")
+            assert bool(calls) == (case != "queued-relink")
+            assert not writes
+            return
+        answer = await runner.process_message(msg)
+        if case in ("save","failed-write"):
+            row, = writes
+            assert len(row["run"]) == 64 and row == dict(owner=actor.username,id=alias,run=row["run"],text="One answer")
+            assert answer.startswith("One answer") and ("saved items" in answer) == (case=="failed-write")
+        else:
+            assert not writes
+            assert answer == ("One answer" if case == "channel" else guard._STOP)
+        assert bool(calls) == (case in ("save","failed-write","write-revoked","channel","unlink","relink"))
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize("change", ["none","queued","stream","missing","channel","group","shared",
                                          "changed","offline","actor","revoked","ordinary","empty","dispatch","cancel"])
     async def test_partner_direct_approval(partners_root, fake_orchestrator, monkeypatch, change):

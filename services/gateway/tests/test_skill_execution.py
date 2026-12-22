@@ -343,7 +343,7 @@ class PackageApiTests(unittest.TestCase):
         self.assertNotIn("workers", self.access(chat).json())
         stale = self.access().json()
         self.assertEqual(self.access(None, stale, "trust-all", None).status_code, 200)
-        self.assertEqual(set(workers()), {"partner","classroom"})
+        self.assertEqual(set(workers()), {"partner","classroom","telegram"})
         self.assertFalse(any(row["approved"] for row in workers().values()))
         self.assertFalse(options("classroom"))
         token = workers()["partner"]["token"]
@@ -351,6 +351,37 @@ class PackageApiTests(unittest.TestCase):
         self.assertEqual(self.access(chat, self.access(chat).json(), "always-allow", token).status_code, 400)
         decide("partner")
         first = workers()["partner"]["id"]
+        self.assertFalse(workers()["save"]["approved"])
+        decide("telegram")
+        channel = workers()["telegram"]["id"]
+        resolve("partner", channel, 200)
+        resolve("tutor", channel, 409)
+        decide("save")
+        writer = workers()["save"]["id"]
+        resolve("partner", writer, 200)
+        def save(alias, status=409, text="Selected answer", key=cfg.internal_secret):
+            r = self.client.post("/internal/skills/partner-answer",headers={"X-Camus-Reader":key},
+                                 json=dict(owner=cfg.local_username,id=alias,run="1"*64,text=text))
+            self.assertEqual(r.status_code, status, r.text)
+        save(first)
+        save(channel)
+        save(writer, 404, key="other")
+        save(writer, 200)
+        save(writer, 200)
+        save(writer, text="Different")
+        def shelf(action, value):
+            return self.client.post("/gateway/skill-library/saved/"+action, headers=self.headers,json=value)
+        row, = shelf("list", {}).json()
+        self.assertEqual(row["kind"], "partner")
+        ref = dict(id=row["id"],revision=row["revision"])
+        self.assertEqual(shelf("open",ref).json()["text"], "Selected answer")
+        self.assertEqual(shelf("remove",ref).status_code, 200)
+        save(writer)
+        self.assertFalse(shelf("list", {}).json())
+        decide("save","revoke")
+        resolve("partner", writer, 409)
+        decide("save")
+        writer = workers()["save"]["id"]
         self.assertFalse(options("classroom"))
         self.assertFalse(options("partner"))
         resolve("partner", first, 200)
@@ -370,6 +401,11 @@ class PackageApiTests(unittest.TestCase):
         resolve("classroom", course["id"], 200)
         decide("partner")
         second = workers()["partner"]["id"]
+        self.assertFalse(workers()["save"]["approved"])
+        resolve("partner", writer, 409)
+        resolve("partner", channel, 200)
+        decide("telegram","revoke")
+        resolve("partner", channel, 409)
         self.assertNotEqual(first, second)
         resolve("partner", first, 409)
         self.assertEqual(self.access(None, self.access().json(), "reset-agents", None).status_code, 200)

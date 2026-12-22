@@ -143,15 +143,22 @@ else:
         compose("exec","-T","tutor-core-api","python","-B","-c","""
 import httpx, json, sys
 from deeptutor.services.camus_skill_guard import _read_coach
-name, alias, ok = json.load(sys.stdin)
+name, selections, ok = json.load(sys.stdin)
 with httpx.Client(base_url='http://gateway:8000', timeout=5, trust_env=False) as client:
-    try:
-        answer = _read_coach(client, name, alias)
-    except RuntimeError:
-        assert not ok
-    else:
-        assert ok and len(answer)>100
-""", input=json.dumps([username, grants["partner"], allowed]).encode())
+    for alias in selections:
+        try:
+            answer = _read_coach(client, name, alias)
+        except RuntimeError:
+            assert not ok
+        else:
+            assert ok and len(answer)>100
+        if alias.startswith(("cs-save-", "cs-telegram-")):
+            import os
+            result = client.post("/internal/skills/partner-answer",
+                headers={"X-Camus-Reader":os.environ["GATEWAY_INTERNAL_SECRET"]},
+                json=dict(owner=name,id=alias,run="8"*64,text="One reviewed answer"))
+            assert result.status_code == (200 if ok and alias.startswith("cs-save-") else 409)
+""", input=json.dumps([username, [v for k,v in grants.items() if k != "classroom"], allowed]).encode())
         if "classroom" in grants:
             compose("exec","-T","classroom","node","-e","""
 const [id,expected]=process.argv.slice(1);
@@ -169,6 +176,15 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
     if check_permissions:
         for actor in (["partner","classroom"] if paired and not upgrade else ["partner"]):
             grants[actor] = change_grant(before_headers, actor, "always-allow")
+        copies = []
+        if not upgrade:
+            for actor in ("save","telegram"):
+                grants[actor] = change_grant(before_headers, actor, "always-allow")
+            for data in [dict(kind="version",handle="my-restored",description="Test",instructions="Study one."),
+                         dict(kind="version",handle="my-restored",description="Test",instructions="Study two."),
+                         dict(kind="classroom",text="Simulated Classroom result.")]:
+                ref = hub("saved/save", data, before_headers)
+                copies.append((dict(id=ref["id"],revision=ref["revision"]), data))
         readers(grants, True)
 
     def worker(stage, state):
@@ -187,13 +203,24 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
             worker("withdrawn", resumed)
             print("Both delegated queues restored, new worker reviews required, stale schedules refused", flush=True)
             readers(grants, True)
-            for actor in grants:
+            for ref, data in copies:
+                row = hub("saved/open",ref,headers)
+                assert all(row[k] == v for k,v in data.items())
+                hub("saved/remove",ref,headers)
+                hub("saved/open",ref,headers,409)
+            if copies:
+                answer, = [r for r in hub("saved/list",{},headers) if r["kind"]=="partner"]
+                ref = dict(id=answer["id"],revision=answer["revision"])
+                assert hub("saved/open",ref,headers)["text"] == "One reviewed answer"
+                hub("saved/remove",ref,headers)
+                print("Versions and outputs restored independently with the original content",flush=True)
+            for actor in reversed(grants):
                 change_grant(headers, actor, "revoke")
             readers(grants, False)
             for actor in grants:
                 assert change_grant(headers, actor, "always-allow") != grants[actor]
             readers(grants, False)
-            for actor in grants:
+            for actor in reversed(grants):
                 change_grant(headers, actor, "revoke")
             print("Worker grants survived restoration and retired selections stayed withdrawn", flush=True)
             states, ticket = packages(headers)

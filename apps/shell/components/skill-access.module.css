@@ -39,6 +39,8 @@
 .start code { user-select: all; overflow-wrap: anywhere; }
 .start input { display: block; box-sizing: border-box; width: 100%; margin-top: 5px; background: var(--quiet);
   color: inherit; border: 1px solid var(--rim); padding: 9px; font: inherit; border-radius: 9px; }
+.start .actions label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+.start input[type=checkbox] { width:16px; height:16px; margin:0; accent-color:var(--desktop-accent); }
 .start :is(input,code):focus-visible { outline: 2px solid currentColor; }
 .advanced { margin-top: 6px; border-top: 1px solid var(--rim); }
 .advanced > summary { font-size: 13px; }
