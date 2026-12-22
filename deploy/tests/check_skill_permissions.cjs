@@ -34,7 +34,7 @@ async function run(base,out,sid){
         await panel.locator(":scope > summary").click();
         await status(panel,"Blocked here");
       }
-      const controls=panel.locator("summary:visible,button:visible");
+      const controls=panel.locator(name==="version-actions"?"pre:visible,code:visible":"summary:visible,button:visible");
       const target=name==="search"?panel.getByLabel("Public GitHub search"):
         name==="inactive-files"?panel.getByText("Python · 24 bytes",{exact:true}):controls.last();
       await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
@@ -92,6 +92,10 @@ async function run(base,out,sid){
     assert.equal(await importer.getByLabel("MIT",{exact:true}).isChecked(),false);
     await importer.getByLabel("MIT",{exact:true}).check();
     await importer.getByLabel(/I verified the origin/).check();
+    await importer.getByText("Review launcher fields",{exact:true}).click();
+    await importer.getByText("/review",{exact:true}).waitFor();
+    await importer.getByText("--chapter",{exact:true}).waitFor();
+    await importer.getByText("Contrast $1 with $2.",{exact:true}).waitFor();
     await checkLayout(importer,"import");
     await button(importer,"Install package");
     await status(page,"study-sample · Installed off in General.");
@@ -122,6 +126,9 @@ async function run(base,out,sid){
     await comparison.getByText("Selected version",{exact:true}).waitFor();
     assert.deepEqual((await comparison.locator("pre").allTextContents()).map(text=>text.split("\n").at(-1)),
       ["Ask for a worked example.","Ask for a second example."]);
+    await comparison.getByText("Package actions changed.",{exact:true}).waitFor();
+    assert.deepEqual((await comparison.locator("bdi").allTextContents()).filter(v=>["Practice","Discuss"].includes(v)),["Practice","Discuss"]);
+    await checkLayout(comparison,"version-actions");
     await button(page,"Apply update");
     await status(page,"study-sample · Version changed. Enable it when you’re ready.");
     await open();
@@ -146,10 +153,18 @@ async function run(base,out,sid){
     await entry.getByRole("button",{name:"Use in Chat",exact:true}).waitFor();
     assert.equal(await entry.getByRole("button",{name:"Use in Classroom",exact:true}).count(),
       process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"?1:0);
+    await entry.getByLabel("Start study-sample with").selectOption("review");
     await button(entry,"Use in Chat");
     const invitation=page.locator('[data-camus-skill-offer="tutor"]:visible');
     const gate=()=>page.waitForResponse(r=>r.url()===base+"/gateway/skill-library/select");
-    await invitation.getByRole("combobox",{name:"Skill action"}).selectOption("review");
+    assert.equal(await invitation.getByRole("combobox",{name:"Skill action"}).inputValue(),"review");
+    const action=invitation.getByRole("combobox",{name:"Skill action"});
+    await action.selectOption("contrast");
+    await invitation.getByLabel(/^Argument 1/).fill("a first idea");
+    await invitation.getByLabel(/^Argument 2/).fill("a second idea");
+    const rendered="Contrast a first idea with a second idea.";
+    await invitation.getByText(rendered,{exact:true}).waitFor();
+    await action.selectOption("review");
     await button(invitation,"Add to draft");
     await invitation.getByRole("alert").waitFor();
     await invitation.getByLabel(/^Chapter/).fill("4");
@@ -190,6 +205,8 @@ async function run(base,out,sid){
       await page.getByTestId("workspace-tour-skip").click();
       const draft=page.getByTestId("pro-launch-prompt");
       const offer=page.locator('[data-camus-skill-offer="classroom"]:visible');
+      await offer.getByLabel("Study topic").fill('/contrast "a first idea" "a second idea"');
+      await offer.getByText(rendered,{exact:true}).waitFor();
       await offer.getByLabel("Study topic").fill("/review --chapter 4 --focus Practice");
       await offer.getByLabel("Draft preview").filter({hasText:"Focus: Practice"}).waitFor();
       assert.equal(await offer.getByLabel("Draft preview").textContent(),prompt);

@@ -1,6 +1,42 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {commandPrompt,studyPrompt} from "../lib/skill-launch.mjs";
+import {commandExample,commandPrompt,studyPrompt} from "../lib/skill-launch.mjs";
+
+test("package actions preserve quoted topics, flags and escaped quotes as inert draft text",()=>{
+  const item={name:"compare",label:"Compare",fields:[
+    {name:"title",label:"Book",type:"text",required:true},
+    {name:"focus",type:"choice",options:['A "short" -- reading',"Long"],label:"Focus"}
+  ]};
+  const form={commands:[item]};
+  const values={title:"Book --two",focus:item.fields[1].options[0]};
+  assert.deepEqual(commandPrompt('/compare "1 -- 2" --title="Book --two" --focus "A \\"short\\" -- reading"',form),
+    commandPrompt("1 -- 2",form,"compare",values));
+  assert.deepEqual(commandPrompt(commandExample(item),form),commandPrompt("",form,"compare",{...values,title:"…"}));
+  for(const raw of ['/compare --title "unclosed','/compare --title "A"tail','/compare --title --focus Long',
+    '/compare --title "A" --title B','/compare --title "A /other"','/compare --title A\nB',
+    '/compare --title A --focus ""','/compare --title '+ "a".repeat(1500)]){
+    assert.ok(commandPrompt(raw,form).error,raw);
+  }
+});
+
+test("plain Markdown templates use literal positional and whole-question substitutions",()=>{
+  const fields=["arg1","arg2"].map(name=>({name,label:name,type:"text",required:true}));
+  const launcher={commands:[
+    {name:"compare",fields,template:"Contrast $1 with $2. Return to $1."},
+    {name:"coach",fields:[],template:"Explain $ARGUMENTS."},
+    {name:"start",fields:[],template:"Ask a question."}
+  ]};
+  const form=commandPrompt("",launcher,"compare",{arg1:"A $2",arg2:"a second"});
+  assert.equal(form.text,"Contrast A $2 with a second. Return to A $2.");
+  assert.deepEqual(commandPrompt('/compare "A $2" "a second"',launcher),form);
+  assert.deepEqual(commandPrompt('/compare --arg1 "A $2" --arg2="a second"',launcher),form);
+  assert.equal(commandPrompt('/coach My book',launcher).text,"Explain My book.");
+  assert.equal(commandPrompt('/start',launcher).text,"Ask a question.");
+  for(const raw of ["/coach","/compare A","/compare A B C","/compare A @other",
+    "/compare A /other",'/compare "first"tail B',"/compare A --other B",'/compare "" B']){
+    assert.ok(commandPrompt(raw,launcher).error,raw);
+  }
+});
 
 test("pinned skill form and typed arguments are identical draft text",()=>{
   const launcher={"commands":[{"name":"review","label":"Review chapter","fields":[{"name":"chapter","label":"Chapter","type":"number","required":true},{"name":"focus","label":"Focus","type":"choice","options":["Practice","Review"]}]}]};

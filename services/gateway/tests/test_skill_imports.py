@@ -91,6 +91,33 @@ class ImportTests(unittest.TestCase):
         self.assertNotIn("sourceLabel", row["package"]["origin"])
         self.assertNotIn("body", row["package"].get("guidance", {}))
 
+    def test_compare_input_changes_with_identical_instructions(self):
+        import json
+        self.post("install", self.review())
+        previous = None
+        for required in (False, True, None):
+            new = {"commands":[{"name":"review","label":"Review","fields":[
+                {"name":"focus","type":"text","label":"Focus","required":required}]}]}
+            self.files["book/skill.ui.json"] = json.dumps(new)
+            self.post("install", self.review())
+            now = self.current()
+            target = now["versions"][-1]
+            payload = {key:now[key] for key in ("skillId","installationId","versionRef","revision")}
+            response = self.client.post("/gateway/skill-library/packages/compare", headers=self.headers,
+                                        json=dict(payload, target=target))
+            self.assertEqual(response.status_code, 200, response.text)
+            result = response.json()
+            self.assertEqual(result["current"], result["proposed"])
+            self.assertEqual(result["actions"], dict(current=previous, proposed=new if required is not None else False, changed=True))
+            self.assertEqual(self.current(), now)
+            if required is False:
+                body = dict(action="switch", target=target, skillId=now["skillId"],
+                            installationId=now["installationId"],revision=now["revision"],
+                            scopeRevision=now["enablementRevision"])
+                change = self.client.post("/gateway/skill-library/packages/manage", headers=self.headers, json=body)
+                self.assertEqual(change.status_code, 200, change.text)
+                previous = new
+
     def test_installed_text_comparison_never_switches_versions(self):
         self.post("install", self.review())
         old = self.current()
@@ -237,6 +264,29 @@ class ImportTests(unittest.TestCase):
             self.post("install", data, 409)
         self.assertEqual(self.registry.list(self.owner), [])
 
+    def test_static_command_subset_and_mixed_actions(self):
+        from skill_guidance import launcher
+        path = "commands/contrast.md"
+        valid = b"---\ndescription: Check two topics\n---\nCompare $1 with $2. Return to $1."
+        result = launcher({path:valid,"commands/explain.md":b"Explain $ARGUMENTS."})
+        action, other = result["commands"]
+        self.assertEqual((action["name"],action["label"]),("contrast","Check two topics"))
+        self.assertEqual([row["name"] for row in action["fields"]],["arg1","arg2"])
+        self.assertTrue(all(row["required"] for row in action["fields"]))
+        self.assertEqual(other["template"],"Explain $ARGUMENTS.")
+        for invalid in [b"",b"Test $2.",b"$ARGUMENTS $1",b"Try $11",b"Use $ENV",b"Text\nmore",
+                        b"---\nallowed-tools: Read\n---\nTry",b"!command",b"Text @mention",
+                        b"Run /command",b"Try <tag>",b"https://example.invalid",b"bad \xff",b"x"*801]:
+            self.assertIs(launcher({path:invalid}),False,invalid)
+        self.assertIs(launcher({f"commands/a{i}.md":valid for i in range(9)}), False)
+        duplicate = b'{"commands":[{"name":"contrast","label":"A","fields":[]}]}'
+        self.assertIs(launcher({path:valid,"skill.ui.json":duplicate}), False)
+        self.assertIs(launcher({"skill.ui.json":duplicate.replace(b'"fields"',b'"template":"bad","fields"')}), False)
+
+    def test_command_package_requires_an_explicit_grant_and_current_approval(self):
+        self.files["book/commands/contrast.md"] = "Compare $1 to $2."
+        self.check_active_decision()
+
     def test_launcher_is_a_data_only_reviewed_form(self):
         import json
         from skill_guidance import launcher
@@ -260,8 +310,11 @@ class ImportTests(unittest.TestCase):
                      b"x" * 16001, b"\0", b"---\ntitle: Empty\n---\n"]:
             self.assertIsNone(parse({"SKILL.md": body}))
 
-    @patch.dict("os.environ", {"CAMUS_CLASSROOM_SKILLS_KEY": "z"*48})
     def test_discovery_and_worker_reads_are_bound_to_one_active_decision(self):
+        self.check_active_decision()
+
+    @patch.dict("os.environ", {"CAMUS_CLASSROOM_SKILLS_KEY": "z"*48})
+    def check_active_decision(self):
         del self.files["book/notes.txt"]
         self.post("install", self.review())
         name = "study-sample"
@@ -302,6 +355,12 @@ class ImportTests(unittest.TestCase):
         with patch.dict("os.environ", {"CAMUS_CLASSROOM_SKILLS_KEY": ""}):
             self.assertEqual(options("classroom"), [])
         self.assertEqual(tutor["title"], "study-sample")
+        if "book/commands/contrast.md" in self.files:
+            inventory = self.client.get(base[:-1]+"?dt_workspace=").json()
+            row = next(item for item in inventory["skills"] if item["id"]=="installed:study-sample")
+            action, = row["package"]["guidance"]["launcher"]["commands"]
+            self.assertEqual(action["template"],"Compare $1 to $2.")
+            self.assertNotIn("launcher", tutor)
         def destinations():
             inventory = self.client.get(base[:-1]+"?dt_workspace=").json()
             return next(row["availability"] for row in inventory["skills"] if row["id"]=="installed:study-sample")

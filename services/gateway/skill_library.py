@@ -147,7 +147,7 @@ class SkillLibrary:
                 entry = project(registry, policy, principal.owner_id, row)
                 if entry:
                     guidance = public(entry)
-                    if entry.get("id") and "skill.ui.json" in row["files"]:
+                    if entry.get("id") and any(path == "skill.ui.json" or path.startswith("commands/") for path in row["files"]):
                         form = launcher(registry.verified_package(principal.owner_id, row["skillId"], row["versionRef"]))
                         if form:
                             guidance["launcher"] = form
@@ -280,14 +280,19 @@ def register_skill_library(app, config, session_dependency):
                         or data["target"] == row["versionRef"] or data["target"] not in row["versions"]):
                     raise ValueError
                 def read(ref):
-                    raw = registry.verified_package(owner, name, ref)["SKILL.md"]
+                    from skill_guidance import launcher
+                    package = registry.verified_package(owner, name, ref)
+                    raw = package["SKILL.md"]
                     if len(raw) > 160*1024:
                         raise HTTPException(413, "These instructions are too large to compare here.")
-                    return raw.decode("utf-8-sig")
-                old, new = read(row["versionRef"]), read(data["target"])
+                    return raw.decode("utf-8-sig"), launcher(package)
+                (old, before), (new, after) = read(row["versionRef"]), read(data["target"])
             if require_gateway_session(request).session_hash != principal.session_hash:
                 raise HTTPException(401, "Session changed. Reopen Skills.")
-            return {"current":old,"proposed":new}
+            result = {"current":old,"proposed":new}
+            if before is not None or after is not None:
+                result["actions"] = {"current":before, "proposed":after, "changed":before != after}
+            return result
         except (ValueError, KeyError, TypeError, OSError, SkillNotFound):
             raise HTTPException(409, "Couldn’t verify both versions. Refresh Skills.") from None
 

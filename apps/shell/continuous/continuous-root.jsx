@@ -80,7 +80,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   propose({engine:"tutor",path,reply,dismiss:()=>propose(null)});
   router.push(path+"?dt_workspace=");
  };
- const useInDraft=async (row,engine)=>{
+ const useInDraft=async (row,engine,command="")=>{
   const guidance=row.package?.guidance;
   const destination=guidance?.id ? {engine,id:guidance.id,layer:"package"} : row.targets?.[engine] || row.native;
   if(workspace!=="" || destination?.engine!==engine || !["personal-instructions","package-instructions"].includes(row.review))throw Error();
@@ -88,7 +88,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   if(location.pathname!=="/skills" || activeWorkspaceId()!=="")return;
   const url=engine==="tutor" ? (resumeChat || localHref("/chat")) : "/workspace";
   const path=new URL(url,location.href).pathname;
-  propose({engine,path,id:destination.id,layer:destination.layer,name:row.name,versionRef:guidance?.versionRef||row.versionRef,launcher:guidance?.launcher,dismiss:()=>propose(null)});
+  propose({engine,path,id:destination.id,layer:destination.layer,name:row.name,versionRef:guidance?.versionRef||row.versionRef,launcher:guidance?.launcher,command,dismiss:()=>propose(null)});
   router.push(url);
  };
  const styleReady=useCallback(value=>setStyled(value),[]);

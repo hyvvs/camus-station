@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {draftMessages} from "../lib/personal-skill-file.mjs";
-import {artifacts,openArtifact} from "../lib/skill-artifacts.mjs";
+import {artifacts,matchOutputs,openArtifact,outputIndex} from "../lib/skill-artifacts.mjs";
 
 const root="/files/outputs/workspace/";
 const ref=root+"chat/chat/sample/exec/";
@@ -13,6 +13,18 @@ const lookup=async index=>{
   const {kind,artifactId}=(await artifacts(messages))[index];
   return {kind,artifactId,sourceId:session.id};
 };
+
+test("filter visible outputs by file, answer and page without opening originals",()=>{
+  const answers=[reply("Start"),...messages,reply("[Doc]("+ref+"chapter%201.md) "+ref+"chapter%201.md")];
+  const index=outputIndex(answers);
+  const hits=(kind,query)=>matchOutputs(index,answers,kind,query).map(row=>row.index);
+  assert.deepEqual(hits("file","CHAPTER 1.md"),[1,3]);
+  assert.equal(index[3].files.length,1);
+  assert.deepEqual(hits("page","Ice"),[2]);
+  assert.deepEqual(hits("","start"),[0]);
+  assert.deepEqual(hits("file","start"),[]);
+  assert.deepEqual(outputIndex(answers,"named").map(row=>row.files.length),[0,0,1,0]);
+});
 
 test("Verify native publications against the visible reply, active scope and file contents",async()=>{
   const workspace_id="ws_"+"1".repeat(32), workspace_item_id="wsi_"+"2".repeat(32);
@@ -27,7 +39,7 @@ test("Verify native publications against the visible reply, active scope and fil
       {origin:"upload"},{sha256:""},{url:"https://example.org"+path+query}];
     const draft={id:"lesson",content_workspace_id:scope,messages:[
       {role:"assistant",content:"",attachments:invalid.map(change=>({...file,...change}))},
-      {role:"assistant",content:"",attachments:[file]},
+      {id:27,role:"assistant",content:"",attachments:[file]},
       {role:"assistant",content:"withdrawn",hidden:true,attachments:[file]}
     ]};
     const rows=draftMessages(draft,"lesson",scope);
@@ -46,6 +58,15 @@ test("Verify native publications against the visible reply, active scope and fil
       return new Response(text,{status:revoked?403:200});
     };
     assert.equal((await openArtifact(item,signal,request)).text,bytes);
+    assert.deepEqual(outputIndex(rows,scope)[0].files,[{name:"Study.md",kind:"file"}]);
+    if(scope){
+      assert.equal(rows[0].messageId,27);
+      const anchored={...item,messageId:27};
+      assert.equal((await openArtifact(anchored,signal,request)).text,bytes);
+      draft.messages[1].id=28;
+      await assert.rejects(openArtifact(anchored,signal,request));
+      draft.messages[1].id=27;
+    }
     text="another edition";
     await assert.rejects(openArtifact(item,signal,request));
     text=bytes;

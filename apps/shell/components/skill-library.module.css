@@ -132,6 +132,11 @@
 .package .actions, .version { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
 .version { padding-top:10px; border-top:1px solid var(--rim); }
 .package p { max-width:67ch; }
+.package .historySource { max-width:100%; min-width:0; text-overflow:ellipsis; }
+.comparison { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:14px; margin-block:12px; }
+.comparison > div { min-width:0; padding:12px; border:1px solid var(--rim); border-radius:12px; }
+.comparison code { color:var(--text); white-space:normal; }
+.comparison .instructions { padding:0; border:0; background:none; margin-bottom:0; }
 .package button { margin-left:0; font:inherit; color:inherit; padding:8px 12px; background:transparent; border-radius:12px; border:1px solid var(--rim); cursor:pointer; }
 .package .actions button:last-child { background:var(--quiet); }
 .package :is(summary,button):focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }

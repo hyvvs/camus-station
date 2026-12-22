@@ -1,14 +1,17 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import {groupsFor,originals,outputMessages,timeline,watchWorkspace} from "../lib/skill-history.mjs";
+import {matchOutputs,outputIndex} from "../lib/skill-artifacts.mjs";
 import {GeneratedLinks} from "./skill-artifacts.jsx";
 import css from "./skill-library.module.css";
 
-function Reply({id,scope,reply,results,index,Save}){
+function Reply({id,scope,reply,results,index,files,Save}){
   const [open,toggle]=useState(false);
   const indices=useMemo(()=>[index],[index]);
   return <details onToggle={event=>{if(event.target===event.currentTarget)toggle(event.currentTarget.open);}}>
-    <summary>Answer {index+1}{!open && <> · <bdi>{reply.text.slice(0,72) || "Generated attachment"}</bdi></>}</summary>
+    <summary>Answer {index+1}{!open && <> · <bdi>{reply.text.slice(0,72) || "Generated attachment"}</bdi></>}
+      {!open && files.length>0 && <small> · <bdi>{files[0].name}</bdi>{files.length>1 && " +"+(files.length-1)}</small>}
+    </summary>
     {open && <>
       {reply.text && <pre dir="auto" tabIndex={0}>{reply.text}</pre>}
       {Save && reply.text && <div className={css.tools}>
@@ -21,6 +24,8 @@ function Reply({id,scope,reply,results,index,Save}){
 
 function Replies({id,scope,Save}){
   const [results,set]=useState(null);
+  const [query,search]=useState(""),[kind,filter]=useState("");
+  const index=useMemo(()=>results?outputIndex(results,scope):[],[results,scope]);
   useEffect(()=>{
     async function read(signal){
       const data=await outputMessages(id,signal,scope);
@@ -33,8 +38,19 @@ function Replies({id,scope,Save}){
   },[id,scope]);
   if(!results)return <p role="status">{results===false?"This conversation is unavailable.":"Reading replies…"}</p>;
   if(!results.length)return <p>No visible answers yet.</p>;
+  const matches=matchOutputs(index,results,kind,query);
   return <section aria-label="Conversation outputs" className={css.excerptList}>
-    {results.map((reply,index)=><Reply key={index} {...{id,scope,reply,results,index,Save}}/>)}
+    {(scope || results.length>1 || index.some(row=>row.files.length) || query || kind) && <div className={css.tools}>
+      <label className={css.search}><input type="search" aria-label="Find an answer or file" placeholder="Find an answer or file"
+        value={query} onChange={event=>search(event.target.value)}/></label>
+      <select aria-label="Conversation output type" className={css.historySource} value={kind} onChange={event=>filter(event.target.value)}>
+        <option value="">All answers</option>
+        <option value="file">With files</option>
+        <option value="page">With pages</option>
+      </select>
+    </div>}
+    {!matches.length && <p role="status">No matching answers in this conversation.</p>}
+    {matches.map(({index,files})=><Reply key={index} reply={results[index]} {...{id,scope,results,index,files,Save}}/>)}
   </section>;
 }
 

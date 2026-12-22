@@ -54,6 +54,18 @@ async function upload(files,folder,relative){
   return {folder:entries};
 }
 
+export function PackageActions({form}){
+  if(!form)return <p>{form===false?"Unsupported action definition. Actions stay inactive.":"No package actions."}</p>;
+  return form.commands.map(command=><div key={command.name}>
+    <p><strong><bdi>{command.label}</bdi></strong> <code dir="ltr">/{command.name}</code></p>
+    {command.template && <p dir="auto">{command.template}</p>}
+    {command.fields.map(field=><p key={field.name}>
+      <code dir="ltr">--{field.name}</code> <bdi>{field.label}</bdi> · {field.required?"Required":"Optional"} · {field.type==="choice"?
+        field.options.map((v,i)=><bdi key={v}>{i?", ":""}{v}</bdi>):field.type==="number"?"1–9999":"Text"}
+    </p>)}
+  </div>);
+}
+
 function Contents({item,selection}){
   const [notice,announce]=useState("");
   async function copy(){
@@ -80,9 +92,7 @@ function Contents({item,selection}){
     <details><summary>Files ({item.files.length})</summary>
       {item.files.map(name=><code key={name}>{name}</code>)}</details>
     {item.launcher && <details><summary>Review launcher fields</summary>
-      {item.launcher.commands.map(command=><p key={command.name}>
-        <strong>{command.label}</strong> {command.fields.map(f=>f.label+(f.required?" (required)":"")).join(" · ")}
-      </p>)}
+      <PackageActions form={item.launcher}/>
     </details>}
     <details><summary>Read instructions</summary><pre dir="auto">{item.instructions}</pre></details>
     <button type="button" onClick={copy}>Copy skill text</button>

@@ -266,14 +266,16 @@ def content(name, origin, sha, payload, notices, scripts, prefix):
     ]:
         if any(value in sample for value in markers):
             findings.append(label)
-    from skill_guidance import parse, launcher
+    from skill_guidance import parse, launcher, instruction_file
     form = launcher(payload)
     reasons = []
     if form is False:
-        reasons.append("This skill.ui.json does not match the supported form fields.")
+        reasons.append("Check the package actions. Camus supports simple forms and single-line text commands."
+                       if any(path.startswith("commands/") for path in payload) else
+                       "This skill.ui.json does not match the supported form fields.")
     if scripts:
         reasons.append("Executable files stay inactive.")
-    if any(path not in ("SKILL.md","skill.ui.json") and prefix + path not in notices for path in payload):
+    if any(not instruction_file(path) and prefix + path not in notices for path in payload):
         reasons.append("This package includes supporting files that the instruction reader cannot load.")
     if not parse(payload):
         reasons.append("Use a nonempty SKILL.md up to 16,000 bytes with simple name, title, description or license fields.")

@@ -200,6 +200,11 @@ class PersonalSkills(unittest.TestCase):
         self.assertTrue(row["canReviewCopy"])
         stale = self.copy(row)
         self.assertEqual(stale["instructions"], "One edit")
+        other = self.copy(next(r for r in self.rows() if r["origin"] == "tutor"))
+        self.assertEqual(other["title"], stale["handle"])
+        self.assertNotEqual(other["instructions"], stale["instructions"])
+        self.copy(row, "keep-copy", other["review"], 409)
+        self.assertEqual(self.choose()["versionRef"], initial)
         self.assertIsNone(stale["destination"])
         self.saved["classroom"] = "Two edits"
         self.copy(row, "keep-copy", stale["review"], 409)

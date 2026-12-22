@@ -20,7 +20,52 @@ def stamp(*fields):
     return hashlib.sha256(json.dumps(fields, separators=(",", ":")).encode()).hexdigest()
 
 
+_COMMAND = re.compile(r"commands/([a-z][a-z0-9-]{0,23})\.md")
+
+
+def instruction_file(path):
+    return path in ("SKILL.md", "skill.ui.json") or bool(_COMMAND.fullmatch(path))
+
+
 def launcher(payload):
+    """Adapt only static, one-line text templates. Never evaluate package syntax."""
+    form = _declared_form(payload)
+    paths = sorted(path for path in payload if _COMMAND.fullmatch(path))
+    if not paths or form is False:
+        return form
+    commands = list(form["commands"]) if form else []
+    if len(paths) + len(commands) > 8 or sum(len(payload[path]) for path in paths) > 8192:
+        return False
+    for path in paths:
+        name = _COMMAND.fullmatch(path)[1]
+        if any(command["name"] == name for command in commands):
+            return False
+        try:
+            body = payload[path].decode("utf-8-sig").replace("\r\n", "\n").strip()
+        except UnicodeError:
+            return False
+        title = name.replace("-", " ").capitalize()
+        if body.startswith("---"):
+            match = re.fullmatch(r"---\ndescription: *([^\n]{1,64})\n---\n+([^\n]+)", body)
+            if not match:
+                return False
+            title, body = match[1].strip(), match[2].strip()
+        if any(not value or not value.isprintable() or re.search(r"[<>@/#!\x60\\{}]|\]\(", value)
+               for value in (title, body)) or len(body) > 800 or "$" in title:
+            return False
+        slots = re.findall(r"\$(ARGUMENTS|[1-6])\b", body)
+        if body.count("$") != len(slots) or len(slots) > 12:
+            return False
+        numbered = set(slots) - {"ARGUMENTS"}
+        if numbered and ("ARGUMENTS" in slots or numbered != {str(i+1) for i in range(len(numbered))}):
+            return False
+        fields = [dict(name=f"arg{i+1}", label=f"Argument {i+1}", type="text", required=True)
+                  for i in range(len(numbered))]
+        commands.append(dict(name=name, label=title, template=body, fields=fields))
+    return {"commands": commands}
+
+
+def _declared_form(payload):
     """A pinned, optional form description. No actions, markup or remote fields."""
     raw = payload.get("skill.ui.json")
     if raw is None:
@@ -104,13 +149,16 @@ def reviewed(registry, owner, row):
     if not origin or row["executableCandidates"] or row["skillId"] == "socratic-tutor":
         return None
     prefix = row["selectedSkillFile"][:-8]
-    if any(path not in ("SKILL.md","skill.ui.json") and prefix + path not in row["reviewedLicenseFiles"] for path in row["files"]):
+    if any(not instruction_file(path) and prefix + path not in row["reviewedLicenseFiles"] for path in row["files"]):
         return None
     payload = registry.verified_package(owner, row["skillId"], row["versionRef"])
     instructions = parse(payload)
     if not instructions or launcher(payload) is False:
         return None
     activation = stamp(row["versionRef"], row["installationId"], row["enablementRevision"])
+    if any(_COMMAND.fullmatch(path) for path in payload):
+        # A newly supported command package always requires its own instruction grant.
+        activation = stamp("plain-command-v1", activation)
     grant = ReviewedSkill(row["skillId"], "sha256:" + activation, frozenset(), verified_source=origin.pin())
     return grant, instructions
 

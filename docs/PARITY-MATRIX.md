@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 22 December · S5-01 and partial S5-02/S5-03 · A15, C15, C16, C17, C21, C28 and C30 · [Package actions, personal copies and output origins](adr/0083-package-actions-and-output-origins.md). Cover changes to form fields with identical instructions, typed and clicked input equivalence, opt-in Markdown templates, distinct personal review proofs, output search, message identity and branch withdrawal. The Hub invitation handles plain commands. Complete plugin, channel and CLI support, cross-installation workflows and independent device verification remain open.
+
 - 22 December · S5-01 and partial S5-02/S5-03 · A10, A15, C11, C15, C16 and C28 · [Channel identity, workspace history and Skills discovery](adr/0082-channel-identity-and-skill-discovery.md). Check original callbacks on four more direct channels, withhold privileged operations on five ambiguous transports and preserve ordinary messages. Exercise shared file grants, remote branch changes, saved output pagination and combined discovery filters. Separate physical devices, live platforms and complete starter parity remain open.
 
 - 22 December · S5-01 and partial S5-02/S5-03 · A10, A15, C11, C16 and C28 · [Delegated tools, linked messages and workspace originals](adr/0081-delegated-tools-and-workspace-access.md). Recheck tool decisions through dispatch, result and Partner restart. Verify seven linked direct adapters, separate answer and card approvals, scoped history renewal, two service sessions and native account isolation. Physical devices, live authorization and other transport identities remain separate.

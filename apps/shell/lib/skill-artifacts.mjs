@@ -37,35 +37,27 @@ async function digest(bytes){
   return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
 }
 
-export async function artifacts(messages, signal, scope=""){
-  const found=new Map();
-  async function add(record){
-    if(signal?.aborted || found.size>=64)return;
-    const bytes=new TextEncoder().encode(record.path || ("inline-page\n"+record.inline));
-    const artifactId=await digest(scope || record.digest ?
-      new TextEncoder().encode(JSON.stringify([scope,record.digest,record.name,record.path,record.inline])) : bytes);
-    found.set(artifactId,{...record,artifactId});
-  }
+function* records(messages,scope,signal){
   for(const row of messages){
     if(row?.role!=="assistant" || typeof row.text!=="string")continue;
     for(const file of row.publications || []){
-      if(signal?.aborted || found.size>=64)return [...found.values()];
+      if(signal?.aborted)return;
       const ext=file.name.split(".").at(-1).toLowerCase();
-      await add({...file,ext,kind:["html","htm"].includes(ext)?"page":"file"});
+      yield {...file,ext,kind:["html","htm"].includes(ext)?"page":"file"};
     }
     for(const url of scope ? [] : row.generated || []){
-      if(signal?.aborted || found.size>=64)return [...found.values()];
+      if(signal?.aborted)return;
       const record=output(url);
-      if(record && ![...found.values()].some(entry=>entry.path===record.path))await add(record);
+      if(record)yield record;
     }
     if(row.text.length>1024*1024)continue;
     let fence=null;
     for(const line of row.text.split("\n")){
-      if(signal?.aborted || found.size>=64)return [...found.values()];
+      if(signal?.aborted)return;
       if(fence){
         if(line.trim()===fence.marker){
           if(fence.html && fence.lines.join("").trim())
-            await add({name:"Chat page.html",kind:"page",ext:"html",inline:fence.lines.join("\n")});
+            yield {name:"Chat page.html",kind:"page",ext:"html",inline:fence.lines.join("\n")};
           fence=null;
         }else if(fence.html)fence.lines.push(line);
         continue;
@@ -75,10 +67,50 @@ export async function artifacts(messages, signal, scope=""){
       if(scope)continue; // Legacy paths have no workspace binding.
       for(const match of line.matchAll(/(?:^|\s|\]\(|<)(\/(?:native\/tutor\/)?files\/outputs\/[^\s)>]+)/gu)){
         const record=output(match[1]);
-        if(record && ![...found.values()].some(entry=>entry.path===record.path))await add(record);
-        if(found.size>=64)break;
+        if(record)yield record;
       }
     }
+  }
+}
+
+// Search only the visible answers already returned for this session.
+// No artifact requests, durable index or cross-workspace cache.
+export function outputIndex(messages,scope=""){
+  return messages.map((reply,index)=>{
+    const files=[],seen=new Set();
+    for(const record of records([reply],scope)){
+      const identity=record.digest ? JSON.stringify([record.name,record.path,record.digest]) : record.path || record.inline;
+      if(seen.has(identity))continue;
+      seen.add(identity);
+      files.push({name:record.name,kind:record.kind});
+      if(files.length===64)break;
+    }
+    return {index,files};
+  });
+}
+
+export function matchOutputs(index,messages,kind,query){
+  const term=query.trim().normalize("NFKC").toLowerCase();
+  const includes=value=>value.normalize("NFKC").toLowerCase().includes(term);
+  return index.filter(row=>{
+    const files=kind ? row.files.filter(file=>file.kind===kind) : row.files;
+    return (!kind || files.length>0) && (!term || files.some(file=>includes(file.name)) || includes(messages[row.index].text));
+  });
+}
+
+export async function artifacts(messages, signal, scope=""){
+  const found=new Map();
+  async function add(record){
+    if(signal?.aborted || found.size>=64)return;
+    const bytes=new TextEncoder().encode(record.path || ("inline-page\n"+record.inline));
+    const artifactId=await digest(scope || record.digest ?
+      new TextEncoder().encode(JSON.stringify([scope,record.digest,record.name,record.path,record.inline])) : bytes);
+    found.set(artifactId,{...record,artifactId});
+  }
+  for(const record of records(messages,scope,signal)){
+    if(signal?.aborted || found.size>=64)break;
+    if(record.path && !record.digest && [...found.values()].some(entry=>entry.path===record.path))continue;
+    await add(record);
   }
   return [...found.values()];
 }
@@ -112,6 +144,7 @@ async function currentReference(item,signal,request){
   if(!session.ok)throw Error();
   const transcript=await session.json();
   for(const row of draftMessages(transcript,sourceId,scope)){
+    if(item.messageId!==undefined && item.messageId!==row.messageId)continue;
     const list=await artifacts([row],signal,scope);
     const ref=list.find(r=>r.kind===kind && r.artifactId===artifactId);
     if(signal.aborted)throw Error();

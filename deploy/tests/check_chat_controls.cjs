@@ -218,6 +218,20 @@ async function run(base, out) {
       await review.click();
       await source.getByRole("button",{name:"Keep in Classroom"}).waitFor();
       assert.equal(await share.count(),0);
+      await source.getByRole("button",{name:"Compare with Chat"}).click();
+      const pair=source.getByRole("group",{name:"Compare personal copies"});
+      await pair.getByRole("button",{name:"Keep in Chat"}).waitFor();
+      assert.equal(await pair.locator("pre").count(),2);
+      assert((await pair.innerText()).includes("Changed · title"));
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:900});
+        await pair.scrollIntoViewIfNeeded();
+        await pair.getByRole("button",{name:"Keep in Chat"}).click({trial:true});
+        assert(await pair.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"Copy comparison overflow at "+width);
+        await page.screenshot({path:path.join(out,"copy-pair-"+width+".png")});
+      }
+      await source.getByRole("button",{name:"Cancel"}).click();
+      await pair.waitFor({state:"detached"});
       await input.fill("");
       await page.setViewportSize({width:1440,height:900});
       console.log("Reviewed a native Classroom copy in three widths, cancelled, copied to Chat and preserved both originals");
@@ -651,9 +665,22 @@ async function run(base, out) {
           await shared.getByRole("button",{name:/^Seminar notes/}).waitFor();
           await shared.getByRole("button",{name:/^Seminar results/}).click();
           assert(!await shared.getByText(/Generated example/).count());
+          const findOutput=shared.getByLabel("Find an answer or file");
+          const kind=shared.getByLabel("Conversation output type");
+          await findOutput.fill("exercise.MD");
+          await kind.selectOption("page");
+          await shared.getByText("No matching answers in this conversation.").waitFor();
+          await kind.selectOption("file");
           await shared.getByText(/^Answer 1/).click();
+          assert.equal(seen.length,0);
+          await findOutput.fill("");
+          await kind.selectOption("");
           await shared.getByRole("button",{name:"Preview Exercise.md"}).click();
           await shared.getByText("Published exercise",{exact:true}).waitFor();
+          const proof=shared.getByText("Verified workspace file",{exact:true});
+          await proof.click();
+          await shared.getByText(/^SHA-256 · [a-f0-9]{64}$/).waitFor();
+          await proof.click();
           const download=tab.waitForEvent("download");
           await shared.getByRole("button",{name:"Download file"}).click();
           const exercise=await download;

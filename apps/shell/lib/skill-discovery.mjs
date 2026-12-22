@@ -23,9 +23,35 @@ export function describeSkill(row){
   const purposeText=title.split(/\b(?:do not use|not for|don't use|never use)\b/iu,1)[0].replaceAll("_"," ");
   const topics=Object.keys(methods).filter(key=>methods[key].test(purposeText));
   if(!topics.length)topics.push("Other");
-  const terms=[title,skillOrigins[source],row.package?.sourceLabel,row.versionRef,...(row.licenseIds || [])]
+  const actions=row.package?.guidance?.launcher?.commands.flatMap(action=>[
+    "/"+action.name,action.label,...action.fields.flatMap(field=>["--"+field.name,field.label])
+  ]) || [];
+  const terms=[title,...actions,skillOrigins[source],row.package?.sourceLabel,row.versionRef,...(row.licenseIds || [])]
     .join(" ").normalize("NFKC").toLowerCase();
   return {...row,discovery:{source,topics,terms}};
+}
+
+// A matching handle offers a comparison, never a link or a permission.
+// Ambiguity on either side keeps the individual review controls intact.
+export function copyPairs(rows){
+  const handles=new Map(), pairs=new Map();
+  for(const row of rows){
+    if(!row.canReviewCopy || row.targets)continue;
+    const chat=row.origin==="tutor";
+    if(!chat && row.origin!=="classroom")continue;
+    const handle=chat?row.native?.id:row.handle;
+    if(!handle || row.native?.layer!==(chat?"account":"user"))continue;
+    if(!handles.has(handle))handles.set(handle,[]);
+    handles.get(handle).push(row);
+  }
+  for(const group of handles.values()){
+    const [a,b]=group;
+    if(group.length!==2 || a.origin===b.origin ||
+      group.some(row=>row.availability?.[row.origin]!=="available"))continue;
+    pairs.set(a.id,b);
+    pairs.set(b.id,a);
+  }
+  return pairs;
 }
 
 export function matchesSkill(row,{target,source,purpose,query}){

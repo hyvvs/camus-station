@@ -7,38 +7,106 @@ export const studyChoices = {
 const flags = ["mode","with","count","level","format"];
 const bad = error => ({error,text:""});
 
+// Quoted topics and values may contain literal flag names. Only the
+// enclosing quotes, escaped quotes and escaped backslashes are syntax.
+function commandArgs(line,positions=0){
+  let rest=line.trim();
+  function take(){
+    if(!rest.startsWith('"')){
+      const end=rest.search(positions?/\s/u:/\s+--(?=\S)/u);
+      const value=end<0?rest:rest.slice(0,end);
+      rest=end<0?"":rest.slice(end).trimStart();
+      return value;
+    }
+    let value="";
+    for(let i=1;i<rest.length;i++){
+      const c=rest[i];
+      if(c==='"'){
+        const boundary=positions?/^(?:\s|$)/u:/^(?:\s+--\S|$)/u;
+        if(!boundary.test(rest.slice(i+1)))return null;
+        rest=rest.slice(i+1).trimStart();
+        return value;
+      }
+      value+=c==="\\" && /["\\]/u.test(rest[i+1]) ? rest[++i] : c;
+    }
+    return null;
+  }
+  if(positions && !rest.startsWith("--")){
+    const inputs=new Map();
+    for(let i=1;i<=positions;i++){
+      if(!rest || rest.startsWith("--"))return bad("Provide "+positions+" arguments. Quote multi-word arguments.");
+      const value=take();
+      if(value===null)return bad("Check the quotes around argument "+i+".");
+      inputs.set("arg"+i,value);
+    }
+    if(rest)return bad("Too many arguments. Quote multi-word arguments.");
+    return {topic:"",inputs};
+  }
+  positions=0;
+  const topic=/^--\S/u.test(rest)?"":take();
+  if(topic===null)return bad("Check the quotes around the topic.");
+  const inputs=new Map();
+  while(rest){
+    const flag=/^--([a-z][a-z0-9-]*)(?:=|\s+)/u.exec(rest);
+    if(!flag || inputs.has(flag[1]))return bad("Check the flags. Give each flag one value.");
+    rest=rest.slice(flag[0].length).trimStart();
+    const value=/^--\S/u.test(rest)?"":take();
+    if(value===null)return bad("Check the quotes around --"+flag[1]+".");
+    if(!value.trim())return bad("Enter a value for --"+flag[1]+".");
+    inputs.set(flag[1],value);
+  }
+  return {topic,inputs};
+}
+
+export function commandExample(item){
+  if(item.template)return ["/"+item.name,...item.fields.map(f=>JSON.stringify(f.label)),
+    ...(item.template.includes("$ARGUMENTS")?["…"]:[])].join(" ");
+  return ["/"+item.name,...item.fields.map(field=>{
+    const example=field.options?.[0] || (field.type==="number"?"1":"…");
+    return "--"+field.name+" "+(/[\s"\\]|^--/u.test(example)?JSON.stringify(example):example);
+  })].join(" ");
+}
+
 // A package can describe named inputs for its instructions. Never pass raw
 // command text to a native parser or execute a command from a manifest.
 export function commandPrompt(raw,launcher,command="",values={}){
+  if(typeof raw!=="string" || raw.length>1500 || /[\u0000-\u001f]/u.test(raw))
+    return bad("Use a single line of up to 1,500 characters.");
   const typed=/^\/([a-z][a-z0-9-]*)(?:\s+|$)/u.exec(raw.trim());
   if(!command && !typed)return null;
   if(typed && command)return bad("Choose the plain question option before typing a command.");
   const item=launcher.commands.find(option=>option.name===(typed?.[1] || command));
   if(!item)return bad("Choose a command listed for this skill.");
-  const parts=typed ? raw.trim().slice(typed[0].length).split(/(?:^|\s+)--(?=\S)/u) : [raw];
-  const topic=parts.shift().trim();
-  const inputs=new Map(Object.entries(values));
-  for(const entry of parts){
-    const pair=/^([a-z][a-z0-9-]*)(?:=|\s+)(.+)$/u.exec(entry);
-    if(!pair || inputs.has(pair[1]))return bad("Check the flags. Give each flag one value.");
-    const value=pair[2].trim();
-    if(value.startsWith('"')!==value.endsWith('"'))return bad("Close the quoted option.");
-    inputs.set(pair[1],value.replace(/^"(.*)"$/u,"$1"));
-  }
+  const args=typed ? commandArgs(raw.trim().slice(typed[0].length),item.template?item.fields.length:0) :
+    {topic:raw.trim(),inputs:new Map(Object.entries(values))};
+  if(args.error)return args;
+  const {topic,inputs}=args;
   if([...inputs.keys()].some(key=>!item.fields.some(field=>field.name===key)))
     return bad("Use only the flags shown for this command.");
-  const safe=s=>s.length<=1500 && !/[\u0000-\u001f]|(?:^|\s)[@/]\S/u.test(s);
+  const safe=s=>typeof s==="string" && s.length<=1500 && !/[\u0000-\u001f]|(?:^|\s)[@/]\S/u.test(s);
   if(!safe(topic))return bad("Keep mentions and other commands in the native draft.");
   const lines=[item.label+" ("+item.name+")"];
   if(topic)lines.push(topic);
   for(const field of item.fields){
-    const value=(inputs.get(field.name) || "").trim();
+    const source=inputs.get(field.name) ?? "";
+    if(!safe(source))return bad("Check “"+field.label+"”.");
+    const value=source.trim();
     if(!value && !field.required)continue;
-    if(!value || !safe(value) || value.length>320 ||
+    if(!value || value.length>320 ||
        (field.type==="choice" && !field.options.includes(value)) ||
        (field.type==="number" && !/^[1-9]\d{0,3}$/u.test(value)))
       return bad("Check “"+field.label+"”"+(field.type==="number"?". Use a number from 1 to 9999.":"."));
+    inputs.set(field.name,value);
     lines.push(field.label+": "+value);
+  }
+  if(item.template){
+    const rest=item.template.includes("$ARGUMENTS");
+    if(rest && !topic)return bad("Add a topic or question for this action.");
+    // One literal pass. User text is never reinterpreted as a placeholder.
+    const filled=item.template.replace(/\$(ARGUMENTS|[1-6])\b/gu,
+      (_,slot)=>slot==="ARGUMENTS"?topic:inputs.get("arg"+slot));
+    if(!safe(filled))return bad("Keep the action and its arguments to one short line.");
+    lines.splice(0,lines.length,filled,...(!rest && topic?[topic]:[]));
   }
   const text=lines.join("\n");
   return text.length<=1500?{text,error:"",structured:true}:bad("Shorten the prompt to 1,500 characters.");

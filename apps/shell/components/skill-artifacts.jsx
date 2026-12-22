@@ -15,13 +15,13 @@ function LinkAction({name,kind,artifactId,sourceId,Save}){
   </div>;
 }
 
-function Original({record,sourceId,scope,Save,history}){
+function Original({record,sourceId,scope,Save,history,messageId}){
   const [selected,select]=useState(null);
   return <>
     {Save && <LinkAction {...record} sourceId={sourceId} Save={Save}/>}
     <div className={css.tools}>
       <button type="button" aria-expanded={!!selected} onClick={()=>select(selected ? null :
-        {sourceId,scope,kind:record.kind,artifactId:record.artifactId})}>
+        {sourceId,scope,kind:record.kind,artifactId:record.artifactId,messageId})}>
         {selected?"Close":"Preview"} <bdi>{record.name}</bdi>
       </button>
     </div>
@@ -43,7 +43,11 @@ export function GeneratedLinks({chat,messages,indices,Save,scope="",history=fals
   return <section aria-label="Generated files and pages">
     {Save && <strong>Generated files and pages</strong>}
     {Save && <p>Save a link to the original. It stays available while you can open the reply and file.</p>}
-    {result.items.map(record=><Original history={history} key={record.artifactId} record={record} scope={scope} sourceId={chat.id} Save={Save}/>)}
+    {result.items.map(record=>{
+      const messageId=scope && indices.length===1 ? messages[indices[0]]?.messageId : undefined;
+      return <Original history={history} key={record.artifactId+":"+messageId} record={record}
+        scope={scope} sourceId={chat.id} messageId={messageId} Save={Save}/>;
+    })}
   </section>;
 }
 
@@ -157,6 +161,12 @@ export function ArtifactViewer({item,compact=false,history=false}){
   return <section aria-label="Linked output">
     {error ? <p role="alert">{error}</p> : <>
       {!compact && <strong><bdi>{source.name}</bdi></strong>}
+      {item.scope && <details>
+        <summary>{source.digest?"Verified workspace file":"Page from this answer"}</summary>
+        <p><bdi>{source.name}</bdi> · {source.blob.size.toLocaleString()} bytes
+          {item.messageId!==undefined && " · Message "+item.messageId}</p>
+        {source.digest && <pre dir="ltr">SHA-256 · {source.digest}</pre>}
+      </details>}
       {page && !item.scope ? <InteractivePage item={item} source={source.text}>
         <p>Text preview · Open the page for offline study controls.</p>
         {textView}

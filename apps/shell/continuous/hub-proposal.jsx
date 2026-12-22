@@ -31,7 +31,7 @@ export function HubProposal({engine,options,selected=[],onAdd}){
   const hub=useContext(HubContext), intent=hub?.offer;
   const writeTopic=useTopicWriter();
   const {topic="",fields={},expanded=false}=hub?.draft || {};
-  const {command="",values={}}=hub?.draft || {};
+  const {command=intent?.command || "",values={}}=hub?.draft || {};
   const specific=intent?.launcher ? commandPrompt(topic,intent.launcher,command,values) : null;
   const prompt=specific || studyPrompt(topic,fields);
   const [busy,working]=useState(false),[error,warn]=useState("");

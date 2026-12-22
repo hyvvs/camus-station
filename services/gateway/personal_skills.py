@@ -188,7 +188,7 @@ async def review_copy(library, principal, action, data, check):
     share = fingerprint(ticket, target) if target else None
     if action == "review-copy":
         return dict(review=ticket, share=share, destination=target, versionRef=version,
-                    handle=handle, description=row["description"], instructions=body)
+                    handle=handle, title=row["name"], description=row["description"], instructions=body)
     pins = {RULE + engine: pin(row, version)}
     if action == "share-copy":
         if not share or data["review"] != share:

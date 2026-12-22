@@ -6,12 +6,12 @@ import {StudyHomeContext} from "./frame-boundary.jsx";
 import {OriginalHistory} from "./skill-history.jsx";
 import {GeneratedLinks} from "./skill-artifacts.jsx";
 import {SaveCopy,SavedItems,downloadText,saveMarkdown} from "./saved-skills.jsx";
-import PackageImport from "./skill-import.jsx";
+import PackageImport,{PackageActions} from "./skill-import.jsx";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
 import {SkillAccess} from "./skill-access.jsx";
-import {describeSkill,matchesSkill,purposes,skillOrigins} from "../lib/skill-discovery.mjs";
+import {copyPairs,describeSkill,matchesSkill,purposes,skillOrigins} from "../lib/skill-discovery.mjs";
 
 import {draftChats,draftMessages,draftExcerpt,exportReplies,readSkill,serializeSkill,versionDraft} from "../lib/personal-skill-file.mjs";
 
@@ -403,13 +403,17 @@ function CompareVersions({row,target}){
   }
   return <section aria-label="Version history">
     {!detail ? <button type="button" disabled={busy} onClick={compare}>{busy?"Checking…":"Compare instructions"}</button> :
-      detail.current===detail.proposed ? <p>The instruction files match.</p> :
-      <div className={css.fields}>
+      <>
+      {detail.actions && <p>{detail.actions.changed?"Package actions changed.":detail.actions.current===false?"Both action definitions are unsupported.":"Package actions match."}</p>}
+      {detail.current===detail.proposed && <p>The instruction files match.</p>}
+      {(detail.current!==detail.proposed || detail.actions) && <div className={css.comparison}>
         {["current","proposed"].map(key=><div key={key}>
           <strong>{key==="current"?"Current version":"Selected version"}</strong>
-          <pre className={css.instructions} tabIndex={0} dir="auto">{detail[key]}</pre>
+          {detail.actions && <PackageActions form={detail.actions[key]}/>}
+          {detail.current!==detail.proposed && <pre className={css.instructions} tabIndex={0} dir="auto">{detail[key]}</pre>}
         </div>)}
       </div>}
+      </>}
     {error && <p role="alert">{error}</p>}
   </section>;
 }
@@ -474,41 +478,76 @@ function PackageControls({row,onChange}) {
   </details>;
 }
 
-function CopyReview({row,onChange}) {
+function CompareCopy({engine,copy,other,keep,busy}){
+  const fields=["title","description","instructions"];
+  const same=fields.every(key=>copy[key]===other[key]);
+  return <div>
+    <strong>{destinations[engine]} · <bdi>{copy.title}</bdi></strong>
+    <p dir="auto">{copy.description}</p>
+    <pre className={css.instructions} aria-label={destinations[engine]+" instructions"} dir="auto" tabIndex={0}>{copy.instructions}</pre>
+    <p>{copy.versionRef.slice(7,19)} · {same?"Matching content":"Changed · "+fields.filter(key=>copy[key]!==other[key]).join(", ")}</p>
+    <button type="button" disabled={busy} onClick={keep}>Keep in {destinations[engine]}</button>
+  </div>;
+}
+
+function CopyReview({row,peer,onChange}) {
   const [preview,setPreview]=useState(null);
   const [busy,work]=useState(false);
   const [error,warn]=useState("");
   const here=destinations[row.origin];
-  async function review(action) {
+  const [comparison,compare]=useState(null);
+  function reset(){
+    setPreview(null);
+    compare(null);
+  }
+  async function review(action,source=row,proof=preview) {
     if(busy)return;
     warn("");
     work(true);
     try {
+      if(action==="compare"){
+        const [left,right]=await Promise.all([row,peer].map(item=>
+          gatewayPost("/skill-library/review-copy",{engine:item.origin,id:item.id,review:null})));
+        if(left.handle!==right.handle || left.destination || right.destination)throw Error();
+        setPreview(left);
+        compare(right);
+        return;
+      }
       const result=await gatewayPost("/skill-library/"+action,{
-        engine:row.origin,id:row.id,
-        review:action==="share-copy" ? preview.share : preview?.review ?? null
+        engine:source.origin,id:source.id,
+        review:action==="share-copy" ? proof.share : proof?.review ?? null
       });
       if(action==="review-copy") {
         setPreview(result);
         return;
       }
-      setPreview(null);
+      reset();
       onChange("Reviewed "+result.destinations.map(key=>destinations[key]).join(" and ")+" instructions.");
       window.dispatchEvent(new Event("camus:skills-changed"));
     } catch(e) {
-      setPreview(null);
-      warn(e.status ? e.message : "Refresh Skills to check what was saved.");
+      reset();
+      warn(e.status ? e.message : action==="compare"?"Couldn’t compare both copies. Refresh Skills or review one copy.":"Refresh Skills to check what was saved.");
     } finally { work(false); }
   }
   return <div className={css.package}>
     {!preview ? <button type="button" disabled={busy} onClick={()=>review("review-copy")}>
       {busy ? "Checking…" : "Review "+here+" copy"}
-    </button> : <>
+    </button> : comparison && peer ? <>
+      <p>/{preview.handle} · Keeping one copy leaves the other copy and its permissions unchanged.</p>
+      <div className={css.comparison} role="group" aria-label="Compare personal copies">
+        <CompareCopy engine={row.origin} copy={preview} other={comparison} busy={busy} keep={()=>review("keep-copy")}/>
+        <CompareCopy engine={peer.origin} copy={comparison} other={preview} busy={busy} keep={()=>review("keep-copy",peer,comparison)}/>
+      </div>
+      <button type="button" disabled={busy} onClick={reset}>Cancel</button>
+    </> : <>
       {preview.description!==row.description && <p dir="auto">{preview.description}</p>}
       <pre className={css.instructions} aria-label="Skill instructions" dir="auto" tabIndex={0}>{preview.instructions}</pre>
       <p>/{preview.handle} · {preview.versionRef.slice(7,19)} · Permissions and other copies stay unchanged.</p>
       <div className={css.actions}>
-        <button type="button" disabled={busy} onClick={()=>setPreview(null)}>Cancel</button>
+        <button type="button" disabled={busy} onClick={reset}>Cancel</button>
+        {peer && !preview.destination && <button type="button" disabled={busy} onClick={()=>review("compare")}>
+          Compare with {destinations[peer.origin]}
+        </button>}
         {preview.destination && <button type="button" disabled={busy} onClick={()=>review("share-copy")}>
           Keep and add to {destinations[preview.destination]}
         </button>}
@@ -521,9 +560,11 @@ function CopyReview({row,onChange}) {
 
 function PersonalActions({row}){
   const context=useContext(StudyHomeContext);
+  const commands=row.package?.guidance?.launcher?.commands;
+  const [command,choose]=useState("");
   async function start(engine){
     warn("");work(true);
-    try {await context.useInDraft(row,engine);}
+    try {await context.useInDraft(row,engine,command);}
     catch {warn(engine==="classroom"?"Classroom needs the workbench and agent service. Check Settings.":"Reopen Skills in General to continue.");}
     finally {work(false);}
   }
@@ -537,6 +578,11 @@ function PersonalActions({row}){
   }
   return <div className={css.package}>
     <div className={css.actions}>
+      {context?.useInDraft && commands && <select className={css.historySource} aria-label={"Start "+row.name+" with"}
+        value={command} onChange={event=>choose(event.target.value)} disabled={busy}>
+        <option value="">Plain question</option>
+        {commands.map(item=><option key={item.name} value={item.name}>{item.label} (/{item.name})</option>)}
+      </select>}
       {context?.useInDraft && ["tutor","classroom"].map(engine=>row.availability[engine]==="available" &&
         <button key={engine} type="button" disabled={busy} onClick={()=>start(engine)}>Use in {destinations[engine]}</button>)}
       {!row.package && <button type="button" disabled={busy} onClick={download}>Download SKILL.md</button>}
@@ -545,7 +591,7 @@ function PersonalActions({row}){
   </div>;
 }
 
-function Entry({row,onChange,general}) {
+function Entry({row,peer,onChange,general}) {
   const {native, availability}=row;
   const target=native?.engine || "installed";
   const Icon=target==="tutor" ? MessageCircle : target==="classroom" ? Presentation : Shapes;
@@ -571,7 +617,7 @@ function Entry({row,onChange,general}) {
       {row.review==="check-unavailable" && <small>Version unverified</small>}
     </div>
     {general && !disabled && !row.targets && row.canReviewCopy &&
-      <CopyReview row={row} onChange={onChange}/>}
+      <CopyReview key={peer?.id} row={row} peer={peer} onChange={onChange}/>}
     {general && !disabled && row.review==="personal-instructions" && <PersonalActions row={row}/>}
     {canLaunch && <PersonalActions row={{...row,review:"package-instructions"}}/>}
     {row.package && <PackageControls row={row} onChange={onChange}/>}
@@ -645,6 +691,7 @@ function Collection({scope,learningHref,classroomHref}) {
     };
   },[scope,attempt]);
 
+  const pairs=copyPairs(scope===""?inventory?.rows || []:[]);
   const filtered=Boolean(query.trim() || target || source || purpose);
   const rows=inventory?.rows.filter(row=>matchesSkill(row,{target,source,purpose,query})) || [];
   const filters=Object.keys(destinations).filter(key=>key===target ||
@@ -721,7 +768,7 @@ function Collection({scope,learningHref,classroomHref}) {
         Some skills couldn’t load ({inventory.missing.join(", ")}). Refresh to try again.
       </p>}
       {rows.length>0 ? <ul aria-label="Skills" className={css.list}>
-        {rows.map(row=><Entry key={row.id} row={row} general={scope===""} onChange={message=>{confirm(message); refresh();}}/>)}
+        {rows.map(row=><Entry key={JSON.stringify([row.id,row.package?.installationId,row.package?.revision,row.package?.scopeRevision,row.versionRef])} row={row} peer={pairs.get(row.id)} general={scope===""} onChange={message=>{confirm(message); refresh();}}/>)}
       </ul> : inventory && !inventory.error && !inventory.missing.length &&
         <p className={css.note}>{filtered ? "No skills match this search." : "No skills in this workspace yet."}</p>}
     </div>

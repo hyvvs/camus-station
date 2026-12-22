@@ -354,7 +354,12 @@ for(const key of keys){
                             archive.writestr("other/run.py", "INACTIVE_FIXTURE_CONTENT")
                             archive.writestr("other/SKILL.md","---\nname: alternate\ndescription: Review vocabulary\n---\nDraft")
                         archive.writestr("demo/SKILL.md","---\nname: study-sample\n---\n"+prompt)
-                        archive.writestr("demo/skill.ui.json",'{"commands":[{"name":"review","label":"Review chapter","fields":[{"name":"chapter","label":"Chapter","type":"number","required":true},{"name":"focus","label":"Focus","type":"choice","options":["Practice","Review"]}]}]}')
+                        fields = [{"name":"chapter","label":"Chapter","type":"number","required":True},
+                                  {"name":"focus","label":"Focus","type":"choice",
+                                   "options":["Practice" if name == "sample" else "Discuss","Review"]}]
+                        archive.writestr("demo/commands/contrast.md", "Contrast $1 with $2.")
+                        archive.writestr("demo/skill.ui.json", json.dumps({"commands":[
+                            {"name":"review","label":"Review chapter","fields":fields}]}))
                         archive.writestr("LICENSE","SPDX-License-Identifier: MIT\nSynthetic fixture.")
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=170,check=True,

@@ -74,6 +74,7 @@ export function draftMessages(chat,id,scope=""){
         !file.hidden && !file.internal && !file.workspace_id && !file.workspace_item_id &&
         /^\/(?:native\/tutor\/)?files\/outputs\//.test(file.url)).map(file=>file.url) : [];
     if(text || generated.length || publications.length)result.push({role:item.role,text,
+      ...(scope && item.role==="assistant" && Number.isSafeInteger(item.id)?{messageId:item.id}:{}),
       ...(generated.length?{generated}:{}),...(publications.length?{publications}:{})});
   }
   return result;

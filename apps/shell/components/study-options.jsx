@@ -1,5 +1,5 @@
 "use client";
-import {studyChoices} from "../lib/skill-launch.mjs";
+import {commandExample,studyChoices} from "../lib/skill-launch.mjs";
 import css from "./study-options.module.css";
 
 export function CommandOptions({launcher,command,values,change,busy}){
@@ -13,7 +13,7 @@ export function CommandOptions({launcher,command,values,change,busy}){
         </select>
       </label>
       {item?.fields.map(field=>{
-        const props={value:values[field.name] || "",required:!!field.required,
+        const props={value:Object.hasOwn(values,field.name)?values[field.name]:"",required:!!field.required,
           onChange:event=>change({values:{...values,[field.name]:event.target.value}})};
         return <label key={field.name}>{field.label}{field.required?" *":""}
           {field.type==="choice" ? <select {...props}><option value="">Choose…</option>
@@ -22,7 +22,8 @@ export function CommandOptions({launcher,command,values,change,busy}){
         </label>;
       })}
     </fieldset>
-    {item && <p>To type this in Plain question, use <code>/{item.name} {item.fields.map(f=>"--"+f.name+" "+(f.options?.[0] || (f.type==="number"?"1":"…"))).join(" ")}</code></p>}
+    {item?.template && <p dir="auto">{item.template}</p>}
+    {item && <p>To type this in Plain question, use <code>{commandExample(item)}</code></p>}
   </section>;
 }
 
