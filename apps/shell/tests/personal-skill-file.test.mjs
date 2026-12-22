@@ -1,6 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {draftChats,draftMessages,draftExcerpt,readSkill,serializeSkill} from "../lib/personal-skill-file.mjs";
+import {draftChats,draftMessages,draftExcerpt,readSkill,serializeSkill,versionDraft} from "../lib/personal-skill-file.mjs";
+test("Version drafts are separate copies with a bounded handle and no inherited authority",()=>{
+  const row={review:"personal-instructions",name:"my-compare",versionRef:"sha256:"+"e".repeat(64)};
+  const skill={handle:row.name,description:"Check",instructions:"One question",destinations:["tutor"],grant:"private"};
+  const draft=versionDraft(skill,row,[{handle:"my-compare-v2"},{native:{id:"my-compare-v3"}}]);
+  assert.equal(draft.handle,"compare-v4");
+  assert.deepEqual(draft.original,{handle:row.name,description:"Check",instructions:"One question",versionRef:row.versionRef});
+  assert.equal(draft.destinations,undefined);
+  assert.equal(draft.grant,undefined);
+  assert.equal(versionDraft({...skill,handle:"my-check-v7"},{...row,name:"my-check-v7"},[]).handle,"check-v8");
+  const name="my-"+"a".repeat(57)+"-xyz";
+  assert.equal(versionDraft({...skill,handle:name},{...row,name},[]).handle,"a".repeat(57)+"-v2");
+  for(const change of [{review:"changed"},{package:{}},{versionRef:"v2"},{name:"my-other"}])
+    assert.throws(()=>versionDraft(skill,{...row,...change},[]));
+});
+
 test("Only listed General chats and expressly selected message text enter a draft",()=>{
   const base={id:"current",content_workspace_id:"",title:"A method",message_count:8};
   assert.deepEqual(draftChats({sessions:[base,{...base,id:"../other"},{...base,id:"wrong",content_workspace_id:"another"},

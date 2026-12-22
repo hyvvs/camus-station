@@ -307,6 +307,32 @@ async function run(base, out) {
     assert.equal(exported.suggestedFilename(),"SKILL.md");
     assert.deepEqual(require("node:fs").readFileSync(await exported.path()),md.buffer);
     await page.screenshot({path:path.join(out,"skill-confirmed.png")});
+    if(process.env.CAMUS_CHECK_SKILL_BUILDER==="1"){
+      let writes=0;
+      const count=req=>{if(req.method()==="POST" && /skill-library\/(install|review)/.test(req.url()))writes++;};
+      page.on("request",count);
+      await library.getByRole("button",{name:"Add skill",exact:true}).click();
+      await form.getByRole("button",{name:"New version",exact:true}).click();
+      await form.getByRole("region",{name:"Choose a version"}).getByRole("button",{name:/my-study-check/}).click();
+      await form.getByText("Original /my-study-check",{exact:false}).waitFor();
+      assert.equal(await form.getByLabel("Skill handle").inputValue(),"study-check-v2");
+      assert.equal(await form.locator("input[type=checkbox]:checked").count(),0);
+      const instructions=form.getByLabel("Instructions");
+      const original=await instructions.inputValue();
+      assert(original.includes("First ask which example"));
+      await instructions.fill("New draft.");
+      await form.getByText("Original /my-study-check",{exact:false}).click();
+      await form.getByRole("button",{name:"Restore original text"}).click();
+      await form.getByRole("button",{name:"Keep draft"}).click();
+      assert.equal(await instructions.inputValue(),"New draft.");
+      await form.getByRole("button",{name:"Restore original text"}).click();
+      await form.getByRole("button",{name:"Replace draft"}).click();
+      assert.equal(await instructions.inputValue(),original);
+      assert.equal(writes,0);
+      page.off("request",count);
+      await library.getByRole("button",{name:"Close form",exact:true}).click();
+      console.log("Version draft, original comparison, cancel and restore verified without writes");
+    }
     console.log("Verified personal skill, exact version, destinations, and installation at three widths");
     await page.goBack();
     await editor.waitFor();

@@ -9,7 +9,7 @@ import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
 import {SkillAccess} from "./skill-access.jsx";
 
-import {draftChats,draftMessages,draftExcerpt,readSkill,serializeSkill} from "../lib/personal-skill-file.mjs";
+import {draftChats,draftMessages,draftExcerpt,readSkill,serializeSkill,versionDraft} from "../lib/personal-skill-file.mjs";
 
 const layers={workspace:"Workspace", account:"Personal", user:"Personal", admin:"Shared", builtin:"Built in"};
 const destinations={tutor:"Chat", classroom:"Classroom", installed:"Installed"};
@@ -84,7 +84,15 @@ function saveMarkdown(skill){
   setTimeout(()=>URL.revokeObjectURL(href),30000);
 }
 
+function readReviewedCopy(row){
+  return gatewayPost("/skill-library/export",{engine:row.native.engine,
+    id:row.targets ? row.nativeRowId : row.id,review:row.versionRef});
+}
+
 function PersonalSkill({inventory,onDone,onRefresh,visible}) {
+  const [base,compare]=useState(null);
+  const copies=(inventory?.rows || []).filter(row=>row.review==="personal-instructions" &&
+    !row.package && row.native && row.availability.tutor!=="workspace-disabled");
   const [source,pick]=useState(false);
   useEffect(()=>{if(!visible)pick(false);},[visible]);
   const [values,set]=useState({handle:"",description:"",instructions:"",destinations:[]});
@@ -98,7 +106,17 @@ function PersonalSkill({inventory,onDone,onRefresh,visible}) {
     if(values.handle || values.instructions || values.description || values.destinations.length)stage(draft);
     else accept(draft);
   }
-  function accept(file){
+  async function revise(row){
+    if(busy)return;
+    work(true);warn("");
+    try{
+      const skill=await readReviewedCopy(row);
+      propose(versionDraft(skill,row,inventory.rows));
+    } catch {warn("Couldn’t open this version. Refresh Skills to check the original.");}
+    finally {work(false);}
+  }
+  function accept({original,...file}){
+    compare(original || null);
     set({...file,destinations:[]});
     stage(null);
     preview(null);
@@ -142,6 +160,10 @@ function PersonalSkill({inventory,onDone,onRefresh,visible}) {
     work(true);
     try {
       const body={...values,handle:"my-"+values.handle.trim()};
+      if(base && base.handle===body.handle){
+        warn("Choose a different handle to keep the original version.");
+        return;
+      }
       if(!review) {
         preview(await gatewayPost("/skill-library/review",body));
         return;
@@ -168,14 +190,35 @@ function PersonalSkill({inventory,onDone,onRefresh,visible}) {
         <button type="button" onClick={()=>{preview(null);pick(true);}}>From a chat</button>
         <button type="button" onClick={()=>propose({handle:"",description:"",
           instructions:"Ask what I want to learn. Let me try first.\n\nGive one hint if I get stuck. Then ask me to explain the idea in my own words."})}>Try an example</button>
+        {copies.length>0 && <button type="button" onClick={()=>{preview(null);warn("");pick("version");}}>New version</button>}
       </div>}
-      {source && visible && <ChatExcerpt cancel={()=>pick(false)} choose={instructions=>
+      {source==="version" && visible && <section className={css.excerpt} aria-label="Choose a version">
+        <strong>Start from a personal skill</strong>
+        <p>Keep the original and its conversations. The new copy starts without permissions or destinations.</p>
+        <div className={css.excerptList}>
+          {copies.map(row=><button type="button" key={row.id} onClick={()=>revise(row)}>
+            <span>{row.name} · {row.targets ? "Chat and Classroom" : destinations[row.native.engine]} · {row.versionRef.slice(7,19)}</span>
+          </button>)}
+        </div>
+        <div className={css.actions}><button type="button" onClick={()=>pick(false)}>Cancel selection</button></div>
+      </section>}
+      {source===true && visible && <ChatExcerpt cancel={()=>pick(false)} choose={instructions=>
         propose({handle:"",description:"",instructions})}/>}
       {pending && <div className={css.actions}>
         <p>Replace your draft and clear the selected destinations?</p>
         <button type="button" onClick={()=>stage(null)}>Keep draft</button>
         <button type="button" onClick={()=>accept(pending)}>Replace draft</button>
       </div>}
+      {base && <details className={css.excerpt}>
+        <summary>Original /{base.handle} · {base.versionRef.slice(7,19)}</summary>
+        <p dir="auto">{base.description}</p>
+        <pre dir="auto">{base.instructions}</pre>
+        <div className={css.actions}>
+          <button type="button" disabled={source || !!pending} onClick={()=>propose({
+            description:base.description,instructions:base.instructions,handle:values.handle,original:base
+          })}>Restore original text</button>
+        </div>
+      </details>}
       <div className={css.fields}>
         <label>Handle<span className={css.handle}>my-<input required maxLength={61}
           autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="Skill handle"
@@ -335,9 +378,7 @@ function PersonalActions({row}){
   async function download(){
     warn("");work(true);
     try {
-      const skill=await gatewayPost("/skill-library/export",{engine:row.native.engine,
-        id:row.targets ? row.nativeRowId : row.id,review:row.versionRef});
-      saveMarkdown(skill);
+      saveMarkdown(await readReviewedCopy(row));
     } catch(e){warn(e.status ? e.message : "Couldn’t download the instructions. Refresh Skills.");}
     finally{work(false);}
   }

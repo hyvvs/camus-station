@@ -179,12 +179,21 @@ _camus_install(_camus_sys.modules[__name__])
 """ + execute)
     event = "                    async for event in event_stream:"
     source = replace_one(source, event, event + """
-                        if event.type in (StreamEventType.RESULT, StreamEventType.DONE):
-                            bind_agent()""")
+                        from deeptutor.services.camus_skill_guard import check_frame
+                        await check_frame(self, msg)""")
+    mirror = "                            await on_event(event)"
+    source = replace_one(source, mirror, mirror + """
+                            if wants_stream or event.type in (StreamEventType.TOOL_CALL, StreamEventType.PROGRESS):
+                                await check_frame(self, msg)""")
     persist = "            if options.persist:"
-    checked[partner.as_posix()] = replace_one(source, persist, """            from deeptutor.services.camus_skill_guard import check_delivery
-            check_delivery(self, msg)
+    source = replace_one(source, persist, """            from deeptutor.services.camus_skill_guard import current_delivery, _STOP
+            if not current_delivery(self, msg):
+                return _STOP
 """ + persist)
+    outbound = "        if final:\n            await self.bus.publish_outbound("
+    checked[partner.as_posix()] = replace_one(source, outbound, """        from deeptutor.services.camus_skill_guard import current_delivery
+        if final and current_delivery(self, msg):
+            await self.bus.publish_outbound(""")
     checked[(BASE/"camus_skill_schedule.py").as_posix()] = (
         ROOT/"services/native-engine/skill_schedule.py").read_text(encoding="utf-8")
 

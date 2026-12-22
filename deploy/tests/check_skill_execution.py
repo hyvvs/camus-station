@@ -25,7 +25,7 @@ def main():
         mounts = []
         for source, dest in files.items():
             mounts += ["--mount", f"type=bind,source={source},target=/native-tests/{dest},readonly"]
-        subprocess.run(["docker", "run", "--rm", "--pull=never", "--network=none", "--read-only",
+        subprocess.run(["docker", "run", "--rm", "--label", "com.docker.compose.project=camus-native-execution", "--pull=never", "--network=none", "--read-only",
                         "--log-driver=none", "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
                         "--tmpfs", "/tmp:rw,noexec,nosuid,size=256m",
                         "--tmpfs", "/native-tests/data:rw,noexec,nosuid,size=128m,mode=1777",
@@ -895,6 +895,51 @@ else:
             msg = _msg(channel=channel)
             msg.metadata.update(metadata)
             assert guard._delivery_key(runner, msg) is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("change", ["none", "queued", "stream", "callback", "route", "final"])
+    async def test_partner_delivery_boundaries(partners_root, fake_orchestrator, monkeypatch, change):
+        from deeptutor.core.stream import StreamEventType
+        from tests.services.partners.scripts import event
+        workspace = get_content_workspace_service().create_workspace("Study")
+        path = write_skill(Path(workspace["path"]) / "skills")
+        runner = _runner(partners_root, PartnerConfig(name="Ada", workspace_id=workspace["workspace_id"]))
+        msg = _msg(channel="telegram")
+        # A buffered final can still be stopped after the activity mirror.
+        # A token already streamed before withdrawal cannot be recalled.
+        msg.metadata["_wants_stream"] = change != "final"
+        guard.stage_delivery(runner, msg)
+        published, activity = [], []
+        async def send(frame):
+            published.append(frame.content)
+        async def mirror(inbound, frame):
+            activity.append(str(frame))
+            if change == "callback" and "trace fragment" in str(frame):
+                path.write_text(TEXT + "Changed.")
+            if change == "final" and frame["type"] == "done":
+                path.write_text(TEXT + "Changed.")
+        async def handle(self, context):
+            if change == "stream":
+                path.write_text(TEXT + "Changed.")
+            if change == "route":
+                msg.chat_id = "another-room"
+            yield event(StreamEventType.CONTENT, content="trace fragment", metadata={"call_id":"c"})
+            for item in finish("final answer"):
+                yield item
+        monkeypatch.setattr(fake_orchestrator, "handle", handle)
+        monkeypatch.setattr(runner.bus, "publish_outbound", send)
+        runner.on_channel_activity = mirror
+        if change == "queued":
+            path.write_text(TEXT + "Changed.")
+        await runner._handle_inbound(msg)
+        if change in {"queued", "stream", "route"}:
+            assert "trace fragment" not in str(activity)
+        if change == "none":
+            assert "trace fragment" in published
+        else:
+            assert "trace fragment" not in published
+        assert ("final answer" in str(published)) == (change == "none")
+        assert guard._active.get() is None
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("channel", ["web", "web_group", "telegram", "feishu"])

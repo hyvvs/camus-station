@@ -170,6 +170,21 @@ function prepare(destination,manifest=require('../lib/native-branding.json'),sou
       if (requestedSkill) return;`);
    patch('      compactionRuntime?.dispose();\n      compactionRuntime = createAgentCompactionRuntime({',
     '      await skillLease.check();\n      compactionRuntime?.dispose();\n      compactionRuntime = createAgentCompactionRuntime({');
+   // Compaction can call a second model after recovering the entry tree.
+   // Guard that worker independently, even if an earlier check succeeded.
+   patch('        streamFn: summaryStreamFn,', `        streamFn: !receipts ? summaryStreamFn : async (model, context, options) => {
+          await checkSkillDispatch();
+          return summaryStreamFn(model, context, options);
+        },`);
+   patch(`        return await withToolCallIntegrityRepair(compactionRuntime.transformContext)(
+          messages,
+          signal,
+        );`, `        const prepared = await withToolCallIntegrityRepair(compactionRuntime.transformContext)(
+          messages,
+          signal,
+        );
+        if (receipts) await checkSkillDispatch();
+        return prepared;`);
    patch(`        : (model, context, options) =>
             streamFn(model, { ...context, systemPrompt: execution.systemPromptForTurn() }, options),`,
     `        : async (model, context, options) => {

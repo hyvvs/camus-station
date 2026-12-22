@@ -369,6 +369,11 @@ def _receipt(key, stamp, *, read_only=False):
         return True
 
 
+def _route(runner, msg):
+    return _digest(runner.partner_id, msg.channel, msg.chat_id, msg.sender_id,
+                   msg.session_key, getattr(msg.actor, "id", None))
+
+
 def stage_delivery(runner, msg):
     """Capture before waiting for the bus or session lock, without touching channel metadata."""
     if os.environ.get("CAMUS_LOCAL_WORKSPACE") != "1" or hasattr(msg, "_camus_delivery"):
@@ -385,7 +390,7 @@ def stage_delivery(runner, msg):
         if key:
             stamp = _digest(scope, actor, msg.session_key, sorted(pins.items()))[7:].encode()
             _receipt(key, stamp)
-        msg._camus_delivery = (actor, (scope, pins))
+        msg._camus_delivery = (actor, (scope, pins), _route(runner, identity))
     except Exception:
         # Keep routing and non-model commands available. Orchestration fails
         # closed inside the ordinary Partner error and channel delivery path.
@@ -412,10 +417,13 @@ def watch_agent(run):
         saved = getattr(msg, "_camus_delivery", None)
         lease = _AgentLease(None, ())
         if os.environ.get("CAMUS_LOCAL_WORKSPACE") == "1":
-            lease.snapshot = saved[1] if saved and saved[0] == getattr(msg.actor, "id", None) else ()
+            lease.snapshot = saved[1] if saved and saved[2] == _route(runner, msg) else ()
+            msg._camus_started = True
         token = _active.set(lease)
         try:
             result = await run(runner, msg, *args, **kwargs)
+            if os.environ.get("CAMUS_LOCAL_WORKSPACE") == "1":
+                msg._camus_policy = lease.policy
             if _occurrence.get() is not None:
                 # The native fallback can convert a permission exception into
                 # text. Do not send it as a successful scheduled answer.
@@ -429,16 +437,42 @@ def watch_agent(run):
     return invoke
 
 
+def current_delivery(runner, msg):
+    # Check again after callbacks, including the final activity mirror. A
+    # failed turn must not publish buffered tokens, traces or attachments.
+    if not getattr(msg, "_camus_started", False):
+        return True
+    try:
+        check_delivery(runner, msg)
+        return True
+    except Exception:
+        if _occurrence.get() is not None:
+            raise
+        return False
+
+
 def check_delivery(runner, msg):
     """The native runner can turn exceptions into a fallback or user-visible error."""
-    if _occurrence.get() is None:
+    if _occurrence.get() is None and not getattr(msg, "_camus_started", False):
         return
     from deeptutor.services.partners.workspace_binding import partner_content_context
     check_schedule()
     saved = getattr(msg, "_camus_delivery", None)
     with partner_content_context(runner.partner_id, runner.config):
-        if not saved or saved[0] != getattr(msg.actor, "id", None) or saved[1] != _snapshot([]):
+        check_policy(getattr(msg, "_camus_policy", None))
+        if not saved or saved[2] != _route(runner, msg) or saved[1] != _snapshot([]):
             raise RuntimeError(_STOP)
+
+
+async def check_frame(runner, msg):
+    lease = _active.get()
+    if isinstance(lease, _AgentLease) and getattr(msg, "_camus_started", False):
+        saved = getattr(msg, "_camus_delivery", None)
+        if not saved or saved[2] != _route(runner, msg):
+            raise RuntimeError(_STOP)
+        # Re-resolving a workspace includes synchronous disk reads. Keep
+        # them off the event loop while preserving the original context.
+        await asyncio.to_thread(lease.check)
 
 
 def bind_agent():

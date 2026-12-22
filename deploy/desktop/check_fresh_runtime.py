@@ -59,8 +59,9 @@ def main():
         parser.error('Skill upgrade needs the paired Skills package rehearsal')
     if args.paired_skills and not (args.method_recovery and args.chat_controls):
         parser.error('Paired Skills require the isolated method restore and browser checks')
-    if args.packaged_classroom and (args.private_sites or not args.method_recovery or not args.shell):
-        parser.error('Packaged rehearsal needs a pinned shell and method recovery without mounted sites')
+    packaged_upgrade = args.upgrade and args.providers and args.gateway
+    if args.packaged_classroom and (args.private_sites or not args.shell or not (args.method_recovery or packaged_upgrade)):
+        parser.error('Packaged rehearsal needs a pinned shell and method recovery or a provider upgrade without mounted sites')
     if args.method_recovery and (not (args.candidate and (args.private_sites or args.packaged_classroom) and args.gateway and args.tutor)
             or args.guided_restore or args.providers or args.upgrade or args.documents or args.source_capture):
         parser.error('Method recovery requires its own private site candidate and synthetic storage')
@@ -178,6 +179,7 @@ def main():
     started=False
     stack=ExitStack()
     try:
+        site_hashes={}
         if cold_restore:
             from guided_restore import storage, private_sites, cold_copy
             pending=storage(stack,config)
@@ -1045,7 +1047,7 @@ assert (key, before) == transcript()
     if args.method_recovery:
         report.update(methodColdRestore=True)
     if args.packaged_classroom:
-        report.update(packagedSkills=True, pairedSkillsFixture=args.paired_skills)
+        report.update(packagedSkills=True, pairedSkillsFixture=args.paired_skills, privateSiteHashes=site_hashes)
     (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     if not candidate:
         (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')

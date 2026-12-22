@@ -33,6 +33,26 @@ export function draftExcerpt(messages,indices){
   return text;
 }
 
+// A revision is an independent, user-named copy. Never carry grants,
+// assignments or destinations into a new installation.
+export function versionDraft(skill, row, rows){
+  if(row.review!=="personal-instructions" || row.package || row.name!==skill.handle ||
+     !/^my-[a-z0-9]+(-[a-z0-9]+)*$/.test(skill.handle) || skill.handle.length>64 ||
+     !/^sha256:[a-f0-9]{64}$/.test(row.versionRef))throw Error("Refresh Skills and choose a reviewed version.");
+  const match=skill.handle.slice(3).match(/^(.+)-v([1-9][0-9]{0,5})$/);
+  const family=match ? match[1] : skill.handle.slice(3);
+  const used=new Set(rows.flatMap(r=>[r.name,r.handle,r.native?.id]));
+  let number=match ? Number(match[2])+1 : 2;
+  let handle;
+  do{
+    const suffix="-v"+number++;
+    handle=family.slice(0,61-suffix.length).replace(/-+$/,"")+suffix;
+  }while(used.has("my-"+handle));
+  const {description,instructions}=skill;
+  return {handle,description,instructions,
+    original:{handle:skill.handle,description,instructions,versionRef:row.versionRef}};
+}
+
 const problem="Use Markdown with just a name and a one-line description in the header.";
 export function serializeSkill({handle,description,instructions}){
   return "---\nname: "+handle+"\ndescription: "+JSON.stringify(description)+"\n---\n\n"+instructions+"\n";

@@ -8,8 +8,24 @@ const COPY: &str = include_str!("../../runtime/copy_volume.py");
 const PENDING: &str = "skills-pending";
 const READY: &str = "skills-ready";
 
-fn profile() -> Value {
-    serde_json::from_str(TARGET).unwrap()
+const PROVIDER_TARGET: &str = include_str!("../../runtime/profile-provider-skills.json");
+
+fn replacement_profile(source: &Value) -> Result<Value, String> {
+    // Diagnostic recipes have isolated networks. Use the same reviewed
+    // image and archive identities for both setup and archive-free restart.
+    let index = reviewed_profiles()
+        .iter()
+        .position(|original| {
+            ["images", "archive", "optionalProfiles"]
+                .iter()
+                .all(|&key| source[key] == original[key])
+        })
+        .ok_or("Unknown upgrade source. Existing providers and data were preserved.")?;
+    let target: Value = serde_json::from_str([TARGET, PROVIDER_TARGET][index]).unwrap();
+    if target["optionalProfiles"] != source["optionalProfiles"] {
+        return Err(error("The upgrade would change your optional providers."));
+    }
+    Ok(target)
 }
 
 fn reader_env(mut env: Vec<u8>) -> Result<Vec<u8>, String> {
@@ -66,7 +82,7 @@ impl Setup {
             cli: self.cli.clone(),
             state,
             manifest,
-            profile: profile(),
+            profile: replacement_profile(&self.profile)?,
             platform: self.platform.clone(),
             project,
             port: self.port,
@@ -250,11 +266,7 @@ impl Setup {
         manifest: PathBuf,
         progress: impl Fn(&str),
     ) -> Result<Value, String> {
-        if self.profile["images"] != reviewed_profiles()[0]["images"]
-            || self.state.join(READY).exists()
-            || self.state.is_symlink()
-            || !manifest.is_absolute()
-        {
+        if self.state.join(READY).exists() || self.state.is_symlink() || !manifest.is_absolute() {
             return Err(error("This upgrade requires the original desktop profile. Existing providers and data were preserved."));
         }
         let lock = OpenOptions::new()
@@ -444,6 +456,30 @@ impl Setup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn replacement_preserves_exact_source_profile() {
+        let [base, providers] = reviewed_profiles();
+        let plain = replacement_profile(&base).unwrap();
+        let extra = replacement_profile(&providers).unwrap();
+        assert_eq!(plain["optionalProfiles"], Value::Null);
+        assert_eq!(
+            extra["optionalProfiles"],
+            json!(["graph", "light", "matrix"])
+        );
+        for service in SERVICES {
+            assert_eq!(
+                plain["images"][service] == extra["images"][service],
+                service != "tutor-core-api"
+            );
+        }
+        for key in ["archive", "images", "optionalProfiles"] {
+            let mut mixed = base.clone();
+            mixed[key] = providers[key].clone();
+            assert!(replacement_profile(&mixed).is_err());
+        }
+        assert!(replacement_profile(&extra).is_err());
+    }
+
     #[test]
     fn legacy_reader_is_additive_and_existing_credentials_are_stable() {
         let original = b"NAME='original'\r\n";

@@ -233,6 +233,52 @@ describe("Camus dispatch guard",()=>{
       } finally {check.mockRestore();vi.unstubAllEnvs();}
     });
   }
+  for (const change of ["current","replaced","revoked","cancelled","restricted"]) {
+    it("revalidates the separate summary worker before sending history: "+change, async()=>{
+      vi.stubEnv("MERGE_DESKTOP","1");
+      const source=await import("@/lib/camus-source-course-admission");
+      const compaction=await import("@/lib/server/agent-runtime/compaction");
+      const factory=vi.spyOn(compaction,"createAgentCompactionRuntime");
+      const check=vi.spyOn(source,"savedPassage").mockResolvedValue(false);
+      try {
+        const send=vi.fn();
+        mocks.createCallLlmStreamFn.mockReturnValue(send);
+        mocks.listUserSkills.mockResolvedValue([method]);
+        let checked=false;
+        const meta=makeMeta({prompt:"/my-compare Study"});
+        const session=await makeEntryTree();
+        const store=makeStore(meta);
+        mocks.openEntryStorage.mockResolvedValue(session.getStorage());
+        mocks.getAgentSessionStore.mockResolvedValue(store);
+        mocks.buildAgent.mockImplementation((options:BuildAgentOptions)=>{
+          const agent=makeFakeAgent(()=>{});
+          agent.prompt=async()=>{
+            await options.transformContext!([]);
+            const worker=factory.mock.calls.at(-1)![0].streamFn;
+            if(change==="restricted")check.mockResolvedValue(true);
+            if(change==="revoked")mocks.listUserSkills.mockResolvedValue([]);
+            if(change==="replaced")store.getSession.mockResolvedValue(null);
+            if(change==="cancelled")store.getCancelRequestedAt.mockResolvedValue(17 as never);
+            const call=()=>worker({} as Parameters<StreamFn>[0],{messages:[]});
+            if(change==="current"){
+              await call();
+              expect(send).toHaveBeenCalledTimes(1);
+            } else {
+              await expect(call()).rejects.toThrow();
+              expect(send).not.toHaveBeenCalled();
+            }
+            checked=true;
+          };
+          return agent;
+        });
+        await runSession({running:new Map(),shuttingDown:false},meta);
+        expect(checked).toBe(true);
+        if(change==="replaced")expect(store.finishSession).not.toHaveBeenCalled();
+        else expect(store.finishSession).toHaveBeenCalledWith(SESSION_ID,WORKER_ID,
+          expect.objectContaining({status:change==="cancelled"?"cancelled":"succeeded"}));
+      } finally {factory.mockRestore(); check.mockRestore(); vi.unstubAllEnvs();}
+    });
+  }
   it("rechecks attached course restrictions at stream and tool boundaries",async()=>{
     vi.stubEnv("MERGE_DESKTOP","1");
     const source=await import("@/lib/camus-source-course-admission");
@@ -350,7 +396,7 @@ def main():
                         "--out", str(source), "--source-course"], cwd=ROOT, check=True,
                        env=dict(os.environ, TEMP=work, TMP=work, TMPDIR=work),
                        stdout=subprocess.DEVNULL, timeout=60)
-        subprocess.run(["docker", "run", "--rm", "--network=none", "--pull=never",
+        subprocess.run(["docker", "run", "--rm", "--label", "com.docker.compose.project=camus-classroom-lease", "--network=none", "--pull=never",
                         "--read-only", "--log-driver=none", "--memory=12g", "--memory-swap=12g",
                         "--cpus=6", "--tmpfs", "/tmp:exec,size=1024m", "--tmpfs", "/scratch:exec,size=8g",
                         "-v", str(source / "overlay") + ":/input:ro",

@@ -47,7 +47,21 @@ def verify_config(source,digest,images):
     return data
 
 
-def checked_pair(windows=None,macos=None):
+def check_packaged(test, record, skills):
+    """Keep packaged rehearsals separate from the two original install profiles."""
+    require(test.get('packagedSkills', False) is skills)
+    if not skills:
+        return
+    require(test.get('privateSiteHashes') == {})
+    if 'optionalProviders' in record:
+        profile = record['optionalProviders']
+        require(test.get('upgradeVerified') is True)
+        require(profile['profiles'] == ['graph','light','matrix'] and bool(profile.get('matrixEncryption')))
+    else:
+        require(test.get('methodColdRestore') is True)
+
+
+def checked_pair(windows=None,macos=None,*,skills=False):
     if bool(windows)!=bool(macos):
         raise ValueError('Choose both test folders or neither.')
     runtime=json.loads((SCRATCH/'desktop-runtime-candidate.private.json').read_bytes())
@@ -70,6 +84,7 @@ def checked_pair(windows=None,macos=None):
         require(record['packagedProxySha256']==runtime['packagedProxySha256'])
         require(record['images']==test['images'] and record['composeSha256']==test['composeSha256'])
         require(record['hostSourceBindMounts']==0)
+        check_packaged(test, record, skills)
         if 'optionalProviders' in record:
             from build_provider_runtime import verified_receipt
             require(windows and test['upgradeVerified'] is True)
@@ -102,11 +117,8 @@ def main():
     parser.add_argument('--macos-check',type=Path)
     parser.add_argument('--check-only',action='store_true',help='Validate paired recipes and installed image IDs without exporting')
     options=parser.parse_args()
-    if options.skills:
-        for folder in (options.windows_check, options.macos_check):
-            require(folder and not options.verify_existing)
-            report = json.loads((private(folder, 'camus-runtime-smoke-')/'report.private.json').read_bytes())
-            require(report.get('packagedSkills') and report['methodColdRestore'] and not report['privateSiteHashes'])
+    if options.skills and (not options.windows_check or not options.macos_check or options.verify_existing):
+        parser.error('--skills requires two explicit packaged checks')
     if options.verify_existing:
         if options.windows_check or options.macos_check or options.check_only:
             parser.error('--verify-existing checks the saved bundle alone')
@@ -114,7 +126,7 @@ def main():
         manifest=read_bundle(out)
         images=manifest['images']
     else:
-        recipes=checked_pair(options.windows_check,options.macos_check)
+        recipes=checked_pair(options.windows_check,options.macos_check,skills=options.skills)
         images=recipes['windows'][1]['images']
     ids=sorted(set(images.values()))
     details=json.loads(subprocess.check_output(['docker','image','inspect',*ids],cwd=ROOT,timeout=60))
@@ -209,8 +221,7 @@ def main():
         (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
         pointer='desktop-private-bundle-providers' if 'optionalProfiles' in manifest else 'desktop-private-bundle'
         if options.skills:
-            require('optionalProfiles' not in manifest)
-            pointer='desktop-private-bundle-skills'
+            pointer='desktop-private-bundle-provider-skills' if 'optionalProfiles' in manifest else 'desktop-private-bundle-skills'
         pending=out/'pointer.tmp'
         pending.write_text(json.dumps({'folder':str(out),**manifest},indent=2),encoding='utf-8')
         pending.replace(SCRATCH/(pointer+'.private.json'))

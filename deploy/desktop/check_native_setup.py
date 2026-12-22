@@ -28,11 +28,28 @@ def command(args,*,input=None,timeout=120):
     return p.stdout
 
 
+def image_evidence(folder):
+    """Report imports only when the same attempt passed the image ID check."""
+    stages = set()
+    for path in folder.glob('native-*.private.log'):
+        log = path.read_bytes()
+        _, found, following = log.partition(b'CAMUS_SETUP_DIAGNOSTIC Installing the verified service images.')
+        if found:
+            if b'CAMUS_SETUP_DIAGNOSTIC Copying and verifying your workspace' in following:
+                stages.add('upgrade')
+            elif b'CAMUS_SETUP_DIAGNOSTIC Preparing your private workspace' in following:
+                stages.add('setup')
+            else:
+                raise RuntimeError('Could not confirm the offline image import')
+    return dict(allImagesAlreadyPresent=not stages, archiveImportVerified=bool(stages),
+                archiveImportStages=sorted(stages))
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--workbench-ui',action='store_true');p.add_argument('--cowriter-ui',action='store_true');p.add_argument('--partner-ui',action='store_true');p.add_argument('--memory-ui',action='store_true');p.add_argument('--partner-rounds-ui',action='store_true');p.add_argument('--learning-ui',action='store_true');p.add_argument('--conditional-ui',action='store_true');p.add_argument('--notebook-shell-image','--ui-shell-image',dest='notebook_shell_image');p.add_argument('--ui-tutor-image');p.add_argument('--providers',action='store_true',help='Use only the separately verified private provider bundle');
     p.add_argument('--skills-upgrade',action='store_true',help='Test a separate desktop replacement from the original profile')
     args=p.parse_args()
-    if args.skills_upgrade and (args.providers or args.notebook_shell_image or args.ui_tutor_image):
+    if args.skills_upgrade and (args.notebook_shell_image or args.ui_tutor_image):
         p.error('Choose the original profile and no overrides for an upgrade')
     ui_images={}
     if args.ui_tutor_image:
@@ -198,14 +215,14 @@ def main():
         if args.skills_upgrade:
             print("Checking manual packaged upgrade, restart and preserved original",flush=True)
             upgrade = check_upgrade(out, project, state, context, args.platform, checks, native, compose,
-                          inspect, probe, native_before, key_probe, key_before)
+                          inspect, probe, native_before, key_probe, key_before, args.providers)
         removed=next(v for v in after if v['Config']['Labels']['com.docker.compose.service']=='redis')
         command(['docker','rm','--force',removed['Id']]);remaining={v['Id'] for v in inspect()}
         report=native(False);assert 'inventory changed' in report['error']
         assert {v['Id'] for v in inspect()}==remaining
         checks.append('Missing installed services are reported without silent recreation or data reset')
         assert inventory()==owner;checks.append('The existing owner stack and all image/mount/volume mappings stay unchanged')
-        report={'ok':True,'checks':checks,'nativeProvisioningFunctionVerified':True,'allImagesAlreadyPresent':True,'archiveImportVerified':False,
+        report={'ok':True,'checks':checks,'nativeProvisioningFunctionVerified':True,**image_evidence(out),
                 'runtimeProfilePlatform':args.platform,'testHostPlatform':sys.platform,'realModelOrLoginCalls':False,'ownerDesktopInput':False,'publicEngineImagesIncluded':False}
         if args.skills_upgrade:
             report['skillsUpgrade']=upgrade
@@ -222,13 +239,13 @@ def main():
     report['cleanupVerified']=True
     report['desktopBinarySha256']=hashlib.sha256(binary.read_bytes()).hexdigest()
     (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-    suffix='-providers' if args.providers else '-skills-upgrade' if args.skills_upgrade else ''
+    suffix=('-providers' if args.providers else '') + ('-skills-upgrade' if args.skills_upgrade else '')
     (ROOT/f'.phase0-artifacts/native-first-setup-{args.platform}{suffix}-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
     print(json.dumps({'nativeSetupChecks':len(checks),'passed':True,'evidence':str(out.relative_to(ROOT))}),flush=True)
 
 
 def check_upgrade(out, project, state, context, platform, checks, native, compose, inspect,
-                  probe, native_before, key_probe, key_before):
+                  probe, native_before, key_probe, key_before, providers):
     """No production project, host volume, provider or outbound requests."""
     assert re.fullmatch('camus-native-setup-check-[0-9a-f]{10}', project)
     source = json.loads((state/'installation.json').read_bytes())
@@ -246,21 +263,46 @@ def check_upgrade(out, project, state, context, platform, checks, native, compos
             file_api+"fs.writeFileSync(path,process.argv[2],{flag:'wx',mode:0o600})",note,marker)
     assert classroom_note(compose) == marker.encode()
     inputs = ROOT/'.phase0-artifacts'
-    pointer = json.loads((inputs/'desktop-private-bundle-skills.private.json').read_bytes())
+    variant = 'provider-skills' if providers else 'skills'
+    pointer = json.loads((inputs/f'desktop-private-bundle-{variant}.private.json').read_bytes())
     folder = Path(pointer.pop('folder')).resolve(strict=True)
-    assert folder.parent == inputs and pointer == json.loads((ROOT/'apps/desktop/runtime/profile-skills.json').read_bytes())
+    assert folder.parent == inputs and pointer == json.loads((ROOT/f'apps/desktop/runtime/profile-{variant}.json').read_bytes())
     target = out/'skills'
     target.mkdir()
     for name in ['manifest.private.json','camus-runtime-images.tar',pointer['recipes'][platform]['file']]:
         os.link(folder/name,target/name)
     def mode(upgrade,interrupt=False):
         context.write_text(json.dumps(dict(project=project,platform=platform,stopAfterBootstrap=interrupt,upgrade=upgrade)))
+    def verify_providers(operation):
+        if providers:
+            operation('exec','-T','-e','PYTHONPATH=/opt/camus-workers:/opt/camus-workers/matrix:/app',
+                      'tutor-core-api','python','-B','-c',"""
+from worker import enabled
+from nio.crypto import ENCRYPTION_ENABLED
+from deeptutor.partners.channels.matrix import MATRIX_E2EE_AVAILABLE
+assert all(enabled(p) for p in ('graph','light','matrix'))
+assert ENCRYPTION_ENABLED and MATRIX_E2EE_AVAILABLE
+""")
     mode(True)
     try:
+        verify_providers(compose)
         # The upgrade must never take down running services.
         assert 'stop the packaged' in native(False)['error']
         assert all(item['State']['Running'] for item in inspect())
         compose('stop',timeout=120)
+        # Replace only the manifest link in this disposable folder. The
+        # installer must reject a switch before staging or copying any data.
+        wrong = 'skills' if providers else 'provider-skills'
+        selected = target/'manifest.private.json'
+        selected.unlink()
+        try:
+            os.link(ROOT/f'apps/desktop/runtime/profile-{wrong}.json', selected)
+            assert 'exact reviewed' in native(False)['error']
+            assert not (state/'skills-pending').exists()
+        finally:
+            selected.unlink(missing_ok=True)
+            os.link(folder/'manifest.private.json', selected)
+        checks.append('A different provider profile was rejected before staging')
         mode(True,True)
         assert 'interruption after one volume' in native(False)['error']
         pending=state/'skills-pending'
@@ -293,6 +335,7 @@ def check_upgrade(out, project, state, context, platform, checks, native, compos
         assert upgraded('exec','-T','tutor-core-api','python','-c',probe)==native_before
         upgraded('exec','-T','gateway','python','-c',
                  "import os,skill_guidance; assert skill_guidance.ready('classroom')")
+        verify_providers(upgraded)
         assert classroom_note(upgraded) == marker.encode()
         upgraded('exec','-T','classroom','node','-e',file_api+"fs.appendFileSync(path,'-new')",note)
         upgraded('stop')
@@ -300,6 +343,9 @@ def check_upgrade(out, project, state, context, platform, checks, native, compos
         assert native()['ready']
         assert upgraded('exec','-T','tutor-core-api','python','-c',probe)==native_before
         assert upgraded('exec','-T','gateway','python','-c',key_probe)==key_before
+        verify_providers(upgraded)
+        if providers:
+            checks.append('Graph, Light, Matrix and Matrix encryption remained available across upgrade and restart')
         assert classroom_note(upgraded) == (marker+'-new').encode()
         checks.append('Verified the eight copied volumes, original native identity, signing key and archive-free replacement restart')
     finally:
