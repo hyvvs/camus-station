@@ -154,6 +154,16 @@ _camus_install(_camus_sys.modules[__name__])
     checked[service.as_posix()] = replace_one(source, read, """    from deeptutor.services.camus_skill_guard import checked_read as _camus_read
     @_camus_read
 """ + read)
+    checked[(BASE/"camus_skill_channels.py").as_posix()] = (
+        ROOT/"services/native-engine/skill_channels.py").read_text(encoding="utf-8")
+    manager = BASE/"partners/manager.py"
+    source = (ROOT/"upstream/deeptutor"/manager).read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest() != "cf13b6dd2c025b4e5c9f23b9ca9b860ba2f23df71e1e026c2c6c6c7949a581c9":
+        raise ValueError("Review native channel registration before packaging")
+    anchor = "        manager = ChannelManager(channels_config, bus, partner_id=partner_id)"
+    checked[manager.as_posix()] = replace_one(source, anchor, anchor + """
+        from deeptutor.services.camus_skill_channels import observe_channels
+        observe_channels(manager)""")
     partner = BASE/"partners/runtime.py"
     source = (ROOT/"upstream/deeptutor"/partner).read_text(encoding="utf-8")
     if hashlib.sha256(source.encode()).hexdigest() != "a34cc4d4b31ce5d7cc3551a54ecb5c1602ef6f897aa62d74e5c6a705c735bf5f":

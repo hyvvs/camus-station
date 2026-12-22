@@ -97,7 +97,7 @@ export function watchWorkspace(read,deny,{initial=true}={}){
     deny();
   }
   function visible(){
-    if(document.hidden)stop();
+    if(document.hidden)suspend();
     else refresh();
   }
   const events={focus:refresh,pageshow:refresh,online:refresh,offline:suspend,pagehide:suspend,

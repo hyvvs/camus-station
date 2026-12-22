@@ -143,7 +143,7 @@ def public(row):
 WORKERS = {"classroom": ("classroom", "classroom-agent", "socratic"),
            "partner": ("tutor", "private-partner", "coach"),
            "save": ("tutor", "private-partner-answer", "save")}
-DIRECT_CHANNELS = ("telegram", "slack", "mattermost", "feishu", "napcat", "whatsapp", "zulip")
+DIRECT_CHANNELS = ("telegram", "slack", "mattermost", "feishu", "napcat", "whatsapp", "zulip", "msteams", "wecom", "qq", "dingtalk")
 WRITERS = {"save": "partner"}
 for channel in DIRECT_CHANNELS:
     WORKERS[channel] = ("tutor", "linked-" + channel + "-direct", channel)

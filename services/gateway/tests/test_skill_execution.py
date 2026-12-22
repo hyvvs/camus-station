@@ -369,7 +369,7 @@ class PackageApiTests(unittest.TestCase):
         self.assertNotIn("workers", self.access(chat).json())
         stale = self.access().json()
         self.assertEqual(self.access(None, stale, "trust-all", None).status_code, 200)
-        self.assertEqual(set(workers()), {"partner","classroom","telegram","slack","mattermost","feishu","napcat","whatsapp","zulip"})
+        self.assertEqual(set(workers()), {"partner","classroom","telegram","slack","mattermost","feishu","napcat","whatsapp","zulip","msteams","wecom","qq","dingtalk"})
         self.assertFalse(any(row["approved"] for row in workers().values()))
         self.assertFalse(options("classroom"))
         token = workers()["partner"]["token"]
@@ -404,7 +404,7 @@ class PackageApiTests(unittest.TestCase):
         self.assertEqual(shelf("remove",ref).status_code, 200)
         save(writer)
         self.assertFalse(shelf("list", {}).json())
-        for service in ("partner","slack","mattermost","feishu","napcat","whatsapp","zulip","telegram"):
+        for service in ("partner","slack","mattermost","feishu","napcat","whatsapp","zulip","msteams","wecom","qq","dingtalk","telegram"):
             if service not in ("telegram","partner"):
                 decide(service)
             card = "save-card" + ("" if service=="partner" else "-"+service)
@@ -445,7 +445,7 @@ class PackageApiTests(unittest.TestCase):
                 continue
             if service!="telegram":
                 decide(service,"revoke")
-        for service in ("slack","mattermost","feishu","napcat","whatsapp","zulip","telegram"):
+        for service in ("slack","mattermost","feishu","napcat","whatsapp","zulip","msteams","wecom","qq","dingtalk","telegram"):
             if service != "telegram":
                 decide(service)
             base = workers()[service]["id"]

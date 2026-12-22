@@ -101,6 +101,11 @@
 .search input::placeholder { color:var(--desktop-muted); }
 .filters { gap:3px; }
 .caption { gap:2px 6px; margin:12px 0 6px; }
+.provenance { display:block; font-size:13px; margin-top:6px; color:var(--desktop-muted); }
+.tools > .historySource { height:40px; font-size:14px; cursor:pointer; }
+.tools > .historySource:focus-visible { outline:2px solid var(--desktop-accent); outline-offset:2px; }
+.clear { cursor:pointer; font:inherit; font-size:13px; border:0; color:inherit; background:none; padding:6px; }
+.clear:hover { text-decoration:underline; }
 .caption span { flex:1; min-width:max-content; font-size:13px; color:var(--desktop-muted); }
 .caption a { font-size:13px; padding:6px; min-height:34px; gap:4px; }
 .list { list-style:none; margin:0; padding:0; }
@@ -135,8 +140,15 @@
 .note { padding:16px 0; border-top:1px solid var(--rim); }
 .where { font-size:14px; line-height:1.5; text-align:right; }
 .where small { display:block; font-size:13px; margin-top:5px; color:var(--desktop-muted); }
+.refreshLabel { display:none; }
 @media (max-width:740px) {
-  .head h1 { flex-basis:100%; }
+  .discovery { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .discovery .search, .discovery .filters { grid-column:1/-1; }
+  .discovery .filters { order:0; justify-content:space-between; }
+  .discovery .historySource { width:100%; padding-inline:6px; }
+  .discovery > button { border-color:var(--rim); }
+  .discovery .refreshLabel { display:inline; }
+  .head .primary { flex-grow:1; }
   .head, .tools { gap:8px; }
   .filters { order:3; width:100%; }
   .filters button { padding:6px 9px; }
@@ -146,4 +158,9 @@
   .row { grid-template-columns:20px minmax(0,1fr); gap:8px 12px; }
   .where { grid-column:2; text-align:left; font-size:13px; }
   .where small { display:inline; margin-inline-start:10px; }
+}
+@media (max-width:420px) {
+  .discovery .filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .discovery .filters button { min-width:0; }
+  .head .primary { flex-basis:100%; }
 }

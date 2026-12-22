@@ -83,6 +83,14 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200)
         return next(r["package"]["origin"] for r in result.json()["skills"] if r.get("package"))
 
+    def test_catalog_source_is_taken_from_the_active_receipt(self):
+        self.post("install", self.review())
+        response = self.client.get("/gateway/skill-library?dt_workspace=")
+        row = next(r for r in response.json()["skills"] if r.get("package"))
+        self.assertEqual(row["package"]["sourceLabel"], "Local ZIP")
+        self.assertNotIn("sourceLabel", row["package"]["origin"])
+        self.assertNotIn("body", row["package"].get("guidance", {}))
+
     def test_installed_text_comparison_never_switches_versions(self):
         self.post("install", self.review())
         old = self.current()

@@ -49,7 +49,8 @@ function status(row) {
 }
 
 const channels={telegram:"Telegram",slack:"Slack",mattermost:"Mattermost",
-  feishu:"Feishu",napcat:"NapCat",whatsapp:"WhatsApp",zulip:"Zulip"};
+  feishu:"Feishu",napcat:"NapCat",whatsapp:"WhatsApp",zulip:"Zulip",
+  msteams:"Teams",wecom:"WeCom",qq:"QQ",dingtalk:"DingTalk"};
 
 function PartnerStart({id,saveId,cardId,channel}){
   const [operation,choose]=useState("");

@@ -179,6 +179,8 @@ Phase 0 **static inventory** of pinned **DeepTutor v1.7.4** and **OpenMAIC v1.5.
 
 ## Phase 1 partial evidence (not whole-row parity)
 
+- 22 December · S5-01 and partial S5-02/S5-03 · A10, A15, C11, C15, C16 and C28 · [Channel identity, workspace history and Skills discovery](adr/0082-channel-identity-and-skill-discovery.md). Check original callbacks on four more direct channels, withhold privileged operations on five ambiguous transports and preserve ordinary messages. Exercise shared file grants, remote branch changes, saved output pagination and combined discovery filters. Separate physical devices, live platforms and complete starter parity remain open.
+
 - 22 December · S5-01 and partial S5-02/S5-03 · A10, A15, C11, C16 and C28 · [Delegated tools, linked messages and workspace originals](adr/0081-delegated-tools-and-workspace-access.md). Recheck tool decisions through dispatch, result and Partner restart. Verify seven linked direct adapters, separate answer and card approvals, scoped history renewal, two service sessions and native account isolation. Physical devices, live authorization and other transport identities remain separate.
 
 - 22 December · S5-01 and partial S5-02/S5-03 · C11, C16 and C28 · [Local skill trials](adr/0080-local-skill-trials.md). Native grant changes stop queued, resumed, nested and scheduled skill use at the next check. Owner-approved offline development testing covers immutable entry selection, exact text confirmation, one-use expiry, running withdrawal, limits, teardown and independent saving. Recheck workspace publication access on export and refuse cross-channel writer reuse. No deployment, live third-party use or whole-row acceptance.

@@ -187,7 +187,7 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
             grants[actor] = change_grant(before_headers, actor, "always-allow")
         copies = []
         if not upgrade:
-            channels = ("telegram","slack","mattermost","feishu","napcat","whatsapp","zulip")
+            channels = ("telegram","slack","mattermost","feishu","napcat","whatsapp","zulip","msteams","wecom","qq","dingtalk")
             for actor in ("save", *channels, *("save-"+ch for ch in channels),
                           "save-card", *("save-card-"+ch for ch in channels)):
                 grants[actor] = change_grant(before_headers, actor, "always-allow")
@@ -233,7 +233,7 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
                 readers(writing, False)
                 grants.update(restored)
                 readers(grants, True, save=False)
-                print("Paused sixteen writers across restart and refused retired grants after resume", flush=True)
+                print("Paused twenty-four writers across restart and refused retired grants after resume", flush=True)
             else:
                 readers(grants, True)
             for ref, data in copies:
@@ -242,9 +242,20 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
                 hub("saved/remove",ref,headers)
                 hub("saved/open",ref,headers,409)
             if copies:
-                answers = [r for r in hub("saved/list",{},headers) if r["kind"]=="partner"]
+                # The answer/card matrix now exceeds the first page. Follow
+                # the same exclusive cursor as Skills before removing fixtures.
+                saved = []
+                while True:
+                    query = {"before":saved[-1]["id"]} if saved else {}
+                    page = hub("saved/list",query,headers)
+                    saved.extend(page)
+                    assert len({row["id"] for row in saved}) == len(saved)
+                    if len(page) < 20:
+                        break
+                assert len(saved) >= 2 * (1 + len(channels)) > 20
+                answers = [r for r in saved if r["kind"]=="partner"]
                 assert sorted(r["channel"] for r in answers) == sorted(("partner", *channels))
-                cards = [r for r in hub("saved/list",{},headers) if r["kind"]=="card"]
+                cards = [r for r in saved if r["kind"]=="card"]
                 assert sorted(r["channel"] for r in cards) == sorted(r["channel"] for r in answers)
                 for answer in answers+cards:
                     ref = dict(id=answer["id"],revision=answer["revision"])

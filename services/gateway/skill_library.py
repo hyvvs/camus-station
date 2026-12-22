@@ -159,7 +159,7 @@ class SkillLibrary:
                                     revision=row["revision"], scopeRevision=row["enablementRevision"],
                                     enabled=row["enabled"], versions=versions, blocked=blocked,
                                     **({"guidance": guidance} if guidance else {}),
-                                    **({"origin": handle(row, origin)} if origin else {}))}
+                                    **({"origin": handle(row, origin), "sourceLabel": origin.label()} if origin else {}))}
         return [{**controls(row), "id": "installed:" + row["skillId"], "name": row["displayName"],
             "description": "", "origin": "installed", "native": None,
             "availability": {}, "versionRef": row["versionRef"], "review": "reviewed-metadata",

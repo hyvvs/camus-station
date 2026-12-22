@@ -282,14 +282,16 @@ async def seed():
         scoped = get_session_store()
         assert await scoped.get_session(sid) is None
         await scoped.create_session(title="Seminar results",session_id=sid)
-        await scoped.add_message(sid,"user","Create an exercise.")
+        parent = await scoped.add_message(sid,"user","Create an exercise.")
         ctx = service.create_runtime_context(capability="chat",session_id=sid,turn_id="example",workspace_id=wid)
         with Path(ctx.output_dir,"Exercise.md").open("x", encoding="utf-8") as file:
             file.write("Published exercise")
         item, = service.publish(service.binding_by_id(wid), [{"path":ctx.logical_output_dir+"/Exercise.md"}])
         assert item.generated and item.data_workspace_id == wid
         event = SimpleNamespace(type=StreamEventType.TOOL_RESULT,metadata={"tool_metadata":{"workspace_items":[item.to_dict()]}})
-        await scoped.add_message(sid,"assistant","Exercise ready",attachments=artifact_attachments(event))
+        published = await scoped.add_message(sid,"assistant","Exercise ready",attachments=artifact_attachments(event))
+        await scoped.add_message(sid,"assistant","Alternative exercise",parent_message_id=parent)
+        await scoped.update_session_preferences(sid,{"selected_branches":{str(parent):published}})
         NotebookManager().create_notebook("Seminar notes")
     print("SCOPE="+wid)
 

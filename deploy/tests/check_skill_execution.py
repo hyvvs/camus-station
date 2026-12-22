@@ -344,6 +344,46 @@ else:
                              open_item(owner,another,False), open_item(owner,"",False))
         await open_item(owner,learner.wid,True)
 
+    @pytest.mark.asyncio
+    async def test_shared_partner_publication_rechecks_the_current_grant(learner,monkeypatch):
+        from deeptutor.api.routers.workspace import read_workspace_item
+        from deeptutor.multi_user import grants, partner_access, paths
+        from deeptutor.multi_user.context import get_current_user, user_from_token_payload
+        from deeptutor.services.partners.scope import partner_user
+        from deeptutor.services.workspace.context import workspace_context
+        from fastapi import HTTPException
+
+        owner = get_current_user()
+        guest = user_from_token_payload(SimpleNamespace(user_id="u_guest",username="guest",role="user"))
+        manager = SimpleNamespace(owner_id=lambda pid:owner.id,
+            list_partners=lambda:[{"partner_id":"seminar","name":"Seminar"}])
+        monkeypatch.setattr(partner_access,"_manager",lambda:manager)
+        with paths.user_context(partner_user("seminar")), workspace_context(""):
+            binding = learner.service.current_binding(ensure_output=True)
+            file = binding.root / "shared.md"
+            file.write_text("Exercise",encoding="utf-8")
+            item, = learner.service.publish(binding,[{"path":"shared.md"}])
+
+        async def open_current(user, allowed, scope=""):
+            with paths.user_context(user), workspace_context(scope):
+                await asyncio.sleep(0)
+                if allowed:
+                    response = await read_workspace_item(item.workspace_id,item.workspace_item_id)
+                    assert Path(response.path).read_text(encoding="utf-8") == "Exercise"
+                else:
+                    with pytest.raises(HTTPException) as exc:
+                        await read_workspace_item(item.workspace_id,item.workspace_item_id)
+                    assert exc.value.status_code == 404
+
+        for enabled in (False,True,False,True):
+            grant = grants.empty_grant(guest.id)
+            if enabled:
+                grant["partners"] = [{"partner_id":"seminar","access":"use","source":"admin"}]
+            grants.grant_path(guest.id).write_text(json.dumps(grant),encoding="utf-8")
+            await asyncio.gather(open_current(owner,True),open_current(guest,enabled),
+                                 open_current(guest,enabled),open_current(owner,False,learner.wid))
+        assert file.read_text(encoding="utf-8") == "Exercise"
+
     def tool_fixture(name, calls, kind="", provider="", owner="_shared", during=None):
         from deeptutor.core.tool_protocol import ToolResult
 
@@ -1190,6 +1230,154 @@ else:
         assert len(fake_orchestrator.seen_contexts) == 1
 
     @pytest.mark.asyncio
+    async def test_native_manager_installs_observers_for_each_new_channel_bus(partners_root,monkeypatch):
+        from deeptutor.services.partners.manager import PartnerManager
+        from deeptutor.partners.bus.queue import MessageBus
+        from deeptutor.services.camus_skill_channels import event_for, bind_origin
+        manager = PartnerManager()
+        monkeypatch.setattr(manager,"_rehome_shared_channel_state",lambda:None)
+        config = PartnerConfig(name="Seminar",channels={
+            name:{"enabled":True,"allow_from":["student"]} for name in ("qq","wecom","msteams","dingtalk")
+        })
+        received = []
+        for current in ("1","1","0"):
+            monkeypatch.setenv("CAMUS_LOCAL_WORKSPACE", current)
+            bus = MessageBus()
+            async def accept(msg):
+                bind_origin(bus,msg)
+                received.append(event_for(msg))
+            bus.publish_inbound = accept
+            live = manager._build_channel_manager(config,bus,partner_id="seminar")
+            assert set(live.channels) == set(config.channels)
+            assert all(getattr(adapter,"_camus_observed",False) == (current=="1")
+                       for adapter in live.channels.values())
+            await live.channels["qq"]._on_message(SimpleNamespace(id="qq-private",content="Hello",
+                author=SimpleNamespace(id="student")),is_group=False)
+        assert received == [("qq-private",),("qq-private",),None]
+
+    @pytest.mark.asyncio
+    async def test_channel_defaults_are_not_direct_message_evidence(monkeypatch):
+        from deeptutor.services.camus_skill_channels import observe_channels, bind_origin, event_for, _ding
+        from deeptutor.partners.bus.queue import MessageBus
+        from deeptutor.partners.channels.msteams import MSTeamsChannel
+        from deeptutor.partners.channels.qq import QQChannel
+        from deeptutor.partners.channels.wecom import WecomChannel
+        from unittest.mock import AsyncMock
+        config = {"allow_from":["*"], "enabled":True}
+        bus, other = MessageBus(), MessageBus()
+        received = []
+        async def inbound(msg):
+            bind_origin(other,msg)
+            assert event_for(msg) is None
+            bind_origin(bus,msg)
+            received.append((msg.content,event_for(msg)))
+        bus.publish_inbound = inbound
+        teams = MSTeamsChannel(config,bus)
+        monkeypatch.setattr(teams,"_save_refs_locked",lambda:None)
+        monkeypatch.setattr(teams,"_validate_inbound_auth",AsyncMock())
+        qq, wecom = QQChannel(config,bus), WecomChannel(config,bus)
+        observe_channels(SimpleNamespace(channels=dict(msteams=teams,qq=qq,wecom=wecom)))
+        activity = {"type":"message","serviceUrl":"https://smba.trafficmanager.net/amer/",
+            "id":"event-91","from":{"aadObjectId":"student","id":"senderid"},
+            "recipient":{"id":"bot"},"conversation":{"id":"direct"},
+            "channelData":{"tenant":{"id":"tenant-id"}},"text":"Question"}
+        await teams._validate_inbound_auth("fixture",activity)
+        await teams._handle_activity(activity)  # default personal
+        activity["conversation"]["conversationType"]="personal"
+        await teams._handle_activity(activity)  # no successful callback for this delivery
+        await teams._validate_inbound_auth("fixture",activity)
+        activity["from"]["aadObjectId"]="another"
+        await teams._handle_activity(activity)
+        teams.config.validate_inbound_auth=False
+        await teams._validate_inbound_auth("fixture",activity)
+        await teams._handle_activity(activity)
+        await qq._on_message(SimpleNamespace(id="qq-event",content="Question",author=SimpleNamespace(id="student")))
+        await qq._on_message(SimpleNamespace(id="qq-group",content="Question",group_openid="group",
+                                             author=SimpleNamespace(id="student")),is_group=False)
+        frame={"from":{"userid":"student"},"chatid":"student","text":{"content":"Question"}}
+        await wecom._process_message({"body":dict(frame,msgid="wc")},"text")
+        await wecom._process_message({"body":dict(frame,chattype="single",sendertime="1")},"text")
+        assert received == [("Question",None)] * 8
+        data = dict(msgId="ding",conversationType="2",conversationId="group",senderStaffId="student",msgtype="text")
+        assert _ding(SimpleNamespace(data=data)) is None
+        await asyncio.gather(*(qq._on_message(SimpleNamespace(id=str(i),content=str(i),
+            author=SimpleNamespace(id="student")),is_group=False) for i in range(10)))
+        assert sorted(received[8:]) == [(str(i),(str(i),)) for i in range(10)]
+
+    @pytest.mark.asyncio
+    async def test_ambiguous_native_envelopes_keep_ordinary_delivery_only(partners_root, fake_orchestrator, monkeypatch):
+        import httpx
+        from unittest.mock import AsyncMock
+        from deeptutor.partners.channels import discord, email, mochat, weixin
+        try:
+            from deeptutor.partners.channels.matrix import MatrixChannel
+        except ImportError as error:
+            if "Matrix dependencies not installed" not in str(error):
+                raise
+            # The offline image lacks the optional Matrix SDK and renderer.
+            # Exercise only native room policy and text-to-bus conversion.
+            # Do not install a substitute adapter into the channel registry.
+            import runpy, sys
+            from types import ModuleType
+            nio = ModuleType("nio")
+            for name in ("AsyncClient AsyncClientConfig DownloadError InviteEvent JoinError MatrixRoom "
+                         "MemoryDownloadResponse RoomEncryptedMedia RoomMessage RoomMessageMedia RoomMessageText "
+                         "RoomSendError RoomTypingError SyncError UploadError").split():
+                setattr(nio,name,type(name,(),{}))
+            with monkeypatch.context() as optional:
+                optional.setitem(sys.modules,"nio",nio)
+                optional.setitem(sys.modules,"nh3",SimpleNamespace(Cleaner=lambda **kw:None))
+                optional.setitem(sys.modules,"mistune",SimpleNamespace(create_markdown=lambda **kw:None))
+                MatrixChannel = runpy.run_module("deeptutor.partners.channels.matrix")["MatrixChannel"]
+        from deeptutor.services.camus_skill_channels import event_for
+
+        runner = _runner(partners_root,PartnerConfig(name="Seminar"))
+        bus = runner.bus
+        cfg = {"enabled":True,"allow_from":["*"]}
+        alias = "@cs-save-qq-"+"3"*20+" Review"
+        def unexpected(*args, **kwargs):
+            pytest.fail("A message without a verified audience reached a private worker")
+        monkeypatch.setattr(httpx.Client,"post",unexpected)
+        monkeypatch.setattr(fake_orchestrator,"handle",unexpected)
+        async def receive(channel):
+            item = await asyncio.wait_for(bus.consume_inbound(),timeout=1)
+            assert item.channel == channel and item.content == alias
+            assert event_for(item) is None
+            assert await runner.process_message(item) == guard._STOP
+            return item.metadata
+
+        # No guild, a two-member room and a group-less session are each
+        # insufficient to establish the private audience of a submission.
+        chat = discord.DiscordChannel(cfg,bus)
+        monkeypatch.setattr(chat,"_start_typing",AsyncMock())
+        await chat._handle_message_create(dict(author=dict(id="student"),channel_id="direct",content=alias,id="91"))
+        assert (await receive("discord"))["guild_id"] is None
+        room = MatrixChannel(cfg,bus)
+        monkeypatch.setattr(room,"_start_typing_keepalive",AsyncMock())
+        await room._on_message(SimpleNamespace(member_count=2,room_id="room"),
+                               SimpleNamespace(sender="student",body=alias,event_id="91",source={}))
+        assert (await receive("matrix"))["event_id"] == "91"
+        panel = mochat.MochatChannel(cfg,bus)
+        await panel._process_inbound_event("direct",dict(payload=dict(author="student",
+            messageId="91",content=alias)),"session")
+        assert (await receive("mochat"))["buffered_count"] == 1
+        # A generated event ID and a From header do not establish identity.
+        mobile = weixin.WeixinChannel(cfg,bus)
+        monkeypatch.setattr(mobile,"_start_typing",AsyncMock())
+        await mobile._process_message(dict(from_user_id="student",create_time_ms=12,
+            item_list=[dict(type=weixin.ITEM_TEXT,text_item=dict(text=alias))]))
+        assert (await receive("weixin"))["message_id"] == "student_12"
+        mailbox = email.EmailChannel(dict(cfg,consent_granted=True),bus)
+        monkeypatch.setattr(mailbox,"_validate_config",lambda:True)
+        def local_mail():
+            mailbox._running = False
+            return [dict(sender="student@example.invalid",message_id="91",content=alias,metadata={"message_id":"91"})]
+        monkeypatch.setattr(mailbox,"_fetch_new_messages",local_mail)
+        monkeypatch.setattr(email,"asyncio",SimpleNamespace(to_thread=asyncio.to_thread,sleep=AsyncMock()))
+        await asyncio.wait_for(mailbox.start(),timeout=2)
+        assert (await receive("email"))["message_id"] == "91"
+
+    @pytest.mark.asyncio
     async def test_unassigned_native_destinations_cannot_inherit_a_private_writer(
             partners_root, fake_orchestrator, monkeypatch):
         import httpx
@@ -1203,11 +1391,11 @@ else:
             pytest.fail("An unassigned destination reached a worker or publisher")
         monkeypatch.setattr(httpx.Client, "post", unexpected)
         monkeypatch.setattr(fake_orchestrator, "handle", unexpected)
-        direct = {"telegram","slack","mattermost","feishu","napcat","whatsapp","zulip"}
+        direct = {"telegram","slack","mattermost","feishu","napcat","whatsapp","zulip","msteams","wecom","qq","dingtalk"}
         discovered = set(discover_channel_names())
         assert direct <= discovered
         others = discovered - direct
-        assert {"discord","matrix","wecom"} <= others
+        assert {"discord","matrix","email"} <= others
         for channel in sorted(others):
             for prefix in ("save","save-card", *("save-"+ch for ch in sorted(direct)),
                            *("save-card-"+ch for ch in sorted(direct))):
@@ -1216,7 +1404,7 @@ else:
                 assert await runner.process_message(msg) == guard._STOP, (channel,prefix)
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("network", ["telegram","slack","mattermost","feishu","napcat","whatsapp","zulip"])
+    @pytest.mark.parametrize("network", ["telegram","slack","mattermost","feishu","napcat","whatsapp","zulip","msteams","wecom","qq","dingtalk"])
     @pytest.mark.parametrize("case", ["save","failed-write","write-revoked","channel","group","unlinked",
                                       "wrong-chat","web-prefix","missing-event","ambiguous-event","unlink","relink","channel-save",
                                       "outbound","late-unlink","queued-relink","cancel-write","error-write","linked-write","linked-cancel",
@@ -1264,13 +1452,68 @@ else:
             assert msg.channel == network and msg.content == "@"+alias+" Help"
         if not web and network != "telegram":
             msg.sender_id, msg.chat_id = "student", "direct"
-            if network in ("feishu","napcat","whatsapp","zulip"):
+            if network in ("feishu","napcat","whatsapp","zulip","msteams","wecom","qq","dingtalk"):
                 # Feed the exact native adapter, including group DM and identity evidence.
                 from deeptutor.partners.bus.queue import MessageBus
                 from unittest.mock import AsyncMock
                 bus = MessageBus()
                 config = {"allow_from":["*"], "enabled":True}
-                if network == "feishu":
+                if network in ("msteams","wecom","qq","dingtalk"):
+                    from deeptutor.services.camus_skill_channels import observe_channels, bind_origin
+                    if case == "linked-write":
+                        # Through the real runner bus with the link already in place.
+                        record = identity.save_user("learner", "fixture", "admin")
+                        actor = interaction.actor_for_account(record["id"])
+                        code = links.issue_link_code(runner.partner_id, actor.id)
+                        assert links.redeem_link_code(runner.partner_id, code.code, channel=network,
+                                                      sender_id="student") == actor.id
+                        bus = runner.bus
+                    else:
+                        publish = bus.publish_inbound
+                        async def inbound(item):
+                            bind_origin(bus,item)
+                            await publish(item)
+                        bus.publish_inbound = inbound
+
+                    def observe(adapter):
+                        manager = SimpleNamespace(channels={network:adapter})
+                        observe_channels(manager)
+                        observe_channels(manager)
+                        return adapter
+
+                    if network == "msteams":
+                        from deeptutor.partners.channels.msteams import MSTeamsChannel
+                        adapter = MSTeamsChannel(config,bus)
+                        monkeypatch.setattr(adapter,"_save_refs_locked",lambda:None)
+                        monkeypatch.setattr(adapter,"_validate_inbound_auth",AsyncMock())
+                        observe(adapter)
+                        activity = {"type":"message","serviceUrl":"https://smba.trafficmanager.net/amer/",
+                            "id":"event-91","from":{"aadObjectId":"student","id":"senderid"},
+                            "recipient":{"id":"bot"},"conversation":{"id":"direct","conversationType":"personal"},
+                            "channelData":{"tenant":{"id":"tenant-id"}},"text":msg.content}
+                        await adapter._validate_inbound_auth("fixture",activity)
+                        await adapter._handle_activity(activity)
+                    elif network == "wecom":
+                        from deeptutor.partners.channels.wecom import WecomChannel
+                        await observe(WecomChannel(config,bus))._process_message({"body":{
+                            "msgid":"wc123","from":{"userid":"student"},"chattype":"single",
+                            "chatid":"student","text":{"content":msg.content}}},"text")
+                    elif network == "qq":
+                        from deeptutor.partners.channels.qq import QQChannel
+                        await observe(QQChannel(config,bus))._on_message(SimpleNamespace(
+                            id="qq-event",content=msg.content,author=SimpleNamespace(id="student")),is_group=False)
+                    else:
+                        from deeptutor.partners.channels import dingtalk as ding
+                        def parse(data):
+                            return SimpleNamespace(text=SimpleNamespace(content=data["text"]["content"]),
+                                sender_staff_id=data["senderStaffId"],sender_nick="Learner")
+                        monkeypatch.setattr(ding,"ChatbotMessage",SimpleNamespace(from_dict=parse),raising=False)
+                        monkeypatch.setattr(ding,"AckMessage",SimpleNamespace(STATUS_OK=200),raising=False)
+                        handler = ding.NanobotDingTalkHandler(observe(ding.DingTalkChannel(config,bus)))
+                        await handler.process(SimpleNamespace(data=dict(msgId="ding-event",msgtype="text",
+                            conversationType="1",conversationId="direct",senderStaffId="student",
+                            text={"content":msg.content})))
+                elif network == "feishu":
                     from deeptutor.partners.channels.feishu import FeishuChannel
                     adapter = FeishuChannel(config, bus)
                     monkeypatch.setattr(adapter, "_add_reaction", AsyncMock())
@@ -1305,7 +1548,12 @@ else:
                 elif case=="wrong-chat":
                     msg.chat_id = "other"
                 elif case=="missing-event":
-                    del msg.metadata["message_id"]
+                    if network == "msteams":
+                        del msg.metadata["msteams"]["activity_id"]
+                    elif network == "dingtalk":
+                        del msg._camus_origin
+                    else:
+                        del msg.metadata["message_id"]
             elif network == "slack":
                 event = dict(user="other" if case == "wrong-chat" else msg.sender_id, channel=msg.chat_id,
                              type="message",channel_type="im",ts="" if case=="missing-event" else "1234.560000")
@@ -1342,7 +1590,9 @@ else:
             code = links.issue_link_code(runner.partner_id, actor.id)
             assert links.redeem_link_code(runner.partner_id, code.code, channel=network,
                                           sender_id=msg.sender_id) == actor.id
-        if not web and case != "unlinked":
+        if case == "linked-write" and network in ("msteams","wecom","qq","dingtalk"):
+            assert msg._camus_origin and msg._camus_delivery
+        elif not web and case != "unlinked":
             record = identity.save_user("learner", "fixture", "admin")
             actor = interaction.actor_for_account(record["id"])
             link()
@@ -1376,7 +1626,11 @@ else:
             if case == "event-change":
                 if network in ("telegram","napcat","zulip"):
                     msg.metadata["message_id"] += 1
-                elif network in ("feishu","whatsapp"):
+                elif network == "msteams":
+                    msg.metadata["msteams"]["activity_id"] = "changed"
+                elif network == "dingtalk":
+                    msg.metadata["message_id"] = "different"
+                elif network in ("feishu","whatsapp","qq","wecom"):
                     msg.metadata["message_id"] += "2"
                 elif network=="slack":
                     msg.metadata["slack"]["event"]["ts"] = "4321.987654"

@@ -92,7 +92,7 @@ async function run(base, out) {
       await page.setViewportSize({width,height:900});
       await page.evaluate(()=>document.fonts.ready);
       assert.equal(await library.locator("form:visible").count(),0);
-      for(const row of await library.locator("input:visible,button:visible,a:visible,li").all()){
+      for(const row of await library.locator("input:visible,select:visible,button:visible,a:visible,li").all()){
         const area=await row.boundingBox();
         assert(area && area.x>=0 && area.x+area.width<=width+1,"Skill library overflow");
       }
@@ -102,11 +102,26 @@ async function run(base, out) {
     await input.fill("no-such-skill-camus");
     assert.equal(await list.count(),0);
     await input.fill("PDF");
-    await list.getByRole("heading",{name:"pdf",exact:true}).waitFor();
-    await input.fill("");
+    const pdf=list.getByRole("heading",{name:"pdf",exact:true});
+    await pdf.waitFor();
+    const purpose=library.getByLabel("Skill purpose",{exact:true});
+    const origin=library.getByLabel("Skill source",{exact:true});
+    await purpose.selectOption("Reading");
+    await origin.selectOption("builtin");
+    await pdf.waitFor();
+    if(inventory.skills.some(entry=>entry.origin==="installed")){
+      await origin.selectOption("installed");
+      assert.equal(await pdf.count(),0);
+    }
+    await library.getByRole("button",{name:"Clear filters",exact:true}).click();
+    assert.equal(await input.inputValue(),"");
+    assert.equal(await purpose.inputValue(),"");
+    assert.equal(await origin.inputValue(),"");
+    assert.equal(await list.getByRole("listitem").count(),inventory.skills.length);
+    console.log("Skills purpose, source, search and reset restored the full inventory");
     const multiple=new Set(inventory.skills.map(r=>r.native?.engine || "installed")).size>1;
     if(multiple)for(const [key,name] of [["tutor","Chat"],["classroom","Classroom"]]){
-      const matches=inventory.skills.filter(r=>r.native?.engine===key);
+      const matches=inventory.skills.filter(r=>r.native?.engine===key || r.targets?.[key] || r.availability[key]==="available");
       if(!matches.length)continue;
       await library.getByRole("button",{name,exact:true}).click();
       assert.equal(await list.getByRole("listitem").count(),matches.length);
@@ -132,6 +147,10 @@ async function run(base, out) {
         assert.equal((await refreshed).status(),200);
         await summary.waitFor();
       }
+      await input.fill("Study package "+first.versionRef.slice(-12));
+      await origin.selectOption("installed");
+      await item.waitFor();
+      await library.getByRole("button",{name:"Clear filters",exact:true}).click();
       await input.fill("Study package");
       await summary.click();
       await change("Enable in General");
@@ -675,6 +694,28 @@ async function run(base, out) {
             await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
             await shared.getByRole("button",{name:/^Updated seminar/}).waitFor();
             await shared.getByText("Published exercise",{exact:true}).waitFor();
+            const choose=content=>second.evaluate(async ({scope,content})=>{
+              const path="/native/tutor/api/sessions/synthetic-published";
+              const query="?dt_workspace="+scope;
+              const {messages}=await (await fetch(path+query)).json();
+              const row=messages.find(item=>item.content===content);
+              if(!Number.isSafeInteger(row?.parent_message_id))throw Error("Missing branch parent");
+              const response=await fetch(path+"/branch-selection"+query,{method:"PUT",
+                headers:{"Content-Type":"application/json"},body:JSON.stringify({
+                  selected_branches:{[row.parent_message_id]:row.id}
+                })});
+              return response.status;
+            },{scope,content});
+            assert.equal(await choose("Alternative exercise"),200);
+            await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
+            await shared.getByText("Alternative exercise",{exact:true}).waitFor();
+            await shared.getByText("Published exercise",{exact:true}).waitFor({state:"detached"});
+            assert(!await shared.getByRole("button",{name:"Download file"}).count());
+            assert.equal(await choose("Exercise ready"),200);
+            await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
+            await shared.getByRole("button",{name:"Preview Exercise.md"}).click();
+            await shared.getByText("Published exercise",{exact:true}).waitFor();
+            console.log("Native branch change on another client cleared the old publication and restored access");
             assert.equal(await rename("Seminar results"),200);
             await second.route(seen[0].href,route=>route.fulfill({status:403}));
             await second.evaluate(()=>window.dispatchEvent(new Event("focus")));

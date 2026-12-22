@@ -3,6 +3,28 @@ import assert from "node:assert/strict";
 import {originals,outputMessages,runPage,timeline} from "../lib/skill-history.mjs";
 import {pageRequest,plainReply,studyDocument} from "../lib/study-page.mjs";
 
+test("A workspace edit on another client removes the old branch and its publications",async t=>{
+  const scope="ws_a",signal=new AbortController().signal;
+  const messages=[
+    {id:1,parent_message_id:null,role:"user",content:"First"},
+    {id:2,parent_message_id:1,role:"assistant",content:"Old"},
+    {id:3,parent_message_id:2,role:"assistant",content:"Old detail"},
+    {id:4,parent_message_id:1,role:"assistant",content:"New"}
+  ];
+  let selected_branches={"1":4};
+  t.mock.method(globalThis,"fetch",async()=>Response.json({id:"s",messages,
+    preferences:{workspace_id:scope,selected_branches}}));
+  const read=async()=>(await outputMessages("s",signal,scope)).map(r=>r.text);
+  assert.deepEqual(await read(),["New"]);
+  selected_branches={"1":2};
+  assert.deepEqual(await read(),["Old","Old detail"]);
+  selected_branches={"1":3};
+  assert.deepEqual(await read(),["Old","Old detail","New"]);
+  selected_branches={"1":4};
+  for(let id=5;id<16000;id++)messages.push({id,parent_message_id:id===5?3:id-1,role:"assistant",content:"Old"});
+  assert.deepEqual(await read(),["New"]);
+});
+
 test("Only selected workspace originals are loaded, including earlier chat pages",async t=>{
   const scope="class_a", signal=new AbortController().signal,calls=[];
   t.mock.method(globalThis,"fetch",async url=>{

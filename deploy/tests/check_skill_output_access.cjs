@@ -16,6 +16,7 @@ const draft={id,content_workspace_id:scope,messages:[{role:"assistant",content:"
 const source=`
   import {createRoot} from "react-dom/client";
   import {OriginalHistory} from "./components/skill-history.jsx";
+  import {SavedItems} from "./components/saved-skills.jsx";
   import {ArtifactViewer} from "./components/skill-artifacts.jsx";
   import {artifacts} from "./lib/skill-artifacts.mjs";
   import {draftMessages} from "./lib/personal-skill-file.mjs";
@@ -23,6 +24,7 @@ const source=`
   artifacts(draftMessages(draft,draft.id,scope),null,scope).then(([record])=>{
     const item={kind:record.kind,sourceId:draft.id,scope,artifactId:record.artifactId};
     createRoot(document.getElementById("root")).render(
+      window.historyMode==="saved" ? <SavedItems/> :
       window.historyMode ? <OriginalHistory scope={scope}/> : <ArtifactViewer history item={item}/>);
 
   });`;
@@ -80,10 +82,57 @@ async function viewer(browser,width,history=false){
   return fixture;
 }
 
+async function savedChannels(browser){
+  const page=await browser.newPage({serviceWorkers:"block",viewport:{width:320,height:800}});
+  const labels={partner:"Partner",telegram:"Telegram",slack:"Slack",mattermost:"Mattermost",feishu:"Feishu",
+    napcat:"NapCat",whatsapp:"WhatsApp",zulip:"Zulip",msteams:"Teams",wecom:"WeCom",qq:"QQ",dingtalk:"DingTalk"};
+  const rows=Object.keys(labels).flatMap(channel=>["partner","card"].map(kind=>({channel,kind})))
+    .map((row,i)=>({...row,id:String(i).padStart(64,"0"),revision:1,savedAt:"2026-01-02T03:04:05Z"}));
+  const cursors=[],unexpected=[];
+  page.setDefaultTimeout(7500);
+  page.on("pageerror",error=>unexpected.push(error.message));
+  await page.route("**/*",route=>{
+    const url=new URL(route.request().url());
+    if(url.origin==="http://fixture.localhost"){
+      if(url.pathname==="/")return route.fulfill({contentType:"text/html",
+        body:'<!doctype html><meta charset="utf-8"><div id="root"></div><script>window.historyMode="saved"</script>'});
+      if(url.pathname==="/gateway/auth/mode")return route.fulfill({json:{mode:"local-workspace"}});
+      if(url.pathname==="/gateway/auth/csrf")return route.fulfill({json:{csrfToken:"fixture"}});
+      if(url.pathname==="/gateway/workspace/open")return route.fulfill({json:{refreshAfter:Date.now()/1000+120}});
+      if(url.pathname==="/gateway/skill-library/saved/list"){
+        const {before}=route.request().postDataJSON();
+        cursors.push(before);
+        return route.fulfill({json:before?rows.slice(20):rows.slice(0,20)});
+      }
+    }
+    unexpected.push(url.pathname);
+    return route.abort();
+  });
+  await page.goto("http://fixture.localhost/");
+  await page.addScriptTag({content:script});
+  await page.getByText("Saved versions and outputs").click();
+  const search=page.getByLabel("Search saved history");
+  await search.fill("DingTalk");
+  await page.getByText("No matches here. Load earlier items to continue.").waitFor();
+  await page.getByRole("button",{name:"Load all earlier items"}).click();
+  await page.getByText("DingTalk answer",{exact:true}).waitFor();
+  assert.equal(await search.inputValue(),"DingTalk");
+  assert.deepEqual(cursors,[undefined,rows[19].id]);
+  await search.fill("");
+  for(const [id,label] of Object.entries(labels)){
+    await page.getByText(label+" answer",{exact:true}).waitFor();
+    await page.getByText("Review card · "+label+(id==="partner"?"":" answer"),{exact:true}).waitFor();
+  }
+  assert.deepEqual(unexpected,[]);
+  await page.close();
+  console.log("All 24 private answer and card labels passed across two pages with the active search retained");
+}
+
 async function main(){
   const browser=await chromium.launch({executablePath:process.env.CAMUS_HEADLESS_BROWSER,
     headless:true,args:["--disable-background-networking"]});
   try{
+    await savedChannels(browser);
     const [left,right]=await Promise.all([viewer(browser,320),viewer(browser,1440)]);
     const click=(view,name)=>view.page.getByRole("button",{name,exact:true}).click();
     left.withdrawOnFile=true;
@@ -166,7 +215,23 @@ async function main(){
     await notify(passive,"online");
     await passive.page.getByRole("button",{name:/^Current seminar/}).waitFor();
     assert(!await preview(passive).count());
-    for(const actor of [left,right,tablet,desktop,passive])assert.deepEqual(actor.unexpected,[]);
+    const background=await viewer(browser,390,true);
+    const visibility=hidden=>background.page.evaluate(value=>{
+      Object.defineProperty(document,"hidden",{value,configurable:true});
+      document.dispatchEvent(new Event("visibilitychange"));
+    },hidden);
+    await visibility(true);
+    await preview(background).waitFor({state:"detached"});
+    background.allow=false;
+    await visibility(false);
+    await background.page.getByText(/^Unavailable/).waitFor();
+    assert(!await background.page.getByText("Seminar chat").count());
+    assert(!await preview(background).count());
+    background.allow=true;
+    await notify(background,"online");
+    await background.page.getByRole("button",{name:/^Seminar chat/}).waitFor();
+    assert(!await preview(background).count());
+    for(const actor of [left,right,tablet,desktop,passive,background])assert.deepEqual(actor.unexpected,[]);
     console.log("Visible idle withdrawal and offline recovery without a stale preview passed");
     console.log("Workspace rename, unpublished preview, hidden reply, denial, recovery and independent histories passed");
     console.log("Independent previews, revoked in-flight copy, restore and denied download passed");

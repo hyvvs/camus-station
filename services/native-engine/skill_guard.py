@@ -354,7 +354,7 @@ class _AgentLease(_Lease):
                 raise RuntimeError(_STOP)
 
 
-_COACH = re.compile(r"@(cs-(?:coach|save(?:-card)?|(?:save-(?:card-)?)?(?:telegram|slack|mattermost|feishu|napcat|whatsapp|zulip))-[0-9a-f]{20})(?=\s|$)")
+_COACH = re.compile(r"@(cs-(?:coach|save(?:-card)?|(?:save-(?:card-)?)?(?:telegram|slack|mattermost|feishu|napcat|whatsapp|zulip|msteams|wecom|qq|dingtalk))-[0-9a-f]{20})(?=\s|$)")
 
 
 def _coach_channel(alias):
@@ -392,7 +392,12 @@ def _linked_direct(runner, msg, alias):
         raise RuntimeError(_STOP)
     if any(field in meta for field in ("client_submission_id", "event_id")):
         raise RuntimeError(_STOP)
-    if channel in ("feishu", "napcat", "whatsapp", "zulip"):
+    if channel in ("msteams", "wecom", "qq", "dingtalk"):
+        from deeptutor.services.camus_skill_channels import event_for
+        event = event_for(msg)
+        if event is None:
+            raise RuntimeError(_STOP)
+    elif channel in ("feishu", "napcat", "whatsapp", "zulip"):
         event = meta.get("message_id")
         if channel == "feishu":
             if (meta.get("chat_type") != "p2p" or meta.get("msg_type") != "text"
@@ -512,6 +517,11 @@ def _delivery_key(runner, msg):
         return None
     event = next(((field, metadata[field]) for field in ("message_id", "event_id", "client_submission_id")
                   if type(metadata.get(field)) in (int, str) and str(metadata[field]).strip()), None)
+    if event is None and msg.channel == "dingtalk":
+        from deeptutor.services.camus_skill_channels import event_for
+        origin = event_for(msg)
+        if origin:
+            event = ("dingtalk", origin)
     if event is None and msg.channel in ("slack", "msteams", "mattermost"):
         # Native adapters nest message identities. Thread and conversation
         # IDs belong to many submissions and cannot identify one delivery.
@@ -608,6 +618,8 @@ def attach_inbox(runner):
 
     @wraps(publish)
     async def enqueue(msg):
+        from deeptutor.services.camus_skill_channels import bind_origin
+        bind_origin(runner.bus, msg)
         stage_delivery(runner, msg)
         await publish(msg)
     runner.bus.publish_inbound = enqueue

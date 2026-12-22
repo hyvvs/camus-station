@@ -11,17 +11,13 @@ import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
 import {SkillAccess} from "./skill-access.jsx";
+import {describeSkill,matchesSkill,purposes,skillOrigins} from "../lib/skill-discovery.mjs";
 
 import {draftChats,draftMessages,draftExcerpt,exportReplies,readSkill,serializeSkill,versionDraft} from "../lib/personal-skill-file.mjs";
 
 const layers={workspace:"Workspace", account:"Personal", user:"Personal", admin:"Shared", builtin:"Built in"};
 const destinations={tutor:"Chat", classroom:"Classroom", installed:"Installed"};
 const sources={...destinations,personal:"Personal skills",starterBinding:"Socratic tutor"};
-
-function matches(row,key){
-  if(row.package?.guidance?.id && (key==="tutor" || key==="classroom"))return row.availability[key]==="available";
-  return row.targets ? Boolean(row.targets[key]) : (row.native?.engine || "installed")===key;
-}
 
 function ChatExcerpt({choose,cancel}){
   const [offset,page]=useState(0),[chat,open]=useState(null);
@@ -446,7 +442,8 @@ function PackageControls({row,onChange}) {
       if(panel){panel.open=true;panel.querySelector("summary")?.focus();panel.scrollIntoView({block:"start"});}
     }}>Review instruction access</button>}
     {row.package.origin && <PackageImport installed={row.package.origin} onDone={name=>onChange(name+" · Update staged for review.")}/>}
-    <p>{row.licenseIds.join(", ")} · Package changes leave native copies, conversations and saved work intact.</p>
+    {row.package.sourceLabel && <p>Source · <bdi>{row.package.sourceLabel}</bdi></p>}
+    <p>Package changes leave native copies, conversations and saved work intact.</p>
     {!pending ? <>
       <div className={css.actions}>
         <button disabled={busy} onClick={()=>apply(enabled?"disable":"enable")}>{enabled?"Disable":"Enable"} in General</button>
@@ -560,9 +557,13 @@ function Entry({row,onChange,general}) {
     <div>
       <h3>{row.name}</h3>
       {row.description && <p dir="auto">{row.description}</p>}
+      {row.origin==="installed" && <small className={css.provenance}>
+        {[skillOrigins[row.discovery.source],...(row.licenseIds || [])].filter(Boolean).join(" · ")}
+      </small>}
     </div>
     <div className={css.where}>
-      {row.targets ? "Chat · Classroom" : destinations[target]}
+      {canLaunch ? ["tutor","classroom"].filter(id=>availability[id]==="available").map(id=>destinations[id]).join(" · ") :
+        row.targets ? "Chat · Classroom" : destinations[target]}
       <small>{disabled && row.targets ? "Chat off here" : label}</small>
       {row.review==="personal-instructions" && <small title={row.versionRef}>Version {row.versionRef.slice(7,19)}</small>}
       {row.review==="changed" && <small>Edited separately</small>}
@@ -589,14 +590,17 @@ function Collection({scope,learningHref,classroomHref}) {
   const [inventory,show]=useState(null);
   const [query,search]=useState("");
   const [target,select]=useState("");
+  const [purpose,choosePurpose]=useState(""),[source,chooseSource]=useState("");
+  function resetFilters(text=""){
+    search(text);select("");choosePurpose("");chooseSource("");
+  }
   const [attempt,retry]=useState(0);
   const [adding,add]=useState(false),[installed,confirm]=useState("");
   const [formKey,resetForm]=useState(0);
   const [history,update]=useState([]);
   const refresh=()=>retry(n=>n+1);
   function finished(handle,where){
-    search(handle);
-    select("");
+    resetFilters(handle);
     confirm("Installed "+handle+" in "+where.map(key=>destinations[key]).join(" and ")+".");
     resetForm(n=>n+1);
     add(false);
@@ -615,8 +619,8 @@ function Collection({scope,learningHref,classroomHref}) {
         if(!current())return;
         if(value.scope?.id!==scope || value.scope.engine!=="tutor" || value.scope.kind!=="workspace")
           throw Error("Scope changed");
-        const rows=value.skills.map(row=>({...row,description:skillDescription({
-          source:row.native?.layer,description:row.description})}));
+        const rows=value.skills.map(row=>describeSkill({...row,description:skillDescription({
+          source:row.native?.layer,description:row.description || row.package?.guidance?.description || ""})}));
         const unavailable=value.engines.classroom?.httpStatus===404;
         const missing=Object.entries(value.engines)
           .filter(([id,state])=>state.status!=="ready" && !(id==="classroom" && unavailable))
@@ -641,18 +645,20 @@ function Collection({scope,learningHref,classroomHref}) {
     };
   },[scope,attempt]);
 
-  const needle=query.trim().toLocaleLowerCase();
-  const rows=inventory?.rows.filter(row=>
-    (!target || matches(row,target)) &&
-    [row.name,row.description,row.handle,row.native?.id].some(text=>text?.toLocaleLowerCase().includes(needle))) || [];
+  const filtered=Boolean(query.trim() || target || source || purpose);
+  const rows=inventory?.rows.filter(row=>matchesSkill(row,{target,source,purpose,query})) || [];
   const filters=Object.keys(destinations).filter(key=>key===target ||
-    inventory?.rows.some(row=>matches(row,key)));
+    inventory?.rows.some(row=>matchesSkill(row,{target:key})));
+  const origins=Object.keys(skillOrigins).filter(key=>key===source ||
+    inventory?.rows.some(row=>row.discovery.source===key));
+  const options=purposes.filter(key=>key===purpose ||
+    inventory?.rows.some(row=>row.discovery.topics.includes(key)));
   return <section className={css.library} aria-labelledby="skills-title">
     <div className={css.head}>
       <h1 id="skills-title">Skills</h1>
       <a href={learningHref}><BookOpen size={16}/>Learning library</a>
       {inventory?.rows.some(row=>row.package?.skillId==="socratic-tutor" && !row.package.enabled) ?
-        <button type="button" className={css.findStarter} onClick={()=>{search(inventory.rows.find(row=>row.package?.skillId==="socratic-tutor").name);select("");}}>Review Socratic tutor</button> :
+        <button type="button" className={css.findStarter} onClick={()=>{resetFilters(inventory.rows.find(row=>row.package?.skillId==="socratic-tutor").name);}}>Review Socratic tutor</button> :
       inventory?.rows.some(row=>row.package?.skillId==="socratic-tutor" && row.package.blocked) ?
         <button type="button" className={css.findStarter} onClick={()=>{
           const panel=document.getElementById("skill-permissions");
@@ -663,7 +669,7 @@ function Collection({scope,learningHref,classroomHref}) {
       </a>}
     </div>
     <div className={"glass "+css.panel}>
-      <div className={css.tools}>
+      <div className={css.tools+" "+css.discovery}>
         <label className={css.search}><Search size={16}/>
           <input type="search" aria-label="Search skills" placeholder="Search skills" value={query}
             onChange={event=>{search(event.target.value);confirm("");}}/>
@@ -672,14 +678,24 @@ function Collection({scope,learningHref,classroomHref}) {
           {["",...filters].map(key=><button type="button" key={key} aria-pressed={target===key}
             onClick={()=>select(key)}>{destinations[key] || "All"}</button>)}
         </div>}
+        {(options.length>1 || purpose) && <select className={css.historySource} value={purpose}
+          aria-label="Skill purpose" onChange={event=>choosePurpose(event.target.value)}>
+          <option value="">All purposes</option>
+          {options.map(key=><option key={key}>{key}</option>)}
+        </select>}
+        {(origins.length>1 || source) && <select className={css.historySource} value={source}
+          aria-label="Skill source" onChange={event=>chooseSource(event.target.value)}>
+          <option value="">All sources</option>
+          {origins.map(key=><option key={key} value={key}>{skillOrigins[key]}</option>)}
+        </select>}
         {scope==="" && <button type="button" aria-expanded={adding}
           onClick={()=>{add(!adding);confirm("");}}>{adding ? "Close form" : "Add skill"}</button>}
         <button type="button" title="Refresh skills" aria-label="Refresh skills"
-          disabled={!inventory} onClick={()=>retry(n=>n+1)}><RefreshCw size={16}/></button>
+          disabled={!inventory} onClick={()=>retry(n=>n+1)}><RefreshCw size={16}/><span className={css.refreshLabel}>Refresh</span></button>
       </div>
       {scope==="" && <div hidden={!adding}>
         <PackageImport onDone={(name,staged)=>{
-          search(name);select("");confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
+          resetFilters(name);confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
           add(false);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/></div>}
       {scope && inventory && !inventory.error && !inventory.missing.includes(sources.tutor) && <OriginalHistory key={scope} scope={scope}/>}
@@ -696,6 +712,7 @@ function Collection({scope,learningHref,classroomHref}) {
       <div className={css.caption}>
         <span role="status">{!inventory ? "Loading skills…" : inventory.error ? "Couldn’t load skills. Try refreshing." :
           rows.length+" "+(rows.length===1?"skill":"skills")}</span>
+        {filtered && <button type="button" className={css.clear} onClick={()=>resetFilters()}>Clear filters</button>}
         <a href="/space/skills">Manage Chat skills <ArrowUpRight size={14}/></a>
         {inventory?.unavailable ? <small>Classroom skills are unavailable in this setup.</small> :
           <a href={classroomHref}>Manage Classroom skills <ArrowUpRight size={14}/></a>}
@@ -706,7 +723,7 @@ function Collection({scope,learningHref,classroomHref}) {
       {rows.length>0 ? <ul aria-label="Skills" className={css.list}>
         {rows.map(row=><Entry key={row.id} row={row} general={scope===""} onChange={message=>{confirm(message); refresh();}}/>)}
       </ul> : inventory && !inventory.error && !inventory.missing.length &&
-        <p className={css.note}>{needle || target ? "No skills match this search." : "No skills in this workspace yet."}</p>}
+        <p className={css.note}>{filtered ? "No skills match this search." : "No skills in this workspace yet."}</p>}
     </div>
   </section>;
 }

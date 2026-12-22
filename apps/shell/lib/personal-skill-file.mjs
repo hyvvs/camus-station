@@ -25,6 +25,35 @@ function publication(file,scope){
   return [{name:file.filename,path:"/native/tutor"+path,digest:file.sha256}];
 }
 
+// Named workspace history follows explicit native edit choices. Keep legacy
+// transcripts and unselected forks intact. Verify each parent/child pair
+// against the current transcript before excluding its sibling subtrees.
+function workspaceMessages({messages,preferences}){
+  const picks=preferences?.selected_branches;
+  if(!picks || !Object.keys(picks).length)return messages;
+  const children=new Map();
+  for(const message of messages){
+    if(!Number.isSafeInteger(message?.id) || !Object.hasOwn(message,"parent_message_id"))continue;
+    const parent=String(message.parent_message_id);
+    if(!children.has(parent))children.set(parent,[]);
+    children.get(parent).push(message.id);
+  }
+  const pending=[],skipped=new Set();
+  for(const [parent,selected] of Object.entries(picks)){
+    const siblings=children.get(parent);
+    if(siblings?.includes(selected)){
+      for(const id of siblings)if(id!==selected)pending.push(id);
+    }
+  }
+  while(pending.length){
+    const id=pending.pop();
+    if(skipped.has(id))continue;
+    skipped.add(id);
+    for(const child of children.get(String(id)) || [])pending.push(child);
+  }
+  return messages.filter(item=>!skipped.has(item?.id));
+}
+
 export function draftMessages(chat,id,scope=""){
   // The list exposes content_workspace_id. Native session details use preferences.
   const selected=chat?.content_workspace_id ?? chat?.preferences?.workspace_id ?? "";
@@ -32,7 +61,7 @@ export function draftMessages(chat,id,scope=""){
       (chat?.preferences?.workspace_id!=null && chat.preferences.workspace_id!==scope) ||
       !Array.isArray(chat.messages))throw Error("Reopen this chat in its workspace.");
   const result=[];
-  for(const item of chat.messages){
+  for(const item of scope?workspaceMessages(chat):chat.messages){
     if(!["user","assistant"].includes(item?.role) || typeof item.content!=="string" ||
        item.hidden || item.metadata?.hidden || item.metadata?.internal || item.error ||
        item.status==="error" || item.status==="failed" || item.tool_call_id)continue;

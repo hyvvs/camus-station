@@ -78,7 +78,7 @@ function Recent({Save,scope}){
   const waiting=Object.keys(historyGroups).filter(k=>!state[k]);
   const errors=Object.keys(historyGroups).filter(k=>state[k]?.error);
   return <>
-    <p>{scope ? "Chats and notebooks in this workspace. Open a chat to review its replies and files." :
+    <p>{scope ? "Chats and notebooks in this workspace. Change branches in Chat to review other replies and files." :
       "Originals in General. Open a conversation to see its replies. Saving a copy leaves the original in place."}</p>
     <div className={css.tools}>
       <label className={css.search}><input type="search" aria-label="Search originals" placeholder="Find a session or output"
