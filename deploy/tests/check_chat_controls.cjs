@@ -209,8 +209,14 @@ async function run(base, out) {
     const md={name:"SKILL.md",mimeType:"text/markdown",buffer:Buffer.from(
       '---\nname: my-study-check\ndescription: "Compare observations and examples."\n---\n\nFirst ask which example to study.\nThen request a contrast.\n')};
     await form.getByLabel("Skill handle").fill("draft");
+    const transcript=base+"/native/tutor/api/sessions/synthetic-draft?dt_workspace=";
+    const outputPath="/files/outputs/workspace/chat/chat/sample/exec/notes.md";
+    const pageSource='<h2>Floating ice</h2><p>Density matters.</p><script>window.injected=1</script><img src="/unrequested-pixel">';
+    const sourceChat=base+"/native/tutor/api/sessions/synthetic-artifacts?dt_workspace=";
+    const sourceFile=base+"/native/tutor"+outputPath+"?dt_workspace=";
+    let fileReads=0,pixel=0;
+    const countFiles=req=>{if(req.url()===sourceFile)fileReads++;};
     if(process.env.CAMUS_CHECK_SKILL_BUILDER==="1"){
-      const transcript=base+"/native/tutor/api/sessions/synthetic-draft?dt_workspace=";
       let sent=0,loads=0;
       const track=req=>{
         if(req.method()==="POST" && /skill-library\/(review|install)/.test(req.url()))sent++;
@@ -257,6 +263,25 @@ async function run(base, out) {
       const original=await page.evaluate(async url=>(await (await fetch(url,{cache:"no-store"})).json()).messages.map(m=>m.content),transcript);
       assert.deepEqual(original,["Private example","Ask for a counterexample.","Give a hint.","Try this later."]);
       page.off("request",track);
+      page.on("request",countFiles);
+      await page.route(base+"/unrequested-pixel",route=>{pixel++;return route.abort();});
+      await form.getByRole("button",{name:"From a chat"}).click();
+      await panel.getByRole("button",{name:"Generated example"}).click();
+      await panel.getByRole("checkbox",{name:/Floating ice/}).check();
+      const generated=panel.getByRole("region",{name:"Generated files and pages"});
+      await generated.getByLabel("Label for Chat page.html").fill("Density");
+      for(const kind of ["file","page"]){
+        const saving=page.waitForRequest(r=>r.url()===base+"/gateway/skill-library/saved/save");
+        await generated.getByRole("button",{name:"Link "+kind,exact:true}).click();
+        const value=(await saving).postDataJSON();
+        assert.equal(value.sourceId,"synthetic-artifacts");
+        assert.match(value.artifactId,/^[0-9a-f]{64}$/);
+        assert.equal(value.kind,kind);
+        assert(!JSON.stringify(value).includes("notes.md") && !value.text);
+        await generated.getByText("Saved in Skills",{exact:true}).nth(kind==="file"?0:1).waitFor();
+      }
+      assert.equal(fileReads,0);
+      await panel.getByRole("button",{name:"Cancel selection"}).click();
       assert.equal(sent,0);
       console.log("Explicit message selection, draft review and offline Markdown export passed at three widths");
     }
@@ -396,6 +421,59 @@ async function run(base, out) {
       await library.getByText("Saved versions and outputs",{exact:true}).click();
       const savedItems=library.getByRole("region",{name:"Saved items"});
       const savedButton=name=>savedItems.getByRole("button",{name}).click();
+      await savedButton(/^Files & pages$/);
+      const findLink=savedItems.getByLabel("Find saved links");
+      await findLink.fill("density");
+      assert(!await savedItems.getByRole("button",{name:/^Generated file/}).count());
+      await savedButton(/^Density/);
+      const preview=savedItems.getByRole("region",{name:"Linked output"});
+      await preview.getByText(/Density matters/).waitFor();
+      assert(!await preview.locator("img,script,iframe").count());
+      assert(!await preview.getByText(/injected/).count());
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:900});
+        const area=await preview.boundingBox();
+        assert(area && area.x>=0 && area.x+area.width<=width+1,"Preview width");
+        await preview.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        await page.screenshot({path:path.join(out,"page-preview-"+width+".png")});
+      }
+      await page.setViewportSize({width:1440,height:900});
+      const downloadOutput=async(label,name,content)=>{
+        const saving=page.waitForEvent("download");
+        await savedButton(label);
+        const file=await saving;
+        assert.equal(file.suggestedFilename(),name);
+        assert.equal(require("node:fs").readFileSync(await file.path(),"utf8"),content);
+        await file.delete();
+      };
+      await downloadOutput(/^Download page source$/,"Chat page.html.txt",pageSource);
+      assert.equal(pixel,0);
+      await findLink.fill("");
+      await savedButton(/^Generated file/);
+      await preview.getByText("Ice expands.").waitFor();
+      await downloadOutput(/^Download file$/,"notes.md","Ice expands.");
+      assert.equal(fileReads,1);
+      assert.equal(await preview.getByRole("link",{name:"Open in Chat"}).getAttribute("href"),"/chat/synthetic-artifacts?dt_workspace=");
+      await page.route(sourceChat,route=>route.fulfill({json:{id:"synthetic-artifacts",content_workspace_id:"",
+        messages:[{role:"assistant",content:"Withdrawn",hidden:true}]}}));
+      await savedButton(/^Check again$/);
+      await preview.getByRole("alert").waitFor();
+      assert(!await preview.locator("pre").count());
+      assert.equal(fileReads,1);
+      await savedButton(/^Remove$/);
+      await savedButton(/^Remove link$/);
+      await savedItems.getByRole("button",{name:/^Generated file/}).waitFor({state:"detached"});
+      await savedButton(/^Density/);
+      await preview.getByRole("alert").waitFor();
+      await savedButton(/^Remove$/);
+      await savedButton(/^Remove link$/);
+      await savedItems.getByRole("button",{name:/^Density/}).waitFor({state:"detached"});
+      await page.unroute(sourceChat);
+      page.off("request",countFiles);
+      assert.equal(await page.evaluate(async url=>await (await fetch(url,{cache:"no-store"})).text(),sourceFile),"Ice expands.");
+      await page.unroute(base+"/unrequested-pixel");
+      await savedButton(/^All saved$/);
+      console.log("Generated file and page links, text-only rendering, withdrawal and removal passed at three widths");
       await savedButton(/^Chat replies/);
       assert.equal((await savedItems.locator("pre").textContent()).trim(),"Ask for a counterexample.");
       await savedButton(/^Chat trial/);
@@ -521,11 +599,34 @@ async function run(base, out) {
       await offer.getByRole("alert").waitFor();
       assert.equal(await input.inputValue(),"Keep existing text");
       await offer.getByLabel("Study topic").fill("Why does ice float?");
+      await offer.getByText("Study options",{exact:true}).click();
+      await offer.getByRole("combobox",{name:"Activity",exact:true}).selectOption("compare");
+      await offer.getByRole("button",{name:"Add to draft"}).click();
+      await offer.getByRole("alert").waitFor();
+      assert.equal(await input.inputValue(),"Keep existing text");
+      await offer.getByLabel("Compare with").fill("oil");
+      await offer.getByRole("combobox",{name:"Current level",exact:true}).selectOption("beginner");
+      assert.equal(await offer.getByLabel("Draft preview").textContent(),"Why does ice float?\nActivity: Compare with oil\nLevel: Beginner");
+      async function checkOffer(target,name){
+        for(const width of [1440,390,320]){
+          await second.setViewportSize({width,height:900});
+          await target.getByLabel("Draft preview").waitFor();
+          await target.getByRole("button",{name:"Add to draft"}).scrollIntoViewIfNeeded();
+          const area=await target.boundingBox();
+          assert(area && area.x>=-1 && area.x+area.width<=width+1,name+" launcher width "+width);
+          assert(await target.evaluate(node=>node.scrollWidth<=node.clientWidth+1),name+" launcher overflow "+width);
+          await second.screenshot({path:path.join(out,"launch-"+name+"-"+width+".png")});
+        }
+        await second.setViewportSize({width:1280,height:720});
+      }
+      await checkOffer(offer,"chat");
+      assert.equal(await offer.getByLabel("Compare with").inputValue(),"oil");
+      assert.equal(await offer.getByRole("combobox",{name:"Current level",exact:true}).inputValue(),"beginner");
       const next=second.waitForResponse(r=>r.url()===base+"/gateway/skill-library/select");
       await offer.getByRole("button",{name:"Add to draft"}).click();
       assert.equal((await (await next).json()).versionRef,versionRef);
       await offer.waitFor({state:"hidden"});
-      assert.equal(await input.inputValue(),"Keep existing text\nWhy does ice float?");
+      assert.equal(await input.inputValue(),"Keep existing text\nWhy does ice float?\nActivity: Compare with oil\nLevel: Beginner");
       await second.locator(".camus-skill-menu:visible > summary").click();
       const picked=second.locator('.camus-skill-menu:visible [role="option"][aria-selected="true"]').filter({hasText:handle});
       await picked.waitFor();
@@ -537,11 +638,14 @@ async function run(base, out) {
         const draft=second.getByTestId("pro-launch-prompt");
         await draft.fill("Keep my question");
         const confirm=second.locator('[data-camus-skill-offer="classroom"]:visible');
-        await confirm.getByLabel("Study topic").fill("What makes ice expand?");
+        await confirm.getByLabel("Study topic").fill("What makes ice expand? --mode quiz --count 3");
+        await confirm.getByLabel("Draft preview").waitFor();
+        await checkOffer(confirm,"classroom");
         await confirm.getByRole("button",{name:"Add to draft"}).click();
         await draft.locator('[data-chip="skill"]').waitFor();
         assert((await draft.innerText()).includes("Keep my question"));
         assert((await draft.innerText()).includes("What makes ice expand?"));
+        assert((await draft.innerText()).includes("Questions: 3"));
         await second.goto(base+"/skills",{waitUntil:"domcontentloaded"});
       }
       await candidate.waitFor();

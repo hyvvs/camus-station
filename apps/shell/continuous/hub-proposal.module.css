@@ -6,6 +6,8 @@
   align-items:center;
   gap:4px 12px;
   flex-wrap:wrap;
+  max-height:55dvh;
+  overflow:auto;
   padding:10px;
   margin:4px 0 8px;
   color:var(--text);

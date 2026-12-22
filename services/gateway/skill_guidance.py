@@ -90,7 +90,13 @@ def public(row):
 WORKERS = {"classroom": ("classroom", "classroom-agent", "socratic"),
            "partner": ("tutor", "private-partner", "coach"),
            "save": ("tutor", "private-partner-answer", "save"),
-           "telegram": ("tutor", "linked-telegram-direct", "telegram")}
+           "telegram": ("tutor", "linked-telegram-direct", "telegram"),
+           "slack": ("tutor", "linked-slack-direct", "slack"),
+           "mattermost": ("tutor", "linked-mattermost-direct", "mattermost")}
+WRITERS = {"save": "partner"}
+for channel in ("telegram", "slack", "mattermost"):
+    WRITERS["save-" + channel] = channel
+    WORKERS["save-" + channel] = ("tutor", "linked-" + channel + "-answer", "save-" + channel)
 
 
 def worker_offer(policy, owner, record, grant, worker):
@@ -101,8 +107,8 @@ def worker_offer(policy, owner, record, grant, worker):
     # Only the built-in private answer writer gets a write capability. Bind it
     # to the parent approval epoch so re-enabling a Partner cannot revive it.
     parent = None
-    if worker == "save":
-        parent, _ = worker_offer(policy, owner, record, grant, "partner")
+    if worker in WRITERS:
+        parent, _ = worker_offer(policy, owner, record, grant, WRITERS[worker])
         grant = ReviewedSkill(grant.skill_id, grant.version, frozenset({"workspace-write"}),
                               verified_source=grant.verified_source)
     path = [engine, [[actor, grant.skill_id, grant.version, sorted(grant.capabilities), None]],
@@ -115,6 +121,8 @@ def worker_offer(policy, owner, record, grant, worker):
     offer = dict(worker=worker, skillId=grant.skill_id, token="worker:" + scoped.key(),
                  blocked=blocked or not record["enabled"] or bool(parent and not parent["approved"]),
                  approved=False)
+    if parent:
+        offer["savesFor"] = parent["worker"]
     if explicit and not offer["blocked"] and decision.status == "approved":
         pin = stamp(owner, scoped.key(), stamps)
         offer.update(approved=True, id="cs-" + slug + "-" + pin[:20], versionRef="sha256:" + pin)
@@ -149,10 +157,9 @@ def available(config, owner, engine, ids=None):
         return []
     worker = engine
     if private_turn:
-        if ids[0].startswith("cs-save-"):
-            worker = "save"
-        elif ids[0].startswith("cs-telegram-"):
-            worker = "telegram"
+        slug = ids[0][3:-21]
+        worker = next((name for name, (_, _, code) in WORKERS.items()
+                       if name != "classroom" and code == slug), "partner")
     registry = SkillRegistry(config.state_dir / "skills")
     policy = SkillPermissions(config.state_dir / "skill-permissions")
     with packages_lock, policy_lock:

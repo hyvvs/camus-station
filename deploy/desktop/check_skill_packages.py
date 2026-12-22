@@ -152,7 +152,7 @@ with httpx.Client(base_url='http://gateway:8000', timeout=5, trust_env=False) as
             assert not ok
         else:
             assert ok and len(answer)>100
-        if alias.startswith(("cs-save-", "cs-telegram-")):
+        if alias.startswith(("cs-save-", "cs-telegram-", "cs-slack-", "cs-mattermost-")):
             import os
             result = client.post("/internal/skills/partner-answer",
                 headers={"X-Camus-Reader":os.environ["GATEWAY_INTERNAL_SECRET"]},
@@ -178,10 +178,12 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
             grants[actor] = change_grant(before_headers, actor, "always-allow")
         copies = []
         if not upgrade:
-            for actor in ("save","telegram"):
+            for actor in ("save","telegram","slack","mattermost","save-telegram","save-slack","save-mattermost"):
                 grants[actor] = change_grant(before_headers, actor, "always-allow")
             for data in [dict(kind="version",handle="my-restored",description="Test",instructions="Study one."),
                          dict(kind="version",handle="my-restored",description="Test",instructions="Study two."),
+                         dict(kind="page",sourceId="chat_1",artifactId="b"*64),
+                         dict(kind="file",sourceId="chat_1",artifactId="c"*64),
                          dict(kind="classroom",text="Simulated Classroom result.")]:
                 ref = hub("saved/save", data, before_headers)
                 copies.append((dict(id=ref["id"],revision=ref["revision"]), data))
@@ -209,10 +211,12 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
                 hub("saved/remove",ref,headers)
                 hub("saved/open",ref,headers,409)
             if copies:
-                answer, = [r for r in hub("saved/list",{},headers) if r["kind"]=="partner"]
-                ref = dict(id=answer["id"],revision=answer["revision"])
-                assert hub("saved/open",ref,headers)["text"] == "One reviewed answer"
-                hub("saved/remove",ref,headers)
+                answers = [r for r in hub("saved/list",{},headers) if r["kind"]=="partner"]
+                assert sorted(r["channel"] for r in answers) == ["mattermost","partner","slack","telegram"]
+                for answer in answers:
+                    ref = dict(id=answer["id"],revision=answer["revision"])
+                    assert hub("saved/open",ref,headers)["text"] == "One reviewed answer"
+                    hub("saved/remove",ref,headers)
                 print("Versions and outputs restored independently with the original content",flush=True)
             for actor in reversed(grants):
                 change_grant(headers, actor, "revoke")

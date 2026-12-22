@@ -1,7 +1,7 @@
 """Owner-selected snapshots in the existing encrypted record store.
 
 The Partner writer has one operation. It cannot read, choose a path, replace
-a record, or save on behalf of an external channel.
+a record, or use another channel's approval.
 """
 from datetime import datetime, timezone
 import hmac
@@ -13,7 +13,7 @@ from fastapi import Depends, HTTPException, Request, Response
 
 from credential_vault import RevisionConflict
 from personal_skills import instructions, validate
-from skill_guidance import available, packages_lock, policy_lock, stamp
+from skill_guidance import WRITERS, available, packages_lock, policy_lock, stamp
 from skill_registry import SkillNotFound
 
 KIND = "skill-shelf"
@@ -36,6 +36,21 @@ def snapshot(data):
         handle, description, body, _ = validate({k:v for k,v in data.items() if k != "kind"} |
                                                 {"destinations":["tutor"]})
         return dict(kind=kind, handle=handle, description=description, instructions=body)
+    if kind in ("file", "page") and set(data) - {"label"} == {"kind", "sourceId", "artifactId"}:
+        # A bookmark is not a read grant. Resolve it against the current
+        # visible reply and authenticated file route on every open.
+        source, artifact = data["sourceId"], data["artifactId"]
+        if (isinstance(source, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,256}", source)
+                and isinstance(artifact, str) and KEY.fullmatch(artifact)):
+            link = dict(kind=kind, sourceId=source, artifactId=artifact)
+            if "label" in data:
+                label = data["label"]
+                if (not isinstance(label, str) or not 1 <= len(label.strip()) <= 80 or
+                        re.search(r"[\x00-\x1f\x7f\ud800-\udfff]", label)):
+                    raise HTTPException(400, "Use a short private label.")
+                link["label"] = label.strip()
+            return link
+        raise HTTPException(400, "Choose a file or page from Chat.")
     if kind in ("lessons", "notes", "skills") and set(data) == {"kind", "sourceId"}:
         # IDs are opaque catalog keys. The reader must resolve them against
         # the current list. Never save a destination URL, title or source text.
@@ -61,7 +76,7 @@ def store(vault, owner, key, fields):
 
 
 def summary(row):
-    return {k:row[k] for k in ("id", "revision", "kind", "savedAt", "handle", "description", "sourceId") if k in row}
+    return {k:row[k] for k in ("id", "revision", "kind", "savedAt", "handle", "description", "sourceId", "channel", "label") if k in row}
 
 
 def register_outputs(app, library, csrf, current):
@@ -76,7 +91,8 @@ def register_outputs(app, library, csrf, current):
         data = await instructions(request, limit=280*1024)
         alias, run = data.get("id"), data.get("run")
         if (set(data) != {"owner","id","run","text"} or data["owner"] != cfg.local_username
-                or not isinstance(alias, str) or not re.fullmatch("cs-save-[0-9a-f]{20}", alias)
+                or not isinstance(alias, str) or not re.fullmatch("cs-[a-z-]+-[0-9a-f]{20}", alias)
+                or alias[3:-21] not in WRITERS
                 or not isinstance(run, str) or not KEY.fullmatch(run)):
             raise HTTPException(409, "Check the private Partner selection.")
         owner = cfg.local_subject
@@ -86,7 +102,7 @@ def register_outputs(app, library, csrf, current):
                 if not available(cfg, owner, "partner", [alias]):
                     raise HTTPException(409, "Review Partner saving in Skills.")
                 store(app.state.connection_vault, owner, stamp(owner, alias, run),
-                      dict(kind="partner", text=answer))
+                      dict(kind="partner", channel=WRITERS[alias[3:-21]], text=answer))
         except (ValueError, KeyError, OSError, StorageError, SkillNotFound):
             raise HTTPException(409, "Could not save this answer.") from None
         return {"saved": True}

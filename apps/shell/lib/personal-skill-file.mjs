@@ -21,7 +21,11 @@ export function draftMessages(chat,id){
        item.status==="error" || item.status==="failed" || item.tool_call_id)continue;
     const value=item.content.replace(/\r\n?/g,"\n");
     const text=(item.role==="user"? value.replace(/^Use the installed merge-socratic-tutor-[a-f0-9]{12} skill for this turn\. Read its guidance with read_skill before answering\.\n\n/,""):value).trim();
-    if(text)result.push({role:item.role,text});
+    const generated=item.role==="assistant" && Array.isArray(item.attachments) ?
+      item.attachments.filter(file=>file?.generated===true && typeof file.url==="string" &&
+        !file.hidden && !file.internal && !file.workspace_id && !file.workspace_item_id &&
+        /^\/(?:native\/tutor\/)?files\/outputs\//.test(file.url)).map(file=>file.url) : [];
+    if(text || generated.length)result.push({role:item.role,text,...(generated.length?{generated}:{})});
   }
   return result;
 }
@@ -29,7 +33,7 @@ export function draftMessages(chat,id){
 // Exports are inert plain text. Hidden and tool-only records never enter draftMessages.
 export function exportReplies(messages,indices){
   const wanted=new Set(indices);
-  const output=messages.filter((row,i)=>wanted.has(i) && row.role==="assistant")
+  const output=messages.filter((row,i)=>wanted.has(i) && row.role==="assistant" && row.text)
     .map(row=>row.text).join("\n\n");
   if(!output || new TextEncoder().encode(output).length>1024*1024)
     throw Error("Choose up to 1 MiB of replies.");
@@ -37,7 +41,7 @@ export function exportReplies(messages,indices){
 }
 
 export function draftExcerpt(messages,indices){
-  const text=messages.filter((_,i)=>indices.includes(i)).map(m=>m.text).join("\n\n");
+  const text=messages.filter((row,i)=>indices.includes(i) && row.text).map(m=>m.text).join("\n\n");
   if(!text || /^---[ \t]*(\n|$)/.test(text) || /[\0\ud800-\udfff]/u.test(text) ||
      new TextEncoder().encode(text).length>65536)throw Error("Select up to 64 KiB of plain instructions without a file header.");
   return text;

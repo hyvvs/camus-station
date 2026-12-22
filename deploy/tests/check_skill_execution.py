@@ -897,10 +897,12 @@ else:
             assert guard._delivery_key(runner, msg) is None
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("network", ["telegram","slack","mattermost"])
     @pytest.mark.parametrize("case", ["save","failed-write","write-revoked","channel","group","unlinked",
                                       "wrong-chat","web-prefix","missing-event","unlink","relink","channel-save",
-                                      "outbound","late-unlink","queued-relink","cancel-write","error-write"])
-    async def test_partner_restricted_workers(partners_root, fake_orchestrator, monkeypatch, case):
+                                      "outbound","late-unlink","queued-relink","cancel-write","error-write","linked-write","linked-cancel",
+                                      "linked-withdraw","other-channel","event-change"])
+    async def test_partner_restricted_workers(partners_root, fake_orchestrator, monkeypatch, case, network):
         import httpx
         from deeptutor.multi_user.context import get_current_user
         from deeptutor.services.partners import links, interaction
@@ -909,16 +911,49 @@ else:
         runner = _runner(partners_root, PartnerConfig(name="Ada"))
         writing = case in ("save","failed-write","write-revoked","cancel-write","error-write")
         saving, web = writing or case == "channel-save", writing or case == "web-prefix"
-        alias = ("cs-save-" if saving else "cs-telegram-") + "4"*20
-        msg = _msg("@"+alias+" Help", channel="web" if web else "telegram")
+        channel = ("slack" if network != "slack" else "telegram") if case == "other-channel" else network
+        prefix = "save" if saving else ("save-" if case.startswith("linked-") else "") + channel
+        alias = "cs-" + prefix + "-" + "4"*20
+        msg = _msg("@"+alias+" Help", channel="web" if web else network)
         msg.sender_id = "web" if web else "42|student"
         msg.chat_id = "46" if case == "wrong-chat" else "42"
         msg.metadata.update(user_id=42, is_group=case == "group", message_id=91)
         if case == "missing-event":
             del msg.metadata["message_id"]
+        if not web and network != "telegram":
+            msg.sender_id, msg.chat_id = "student", "direct"
+            if network == "slack":
+                event = dict(user="other" if case == "wrong-chat" else msg.sender_id, channel=msg.chat_id,
+                             type="message",channel_type="im",ts="" if case=="missing-event" else "1234.560000")
+                msg.metadata = dict(slack=dict(event=event,channel_type="channel" if case=="group" else "im"))
+            else:
+                msg.metadata = dict(mattermost=dict(channel_type="G" if case=="group" else "D",
+                                                    post_id=None if case=="missing-event" else "f"*26))
+                if case=="wrong-chat":
+                    msg.metadata["message_id"] = "ambiguous"
+            if case in ("linked-write","linked-withdraw","linked-cancel","outbound","late-unlink","queued-relink"):
+                # Exercise the actual inbound adapters without starting any
+                # client. Capture their envelopes exactly as the bus sees them.
+                from deeptutor.partners.bus.queue import MessageBus
+                from unittest.mock import AsyncMock
+                bus = MessageBus()
+                config = {"allow_from":[msg.sender_id], "enabled":True}
+                if network == "slack":
+                    from deeptutor.partners.channels.slack import SlackChannel
+                    socket = AsyncMock()
+                    request = SimpleNamespace(type="events_api",envelope_id="sample",
+                        payload={"event":{**event, "text":msg.content}})
+                    await SlackChannel(config,bus)._on_socket_request(socket, request)
+                    socket.send_socket_mode_response.assert_awaited_once()
+                else:
+                    from deeptutor.partners.channels.mattermost import MattermostChannel
+                    post = dict(id="f"*26,user_id=msg.sender_id,channel_id=msg.chat_id,message=msg.content)
+                    await MattermostChannel(config,bus)._handle_posted({"channel_type":"D","post":json.dumps(post)})
+                msg = await asyncio.wait_for(bus.consume_inbound(),timeout=1)
+                assert msg.channel == network and msg.content == "@"+alias+" Help"
         def link():
             code = links.issue_link_code(runner.partner_id, actor.id)
-            assert links.redeem_link_code(runner.partner_id, code.code, channel="telegram",
+            assert links.redeem_link_code(runner.partner_id, code.code, channel=network,
                                           sender_id=msg.sender_id) == actor.id
         if not web and case != "unlinked":
             record = identity.save_user("learner", "fixture", "admin")
@@ -940,19 +975,26 @@ else:
             else:
                 assert path == "/internal/skills/instructions/partner"
                 assert json == {"owner":actor.username, "ids":[alias]}
-                if case == "write-revoked" and calls:
+                if case in ("write-revoked","linked-withdraw") and calls:
                     code = 409
                 value = [dict(id=alias,versionRef="sha256:"+"4"*64,body="Ask.")]
             return httpx.Response(code, request=httpx.Request("POST","http://gateway"), json=value)
         async def handle(self, context):
             assert "Ask." in context.skills_manifest
             calls.append(1)
-            if case == "cancel-write":
+            if case in ("cancel-write","linked-cancel"):
                 raise asyncio.CancelledError
             if case == "error-write":
                 raise RuntimeError("Simulated model error")
+            if case == "event-change":
+                if network=="telegram":
+                    msg.metadata["message_id"] += 1
+                elif network=="slack":
+                    msg.metadata["slack"]["event"]["ts"] = "4321.987654"
+                else:
+                    msg.metadata["mattermost"]["post_id"] = "c"*26
             if case in ("unlink","relink"):
-                links.remove_link(runner.partner_id, actor.id, links.link_key("telegram", msg.sender_id))
+                links.remove_link(runner.partner_id, actor.id, links.link_key(network, msg.sender_id))
                 if case == "relink":
                     link()
             for item in finish("One answer"):
@@ -960,7 +1002,7 @@ else:
         monkeypatch.setattr(httpx.Client, "post", request)
         monkeypatch.setattr(fake_orchestrator, "handle", handle)
         guard.stage_delivery(runner, msg)
-        if case == "cancel-write":
+        if case in ("cancel-write","linked-cancel"):
             with pytest.raises(asyncio.CancelledError):
                 await runner.process_message(msg)
             assert not writes and not runner._store_for(msg).conversation_history(msg.session_key)
@@ -975,11 +1017,11 @@ else:
                 published.append(frame.content)
             async def mirror(inbound, frame):
                 if case == "late-unlink" and frame["type"] == "done":
-                    links.remove_link(runner.partner_id, actor.id, links.link_key("telegram", msg.sender_id))
+                    links.remove_link(runner.partner_id, actor.id, links.link_key(network, msg.sender_id))
             monkeypatch.setattr(runner.bus, "publish_outbound", send)
             runner.on_channel_activity = mirror
             if case == "queued-relink":
-                links.remove_link(runner.partner_id, actor.id, links.link_key("telegram", msg.sender_id))
+                links.remove_link(runner.partner_id, actor.id, links.link_key(network, msg.sender_id))
                 link()
             await runner._handle_inbound(msg)
             assert ("One answer" in str(published)) == (case == "outbound")
@@ -987,14 +1029,15 @@ else:
             assert not writes
             return
         answer = await runner.process_message(msg)
-        if case in ("save","failed-write"):
+        if case in ("save","failed-write","linked-write"):
             row, = writes
             assert len(row["run"]) == 64 and row == dict(owner=actor.username,id=alias,run=row["run"],text="One answer")
             assert answer.startswith("One answer") and ("saved items" in answer) == (case=="failed-write")
         else:
             assert not writes
             assert answer == ("One answer" if case == "channel" else guard._STOP)
-        assert bool(calls) == (case in ("save","failed-write","write-revoked","channel","unlink","relink"))
+        assert bool(calls) == (case in ("save","failed-write","write-revoked","channel","unlink","relink",
+                                       "event-change","linked-write","linked-withdraw"))
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("change", ["none","queued","stream","missing","channel","group","shared",

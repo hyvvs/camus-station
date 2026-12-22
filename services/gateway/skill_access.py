@@ -103,7 +103,7 @@ def register_access(app, config, csrf, current):
                     for worker, (engine, _, _) in WORKERS.items():
                         if ready(engine) and (engine != "tutor" or len(config.internal_secret) >= 32):
                             offer, scoped = worker_offer(policy, owner, row, grant, worker)
-                            if worker != "save" or not offer["blocked"]:
+                            if not offer.get("savesFor") or not offer["blocked"]:
                                 workers[offer["token"]] = (offer, scoped)
                 if grant.verified_source:
                     sources.add(grant.verified_source)

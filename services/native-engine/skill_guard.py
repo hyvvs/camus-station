@@ -315,7 +315,12 @@ class _AgentLease(_Lease):
                 raise RuntimeError(_STOP)
 
 
-_COACH = re.compile(r"@(cs-(?:coach|save|telegram)-[0-9a-f]{20})(?=\s|$)")
+_COACH = re.compile(r"@(cs-(?:coach|save|(?:save-)?(?:telegram|slack|mattermost))-[0-9a-f]{20})(?=\s|$)")
+
+
+def _coach_channel(alias):
+    code = alias[3:-21]
+    return "web" if code in ("save", "coach") else code.removeprefix("save-")
 
 
 def _read_coach(client, owner, alias):
@@ -335,21 +340,47 @@ def _read_coach(client, owner, alias):
         raise RuntimeError(_STOP) from None
 
 
-def _telegram_link(runner, msg):
+def _linked_direct(runner, msg, alias):
     """Use only the original adapter's private sender and live native account link."""
     from deeptutor.services.partners.links import linked_user_id, list_links, link_key
     from deeptutor.services.partners.interaction import actor_for_account
     meta, sender = msg.metadata or {}, msg.sender_id
-    user, event = meta.get("user_id"), meta.get("message_id")
-    if (msg.channel != "telegram" or meta.get("is_group") is not False or meta.get("is_forum")
-            or type(user) is not int or user <= 0 or type(event) is not int or event <= 0
-            or str(user) != str(msg.chat_id) or not isinstance(sender, str)
-            or sender.split("|", 1)[0] != str(user)):
+    channel = _coach_channel(alias)
+    if (msg.channel != channel or meta.get("is_group") or not isinstance(sender, str)
+            or not sender.strip() or not isinstance(msg.chat_id, str) or not msg.chat_id.strip()):
         raise RuntimeError(_STOP)
-    account = linked_user_id(runner.partner_id, "telegram", sender)
+    if channel == "telegram":
+        user, event = meta.get("user_id"), meta.get("message_id")
+        if (meta.get("is_group") is not False or meta.get("is_forum")
+                or type(user) is not int or user <= 0 or type(event) is not int or event <= 0
+                or str(user) != msg.chat_id or sender.split("|", 1)[0] != str(user)):
+            raise RuntimeError(_STOP)
+    else:
+        # The adapters retain different native proofs of a direct message.
+        # Absence of group metadata alone is never sufficient.
+        envelope = meta.get(channel)
+        if not isinstance(envelope, dict) or any(k in meta for k in ("message_id","event_id","client_submission_id")):
+            raise RuntimeError(_STOP)
+        if channel == "slack":
+            item = envelope.get("event")
+            if (not isinstance(item, dict) or item.get("type") != "message"
+                    or item.get("subtype") or item.get("bot_id") or item.get("user") != sender
+                    or item.get("channel") != msg.chat_id or item.get("channel_type") != "im"
+                    or envelope.get("channel_type") != "im"):
+                raise RuntimeError(_STOP)
+            event = item.get("ts")
+            if not isinstance(event, str) or not re.fullmatch(r"[0-9]{1,16}\.[0-9]{1,9}", event):
+                raise RuntimeError(_STOP)
+        elif channel == "mattermost" and envelope.get("channel_type") == "D":
+            event = envelope.get("post_id")
+            if not isinstance(event, str) or not re.fullmatch("[a-z0-9]{26}", event):
+                raise RuntimeError(_STOP)
+        else:
+            raise RuntimeError(_STOP)
+    account = linked_user_id(runner.partner_id, channel, sender)
     if not account or not msg.actor or account != msg.actor.id or actor_for_account(account) != msg.actor:
         raise RuntimeError(_STOP)
-    key = link_key("telegram", sender)
+    key = link_key(channel, sender)
     links = list_links(runner.partner_id, account)
     epoch = next((r.get("linked_at") for r in links if r["key"] == key), None)
     if not epoch:
@@ -364,8 +395,8 @@ def _direct_coach(runner, msg, options):
     match = _COACH.match(msg.content or "")
     if not match:
         return None
-    if match[1].startswith("cs-telegram-"):
-        _telegram_link(runner, msg)
+    if _coach_channel(match[1]) != "web":
+        _linked_direct(runner, msg, match[1])
         actor = msg.actor
     else:
         actor = get_current_user_or_none()
@@ -464,8 +495,8 @@ def _receipt(key, stamp, *, read_only=False):
 def _route(runner, msg):
     marker = _COACH.match(msg.content or "")
     extra = ()
-    if marker and marker[1].startswith("cs-telegram-"):
-        extra = (_telegram_link(runner, msg),)
+    if marker and _coach_channel(marker[1]) != "web":
+        extra = (_linked_direct(runner, msg, marker[1]),)
     return _digest(runner.partner_id, msg.channel, msg.chat_id, msg.sender_id,
                    msg.session_key, getattr(msg.actor, "id", None),
                    (marker[1], getattr(msg.actor, "username", None)) if marker else None, *extra)
@@ -487,8 +518,8 @@ def stage_delivery(runner, msg):
         if key:
             marker = _COACH.match(msg.content or "")
             extra = [marker[1]] if marker else []
-            if marker and marker[1].startswith("cs-telegram-"):
-                extra.append(_telegram_link(runner, identity))
+            if marker and _coach_channel(marker[1]) != "web":
+                extra.append(_linked_direct(runner, identity, marker[1]))
             stamp = _digest(scope, actor, msg.session_key, sorted(pins.items()), *extra)[7:].encode()
             _receipt(key, stamp)
         msg._camus_delivery = (actor, (scope, pins), _route(runner, identity))
@@ -565,7 +596,7 @@ def save_answer(runner, msg, final):
     if not getattr(msg, "_camus_can_save", False) or not getattr(msg, "_camus_coach", None):
         return final
     owner, alias, _ = msg._camus_coach
-    if not alias.startswith("cs-save-") or not final or msg.channel != "web":
+    if not alias.startswith("cs-save-") or not final or msg.channel != _coach_channel(alias):
         return final
     import httpx
     if not current_delivery(runner, msg):

@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect,useRef,useState} from "react";
+import {ArtifactViewer} from "./skill-artifacts.jsx";
 import {RefreshCw} from "lucide-react";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {catalogUrl,projectCatalog} from "../lib/home-study.mjs";
@@ -20,23 +21,24 @@ export function saveMarkdown(skill){
 }
 
 const savedPath="/skill-library/saved/";
-const savedLabels={tutor:"Chat trial",classroom:"Classroom trial",partner:"Partner answer",replies:"Chat replies"};
+const answerLabels={slack:"Slack answer",mattermost:"Mattermost answer",telegram:"Telegram answer"};
+const savedLabels={file:"Generated file",page:"Generated page",tutor:"Chat trial",classroom:"Classroom trial",partner:"Partner answer",replies:"Chat replies"};
 
-export function SaveCopy({label,read,disabled}){
+export function SaveCopy({label,read,disabled,onSaved}){
   const [busy,working]=useState(false),[error,warn]=useState(""),[done,mark]=useState(false);
   useEffect(()=>{
     if(!done)return;
-    const removed=event=>{if(event.detail===done)mark(false);};
+    const removed=event=>{if(event.detail===done){mark(false);onSaved?.(false);}};
     window.addEventListener("camus:removed-skill-copy",removed);
     return ()=>window.removeEventListener("camus:removed-skill-copy",removed);
-  },[done]);
+  },[done,onSaved]);
   async function save(){
     working(true);warn("");
     try{
       let value;
       try{value=read();}catch(e){warn(e.message);return;}
       const saved=await gatewayPost(savedPath+"save",value);
-      mark(saved.id);
+      mark(saved.id);onSaved?.(true);
       window.dispatchEvent(new Event("camus:saved-skill-copy"));
     }catch(e){warn(e.status ? e.message : "Couldn’t confirm saving. Check saved items before retrying.");}
     finally{working(false);}
@@ -141,7 +143,10 @@ export function SavedItems({restore,disabled}){
     window.addEventListener("camus:saved-skill-copy",refresh);
     return ()=>{request.current++;window.removeEventListener("camus:saved-skill-copy",refresh);};
   },[open]);
-  const filtered=rows.filter(r=>!filter || (filter==="version")===(r.kind==="version"));
+  const [query,search]=useState("");
+  const generated=kind=>kind==="file" || kind==="page";
+  const filtered=rows.filter(r=>filter==="generated" ? generated(r.kind) &&
+    (r.label || savedLabels[r.kind]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()) : !filter || (filter==="version")===(r.kind==="version"));
   return <details className={css.excerpt+" "+css.saved} open={open}
     onToggle={e=>{if(e.target===e.currentTarget){
       toggle(e.currentTarget.open);
@@ -150,33 +155,37 @@ export function SavedItems({restore,disabled}){
     <summary>Saved versions and outputs</summary>
     {open && <section aria-label="Saved items">
       <div className={css.tools}>
-        {[["","All saved"],["version","Versions"],["output","Outputs"]].map(([key,title])=>
+        {[["","All saved"],["version","Versions"],["output","Outputs"],["generated","Files & pages"]].map(([key,title])=>
           <button type="button" key={key} aria-pressed={filter===key} disabled={busy}
-            onClick={()=>{choose("");select(key);show(null);confirm(false);}}>{title}</button>)}
+            onClick={()=>{choose("");search("");select(key);show(null);confirm(false);}}>{title}</button>)}
         <button type="button" aria-expanded={!!picker} disabled={busy}
           onClick={()=>{choose(picker?"":"lessons");select("");confirm(false);show(null);}}>
           {picker?"Close picker":"Link original"}</button>
         <button type="button" aria-label="Refresh saved items" disabled={busy} onClick={()=>act("list")}><RefreshCw size={16}/></button>
       </div>
+      {filter==="generated" && <label className={css.search}><input type="search" aria-label="Find saved links"
+        placeholder="Find by label" value={query} onChange={event=>{search(event.target.value);show(null);confirm(false);}}/></label>}
       {picker && <LinkPicker kind={picker} choose={choose} available={links[picker]} rows={rows}/>}
       {busy && <p role="status">Updating saved items…</p>}
       {error && <p role="alert">{error}</p>}
       {!busy && !error && !filtered.length && <p>{more?"No matches here. Load earlier items to continue.":
+        filter==="generated"?"Select an assistant reply with a file or HTML page under From a chat, then link it here.":
         "Save a draft version, trial answer or selected chat replies to find them here."}</p>}
-      {filtered.map(({id,revision,kind,handle,savedAt,sourceId})=>{
-        const linked=Object.hasOwn(catalogs,kind);
+      {filtered.map(({id,revision,kind,handle,savedAt,sourceId,channel,label})=>{
+        const artifact=generated(kind);
+        const linked=artifact || Object.hasOwn(catalogs,kind);
         const original=linked && links[kind] && links[kind].get(sourceId);
         const active=item?.id===id, version=kind==="version";
         return <div key={id} className={css.savedRow}>
           <button type="button" aria-expanded={active} disabled={busy} onClick={()=>{
             confirm(false);if(active)show(null);else act("open",{id,revision});
           }}>
-            <strong><bdi>{linked?(original?.title || catalogs[kind]):version?handle:savedLabels[kind]}</bdi></strong>
+            <strong><bdi>{artifact?(label?label+" · "+savedLabels[kind]:savedLabels[kind]):linked?(original?.title || catalogs[kind]):version?handle:answerLabels[channel] || savedLabels[kind]}</bdi></strong>
             <time dateTime={savedAt}>{new Date(savedAt).toLocaleString()}</time>
           </button>
           {active && <>
             {version && <p dir="auto">{item.description}</p>}
-            {linked ? (original ? <a href={original.href}>Open original · {original.kind}</a> :
+            {artifact ? <ArtifactViewer item={item}/> : linked ? (original ? <a href={original.href}>Open original · {original.kind}</a> :
               <p>{links[kind]===null?"Checking access…":"Original unavailable. Refresh to check access."}</p>) :
               <pre dir="auto" tabIndex={0}>{version?item.instructions:item.text}</pre>}
             <div className={css.tools}>

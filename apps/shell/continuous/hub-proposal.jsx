@@ -1,18 +1,36 @@
 "use client";
 import {createContext,useContext,useLayoutEffect,useRef,useState} from "react";
+import {StudyOptions} from "../components/study-options.jsx";
+import {studyPrompt} from "../lib/skill-launch.mjs";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {activeWorkspaceId} from "./tutor-workspace-scope";
 import {useTopicWriter} from "./chat-extensions.jsx";
 import css from "./hub-proposal.module.css";
 
-export const HubContext=createContext(null);
+const HubContext=createContext(null);
+
+// The desktop popover and narrow toolbar use different portal targets. Keep
+// edits with this tab's invitation so a remount cannot drop a question or
+// carry it to the next offer. Selection and in-flight requests stay local.
+export function HubProvider({offer,children}){
+  const [form,setForm]=useState(null);
+  useLayoutEffect(()=>{setForm(null);},[offer]);
+  const draft=form?.offer===offer ? form : null;
+  function change(patch){
+    setForm(previous=>({...(previous?.offer===offer ? previous : {}),offer,...patch}));
+  }
+  return <HubContext.Provider value={offer?{offer,draft,change}:null}>
+    {children}
+  </HubContext.Provider>;
+}
 
 // This is an invitation in the current tab, never an authorization. The
 // native picker still owns the draft and the worker still verifies the pin.
 export function HubProposal({engine,options,selected=[],onAdd}){
-  const intent=useContext(HubContext);
+  const hub=useContext(HubContext), intent=hub?.offer;
   const writeTopic=useTopicWriter();
-  const [topic,edit]=useState("");
+  const {topic="",fields={},expanded=false}=hub?.draft || {};
+  const prompt=studyPrompt(topic,fields);
   const [busy,working]=useState(false),[error,warn]=useState("");
   const request=useRef(null),apply=useRef(null);
   const pick=intent?.engine===engine ? intent : null;
@@ -25,17 +43,14 @@ export function HubProposal({engine,options,selected=[],onAdd}){
     } : null;
   });
   useLayoutEffect(()=>{
-    warn("");working(false);edit("");
+    warn("");working(false);
     return ()=>{request.current?.abort();request.current=null;};
   },[pick]);
   if(!pick)return null;
   async function add(){
     if(request.current || !apply.current)return;
-    const text=topic.trim();
-    if(/(^|\s)[/@]\S/u.test(text)){
-      warn("Add commands and mentions directly in the draft.");
-      return;
-    }
+    const {text}=prompt;
+    if(prompt.error){warn(prompt.error);return;}
     const controller=new AbortController();
     request.current=controller;
     working(true);warn("");
@@ -61,8 +76,11 @@ export function HubProposal({engine,options,selected=[],onAdd}){
     <span>{existing?"Already in this draft":!match?"Waiting for this skill…":"Version "+pick.versionRef.slice(7,19)}</span>
     {!existing && <input aria-label="Study topic" placeholder="Add a topic or question (optional)"
       dir="auto" maxLength={1500} disabled={busy} value={topic}
-      onChange={event=>{edit(event.target.value);warn("");}}
+      onChange={event=>{hub.change({topic:event.target.value});warn("");}}
       onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter")event.preventDefault();}}/>}
+    {!existing && <StudyOptions fields={fields} prompt={prompt} busy={busy}
+      expanded={expanded} expand={value=>hub.change({expanded:value})}
+      change={value=>{hub.change({fields:value});warn("");}}/>}
     <div>
       {!existing && <button type="button" onClick={add} disabled={busy || !match}>{busy?"Checking…":"Add to draft"}</button>}
       <button type="button" onClick={pick.dismiss}>Dismiss</button>

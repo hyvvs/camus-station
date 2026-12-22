@@ -3,6 +3,7 @@
 import {useContext, useEffect, useRef, useState} from "react";
 import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, Search, Shapes} from "lucide-react";
 import {StudyHomeContext} from "./frame-boundary.jsx";
+import {GeneratedLinks} from "./skill-artifacts.jsx";
 import {SaveCopy,SavedItems,downloadText,saveMarkdown} from "./saved-skills.jsx";
 import PackageImport from "./skill-import.jsx";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
@@ -44,6 +45,8 @@ function ChatExcerpt({choose,cancel}){
     })();
     return ()=>controller.abort();
   },[chat,offset]);
+  const selectedText=indices.filter(i=>data?.messages?.[i]?.text);
+  const hasReplies=selectedText.some(i=>data.messages[i].role==="assistant");
   function useText(){
     try{choose(draftExcerpt(data.messages,indices));}catch(e){warn(e.message);}
   }
@@ -59,24 +62,25 @@ function ChatExcerpt({choose,cancel}){
         <input type="checkbox" checked={indices.includes(i)} onChange={event=>{
           warn("");select(event.target.checked?[...indices,i]:indices.filter(n=>n!==i));
         }}/>
-        <span><strong>{row.role==="assistant"?"Assistant":"You"}</strong><br/><bdi>{row.text}</bdi></span>
+        <span><strong>{row.role==="assistant"?"Assistant":"You"}</strong><br/><bdi>{row.text}</bdi>{!!row.generated?.length && <small> · Generated attachments ({row.generated.length})</small>}</span>
       </label>)}
       {chat && !data.messages?.length && <p>No messages to reuse in this chat.</p>}
     </div>}
+    {chat && data?.messages && <GeneratedLinks key={chat.id} chat={chat} messages={data.messages} indices={indices} Save={SaveCopy}/>}
     {error && <p role="alert">{error}</p>}
     <div className={css.actions}>
       <button type="button" onClick={cancel}>Cancel selection</button>
       {chat ? <>
         <button type="button" onClick={()=>open(null)}>Back to chats</button>
-        {indices.some(i=>data?.messages?.[i]?.role==="assistant") && <button type="button" onClick={()=>{
+        {hasReplies && <button type="button" onClick={()=>{
           try{downloadText(exportReplies(data.messages,indices),"camus-replies.txt");}
           catch(e){warn(e.message);}
         }}>Download selected replies</button>}
-        {indices.some(i=>data?.messages?.[i]?.role==="assistant") &&
+        {hasReplies &&
           <SaveCopy key={indices.join(",")} label="Save selected replies"
             read={()=>({kind:"replies",text:exportReplies(data.messages,indices)})}/>}
 
-        <button type="button" className={css.primary} disabled={!indices.length} onClick={useText}>Use selected text</button>
+        <button type="button" className={css.primary} disabled={!selectedText.length} onClick={useText}>Use selected text</button>
       </> : <>
         {offset>0 && <button type="button" onClick={()=>page(offset-32)}>Newer chats</button>}
         {data?.more && <button type="button" onClick={()=>page(offset+32)}>Older chats</button>}

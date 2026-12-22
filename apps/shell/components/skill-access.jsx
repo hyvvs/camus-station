@@ -2,6 +2,8 @@
 
 import {useEffect, useRef, useState} from "react";
 import {ShieldCheck} from "lucide-react";
+import {StudyOptions} from "../components/study-options.jsx";
+import {studyPrompt} from "../lib/skill-launch.mjs";
 import {gatewayPost} from "../lib/gateway.mjs";
 import css from "./skill-access.module.css";
 
@@ -16,7 +18,8 @@ const confirmation = {
   "reset-agents":"Clear agent-specific approvals and refusals in General? Existing skill and source permissions will still apply.",
   "worker-allow":"Allow this worker to use this version when selected? Its instructions go to the chosen model for that task. No extra tools, channels or scheduled access.",
   "save-allow":"Let this Partner skill save a copy of the final text in Skills only when you choose Save answer? No chat history, attachments or access to other files.",
-  "telegram-allow":"Allow Socratic questions from your linked Telegram accounts in direct messages? The message goes through Telegram and the chosen model. No groups or saving to Skills.",
+  "channel-allow":"Allow Socratic questions from your linked accounts on this service? Only direct messages can use this selection. The question goes through the channel and the chosen model.",
+  "channel-save":"Let this channel save the final text in your personal Skills library for questions marked Save answer? Groups, attachments and chat history are excluded.",
   "worker-revoke":"Withdraw access for this worker? New and resumed requests must use a fresh selection. Already delivered text stays in place.",
   "allow-guidance":"Use these instructions when selected in Chat or Classroom? The text goes to your chosen model. This grants no extra tools or scheduled access.",
   "agent-always":"Allow this agent chain to use this version in General for the run type shown?",
@@ -38,23 +41,29 @@ function status(row) {
   return row.capabilities.length ? "Trusted" : "Instructions only";
 }
 
-function PartnerStart({id,saveId,telegram=false}){
+const channels={telegram:"Telegram",slack:"Slack",mattermost:"Mattermost"};
+
+function PartnerStart({id,saveId,channel}){
   const [save,setSave]=useState(false);
-  const target=telegram?"a direct message to your linked Telegram bot":"a private Partner chat in General";
+  const target=channel?"a direct message to your linked "+channel+" bot":"a private Partner chat in General";
   const [topic,edit]=useState(""), [result,notify]=useState("");
-  const message="@"+(save && saveId ? saveId : id)+" "+topic.trim();
+  const [fields,configure]=useState({});
+  const prompt=studyPrompt(topic,fields);
+  const message="@"+(save && saveId ? saveId : id)+" "+prompt.text.replaceAll("\n"," · ");
   async function copy(){
     try{await navigator.clipboard.writeText(message);notify("Copied. Paste into "+target+".");}
     catch{notify("Select and copy the message below.");}
   }
   return <details className={css.start}>
-    <summary>{telegram?"Prepare a Telegram question":"Prepare a Partner question"}</summary>
+    <summary>{channel?"Prepare a "+channel+" question":"Prepare a Partner question"}</summary>
     <p>For one message in {target}. Nothing is sent here.</p>
     {saveId && <div className={css.actions}><label><input type="checkbox" checked={save}
       onChange={event=>{setSave(event.target.checked);notify("");}}/> Save answer in Skills</label></div>}
-    <label>{telegram?"Telegram question":"Question"}<input value={topic} maxLength={1500} dir="auto"
+    <label>{channel?channel+" question":"Question"}<input value={topic} maxLength={1500} dir="auto"
       onChange={event=>{edit(event.target.value);notify("");}}/></label>
-    {topic.trim() && <>
+    <StudyOptions fields={fields} prompt={prompt} change={value=>{configure(value);notify("");}}/>
+    {prompt.error && <p role="alert">{prompt.error}</p>}
+    {prompt.text && <>
       <div className={css.actions}><button type="button" onClick={copy}>Copy message</button>
         {result && <span role="status">{result}</span>}</div>
       <code tabIndex={0}>{message}</code>
@@ -115,7 +124,7 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
     confirm(null);warn("");announce("");working(true);
     try {
       const updated=await gatewayPost("/skill-library/permissions/decide",{
-        chatId,skillId:skillId==="" ? null : skillId,decision:({"worker-allow":"always-allow","save-allow":"always-allow","telegram-allow":"always-allow","worker-revoke":"revoke","allow-guidance":"always-allow","agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
+        chatId,skillId:skillId==="" ? null : skillId,decision:({"worker-allow":"always-allow","save-allow":"always-allow","channel-allow":"always-allow","channel-save":"always-allow","worker-revoke":"revoke","allow-guidance":"always-allow","agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
       });
       if(ticket===generation.current){
         show(updated);announce("Permission saved.");onSaved?.(updated);
@@ -208,29 +217,30 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
             {chatId && row.workspace===false && <a href="/skills#skill-permissions">Review workspace access</a>}
           </div>
           {ask(row.skillId)}
-          {review.workers?.filter(item=>item.skillId===row.skillId && !item.blocked && item.worker!=="save").map(item=>{
-            const telegram=item.worker==="telegram";
-            const writer=item.worker==="partner" && review.workers.find(option=>option.worker==="save" && option.skillId===row.skillId);
-            const label=telegram?"Telegram":item.worker==="classroom"?"Classroom":"private Partners";
+          {review.workers?.filter(item=>item.skillId===row.skillId && !item.blocked && !item.savesFor).map(item=>{
+            const channel=channels[item.worker];
+            const writer=review.workers.find(option=>option.savesFor===item.worker && option.skillId===row.skillId);
+            const label=channel || (item.worker==="classroom"?"Classroom":"private Partners");
+            const suffix=channel?" from "+channel:"";
             return <div key={item.token} className={css.worker}>
               <div className={css.setting}>
                 <span>{item.worker==="partner"?"Private Partners":label} · {item.approved?"Allowed":"Off"}</span>
                 {item.approved ? action("worker-revoke","Revoke for "+label,item.token) :
-                  action(telegram?"telegram-allow":"worker-allow","Allow in "+label,item.token)}
+                  action(channel?"channel-allow":"worker-allow","Allow in "+label,item.token)}
               </div>
               {ask(item.token)}
-              {telegram && <p>Linked accounts only · Direct messages</p>}
+              {channel && !item.approved && <p>Linked accounts only · Direct messages</p>}
               {writer && <>
                 <div className={css.setting}>
                   <span>Save requested answers · {writer.approved?"Allowed":"Off"}</span>
-                  {writer.approved ? action("worker-revoke","Revoke saving",writer.token) :
-                    action("save-allow","Allow saving",writer.token)}
+                  {writer.approved ? action("worker-revoke","Revoke saving"+suffix,writer.token) :
+                    action(channel?"channel-save":"save-allow","Allow saving"+suffix,writer.token)}
                 </div>
                 {ask(writer.token)}
               </>}
               {item.approved && (item.worker==="classroom" ?
                 <p>Choose Socratic tutor in the Classroom skill menu for your next lesson.</p> :
-                <PartnerStart key={item.id} id={item.id} telegram={telegram} saveId={writer?.id}/>)}
+                <PartnerStart key={item.id} id={item.id} channel={channel} saveId={writer?.id}/>)}
             </div>;
           })}
         </div>)}

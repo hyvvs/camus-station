@@ -1,0 +1,8 @@
+.options { flex:1 0 100%; min-width:0; width:100%; overflow-wrap:anywhere; color:inherit; }
+.options summary { cursor:pointer; padding:5px 0; font-weight:550; }
+.options fieldset { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); padding:4px 0; margin:0; border:0; min-width:0; }
+.options label { display:grid; align-content:start; min-width:0; gap:4px; font-size:13px; }
+.options label :is(select,input) { width:100%; min-width:0; box-sizing:border-box; border:1px solid var(--rim); border-radius:8px; padding:7px; color:inherit; background:var(--quiet); font:inherit; }
+.options option { background:Canvas; color:CanvasText; }
+.options p { margin:5px 0; font-size:12px; }
+.options output { display:block; white-space:pre-wrap; max-height:7em; overflow:auto; background:var(--quiet); border-radius:8px; padding:7px 9px; margin-bottom:5px; }

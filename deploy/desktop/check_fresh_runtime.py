@@ -249,6 +249,24 @@ async def seed():
     await store.add_message(sid,"assistant","Ask for a counterexample.",metadata={"note":"Hidden trace"})
     await store.add_message(sid,"user","Give a hint.")
     await store.add_message(sid,"assistant","Try this later.")
+    from deeptutor.services.path_service import get_path_service
+    paths=get_path_service()
+    root=paths.get_public_outputs_root().resolve()
+    relative="workspace/chat/chat/sample/exec/notes.md"
+    file=(root / relative).resolve()
+    assert file.is_relative_to(root) and not file.exists()
+    file.parent.mkdir(parents=True,exist_ok=True)
+    with file.open("x", encoding="utf-8") as stream:
+        stream.write("Ice expands.")
+    assert paths.resolve_public_output_path(relative)==file
+    sid="synthetic-artifacts"
+    assert await store.get_session(sid) is None
+    await store.create_session(title="Generated example",session_id=sid)
+    await store.add_message(sid,"user","Explain floating ice.")
+    page='<h2>Floating ice</h2><p>Density matters.</p><script>window.injected=1</script><img src="/unrequested-pixel">'
+    await store.add_message(sid,"assistant",chr(10).join(("```html", page, "```")),
+        attachments=[{"type":"document","filename":"notes.md","mime_type":"text/markdown",
+                      "url":"/files/outputs/"+relative,"generated":True}])
 
 asyncio.run(seed())
 """)

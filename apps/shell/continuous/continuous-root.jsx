@@ -3,7 +3,7 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState,useMemo} from 'rea
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {isWorkbenchEnabled} from '@classroom/lib/config/feature-flags';
 import {ClassroomGuidance,usePackageCatalog} from './skill-selection.jsx';
-import {HubContext} from './hub-proposal.jsx';
+import {HubProvider} from './hub-proposal.jsx';
 import {ChatExtensionsContext} from './chat-extensions.jsx';
 import {ChatLayout} from './chat-layout.jsx';
 import {usePassageBinding} from '../components/passage-turn.jsx';
@@ -175,10 +175,10 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   </div>
   <div id="merge-native-content" hidden={owner==='shell'||!ready||styled!==owner}>
    <ClassroomGuidance.Provider value={guidance}>
-   <HubContext.Provider value={offer?.path===pathname && workspace===""?offer:null}>
+   <HubProvider offer={offer?.path===pathname && workspace===""?offer:null}>
    <ChatLayout key={chatExtension?.key||'inactive'} enabled={!!chatMatch&&ready&&styled===owner}/>
    {ready&&<ChatExtensionsContext.Provider value={chatExtension}><NativeProviders engine={owner} tutor={retainedTutor} classroom={classroom} locale={locale} resources={resources} initialMobileLayout={initialMobileLayout} tutorRoute={tutorRoute} classroomRoute={classroomRoute}/></ChatExtensionsContext.Provider>}
-   </HubContext.Provider>
+   </HubProvider>
    </ClassroomGuidance.Provider>
   </div>
 

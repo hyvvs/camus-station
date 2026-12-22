@@ -343,7 +343,7 @@ class PackageApiTests(unittest.TestCase):
         self.assertNotIn("workers", self.access(chat).json())
         stale = self.access().json()
         self.assertEqual(self.access(None, stale, "trust-all", None).status_code, 200)
-        self.assertEqual(set(workers()), {"partner","classroom","telegram"})
+        self.assertEqual(set(workers()), {"partner","classroom","telegram","slack","mattermost"})
         self.assertFalse(any(row["approved"] for row in workers().values()))
         self.assertFalse(options("classroom"))
         token = workers()["partner"]["token"]
@@ -378,6 +378,28 @@ class PackageApiTests(unittest.TestCase):
         self.assertEqual(shelf("remove",ref).status_code, 200)
         save(writer)
         self.assertFalse(shelf("list", {}).json())
+        for service in ("slack","mattermost","telegram"):
+            if service != "telegram":
+                decide(service)
+            base = workers()[service]["id"]
+            action = "save-" + service
+            self.assertFalse(workers()[action]["approved"])
+            save(base)
+            decide(action)
+            writing = workers()[action]["id"]
+            resolve("partner",writing,200)
+            resolve("tutor",writing,409)
+            save(writing,200)
+            item, = shelf("list",{}).json()
+            self.assertEqual(item["channel"],service)
+            self.assertEqual(shelf("remove",dict(id=item["id"],revision=1)).status_code,200)
+            decide(service,"revoke")
+            self.assertNotIn(action,workers())
+            resolve("partner",writing,409)
+            decide(service)
+            self.assertFalse(workers()[action]["approved"])
+            resolve("partner",writing,409)
+        channel = workers()["telegram"]["id"]
         decide("save","revoke")
         resolve("partner", writer, 409)
         decide("save")

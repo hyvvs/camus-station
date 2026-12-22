@@ -65,6 +65,13 @@ class SkillTrialTests(unittest.TestCase):
             call("save",dict(kind=kind,sourceId="../missing"),400)
             call("save",dict(kind=kind,sourceId="native",title="not stored"),400)
             records.append(dict(kind=kind,sourceId="native-01"))
+        for kind in ("file","page"):
+            link = dict(kind=kind,sourceId="chat_1",artifactId="a"*64)
+            for invalid in [dict(sourceId="../other"),dict(artifactId="path"),dict(url="/files/outputs"),
+                            dict(text="copy"),dict(sourceId=[]),dict(artifactId=None),
+                            dict(label="a"*81),dict(label="line\nbreak")]:
+                call("save",{**link,**invalid},400)
+            records.append({**link,"label":"Experiment"})
         for record in records:
             call("save",record)
         index = call("list", {})
