@@ -115,7 +115,7 @@ export function ArtifactViewer({item,compact=false,history=false}){
       // Recheck identity and publication access without downloading a second
       // large file. The actual copy/download always verifies the full bytes.
       await checkArtifactAccess(item,signal);
-    },unavailable,{initial:false});
+    },unavailable,{initial:false,shared:true});
   },[item,attempt,result]);
   if(!result || result.item!==item || result.attempt!==attempt)return <p role="status">Checking original…</p>;
   const {error,source,preview}=result;

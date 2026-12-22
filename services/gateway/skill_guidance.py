@@ -20,7 +20,9 @@ def stamp(*fields):
     return hashlib.sha256(json.dumps(fields, separators=(",", ":")).encode()).hexdigest()
 
 
-_COMMAND = re.compile(r"commands/([a-z][a-z0-9-]{0,23})\.md")
+# A group is part of the command identity. Never flatten equal leaf names.
+_SEGMENT = r"[a-z][a-z0-9_-]{0,23}"
+_COMMAND = re.compile(rf"commands/((?:{_SEGMENT}/){{0,2}}{_SEGMENT})\.md")
 
 
 def instruction_file(path):
@@ -44,7 +46,7 @@ def _command(name, text):
                 value = value[1:-1].strip()
             meta[key] = value
     text = text.strip()
-    title = meta.get("description", name.replace("-", " ").capitalize())
+    title = meta.get("description", name.split(":")[-1].replace("-", " ").replace("_", " ").capitalize())
     lines = text.split("\n")
     if (not title or len(title) > 64 or "$" in title or not text or len(text) > 800 or len(lines) > 24
             or any(not v.isprintable() or re.search(r"[<>@/#!\x60\\{}]|\]\(", v) for v in [title, *lines])
@@ -115,7 +117,7 @@ def launcher(payload):
     if len(paths) + len(commands) > 8 or sum(len(payload[path]) for path in paths) > 8192:
         return False
     for path in paths:
-        name = _COMMAND.fullmatch(path)[1]
+        name = _COMMAND.fullmatch(path)[1].replace("/", ":")
         if any(command["name"] == name for command in commands):
             return False
         try:
@@ -158,7 +160,9 @@ def _declared_form(payload):
         commands = set()
         for item in data["commands"]:
             if (not isinstance(item, dict) or set(item) != {"name","label","fields"}
-                    or not name(item["name"]) or item["name"] in commands or not label(item["label"])
+                    or not isinstance(item["name"], str)
+                    or not re.fullmatch(rf"(?:{_SEGMENT}:){{0,2}}{_SEGMENT}", item["name"])
+                    or item["name"] in commands or not label(item["label"])
                     or not isinstance(item["fields"], list) or len(item["fields"]) > 6):
                 return False
             commands.add(item["name"])

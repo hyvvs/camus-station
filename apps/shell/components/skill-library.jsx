@@ -704,14 +704,14 @@ function Collection({scope,learningHref,classroomHref}) {
   useEffect(()=>{
     if(typeof scope!=="string") return;
     let active=true, generation=0;
-    async function refresh(){
+    async function refresh(signal){
       const ticket=++generation;
-      const current=()=>active && generation===ticket;
+      const current=()=>active && !signal?.aborted && generation===ticket;
       // Keep filters and expanded originals while a named workspace is
       // rechecked. A denied inventory must unmount all of its history.
       if(!scope)show(null);
       try {
-        const value=await gatewayGet("/skill-library?dt_workspace="+encodeURIComponent(scope));
+        const value=await gatewayGet("/skill-library?dt_workspace="+encodeURIComponent(scope),signal);
         if(!current())return;
         if(value.scope?.id!==scope || value.scope.engine!=="tutor" || value.scope.kind!=="workspace")
           throw Error("Scope changed");
@@ -721,11 +721,18 @@ function Collection({scope,learningHref,classroomHref}) {
         const missing=Object.entries(value.engines)
           .filter(([id,state])=>state.status!=="ready" && !(id==="classroom" && unavailable))
           .map(([id])=>sources[id]);
+        if(scope && value.engines.tutor?.status!=="ready" && !missing.includes(sources.tutor))
+          missing.push(sources.tutor);
         show({rows,missing,unavailable});
       } catch {
         if(current())show({rows:[],error:true,missing:[]});
       }
     }
+    // A named workspace can be withdrawn independently of an open chat.
+    // Revalidate the inventory itself, even when no history panel is open.
+    if(scope)return watchWorkspace(refresh,()=>{
+      show({rows:[],error:true,missing:[]});
+    },{shared:true});
     const resume=()=>{if(!document.hidden)void refresh();};
     void refresh();
     document.addEventListener("visibilitychange",resume);
@@ -791,9 +798,9 @@ function Collection({scope,learningHref,classroomHref}) {
           disabled={!inventory} onClick={()=>retry(n=>n+1)}><RefreshCw size={16}/><span className={css.refreshLabel}>Refresh</span></button>
       </div>
       {scope==="" && <div hidden={!adding}>
-        <PackageImport onDone={(name,staged)=>{
+        <PackageImport onDone={(name,staged,again)=>{
           resetFilters(name);confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
-          add(false);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
+          add(again);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/></div>}
       {scope && inventory && !inventory.error && !inventory.missing.includes(sources.tutor) && <OriginalHistory key={scope} scope={scope}/>}
       {scope==="" && <PersonalSkill key={formKey} history={history} update={update} visible={adding}

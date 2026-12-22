@@ -61,8 +61,8 @@ async function current(url,signal){
 
 // Only keep a subscription for a visible, open named workspace. Each new
 // check supersedes any previous in-flight read, even if its fetch ignores abort.
-export function watchWorkspace(read,deny,{initial=true}={}){
-  let pending=null, timer, deadline, closed=false;
+export function watchWorkspace(read,deny,{initial=true,shared=false}={}){
+  let pending=null, timer, deadline, closed=false, disconnected=false;
   function stop(){
     clearTimeout(deadline);
     clearTimeout(timer);
@@ -70,11 +70,13 @@ export function watchWorkspace(read,deny,{initial=true}={}){
     pending=null;
   }
   function schedule(){
-    if(!closed && !document.hidden)timer=setTimeout(refresh,60000);
+    // Refresh open shared views even when the second client never changes
+    // focus. Wait for the previous read to finish before starting the timer.
+    if(!closed && !disconnected && !document.hidden)timer=setTimeout(refresh,shared?15000:60000);
   }
   function refresh(){
     stop();
-    if(closed || document.hidden)return;
+    if(closed || disconnected || document.hidden)return;
     const controller=new AbortController();
     pending=controller;
     deadline=setTimeout(()=>{
@@ -83,7 +85,7 @@ export function watchWorkspace(read,deny,{initial=true}={}){
       deny();
       schedule();
     },20000);
-    Promise.resolve().then(()=>read(controller.signal)).catch(()=>{
+    Promise.resolve().then(()=>!controller.signal.aborted && read(controller.signal)).catch(()=>{
       if(!controller.signal.aborted)deny();
     }).finally(()=>{
       if(pending===controller){
@@ -101,7 +103,9 @@ export function watchWorkspace(read,deny,{initial=true}={}){
     if(document.hidden)suspend();
     else refresh();
   }
-  const events={focus:refresh,pageshow:refresh,online:refresh,offline:suspend,pagehide:suspend,
+  function offline(){disconnected=shared;suspend();}
+  function online(){disconnected=false;refresh();}
+  const events={focus:refresh,pageshow:refresh,online,offline,pagehide:suspend,
     "camus:skills-refresh":refresh};
   for(const [key,fn] of Object.entries(events))window.addEventListener(key,fn);
   document.addEventListener("visibilitychange",visible);

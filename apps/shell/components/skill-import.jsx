@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import {downloadFile} from "./saved-skills.jsx";
 import LocalSkillTrial from "./local-skill-trial.jsx";
 import {gatewayPost} from "../lib/gateway.mjs";
 import css from "./skill-import.module.css";
@@ -175,10 +176,11 @@ function PackageChoices({bundle,item,busy,reset,choose}){
     </label>
     <p role="status">{matches.length?"Choose a skill to review · "+matches.length+" of "+all.length:"No matching skills in this package."}</p>
     <div className={css.results}>
-      {matches.slice(0,limit).map(({path,name,description})=>
-        <button type="button" disabled={busy} key={path} aria-pressed={path===item?.selected} onClick={()=>choose(path)}>
+      {matches.slice(0,limit).map(({path,name,description,collection})=>
+        <button type="button" disabled={busy || collection} key={path} aria-pressed={path===item?.selected} onClick={()=>choose(path)}>
           {name && <strong dir="auto">{name}</strong>}
           {description && <span dir="auto">{description}</span>}
+          {collection && <span>Collection · Choose a skill inside this folder</span>}
           <code dir="ltr">{path}</code>
         </button>)}
       {matches.length>limit && <button type="button" onClick={()=>more(limit+12)}>Show more skills</button>}
@@ -213,9 +215,22 @@ export default function PackageImport({onDone,installed}){
     event.currentTarget.value="";
     if(files.length)preview(()=>upload(files,folder));
   };
-  const save=()=>perform(async()=>{
-    const result=await post("install",{token:bundle.token,selected:item.selected,review:item.review,licenses,confirmed});
-    clear();show(null);change("");onDone(result.name,result.staged);
+  const save=again=>perform(async()=>{
+    const result=await post("install",{token:bundle.token,selected:item.selected,review:item.review,licenses,confirmed,
+      ...(again?{continueCollection:true}:{})});
+    clear();change("");
+    const next=result.remaining;
+    if(next){
+      const paths=new Set(next.paths);
+      show({...bundle,...next,continued:true,labels:bundle.labels.filter(row=>paths.has(row.path))});
+    }else show(null);
+    onDone(result.name,result.staged,!!next);
+  });
+  const exportPackage=()=>perform(async()=>{
+    const response=await gatewayPost("/skill-library/imports/export",{package:installed,review:item.exportReview},true);
+    const file=await response.blob();
+    if(file.type!=="application/zip" || !file.size || file.size>limit)throw Error("Check this package and try again.");
+    downloadFile(file,installed.skillId+".skill");
   });
   const reopen=()=>perform(async()=>{
     clear();show(null);
@@ -251,13 +266,18 @@ export default function PackageImport({onDone,installed}){
     </>}
     {bundle && <>
       {bundle.converted && <p>Converted from TAR to a local ZIP for review and installation. The original archive stays unchanged.</p>}
-      <p>Review expires after 10 minutes. {bundle.paths.length} {bundle.paths.length===1?"skill":"skills"} found.</p>
-      {bundle.paths.length>1 && <PackageChoices key={bundle.token} bundle={bundle} item={item}
+      <p>{bundle.continued?"Choose the next skill. The original 10-minute review still applies.":"Review expires after 10 minutes."} {bundle.paths.length} {bundle.paths.length===1?"entry":"entries"} found.</p>
+      {(bundle.paths.length>1 || bundle.continued) && <PackageChoices key={bundle.token} bundle={bundle} item={item}
         busy={busy} reset={clear} choose={path=>perform(()=>choose(bundle,path))}/>}
-      {bundle.paths.length===1 && !item && !busy &&
+      {bundle.paths.length===1 && !bundle.continued && !item && !busy &&
         <button type="button" onClick={()=>perform(()=>choose(bundle,bundle.paths[0]))}>Retry file review</button>}
     </>}
     {item && <Contents key={item.digest+item.name} item={item} selection={installed}/>}
+    {item && installed && !bundle && <>
+      <p>Take this version and its notices to another installation. The copy needs a new review. Access and settings stay here.</p>
+      {item.inactiveFiles?.length>0 && <p>The archive includes the script files listed above. Review them before sharing.</p>}
+      <button type="button" disabled={busy} onClick={exportPackage}>Download .skill</button>
+    </>}
     {item && bundle && (item.blocked?<p role="status">{item.blocked}</p>:<>
       {item.required?.length>0 && <p>Declared in files · {item.required.join(", ")}</p>}
       <fieldset disabled={busy}><legend>Licenses covering these files</legend>
@@ -270,7 +290,12 @@ export default function PackageImport({onDone,installed}){
       <label><input type="checkbox" disabled={busy || !licenses.length} checked={confirmed} onChange={e=>check(e.target.checked)}/>
         I verified the origin, files and all applicable licenses and notices for personal use.</label>
       <p>{item.staged?"Your current version stays active until you switch.":"Starts disabled in General."} Installation grants no permissions and creates no native copy.</p>
-      <button disabled={busy || !confirmed || !licenses.length || item.required.some(name=>!licenses.includes(name))} onClick={save}>{item.staged?"Stage update":"Install package"}</button>
+      <div className={css.row}>
+        <button disabled={busy || !confirmed || !licenses.length || item.required.some(name=>!licenses.includes(name))} onClick={()=>save(false)}>{item.staged?"Stage update":"Install package"}</button>
+        {bundle.labels?.some(row=>!row.collection && row.path!==item.selected) &&
+          <button disabled={busy || !confirmed || !licenses.length || item.required.some(name=>!licenses.includes(name))}
+            onClick={()=>save(true)}>{item.staged?"Stage and review another":"Install and review another"}</button>}
+      </div>
     </>)}
     {busy && <p role="status">Checking package…</p>}
     {error && <p role="alert">{error}</p>}

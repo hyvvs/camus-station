@@ -33,21 +33,23 @@ function commandArgs(line,fields=[]){
     }
     return null;
   }
+  const inputs=new Map();
   if(positions && !rest.startsWith("--")){
-    const inputs=new Map();
     for(let i=1;i<=positions;i++){
-      if(!rest || rest.startsWith("--"))return bad("Provide "+positions+" arguments. Quote multi-word arguments.");
+      if(rest.startsWith("--"))break;
+      if(!rest)return bad("Provide "+positions+" arguments. Quote multi-word arguments.");
       const value=take();
       if(value===null)return bad("Check the quotes around argument "+i+".");
       inputs.set(fields[i-1].name,value);
     }
-    if(rest)return bad("Too many arguments. Quote multi-word arguments.");
-    return {topic:"",inputs};
+    if(!rest)return {topic:"",inputs};
+    if(!rest.startsWith("--"))return bad("Too many arguments. Quote multi-word arguments.");
+    // Remaining named flags share the same duplicate and value checks.
+    // Positions always precede flags so multi-word flag values stay intact.
   }
   positions=0;
   const topic=/^--\S/u.test(rest)?"":take();
   if(topic===null)return bad("Check the quotes around the topic.");
-  const inputs=new Map();
   while(rest){
     const flag=/^--([a-z][a-z0-9_-]*)(?:=|\s+)/u.exec(rest);
     if(!flag || inputs.has(flag[1]))return bad("Check the flags. Give each flag one value.");
@@ -61,8 +63,8 @@ function commandArgs(line,fields=[]){
 }
 
 export function commandSuggestions(topic,launcher){
-  if(!/^\/[a-z0-9-]*$/u.test(topic.trim()))return [];
-  const query=topic.trim().slice(1);
+  if(!/^\/[a-z0-9_:/-]*$/u.test(topic.trim()))return [];
+  const query=topic.trim().slice(1).replaceAll("/",":");
   return launcher.commands.filter(item=>item.name.startsWith(query));
 }
 
@@ -80,12 +82,16 @@ export function commandExample(item){
 export function commandPrompt(raw,launcher,command="",values={}){
   if(typeof raw!=="string" || raw.length>1500 || /[\u0000-\u001f]/u.test(raw))
     return bad("Use a single line of up to 1,500 characters.");
-  const typed=/^\/([a-z][a-z0-9-]*)(?:\s+|$)/u.exec(raw.trim());
+  const typed=/^\/([a-z][a-z0-9_:/-]*)(?:\s+|$)/u.exec(raw.trim());
   if(!command && !typed)return raw.trim()==="/"?bad("Choose an action from this skill."):null;
   if(typed && command)return bad("Choose the plain question option before typing a command.");
-  const item=launcher.commands.find(option=>option.name===(typed?.[1] || command));
+  const name=typed?typed[1].replaceAll("/",":"):command;
+  const item=launcher.commands.find(option=>option.name===name);
   if(!item)return bad("Choose a command listed for this skill.");
-  const args=typed ? commandArgs(raw.trim().slice(typed[0].length),item.template?item.fields:[]) :
+  const tail=typed?raw.trim().slice(typed[0].length):"";
+  if(typed && (tail==="--help" || tail==="-h"))
+    return {...bad("Choose an action or enter its inputs to continue."),help:item};
+  const args=typed ? commandArgs(tail,item.template?item.fields:[]) :
     {topic:raw.trim(),inputs:new Map(Object.entries(values))};
   if(args.error)return args;
   const {topic,inputs}=args;

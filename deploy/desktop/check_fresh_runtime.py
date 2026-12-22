@@ -362,6 +362,8 @@ for(const key of keys){
                                   {"name":"focus","label":"Focus","type":"choice",
                                    "options":["Practice" if name == "sample" else "Discuss","Review"]}]
                         archive.writestr("demo/commands/contrast.md", "Contrast $1 with $2.")
+                        archive.writestr("demo/commands/book/check_notes.md",
+                                         "---\narguments: [topic, source_book]\n---\nRead $topic with $source_book.")
                         archive.writestr("demo/commands/connect.md", "---\narguments: [topic, source_book]\nargument-hint: '[topic] [book]'\n---\nStudy $topic.\nConnect $source_book with $0.")
                         archive.writestr("demo/skill.ui.json", json.dumps({"commands":[
                             {"name":"review","label":"Review chapter","fields":fields}]}))
@@ -373,9 +375,31 @@ for(const key of keys){
                         entry.size = member.file_size
                         with original.open(member) as file:
                             converted.addfile(entry, file)
+                prior_fixture = os.environ.get("CAMUS_TRANSFER_FIXTURE")
+                if prior_fixture:
+                    import re
+                    assert args.paired_skills and prior_fixture != project and re.fullmatch(r"camus-runtime-smoke-[0-9a-f]{10}",prior_fixture)
+                    prior_dir = out.parent/prior_fixture
+                    original_file = prior_dir/"study-sample.skill"
+                    assert original_file.resolve().parent == prior_dir and prior_dir.resolve().parent == out.parent
+                    record=json.loads((prior_dir/"report.private.json").read_text(encoding="utf-8"))
+                    assert record["ok"] and record["cleanupVerified"]
+                    assert original_file.stat().st_size < 16384
+                    (out/"transferred.skill").write_bytes(original_file.read_bytes())
+                def verify_portable(filename):
+                    with zipfile.ZipFile(out/"sample.zip") as source, zipfile.ZipFile(out/filename) as exported:
+                        expected={p for p in source.namelist() if p.startswith("demo/") or p=="LICENSE"}
+                        assert len(exported.infolist()) == len(expected) and set(exported.namelist()) == expected
+                        for path in expected:
+                            assert exported.getinfo(path).file_size == source.getinfo(path).file_size
+                            assert exported.read(path)==source.read(path)
+                if prior_fixture:
+                    verify_portable("transferred.skill")
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=170,check=True,
                                 env=dict(os.environ,CAMUS_TEST_PACKAGE_CLASSROOM="1" if args.paired_skills and not args.upgrade_skills else "0"))
+                verify_portable("study-sample.skill")
+                print("Verified exported package files and notices without unselected siblings",flush=True)
             restored_starter=verify_starter(project,compose,browser_request,csrf,
                                             check_permissions if args.chat_controls else None,
                                             paired=args.paired_skills, upgrade=args.upgrade_skills)

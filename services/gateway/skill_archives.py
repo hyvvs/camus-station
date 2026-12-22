@@ -138,6 +138,12 @@ def tar_to_zip(data: bytes) -> bytes:
     return out.getvalue()
 
 
+def executable_name(name: str) -> bool:
+    parts = name.split("/")
+    return ("scripts" in (part.casefold() for part in parts[:-1])
+            or parts[-1].lower().endswith((".py", ".js", ".mjs", ".cjs", ".sh", ".ps1", ".bat", ".cmd", ".exe")))
+
+
 def inspect_zip(data: bytes) -> ArchivePreview:
     """Inspect package/archive paths, actual bytes and skill text encoding.
 
@@ -218,11 +224,7 @@ def inspect_zip(data: bytes) -> ArchivePreview:
                     skills.append(name)
                 if parts[-1].upper().startswith(("LICENSE", "COPYING", "NOTICE")):
                     licenses.append(name)
-                if (
-                    "scripts" in (part.casefold() for part in parts[:-1])
-                    or parts[-1].lower().endswith((".py", ".js", ".mjs", ".cjs", ".sh", ".ps1", ".bat", ".cmd", ".exe"))
-                    or entry.external_attr >> 16 & 0o111
-                ):
+                if executable_name(name) or entry.external_attr >> 16 & 0o111:
                     executables.append(name)
     except (zipfile.BadZipFile, UnicodeError, NotImplementedError, RuntimeError, OSError) as exc:
         raise ValueError("invalid or unsupported ZIP package") from exc

@@ -1,7 +1,7 @@
 """Private, expiring package review. Network access only for explicit GitHub requests."""
 import asyncio
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import hashlib
 import io
 import json
@@ -14,7 +14,7 @@ import zipfile
 from fastapi import Depends, HTTPException, Request, Response
 import httpx
 
-from skill_archives import inspect_zip, tar_to_zip, ArchivePreview, MAX_ARCHIVE_BYTES, MAX_FILES
+from skill_archives import executable_name, inspect_zip, tar_to_zip, ArchivePreview, MAX_ARCHIVE_BYTES, MAX_FILES
 from skill_registry import (SkillRegistry, SkillNotFound, ReviewedImport, _LOCK,
                             _canonical_id, _applicable_license_files, _selected_files,
                             _PERMISSIVE_LICENSES, _content_digest)
@@ -210,6 +210,17 @@ def approved_pins(policy, session):
     return result
 
 
+def collection_roots(audit):
+    """Mark ambiguous parents without hiding independently reviewable children."""
+    parents = set()
+    for path in audit.skill_files:
+        directory = path.rpartition("/")[0]
+        while directory:
+            directory = directory.rpartition("/")[0]
+            parents.add(directory + "/" if directory else "")
+    return {path for path in audit.skill_files if path[:-8] in parents}
+
+
 def candidates(data, origin, source, update):
     audit = inspect_zip(data)
     for name in audit.files:
@@ -239,12 +250,13 @@ def candidates(data, origin, source, update):
     require(paths, "No matching SKILL.md found. Check the selected folder and source.")
     labels = []
     if len(paths) > 1:
+        parents = collection_roots(audit)
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             for path in paths:
                 # Read only a bounded header. Descriptions never enter the manifest resolver.
                 with archive.open(path) as file:
                     header = file.read(8192).decode("utf-8-sig", "replace").replace("\r\n", "\n")
-                labels.append(dict(path=path, name=label(declared(header, "name"), 100),
+                labels.append(dict(path=path, collection=path in parents, name=label(declared(header, "name"), 100),
                                    description=label(declared(header, "description"), 160)))
     return audit, paths, labels
 
@@ -314,12 +326,63 @@ def content(name, origin, sha, payload, notices, scripts, prefix):
                 + findings + ["Sampled file check only. No tool access granted. External audit unavailable."])
 
 
-def installed(registry, owner, selection):
+def selected_package(registry, owner, selection):
     require(isinstance(selection, dict) and isinstance(selection.get("skillId"), str),
             "Choose an installed package.")
     row = registry.detail(owner, selection["skillId"], workspace="personal")
     origin = origin_for(registry, owner, row)
     require(origin and handle(row, origin) == selection, "Package changed. Reopen Skills.", 409)
+    return row, origin
+
+
+def export_review(session, row):
+    return digest(["export", session, row["installationId"], row["versionRef"], row["revision"]])
+
+
+def portable(registry, session, selection):
+    """Export a single active receipt, never the source archive or local registry."""
+    owner = session[0]
+    with _LOCK:
+        row, origin = selected_package(registry, owner, selection["package"])
+        require(selection["review"] == export_review(session, row), "Review installed files in this session.", 409)
+        payload = registry.verified_package(owner, row["skillId"], row["versionRef"])
+        inherited = {name: registry.read(owner, row["skillId"], name, inherited_notice=True,
+                                         version_ref=row["versionRef"]) for name in row["inheritedNotices"]}
+    prefix = row["selectedSkillFile"][:-8]
+    # A nameless root originally derived its ID from the source ZIP or repo.
+    # Give it a stable folder name without editing the reviewed Markdown.
+    if not prefix or (origin.repo and prefix.count("/") == 1):
+        header = payload["SKILL.md"].decode("utf-8-sig").replace("\r\n", "\n")
+        if not re.fullmatch(r"[a-zA-Z0-9._-]+", declared(header, "name")):
+            prefix = row["skillId"] + "/"
+    files = {prefix + name: body for name, body in payload.items()}
+    files.update(inherited)
+    flagged = {prefix + name for name in row["executableCandidates"]}
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        for name, body in sorted(files.items()):
+            clean(name)
+            item = zipfile.ZipInfo(name)
+            item.create_system = 3
+            # Preserve the reviewed classification. Never grant execute mode
+            # just because the original had a script extension.
+            item.external_attr = (0o100755 if name in flagged and not executable_name(name) else 0o100644) << 16
+            archive.writestr(item, body, compress_type=zipfile.ZIP_DEFLATED)
+            require(output.tell() <= MAX_ARCHIVE_BYTES, "The portable package exceeds 16 MiB.")
+    data = output.getvalue()
+    audit = inspect_zip(data)
+    selected = prefix + "SKILL.md"
+    require(audit.skill_files == (selected,) and
+            set(_selected_files(audit, selected)) == {prefix + name for name in payload} and
+            set(_applicable_license_files(audit, selected)) == set(inherited) |
+                {prefix + name for name in payload if row["selectedSkillFile"][:-8] + name in row["reviewedLicenseFiles"]} and
+            set(audit.executable_candidates).intersection(_selected_files(audit, selected)) == flagged,
+            "The reviewed files could not be preserved in this package.", 409)
+    return data, row
+
+
+def installed(registry, owner, selection):
+    row, origin = selected_package(registry, owner, selection)
     payload = registry.verified_package(owner, row["skillId"], row["versionRef"])
     prefix = row["selectedSkillFile"][:-8]
     notices = {path: payload[path[len(prefix):]] if path.startswith(prefix) else
@@ -332,6 +395,7 @@ def installed(registry, owner, selection):
 def details(registry, owner, ticket, token, selected):
     require(isinstance(selected, str) and selected in ticket.paths, "Select a skill from this review.")
     audit, origin = ticket.audit, ticket.origin
+    require(selected not in collection_roots(audit), "This folder contains nested skills. Open the collection and choose a child skill.")
     paths = _selected_files(audit, selected)
     licenses = _applicable_license_files(audit, selected)
     prefix = selected[:-8]
@@ -391,7 +455,7 @@ def register_imports(app, library, csrf, current):
     @app.post("/gateway/skill-library/imports/{operation}")
     async def imports(operation: str, request: Request, response: Response, principal=Depends(csrf)):
         response.headers["Cache-Control"] = "private, no-store"
-        require(config.continuous_frontend and operation in {"pins", "search", "preview", "details", "installed", "install"},
+        require(config.continuous_frontend and operation in {"pins", "search", "preview", "details", "installed", "install", "export"},
                 "Not found", 404)
         require(principal.origin == config.authority_origin and not request.query_params, "Use Skills in General.", 403)
         owner = principal.owner_id
@@ -418,6 +482,16 @@ def register_imports(app, library, csrf, current):
             async with slots:
                 body = await instructions(request, 24 * 1024**2 if operation == "preview" else 16 * 1024)
                 active()
+                if operation == "export":
+                    require(set(body) == {"package", "review"}, "Review the installed package first.", 409)
+                    data, row = await asyncio.to_thread(portable, registry, session, body)
+                    active()
+                    with _LOCK:
+                        latest, _ = selected_package(registry, owner, body["package"])
+                        require(latest == row, "Package changed. Review the current version.", 409)
+                    return Response(data, media_type="application/zip", headers={
+                        "Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff",
+                        "Content-Disposition":'attachment; filename="' + row["skillId"] + '.skill"'})
                 if operation == "pins":
                     require(body == {}, "Refresh trusted versions.")
                     return [dict(token=key, repo=pin.repo, commit=pin.commit, identity=pin.ids)
@@ -463,6 +537,7 @@ def register_imports(app, library, csrf, current):
                 with _LOCK, policy_lock:
                     if operation == "installed":
                         row, _, info = installed(registry, owner, body)
+                        info["exportReview"] = export_review(session, row)
                         local_entry = getattr(app.state, "local_trial_entry", None)
                         if local_entry and config.local_workspace and owner == config.local_subject:
                             entry = local_entry(row)
@@ -475,6 +550,9 @@ def register_imports(app, library, csrf, current):
                     fields = {"token", "selected"}
                     if operation == "install":
                         fields.update(("licenses", "review", "confirmed"))
+                        if "continueCollection" in body:
+                            require(body["continueCollection"] is True, "Choose another skill from this collection.")
+                            fields.add("continueCollection")
                     require(set(body) == fields and isinstance(body["token"], str), "Review the package again.")
                     token = body["token"]
                     ticket = tickets.get(token)
@@ -491,6 +569,11 @@ def register_imports(app, library, csrf, current):
                             and all(isinstance(item, str) and item in _PERMISSIVE_LICENSES for item in licenses)
                             and len(set(licenses)) == len(licenses) and set(info["required"]) <= set(licenses),
                             "Confirm the origin and all applicable licenses.")
+                    remaining = ()
+                    if body.get("continueCollection"):
+                        parents = collection_roots(ticket.audit)
+                        remaining = tuple(p for p in ticket.paths if p != info["selected"] and p not in parents)
+                        require(remaining and ticket.update is None, "No other skill is available in this review.")
                     name = info["name"]
                     review = ReviewedImport(ticket.audit.sha256, info["selected"], name, name,
                         tuple(sorted(licenses)), tuple(row["path"] for row in info["notices"]),
@@ -504,7 +587,14 @@ def register_imports(app, library, csrf, current):
                     else:
                         registry.install(owner, ticket.data, review)
                     tickets.pop(token)
-                    return dict(name=name, staged=info["staged"])
+                    result = dict(name=name, staged=info["staged"])
+                    if remaining:
+                        # Keep the original deadline, owner, source and approval checks.
+                        # Consume the current token even when the archive is reused.
+                        next_token = secrets.token_urlsafe(24)
+                        tickets[next_token] = replace(ticket, paths=remaining)
+                        result["remaining"] = dict(token=next_token, paths=remaining)
+                    return result
         except (httpx.HTTPError, TimeoutError):
             raise HTTPException(502, "Could not reach GitHub. Try again or review a local ZIP.") from None
         except (OSError, SkillNotFound):

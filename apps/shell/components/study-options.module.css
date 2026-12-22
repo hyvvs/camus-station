@@ -7,8 +7,8 @@
 .options p { margin:5px 0; font-size:12px; }
 .options .template { white-space:pre-wrap; }
 .suggestions { display:flex; flex-wrap:wrap; gap:5px; margin-block:5px; }
-.suggestions button { max-width:100%; overflow-wrap:anywhere; cursor:pointer; padding:6px 9px; color:inherit;
+.help button, .suggestions button { max-width:100%; overflow-wrap:anywhere; cursor:pointer; padding:6px 9px; color:inherit;
   background:var(--quiet); font:inherit; border:1px solid var(--rim); border-radius:9px; text-align:start; }
-.suggestions button:focus-visible { outline:2px solid currentColor; }
+.help button:focus-visible, .suggestions button:focus-visible { outline:2px solid currentColor; }
 .suggestions button:hover { background:var(--rim); }
 .options output { display:block; white-space:pre-wrap; max-height:7em; overflow:auto; background:var(--quiet); border-radius:8px; padding:7px 9px; margin-bottom:5px; }

@@ -207,6 +207,8 @@ class ImportTests(unittest.TestCase):
         installed = self.current()
         self.assertFalse(installed["enabled"])
         self.assertEqual(self.post("installed",self.selection())["inactiveFiles"],details["inactiveFiles"])
+        restored=self.post("details",self.preview({"archive":encode(self.download(self.selection()))}))
+        self.assertEqual(restored["inactiveFiles"],details["inactiveFiles"])
         self.files["book/SKILL.md"] += " Add a second question."
         self.post("install",self.review(bundle("w")))
         self.assertEqual(self.current()["versionRef"],installed["versionRef"])
@@ -361,6 +363,141 @@ class ImportTests(unittest.TestCase):
                         header.replace("first, second_book","first, first")+"$first",
                         header.replace("second_book","@private")+"$first","line\n"*26):
             self.assertIs(read(invalid),False,invalid)
+
+    def download(self, selection):
+        review = self.post("installed",selection)["exportReview"]
+        result = self.client.post(self.url+"export", json=dict(package=selection,review=review), headers=self.headers)
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.headers["content-type"],"application/zip")
+        self.assertIn("no-store",result.headers["cache-control"])
+        self.assertEqual(result.headers["content-disposition"],'attachment; filename="'+selection["skillId"]+'.skill"')
+        return result.content
+
+    def test_portable_export_is_scoped_deterministic_and_preserves_notices(self):
+        self.files.update({"book/NOTICE":"Local attribution","book/data.txt":b"\x00\xff","book/scripts/example.py":"# example",
+                           "other/personal.txt":"unrelated"})
+        self.post("install",self.review())
+        selection=self.selection()
+        before=self.current()
+        data=self.download(selection)
+        self.assertEqual(data,self.download(selection))
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            wanted={key for key in self.files if key.startswith("book/") or key=="LICENSE"}
+            self.assertEqual(set(archive.namelist()),wanted)
+            for name in wanted:
+                body=self.files[name]
+                self.assertEqual(archive.read(name),body if isinstance(body,bytes) else body.encode())
+            self.assertFalse(archive.getinfo("book/scripts/example.py").external_attr >> 16 & 0o111)
+        info=self.post("details",self.preview({"archive":encode(data)}))
+        self.assertIn("already",info["blocked"])
+        self.assertEqual(info["inactiveFiles"][0]["path"],"scripts/example.py")
+        self.assertEqual(self.current(),before)
+        body=dict(package=selection,review=self.post("installed",selection)["exportReview"])
+        for change in (dict(versionRef="sha256:"+"0"*64),dict(installationId="unrelated"),dict(extra="other")):
+            self.post("export",dict(body,package=dict(selection,**change)),409)
+        self.assertNotEqual(self.client.post(self.url+"export",json=body).status_code,200)
+        origin=self.config.authority_origin
+        with TestClient(self.app, base_url=origin) as other:
+            token,_=self.app.state.gateway_sessions.issue(origin,"synthetic.alternate")
+            other.cookies.set(self.config.session_cookie,token)
+            csrf=other.get("/gateway/auth/csrf").json()["csrfToken"]
+            headers={"Origin":origin,"X-CSRF-Token":csrf}
+            self.assertEqual(other.post(self.url+"export",json=body,headers=headers).status_code,409)
+            fresh=other.post(self.url+"installed",json=selection,headers=headers).json()["exportReview"]
+            self.assertNotEqual(fresh,body["review"])
+            self.assertEqual(other.post(self.url+"export",json=dict(body,review=fresh),headers=headers).content,data)
+        with patch.object(SkillRegistry,"verified_package",side_effect=ValueError("changed")):
+            self.post("export",body,400)
+
+    def test_nameless_root_keeps_identity_and_remote_approval_never_travels(self):
+        self.files={"SKILL.md":"Study carefully","LICENSE":"SPDX-License-Identifier: MIT"}
+        for source in [{"archive":encode(packed(self.files))},{"source":"https://github.com/demo/test"}]:
+            ticket=self.post("preview",source)
+            item=dict(token=ticket["token"],selected=ticket["paths"][0])
+            info=self.post("details",item)
+            self.post("install",dict(item,confirmed=True,licenses=["MIT"],review=info["review"]))
+            row=self.registry.detail(self.owner,info["name"],workspace="personal")
+            selection=dict(skillId=info["name"],versionRef=row["versionRef"],
+                           installationId=row["installationId"],remote="source" in source)
+            exported=self.download(selection)
+            local=self.post("preview",dict(archive=encode(exported)))
+            self.assertEqual(local["source"],"Local ZIP")
+            review=self.post("details",dict(token=local["token"],selected=local["paths"][0]))
+            self.assertEqual(review["name"],info["name"])
+            self.assertEqual(review["instructions"],"Study carefully")
+            self.assertIn("different source" if "source" in source else "already",review["blocked"])
+
+    def test_export_rechecks_the_revision_after_compression(self):
+        import skill_imports
+        self.post("install",self.review())
+        selected = self.selection()
+        request = dict(package=selected,review=self.post("installed",selected)["exportReview"])
+        actual = skill_imports.portable
+        def change_during_export(registry, session, selection):
+            packed_bytes, before = actual(registry, session, selection)
+            registry.set_enabled(session[0],"personal",before["skillId"],True,
+                                 expected_revision=before["enablementRevision"])
+            return packed_bytes, before
+        with patch("skill_imports.portable",side_effect=change_during_export):
+            self.post("export",request,409)
+        self.assertTrue(self.current()["enabled"])
+        self.assertEqual(self.current()["versionRef"],selected["versionRef"])
+
+    def test_collection_continuation_is_scoped_single_use_and_keeps_reviews_independent(self):
+        self.files.update({"SKILL.md":"Collection", "source/SKILL.md":"Study",
+                           "source/reader/SKILL.md":"Read", "source/NOTICE":"Reader notice"})
+        preview = self.post("preview", {"archive":encode(packed(self.files))})
+        self.assertEqual([x["path"] for x in preview["labels"] if x["collection"]], ["SKILL.md","source/SKILL.md"])
+        self.post("details",dict(token=preview["token"],selected="SKILL.md"),400)
+        item=dict(token=preview["token"], selected="book/SKILL.md")
+        first=self.post("details",item)
+        decision=dict(item,review=first["review"],licenses=["MIT"],confirmed=True,continueCollection=True)
+        self.post("install",dict(decision,continueCollection=1),400)
+        left=self.post("install",decision)["remaining"]
+        self.assertNotEqual(left["token"],item["token"])
+        self.assertEqual(left["paths"],["other/SKILL.md","source/reader/SKILL.md"])
+        self.post("install",decision,409)
+        self.post("details",dict(item, token=left["token"]),400)
+        next_item=dict(token=left["token"],selected="source/reader/SKILL.md")
+        second=self.post("details",next_item)
+        self.assertEqual([n["path"] for n in second["notices"]],["LICENSE","source/NOTICE"])
+        self.assertEqual(second["files"],["SKILL.md"])
+        self.post("install",dict(decision,**next_item),409)
+        self.post("install",dict(next_item,licenses=[],confirmed=True,review=second["review"]),400)
+        last=self.post("install",dict(decision,**next_item,review=second["review"]))["remaining"]
+        self.assertEqual(last["paths"],["other/SKILL.md"])
+        self.assertFalse(self.current()["enabled"])
+        self.assertFalse(self.registry.detail(self.owner,"reader",workspace="personal")["enabled"])
+        with patch("skill_imports.time") as clock:
+            clock.monotonic.return_value=float("inf")
+            self.post("details",dict(token=last["token"],selected=last["paths"][0]),409)
+
+    def test_continued_collection_retains_pin_and_cannot_reuse_withdrawn_approval(self):
+        from skill_permissions import SkillPermissions
+        policy=SkillPermissions(self.config.state_dir / "skill-permissions")
+        label="github.com/demo/test#100.200@" + self.pin
+        policy.set_trusted_source(self.owner, "personal", label, True)
+        pin,=self.post("pins",{})
+        first=self.review({"pin":pin["token"]})
+        second=self.post("install",dict(first,continueCollection=True))["remaining"]
+        request=dict(token=second["token"],selected=second["paths"][0])
+        self.assertIn("Other",self.post("details",request)["instructions"])
+        policy.set_trusted_source(self.owner,"personal",label,False)
+        policy.set_trusted_source(self.owner,"personal",label,True)
+        self.post("details",request,409)
+        self.assertFalse(self.current()["enabled"])
+
+    def test_command_groups_keep_leaf_names_separate_and_reject_ambiguous_mappings(self):
+        from skill_guidance import launcher, instruction_file
+        files = {"commands/lesson/a/review.md":b"Review $1", "commands/book/review.md":b"Read $1",
+                 "commands/check_notes.md":b"Check $ARGUMENTS"}
+        self.assertTrue(all(map(instruction_file,files)))
+        self.assertEqual([item["name"] for item in launcher(files)["commands"]],
+                         ["book:review","check_notes","lesson:a:review"])
+        for path in ["commands/a/b/c/d.md","commands/.hidden/a.md","commands//test.md","commands/x:y.md"]:
+            self.assertFalse(instruction_file(path))
+        files["skill.ui.json"]=b'{"commands":[{"name":"book:review","label":"A","fields":[]}]}'
+        self.assertIs(launcher(files),False)
 
     def test_command_package_requires_an_explicit_grant_and_current_approval(self):
         self.files["book/commands/contrast.md"] = "Compare $1 to $2."

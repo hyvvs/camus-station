@@ -1,5 +1,5 @@
 let identityMode, modeLoading, opening, refreshAfter = 0;
-const rawGet = path => fetch('/gateway' + path, {cache:'no-store',credentials:'same-origin'});
+const rawGet = (path,signal) => fetch('/gateway' + path, {cache:'no-store',credentials:'same-origin',signal});
 async function failure(response, fallback) {
   let message=fallback;
   try { const value=await response.json(); if(typeof value.detail==='string')message=value.detail; } catch {}
@@ -22,11 +22,11 @@ export async function workspaceReady(force=false) {
   })().finally(()=>{opening=null;});
   return opening;
 }
-export async function gatewayGet(path) {
+export async function gatewayGet(path,signal) {
   if(path==='/auth/mode')return {mode:await getIdentityMode()};
   await workspaceReady();
-  let response=await rawGet(path);
-  if(response.status===401 && identityMode==='local-workspace'){await workspaceReady(true);response=await rawGet(path);}
+  let response=await rawGet(path,signal);
+  if(response.status===401 && !signal?.aborted && identityMode==='local-workspace'){await workspaceReady(true);response=await rawGet(path,signal);}
   if(!response.ok)throw await failure(response,response.status===401?'Sign in to manage your workspace.':'Could not load your workspace. Try again.');
   return response.json();
 }

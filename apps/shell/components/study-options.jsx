@@ -2,10 +2,17 @@
 import {commandExample,commandSuggestions,studyChoices} from "../lib/skill-launch.mjs";
 import css from "./study-options.module.css";
 
-export function CommandOptions({launcher,command,values,change,busy,topic}){
+export function CommandOptions({launcher,command,values,change,busy,topic,help}){
   const item=launcher.commands.find(c=>c.name===command);
   const suggestions=command?[]:commandSuggestions(topic,launcher);
   return <section className={css.options} onKeyDown={event=>event.stopPropagation()}>
+    {help && <div role="status" className={css.help}>
+      <strong>{help.label}</strong> <code>{commandExample(help)}</code>
+      {help.hint && <p dir="auto">{help.hint}</p>}
+      {help.fields.map(field=><p key={field.name}><code>--{field.name}</code> · {field.label}
+        {field.required?" (required)":""}{field.options?" · "+field.options.join(" / "):""}</p>)}
+      <button type="button" disabled={busy} onClick={()=>change({command:help.name,topic:"",values:{}})}>Use this action</button>
+    </div>}
     {suggestions.length>0 && <div role="group" aria-label="Matching skill actions" className={css.suggestions}>
       {suggestions.map(action=><button type="button" disabled={busy} key={action.name}
         onClick={()=>change({command:action.name,topic:"",values:{}})}>
@@ -14,7 +21,7 @@ export function CommandOptions({launcher,command,values,change,busy,topic}){
     </div>}
     <fieldset disabled={busy}>
       <label>Skill action
-        <select value={command} onChange={event=>change({command:event.target.value,values:{},...(suggestions.length?{topic:""}:{})})}>
+        <select value={command} onChange={event=>change({command:event.target.value,values:{},...(suggestions.length || help?{topic:""}:{})})}>
           <option value="">Plain question</option>
           {launcher.commands.map(c=><option key={c.name} value={c.name}>{c.label} (/{c.name})</option>)}
         </select>

@@ -64,6 +64,27 @@ test("pinned skill form and typed arguments are identical draft text",()=>{
     assert.ok(commandPrompt(raw,launcher).error,raw);
   }
 });
+test("grouped commands accept an explicit prefix, mixed inputs and read-only help",()=>{
+  const fields=["topic","source_book"].map(name=>({name,label:name,type:"text",required:true}));
+  const item={name:"lesson:check_notes",fields,template:"Read $1 with $2."};
+  const form={commands:[item,{...item,name:"essay:check_notes"}]};
+  const result=commandPrompt("",form,item.name,{topic:"First topic",source_book:"Example book"});
+  assert.deepEqual(commandPrompt('/lesson:check_notes "First topic" --source_book Example book',form),result);
+  assert.deepEqual(commandPrompt('/lesson/check_notes "First topic" --source_book="Example book"',form),result);
+  assert.deepEqual(commandSuggestions("/lesson/che",form),[item]);
+  assert.deepEqual(commandSuggestions("/essay:",form),[form.commands[1]]);
+  for(const flag of ["-h","--help"]){
+    const help=commandPrompt("/lesson:check_notes "+flag,form);
+    assert.equal(help.help,item);
+    assert.equal(help.text,"");
+    assert.ok(help.error);
+  }
+  for(const raw of ["/check_notes A B","/lesson/check_notes A --topic B","/lesson:check_notes A --unknown B",
+    "/lesson:check_notes A --source_book","/lesson:check_notes A --source_book B --source_book C"]){
+    assert.ok(commandPrompt(raw,form).error,raw);
+  }
+});
+
 test("plain draft requests stay optional and unchanged",()=>{
   for(const text of ["","Ice and water","A/B","Long -- note","¿Qué pasa?"])
     assert.equal(studyPrompt(text).text,text);

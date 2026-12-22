@@ -10,7 +10,10 @@ import {InteractivePage} from "./interactive-page.jsx";
 import css from "./skill-library.module.css";
 
 export function downloadText(text,name,type="text/plain"){
-  const file=new Blob([text],{type:type+";charset=utf-8"});
+  downloadFile(new Blob([text],{type:type+";charset=utf-8"}),name);
+}
+
+export function downloadFile(file,name){
   const href=URL.createObjectURL(file);
   const a=document.createElement("a");
   a.href=href;a.download=name;a.click();

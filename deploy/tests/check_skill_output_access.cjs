@@ -213,7 +213,7 @@ async function main(){
     await passive.page.waitForLoadState("networkidle");
     const before=passive.probes;
     passive.unpublished=true;
-    await passive.page.clock.fastForward(61000);
+    await passive.page.clock.fastForward(16000);
     await passive.page.getByRole("alert").waitFor();
     assert(passive.probes>before);
     assert(!await preview(passive).count());
@@ -223,6 +223,10 @@ async function main(){
     await notify(passive,"offline");
     await passive.page.getByRole("button",{name:/^Seminar chat/}).waitFor({state:"detached"});
     passive.title="Current seminar";
+    await notify(passive,"focus");
+    await passive.page.clock.fastForward(65000);
+    await passive.page.waitForLoadState("networkidle");
+    assert.equal(await passive.page.getByRole("button",{name:/^Current seminar/}).count(),0);
     await notify(passive,"online");
     await passive.page.getByRole("button",{name:/^Current seminar/}).waitFor();
     assert(!await preview(passive).count());

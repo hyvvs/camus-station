@@ -833,9 +833,12 @@ async function run(base, out) {
                 body:JSON.stringify({title})});
               return response.status;
             },{title,scope});
+            const initialDownloads=seen.length;
             assert.equal(await rename("Updated seminar"),200);
-            await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
-            await shared.getByRole("button",{name:/^Updated seminar/}).waitFor();
+            // No focus, reconnect or synthetic refresh. The other device
+            // remains on the same visible history page during both changes.
+            await shared.getByRole("button",{name:/^Updated seminar/}).waitFor({timeout:30000});
+            assert.equal(seen.length,initialDownloads);
             await shared.getByText("Published exercise",{exact:true}).waitFor();
             const choose=content=>second.evaluate(async ({scope,content})=>{
               const path="/native/tutor/api/sessions/synthetic-published";
@@ -850,11 +853,19 @@ async function run(base, out) {
               return response.status;
             },{scope,content});
             assert.equal(await choose("Alternative exercise"),200);
-            await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
-            await shared.getByText("Alternative exercise",{exact:true}).waitFor();
+            await shared.getByText("Alternative exercise",{exact:true}).waitFor({timeout:30000});
+            assert.equal(seen.length,initialDownloads);
+            console.log("Two idle sessions reflected title and branch changes without a manual refresh or another file download");
             await shared.getByText("Published exercise",{exact:true}).waitFor({state:"detached"});
             assert(!await shared.getByRole("button",{name:"Download file"}).count());
+            await other.getByText("Alternative exercise",{exact:true}).waitFor({timeout:30000});
+            await other.getByText("Published exercise",{exact:true}).waitFor({state:"detached"});
             assert.equal(await choose("Exercise ready"),200);
+            // Both previews were closed by the branch change. Reopen this
+            // one explicitly before testing publication-only denial.
+            await second.evaluate(()=>window.dispatchEvent(new Event("focus")));
+            await other.getByRole("button",{name:"Preview Exercise.md"}).click();
+            await other.getByText("Published exercise",{exact:true}).waitFor();
             await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
             await shared.getByRole("button",{name:"Preview Exercise.md"}).click();
             await shared.getByText("Published exercise",{exact:true}).waitFor();
@@ -868,6 +879,20 @@ async function run(base, out) {
             await shared.getByRole("button",{name:/^Seminar results/}).waitFor();
             await shared.getByText("Published exercise",{exact:true}).waitFor();
             console.log("Independent workspace sessions reflected native renames and isolated publication denial");
+            // Revoke only the workspace catalogue in this client. Its native
+            // file and transcript endpoints stay available during this check.
+            const inventory=base+"/gateway/skill-library?dt_workspace="+scope;
+            await second.route(inventory,route=>route.fulfill({status:403}));
+            await second.evaluate(()=>window.dispatchEvent(new Event("focus")));
+            await other.waitFor({state:"detached"});
+            await second.getByText("Couldn’t load skills. Try refreshing.",{exact:true}).waitFor();
+            await shared.getByText("Published exercise",{exact:true}).waitFor();
+            await second.unroute(inventory);
+            await second.evaluate(()=>window.dispatchEvent(new Event("online")));
+            await second.getByText("Session and output history",{exact:true}).click();
+            await other.getByRole("button",{name:/^Seminar results/}).waitFor();
+            assert(!await other.getByText("Published exercise",{exact:true}).count());
+            console.log("A denied inventory closed just that client's history and a fresh check restored the list");
           }finally{await second.close();}
           // Model access being withdrawn on a second device after the successful preview.
           await tab.route(seen[0].href,route=>route.fulfill({status:403}));

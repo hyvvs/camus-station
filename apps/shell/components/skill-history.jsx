@@ -31,7 +31,7 @@ function Replies({id,scope,Save}){
       const data=await outputMessages(id,signal,scope);
       if(!signal.aborted)set(old=>scope && JSON.stringify(old)===JSON.stringify(data)?old:data);
     }
-    if(scope)return watchWorkspace(read,()=>set(false));
+    if(scope)return watchWorkspace(read,()=>set(false),{shared:true});
     const controller=new AbortController();
     read(controller.signal).catch(()=>{if(!controller.signal.aborted)set(false);});
     return ()=>controller.abort();
@@ -79,7 +79,7 @@ function AcrossChats({scope,Save}){
       });
     });
     if(!signal.aborted)set(old=>({...data,rows:data.rows.map(row=>refreshed(old?.rows?.find(r=>r.id===row.id),row))}));
-  },()=>set(false)),[offset,scope]);
+  },()=>set(false),{shared:!!scope}),[offset,scope]);
   const matches=useMemo(()=>snapshot?snapshot.rows.map(row=>({
     row,answers:matchOutputs(row.index,row.results,kind,query)
   })).filter(group=>group.answers.length):[],[snapshot,query,kind]);
@@ -141,7 +141,7 @@ function Recent({Save,scope}){
             if(!more)break;
           }
           set(old=>({...old,[kind]:{rows,more}}));
-        },unavailable);
+        },unavailable,{shared:true});
       });
       return ()=>stop.forEach(end=>end());
     }

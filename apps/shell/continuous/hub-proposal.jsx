@@ -96,14 +96,14 @@ export function HubProposal({engine,options,selected=[],onAdd}){
       dir="auto" maxLength={1500} disabled={busy} value={topic}
       onChange={event=>{hub.change({topic:event.target.value});warn("");}}
       onKeyDown={event=>{event.stopPropagation();if(event.key==="Enter")event.preventDefault();}}/>}
-    {!existing && pick.launcher && <CommandOptions launcher={pick.launcher} topic={topic} command={command} values={values} busy={busy}
+    {!existing && pick.launcher && <CommandOptions launcher={pick.launcher} help={specific?.help} topic={topic} command={command} values={values} busy={busy}
       change={patch=>{hub.change(patch);warn("");}}/>}
     {!existing && specific?.text && <output aria-label="Draft preview" dir="auto" className={css.preview}>{specific.text}</output>}
     {!existing && !specific && <StudyOptions fields={fields} prompt={prompt} busy={busy}
       expanded={expanded} expand={value=>hub.change({expanded:value})}
       change={value=>{hub.change({fields:value});warn("");}}/>}
     <div>
-      {!existing && <button type="button" onClick={add} disabled={busy || !match}>{busy?"Checking…":"Add to draft"}</button>}
+      {!existing && <button type="button" onClick={add} disabled={busy || !match || !!specific?.help}>{busy?"Checking…":"Add to draft"}</button>}
       <button type="button" onClick={pick.dismiss}>Dismiss</button>
     </div>
     {error && <span role="alert">{error}</span>}
