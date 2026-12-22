@@ -8,6 +8,12 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.trial { margin:12px 0; padding:14px; border:1px solid var(--rim); border-radius:12px; }
+.trial strong { display:block; margin-block:6px; }
+.trial textarea { font:inherit; display:block; box-sizing:border-box; width:100%; min-width:0;
+  color:inherit; background:var(--quiet); border:1px solid var(--rim); border-radius:10px;
+  padding:10px; margin-block:6px; resize:vertical; }
+.trial textarea:focus-visible { outline:2px solid currentColor; }
 .box summary { padding: 10px 0; cursor: pointer; font-weight: 580; }
 .box p { margin: 6px 0; color: var(--desktop-muted,var(--text)); }
 .box label { display: block; min-width: 0; font-size: 13px; margin-block: 6px; }

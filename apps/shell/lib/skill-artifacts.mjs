@@ -107,21 +107,29 @@ export async function openArtifact(item,signal,request=fetch){
   const query="?dt_workspace="+encodeURIComponent(scope);
   if(!["file","page"].includes(kind) || !/^[A-Za-z0-9_-]{1,256}$/u.test(sourceId) ||
      !/^[0-9a-f]{64}$/u.test(artifactId))throw Error();
-  const session=await request("/native/tutor/api/sessions/"+sourceId+query,options(signal));
-  if(!session.ok)throw Error();
-  const transcript=await session.json();
-  let ref;
-  for(const row of draftMessages(transcript,sourceId,scope)){
-    const list=await artifacts([row],signal,scope);
-    ref=list.find(r=>r.kind===kind && r.artifactId===artifactId);
-    if(ref || signal.aborted)break;
+  async function currentReference(){
+    if(signal.aborted)throw Error();
+    const session=await request("/native/tutor/api/sessions/"+sourceId+query,options(signal));
+    if(!session.ok)throw Error();
+    const transcript=await session.json();
+    for(const row of draftMessages(transcript,sourceId,scope)){
+      const list=await artifacts([row],signal,scope);
+      const ref=list.find(r=>r.kind===kind && r.artifactId===artifactId);
+      if(signal.aborted)throw Error();
+      if(ref)return ref;
+    }
+    throw Error();
   }
-  if(!ref || signal.aborted)throw Error();
+  const ref=await currentReference();
   if(ref.inline)return {...ref,text:ref.inline,blob:new Blob([ref.inline],{type:"text/plain"})};
   const response=await request(ref.path+query,options(signal));
   if(!response.ok || response.status!==200)throw Error();
   const blob=await bodyBytes(response);
   if(ref.digest && await digest(await blob.arrayBuffer())!==ref.digest)throw Error();
   const text=["md","txt","csv","html","htm"].includes(ref.ext) ? await blob.text() : null;
+  // A publication can disappear from the conversation while bytes are in flight.
+  // Never release a file from a hidden reply or previous workspace.
+  if(scope || ref.digest)await currentReference();
+  if(signal.aborted)throw Error();
   return {...ref,text,blob};
 }

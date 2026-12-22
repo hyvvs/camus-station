@@ -417,7 +417,16 @@ def register_imports(app, library, csrf, current):
                     return dict(token=token, paths=paths, labels=labels, source=origin.label())
                 with _LOCK:
                     if operation == "installed":
-                        return installed(registry, owner, body)[2]
+                        row, _, info = installed(registry, owner, body)
+                        local_entry = getattr(app.state, "local_trial_entry", None)
+                        if local_entry and config.local_workspace and owner == config.local_subject:
+                            entry = local_entry(row)
+                            if entry:
+                                info["localTrial"] = {"entry": entry, "enabled": row["enabled"]}
+                                info["compatibility"] = "Local trial only · Confirm each run"
+                                info["warnings"] = [s for s in info["warnings"] if "inactive" not in s]
+                                info["limitations"] = ["Isolated text processing only. No Chat or Classroom execution."]
+                        return info
                     fields = {"token", "selected"}
                     if operation == "install":
                         fields.update(("licenses", "review", "confirmed"))

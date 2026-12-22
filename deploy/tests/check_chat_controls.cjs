@@ -640,8 +640,8 @@ async function run(base, out) {
           const exercise=await download;
           assert.equal(exercise.suggestedFilename(),"Exercise.md");
           assert.equal(require("node:fs").readFileSync(await exercise.path(),"utf8"),"Published exercise");
-          assert.equal(seen.length,1);
-          assert.equal(seen[0].searchParams.get("dt_workspace"),scope);
+          assert.equal(seen.length,2);
+          assert(seen.every(url=>url.searchParams.get("dt_workspace")===scope));
           assert(!await shared.getByRole("button",{name:/^(Link |Save )/}).count());
           assert((await shared.getByRole("link",{name:"Open in Chat"}).getAttribute("href")).endsWith("?dt_workspace="+scope));
           for(const width of [1440,390,320]){
@@ -652,13 +652,23 @@ async function run(base, out) {
             await shared.getByRole("button",{name:"Download file"}).click({trial:true});
             await tab.screenshot({path:path.join(out,"workspace-history-"+width+".png")});
           }
+          // Model access being withdrawn on a second device after the successful preview.
+          await tab.route(seen[0].href,route=>route.fulfill({status:403}));
+          const unexpected=[];
+          tab.on("download",file=>unexpected.push(file.suggestedFilename()));
+          await shared.getByRole("button",{name:"Download file"}).click();
+          await shared.getByRole("alert").filter({hasText:"Check access in Chat."}).waitFor();
+          assert(!await shared.getByText("Published exercise",{exact:true}).count());
+          assert(!await shared.getByRole("button",{name:"Download file"}).count());
+          assert.deepEqual(unexpected,[]);
           console.log("Named workspace original Chat, notebook and native publication verified");
+          console.log("Publication withdrawal after preview blocked download and cleared text");
         }finally{await tab.close();}
       }
       await library.getByText("Session and output history",{exact:true}).click();
       console.log("Original output history, assistant files, pages and full trial reopening passed");
       console.log("Generated file and page links, text-only rendering, withdrawal and removal passed at three widths");
-      await savedButton(/^Chat replies/);
+      await savedButton(/^Saved replies/);
       await savedItems.getByText("Ask for a counterexample.",{exact:true}).waitFor();
       assert.equal((await savedItems.locator("pre").textContent()).trim(),"Ask for a counterexample.");
       await savedButton(/^Chat trial/);

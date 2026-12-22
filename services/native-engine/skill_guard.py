@@ -182,11 +182,25 @@ _LIMIT = "Study access changed. Reopen this conversation before continuing."
 
 
 def policy_stamp():
-    """Only native learning-account restrictions. Never read a private learner profile."""
+    """Bind the effective native account restrictions, never private profile data."""
     if os.environ.get("CAMUS_LOCAL_WORKSPACE") != "1":
         return None
+    from deeptutor.multi_user.context import get_current_user
+    from deeptutor.multi_user.grants import load_grant
     from deeptutor.multi_user.learning_access import current_learning_policy
-    return _digest(json.dumps(current_learning_policy(), sort_keys=True, separators=(",", ":")))
+
+    policy = json.dumps(current_learning_policy(), sort_keys=True, separators=(",", ":"))
+    user = get_current_user()
+    if user.is_admin:
+        return _digest(policy)
+    # Mirror native tool_access semantics with a single normalized grant read.
+    # An empty built-in list differs from inheritance. Absent MCP/CLI lists
+    # already deny all. Reordering an identical grant must not cancel a turn.
+    grant = load_grant(user.id)
+    optional = grant.get("enabled_tools")
+    return _digest(policy, None if optional is None else sorted(set(optional)),
+                   sorted(set(grant.get("mcp_tools") or ())),
+                   sorted(set(grant.get("cli_apps") or ())), grant.get("exec_enabled"))
 
 
 def check_policy(stamp):

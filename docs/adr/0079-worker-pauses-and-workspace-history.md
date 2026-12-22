@@ -24,11 +24,11 @@ Archive review and installed-file review show each flagged file's relative name,
 
 ## Proposed execution boundary awaiting explicit approval
 
-Automatic approval review declined implementation because third-party execution with access to selected workspace content changes the trust boundary. The following narrower proposal has no active runtime.
+Historical decision point. Automatic approval review declined the original implementation. The owner then explicitly approved implementing and testing this narrower local proposal. [ADR 0080](0080-local-skill-trials.md) records the current boundaries and opt-in test adapter.
 
 - Local opt-in for one verified, license-reviewed, immutable package version with a single Python or JavaScript module entry file. Require an explicit run per request, starting disabled. No install hooks, extra dependencies, shell commands, background dispatch, arbitrary entry selection or automatic execution.
 - A separate pinned disposable container for each run. Non-root, read-only filesystem, no host or workspace mounts, no credentials or provider settings, no network, no added privileges and no Linux capabilities. Bound execution to 10 seconds, 128 MiB memory, 32 processes and 128 KiB of output. Fail closed if containment is unavailable.
 - The program receives only typed text and optionally a single saved text result the owner explicitly selects. Treat output as inert text. Show it for review and offer an explicit save as a new private result. No edits to existing items or direct worker access to storage.
 - Verify the pinned version, permission, caller, input revision, current access and cancellation before dispatch and again before publishing. Exercise cancellation, expiry, revocation, retries, input changes and cleanup with isolated fixtures before considering owner use.
 
-Even within those limits, third-party code would process whatever text the owner chooses and could echo it in its reply. Do not start implementation without the requested decision. Keep live execution, owner deployment, new dependencies and distribution review separate.
+Even within those limits, third-party code would process whatever text the owner chooses and could echo it in its reply. Keep use on real content, owner deployment, new dependencies and distribution review separate.

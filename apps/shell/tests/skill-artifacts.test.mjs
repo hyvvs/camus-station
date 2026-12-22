@@ -48,7 +48,17 @@ test("Verify native publications against the visible reply, active scope and fil
     assert.equal((await openArtifact(item,signal,request)).text,bytes);
     text="another edition";
     await assert.rejects(openArtifact(item,signal,request));
-    text=bytes;revoked=true;
+    text=bytes;
+    // The file service may finish a permitted read after the reply was hidden.
+    // Recheck the session after the last byte, before showing any of the text.
+    let delivered=false;
+    await assert.rejects(openArtifact(item,signal,async(url,options)=>{
+      if(delivered)return Response.json({...draft,messages:[]});
+      if(!url.includes("/api/sessions/"))delivered=true;
+      return request(url,options);
+    }));
+    assert(delivered);
+    revoked=true;
     await assert.rejects(openArtifact(item,signal,request));
     if(scope)assert.deepEqual(await artifacts(messages.slice(0,1),signal,scope),[]);
     draft.messages=[];

@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import LocalSkillTrial from "./local-skill-trial.jsx";
 import {gatewayPost} from "../lib/gateway.mjs";
 import css from "./skill-import.module.css";
 
@@ -53,7 +54,7 @@ async function upload(files,folder,relative){
   return {folder:entries};
 }
 
-function Contents({item}){
+function Contents({item,selection}){
   const [notice,announce]=useState("");
   async function copy(){
     try {
@@ -68,8 +69,8 @@ function Contents({item}){
     <code dir="ltr">{item.source}</code>
     <code dir="ltr">Archive SHA-256 · {item.digest}</code>
     {!!item.inactiveFiles?.length && <details>
-      <summary>Inactive files ({item.inactiveFiles.length})</summary>
-      <p>These files are stored for review. Camus does not run them. File types are based on names.</p>
+      <summary>{item.localTrial?"Script details":"Inactive files"} ({item.inactiveFiles.length})</summary>
+      {!item.localTrial && <p>These files are stored for review. Camus does not run them. File types are based on names.</p>}
       {item.inactiveFiles.map(file=><div key={file.path}>
         <strong><bdi>{file.path}</bdi></strong>
         <p>{file.kind} · {file.size.toLocaleString()} bytes</p>
@@ -89,6 +90,7 @@ function Contents({item}){
     {item.notices.map(row=><details key={row.path}>
       <summary>Notice · <bdi>{row.path}</bdi></summary><pre dir="auto">{row.text}</pre></details>)}
     {item.warnings.map(value=><p key={value}>{value}</p>)}
+    {selection && item.localTrial && <LocalSkillTrial {...item.localTrial} selection={selection}/>}
   </>;
 }
 
@@ -213,7 +215,7 @@ export default function PackageImport({onDone,installed}){
       {bundle.paths.length===1 && !item && !busy &&
         <button type="button" onClick={()=>perform(()=>choose(bundle,bundle.paths[0]))}>Retry file review</button>}
     </>}
-    {item && <Contents key={item.digest+item.name} item={item}/>}
+    {item && <Contents key={item.digest+item.name} item={item} selection={installed}/>}
     {item && bundle && (item.blocked?<p role="status">{item.blocked}</p>:<>
       {item.required?.length>0 && <p>Declared in files · {item.required.join(", ")}</p>}
       <fieldset disabled={busy}><legend>Licenses covering these files</legend>

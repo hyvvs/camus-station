@@ -289,12 +289,14 @@ else:
         user = user_from_token_payload(SimpleNamespace(user_id="u_student", username="student", role="user"))
         path = write_skill(get_admin_skill_service().root)
 
-        def assign(enabled, *, reading=None, teaching="9-12"):
+        def assign(enabled, *, reading=None, teaching="9-12", tools=None):
             grant = grants.empty_grant(user.id)
             if reading is not None:
                 grant = grants.learner_grant(user.id)
                 grant["learning_policy"]["reading"]["material_ids"] = reading
                 grant["learning_policy"]["age_band"] = teaching
+            if tools:
+                grant.update(tools)
             if enabled:
                 grant["skills"] = [{"skill_id": NAME, "access": "use", "source": "admin"}]
             file = grants.grant_path(user.id)
@@ -307,6 +309,47 @@ else:
             workspace = service.create_workspace("Seminar")
             yield SimpleNamespace(assign=assign, admin=path, service=service,
                                   wid=workspace["workspace_id"], root=Path(workspace["path"]) / "skills")
+
+    @pytest.mark.parametrize("field", ["enabled_tools","mcp_tools","cli_apps","exec_enabled"])
+    def test_native_tool_withdrawal_nested_and_reopened_schedule(learner, tmp_path, field):
+        from dataclasses import asdict
+        from deeptutor.services.camus_skill_schedule import Occurrence
+        from deeptutor.services.cron.service import CronService, CronOwner, CronSchedule
+        from deeptutor.services.workspace.context import workspace_context
+        from deeptutor.multi_user import tool_access
+
+        path = tmp_path / "authorized.sqlite3"
+        read = {"enabled_tools": tool_access.allowed_optional_tools, "mcp_tools": tool_access.allowed_mcp_tools,
+                "cli_apps": tool_access.allowed_cli_apps, "exec_enabled": tool_access.exec_override}[field]
+        names = ["one","two"]
+        learner.assign(True,tools={field:True if field=="exec_enabled" else names})
+        assert read() == (True if field=="exec_enabled" else set(names))
+        with workspace_context(learner.wid):
+            capture = lambda:guard.watch_chat(guard.capture_chat([NAME], None),[NAME],guard.policy_stamp())
+            service = CronService(store_path=path)
+            with capture() as parent:
+                job = service.add_job(name="Lesson", message="Review",
+                    owner=CronOwner(kind="chat",session_id="lesson",workspace_id=learner.wid),
+                    schedule=CronSchedule(kind="every", every_seconds=60))
+                saved = asdict(job)
+                restored = CronService(store_path=path)
+                current = Occurrence(restored.repository,restored.get_job(job.id))
+                current.bind(parent)
+                with capture() as nested:
+                    nested.check()
+                    learner.assign(True,tools={field:False if field=="exec_enabled" else []})
+                    assert read() == (False if field=="exec_enabled" else set())
+                    for lease in (nested,parent):
+                        with pytest.raises(RuntimeError,match="access changed"):
+                            lease.check()
+            # A fresh execution has the new permissions, but cannot take over
+            # the old schedule's recorded identity. No job or history edits.
+            reopened = CronService(store_path=path)
+            with capture() as fresh:
+                fresh.check()
+                with pytest.raises(RuntimeError,match="changed"):
+                    Occurrence(reopened.repository,reopened.get_job(job.id)).bind(fresh)
+            assert asdict(reopened.get_job(job.id)) == saved
 
     @pytest.mark.parametrize("layer", ["admin", "account", "workspace"])
     def test_native_layer_precedence_and_exact_draft(learner, layer):
@@ -377,7 +420,8 @@ else:
     @pytest.mark.parametrize("explicit", [True, False])
     @pytest.mark.parametrize("when", ["queue", "wait"])
     @pytest.mark.parametrize("change", ["unchanged", "unrelated", "grant", "workspace", "material",
-                                         "teaching", "passage", "selection", "combined"])
+                                         "teaching", "passage", "selection", "combined",
+                                         "enabled_tools", "mcp_tools", "cli_apps", "exec_enabled", "reordered"])
     async def test_unscoped_client_rechecks_combined_access(learner, fake_orchestrator,
                                                              tmp_path, monkeypatch, when, change, explicit):
         from deeptutor.services.workspace.context import get_workspace_scope
@@ -385,7 +429,12 @@ else:
         selected = [NAME] if explicit else []
         replacement = [] if explicit else [NAME]
         material = "a"*16
-        learner.assign(True, reading=[material])
+        # Names only. No configured tool, external MCP server, application or
+        # command is invoked. Read the actual native grant at both boundaries.
+        permissions = {"enabled_tools":["study-a","study-b"], "mcp_tools":["study-server"],
+                       "cli_apps":["reader"],"exec_enabled":True}
+        tools = permissions if change in permissions or change=="reordered" else None
+        learner.assign(True, reading=[material], tools=tools)
         workspace = learner.wid
         learner.service.update_workspace(workspace, resources={"skills": [NAME]})
         store = SQLiteSessionStore(tmp_path / "scoped.db")
@@ -393,6 +442,13 @@ else:
         seen = []
 
         async def change_access(sid):
+            if tools:
+                update = dict(tools)
+                if change == "reordered":
+                    update["enabled_tools"] = list(reversed(update["enabled_tools"]))
+                else:
+                    update[change] = False if change=="exec_enabled" else []
+                learner.assign(True, reading=[material], tools=update)
             if change in {"grant", "material", "teaching", "combined"}:
                 learner.assign(change not in {"grant", "combined"},
                                reading=[] if change in {"material", "combined"} else [material],
@@ -456,7 +512,8 @@ else:
         assert detail["preferences"]["skills"] == (replacement if change == "selection" else selected)
         assert "_camus_" not in repr(detail) and "age_band" not in repr(detail)
         assert get_workspace_scope() is None
-        if change in {"unchanged", "unrelated"}:
+        assert "study-server" not in repr(detail) and "study-a" not in repr(detail)
+        if change in {"unchanged", "unrelated", "reordered"}:
             assert seen == (["start", "Continue"] if when == "wait" else ["start"]), str(events)[-500:]
             assert (await store.get_turn(turn["id"]))["status"] == "completed"
         else:
@@ -897,11 +954,33 @@ else:
             assert guard._delivery_key(runner, msg) is None
 
     @pytest.mark.asyncio
+    async def test_unassigned_native_destinations_cannot_inherit_a_private_writer(
+            partners_root, fake_orchestrator, monkeypatch):
+        import httpx
+        from deeptutor.partners.channels.registry import discover_channel_names
+        from deeptutor.multi_user.context import get_current_user
+
+        # No channel startup or optional platform imports. Every discovered
+        # transport outside the reviewed set must refuse an existing alias.
+        runner = _runner(partners_root, PartnerConfig(name="Ada"))
+        def unexpected(*args, **kwargs):
+            pytest.fail("An unassigned destination reached a worker or publisher")
+        monkeypatch.setattr(httpx.Client, "post", unexpected)
+        monkeypatch.setattr(fake_orchestrator, "handle", unexpected)
+        others = set(discover_channel_names()) - {"telegram","slack","mattermost"}
+        assert {"discord","matrix","feishu","wecom"} <= others
+        for channel in sorted(others):
+            for prefix in ("save","save-card","save-telegram","save-card-slack","save-mattermost"):
+                msg = _msg("@cs-"+prefix+"-"+"4"*20+" Help",channel=channel)
+                msg.actor = get_current_user()
+                assert await runner.process_message(msg) == guard._STOP, (channel,prefix)
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize("network", ["telegram","slack","mattermost"])
     @pytest.mark.parametrize("case", ["save","failed-write","write-revoked","channel","group","unlinked",
                                       "wrong-chat","web-prefix","missing-event","unlink","relink","channel-save",
                                       "outbound","late-unlink","queued-relink","cancel-write","error-write","linked-write","linked-cancel",
-                                      "linked-withdraw","other-channel","event-change",
+                                      "linked-withdraw","other-channel","linked-other-channel","card:linked-other-channel","event-change",
                                       "card:linked-write","card:linked-cancel","card:linked-withdraw",
                                       "card:save","card:write-revoked","card:cancel-write","card:error-write"])
     async def test_partner_restricted_workers(partners_root, fake_orchestrator, monkeypatch, case, network):
@@ -915,7 +994,7 @@ else:
         case = case.removeprefix("card:")
         writing = case in ("save","failed-write","write-revoked","cancel-write","error-write")
         saving, web = writing or case == "channel-save", writing or case == "web-prefix"
-        channel = ("slack" if network != "slack" else "telegram") if case == "other-channel" else network
+        channel = ("slack" if network != "slack" else "telegram") if case in ("other-channel","linked-other-channel") else network
         prefix = "save" if saving else ("save-" if case.startswith("linked-") else "") + channel
         if card:
             prefix = prefix.replace("save","save-card",1)
@@ -926,6 +1005,23 @@ else:
         msg.metadata.update(user_id=42, is_group=case == "group", message_id=91)
         if case == "missing-event":
             del msg.metadata["message_id"]
+        if not web and network == "telegram" and case in (
+                "linked-write","linked-withdraw","linked-cancel","outbound","late-unlink","queued-relink",
+                "linked-other-channel"):
+            from datetime import datetime, timezone
+            from telegram import Chat, Message, Update, User
+            from deeptutor.partners.channels.telegram import TelegramChannel
+            from deeptutor.partners.bus.queue import MessageBus
+            bus = MessageBus()
+            channel_input = TelegramChannel({"allow_from":["42"],"enabled":True},bus)
+            # Exercise the actual inbound adapter. Keep typing and transport offline.
+            monkeypatch.setattr(channel_input,"_start_typing",lambda chat_id:None)
+            user = User(id=42,first_name="Student",username="student",is_bot=False)
+            telegram_message = Message(message_id=91,date=datetime.now(timezone.utc),from_user=user,
+                                       chat=Chat(id=42,type="private"),text=msg.content)
+            await channel_input._on_message(Update(1,message=telegram_message),None)
+            msg = await asyncio.wait_for(bus.consume_inbound(),timeout=1)
+            assert msg.channel == network and msg.content == "@"+alias+" Help"
         if not web and network != "telegram":
             msg.sender_id, msg.chat_id = "student", "direct"
             if network == "slack":
@@ -937,7 +1033,7 @@ else:
                                                     post_id=None if case=="missing-event" else "f"*26))
                 if case=="wrong-chat":
                     msg.metadata["message_id"] = "ambiguous"
-            if case in ("linked-write","linked-withdraw","linked-cancel","outbound","late-unlink","queued-relink"):
+            if case in ("linked-write","linked-withdraw","linked-cancel","outbound","late-unlink","queued-relink","linked-other-channel"):
                 # Exercise the actual inbound adapters without starting any
                 # client. Capture their envelopes exactly as the bus sees them.
                 from deeptutor.partners.bus.queue import MessageBus

@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {artifacts,openArtifact} from "../lib/skill-artifacts.mjs";
 import {InteractivePage} from "./interactive-page.jsx";
 import css from "./skill-library.module.css";
@@ -79,21 +79,63 @@ function download(source){
 export function ArtifactViewer({item,compact=false,history=false}){
   const [result,show]=useState(null), [attempt,reload]=useState(0);
   const [notice,announce]=useState("");
+  const transfer=useRef(null);
+  const [checking,setChecking]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
-    const update=value=>{if(!controller.signal.aborted)show(value);};
-    show(null);announce("");
+    const update=value=>{if(!controller.signal.aborted)show({item,attempt,...value});};
+    show(null);announce("");setChecking(false);
     const timeout=setTimeout(()=>{update({error:"The original took too long to open."});controller.abort();},20000);
     openArtifact(item,controller.signal).then(source=>{
       const preview=item.kind==="page"?pageText(source.text):source.text;
       update({source,preview});
     }).catch(error=>update({error:error instanceof RangeError ?
       "This file is larger than 8 MiB. Open it in Chat." : "Original unavailable. Check access in Chat."})).finally(()=>clearTimeout(timeout));
-    return ()=>{clearTimeout(timeout);controller.abort();};
+    return ()=>{
+      clearTimeout(timeout);controller.abort();
+      transfer.current?.abort();
+      transfer.current=null;
+    };
   },[item,attempt]);
-  if(!result)return <p role="status">Checking original…</p>;
+  if(!result || result.item!==item || result.attempt!==attempt)return <p role="status">Checking original…</p>;
   const {error,source,preview}=result;
   const page=item.kind==="page";
+  async function exportOriginal(copy){
+    if(transfer.current)return;
+    const controller=new AbortController();
+    transfer.current=controller;
+    let active=source;
+    const timeout=setTimeout(()=>controller.abort(),20000);
+    try{
+      // Named workspaces and verified publications may change access after
+      // preview. Check both the reply and the published bytes on this click.
+      if(item.scope || source.digest){
+        setChecking(true);announce("Checking access…");
+        active=await openArtifact(item,controller.signal);
+      }
+      if(controller.signal.aborted)throw Error();
+      announce("");
+      if(copy){
+        try{
+          await navigator.clipboard.writeText(active.text);
+          if(!controller.signal.aborted)announce("Source copied.");
+        }catch{
+          if(!controller.signal.aborted)announce("Download the page source to copy it.");
+        }
+      }else download(active);
+    }catch{
+      if(transfer.current===controller){
+        announce("");
+        show({item,attempt,error:"Couldn’t verify this original. Check access in Chat."});
+      }
+    }finally{
+      clearTimeout(timeout);
+      if(transfer.current===controller){
+        transfer.current=null;
+        setChecking(false);
+      }
+    }
+  }
   const textView=preview ? <pre dir="auto" tabIndex={0}>{preview.slice(0,32000)}{preview.length>32000?"…":""}</pre> :
     <p>Download to review the full file.</p>;
   return <section aria-label="Linked output">
@@ -106,12 +148,9 @@ export function ArtifactViewer({item,compact=false,history=false}){
     </>}
     <div className={css.tools}>
       {!history && source && <a href={"/chat/"+encodeURIComponent(item.sourceId)+"?dt_workspace="+encodeURIComponent(item.scope || "")}>Open in Chat</a>}
-      {source && <button type="button" onClick={()=>download(source)}>{page?"Download page source":"Download file"}</button>}
-      {source && page && <button type="button" onClick={async()=>{
-        try{await navigator.clipboard.writeText(source.text);announce("Source copied.");}
-        catch{announce("Download the page source to copy it.");}
-      }}>Copy source</button>}
-      <button type="button" onClick={()=>reload(v=>v+1)}>Check again</button>
+      {source && <button type="button" disabled={checking} onClick={()=>exportOriginal(false)}>{page?"Download page source":"Download file"}</button>}
+      {source && page && <button type="button" disabled={checking} onClick={()=>exportOriginal(true)}>Copy source</button>}
+      <button type="button" disabled={checking} onClick={()=>reload(v=>v+1)}>Check again</button>
       {notice && <span role="status">{notice}</span>}
     </div>
   </section>;
