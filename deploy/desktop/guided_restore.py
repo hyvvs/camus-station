@@ -88,6 +88,16 @@ def private_sites(stack, config, directories):
                     t.add(file, arcname=file.name)
             sha = hashlib.sha256(source.getvalue()).hexdigest()
             source.seek(0)
+            # Derive the build inventory from the tested stream, never from
+            # a second read of a working tree that can change mid-rehearsal.
+            with tarfile.open(fileobj=source, mode="r:gz") as archive:
+                modules = {}
+                for member in archive:
+                    require(member.isfile() and re.fullmatch(r"[a-zA-Z0-9_]+\.py", member.name)
+                            and member.name not in modules, "Unexpected gateway source")
+                    modules[member.name] = hashlib.sha256(archive.extractfile(member).read()).hexdigest()
+                hashes["gatewayModules"] = modules
+            source.seek(0)
         hashes[key] = sha
         volume = volumes[key]
         with source:

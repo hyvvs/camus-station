@@ -487,6 +487,31 @@ class PackageApiTests(unittest.TestCase):
         self.restart_gateway()
         self.assertFalse(self.access().json()["requests"])
 
+    def test_only_a_verified_worker_can_restore_an_expired_assignment(self):
+        with patch("skill_delegations._now", return_value=2000):
+            chat, parent, child, dispatch = self.delegation(True)
+            review = self.access().json()
+            old = review["requests"][0]["token"]
+            self.assertEqual(self.access(None, review, "always-allow", old).status_code, 200)
+            pin = dispatch()
+            disconnected = self.access().json()
+        with patch("skill_delegations._now", return_value=2901):
+            self.restart_gateway()
+            with self.assertRaises(ValueError):
+                dispatch(pin="0" * 64)
+            with self.assertRaises(ValueError):
+                dispatch(last=replace(child, job_id="other"), pin=pin)
+            self.assertEqual(self.access().json()["requests"], [])
+            self.assertTrue(dispatch(pin=pin))
+            current = self.access().json()
+            restored, = current["requests"]
+            self.assertTrue(restored["admitted"])
+            self.assertNotEqual(old, restored["token"])
+            self.assertEqual(self.access(None, disconnected, "revoke", old).status_code, 409)
+            self.assertEqual(self.access(None, current, "revoke", restored["token"]).status_code, 200)
+            with self.assertRaises(ValueError):
+                dispatch(pin=pin)
+
     def test_pending_private_schedule_is_encrypted_and_revalidated(self):
         chat, parent, child, dispatch = self.delegation(True)
         vault = self.turns.review_store
@@ -672,6 +697,23 @@ class PackageApiTests(unittest.TestCase):
             self.assertEqual(send(job="firing", schedule="weekly", pin=token).status_code, 200)
             self.assertEqual(send(job="firing", schedule="other", pin=token).status_code, 409)
             self.assertEqual(send(job="firing", pin=token).status_code, 409)
+            # Exercise the production resolver across two independent gateway
+            # instances. Only the original reminder is withdrawn.
+            from skill_delegations import pending
+            other = create_app(cfg).state.skill_dispatch
+            def assignment():
+                item, = pending(other.permissions, owner, "personal", chat["chatId"], other)
+                return item
+            info, conversation, scoped = assignment()
+            self.assertEqual(info["agent"], "chat-reminder")
+            self.assertTrue(info["admitted"])
+            self.assertEqual(info["capabilities"], [])
+            self.assertNotIn("weekly", str(info))
+            other.permissions.revoke(owner, "personal", scoped)
+            self.assertEqual(send(job="firing", schedule="weekly", pin=token).status_code, 409)
+            self.assertEqual(send(job="tomorrow", schedule="weekly").status_code, 409)
+            self.assertEqual(send(job="different", schedule="other").status_code, 200)
+            self.assertEqual(send(pin=pin).status_code, 200)
             for extra in ({"session":"other"}, {"job":"replacement","pin":pin}, {"bindings":[]}):
                 self.assertEqual(send(**extra).status_code, 409)
             registry.set_enabled(owner, "personal", key, False, expected_revision=1)

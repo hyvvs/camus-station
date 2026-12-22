@@ -104,7 +104,7 @@ class SkillTurns:
         )
 
     def _checkpoint(self, owner, workspace, chat_id, text, engine, job_id, subject,
-                    *, step=None, parent=None, scheduled=False, chain=(), reviewing=False, request=False):
+                    *, step=None, parent=None, scheduled=False, chain=(), reviewing=False, request=False, on_admit=None):
         """Recompute a job pin from current stores. Never trust a client-supplied plan."""
         if engine not in ("tutor", "classroom") or not isinstance(job_id, str) or not job_id:
             raise SelectionError("a native job identity is required")
@@ -127,7 +127,12 @@ class SkillTurns:
             auth = entry.authorization
             decision, _, scoped, blocked = self.permissions.agent_decision(
                 owner, workspace, chat_id, auth, path, scheduled=scheduled)
-            if reviewing or (request and auth.capabilities):
+            # Keep the actual native reminder and individually approved workers
+            # addressable even when the original review has expired. Never let
+            # a caller with a stale receipt write a new request on resume.
+            track = (decision.reason.startswith("agent ") or
+                     (scheduled and auth.starter_pack and not auth.capabilities))
+            if reviewing or (request and auth.capabilities) or (on_admit is not None and track):
                 from skill_delegations import remember
                 admitted = self.chats.check_request(owner, workspace, chat_id, engine, job_id)
                 self.registry.verified_package(owner, name, step.version_ref)
@@ -142,7 +147,10 @@ class SkillTurns:
                                 admitted=admitted, workspace=state["workspace"].get(scoped.key()),
                                 chatChoice=self.permissions.chat_choice(state, chat_id, scoped))
                     return info, scoped, stamp
-                if not admitted and (decision.status != "approved" or decision.reason.startswith("agent ")):
+                if decision.status == "approved":
+                    if track and on_admit is not None:
+                        on_admit.append(stamp)
+                elif request and not admitted:
                     remember(self, (owner, workspace, chat_id), engine, chain, stamp)
             if decision.status != "approved":
                 raise SelectionError("review skill permissions for this assignment")
@@ -219,6 +227,7 @@ class SkillTurns:
         scheduled = steps[0].schedule_id is not None
         parent = ceiling = None
         chain = []
+        on_admit = []
         for i, step in enumerate(steps):
             if (not isinstance(step.agent_id, str) or not step.agent_id.strip()
                     or not isinstance(step.ceiling, frozenset)
@@ -231,7 +240,8 @@ class SkillTurns:
                 raise SelectionError("invalid agent identity")
             checked = self._checkpoint(*scope, "", engine, step.job_id, None,
                 step=step, parent=parent, scheduled=scheduled, chain=steps[:i+1],
-                reviewing=leaf and reviewing, request=leaf and not resume)
+                reviewing=leaf and reviewing, request=leaf and not resume,
+                on_admit=on_admit if leaf and not reviewing else None)
             if leaf and reviewing:
                 return checked
             current, plan = checked
@@ -249,6 +259,9 @@ class SkillTurns:
                 raise SelectionError("parent assignment changed")
         for step, _, expected, _ in chain:
             self.chats.check_job(*scope, engine, step.job_id, expected, resume=True)
+        if on_admit:
+            from skill_delegations import remember
+            remember(self, scope, engine, steps, on_admit[0])
         return parent, plan
 
     def prepare_dispatch(self, owner, workspace, chat, *, engine, steps):

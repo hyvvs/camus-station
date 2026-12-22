@@ -30,6 +30,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate', choices=['windows','macos'],
                         help='Generate and check a private candidate without replacing desktop setup receipts')
+    parser.add_argument('--packaged-classroom', help='Use the pinned desktop images in place of mounted test sites')
     parser.add_argument('--tutor', help='Local candidate Chat API ID for isolated deployment checks')
     parser.add_argument('--shell', help='Local candidate shell ID for isolated deployment checks')
     parser.add_argument('--gateway', help='Local candidate gateway ID, only for isolated deployment checks')
@@ -58,7 +59,9 @@ def main():
         parser.error('Skill upgrade needs the paired Skills package rehearsal')
     if args.paired_skills and not (args.method_recovery and args.chat_controls):
         parser.error('Paired Skills require the isolated method restore and browser checks')
-    if args.method_recovery and (not (args.candidate and args.private_sites and args.gateway and args.tutor)
+    if args.packaged_classroom and (args.private_sites or not args.method_recovery or not args.shell):
+        parser.error('Packaged rehearsal needs a pinned shell and method recovery without mounted sites')
+    if args.method_recovery and (not (args.candidate and (args.private_sites or args.packaged_classroom) and args.gateway and args.tutor)
             or args.guided_restore or args.providers or args.upgrade or args.documents or args.source_capture):
         parser.error('Method recovery requires its own private site candidate and synthetic storage')
     cold_restore=args.guided_restore or args.method_recovery
@@ -103,7 +106,7 @@ def main():
     guard_local_desktop_storage()
     if candidate:
         from generate_recipe import generate
-        pointer=generate(candidate,gateway_image=args.gateway,provider_image=args.providers,shell_image=args.shell,tutor_image=args.tutor)
+        pointer=generate(candidate,gateway_image=args.gateway,provider_image=args.providers,shell_image=args.shell,tutor_image=args.tutor,classroom_image=args.packaged_classroom)
     else:
         pointer=json.loads((ROOT/'.phase0-artifacts/desktop-runtime-recipe.private.json').read_text(encoding='utf-8'))
     assert pointer['scope']=='private-local-personal-only' and pointer['publicRedistributionCleared'] is False
@@ -154,7 +157,10 @@ def main():
     env_file=out/'synthetic.env';env_file.write_text(''.join(f'{key}=\'{value}\'\n' for key,value in values.items()),encoding='utf-8')
     compose_args=['docker','compose','--env-file',str(env_file),'-f',str(compose_file),'-p',project]
     for profile in ['local','identity','tutor-core','classroom']:compose_args+=['--profile',profile]
-    def compose(*parts,**kwargs):return command([*compose_args,*parts],**kwargs)
+    def compose(*parts,**kwargs):
+        if args.packaged_classroom and parts[:4] == ('exec','-T','-w','/tmp/gateway'):
+            parts = (*parts[:3], '/gateway', *parts[4:])
+        return command([*compose_args,*parts],**kwargs)
     def health():
         end=time.monotonic()+150
         while time.monotonic()<end:
@@ -226,6 +232,24 @@ registry.stage_update(owner,'study-package', *edition('A revised exercise'),
     expected_revision=row['revision'],installation_id=row['installationId'])
 """)
         if chat_controls:
+            if os.environ.get("CAMUS_CHECK_SKILL_BUILDER")=="1":
+                assert packages and project.startswith("camus-runtime-smoke-")
+                compose('exec','-T','tutor-core-api','python','-B','-',input=b"""
+import asyncio
+from deeptutor.services.session import get_session_store
+
+async def seed():
+    store=get_session_store()
+    sid="synthetic-draft"
+    assert await store.get_session(sid) is None
+    await store.create_session(title="Draft example",session_id=sid)
+    await store.add_message(sid,"user","Private example")
+    await store.add_message(sid,"assistant","Ask for a counterexample.",metadata={"note":"Hidden trace"})
+    await store.add_message(sid,"user","Give a hint.")
+    await store.add_message(sid,"assistant","Try this later.")
+
+asyncio.run(seed())
+""")
             subprocess.run(['node',str(ROOT/'deploy/tests/check_chat_controls.cjs'),
                             f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=160,check=True)
             checks.append('Chat controls on desktop and compact displays in a fresh browser')
@@ -1020,6 +1044,8 @@ assert (key, before) == transcript()
         report.update(guidedColdRestore=args.guided_restore, privateSiteHashes=site_hashes)
     if args.method_recovery:
         report.update(methodColdRestore=True)
+    if args.packaged_classroom:
+        report.update(packagedSkills=True, pairedSkillsFixture=args.paired_skills)
     (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     if not candidate:
         (ROOT/'.phase0-artifacts/desktop-fresh-runtime-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')

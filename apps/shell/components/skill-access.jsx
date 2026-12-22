@@ -130,7 +130,7 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
         </div>}
         {review.requests.map(row=><div key={row.token} className={css.entry}>
           <div className={css.title}>
-            <strong><bdi>{row.agent}</bdi> · <bdi>{row.name}</bdi></strong>
+            <strong><bdi>{row.agent==="chat-reminder" && row.engine==="tutor" && row.schedule ? "Chat reminder" : row.agent}</bdi> · <bdi>{row.name}</bdi></strong>
             <span>{row.status==="ask"?"Needs approval":row.status==="approved"?"Approved":"Blocked"}</span>
           </div>
           <p>{row.engine==="tutor"?"Chat":"Classroom"} · {row.schedule?"Scheduled · "+row.schedule:"Interactive"}
@@ -138,8 +138,10 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
           <details className={css.version}><summary>{row.skillId} · {row.versionRef.split(":").at(-1).slice(0,12)}</summary>
             <code>{row.versionRef}</code>{row.source && <p dir="auto">{row.source}</p>}
           </details>
-          <p>{row.capabilities.map(key=>labels[key]).join(" · ")}</p>
-          <p>{row.blocked?"Review the skill block first.":row.schedule?"This schedule needs workspace approval.":
+          <p>{row.capabilities.length ? row.capabilities.map(key=>labels[key]).join(" · ") : "Instructions only. No tool or file permissions."}</p>
+          <p>{row.blocked?"Review the skill block first.":row.workspace===false?"This assignment is blocked in General.":
+            row.status==="approved" && row.admitted?"Revoking access stops this assignment at its next check.":
+            row.status==="approved"?"Approved for the next run.":row.schedule?"This schedule needs workspace approval.":
             "Allow covers this agent chain in the requesting conversation."}</p>
           <div className={css.actions}>
             {!row.blocked && row.workspace!==false && row.status!=="approved" && !row.schedule &&

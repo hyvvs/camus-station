@@ -1,5 +1,38 @@
 // Deliberately small interchange format. Never interpret YAML directives,
 // tool declarations, paths or executable metadata as personal instructions.
+import {projectCatalog} from "./home-study.mjs";
+
+// The builder is local until the existing, explicit review action. Only accept
+// listed General sessions, plain visible text and the two conversation roles.
+export function draftChats(page){
+  if(!Array.isArray(page?.sessions))throw Error("Couldn’t load chats.");
+  const sessions=page.sessions.filter(s=>s?.content_workspace_id==="" &&
+    /^[A-Za-z0-9_-]{1,256}$/.test(s.id ?? s.session_id ?? ""));
+  return projectCatalog("chats",{sessions},"").map(({id,title})=>({id,title}));
+}
+
+export function draftMessages(chat,id){
+  if((chat?.id ?? chat?.session_id)!==id || (chat.content_workspace_id ?? "")!=="" ||
+      !Array.isArray(chat.messages))throw Error("Reopen this chat in General.");
+  const result=[];
+  for(const item of chat.messages){
+    if(!["user","assistant"].includes(item?.role) || typeof item.content!=="string" ||
+       item.hidden || item.metadata?.hidden || item.metadata?.internal || item.error ||
+       item.status==="error" || item.status==="failed" || item.tool_call_id)continue;
+    const value=item.content.replace(/\r\n?/g,"\n");
+    const text=(item.role==="user"? value.replace(/^Use the installed merge-socratic-tutor-[a-f0-9]{12} skill for this turn\. Read its guidance with read_skill before answering\.\n\n/,""):value).trim();
+    if(text)result.push({role:item.role,text});
+  }
+  return result;
+}
+
+export function draftExcerpt(messages,indices){
+  const text=messages.filter((_,i)=>indices.includes(i)).map(m=>m.text).join("\n\n");
+  if(!text || /^---[ \t]*(\n|$)/.test(text) || /[\0\ud800-\udfff]/u.test(text) ||
+     new TextEncoder().encode(text).length>65536)throw Error("Select up to 64 KiB of plain instructions without a file header.");
+  return text;
+}
+
 const problem="Use Markdown with just a name and a one-line description in the header.";
 export function serializeSkill({handle,description,instructions}){
   return "---\nname: "+handle+"\ndescription: "+JSON.stringify(description)+"\n---\n\n"+instructions+"\n";

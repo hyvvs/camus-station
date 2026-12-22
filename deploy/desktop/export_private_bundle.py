@@ -96,11 +96,17 @@ def main():
     if not __debug__:
         raise RuntimeError('Image validation requires Python assertions')
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--skills', action='store_true', help='Export only the two verified standalone Skills recipes')
     parser.add_argument('--verify-existing',type=Path)
     parser.add_argument('--windows-check',type=Path)
     parser.add_argument('--macos-check',type=Path)
     parser.add_argument('--check-only',action='store_true',help='Validate paired recipes and installed image IDs without exporting')
     options=parser.parse_args()
+    if options.skills:
+        for folder in (options.windows_check, options.macos_check):
+            require(folder and not options.verify_existing)
+            report = json.loads((private(folder, 'camus-runtime-smoke-')/'report.private.json').read_bytes())
+            require(report.get('packagedSkills') and report['methodColdRestore'] and not report['privateSiteHashes'])
     if options.verify_existing:
         if options.windows_check or options.macos_check or options.check_only:
             parser.error('--verify-existing checks the saved bundle alone')
@@ -202,6 +208,9 @@ def main():
         manifest['archive']=result
         (out/'manifest.private.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
         pointer='desktop-private-bundle-providers' if 'optionalProfiles' in manifest else 'desktop-private-bundle'
+        if options.skills:
+            require('optionalProfiles' not in manifest)
+            pointer='desktop-private-bundle-skills'
         pending=out/'pointer.tmp'
         pending.write_text(json.dumps({'folder':str(out),**manifest},indent=2),encoding='utf-8')
         pending.replace(SCRATCH/(pointer+'.private.json'))

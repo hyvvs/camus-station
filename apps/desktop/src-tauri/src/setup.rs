@@ -13,6 +13,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "upgrade.rs"]
+mod upgrade;
+pub use upgrade::manual_upgrade;
 const PROFILE: &str = include_str!("../../runtime/profile.json");
 const PROVIDER_PROFILE: &str = include_str!("../../runtime/profile-providers.json");
 
@@ -306,8 +309,11 @@ pub struct Setup {
 }
 impl Setup {
     pub fn production(cli: PathBuf, state: PathBuf, manifest: PathBuf) -> Result<Self, String> {
+        Self::base_production(cli, state, manifest)?.active_installation()
+    }
+    fn base_production(cli: PathBuf, state: PathBuf, manifest: PathBuf) -> Result<Self, String> {
         let profile = reviewed_profile(&state, &manifest)?;
-        Ok(Self {
+        let original = Self {
             cli,
             state,
             manifest,
@@ -321,7 +327,8 @@ impl Setup {
             project: crate::runtime::PROJECT.into(),
             port: 8081,
             diagnostic_stop_after_bootstrap: false,
-        })
+        };
+        Ok(original)
     }
     fn docker(
         &self,
@@ -617,7 +624,7 @@ impl Setup {
         {
             return self.resume_ready(&progress);
         }
-        let (mut config, archive) = self.bundle(&progress)?;
+        let (config, archive) = self.bundle(&progress)?;
         if String::from_utf8_lossy(&self.checked(
             strings(&["info", "--format", "{{.OSType}}"]),
             None,
@@ -663,7 +670,7 @@ impl Setup {
         lock.try_lock()
             .map_err(|_| error("Another Camus setup is running. Wait and retry."))?;
         let receipt = self.state.join("installation.json");
-        let mut record = if receipt.exists() {
+        let record = if receipt.exists() {
             let record = read_json(&receipt)?;
             if record["version"] != 1
                 || record["profileSha256"] != sha(&serde_json::to_vec(&self.profile).unwrap())
@@ -700,6 +707,11 @@ impl Setup {
             save_record(&receipt, &record)?;
             record
         };
+        self.prepare_images(&archive, &progress)?;
+        self.finish_install(config, receipt, record, progress)
+    }
+
+    fn prepare_images(&self, archive: &Path, progress: &impl Fn(&str)) -> Result<(), String> {
         progress("Checking the installed service images…");
         let mut inspect = strings(&["image", "inspect"]);
         inspect.extend(
@@ -735,11 +747,23 @@ impl Setup {
                 ));
             }
         }
+        Ok(())
+    }
+
+    fn finish_install(
+        &self,
+        mut config: Value,
+        receipt: PathBuf,
+        mut record: Value,
+        progress: impl Fn(&str),
+    ) -> Result<Value, String> {
         if record["stage"] == "prepared" {
             progress("Preparing your private workspace…");
             let create = strings(&[
                 "run",
                 "--rm",
+                "--label",
+                "com.docker.compose.project=camus-desktop-bootstrap",
                 "--network",
                 "none",
                 "--read-only",
@@ -757,11 +781,22 @@ impl Setup {
                 .as_object()
                 .ok_or("Invalid private identity.")?
                 .clone();
+            // Reproduce pre-reader identity creation only inside the isolated legacy fixture.
+            if self.diagnostic_stop_after_bootstrap
+                && self.project.starts_with("camus-native-setup-check-")
+                && !config.to_string().contains("CAMUS_CLASSROOM_SKILLS_KEY")
+            {
+                env.remove("CAMUS_CLASSROOM_SKILLS_KEY");
+            }
             env.insert("MERGE_PROXY_PORT".into(), self.port.to_string().into());
             let auth = self.checked(
                 strings(&[
                     "run",
                     "--rm",
+                    // The pinned legacy image carries an owner project label.
+                    // Never let an ephemeral helper enter that inventory.
+                    "--label",
+                    "com.docker.compose.project=camus-desktop-bootstrap",
                     "-i",
                     "--network",
                     "none",
@@ -1068,7 +1103,11 @@ pub fn diagnostic_cli() -> Option<i32> {
             port: 18109,
             diagnostic_stop_after_bootstrap: c["stopAfterBootstrap"] == true,
         };
-        setup.install(|message| eprintln!("CAMUS_SETUP_DIAGNOSTIC {message}"))
+        let progress = |message: &str| eprintln!("CAMUS_SETUP_DIAGNOSTIC {message}");
+        if c["upgrade"] == true {
+            return setup.upgrade_skills(root.join("skills/manifest.private.json"), progress);
+        }
+        setup.active_installation()?.install(progress)
     };
     let result = run();
     let ok = result.is_ok();

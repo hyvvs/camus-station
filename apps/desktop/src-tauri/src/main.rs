@@ -167,7 +167,11 @@ async fn connect_runtime(
                 eprintln!("CAMUS_DIAGNOSTIC loopback-health-failed");
                 Err("The isolated diagnostic fixture is unavailable.".to_owned())
             }
-        } else if setup_state.join("installation.json").exists() && !runtime::ready() {
+        } else if setup_state.join("installation.json").exists()
+            && (!runtime::ready()
+                || setup_state.join("skills-pending").exists()
+                || setup_state.join("skills-ready").exists())
+        {
             let cli = docker().ok_or("Start Docker Desktop, then retry.")?;
             let manifest = setup::saved_manifest(&setup_state)?;
             setup::Setup::production(cli, setup_state, manifest)?
@@ -243,7 +247,11 @@ fn open_setup_guide(
     if !runtime::trusted_setup(&window.url().map_err(|_| "Workspace unavailable")?) {
         return Err("Unavailable outside startup.".into());
     }
-    options.external(&"https://github.com/hyvvs/camus-station/blob/v0.1.0/docs/DESKTOP-SETUP.md".parse().unwrap())
+    options.external(
+        &"https://github.com/hyvvs/camus-station/blob/v0.1.0/docs/DESKTOP-SETUP.md"
+            .parse()
+            .unwrap(),
+    )
 }
 fn main() {
     if let Some(code) = setup::diagnostic_cli() {
@@ -271,6 +279,24 @@ fn main() {
             setup_runtime
         ])
         .setup(move |app| {
+            // Local operator action only. No upgrade command is exposed to web content.
+            if std::env::args_os()
+                .nth(1)
+                .is_some_and(|a| a == "--upgrade-skills")
+            {
+                let mut args = std::env::args_os().skip(2);
+                let Some(manifest) = args.next().filter(|_| args.next().is_none()) else {
+                    eprintln!("Provide one absolute path to the reviewed local Skills manifest.");
+                    std::process::exit(2);
+                };
+                let state = app.path().app_local_data_dir()?.join("runtime");
+                let result = setup::manual_upgrade(state, std::path::PathBuf::from(manifest));
+                if let Err(message) = result {
+                    eprintln!("{message}");
+                    std::process::exit(1);
+                }
+                std::process::exit(0);
+            }
             let handle = app.handle().clone();
             let nav = context.clone();
             let nav_handle = handle.clone();

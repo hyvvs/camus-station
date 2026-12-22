@@ -9,7 +9,7 @@ import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
 import {SkillAccess} from "./skill-access.jsx";
 
-import {readSkill,serializeSkill} from "../lib/personal-skill-file.mjs";
+import {draftChats,draftMessages,draftExcerpt,readSkill,serializeSkill} from "../lib/personal-skill-file.mjs";
 
 const layers={workspace:"Workspace", account:"Personal", user:"Personal", admin:"Shared", builtin:"Built in"};
 const destinations={tutor:"Chat", classroom:"Classroom", installed:"Installed"};
@@ -20,13 +20,84 @@ function matches(row,key){
   return row.targets ? Boolean(row.targets[key]) : (row.native?.engine || "installed")===key;
 }
 
-function PersonalSkill({inventory,onDone,onRefresh}) {
+function ChatExcerpt({choose,cancel}){
+  const [offset,page]=useState(0),[chat,open]=useState(null);
+  const [data,show]=useState(null),[indices,select]=useState([]);
+  const [error,warn]=useState("");
+  useEffect(()=>{
+    const controller=new AbortController();
+    const path=chat ? "/sessions/"+chat.id+"?dt_workspace=" :
+      "/sessions?limit=32&offset="+offset+"&dt_workspace=";
+    show(null);warn("");select([]);
+    (async()=>{
+      try{
+        const response=await fetch("/native/tutor/api"+path,{signal:controller.signal,
+          credentials:"same-origin",cache:"no-store",redirect:"error"});
+        if(!response.ok)throw Error();
+        const body=await response.json();
+        if(!controller.signal.aborted)show(chat ? {messages:draftMessages(body,chat.id)} :
+          {rows:draftChats(body),more:body.sessions.length===32});
+      }catch{
+        if(!controller.signal.aborted)warn("Couldn’t open this selection. Reopen Chat and try again.");
+      }
+    })();
+    return ()=>controller.abort();
+  },[chat,offset]);
+  function useText(){
+    try{choose(draftExcerpt(data.messages,indices));}catch(e){warn(e.message);}
+  }
+  return <section className={css.excerpt} aria-label="Choose from Chat">
+    <strong dir="auto">{chat?.title || "Chats in General"}</strong>
+    <p>{chat ? "Choose only the instructions you want to reuse. Remove private details before installing." :
+      "Choose a conversation to see its messages. Your draft stays here."}</p>
+    {!data && !error && <p role="status">Loading…</p>}
+    {data && <div className={css.excerptList}>
+      {data.rows?.map(row=><button type="button" key={row.id} dir="auto" onClick={()=>open(row)}>{row.title}</button>)}
+      {!chat && !data.rows?.length && <p>No saved chats on this page.</p>}
+      {data.messages?.map((row,i)=><label key={i}>
+        <input type="checkbox" checked={indices.includes(i)} onChange={event=>{
+          warn("");select(event.target.checked?[...indices,i]:indices.filter(n=>n!==i));
+        }}/>
+        <span><strong>{row.role==="assistant"?"Assistant":"You"}</strong><br/><bdi>{row.text}</bdi></span>
+      </label>)}
+      {chat && !data.messages?.length && <p>No messages to reuse in this chat.</p>}
+    </div>}
+    {error && <p role="alert">{error}</p>}
+    <div className={css.actions}>
+      <button type="button" onClick={cancel}>Cancel selection</button>
+      {chat ? <>
+        <button type="button" onClick={()=>open(null)}>Back to chats</button>
+        <button type="button" className={css.primary} disabled={!indices.length} onClick={useText}>Use selected text</button>
+      </> : <>
+        {offset>0 && <button type="button" onClick={()=>page(offset-32)}>Newer chats</button>}
+        {data?.more && <button type="button" onClick={()=>page(offset+32)}>Older chats</button>}
+      </>}
+    </div>
+  </section>;
+}
+
+function saveMarkdown(skill){
+  const file=new Blob([serializeSkill(skill)],{type:"text/markdown;charset=utf-8"});
+  const href=URL.createObjectURL(file);
+  const a=document.createElement("a");
+  a.href=href;a.download="SKILL.md";a.click();
+  setTimeout(()=>URL.revokeObjectURL(href),30000);
+}
+
+function PersonalSkill({inventory,onDone,onRefresh,visible}) {
+  const [source,pick]=useState(false);
+  useEffect(()=>{if(!visible)pick(false);},[visible]);
   const [values,set]=useState({handle:"",description:"",instructions:"",destinations:[]});
   const [busy,work]=useState(false);
   const [review,preview]=useState(null);
   const [error,warn]=useState("");
   const actions=useRef(null);
   const [pending,stage]=useState(null);
+  function propose(draft){
+    pick(false); preview(null);warn("");
+    if(values.handle || values.instructions || values.description || values.destinations.length)stage(draft);
+    else accept(draft);
+  }
   function accept(file){
     set({...file,destinations:[]});
     stage(null);
@@ -39,9 +110,7 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
     event.target.value="";
     work(true);preview(null);warn("");stage(null);
     try {
-      const draft=await readSkill(file);
-      if(values.handle || values.instructions || values.description || values.destinations.length)stage(draft);
-      else accept(draft);
+      propose(await readSkill(file));
     } catch(e) {warn(e.message);}
     finally {work(false);}
   }
@@ -68,7 +137,7 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
     (key==="classroom" && inventory.unavailable);
   async function submit(event){
     event.preventDefault();
-    if(busy || pending)return;
+    if(busy || pending || source)return;
     warn("");
     work(true);
     try {
@@ -95,6 +164,13 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
       <legend>Personal skill</legend>
       <p>Write instructions once and choose where to install them. Each tool keeps its own permissions.</p>
       <label>Import personal Markdown<input type="file" accept=".md,text/markdown" onChange={load}/></label>
+      {!source && !pending && <div className={css.actions}>
+        <button type="button" onClick={()=>{preview(null);pick(true);}}>From a chat</button>
+        <button type="button" onClick={()=>propose({handle:"",description:"",
+          instructions:"Ask what I want to learn. Let me try first.\n\nGive one hint if I get stuck. Then ask me to explain the idea in my own words."})}>Try an example</button>
+      </div>}
+      {source && visible && <ChatExcerpt cancel={()=>pick(false)} choose={instructions=>
+        propose({handle:"",description:"",instructions})}/>}
       {pending && <div className={css.actions}>
         <p>Replace your draft and clear the selected destinations?</p>
         <button type="button" onClick={()=>stage(null)}>Keep draft</button>
@@ -110,6 +186,18 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
       </div>
       <label>Instructions<textarea required rows={4} value={values.instructions}
         onChange={e=>input("instructions",e.target.value)} placeholder="Describe how you want to study…"/></label>
+      {values.instructions && <details className={css.excerpt}>
+        <summary>Preview Markdown</summary>
+        <pre dir="auto">{serializeSkill({...values,handle:"my-"+values.handle.trim()})}</pre>
+        <div className={css.actions}><button type="button" disabled={source || !!pending}
+          onClick={async()=>{
+            const skill={...values,handle:"my-"+values.handle.trim()};
+            try{
+              await readSkill(new File([serializeSkill(skill)],"SKILL.md"));
+              saveMarkdown(skill);warn("");
+            }catch(e){warn(e.message);}
+          }}>Download draft</button></div>
+      </details>}
       <div ref={actions}>
       <div className={css.actions}>
         {["tutor","classroom"].map(key=><label key={key}>
@@ -119,7 +207,7 @@ function PersonalSkill({inventory,onDone,onRefresh}) {
               id===key ? e.target.checked : values.destinations.includes(id)))}/>
           {destinations[key]}
         </label>)}
-        <button type="submit" className={css.primary} disabled={!!pending || !values.destinations.length ||
+        <button type="submit" className={css.primary} disabled={source || !!pending || !values.destinations.length ||
           values.destinations.some(unavailable)}>{busy ? "Checking…" : review ? "Confirm installation" : "Review skill"}</button>
       </div>
       {review && <p role="status">{Object.entries(review.destinations).map(([id,status])=>
@@ -249,11 +337,7 @@ function PersonalActions({row}){
     try {
       const skill=await gatewayPost("/skill-library/export",{engine:row.native.engine,
         id:row.targets ? row.nativeRowId : row.id,review:row.versionRef});
-      const file=new Blob([serializeSkill(skill)],{type:"text/markdown;charset=utf-8"});
-      const href=URL.createObjectURL(file);
-      const a=document.createElement("a");
-      a.href=href;a.download="SKILL.md";a.click();
-      setTimeout(()=>URL.revokeObjectURL(href),30000);
+      saveMarkdown(skill);
     } catch(e){warn(e.status ? e.message : "Couldn’t download the instructions. Refresh Skills.");}
     finally{work(false);}
   }
@@ -398,7 +482,7 @@ function Collection({scope,learningHref,classroomHref}) {
           search(name);select("");confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
           add(false);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/>
-        <PersonalSkill key={formKey} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
+        <PersonalSkill key={formKey} visible={adding} inventory={inventory} onDone={finished} onRefresh={refresh}/></div>}
       {scope==="" && <SkillAccess revision={attempt} onSaved={review=>{
         if(review.packages.some(item=>item.guidance))refresh();
         const blocked=review.packages.some(r=>r.skillId==="socratic-tutor" && r.workspace===false);

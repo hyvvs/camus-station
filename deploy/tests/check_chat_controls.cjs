@@ -209,6 +209,49 @@ async function run(base, out) {
     const md={name:"SKILL.md",mimeType:"text/markdown",buffer:Buffer.from(
       '---\nname: my-study-check\ndescription: "Compare observations and examples."\n---\n\nFirst ask which example to study.\nThen request a contrast.\n')};
     await form.getByLabel("Skill handle").fill("draft");
+    if(process.env.CAMUS_CHECK_SKILL_BUILDER==="1"){
+      const transcript=base+"/native/tutor/api/sessions/synthetic-draft?dt_workspace=";
+      let sent=0,loads=0;
+      const track=req=>{
+        if(req.method()==="POST" && /skill-library\/(review|install)/.test(req.url()))sent++;
+        if(req.url()===transcript)loads++;
+      };
+      page.on("request",track);
+      await form.getByRole("button",{name:"From a chat"}).click();
+      const panel=form.getByRole("region",{name:"Choose from Chat"});
+      const example=panel.getByRole("button",{name:"Draft example"});
+      await example.waitFor();
+      assert.equal(loads,0);
+      await example.click();
+      await panel.getByRole("checkbox",{name:/Give a hint/}).check();
+      await panel.getByRole("checkbox",{name:/Ask for a counterexample/}).check();
+      assert.equal(await panel.getByText("Hidden trace").count(),0);
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:900});
+        const area=await panel.boundingBox();
+        assert(area && area.x>=0 && area.x+area.width<=width+1,"Builder width");
+      }
+      await panel.getByRole("button",{name:"Use selected text"}).click();
+      await form.getByRole("button",{name:"Replace draft"}).click();
+      assert.equal(await form.getByLabel("Instructions").inputValue(),"Ask for a counterexample.\n\nGive a hint.");
+      await form.getByLabel("Skill handle").fill("draft");
+      await form.getByLabel("Description").fill("Ask for examples.");
+      await form.getByText("Preview Markdown").click();
+      const incoming=page.waitForEvent("download");
+      await form.getByRole("button",{name:"Download draft"}).click();
+      const download=await incoming;
+      const body=require("node:fs").readFileSync(await download.path(),"utf8");
+      assert(body.includes("my-draft") && body.includes("Give a hint.") && !body.includes("Private example"));
+      await download.delete();
+      await form.getByText("Preview Markdown").click();
+      await page.setViewportSize({width:1440,height:900});
+      assert.equal(loads,1);
+      const original=await page.evaluate(async url=>(await (await fetch(url,{cache:"no-store"})).json()).messages.map(m=>m.content),transcript);
+      assert.deepEqual(original,["Private example","Ask for a counterexample.","Give a hint.","Try this later."]);
+      page.off("request",track);
+      assert.equal(sent,0);
+      console.log("Explicit message selection, draft review and offline Markdown export passed at three widths");
+    }
     await file.setInputFiles(md);
     await form.getByRole("button",{name:"Keep draft"}).click();
     assert.equal(await form.getByLabel("Skill handle").inputValue(),"draft");

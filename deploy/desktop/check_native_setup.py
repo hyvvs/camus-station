@@ -29,7 +29,11 @@ def command(args,*,input=None,timeout=120):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--workbench-ui',action='store_true');p.add_argument('--cowriter-ui',action='store_true');p.add_argument('--partner-ui',action='store_true');p.add_argument('--memory-ui',action='store_true');p.add_argument('--partner-rounds-ui',action='store_true');p.add_argument('--learning-ui',action='store_true');p.add_argument('--conditional-ui',action='store_true');p.add_argument('--notebook-shell-image','--ui-shell-image',dest='notebook_shell_image');p.add_argument('--ui-tutor-image');p.add_argument('--providers',action='store_true',help='Use only the separately verified private provider bundle');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--platform',choices=['windows','macos'],default='windows');p.add_argument('--notebook-ui',action='store_true');p.add_argument('--workbench-ui',action='store_true');p.add_argument('--cowriter-ui',action='store_true');p.add_argument('--partner-ui',action='store_true');p.add_argument('--memory-ui',action='store_true');p.add_argument('--partner-rounds-ui',action='store_true');p.add_argument('--learning-ui',action='store_true');p.add_argument('--conditional-ui',action='store_true');p.add_argument('--notebook-shell-image','--ui-shell-image',dest='notebook_shell_image');p.add_argument('--ui-tutor-image');p.add_argument('--providers',action='store_true',help='Use only the separately verified private provider bundle');
+    p.add_argument('--skills-upgrade',action='store_true',help='Test a separate desktop replacement from the original profile')
+    args=p.parse_args()
+    if args.skills_upgrade and (args.providers or args.notebook_shell_image or args.ui_tutor_image):
+        p.error('Choose the original profile and no overrides for an upgrade')
     ui_images={}
     if args.ui_tutor_image:
         assert (args.conditional_ui or args.learning_ui or args.memory_ui) and args.notebook_shell_image and re.fullmatch(r'sha256:[0-9a-f]{64}',args.ui_tutor_image)
@@ -191,6 +195,10 @@ def main():
         assert 'another runtime' in report['error'];receipt.write_bytes(data)
         assert {v['Id'] for v in inspect()}=={v['Id'] for v in after}
         checks.append('An unrelated installation receipt is refused without replacing resources')
+        if args.skills_upgrade:
+            print("Checking manual packaged upgrade, restart and preserved original",flush=True)
+            upgrade = check_upgrade(out, project, state, context, args.platform, checks, native, compose,
+                          inspect, probe, native_before, key_probe, key_before)
         removed=next(v for v in after if v['Config']['Labels']['com.docker.compose.service']=='redis')
         command(['docker','rm','--force',removed['Id']]);remaining={v['Id'] for v in inspect()}
         report=native(False);assert 'inventory changed' in report['error']
@@ -199,10 +207,8 @@ def main():
         assert inventory()==owner;checks.append('The existing owner stack and all image/mount/volume mappings stay unchanged')
         report={'ok':True,'checks':checks,'nativeProvisioningFunctionVerified':True,'allImagesAlreadyPresent':True,'archiveImportVerified':False,
                 'runtimeProfilePlatform':args.platform,'testHostPlatform':sys.platform,'realModelOrLoginCalls':False,'ownerDesktopInput':False,'publicEngineImagesIncluded':False}
-        (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-        suffix='-providers' if args.providers else ''
-        (ROOT/f'.phase0-artifacts/native-first-setup-{args.platform}{suffix}-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
-        print(json.dumps({'nativeSetupChecks':len(checks),'passed':True,'evidence':str(out.relative_to(ROOT))}),flush=True)
+        if args.skills_upgrade:
+            report['skillsUpgrade']=upgrade
     finally:
         if (state/'installation.json').exists() and (state/'runtime.env').exists():
             record=json.loads((state/'installation.json').read_text(encoding='utf-8'));assert record['project']==project and project.startswith('camus-native-setup-check-')
@@ -212,6 +218,121 @@ def main():
             assert not command(['docker','volume','ls','-q','--filter',f'label=com.docker.compose.project={project}']).strip()
         assert inventory()==owner
         print('Only isolated native setup resources removed; original owner profile preserved',flush=True)
+    # A failed owner inventory or leaked fixture must never issue a passing receipt.
+    report['cleanupVerified']=True
+    report['desktopBinarySha256']=hashlib.sha256(binary.read_bytes()).hexdigest()
+    (out/'report.private.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+    suffix='-providers' if args.providers else '-skills-upgrade' if args.skills_upgrade else ''
+    (ROOT/f'.phase0-artifacts/native-first-setup-{args.platform}{suffix}-check.private.json').write_text(json.dumps({'folder':str(out),**report},indent=2),encoding='utf-8')
+    print(json.dumps({'nativeSetupChecks':len(checks),'passed':True,'evidence':str(out.relative_to(ROOT))}),flush=True)
+
+
+def check_upgrade(out, project, state, context, platform, checks, native, compose, inspect,
+                  probe, native_before, key_probe, key_before):
+    """No production project, host volume, provider or outbound requests."""
+    assert re.fullmatch('camus-native-setup-check-[0-9a-f]{10}', project)
+    source = json.loads((state/'installation.json').read_bytes())
+    original = {name:(state/name).read_bytes() for name in ('installation.json',*source['fileSha256'])}
+    assert b'CAMUS_CLASSROOM_SKILLS_KEY=' not in original['runtime.env']
+    previous = {c['Id'] for c in inspect()}
+    # A later edit to the copied Classroom data must never reach the original.
+    marker = secrets.token_hex(16)
+    note = "/app/data/.camus-upgrade-" + marker
+    file_api = "const fs=require('node:fs'),path=process.argv[1];"
+    def classroom_note(operation):
+        return operation('exec','-T','classroom','node','-e',
+                         file_api+"process.stdout.write(fs.readFileSync(path))",note)
+    compose('exec','-T','classroom','node','-e',
+            file_api+"fs.writeFileSync(path,process.argv[2],{flag:'wx',mode:0o600})",note,marker)
+    assert classroom_note(compose) == marker.encode()
+    inputs = ROOT/'.phase0-artifacts'
+    pointer = json.loads((inputs/'desktop-private-bundle-skills.private.json').read_bytes())
+    folder = Path(pointer.pop('folder')).resolve(strict=True)
+    assert folder.parent == inputs and pointer == json.loads((ROOT/'apps/desktop/runtime/profile-skills.json').read_bytes())
+    target = out/'skills'
+    target.mkdir()
+    for name in ['manifest.private.json','camus-runtime-images.tar',pointer['recipes'][platform]['file']]:
+        os.link(folder/name,target/name)
+    def mode(upgrade,interrupt=False):
+        context.write_text(json.dumps(dict(project=project,platform=platform,stopAfterBootstrap=interrupt,upgrade=upgrade)))
+    mode(True)
+    try:
+        # The upgrade must never take down running services.
+        assert 'stop the packaged' in native(False)['error']
+        assert all(item['State']['Running'] for item in inspect())
+        compose('stop',timeout=120)
+        mode(True,True)
+        assert 'interruption after one volume' in native(False)['error']
+        pending=state/'skills-pending'
+        staged=json.loads((pending/'installation.json').read_bytes())
+        assert staged['stage']=='configured' and staged['installationId']==source['installationId']
+        assert all((state/name).read_bytes()==data for name,data in original.items())
+        mode(False)
+        assert 'upgrade was interrupted' in native(False)['error']
+        mode(True)
+        assert native()['ready']
+        mode(False)
+        assert (state/('retained-'+staged['project'])/'installation.json').read_bytes()
+        assert not pending.exists()
+        checks.append('Interrupted copy retained separately and retry activated a fresh verified project')
+        ready=state/'skills-ready'
+        record=json.loads((ready/'installation.json').read_bytes())
+        assert record['stage']=='ready' and record['installationId']==source['installationId']
+        assert record['images']==pointer['images']
+        assert (ready/'native-auth.json').read_bytes()==original['native-auth.json']
+        env=(ready/'runtime.env').read_bytes()
+        assert env.startswith(original['runtime.env']) and env.count(b'CAMUS_CLASSROOM_SKILLS_KEY=')==1
+        assert all((state/name).read_bytes()==data for name,data in original.items())
+        assert {item['Id'] for item in inspect() if item['State']['Status']=='exited'}==previous
+        checks.append('Explicit upgrade refused a running source and preserved every original receipt, volume and container')
+        def upgraded(*parts):
+            return command(['docker','compose','--env-file',ready/'runtime.env','-f',ready/'compose.json',
+                            '-p',record['project'],*[a for p in ['local','identity','tutor-core','classroom']
+                                                     for a in ('--profile',p)],*parts],timeout=150)
+        assert upgraded('exec','-T','gateway','python','-c',key_probe)==key_before
+        assert upgraded('exec','-T','tutor-core-api','python','-c',probe)==native_before
+        upgraded('exec','-T','gateway','python','-c',
+                 "import os,skill_guidance; assert skill_guidance.ready('classroom')")
+        assert classroom_note(upgraded) == marker.encode()
+        upgraded('exec','-T','classroom','node','-e',file_api+"fs.appendFileSync(path,'-new')",note)
+        upgraded('stop')
+        (target/'camus-runtime-images.tar').unlink()
+        assert native()['ready']
+        assert upgraded('exec','-T','tutor-core-api','python','-c',probe)==native_before
+        assert upgraded('exec','-T','gateway','python','-c',key_probe)==key_before
+        assert classroom_note(upgraded) == (marker+'-new').encode()
+        checks.append('Verified the eight copied volumes, original native identity, signing key and archive-free replacement restart')
+    finally:
+        mode(False)
+        for directory in state.iterdir():
+            if not (directory.name in ('skills-ready','skills-pending') or directory.name.startswith('retained-')):
+                continue
+            assert directory.resolve().parent==state.resolve() and not directory.is_symlink()
+            receipt=json.loads((directory/'installation.json').read_bytes())
+            replacement=receipt['project']
+            assert re.fullmatch(re.escape(project)+'-skills-[0-9a-f]{16}',replacement)
+            assert receipt['installationId']==source['installationId']
+            for kind,listing in [('container',['ps','-aq']),('volume',['volume','ls','-q']),('network',['network','ls','-q'])]:
+                ids=command(['docker',*listing,'--filter','label=com.docker.compose.project='+replacement]).decode().split()
+                if not ids:continue
+                for item in json.loads(command(['docker',kind,'inspect',*ids])):
+                    labels=(item['Config'] if kind=='container' else item)['Labels']
+                    assert labels['app.camus.station.installation']==source['installationId']
+            command(['docker','compose','--env-file',directory/'runtime.env','-f',directory/'compose.json',
+                     '-p',replacement,*[a for p in ['local','identity','tutor-core','classroom'] for a in ('--profile',p)],
+                     'down','--volumes'],timeout=160)
+            for listing in (['ps','-aq'],['volume','ls','-q'],['network','ls','-q']):
+                assert not command(['docker',*listing,'--filter','label=com.docker.compose.project='+replacement]).strip()
+            directory.rename(state/('tested-'+replacement))
+        (target/'camus-runtime-images.tar').unlink(missing_ok=True)
+    assert native()['ready']
+    assert compose('exec','-T','tutor-core-api','python','-c',probe)==native_before
+    assert classroom_note(compose) == marker.encode()
+    checks.append('New Classroom edits survived replacement restart without changing the original volume')
+    checks.append('Original project restarted with its untouched data and identities after isolated replacement teardown')
+    return dict(images=pointer['images'],archiveSha256=pointer['archive']['sha256'],
+                sourceImages=source['images'],verifiedVolumes=8,interruptedCopyRecovered=True,
+                classroomEditIsolated=True,originalResumed=True)
 
 
 if __name__=='__main__':main()

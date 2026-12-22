@@ -19,7 +19,7 @@ sys.path.insert(0,str(ROOT))
 SERVICES={'caddy','shell','gateway','tutor-core-api','tutor-core-web','classroom','postgres','redis','sandbox-runner-core','manim-worker'}
 
 
-def generate(platform, *, gateway_image=None, provider_image=None, shell_image=None, tutor_image=None):
+def generate(platform, *, gateway_image=None, provider_image=None, shell_image=None, tutor_image=None, classroom_image=None):
     if platform not in ('windows','macos'):
         raise ValueError('Unknown desktop platform')
     hostname='localhost' if platform=='macos' else 'shell.localhost'
@@ -62,6 +62,10 @@ def generate(platform, *, gateway_image=None, provider_image=None, shell_image=N
     original={v['Config']['Labels']['com.docker.compose.service']:v['Image'] for v in inventory}
     assert set(original)==SERVICES
     images={**original,'caddy':receipt['images']['proxy']['image'],'tutor-core-api':receipt['images']['tutor']['image']}
+    if classroom_image is not None:
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}",classroom_image):
+            raise ValueError("Expected an immutable local Classroom image ID")
+        images["classroom"] = classroom_image
     if shell_image is not None:
         if not re.fullmatch(r"sha256:[0-9a-f]{64}",shell_image):
             raise ValueError('Expected an immutable local shell image ID')
