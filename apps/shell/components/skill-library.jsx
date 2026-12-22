@@ -4,6 +4,7 @@ import {useContext, useEffect, useRef, useState} from "react";
 import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, Search, Shapes} from "lucide-react";
 import {StudyHomeContext} from "./frame-boundary.jsx";
 import {OriginalHistory} from "./skill-history.jsx";
+import {watchWorkspace} from "../lib/skill-history.mjs";
 import {GeneratedLinks} from "./skill-artifacts.jsx";
 import {SaveCopy,SavedItems,downloadText,saveMarkdown} from "./saved-skills.jsx";
 import PackageImport,{PackageActions} from "./skill-import.jsx";
@@ -13,7 +14,7 @@ import css from "./skill-library.module.css";
 import {SkillAccess} from "./skill-access.jsx";
 import {copyPairs,describeSkill,matchesSkill,purposes,skillOrigins} from "../lib/skill-discovery.mjs";
 
-import {draftChats,draftMessages,draftExcerpt,exportReplies,readSkill,serializeSkill,versionDraft} from "../lib/personal-skill-file.mjs";
+import {draftChats,draftMessages,draftExcerpt,exportReplies,readSkill,serializeSkill,versionDraft,nextVersionHandle} from "../lib/personal-skill-file.mjs";
 
 const layers={workspace:"Workspace", account:"Personal", user:"Personal", admin:"Shared", builtin:"Built in"};
 const destinations={tutor:"Chat", classroom:"Classroom", installed:"Installed"};
@@ -209,6 +210,49 @@ function readReviewedCopy(row){
     id:row.targets ? row.nativeRowId : row.id,review:row.versionRef});
 }
 
+function CompareTransfer({handle,values,rows,fork}){
+  const [open,toggle]=useState(false),[data,set]=useState(null);
+  const next=nextVersionHandle(handle,rows);
+  useEffect(()=>{
+    if(!open)return;
+    return watchWorkspace(async signal=>{
+      const copies=await gatewayPost("/skill-library/compare-transfer",{handle},false,signal);
+      if(!signal.aborted)set(copies);
+    },()=>set(false));
+  },[handle,open]);
+  function local(engine){
+    const copy=data[engine],title=destinations[engine];
+    if(copy.status!=="present")return <div key={engine}><strong>{title}</strong>
+      <p>{copy.status==="absent"?"No copy found.":"Couldn’t check this copy."}</p></div>;
+    const changes=[copy.title!==handle && "title",copy.description!==values.description && "description",
+      copy.instructions!==values.instructions && "instructions"].filter(Boolean);
+    return <div key={engine}>
+      <strong>{title}</strong> · <small>{copy.versionRef.slice(7,19)}</small>
+      <p>{changes.length?"Different "+changes.join(", "):"Matches this draft"}</p>
+      {changes.length>0 && <>
+        {copy.title!==handle && <bdi>{copy.title}</bdi>}
+        <p dir="auto">{copy.description}</p>
+        <pre className={css.instructions} tabIndex={0} dir="auto">{copy.instructions}</pre>
+      </>}
+    </div>;
+  }
+  return <section className={css.excerpt} aria-label="Compare imported skill">
+    <strong>/{handle} is already in your library</strong>
+    <p>Keep this draft under a new handle or reuse a matching copy. Existing instructions and permissions stay in place.</p>
+    <div className={css.actions}>
+      <button type="button" onClick={()=>{set(null);toggle(!open);}}>{open?"Close comparison":"Compare local copies"}</button>
+      <button type="button" className={css.primary} onClick={()=>fork(next)}>Keep both as /my-{next}</button>
+    </div>
+    {open && (data?<div className={css.comparison}>
+      <div><strong>This draft</strong>
+        <p dir="auto">{values.description}</p>
+        <pre className={css.instructions} tabIndex={0} dir="auto">{values.instructions}</pre>
+      </div>
+      {["tutor","classroom"].map(local)}
+    </div>:<p role="status">{data===null?"Checking copies…":"Copies are unavailable. Reopen the comparison to retry."}</p>)}
+  </section>;
+}
+
 function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) {
   const [base,compare]=useState(null);
   const copies=(inventory?.rows || []).filter(row=>row.review==="personal-instructions" &&
@@ -271,6 +315,8 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
     preview(null);
     warn("");
   };
+  const handle="my-"+values.handle.trim();
+  const collision=inventory?.rows?.some(row=>[row.name,row.handle,row.native?.id].includes(handle));
   const unavailable=key=>!inventory || inventory.error || inventory.missing.includes(destinations[key]) ||
     (key==="classroom" && inventory.unavailable);
   async function submit(event){
@@ -355,6 +401,9 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
       </div>
       <label>Instructions<textarea required rows={4} value={values.instructions}
         onChange={e=>input("instructions",e.target.value)} placeholder="Describe how you want to study…"/></label>
+      {visible && !pending && !source && !review && collision && /^my-[a-z0-9]+(-[a-z0-9]+)*$/.test(handle) &&
+        <CompareTransfer key={handle} {...{handle,values}} rows={inventory.rows}
+          fork={name=>{input("handle",name);input("destinations",[]);}}/>}
       <DraftTrials {...{visible,values,unavailable,history,update}} restore={propose}
         disabled={!!source || !!pending || !!review}/>
       {values.instructions && <details className={css.excerpt}>

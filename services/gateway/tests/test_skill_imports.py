@@ -1,6 +1,7 @@
 """Synthetic archives only. No account data, provider or outbound network."""
 import base64
 import io
+import tarfile
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -178,6 +179,56 @@ class ImportTests(unittest.TestCase):
         self.assertNotIn("other/NOTICE", view["files"])
         self.assertTrue(self.post("details", self.preview())["blocked"])
         self.assertFalse(self.calls)
+
+    def test_tar_and_compressed_packages_use_the_same_disabled_installation_and_review(self):
+        def bundle(mode):
+            out = io.BytesIO()
+            with tarfile.open(fileobj=out,mode=mode) as archive:
+                for path, text in self.files.items():
+                    entry = tarfile.TarInfo("./"+path)
+                    entry.size = len(text.encode())
+                    entry.mtime = 1.5
+                    entry.mode = 0o755 if path.endswith("run") else 0o644
+                    archive.addfile(entry,io.BytesIO(text.encode()))
+            return {"tar":encode(out.getvalue())}
+        self.files["book/run"] = "Example"
+        self.files["book/" + "é"*60 + ".txt"] = "Notes"
+        plain, compressed = bundle("w"), bundle("w:gz")
+        first = self.post("preview",plain)
+        self.assertTrue(first["converted"])
+        self.assertEqual(first["paths"],["book/SKILL.md","other/SKILL.md"])
+        details = self.post("details",self.preview(compressed))
+        self.assertEqual(details["inactiveFiles"][0]["path"], "run")
+        self.assertEqual(details["digest"],self.post("details",self.preview(plain))["digest"])
+        self.assertEqual(details["notices"][0]["path"],"LICENSE")
+        grant = self.review(compressed)
+        self.post("install",dict(grant,licenses=[]),400)
+        self.post("install",grant)
+        installed = self.current()
+        self.assertFalse(installed["enabled"])
+        self.assertEqual(self.post("installed",self.selection())["inactiveFiles"],details["inactiveFiles"])
+        self.files["book/SKILL.md"] += " Add a second question."
+        self.post("install",self.review(bundle("w")))
+        self.assertEqual(self.current()["versionRef"],installed["versionRef"])
+        self.assertEqual(len(self.current()["versions"]),2)
+
+    def test_tar_review_refuses_incomplete_nonregular_or_ambiguous_entries(self):
+        for path,kind in [("book/link",tarfile.SYMTYPE),("book/other",tarfile.LNKTYPE),
+                          ("book/pipe",tarfile.FIFOTYPE),("Book/file",tarfile.REGTYPE),
+                          ("../outside",tarfile.REGTYPE),("book/.env",tarfile.REGTYPE),
+                          ("book/skill.md",tarfile.REGTYPE)]:
+            out=io.BytesIO()
+            with tarfile.open(fileobj=out,mode="w") as archive:
+                first=tarfile.TarInfo("book/SKILL.md")
+                first.size=4
+                archive.addfile(first,io.BytesIO(b"Text"))
+                entry=tarfile.TarInfo(path)
+                entry.type=kind
+                archive.addfile(entry)
+            self.post("preview",{"tar":encode(out.getvalue())},400)
+        for data in (out.getvalue()[:1024],b"bad",b"\x1f\x8b",out.getvalue()+out.getvalue()):
+            self.post("preview",{"tar":encode(data)},400)
+        self.assertEqual(self.registry.list(self.owner),[])
 
     def test_folder_and_unsupported_or_misleading_terms(self):
         for license in ["", "GNU GENERAL PUBLIC LICENSE", "SPDX-License-Identifier: NOASSERTION"]:

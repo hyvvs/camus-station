@@ -93,7 +93,15 @@ async function run(base,out,sid){
     assert.equal(searches,1);
     await checkLayout(importer,"search");
     await page.unroute(api);
-    await importer.locator("input[accept^='.zip']").setInputFiles(path.join(out,"sample.zip"));
+    const archive=importer.locator("input[accept^='.zip']");
+    assert((await archive.getAttribute("accept")).includes(".skill"));
+    await archive.setInputFiles(path.join(out,"sample.tgz"));
+    await importer.getByText(/^Converted from TAR/).waitFor();
+    await importer.getByRole("button",{name:/study-sample/}).click();
+    await importer.getByLabel("MIT",{exact:true}).waitFor();
+    await button(importer,"Close review");
+    await archive.setInputFiles({name:"sample.skill",mimeType:"application/zip",
+      buffer:require("node:fs").readFileSync(path.join(out,"sample.zip"))});
     const filter=importer.getByLabel(/Filter by name, purpose or path/);
     await filter.fill("vocabulary");
     await status(importer,"alternate");

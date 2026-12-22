@@ -58,13 +58,27 @@ function OutputFilters({query,search,kind,filter}){
     </div>;
 }
 
+// Preserve an open preview only while its own original is unchanged.
+function refreshed(previous,row){
+  if(!previous || JSON.stringify(previous.results)!==JSON.stringify(row.results))return row;
+  return {...row,results:previous.results,index:previous.index};
+}
+
 function AcrossChats({scope,Save}){
   const [offset,page]=useState(0),[limit,extend]=useState(12);
   const [query,search]=useState(""),[kind,filter]=useState("");
   const [snapshot,set]=useState(null);
   useEffect(()=>watchWorkspace(async signal=>{
-    const data=await conversationOutputs(offset,signal,scope);
-    if(!signal.aborted)set(old=>JSON.stringify(old)===JSON.stringify(data)?old:data);
+    const data=await conversationOutputs(offset,signal,scope,change=>{
+      if(signal.aborted)return;
+      set(old=>{
+        if(!old)return old;
+        if(change.listed)return {...old,rows:old.rows.filter(row=>change.listed.includes(row.id))};
+        if(!change.row)return {...old,unavailable:true,rows:old.rows.filter(row=>row.id!==change.id)};
+        return {...old,rows:old.rows.map(row=>row.id===change.id?refreshed(row,change.row):row)};
+      });
+    });
+    if(!signal.aborted)set(old=>({...data,rows:data.rows.map(row=>refreshed(old?.rows?.find(r=>r.id===row.id),row))}));
   },()=>set(false)),[offset,scope]);
   const matches=useMemo(()=>snapshot?snapshot.rows.map(row=>({
     row,answers:matchOutputs(row.index,row.results,kind,query)

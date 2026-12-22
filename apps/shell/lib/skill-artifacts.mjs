@@ -174,7 +174,10 @@ export async function openArtifact(item,signal,request=fetch){
   const text=["md","txt","csv","html","htm"].includes(ref.ext) ? await blob.text() : null;
   // A publication can disappear from the conversation while bytes are in flight.
   // Never release a file from a hidden reply or previous workspace.
-  if(scope || ref.digest)await currentReference(item,signal,request);
+  // A shared publication can be withdrawn independently of the transcript
+  // while a response is streaming. Recheck both before releasing any bytes.
+  if(scope)await checkArtifactAccess(item,signal,request);
+  else if(ref.digest)await currentReference(item,signal,request);
   if(signal.aborted)throw Error();
   return {...ref,text,blob};
 }

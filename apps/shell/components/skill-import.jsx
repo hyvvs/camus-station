@@ -15,7 +15,7 @@ async function encode(file){
 }
 async function dropped(entry,file){
   if(!entry?.isDirectory){
-    if(!file || !/\.zip$/i.test(file.name))throw Error("Choose a ZIP or drop one skill folder.");
+    if(!file)throw Error("Choose an archive or drop one skill folder.");
     return upload([file],false);
   }
   const files=[],names=[];
@@ -45,7 +45,12 @@ async function dropped(entry,file){
 async function upload(files,folder,relative){
   if(files.length>4096 || files.reduce((total,file)=>total+file.size,0)>limit)
     throw Error("Choose up to 4,096 files totaling at most 16 MiB.");
-  if(!folder)return {archive:await encode(files[0])};
+  if(!folder){
+    const file=files[0];
+    if(/\.(tar|tar\.gz|tgz)$/i.test(file.name))return {tar:await encode(file)};
+    if(!/\.(zip|skill)$/i.test(file.name))throw Error("Choose a ZIP, .skill, TAR or compressed TAR file.");
+    return {archive:await encode(file)};
+  }
   const names=relative || files.map(file=>file.webkitRelativePath);
   if(names.some(name=>!name || /(^|\/)\.|\.(pem|key|p12|pfx)$|(^|\/)(id_rsa|id_ed25519|credentials)$/i.test(name)))
     throw Error("Choose a clean skill folder without hidden files, keys or credentials.");
@@ -230,11 +235,11 @@ export default function PackageImport({onDone,installed}){
         e.preventDefault();
         const files=Array.from(e.dataTransfer.files);
         const entry=e.dataTransfer.items[0]?.webkitGetAsEntry?.();
-        if(files.length!==1 && !entry?.isDirectory){warn("Drop one ZIP or folder at a time.");return;}
+        if(files.length!==1 && !entry?.isDirectory){warn("Drop one archive or folder at a time.");return;}
         preview(()=>dropped(entry,files[0]));
-      }}>Drop one ZIP or skill folder here, or choose it below. Up to 16 MiB. No code runs.</p>
+      }}>Drop one ZIP, .skill, TAR, .tar.gz, .tgz or skill folder here. Up to 16 MiB. No code runs.</p>
       <div className={css.row}>
-        <label>ZIP file<input type="file" accept=".zip,application/zip" disabled={busy} onChange={e=>load(e,false)}/></label>
+        <label>Skill archive<input type="file" accept=".zip,.skill,.tar,.tar.gz,.tgz,application/zip" disabled={busy} onChange={e=>load(e,false)}/></label>
         <label>Skill folder<input type="file" multiple ref={node=>node?.setAttribute("webkitdirectory","")}
           disabled={busy} onChange={e=>load(e,true)}/></label>
       </div>
@@ -245,6 +250,7 @@ export default function PackageImport({onDone,installed}){
       <button disabled={busy || !url.trim()} onClick={()=>preview(()=>({source:url}))}>Preview from GitHub</button>
     </>}
     {bundle && <>
+      {bundle.converted && <p>Converted from TAR to a local ZIP for review and installation. The original archive stays unchanged.</p>}
       <p>Review expires after 10 minutes. {bundle.paths.length} {bundle.paths.length===1?"skill":"skills"} found.</p>
       {bundle.paths.length>1 && <PackageChoices key={bundle.token} bundle={bundle} item={item}
         busy={busy} reset={clear} choose={path=>perform(()=>choose(bundle,path))}/>}

@@ -371,13 +371,43 @@ async function run(base, out) {
     await list.getByRole("button",{name:"Download SKILL.md"}).click();
     const exported=await download;
     assert.equal(exported.suggestedFilename(),"SKILL.md");
-    assert.deepEqual(require("node:fs").readFileSync(await exported.path()),md.buffer);
+    const exportedBytes=require("node:fs").readFileSync(await exported.path());
+    assert.deepEqual(exportedBytes,md.buffer);
+    // Only the exact synthetic export can be carried into another disposable installation.
+    require("node:fs").writeFileSync(path.join(out,"transfer-fixture.md"),exportedBytes,{flag:"wx"});
     await page.screenshot({path:path.join(out,"skill-confirmed.png")});
     if(process.env.CAMUS_CHECK_SKILL_BUILDER==="1"){
       let writes=0;
       const count=req=>{if(req.method()==="POST" && /skill-library\/(install|review)/.test(req.url()))writes++;};
       page.on("request",count);
       await library.getByRole("button",{name:"Add skill",exact:true}).click();
+      const transferred=exportedBytes.toString("utf8").replace("Then request a contrast.","Ask for two alternative explanations.");
+      await file.setInputFiles({...md,buffer:Buffer.from(transferred)});
+      const compare=form.getByRole("region",{name:"Compare imported skill"});
+      const checkLocal=page.waitForRequest(r=>r.url()===base+"/gateway/skill-library/compare-transfer");
+      await compare.getByRole("button",{name:"Compare local copies"}).click();
+      assert.deepEqual((await checkLocal).postDataJSON(),{handle:"my-study-check"});
+      const changed=compare.getByText("Different instructions",{exact:true});
+      await changed.first().waitFor();
+      assert.equal(await changed.count(),dual?2:1);
+      await compare.getByText(/Ask for two alternative explanations/).waitFor();
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:900});
+        await compare.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        assert(await compare.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"Transfer overflow at "+width);
+        await page.screenshot({path:path.join(out,"copy-transfer-"+width+".png")});
+      }
+      await page.setViewportSize({width:1440,height:900});
+      await form.getByLabel("Chat",{exact:true}).check();
+      await compare.getByRole("button",{name:"Keep both as /my-study-check-v2"}).click();
+      assert.equal(await form.getByLabel("Skill handle").inputValue(),"study-check-v2");
+      assert.equal(await form.locator("input[type=checkbox]:checked").count(),0);
+      assert((await form.getByLabel("Instructions").inputValue()).includes("two alternative explanations"));
+      assert.equal(writes,0);
+      await form.getByLabel("Skill handle").fill("");
+      await form.getByLabel("Description").fill("");
+      await form.getByLabel("Instructions").fill("");
+      console.log("Compared an independently edited export and kept both as separate drafts without writes");
       await form.getByRole("button",{name:"New version",exact:true}).click();
       await form.getByRole("region",{name:"Choose a version"}).getByRole("button",{name:/my-study-check/}).click();
       await form.getByText("Original /my-study-check",{exact:false}).waitFor();
@@ -691,11 +721,13 @@ async function run(base, out) {
         assert.match(scope,/^ws_[a-f0-9]{32}$/);
         const tab=await browser.newPage({serviceWorkers:"block"});
         tab.setDefaultTimeout(10000);
-        const seen=[];
+        const seen=[],probes=[];
         await tab.route("**/*",route=>{
           const url=new URL(route.request().url());
           if(url.origin!==base)return route.abort();
-          if(url.pathname.startsWith("/native/tutor/files/workspace-items/"))seen.push(url);
+          if(url.pathname.startsWith("/native/tutor/files/workspace-items/")){
+            (route.request().method()==="HEAD"?probes:seen).push(url);
+          }
           return route.continue();
         });
         try{
@@ -727,12 +759,22 @@ async function run(base, out) {
           await across.getByText(/^Answer 1/).click();
           await across.getByRole("button",{name:"Preview Exercise.md"}).waitFor();
           assert.equal(seen.length,0);
+          assert.equal(probes.length,0);
           const denied="**/native/tutor/api/sessions/synthetic-published?*";
+          const pending="**/native/tutor/api/sessions/synthetic-second?*";
+          let finish;
+          const held=new Promise(resolve=>{finish=resolve;});
+          const pendingRead=tab.waitForRequest(pending);
+          await tab.route(pending,async route=>{await held;await route.continue();});
           await tab.route(denied,route=>route.fulfill({status:403}));
           await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
-          await across.getByText("Some conversations are unavailable.").waitFor();
-          assert.equal(await across.getByText("Seminar results",{exact:true}).count(),0);
-          assert(!await across.getByRole("button",{name:"Preview Exercise.md"}).count());
+          try{
+            await pendingRead;
+            await across.getByText("Some conversations are unavailable.").waitFor();
+            assert.equal(await across.getByText("Seminar results",{exact:true}).count(),0);
+            assert(!await across.getByRole("button",{name:"Preview Exercise.md"}).count());
+          }finally{finish();}
+          await tab.unroute(pending);
           await tab.unroute(denied);
           await shared.getByRole("button",{name:"Back to originals"}).click();
           console.log("Scoped cross-chat search, filename filters and withdrawal passed");
@@ -760,7 +802,8 @@ async function run(base, out) {
           assert.equal(exercise.suggestedFilename(),"Exercise.md");
           assert.equal(require("node:fs").readFileSync(await exercise.path(),"utf8"),"Published exercise");
           assert.equal(seen.length,2);
-          assert(seen.every(url=>url.searchParams.get("dt_workspace")===scope));
+          assert(probes.length>=2);
+          assert([...seen,...probes].every(url=>url.searchParams.get("dt_workspace")===scope));
           assert(!await shared.getByRole("button",{name:/^(Link |Save )/}).count());
           assert((await shared.getByRole("link",{name:"Open in Chat"}).getAttribute("href")).endsWith("?dt_workspace="+scope));
           for(const width of [1440,390,320]){

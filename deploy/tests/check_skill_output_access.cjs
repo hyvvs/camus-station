@@ -64,6 +64,7 @@ async function viewer(browser,width,history=false){
         fixture.files++;
         if(!fixture.allow || fixture.unpublished)return route.fulfill({status:403});
         if(fixture.withdrawOnFile)fixture.allow=false;
+        if(fixture.unpublishOnFile)fixture.unpublished=true;
         return route.fulfill({body});
       }
     }
@@ -162,6 +163,16 @@ async function main(){
     assert(right.probes>0);
     assert.equal(right.files,reads);
     assert.deepEqual(right.copies,[body]);
+    const removed=await viewer(browser,390);
+    removed.unpublishOnFile=true;
+    await click(removed,"Copy source");
+    await removed.page.getByRole("alert").waitFor();
+    assert.equal(removed.files,2);
+    assert.deepEqual(removed.copies,[]);
+    assert(!await removed.page.locator("pre").count());
+    assert.deepEqual(removed.unexpected,[]);
+    await removed.page.close();
+    console.log("Publication withdrawn during transfer blocked release with the chat still available");
     const [tablet,desktop]=await Promise.all([viewer(browser,390,true),viewer(browser,1440,true)]);
     const preview=fixture=>fixture.page.getByText("Seminar exercise",{exact:true});
     const search=tablet.page.getByLabel("Search originals");

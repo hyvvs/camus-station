@@ -263,19 +263,57 @@ async def reconcile(library, principal, rows, check):
     return result
 
 
+async def local_matches(library, principal, engine, handle, check):
+    check()
+    if engine == "tutor":
+        limits = {}
+        rows = await library.tutor(principal, "", limits)
+        if limits["skills"] is not None and handle not in limits["skills"]:
+            raise HTTPException(403, "Chat skills are restricted here. Check the workspace selection.")
+    else:
+        rows = await library.classroom(principal)
+    check()
+    return [r for r in rows if handle_of(r) == handle]
+
+
+async def compare_transfer(library, principal, data, check):
+    """Read only matching personal text. The imported draft stays in the browser."""
+    handle = data.get("handle")
+    if set(data) != {"handle"} or not isinstance(handle, str) or len(handle) > 64 or not HANDLE.fullmatch(handle):
+        raise HTTPException(400, "Choose a personal skill handle.")
+    store, owner = preferences(library), principal.owner_id
+    revision = personal_state(store, owner)["revision"]
+
+    async def read(engine):
+        try:
+            rows = await local_matches(library, principal, engine, handle, check)
+            if not rows:
+                return {"status": "absent"}
+            if len(rows) != 1 or not individual(rows[0]) or rows[0]["availability"].get(engine) != "available":
+                return {"status": "unavailable"}
+            row = rows[0]
+            async with client_for(library, principal, engine) as client:
+                version, body = await inspect_copy(library, client, row)
+            if len(body.encode()) > 65536 or len(row["description"]) > 500:
+                return {"status": "unavailable"}
+            return dict(status="present", title=row["name"], description=row["description"],
+                        instructions=body, versionRef=version)
+        except HTTPException as error:
+            if error.status_code == 401:
+                raise
+            return {"status": "unavailable"}
+
+    results = await asyncio.gather(*(read(engine) for engine in ENGINES))
+    check()
+    if personal_state(store, owner)["revision"] != revision:
+        raise HTTPException(409, CONFLICT)
+    return dict(zip(ENGINES, results))
+
+
 async def inspect_targets(library, principal, handle, version, targets, check):
     snapshots = {}
     for engine in targets:
-        check()
-        if engine == "tutor":
-            limits = {}
-            rows = await library.tutor(principal, "", limits)
-            if limits["skills"] is not None and handle not in limits["skills"]:
-                raise HTTPException(403, "Chat skills are restricted here. Check the workspace selection.")
-        else:
-            rows = await library.classroom(principal)
-        check()
-        matches = [r for r in rows if handle_of(r) == handle]
+        matches = await local_matches(library, principal, engine, handle, check)
         if not matches:
             snapshots[engine] = None
             continue
@@ -402,7 +440,7 @@ def register_personal_skills(app, library, csrf, current):
     async def write(action: str, request: Request, response: Response, principal=Depends(csrf)):
         response.headers["Cache-Control"] = "private, no-store"
         copies = ("review-copy", "keep-copy", "share-copy", "export")
-        if action not in ("review", "install", "select", *copies) or not library.config.continuous_frontend:
+        if action not in ("review", "install", "select", "compare-transfer", *copies) or not library.config.continuous_frontend:
             raise HTTPException(404, "Not found")
         if request.query_params or principal.origin != library.config.authority_origin:
             raise HTTPException(403, "Use the personal Skills page.")
@@ -412,6 +450,8 @@ def register_personal_skills(app, library, csrf, current):
             if current(request).session_hash != principal.session_hash:
                 raise HTTPException(401, "Session changed. Reopen Skills.")
 
+        if action == "compare-transfer":
+            return await compare_transfer(library, principal, data, check)
         if action in copies:
             async with lock:
                 return await review_copy(library, principal, action, data, check)

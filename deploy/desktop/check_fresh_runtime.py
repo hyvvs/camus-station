@@ -366,6 +366,13 @@ for(const key of keys){
                         archive.writestr("demo/skill.ui.json", json.dumps({"commands":[
                             {"name":"review","label":"Review chapter","fields":fields}]}))
                         archive.writestr("LICENSE","SPDX-License-Identifier: MIT\nSynthetic fixture.")
+                import tarfile
+                with zipfile.ZipFile(out/"sample.zip") as original, tarfile.open(out/"sample.tgz", "w:gz") as converted:
+                    for member in original.infolist():
+                        entry = tarfile.TarInfo("package/"+member.filename)
+                        entry.size = member.file_size
+                        with original.open(member) as file:
+                            converted.addfile(entry, file)
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=170,check=True,
                                 env=dict(os.environ,CAMUS_TEST_PACKAGE_CLASSROOM="1" if args.paired_skills and not args.upgrade_skills else "0"))
@@ -922,6 +929,43 @@ asyncio.run(verify())
                 if args.paired_skills:
                     assert changed['classroom']['versionRef']==saved['versionRef']
                 checks.append('Native edits require fresh selection and retain independent destination versions')
+                prior = os.environ.get("CAMUS_TRANSFER_FIXTURE")
+                if prior:
+                    import re
+                    assert args.paired_skills and prior != project and re.fullmatch(r"camus-runtime-smoke-[0-9a-f]{10}",prior)
+                    transfer_folder = out.parent/prior
+                    sample = transfer_folder/"transfer-fixture.md"
+                    assert sample.resolve().parent == transfer_folder and transfer_folder.resolve().parent == out.parent
+                    previous_report = json.loads((transfer_folder/"report.private.json").read_text(encoding="utf-8"))
+                    assert previous_report["ok"] and previous_report["cleanupVerified"]
+                    expected = ('---\nname: my-study-check\ndescription: "Compare observations and examples."\n---\n\n'
+                                'First ask which example to study.\nThen request a contrast.\n')
+                    assert sample.stat().st_size == len(expected)
+                    exported = sample.read_bytes().decode("utf-8")
+                    assert exported == expected
+                    def transfer(action, payload, expected_status=200):
+                        code, raw = browser_request('POST','/gateway/skill-library/'+action,json.dumps(payload),headers)
+                        assert code == expected_status, (action,code)
+                        return json.loads(raw)
+                    key = {"handle":"my-study-check"}
+                    before = transfer("compare-transfer", key)
+                    assert before["tutor"]["description"] == "Latest native edit"
+                    assert before["classroom"]["versionRef"] == saved["versionRef"]
+                    draft = dict(key,description="Compare observations and examples.",destinations=["tutor","classroom"],
+                                 instructions=exported.split("---\n\n")[1].strip().replace("Then request a contrast.",
+                                     "Ask for two alternative explanations."))
+                    transfer("review",draft,409)
+                    draft["handle"] = "my-study-check-v2"
+                    decision = transfer("review",draft)
+                    assert set(decision["destinations"].values()) == {"new"}
+                    transfer("install",dict(draft,review=decision["review"]))
+                    assert transfer("compare-transfer",key) == before
+                    copies = transfer("compare-transfer",{"handle":draft["handle"]})
+                    assert all(copy["versionRef"] == decision["versionRef"] and
+                               copy["instructions"] == draft["instructions"] for copy in copies.values())
+                    assert set(copies) == {"tutor","classroom"}
+                    checks.append("Synthetic export from another installation forked in both engines without changing either original")
+                    print(checks[-1],flush=True)
             if os.environ.get("CAMUS_CHECK_TEACHING")=="1":
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_memory_editor.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=125,check=True)

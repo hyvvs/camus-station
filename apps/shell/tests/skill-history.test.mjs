@@ -44,6 +44,48 @@ test("Cross-chat pages read distinct scoped originals with bounded concurrency a
   assert.deepEqual(last.rows.map(r=>r.href),["/chat/next?dt_workspace=ws_a"]);
 });
 
+test("A denied or changed reply is reported before a slower chat finishes",async t=>{
+  const scope="ws_a",signal=new AbortController().signal;
+  const events=[];
+  let release,deny,updated;
+  const hold=new Promise(resolve=>{release=resolve;});
+  const first=new Promise(resolve=>{deny=resolve;});
+  const second=new Promise(resolve=>{updated=resolve;});
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(url.includes("limit="))return Response.json({sessions:["slow","gone","edited"].map(id=>({
+      id,content_workspace_id:scope,message_count:1
+    }))});
+    const id=url.split("?")[0].split("/").pop();
+    if(id==="slow")await hold;
+    if(id==="gone")return new Response("",{status:403});
+    return Response.json({id,content_workspace_id:scope,messages:[{role:"assistant",content:"Revised"}]});
+  });
+  const result=conversationOutputs(0,signal,scope,change=>{
+    events.push(change);
+    if(change.id==="gone")deny(change.row);
+    if(change.id==="edited")updated(change.row);
+  });
+  try{
+    assert.equal(await first,null);
+    assert.equal((await second).results[0].text,"Revised");
+    assert.deepEqual(events[0].listed,["slow","gone","edited"]);
+    assert.equal(events.length,3);
+  }finally{release();}
+  assert.deepEqual((await result).rows.map(r=>r.id),["slow","edited"]);
+});
+
+test("An expired workspace session invalidates the entire results page",async t=>{
+  const scope="ws_a",signal=new AbortController().signal;
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(url.includes("limit="))return Response.json({sessions:["one","two"].map(id=>({
+      id,content_workspace_id:scope,message_count:1
+    }))});
+    if(url.includes("/two?"))return new Response("",{status:401});
+    return Response.json({id:"one",content_workspace_id:scope,messages:[{role:"assistant",content:"Earlier"}]});
+  });
+  await assert.rejects(conversationOutputs(0,signal,scope),{status:401});
+});
+
 test("An interrupted cross-chat search drops late results and cancels outstanding work",async t=>{
   const controller=new AbortController();
   let requests=0;

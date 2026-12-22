@@ -55,7 +55,7 @@ export function timeline(groups){
 
 async function current(url,signal){
   const response=await fetch(url,{signal,cache:"no-store",credentials:"same-origin",redirect:"error"});
-  if(!response.ok)throw Error();
+  if(!response.ok)throw Object.assign(Error(),{status:response.status});
   return response.json();
 }
 
@@ -125,7 +125,7 @@ export async function originals(group,offset,signal,scope=""){
 // Read transcripts only on explicit request. One extra catalogue row tells
 // us whether to offer an earlier page without fetching that conversation.
 export const historyPageSize=8;
-export async function conversationOutputs(offset,signal,scope=""){
+export async function conversationOutputs(offset,signal,scope="",onUpdate=null){
   if(!Number.isSafeInteger(offset) || offset<0)throw Error();
   signal.throwIfAborted();
   const [path,query]=catalogUrl("chats",scope).split("?");
@@ -137,21 +137,29 @@ export async function conversationOutputs(offset,signal,scope=""){
   if(!Array.isArray(body?.sessions))throw Error();
   const page=runPage("chats",{sessions:body.sessions.slice(0,historyPageSize)},scope);
   const chats=[...new Map(page.map(row=>[row.id,row])).values()];
+  // A slow sibling must not hold a removed conversation or an old branch
+  // on screen. Send only completed decisions, never unverified new rows.
+  onUpdate?.({listed:chats.map(row=>row.id)});
   const rows=new Array(chats.length);
-  let next=0;
+  let next=0,expired=false;
   async function worker(){
-    while(next<chats.length){
+    while(!expired && next<chats.length){
       signal.throwIfAborted();
       const position=next++,row=chats[position];
       try{
         const results=await outputMessages(row.id,signal,scope);
         signal.throwIfAborted();
         rows[position]={...row,results,index:outputIndex(results,scope)};
-      }catch{
+      }catch(error){
         signal.throwIfAborted();
+        if(error.status===401){
+          expired=true;
+          throw error;
+        }
         // A missing or moved original must not leave even its title behind.
         rows[position]=null;
       }
+      if(!expired)onUpdate?.({id:row.id,row:rows[position]});
     }
   }
   await Promise.all(Array.from({length:Math.min(3,chats.length)},worker));

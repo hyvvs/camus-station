@@ -14,7 +14,7 @@ import zipfile
 from fastapi import Depends, HTTPException, Request, Response
 import httpx
 
-from skill_archives import inspect_zip, ArchivePreview, MAX_ARCHIVE_BYTES, MAX_FILES
+from skill_archives import inspect_zip, tar_to_zip, ArchivePreview, MAX_ARCHIVE_BYTES, MAX_FILES
 from skill_registry import (SkillRegistry, SkillNotFound, ReviewedImport, _LOCK,
                             _canonical_id, _applicable_license_files, _selected_files,
                             _PERMISSIVE_LICENSES, _content_digest)
@@ -157,6 +157,8 @@ def clean(path):
 
 
 def local(data):
+    if set(data) == {"tar"} and isinstance(data["tar"], str):
+        return tar_to_zip(base64.b64decode(data["tar"], validate=True)), Origin("zip")
     if set(data) == {"archive"} and isinstance(data["archive"], str):
         return base64.b64decode(data["archive"], validate=True), Origin("zip")
     require(set(data) == {"folder"} and isinstance(data["folder"], list)
@@ -454,7 +456,10 @@ def register_imports(app, library, csrf, current):
                         tickets.pop(next(iter(tickets)))
                     token = secrets.token_urlsafe(24)
                     tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update, pin_token)
-                    return dict(token=token, paths=paths, labels=labels, source=origin.label())
+                    preview = dict(token=token, paths=paths, labels=labels, source=origin.label())
+                    if "tar" in body:
+                        preview["converted"] = True
+                    return preview
                 with _LOCK, policy_lock:
                     if operation == "installed":
                         row, _, info = installed(registry, owner, body)

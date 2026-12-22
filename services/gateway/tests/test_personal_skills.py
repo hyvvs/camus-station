@@ -102,6 +102,52 @@ class PersonalSkills(unittest.TestCase):
         self.assertEqual(export(ticket["versionRef"]).status_code, 409)
         self.assertEqual(self.created, ["tutor", "classroom"])
 
+    def compare_transfer(self, code=200, **extra):
+        result = self.client.post("/gateway/skill-library/compare-transfer", headers=self.headers,
+                                  json={"handle":"my-review", **extra})
+        self.assertEqual(result.status_code, code)
+        self.assertIn("no-store", result.headers.get("cache-control", ""))
+        return result.json()
+
+    def test_transfer_between_independent_installations_compares_without_linking_or_overwriting(self):
+        other = PersonalSkills()
+        self.addCleanup(other.doCleanups)
+        other.setUp()
+        self.assertNotEqual(self.config.state_dir, other.config.state_dir)
+        self.install()
+        other.install()
+        self.saved["tutor"] += "Edited independently."
+        other.saved["classroom"] += "Local change."
+        self.assertTrue(self.compare_transfer()["tutor"]["instructions"].endswith("Edited independently."))
+        local = other.compare_transfer()
+        self.assertTrue(local["classroom"]["instructions"].endswith("Local change."))
+        self.assertEqual(local["tutor"]["instructions"], self.payload["instructions"])
+        self.assertNotEqual(local["classroom"]["versionRef"], local["tutor"]["versionRef"])
+        self.assertNotIn("Edited independently", str(local))
+        other.call(code=409, instructions=self.compare_transfer()["tutor"]["instructions"])
+        self.assertEqual(self.created, ["tutor","classroom"])
+        self.assertEqual(other.created, self.created)
+        self.assertTrue(other.saved["classroom"].endswith("Local change."))
+        self.assertTrue(self.saved["tutor"].endswith("Edited independently."))
+
+    def test_transfer_only_compares_accessible_unique_personal_copies(self):
+        self.assertEqual(self.compare_transfer()["tutor"], {"status":"absent"})
+        self.compare_transfer(400, handle="../bad")
+        self.compare_transfer(400, instructions="Do not send")
+        self.install()
+        self.allow = []
+        self.assertEqual(self.compare_transfer()["tutor"], {"status":"unavailable"})
+        self.classroom.append(dict(id="usk_duplicate",name="my-review",source="user"))
+        self.assertNotIn("instructions", str(self.compare_transfer()))
+        self.allow = None
+        self.fail = "classroom"
+        result = self.compare_transfer()
+        self.assertEqual(result["classroom"], {"status":"unavailable"})
+        self.assertEqual(result["tutor"]["status"], "present")
+        self.fail = None
+        self.revoke = True
+        self.compare_transfer(401)
+
     def test_exact_pins_merge_native_projections_only_after_explicit_confirmation(self):
         review = self.install()
         self.assertEqual(self.created, ["tutor", "classroom"])
