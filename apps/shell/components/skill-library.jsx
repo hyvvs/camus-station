@@ -1,7 +1,7 @@
 "use client";
 
-import {keepReview,savedReview} from "../lib/skill-recovery.mjs";
-import {useContext, useEffect, useRef, useState} from "react";
+import {keepCreation,savedCreation,keepReview,savedReview} from "../lib/skill-recovery.mjs";
+import {useContext, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, Search, Shapes} from "lucide-react";
 import {StudyHomeContext} from "./frame-boundary.jsx";
 import {OriginalHistory} from "./skill-history.jsx";
@@ -254,13 +254,45 @@ function CompareTransfer({handle,values,rows,fork}){
   </section>;
 }
 
-function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) {
+const emptyCreation=()=>({handle:"",description:"",instructions:"",destinations:[]});
+
+function PersonalSkill({inventory,onDone,onRefresh,visible,importing,history,update,add}) {
   const [base,compare]=useState(null);
   const copies=(inventory?.rows || []).filter(row=>row.review==="personal-instructions" &&
     !row.package && row.native && row.availability.tutor!=="workspace-disabled");
   const [source,pick]=useState(false);
   useEffect(()=>{if(!visible)pick(false);},[visible]);
-  const [values,set]=useState({handle:"",description:"",instructions:"",destinations:[]});
+  const [values,set]=useState(emptyCreation);
+  const scope=inventory?.draftContext;
+  const loaded=useRef(null);
+  const [keep,retain]=useState(true),[recovered,restore]=useState(false);
+  const [incomplete,interrupted]=useState(false),[storageError,storageFailed]=useState(false);
+  useLayoutEffect(()=>{
+    if(!scope || loaded.current===scope)return;
+    const replaced=!!loaded.current;
+    loaded.current=scope;
+    if(replaced){
+      set(emptyCreation());stage(null);preview(null);compare(null);pick(false);
+      restore(false);interrupted(false);retain(true);
+    }
+    try{
+      const previous=savedCreation(scope);
+      if(previous){
+        // A first inventory can arrive after someone started typing offline.
+        // Leave those edits in place and use the existing replacement choice.
+        if(!replaced && (values.handle || values.description || values.instructions || values.destinations.length)){
+          stage({...previous.values,recovered:true,installing:previous.installing});
+        }else{
+          set(previous.values);restore(true);interrupted(previous.installing);
+        }
+      }
+    }catch{storageFailed(true);}
+  },[scope]);
+  function saveTab(next,enabled,installing=false){
+    if(!scope && !loaded.current)return;
+    try{keepCreation(scope || loaded.current,enabled?next:null,installing);storageFailed(false);}
+    catch{storageFailed(true);}
+  }
   const [busy,work]=useState(false);
   const [review,preview]=useState(null);
   const [error,warn]=useState("");
@@ -280,9 +312,11 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
     } catch {warn("Couldn’t open this version. Refresh Skills to check the original.");}
     finally {work(false);}
   }
-  function accept({original,...file}){
+  function accept({original,privateSource,recovered:earlier,installing,...file}){
     compare(original || null);
-    set({...file,destinations:[]});
+    const next={...file,destinations:earlier?file.destinations:[]};
+    const enabled=keep && !original && !privateSource;
+    set(next);retain(enabled);saveTab(next,enabled,!!installing);restore(!!earlier);interrupted(!!installing);
     stage(null);
     preview(null);
     warn("");
@@ -312,7 +346,8 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
     return ()=>window.removeEventListener("resize",reveal);
   },[review,error]);
   const input=(key,value)=>{
-    set(prev=>({...prev,[key]:value}));
+    const next={...values,[key]:value};
+    set(next);saveTab(next,keep);restore(false);interrupted(false);
     preview(null);
     warn("");
   };
@@ -335,10 +370,13 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
         preview(await gatewayPost("/skill-library/review",body));
         return;
       }
+      saveTab(values,keep,true);
       const result=await gatewayPost("/skill-library/install",{...body,review:review.review});
+      saveTab(null,false);
       onDone(body.handle,result.destinations);
     } catch (e) {
       preview(null);
+      if(review)interrupted(true);
       warn(e.status ? e.message : "Couldn’t confirm the change. Review again to check what was saved.");
     } finally {
       if(review){
@@ -351,13 +389,19 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
   return <>
     <OriginalHistory Save={SaveCopy}/>
     <SavedItems disabled={busy || !!pending || !!source || !!review} restore={draft=>{
-      add(true);propose(draft);
+      add(true);propose({...draft,privateSource:true});
       requestAnimationFrame(()=>document.getElementById("personal-skill")?.scrollIntoView({block:"start"}));
     }}/>
-    <form hidden={!visible} id="personal-skill" className={css.form} onSubmit={submit}>
+    <form hidden={!visible || importing} id="personal-skill" className={css.form} onSubmit={submit}>
     <fieldset disabled={busy}>
       <legend>Personal skill</legend>
-      <p>Write instructions once and choose where to install them. Each tool keeps its own permissions.</p>
+      {scope && <div className={css.recovery}>
+        <label><input type="checkbox" checked={keep}
+          onChange={event=>{retain(event.target.checked);saveTab(values,event.target.checked,incomplete);}}/>
+          Keep draft in this tab for 24 hours</label>
+        {recovered && <span role="status">Draft recovered</span>}
+        {storageError && <span role="alert">Couldn’t update the tab copy. Download your draft before leaving.</span>}
+      </div>}
       <label>Import personal Markdown<input type="file" accept=".md,text/markdown" onChange={load}/></label>
       {!source && !pending && <div className={css.actions}>
         <button type="button" onClick={()=>{preview(null);pick(true);}}>From a chat</button>
@@ -376,10 +420,10 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
         <div className={css.actions}><button type="button" onClick={()=>pick(false)}>Cancel selection</button></div>
       </section>}
       {source===true && visible && <ChatExcerpt cancel={()=>pick(false)} choose={instructions=>
-        propose({handle:"",description:"",instructions})}/>}
+        propose({handle:"",description:"",instructions,privateSource:true})}/>}
       {pending && <div className={css.actions}>
-        <p>Replace your draft and clear the selected destinations?</p>
-        <button type="button" onClick={()=>stage(null)}>Keep draft</button>
+        <p>{pending.recovered?"An earlier draft is available. Replace your current text and destinations with it?":"Replace your draft and clear the selected destinations?"}</p>
+        <button type="button" onClick={()=>{if(pending.recovered)saveTab(values,keep,incomplete);stage(null);}}>Keep draft</button>
         <button type="button" onClick={()=>accept(pending)}>Replace draft</button>
       </div>}
       {base && <details className={css.excerpt}>
@@ -404,8 +448,8 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
         onChange={e=>input("instructions",e.target.value)} placeholder="Describe how you want to study…"/></label>
       {visible && !pending && !source && !review && collision && /^my-[a-z0-9]+(-[a-z0-9]+)*$/.test(handle) &&
         <CompareTransfer key={handle} {...{handle,values}} rows={inventory.rows}
-          fork={name=>{input("handle",name);input("destinations",[]);}}/>}
-      <DraftTrials {...{visible,values,unavailable,history,update}} restore={propose}
+          fork={name=>{const next={...values,handle:name,destinations:[]};set(next);saveTab(next,keep);restore(false);interrupted(false);}}/>}
+      <DraftTrials {...{visible,values,unavailable,history,update}} restore={draft=>propose({...draft,privateSource:true})}
         disabled={!!source || !!pending || !!review}/>
       {values.instructions && <details className={css.excerpt}>
         <summary>Preview Markdown</summary>
@@ -420,6 +464,7 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
           }}>Download draft</button></div>
       </details>}
       <div ref={actions}>
+      {incomplete && !review && <p role="status">Installation interrupted. Review again to check both destinations. Matching copies will be reused.</p>}
       <div className={css.actions}>
         {["tutor","classroom"].map(key=><label key={key}>
           <input type="checkbox" checked={values.destinations.includes(key)}
@@ -433,7 +478,7 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
       </div>
       {review && <p role="status">{Object.entries(review.destinations).map(([id,status])=>
         destinations[id]+(status==="new"?" · Add":" · Reuse matching instructions")).join("  /  ")}
-        <br/>Version {review.versionRef.slice(7,19)} · Personal library · Instructions only. No extra tool access.
+        <br/>Version {review.versionRef.slice(7,19)} · Instructions only. No extra tool access.
       </p>}
       {error && <p role="alert">{error}</p>}
       </div>
@@ -562,7 +607,7 @@ function PackageControls({row,onChange,draftContext}) {
         <button disabled={busy} onClick={()=>{review(v);remember(v.versionRef);}}>Review {v.kind}{versions.length>1 && " · "+ref(v.versionRef)}</button>
       </div>)}
     </> : <>
-      {pending.kind==="remove" ? <p>Remove all saved versions? Chats using this package will need a new selection.</p> :
+      {pending.kind==="remove" ? <p>Remove all installed versions? Saved outputs stay in Skills. Chats will need a new selection.</p> :
         <>
           <p>Switch to {ref(pending.versionRef)} ({pending.licenses.join(", ")})? Existing chats keep their saved version.
             Enable the package again in each workspace where you want to use it.</p>
@@ -706,6 +751,16 @@ const issueText={
   runtime:"enable the workbench and agent service in Settings."
 };
 
+function Description({text,name}){
+  const [full,expand]=useState(false);
+  if(text.length<=130)return <p dir="auto">{text}</p>;
+  const intro=Array.from(text).slice(0,120).join("").replace(/\s+\S*$/u,"");
+  return <p dir="auto">{full?text:intro+"…"}{" "}
+    <button className={css.more} aria-expanded={full} aria-label={(full?"Less about ":"More about ")+name}
+      onClick={()=>expand(!full)}>{full?"Less":"More"}</button>
+  </p>;
+}
+
 function Entry({row,peer,onChange,general,draftContext}) {
   const {native, availability}=row;
   const target=native?.engine || "installed";
@@ -717,7 +772,7 @@ function Entry({row,peer,onChange,general,draftContext}) {
     <Icon size={18} aria-hidden="true"/>
     <div>
       <h3>{row.name}</h3>
-      {row.description && <p dir="auto">{row.description}</p>}
+      {row.description && <Description text={row.description} name={row.name}/>}
       {row.origin==="installed" && <small className={css.provenance}>
         {[skillOrigins[row.discovery.source],...(row.licenseIds || [])].filter(Boolean).join(" · ")}
       </small>}
@@ -761,6 +816,8 @@ function Collection({scope,learningHref,classroomHref}) {
   }
   const [attempt,retry]=useState(0);
   const [adding,add]=useState(false),[installed,confirm]=useState("");
+  const packagePanel=useRef(null);
+  const [importing,importOpen]=useState(false),[filtering,filterOpen]=useState(false);
   const [formKey,resetForm]=useState(0);
   const [history,update]=useState([]);
   const refresh=()=>retry(n=>n+1);
@@ -851,7 +908,9 @@ function Collection({scope,learningHref,classroomHref}) {
       </a>}
     </div>
     <div className={"glass "+css.panel}>
-      <div className={css.tools+" "+css.discovery}>
+      <div className={css.tools+" "+css.discovery} data-filters={filtering}>
+        <button type="button" className={css.filterToggle} aria-expanded={filtering}
+          onClick={()=>filterOpen(!filtering)}>Filters{(target || purpose || source) ? " · "+[target,purpose,source].filter(Boolean).length : ""}</button>
         <label className={css.search}><Search size={16}/>
           <input type="search" aria-label="Search skills" placeholder="Search skills" value={query}
             onChange={event=>{search(event.target.value);confirm("");}}/>
@@ -870,22 +929,26 @@ function Collection({scope,learningHref,classroomHref}) {
           <option value="">All sources</option>
           {origins.map(key=><option key={key} value={key}>{skillOrigins[key]}</option>)}
         </select>}
-        {scope==="" && <button type="button" aria-expanded={adding}
+        {scope==="" && <button type="button" aria-expanded={adding} disabled={!inventory && !adding}
           onClick={()=>{add(!adding);confirm("");}}>{adding ? "Close form" : "Add skill"}</button>}
         <button type="button" title="Refresh skills" aria-label="Refresh skills"
           disabled={!inventory} onClick={()=>retry(n=>n+1)}><RefreshCw size={16}/><span className={css.refreshLabel}>Refresh</span></button>
       </div>
-      {scope==="" && inventory?.rows && <PackExport rows={inventory.rows}/>}
       {scope==="" && <div hidden={!adding}>
-        <PackageImport onDone={(name,staged,again)=>{
+        <PackageImport panel={packagePanel} draftContext={inventory?.draftContext} onOpen={importOpen} onDone={(name,staged,again)=>{
           resetFilters(name);confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
           add(again);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/></div>}
+      <div className={css.utilities}>
+      {scope==="" && inventory?.rows && <PackExport rows={inventory.rows}/>}
       {scope && inventory && !inventory.error && !inventory.missing.includes(sources.tutor) && <WorkspaceHistoryContext.Provider value={inventory.historyContext || ""} key={JSON.stringify([scope,inventory.historyContext])}>
         <OriginalHistory scope={scope}/>
       </WorkspaceHistoryContext.Provider>}
-      {scope==="" && <PersonalSkill key={formKey} history={history} update={update} visible={adding}
-        add={add} inventory={inventory} onDone={finished} onRefresh={refresh}/>}
+      {scope==="" && <PersonalSkill key={formKey} history={history} update={update} visible={adding} importing={importing}
+        add={value=>{
+          if(value && packagePanel.current){packagePanel.current.open=false;importOpen(false);}
+          add(value);
+        }} inventory={inventory} onDone={finished} onRefresh={refresh}/>}
 
       {scope==="" && <SkillAccess revision={attempt} onSaved={review=>{
         if(review.packages.some(item=>item.guidance))refresh();
@@ -893,6 +956,7 @@ function Collection({scope,learningHref,classroomHref}) {
         show(previous=>previous?.rows ? {...previous,rows:previous.rows.map(r=>
           r.package?.skillId==="socratic-tutor" ? {...r,package:{...r.package,blocked}} : r)} : previous);
       }}/>}
+      </div>
       {installed && <p role="status" className={css.note}>{installed}</p>}
       <div className={css.caption}>
         <span role="status">{!inventory ? "Loading skills…" : inventory.error ? "Couldn’t load skills. Try refreshing." :

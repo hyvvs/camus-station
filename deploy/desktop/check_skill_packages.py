@@ -110,7 +110,10 @@ else:
             with zipfile.ZipFile(data, "w") as archive:
                 archive.writestr("demo/SKILL.md", "---\nname: " + name + "\n---\nUse an illustrated example.")
                 archive.writestr("LICENSE", "SPDX-License-Identifier: MIT")
-            ticket = hub("imports/preview", {"archive": base64.b64encode(data.getvalue()).decode()}, before_headers)
+            payload = {"archive": base64.b64encode(data.getvalue()).decode()}
+            if name == "saved-method":
+                saved_payload = payload
+            ticket = hub("imports/preview", payload, before_headers)
             package = dict(token=ticket["token"], selected="demo/SKILL.md")
             review = hub("imports/details", package, before_headers)
             hub("imports/install", dict(package, confirmed=True, licenses=["MIT"], review=review["review"]), before_headers)
@@ -239,8 +242,6 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
             for ref, data in copies:
                 row = hub("saved/open",ref,headers)
                 assert all(row[k] == v for k,v in data.items())
-                hub("saved/remove",ref,headers)
-                hub("saved/open",ref,headers,409)
             if copies:
                 # The answer/card matrix now exceeds the first page. Follow
                 # the same exclusive cursor as Skills before removing fixtures.
@@ -260,7 +261,6 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
                 for answer in answers+cards:
                     ref = dict(id=answer["id"],revision=answer["revision"])
                     assert hub("saved/open",ref,headers)["text"] == "One reviewed answer"
-                    hub("saved/remove",ref,headers)
                 print("Versions and outputs restored independently with the original content",flush=True)
             for actor in reversed(grants):
                 change_grant(headers, actor, "revoke")
@@ -295,6 +295,39 @@ fetch('http://gateway:8000/internal/skills/instructions/classroom', {
                 hub("select", dict(engine=engine, workspace="", layer="package",
                     id=saved_method["id"], confirm=None), headers, 404 if engine == "classroom" and not paired else 409)
             print("Both restored pickers kept explicit approval, withheld pending access and rejected stale selections", flush=True)
+            if copies:
+                def installed():
+                    status, body = request("GET", "/gateway/skill-library?dt_workspace=")
+                    assert status == 200
+                    row, = [r for r in json.loads(body)["skills"] if r["id"] == "installed:saved-method"]
+                    return row["versionRef"], row["package"]
+
+                def verify_outputs():
+                    for ref, data in copies:
+                        opened = hub("saved/open", ref, headers)
+                        assert all(opened[k] == v for k, v in data.items())
+                    for answer in answers + cards:
+                        ref = dict(id=answer["id"], revision=answer["revision"])
+                        assert hub("saved/open", ref, headers)["text"] == "One reviewed answer"
+
+                version, original = installed()
+                fields = {k:original[k] for k in ("skillId","installationId","revision","scopeRevision")}
+                hub("packages/manage", dict(fields, action="remove", target=None), headers)
+                verify_outputs()
+                fresh = hub("imports/preview", saved_payload, headers)
+                item = dict(token=fresh["token"], selected="demo/SKILL.md")
+                review = hub("imports/details", item, headers)
+                hub("imports/install", dict(item, confirmed=True, licenses=["MIT"], review=review["review"]), headers)
+                current_version, current = installed()
+                assert version == current_version and original["installationId"] != current["installationId"]
+                assert not current["enabled"] and not picker("tutor") and not picker("classroom")
+                verify_outputs()
+                for ref, _ in copies:
+                    hub("saved/remove",ref,headers)
+                    hub("saved/open",ref,headers,409)
+                for answer in answers + cards:
+                    hub("saved/remove",dict(id=answer["id"],revision=answer["revision"]),headers)
+                print("Preserved 31 original output and version references through removal and disabled reinstall", flush=True)
         assert verify_job("saved-turn", pin) == pin
         assert verify_job("cron-saved", reminder, schedule="weekly") == reminder
 

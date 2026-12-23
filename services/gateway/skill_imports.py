@@ -190,6 +190,26 @@ class Ticket:
     paths: tuple
     update: dict | None
     pin_token: str | None = None
+    preview_ref: str = ""
+    labels: tuple = ()
+    converted: bool = False
+    continued: bool = False
+
+
+def preview_fields(key, ticket):
+    # The tab holds only the locator and opaque fingerprints. Resume
+    # requires the original live session and never extends the deadline.
+    paths = set(ticket.paths)
+    result = dict(token=key, paths=ticket.paths, source=ticket.origin.label(),
+                  labels=[row for row in ticket.labels if row["path"] in paths],
+                  previewRef=ticket.preview_ref,
+                  archiveRef=digest([ticket.audit.sha256, ticket.origin.label()]),
+                  entries=[digest(path) for path in ticket.paths])
+    if ticket.converted:
+        result["converted"] = True
+    if ticket.continued:
+        result["continued"] = True
+    return result
 
 
 def approved_pins(policy, session):
@@ -541,7 +561,7 @@ def register_imports(app, library, csrf, current):
     @app.post("/gateway/skill-library/imports/{operation}")
     async def imports(operation: str, request: Request, response: Response, principal=Depends(csrf)):
         response.headers["Cache-Control"] = "private, no-store"
-        require(config.continuous_frontend and operation in {"pins", "search", "preview", "details", "installed", "install", "export", "export-pack"},
+        require(config.continuous_frontend and operation in {"pins", "search", "preview", "resume", "details", "installed", "install", "export", "export-pack"},
                 "Not found", 404)
         require(principal.origin == config.authority_origin and not request.query_params, "Use Skills in General.", 403)
         owner = principal.owner_id
@@ -568,6 +588,17 @@ def register_imports(app, library, csrf, current):
             async with slots:
                 body = await instructions(request, 24 * 1024**2 if operation == "preview" else 16 * 1024)
                 active()
+                if operation == "resume":
+                    require(set(body) == {"previewRef"} and isinstance(body["previewRef"], str)
+                            and re.fullmatch(r"[a-f0-9]{64}", body["previewRef"]), "Choose a package again.")
+                    match = next(((key, ticket) for key, ticket in tickets.items()
+                                  if ticket.session == session and ticket.update is None
+                                  and ticket.preview_ref == body["previewRef"]), None)
+                    require(match is not None, "Choose the same archive, folder or link to resume review.", 409)
+                    key, ticket = match
+                    if ticket.pin_token:
+                        require(trusted(ticket.pin_token) == ticket.origin, "Review the trusted version again.", 409)
+                    return preview_fields(key, ticket)
                 if operation in {"export", "export-pack"}:
                     if operation == "export-pack":
                         require(set(body) == {"selections"}, "Review the selected packages first.", 409)
@@ -622,11 +653,9 @@ def register_imports(app, library, csrf, current):
                     while len(tickets) >= 12 or sum(len(t.data) for t in tickets.values()) + len(data) > 48 * 1024**2:
                         tickets.pop(next(iter(tickets)))
                     token = secrets.token_urlsafe(24)
-                    tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update, pin_token)
-                    preview = dict(token=token, paths=paths, labels=labels, source=origin.label())
-                    if "tar" in body:
-                        preview["converted"] = True
-                    return preview
+                    tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update,
+                                            pin_token, secrets.token_hex(32), tuple(labels), "tar" in body)
+                    return preview_fields(token, tickets[token])
                 with _LOCK, policy_lock:
                     if operation == "installed":
                         row, _, info = installed(registry, owner, body)
@@ -685,8 +714,8 @@ def register_imports(app, library, csrf, current):
                         # Keep the original deadline, owner, source and approval checks.
                         # Consume the current token even when the archive is reused.
                         next_token = secrets.token_urlsafe(24)
-                        tickets[next_token] = replace(ticket, paths=remaining)
-                        result["remaining"] = dict(token=next_token, paths=remaining)
+                        tickets[next_token] = replace(ticket, paths=remaining, continued=True)
+                        result["remaining"] = preview_fields(next_token, tickets[next_token])
                     return result
         except (httpx.HTTPError, TimeoutError):
             raise HTTPException(502, "Could not reach GitHub. Try again or review a local ZIP.") from None

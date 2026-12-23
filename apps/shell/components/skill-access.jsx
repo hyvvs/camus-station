@@ -53,6 +53,30 @@ const channels={telegram:"Telegram",slack:"Slack",mattermost:"Mattermost",
   feishu:"Feishu",napcat:"NapCat",whatsapp:"WhatsApp",zulip:"Zulip",
   msteams:"Teams",wecom:"WeCom",qq:"QQ",dingtalk:"DingTalk"};
 
+function WorkerAccess({workers=[],skillId,busy,onSwitch,children}){
+  const [selected,select]=useState("");
+  const available=workers.filter(item=>item.skillId===skillId && !item.blocked && !item.savesFor);
+  const external=available.filter(item=>channels[item.worker]);
+  const active=external.some(item=>item.worker===selected)?selected:"";
+  const count=external.filter(item=>item.approved).length;
+  return <>
+    {available.filter(item=>!channels[item.worker]).map(children)}
+    {external.length>0 && <div className={css.channels}>
+      <label>Messaging channels
+        <select value={active} disabled={busy}
+          onChange={event=>{onSwitch();select(event.target.value);}}>
+          <option value="">Choose a channel · {count} allowed</option>
+          {external.map(item=><option key={item.worker} value={item.worker}>
+            {channels[item.worker]} · {item.approved?"Allowed":"Off"}
+          </option>)}
+        </select>
+      </label>
+      {/* Keep unsent questions mounted while changing channels. */}
+      {external.map(item=><div key={item.worker} hidden={item.worker!==active}>{children(item)}</div>)}
+    </div>}
+  </>;
+}
+
 function PartnerStart({id,saveId,cardId,channel}){
   const [operation,choose]=useState("");
   const target=channel?"a direct message to your linked "+channel+" bot":"a private Partner chat in General";
@@ -144,8 +168,8 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
       }
     } finally {writing.current=false;working(false);}
   }
-  const action=(id,label,skillId=null)=><button type="button" disabled={busy}
-    onClick={()=>save(id,skillId)}>{label}</button>;
+  const action=(id,label,skillId=null,text=label)=><button type="button" disabled={busy}
+    aria-label={text===label?undefined:label} onClick={()=>save(id,skillId)}>{text}</button>;
   const ask=skillId=>pending && pending.skillId===skillId && <div className={css.confirm}>
     <p>{confirmation[pending.decision]}</p>
     <div className={css.actions}>
@@ -237,34 +261,35 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
             {chatId && row.workspace===false && <a href="/skills#skill-permissions">Review workspace access</a>}
           </div>
           {ask(row.skillId)}
-          {review.workers?.filter(item=>item.skillId===row.skillId && !item.blocked && !item.savesFor).map(item=>{
+          <WorkerAccess workers={review.workers} skillId={row.skillId} busy={busy} onSwitch={()=>confirm(null)}>{item=>{
             const channel=channels[item.worker];
             const linked=review.workers.filter(option=>option.savesFor===item.worker && option.skillId===row.skillId);
             const writer=linked.find(option=>option.operation!=="card");
             const card=linked.find(option=>option.operation==="card");
             const label=channel || (item.worker==="classroom"?"Classroom":"private Partners");
             const suffix=channel?" from "+channel:"";
+            const permission=(id,text,token)=>action(id,text,token,channel ? text.split(" ")[0] : text);
             return <div key={item.token} className={css.worker}>
               <div className={css.setting}>
-                <span>{item.worker==="partner"?"Private Partners":label} · {item.approved?"Allowed":"Off"}</span>
-                {item.approved ? action("worker-revoke","Revoke for "+label,item.token) :
-                  action(channel?"channel-allow":"worker-allow","Allow in "+label,item.token)}
+                <span>{channel?"Direct messages":item.worker==="partner"?"Private Partners":label} · {item.approved?"Allowed":"Off"}</span>
+                {item.approved ? permission("worker-revoke","Revoke for "+label,item.token) :
+                  permission(channel?"channel-allow":"worker-allow","Allow in "+label,item.token)}
               </div>
               {ask(item.token)}
-              {channel && !item.approved && <p>Linked accounts only · Direct messages</p>}
+              {channel && !item.approved && <p>Linked accounts only</p>}
               {writer && <>
                 <div className={css.setting}>
-                  <span>Save requested answers · {writer.approved?"Allowed":"Off"}</span>
-                  {writer.approved ? action("worker-revoke","Revoke saving"+suffix,writer.token) :
-                    action(channel?"channel-save":"save-allow","Allow saving"+suffix,writer.token)}
+                  <span>{channel?"Save answers":"Save requested answers"} · {writer.approved?"Allowed":"Off"}</span>
+                  {writer.approved ? permission("worker-revoke","Revoke saving"+suffix,writer.token) :
+                    permission(channel?"channel-save":"save-allow","Allow saving"+suffix,writer.token)}
                 </div>
                 {ask(writer.token)}
               </>}
               {card && <>
                 <div className={css.setting}>
-                  <span>Create review cards · {card.approved?"Allowed":"Off"}</span>
-                  {card.approved ? action("worker-revoke","Revoke cards"+suffix,card.token) :
-                    action("card-allow","Allow cards"+suffix,card.token)}
+                  <span>{channel?"Review cards":"Create review cards"} · {card.approved?"Allowed":"Off"}</span>
+                  {card.approved ? permission("worker-revoke","Revoke cards"+suffix,card.token) :
+                    permission("card-allow","Allow cards"+suffix,card.token)}
                 </div>
                 {ask(card.token)}
               </>}
@@ -272,7 +297,7 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
                 <p>Choose Socratic tutor in the Classroom skill menu for your next lesson.</p> :
                 <PartnerStart key={item.id} id={item.id} channel={channel} saveId={writer?.id} cardId={card?.id}/>)}
             </div>;
-          })}
+          }}</WorkerAccess>
         </div>)}
         {!inline && <details className={css.advanced}>
           <summary>Trusted sources and agents</summary>

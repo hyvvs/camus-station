@@ -98,12 +98,17 @@ async function run(base, out) {
       }
       await page.screenshot({path:path.join(out,"skill-library-"+width+".png")});
     }
+    const expand=list.getByRole("button",{name:"More about docx",exact:true});
+    await expand.click();
+    await list.getByRole("button",{name:"Less about docx",exact:true}).click();
     const input=library.getByRole("searchbox");
     await input.fill("no-such-skill-camus");
     assert.equal(await list.count(),0);
     await input.fill("PDF");
     const pdf=list.getByRole("heading",{name:"pdf",exact:true});
     await pdf.waitFor();
+    const toggle=library.getByRole("button",{name:"Filters",exact:true});
+    await toggle.click();
     const purpose=library.getByLabel("Skill purpose",{exact:true});
     const origin=library.getByLabel("Skill source",{exact:true});
     await purpose.selectOption("Reading");
@@ -325,7 +330,7 @@ async function run(base, out) {
     await form.getByRole("button",{name:"Replace draft"}).click();
     assert.equal(await form.getByLabel("Skill handle").inputValue(),"study-check");
     assert.equal(await form.getByLabel("Instructions").inputValue(),"First ask which example to study.\nThen request a contrast.");
-    assert.equal(await form.getByRole("checkbox",{checked:true}).count(),0);
+    assert.equal(await form.getByRole("checkbox",{name:/^(Chat|Classroom)$/,checked:true}).count(),0);
     await form.getByLabel("Description").fill("Compare observations and examples.");
     await form.getByLabel("Instructions").fill("First ask which example to study.\nThen request a contrast.");
     await form.getByLabel("Chat",{exact:true}).check();
@@ -401,7 +406,8 @@ async function run(base, out) {
       await form.getByLabel("Chat",{exact:true}).check();
       await compare.getByRole("button",{name:"Keep both as /my-study-check-v2"}).click();
       assert.equal(await form.getByLabel("Skill handle").inputValue(),"study-check-v2");
-      assert.equal(await form.locator("input[type=checkbox]:checked").count(),0);
+      assert.equal(await form.getByRole("checkbox",{name:/^(Chat|Classroom)$/,checked:true}).count(),0);
+      assert(await form.getByLabel(/Keep draft in this tab/).isChecked());
       assert((await form.getByLabel("Instructions").inputValue()).includes("two alternative explanations"));
       assert.equal(writes,0);
       await form.getByLabel("Skill handle").fill("");

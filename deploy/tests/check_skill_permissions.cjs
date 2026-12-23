@@ -45,8 +45,9 @@ async function run(base,out,sid){
         await panel.locator(":scope > summary").click();
         await status(panel,"Blocked here");
       }
-      const controls=panel.locator(["version-actions","incoming","competing"].includes(name)?"pre:visible,code:visible,select:visible":"summary:visible,button:visible");
-      const target=name==="incoming"?panel.getByText("Installed",{exact:true}):name==="pins"?panel.getByText("a".repeat(40),{exact:true}):name==="search"?panel.getByLabel("Public GitHub search"):
+      const controls=panel.locator(["version-actions","incoming","competing"].includes(name)?"pre:visible,code:visible,select:visible":name==="workers"?"summary:visible,button:visible,select:visible,input:visible":"summary:visible,button:visible");
+      const target=name==="workers"?panel.getByRole("combobox",{name:"Messaging channels"}):
+        name==="incoming"?panel.getByText("Installed",{exact:true}):name==="pins"?panel.getByText("a".repeat(40),{exact:true}):name==="search"?panel.getByLabel("Public GitHub search"):
         name==="inactive-files"?panel.getByText("Python · 24 bytes",{exact:true}):controls.last();
       await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
       for(const field of await controls.all()){
@@ -109,7 +110,32 @@ async function run(base,out,sid){
     await archive.setInputFiles(path.join(out,"sample.tgz"));
     await importer.getByText(/^Converted from TAR/).waitFor();
     await importer.getByRole("button",{name:/study-sample/}).click();
+    await importer.getByLabel("MIT",{exact:true}).check();
+    await importer.getByLabel(/I verified the origin/).check();
+    await page.reload({waitUntil:"domcontentloaded"});
+    await button(page,"Add skill");
+    await importer.locator(":scope > summary").click();
+    await button(importer,"Resume import");
     await importer.getByLabel("MIT",{exact:true}).waitFor();
+    assert(!await importer.getByLabel("MIT",{exact:true}).isChecked());
+    assert(!await importer.getByLabel(/I verified the origin/).isChecked());
+    assert(!await page.locator("#personal-skill").isVisible());
+    await checkLayout(importer,"recovered-import");
+    // Simulate an expired service preview, then supply the original bytes again.
+    await page.reload({waitUntil:"domcontentloaded"});
+    await button(page,"Add skill");
+    await importer.locator(":scope > summary").click();
+    const expiredPreview="**/gateway/skill-library/imports/resume";
+    await page.route(expiredPreview,route=>route.fulfill({status:409,json:{detail:"Choose the same archive again."}}));
+    await button(importer,"Resume import");
+    await status(importer,"Choose the same archive again.");
+    await page.unroute(expiredPreview);
+    await archive.setInputFiles(path.join(out,"sample.tgz"));
+    await importer.getByLabel("MIT",{exact:true}).waitFor();
+    assert.equal(await importer.getByRole("button",{name:/study-sample/}).getAttribute("aria-pressed"),"true");
+    assert(!await importer.getByLabel("MIT",{exact:true}).isChecked());
+    assert(!await importer.getByLabel(/I verified the origin/).isChecked());
+    console.log("Recovered package choice from a live preview and again from matching bytes without approvals");
     await button(importer,"Close review");
     await archive.setInputFiles({name:"sample.skill",mimeType:"application/zip",
       buffer:require("node:fs").readFileSync(path.join(out,"sample.zip"))});
@@ -348,6 +374,9 @@ async function run(base,out,sid){
     await page.getByTitle("Unfinished skill draft",{exact:true}).waitFor();
     assert.equal(await recovery.count(),0);
     await checkLayout(recovery,"resume");
+    // The phone toolbar unmounts after resize. Wait for the new desktop
+    // tray to advertise the same draft before opening it.
+    await page.getByTitle("Unfinished skill draft",{exact:true}).waitFor();
     await showRecovery(page);
     await page.route(actionsUrl,route=>route.fulfill({json:[]}));
     await button(recovery,"Resume skill draft");
@@ -655,12 +684,23 @@ async function run(base,out,sid){
       await button(panel,"Revoke cards");
       await button(panel,"Confirm");
       await panel.getByText(/^@cs-coach-/).waitFor();
+      const channelPicker=panel.getByRole("combobox",{name:"Messaging channels"});
+      const selectChannel=name=>channelPicker.selectOption(name==="Teams"?"msteams":name.toLowerCase());
+      assert.equal(await channelPicker.locator("option").count(),12);
+      assert.equal(await panel.getByRole("button",{name:"Allow in Telegram"}).count(),0);
+      await selectChannel("Telegram");
+      await button(panel,"Allow in Telegram");
+      await selectChannel("Slack");
+      assert(!await panel.getByRole("button",{name:"Confirm",exact:true}).count());
+      await selectChannel("Telegram");
+      assert(!await panel.getByRole("button",{name:"Confirm",exact:true}).count());
       await button(panel,"Allow in Telegram");
       await button(panel,"Confirm");
       await panel.getByText("Prepare a Telegram question",{exact:true}).click();
       await panel.getByLabel("Telegram question",{exact:true}).fill("Direct question");
       assert.match(await panel.getByText(/^@cs-telegram-/).innerText(),/^@cs-telegram-[0-9a-f]{20} Direct question$/);
       for(const channel of ["Slack","Mattermost","Feishu","NapCat","WhatsApp","Zulip","Teams","WeCom","QQ","DingTalk"]){
+        await selectChannel(channel);
         await button(panel,"Allow in "+channel);
         await button(panel,"Confirm");
         await button(panel,"Allow saving from "+channel);
@@ -673,6 +713,8 @@ async function run(base,out,sid){
         await area.getByRole("checkbox").check();
         assert.match(await area.locator(":scope > code").innerText(),new RegExp("^@cs-save-"+(channel==="Teams"?"msteams":channel.toLowerCase())+"-[0-9a-f]{20} Direct$"));
       }
+      await selectChannel("Telegram");
+      assert.equal(await panel.getByLabel("Telegram question",{exact:true}).inputValue(),"Direct question");
       await button(panel,"Allow in Classroom");
       await button(panel,"Confirm");
       await status(panel,"Classroom · Allowed");
@@ -690,11 +732,13 @@ async function run(base,out,sid){
       await panel.getByRole("button",{name:"Allow in private Partners",exact:true}).waitFor();
       assert(!await panel.getByRole("button",{name:"Revoke saving",exact:true}).count());
       for(const channel of ["Slack","Mattermost","Feishu","NapCat","WhatsApp","Zulip","Teams","WeCom","QQ","DingTalk"]){
+        await selectChannel(channel);
         await button(panel,"Revoke for "+channel);
         await button(panel,"Confirm");
         await panel.getByRole("button",{name:"Allow in "+channel,exact:true}).waitFor();
         assert(!await panel.getByRole("button",{name:"Revoke saving from "+channel}).count());
       }
+      await selectChannel("Telegram");
       await button(panel,"Revoke for Telegram");
       await button(panel,"Confirm");
       await panel.getByRole("button",{name:"Allow in Telegram",exact:true}).waitFor();
@@ -781,6 +825,77 @@ async function run(base,out,sid){
     }finally{await second.close();}
     console.log("Verified reopening a blocked conversation and refreshing after another session changed access");
     console.log("Verified Skills, Settings and Chat grants, withdrawal, cancellation and reload at three widths");
+    // Leave one installed copy, then lose the second request before it reaches the gateway.
+    async function checkInterruptedCreation(){
+      await go("/skills");
+      const editor=page.locator("#personal-skill");
+      const openEditor=async()=>{
+        await button(page,"Add skill");
+        await editor.getByLabel(/Keep draft in this tab/).waitFor();
+      };
+      const prepare=async()=>{
+        await openEditor();
+        await editor.getByLabel("Skill handle").fill("restart-check");
+        await editor.getByLabel("Description").fill("Compare examples.");
+        await editor.getByLabel("Instructions").fill("Ask for an example.");
+        await editor.getByLabel("Chat",{exact:true}).check();
+      };
+      await prepare();
+      await button(editor,"Review skill");
+      await button(editor,"Confirm installation");
+      await status(page,"Installed my-restart-check in Chat.");
+      await prepare();
+      await editor.getByLabel("Classroom",{exact:true}).check();
+      await button(editor,"Review skill");
+      const endpoint="**/gateway/skill-library/install";
+      await page.route(endpoint,route=>route.abort("failed"));
+      await button(editor,"Confirm installation");
+      await editor.getByText(/^Installation interrupted/).waitFor();
+      await page.unroute(endpoint);
+      await page.reload({waitUntil:"domcontentloaded"});
+      await openEditor();
+      await status(editor,"Draft recovered");
+      assert.equal(await editor.getByLabel("Instructions").inputValue(),"Ask for an example.");
+      assert.equal(await editor.getByRole("checkbox",{name:/^(Chat|Classroom)$/,checked:true}).count(),2);
+      assert.equal(await editor.getByRole("button",{name:"Confirm installation"}).count(),0);
+      await button(editor,"Review skill");
+      await editor.getByText(/Chat · Reuse matching instructions.*Classroom · Add/).waitFor();
+      await button(editor,"Confirm installation");
+      await status(page,"Installed my-restart-check in Chat and Classroom.");
+      await openEditor();
+      assert.equal(await editor.getByLabel("Skill handle").inputValue(),"");
+      await editor.getByLabel("Instructions").fill("Do not retain.");
+      await editor.getByLabel(/Keep draft in this tab/).uncheck();
+      await page.reload({waitUntil:"domcontentloaded"});
+      await openEditor();
+      assert.equal(await editor.getByLabel("Instructions").inputValue(),"");
+      // The first inventory can be offline. Never replace intervening edits
+      // when the owner's saved draft becomes available on reconnection.
+      const inventoryUrl=base+"/gateway/skill-library?dt_workspace=";
+      for(const replace of [false,true]){
+        await editor.getByLabel("Instructions").fill("Earlier instructions");
+        await editor.getByLabel("Chat",{exact:true}).check();
+        await page.route(inventoryUrl,route=>route.abort("failed"));
+        await page.reload({waitUntil:"domcontentloaded"});
+        await button(page,"Add skill");
+        await editor.getByLabel("Instructions").fill("Typed while offline");
+        await page.unroute(inventoryUrl);
+        await button(page,"Refresh skills");
+        await editor.getByText(/^An earlier draft is available/).waitFor();
+        assert.equal(await editor.getByLabel("Instructions").inputValue(),"Typed while offline");
+        await button(editor,replace?"Replace draft":"Keep draft");
+        assert.equal(await editor.getByLabel("Instructions").inputValue(),replace?"Earlier instructions":"Typed while offline");
+        assert.equal(await editor.getByLabel("Chat",{exact:true}).isChecked(),replace);
+        await page.reload({waitUntil:"domcontentloaded"});
+        await openEditor();
+        assert.equal(await editor.getByLabel("Instructions").inputValue(),replace?"Earlier instructions":"Typed while offline");
+      }
+      console.log("Late inventory preserved offline text until an explicit choice, retained through reload");
+    }
+    if(process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"){
+      await checkInterruptedCreation();
+      console.log("Recovered interrupted creation, reused Chat, installed Classroom and forgot the opted-out draft");
+    }
   }catch(error){
     await page.screenshot({path:path.join(out,"permissions-failure.png")}).catch(()=>{});
     throw error;

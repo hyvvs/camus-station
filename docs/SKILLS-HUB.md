@@ -100,6 +100,16 @@ Place everything under a **Skills** section of the unified shell, plus entry poi
 7. **Runs and outputs.** A history of skill runs with their outputs (pages, notes, files) and the ability to reopen or delete them.
 8. **Settings > Skills.** Default permissions, update checks (off by default), telemetry (none), per-workspace enablement, and the model/tier each skill should use, with a "works with your current model" hint.
 
+### Return to an unfinished skill
+
+In **Skills → Add skill** the original tab can recover a personal draft for up to 24 hours. Turn off **Keep draft in this tab** to remove its recovery copy. A chat excerpt, checkpoint or saved version starts with that option off. If a previous draft appears after you start typing offline, **Keep draft** keeps the new text. **Replace draft** restores the earlier text and destinations. Use **Download draft** or **Save version** for work you want to keep after closing the tab.
+
+If an installation stops, choose **Review skill** again. Check which destinations say **Reuse matching instructions** and which say **Add** before confirming. An independently changed copy needs a separate decision.
+
+Under **Install a skill package**, choose **Resume import** to reopen a live preview. After ten minutes or a service restart, choose the original file, folder or link again. Matching contents can restore the selected entry. Review the files and licenses again. **Forget import** clears the bookmark. Removing an installed package leaves saved outputs in place. File and page links still need access to the original.
+
+On a phone, **Filters** opens destination, purpose and source. **More** expands a long description. In **Skill permissions**, choose a messaging channel to review its access, answer saving and cards. Changing channels keeps unsent text. It cancels any pending confirmation.
+
 ### Recovering a launch and reviewing a saved update
 
 In the local General workspace, open **Skills** in the original Chat or return to the Classroom composer in the same tab. Choose **Resume skill draft**. Select the unfinished question if more than one exists. Review the fields before adding them to the composer. If the exact version or access is unavailable, the original text remains available to copy. **Discard** clears that unfinished entry. Closing the tab may lose the question.

@@ -422,6 +422,31 @@ class ImportTests(unittest.TestCase):
         self.assertFalse(self.current()["enabled"])
         self.assertEqual(len(sources()["sources"]), 1)
 
+    def test_preview_locator_requires_live_session_and_does_not_restore_decisions(self):
+        payload = {"archive":encode(packed(self.files))}
+        ticket = self.post("preview", payload)
+        locator = {"previewRef":ticket["previewRef"]}
+        self.assertNotEqual(ticket["previewRef"], ticket["token"])
+        self.assertEqual(self.post("resume", locator), ticket)
+        self.post("resume", dict(locator, confirmed=True), 400)
+        origin = self.config.authority_origin
+        with TestClient(self.app, base_url=origin) as other:
+            token, _ = self.app.state.gateway_sessions.issue(origin, self.owner)
+            other.cookies.set(self.config.session_cookie, token)
+            csrf = other.get("/gateway/auth/csrf").json()["csrfToken"]
+            response = other.post(self.url+"resume",json=locator,headers={"Origin":origin,"X-CSRF-Token":csrf})
+            self.assertEqual(response.status_code,409)
+        with patch("skill_imports.time") as clock:
+            clock.monotonic.return_value = float("inf")
+            self.post("resume", locator, 409)
+        fresh = self.post("preview", payload)
+        self.assertNotEqual(fresh["previewRef"], ticket["previewRef"])
+        self.assertEqual(fresh["archiveRef"], ticket["archiveRef"])
+        self.assertEqual(fresh["entries"], ticket["entries"])
+        self.assertNotIn("review", fresh)
+        self.assertFalse(self.calls)
+        self.assertEqual(self.registry.list(self.owner), [])
+
     def test_review_is_session_bound_and_expires(self):
         data = self.review()
         origin = self.config.authority_origin
@@ -746,6 +771,8 @@ class ImportTests(unittest.TestCase):
         decision=dict(item,review=first["review"],licenses=["MIT"],confirmed=True,continueCollection=True)
         self.post("install",dict(decision,continueCollection=1),400)
         left=self.post("install",decision)["remaining"]
+        self.assertEqual(self.post("resume",{"previewRef":preview["previewRef"]}),left)
+        self.assertEqual([row["path"] for row in left["labels"]],left["paths"])
         self.assertNotEqual(left["token"],item["token"])
         self.assertEqual(left["paths"],["other/SKILL.md","source/reader/SKILL.md"])
         self.post("install",decision,409)
@@ -774,8 +801,14 @@ class ImportTests(unittest.TestCase):
         second=self.post("install",dict(first,continueCollection=True))["remaining"]
         request=dict(token=second["token"],selected=second["paths"][0])
         self.assertIn("Other",self.post("details",request)["instructions"])
+        bookmark = {"previewRef":second["previewRef"]}
+        reads = list(self.calls)
+        self.assertEqual(self.post("resume",bookmark),second)
         policy.set_trusted_source(self.owner,"personal",label,False)
+        self.post("resume",bookmark,409)
         policy.set_trusted_source(self.owner,"personal",label,True)
+        self.post("resume",bookmark,409)
+        self.assertEqual(self.calls, reads)
         self.post("details",request,409)
         self.assertFalse(self.current()["enabled"])
 

@@ -33,7 +33,18 @@
 .inline .content { padding-inline: 8px; }
 .inline .entry { padding: 8px 0; }
 .worker { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--rim); font-size: 13px; }
-.worker .setting { padding: 3px 0; }
+.worker .setting { padding: 3px 0; max-width: 32rem; }
+.worker .start, .worker .confirm { max-width: 40rem; }
+.channels .setting { gap: 5px 8px; }
+.channels .setting button { min-width: 70px; }
+.access details[open] > summary::after { transform:rotate(225deg); margin-top:3px; }
+.channels { border-top: 1px solid var(--rim); padding-block: 12px 4px; margin-top: 10px; }
+.channels > label { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; font-size:13px; font-weight:550; }
+.channels select { color:inherit; background:var(--quiet); font:inherit; padding:9px; border:1px solid var(--rim);
+  border-radius:10px; max-width:100%; min-width:0; cursor:pointer; }
+.channels select:focus-visible { outline:2px solid currentColor; }
+.channels .worker { margin:4px 0 0; border-top:0; }
+.channels option { color:CanvasText; background:Canvas; }
 .start summary { padding: 7px 0; font-weight: 500; }
 .start label, .start code { display: block; margin-block: 9px; }
 .start code { user-select: all; overflow-wrap: anywhere; }

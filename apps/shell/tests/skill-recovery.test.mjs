@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {keepCreation,savedCreation,keepImport,savedImport,previousSelection} from "../lib/skill-recovery.mjs";
 import {drafts,keepDraft,forgetDraft,resolveDraft,savedReview,keepReview} from "../lib/skill-recovery.mjs";
 
 const scope="a".repeat(64),path="/chat/sample";
@@ -14,6 +15,59 @@ function tab(t){
   t.after(()=>delete globalThis.window);
   return map;
 }
+
+test("interrupted creation preserves fields and destinations without decisions",t=>{
+  const map=tab(t);
+  const values={handle:"test",instructions:"First ask.",description:"Sample",destinations:["tutor","classroom"]};
+  keepCreation(scope,{...values,review:"private",confirmed:true},true);
+  assert.deepEqual(savedCreation(scope),{values,installing:true});
+  assert.equal(savedCreation("b".repeat(64)),null);
+  assert(!JSON.stringify([...map.values()]).includes("private"));
+  assert.throws(()=>keepCreation(scope,{...values,destinations:["other"]}));
+  assert.deepEqual(savedCreation(scope).values,values);
+  keepCreation(scope,null);
+  assert.equal(savedCreation(scope),null);
+  assert.equal(map.size,0);
+});
+
+test("resupplying an exact archive selects only a remaining entry and never restores consent",t=>{
+  const map=tab(t);
+  const archiveRef="1".repeat(64),previewRef="2".repeat(64),choice="3".repeat(64);
+  const ticket={archiveRef,previewRef,paths:["private/a","private/b"],entries:[choice,"4".repeat(64)],
+    token:"private",licenses:["MIT"],confirmed:true};
+  keepImport(scope,ticket,"private/a");
+  const saved=savedImport(scope);
+  assert.deepEqual(saved,{archiveRef,previewRef,choice});
+  assert.doesNotMatch(JSON.stringify([...map.values()]),/private|MIT|confirmed/);
+  assert.equal(previousSelection(saved,{...ticket,previewRef:"5".repeat(64)}),"private/a");
+  assert.equal(previousSelection(saved,{...ticket,archiveRef:"6".repeat(64)}),null);
+  assert.equal(previousSelection(saved,{...ticket,entries:ticket.entries.slice(1),paths:["private/b"]}),null);
+  assert.equal(savedImport("b".repeat(64)),null);
+  keepImport(scope,null);
+  assert.equal(map.size,0);
+});
+
+test("draft and import expire independently and failed edits leave the last saved work intact",t=>{
+  const map=tab(t);
+  const fields={handle:"earlier",instructions:"Saved",description:"Topic",destinations:[]};
+  keepCreation(scope,fields);
+  keepImport(scope,{archiveRef:"3".repeat(64),previewRef:"4".repeat(64),paths:[]});
+  window.sessionStorage.setItem=()=>{throw new Error("storage full");};
+  assert.throws(()=>keepCreation(scope,{...fields,handle:"latest"}),/storage full/);
+  assert.deepEqual(savedCreation(scope).values,fields);
+  const expire=name=>{
+    const key="camus.skills."+name+".v1."+scope;
+    const entries=JSON.parse(map.get(key));
+    entries[0].time=Date.now()-86400000;
+    map.set(key,JSON.stringify(entries));
+  };
+  expire("creation");
+  assert.equal(savedCreation(scope),null);
+  assert(savedImport(scope));
+  expire("import");
+  assert.equal(savedImport(scope),null);
+  assert.equal(map.size,0);
+});
 
 test("only typed fields survive reload, independently across routes, owners and invitations",t=>{
   const map=tab(t);

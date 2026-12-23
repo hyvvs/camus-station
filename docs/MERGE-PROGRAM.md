@@ -173,6 +173,8 @@ Extend the existing encrypted provider service and lossless adapters from chat d
 
 ### Stage 5 - Complete one centralized Skills system
 
+[Recovering skill creation and package imports](adr/0091-skill-creation-and-import-recovery.md) records how to recover incomplete creation, recheck native destinations and preserve independent outputs across reinstall. Keep the common actions visible on small screens and reveal secondary controls in place.
+
 Use one canonical catalog/install/version/permission authority and common skill identities for built-ins, native user skills and imported packages. Integrate both native inventories through adapters, resolve name/version collisions, and reconcile account/workspace selection so the Hub, chat picker and Classroom reflect the same authorized availability. Show friendly names and useful capability requirements; never force duplicate installation or expose three separate collections.
 
 Complete discovery/search, reviewed pinned installs from all specified sources, enablement, update/rollback/removal, launchers, builder/export and chat-to-skill conversion. Implement full prompt/tool/stateful execution through the contained runner and compatibility layer. Preserve all documented native modes, commands/flags/help, CLI/API, agent/IM/classroom paths, progressive loading, permissions and safe hooks/tool mapping. Finish up to three ordered active/paused conversation skills, config/state views and continuity through restart, compaction and model changes. Complete Socratic diagnostics/practice/review/skill map, Book study commands/dashboard/state and HTML rendering/Pages/Reply-to-chat using the original specified safety boundaries.

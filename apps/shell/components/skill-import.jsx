@@ -3,6 +3,7 @@
 import {useLayoutEffect,useRef,useState} from "react";
 import {downloadFile} from "./saved-skills.jsx";
 import LocalSkillTrial from "./local-skill-trial.jsx";
+import {keepImport,savedImport,previousSelection} from "../lib/skill-recovery.mjs";
 import {gatewayPost} from "../lib/gateway.mjs";
 import css from "./skill-import.module.css";
 
@@ -274,6 +275,24 @@ function FindPackage({busy,perform,preview}){
   </details>;
 }
 
+function LicenseChoices({busy,item,licenses,change}){
+  const required=item.required || [];
+  const [more,expand]=useState(false);
+  const choices=names=>names.map(name=><label key={name}>
+    <input type="checkbox" checked={licenses.includes(name)} onChange={event=>
+      change(event.target.checked?[...licenses,name]:licenses.filter(id=>id!==name))}/>{name}
+  </label>);
+  const extra=item.choices.filter(name=>!required.includes(name));
+  return <fieldset disabled={busy}><legend>Licenses covering these files</legend>
+    <div className={css.row}>
+      {choices(required.length?required:item.choices)}
+      {!!required.length && !!extra.length && <button type="button" aria-expanded={more}
+        onClick={()=>expand(!more)}>{more?"Show less":"Other licenses"}</button>}
+    </div>
+    {!!required.length && <div className={css.row}>{choices(extra.filter(name=>more || licenses.includes(name)))}</div>}
+  </fieldset>;
+}
+
 function PackageChoices({bundle,item,busy,reset,choose}){
   const [query,filter]=useState(""), [limit,more]=useState(12);
   const terms=query.trim().toLowerCase().split(/\s+/);
@@ -300,7 +319,21 @@ function PackageChoices({bundle,item,busy,reset,choose}){
   </>;
 }
 
-export default function PackageImport({onDone,installed}){
+export default function PackageImport({onDone,installed,draftContext,onOpen,panel}){
+  const [saved,bookmark]=useState(null),[storageError,failed]=useState(false);
+  const scope=useRef(null);
+  useLayoutEffect(()=>{
+    if(!draftContext || scope.current===draftContext)return;
+    scope.current=draftContext;
+    try{bookmark(savedImport(draftContext));}catch{failed(true);}
+  },[draftContext]);
+  function remember(ticket,selected){
+    if(!scope.current)return;
+    try{
+      keepImport(scope.current,ticket,selected);
+      bookmark(savedImport(scope.current));failed(false);
+    }catch{failed(true);}
+  }
   const [url,change]=useState("");
   const [bundle,show]=useState(null), [item,select]=useState(null);
   const [busy,work]=useState(false), [error,warn]=useState("");
@@ -314,13 +347,22 @@ export default function PackageImport({onDone,installed}){
   }
   async function choose(ticket,selected){
     clear();
+    remember(ticket,selected);
     if(selected)select(await post("details",{token:ticket.token,selected}));
+  }
+  async function inspect(ticket){
+    const previous=previousSelection(saved,ticket);
+    show(ticket);
+    const selected=previous || (!ticket.continued && ticket.paths.length===1 ? ticket.paths[0] : null);
+    await choose(ticket,selected);
   }
   const preview=body=>perform(async()=>{
     clear();show(null);
-    const ticket=await post("preview",await body());
-    show(ticket);
-    if(ticket.paths.length===1)await choose(ticket,ticket.paths[0]);
+    await inspect(await post("preview",await body()));
+  });
+  const resume=()=>perform(async()=>{
+    clear();
+    await inspect(await post("resume",{previewRef:saved.previewRef}));
   });
   const load=(event,folder)=>{
     const files=Array.from(event.currentTarget.files);
@@ -332,10 +374,8 @@ export default function PackageImport({onDone,installed}){
       ...(again?{continueCollection:true}:{})});
     clear();change("");
     const next=result.remaining;
-    if(next){
-      const paths=new Set(next.paths);
-      show({...bundle,...next,continued:true,labels:bundle.labels.filter(row=>paths.has(row.path))});
-    }else show(null);
+    remember(next);
+    show(next || null);
     onDone(result.name,result.staged,!!next);
   });
   const exportPackage=()=>perform(async()=>{
@@ -348,8 +388,15 @@ export default function PackageImport({onDone,installed}){
     clear();show(null);
     select(await post("installed",installed));
   });
-  return <details className={css.box}>
+  return <details ref={panel} className={css.box} onToggle={event=>{
+    if(event.currentTarget===event.target)onOpen?.(event.currentTarget.open);
+  }}>
     <summary>{installed?"Package contents and origin":"Install a skill package"}</summary>
+    {saved && !bundle && <div className={css.row}>
+      <button disabled={busy} onClick={resume}>Resume import</button>
+      <button disabled={busy} onClick={()=>{remember(null);warn("");}}>Forget import</button>
+    </div>}
+    {storageError && <p role="status">Can’t update import recovery in this tab.</p>}
     {installed ? <div className={css.row}>
       <button disabled={busy} onClick={reopen}>Review installed files</button>
       {installed.remote && <button disabled={busy} onClick={()=>preview(()=>({update:installed}))}>Check GitHub for updates</button>}
@@ -358,6 +405,7 @@ export default function PackageImport({onDone,installed}){
         <TrustedVersions busy={busy} perform={perform} preview={preview}/>
         <FindPackage busy={busy} perform={perform} preview={preview}/>
       </>}
+      <div hidden={!!bundle}>
       <p className={css.drop} onDragOver={e=>e.preventDefault()} onDrop={e=>{
         e.preventDefault();
         const files=Array.from(e.dataTransfer.files);
@@ -375,12 +423,13 @@ export default function PackageImport({onDone,installed}){
           onChange={e=>{clear();show(null);change(e.target.value);}} placeholder="https://github.com/owner/repository"/></label>
       <p>Public repositories only. Commands are read as text.</p>
       <button disabled={busy || !url.trim()} onClick={()=>preview(()=>({source:url}))}>Preview from GitHub</button>
+      </div>
     </>}
     {bundle && <>
       {bundle.converted && <p>Converted from TAR to a local ZIP for review and installation. The original archive stays unchanged.</p>}
       <p>{bundle.continued?"Choose the next skill. The original 10-minute review still applies.":"Review expires after 10 minutes."} {bundle.paths.length} {bundle.paths.length===1?"entry":"entries"} found.</p>
       {(bundle.paths.length>1 || bundle.continued) && <PackageChoices key={bundle.token} bundle={bundle} item={item}
-        busy={busy} reset={clear} choose={path=>perform(()=>choose(bundle,path))}/>}
+        busy={busy} reset={()=>{clear();remember(bundle);}} choose={path=>perform(()=>choose(bundle,path))}/>}
       {bundle.paths.length===1 && !bundle.continued && !item && !busy &&
         <button type="button" onClick={()=>perform(()=>choose(bundle,bundle.paths[0]))}>Retry file review</button>}
     </>}
@@ -392,12 +441,7 @@ export default function PackageImport({onDone,installed}){
     </>}
     {item && bundle && (item.blocked?<p role="status">{item.blocked}</p>:<>
       {item.required?.length>0 && <p>Declared in files · {item.required.join(", ")}</p>}
-      <fieldset disabled={busy}><legend>Licenses covering these files</legend>
-        <div className={css.row}>{item.choices.map(name=><label key={name}>
-          <input type="checkbox" checked={licenses.includes(name)} onChange={e=>{
-            set(e.target.checked?[...licenses,name]:licenses.filter(id=>id!==name));check(false);
-          }}/>{name}</label>)}</div>
-      </fieldset>
+      <LicenseChoices key={item.review} {...{busy,item,licenses}} change={next=>{set(next);check(false);}}/>
       <p>Leave this package uninstalled if any terms are unclear or missing from this list.</p>
       <label><input type="checkbox" disabled={busy || !licenses.length} checked={confirmed} onChange={e=>check(e.target.checked)}/>
         I verified the origin, files and all applicable licenses and notices for personal use.</label>
@@ -411,6 +455,6 @@ export default function PackageImport({onDone,installed}){
     </>)}
     {busy && <p role="status">Checking package…</p>}
     {error && <p role="alert">{error}</p>}
-    {(bundle || item) && <button disabled={busy} onClick={()=>{clear();show(null);}}>Close review</button>}
+    {(bundle || item) && <button disabled={busy} onClick={()=>{clear();show(null);remember(null);}}>Close review</button>}
   </details>;
 }

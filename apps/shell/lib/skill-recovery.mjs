@@ -29,6 +29,7 @@ function form(data){
 }
 
 function storage(scope,kind){
+  if(kind==="creation" || kind==="import")return [window.sessionStorage,"camus.skills."+kind+".v1."+scope];
   return kind==="forms" ? [window.sessionStorage,"camus.skills.tab.v1."+scope] :
     [window.localStorage,"camus.skills.review.v1."+scope];
 }
@@ -50,6 +51,48 @@ function write(scope,kind,rows){
   const [store,key]=storage(scope,kind);
   if(rows.length)store.setItem(key,JSON.stringify(rows));
   else store.removeItem(key);
+}
+
+// One editor per General tab. Store only the editable text and intended
+// destinations. A confirmation, capability or original source never travels.
+function creation(value){
+  if(!value || !string(value.handle,61) || !string(value.description,2048) ||
+    !string(value.instructions,65536) || !Array.isArray(value.destinations) ||
+    !value.destinations.every(id=>id==="tutor" || id==="classroom"))return null;
+  const {handle,description,instructions}=value;
+  return {handle,description,instructions,
+    destinations:["tutor","classroom"].filter(id=>value.destinations.includes(id))};
+}
+export function keepCreation(scope,values,installing=false){
+  if(!values)return write(scope,"creation",[]);
+  const fields=creation(values);
+  if(!fields)throw Error();
+  const filled=fields.handle || fields.description || fields.instructions || fields.destinations.length;
+  write(scope,"creation",filled?[{...fields,installing,time:Date.now()}]:[]);
+}
+export function savedCreation(scope){
+  const [item]=read(scope,"creation");
+  const values=creation(item);
+  return values ? {values,installing:item.installing===true} : null;
+}
+
+// A locator for an unexpired server preview. Never cache archive bytes,
+// credentials, URLs, paths, license choices or the installation ticket.
+export function keepImport(scope,bundle,selected){
+  if(!bundle)return write(scope,"import",[]);
+  if(!token(bundle.archiveRef) || !token(bundle.previewRef))throw Error();
+  const choice=bundle.entries?.[bundle.paths.indexOf(selected)];
+  write(scope,"import",[{archiveRef:bundle.archiveRef,previewRef:bundle.previewRef,
+    choice:token(choice)?choice:null,time:Date.now()}]);
+}
+export function savedImport(scope){
+  const [row]=read(scope,"import");
+  if(!row || !token(row.archiveRef) || !token(row.previewRef))return null;
+  return {archiveRef:row.archiveRef,previewRef:row.previewRef,choice:token(row.choice)?row.choice:null};
+}
+export function previousSelection(saved,ticket){
+  if(!saved?.choice || saved.archiveRef!==ticket.archiveRef)return null;
+  return ticket.paths[ticket.entries?.indexOf(saved.choice)] || null;
 }
 
 export function drafts(scope,path){
