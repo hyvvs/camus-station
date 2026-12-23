@@ -1,6 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {copyPairs,describeSkill,matchesSkill} from "../lib/skill-discovery.mjs";
+import {copyPairs,describeSkill,matchesSkill,draftChoice,withRuntime} from "../lib/skill-discovery.mjs";
+
+test("drafts use the current destination's exact activation and actions",()=>{
+  const guidance={id:"alias",versionRef:"v1",launcher:{commands:[{name:"review"},{name:"quiz"}]}};
+  const row=Object.freeze({availability:{tutor:"available",classroom:"available"},package:{guidance}});
+  const chat={...guidance,launcher:{commands:[{name:"review"}]}};
+  const classroom={...guidance,launcher:{commands:[{name:"quiz"}]}};
+  assert.equal(draftChoice(row,"tutor","review",[chat]).launcher,chat.launcher);
+  assert.equal(draftChoice(row,"classroom","review",[classroom]),null);
+  for(const current of [[],[chat,chat],[{...chat,id:"other"}],[{...chat,versionRef:"v2"}]])
+    assert.equal(draftChoice(row,"tutor","review",current),null);
+  const offline=withRuntime(row,"runtime");
+  assert.equal(draftChoice(offline,"classroom","quiz",[classroom]),null);
+  assert.equal(draftChoice(offline,"tutor","review",[chat]).id,"alias");
+  assert.equal(offline.destinationIssues.classroom,"runtime");
+  assert.equal(withRuntime(row,"ready"),row);
+  assert.equal(draftChoice(row,"classroom","quiz",[classroom]).layer,"package");
+  const personal={availability:row.availability,targets:{tutor:{engine:"tutor",id:"original",layer:"account"}},
+    versionRef:"v1",review:"personal-instructions"};
+  assert.equal(draftChoice(personal,"tutor","",[]).id,"original");
+  assert.equal(draftChoice(personal,"tutor","quiz",[]),null);
+  assert.equal(draftChoice(personal,"classroom","",[]),null);
+  const linked={...personal,targets:{...personal.targets,classroom:{engine:"classroom",id:"other",layer:"user"}},
+    availability:{tutor:"workspace-disabled",classroom:"available"}};
+  assert.equal(draftChoice(linked,"tutor","",[]),null);
+  assert.equal(draftChoice(linked,"classroom","",[]).id,"other");
+  assert.equal(draftChoice(withRuntime(linked,"runtime"),"classroom","",[]),null);
+});
 
 test("search a reviewed package by command name, label and flag",()=>{
   const launcher={commands:[{name:"compare",label:"Compare books",fields:[{name:"other",label:"Second source"}]}]};

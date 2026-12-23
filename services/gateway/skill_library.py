@@ -50,6 +50,29 @@ class SkillLibrary:
         except (httpx.HTTPError, ValueError):
             raise HTTPException(503, "The native skill inventory is unavailable. Try again") from None
 
+    async def membership(self, client, canonical):
+        """Native registration identity and skill ceiling, excluding cosmetic edits."""
+        catalogue = await self.read_native(client, "/api/settings/workspace/registrations")
+        rows = catalogue.get("workspaces") if isinstance(catalogue, dict) else None
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise HTTPException(502, "The native workspace inventory was incomplete")
+        matches = [row for row in rows if row.get("workspace_id") == canonical]
+        if len(matches) != 1:
+            raise HTTPException(409, "The native workspace changed. Reload the skill inventory")
+        resources = matches[0].get("resources")
+        if resources is not None and not isinstance(resources, dict):
+            raise HTTPException(502, "The native workspace selection was incomplete")
+        allowed = (resources or {}).get("skills")
+        if allowed is not None and (not isinstance(allowed, list) or not all(isinstance(s, str) for s in allowed)):
+            raise HTTPException(502, "The native workspace skill selection was incomplete")
+        row = matches[0]
+        if (any(row.get(key) is not None and not isinstance(row[key], str)
+                for key in ("kind", "created_at", "path")) or
+                type(row.get("archived", False)) is not bool):
+            raise HTTPException(502, "The native workspace registration was incomplete")
+        return (row.get("kind"), row.get("created_at"), row.get("path"), row.get("archived", False),
+                None if allowed is None else sorted(set(allowed)))
+
     async def tutor(self, principal, scope, limits=None):
         # Reuse the native account/scope proof; never accept an owner or URL.
         actor, proof = await self.app.state.native_context_resolver.resolve(
@@ -60,34 +83,23 @@ class SkillLibrary:
         except (TutorUnavailable, ValueError):
             raise HTTPException(503, "The native skill connection is unavailable") from None
         async with native.http() as client:
-            catalogue = await self.read_native(client, "/api/settings/workspace/registrations")
-            rows = catalogue.get("workspaces") if isinstance(catalogue, dict) else None
-            if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-                raise HTTPException(502, "The native workspace inventory was incomplete")
             canonical = proof["resolvedReference"]["id"]
-            matches = [row for row in rows if row.get("workspace_id") == canonical]
-            if len(matches) != 1:
-                raise HTTPException(409, "The native workspace changed. Reload the skill inventory")
-            resources = matches[0].get("resources")
-            if resources is not None and not isinstance(resources, dict):
-                raise HTTPException(502, "The native workspace selection was incomplete")
-            allowed = (resources or {}).get("skills")
-            if allowed is not None and (not isinstance(allowed, list) or not all(isinstance(s, str) for s in allowed)):
-                raise HTTPException(502, "The native workspace skill selection was incomplete")
+            membership = await self.membership(client, canonical)
+            allowed = membership[-1]
             if limits is not None:
                 limits["skills"] = allowed
             # The editor hides assignments that shadow a built-in. Ask the same
             # native catalog as the composer, including workspace precedence.
             catalog = items(await self.read_native(client, "/api/settings/workspace/resources",
                 params={"workspace_id": scope, "dt_workspace": scope}), wrapped=True)
+            if scope and membership != await self.membership(client, canonical):
+                raise HTTPException(409, "Workspace access changed. Reopen Skills.")
             if scope and limits is not None:
-                # A session or native account change must invalidate the old
-                # output tree, even if the workspace and chat IDs are reused.
                 current = await self.app.state.native_context_resolver.verify_owner(client, principal)
                 if actor != current:
                     raise HTTPException(409, "Workspace access changed. Reopen Skills.")
-                context = json.dumps(["skills-history-v1", principal.session_hash, actor.gateway_subject,
-                                      actor.native_id, canonical]).encode()
+                context = json.dumps(["skills-history-v2", principal.session_hash, actor.gateway_subject,
+                                      actor.native_id, canonical, membership]).encode()
                 limits["historyContext"] = hmac.new(self.config.session_secret, context, hashlib.sha256).hexdigest()
         selected = {}
         for row in catalog:
@@ -234,9 +246,18 @@ class SkillLibrary:
                 selection = row.get("package", {}).get("guidance", {}).get("id")
                 if selection:
                     for engine in ("tutor", "classroom"):
-                        if (states[engine]["status"] == "ready" and ready(engine)
-                                and fits(selection, engine, result, limits)):
+                        if states[engine]["status"] != "ready":
+                            issue = "unavailable"
+                        elif not ready(engine):
+                            issue = "unconfigured"
+                        elif engine == "tutor" and limits.get("skills") is not None and selection not in limits["skills"]:
+                            issue = "restricted"
+                        elif not fits(selection, engine, result, limits):
+                            issue = "name-conflict"
+                        else:
                             row["availability"][engine] = "available"
+                            continue
+                        row.setdefault("destinationIssues", {})[engine] = issue
             result.extend(installed)
         except (ValueError, OSError, SkillNotFound):
             states["installed"] = {"status": "unavailable", "httpStatus": 409}

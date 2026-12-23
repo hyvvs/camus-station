@@ -28,6 +28,7 @@ import {CREATIONS_SAVED_EVENT} from '@tutor/lib/creations';
 import {subscribeSessionChanges} from '@tutor/lib/session-events';
 import {invalidateLLMOptionsCache} from '@tutor/lib/llm-options';
 import {modelSettingsClient} from '@classroom/lib/model-settings/client';
+import {draftChoice} from "../lib/skill-discovery.mjs";
 import {workspaceReady,gatewayGet,gatewayPost} from '../lib/gateway.mjs';
 
 export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,locale,resources,initialMobileLayout}){
@@ -82,13 +83,16 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  };
  const useInDraft=async (row,engine,command="")=>{
   const guidance=row.package?.guidance;
-  const destination=guidance?.id ? {engine,id:guidance.id,layer:"package"} : row.targets?.[engine] || row.native;
-  if(workspace!=="" || destination?.engine!==engine || !["personal-instructions","package-instructions"].includes(row.review))throw Error();
-  if(engine==="classroom" && (!isWorkbenchEnabled() || !(await gatewayGet("/engines/classroom/availability")).agentRuntime))throw Error();
+  if(workspace!=="" || !["tutor","classroom"].includes(engine))throw Error();
+  if(engine==="classroom" && (!isWorkbenchEnabled() || !(await gatewayGet("/engines/classroom/availability")).agentRuntime))
+   throw Error("runtime");
+  const actions=guidance?.id ? await gatewayGet("/skill-library/guidance/"+engine+"/actions") : [];
+  const destination=draftChoice(row,engine,command,actions);
+  if(!destination)throw Error("changed");
   if(location.pathname!=="/skills" || activeWorkspaceId()!=="")return;
   const url=engine==="tutor" ? (resumeChat || localHref("/chat")) : "/workspace";
   const path=new URL(url,location.href).pathname;
-  propose({engine,path,id:destination.id,layer:destination.layer,name:row.name,versionRef:guidance?.versionRef||row.versionRef,launcher:guidance?.launcher,command,dismiss:()=>propose(null)});
+  propose({engine,path,id:destination.id,layer:destination.layer,name:row.name,versionRef:destination.versionRef,launcher:destination.launcher,command,dismiss:()=>propose(null)});
   router.push(url);
  };
  const styleReady=useCallback(value=>setStyled(value),[]);
@@ -176,7 +180,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  return <ContinuousFrameContext.Provider value={true}>
   <NativeViewport engine={owner}/><NativeFieldLabels engine={owner}/><NativeModalInteractions engine={owner}/><NativeSlots engine={owner} onSettingsChange={setClassroomSettings}/>
   <div id="merge-desktop-root"><SessionContinuity contextError={rejected&&!chatUnavailable?'':contextError.message} newChat={chatUnavailable?localHref('/chat'):null} onRetryContext={()=>contextClient.retry()}/><NativeStyles engine={owner} onReady={styleReady}/>
-   <Desktop hasLessonSources={binding?.hasSources} passageBound={binding?.bound} sourceCount={binding?.collection?.length} studyPanel={studyPanel} active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={{...homeContext,useInDraft,reviewReply}}>{children}</StudyHomeContext.Provider>:null}</Desktop>
+   <Desktop hasLessonSources={binding?.hasSources} passageBound={binding?.bound} sourceCount={binding?.collection?.length} studyPanel={studyPanel} active={route.active} pageTitle={route.title} {...hostNavigation} native={owner!=='shell'}>{owner==='shell'?<StudyHomeContext.Provider value={{...homeContext,useInDraft,reviewReply,workbench:isWorkbenchEnabled()}}>{children}</StudyHomeContext.Provider>:null}</Desktop>
    {!ready&&<div className="workspace-opening" role={error?'alert':'status'}>{error||'Opening your workspace…'}{error&&<button type="button" className="secondary-action" onClick={open}>Try again</button>}</div>}
    {ready&&owner!=='shell'&&styled!==owner&&styled!=='failed'&&<p className="workspace-opening" role="status">Opening this learning tool…</p>}
   </div>

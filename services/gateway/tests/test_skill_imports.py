@@ -437,6 +437,79 @@ class ImportTests(unittest.TestCase):
             recipient.post("export-pack",dict(selections=items),409)
             self.assertEqual(archive,recipient.pack_bytes(recipient.installed_reviews()))
 
+    def test_independent_edits_can_be_compared_and_staged_in_both_directions(self):
+        peer = ImportTests()
+        peer.setUp()
+        self.addCleanup(peer.doCleanups)
+        def edit(site, label):
+            site.pack_selections()
+            site.files["book/SKILL.md"] += "\n" + label
+            site.files["book/commands/explain.md"] = "Discuss " + label
+            site.files["book/" + label + ".txt"] = "private content " + label
+            site.files["LICENSE"] += "\n" + label
+            site.post("install", site.review())
+            row = site.current()
+            site.registry.manage(site.owner, "personal", row["skillId"],
+                installation_id=row["installationId"], expected_revision=row["revision"],
+                scope_revision=row["enablementRevision"], action="switch", target=row["versions"][-1])
+            return site.pack_bytes(site.installed_reviews())
+        left, right = edit(self, "North"), edit(peer, "South")
+        for site, local, incoming, label, other in ((self, left, right, "North", "South"),
+                                                     (peer, right, left, "South", "North")):
+            before = site.current()
+            data = site.preview({"archive": encode(incoming)})
+            info = site.post("details", data)
+            diff = info["comparison"]
+            self.assertEqual(diff["current"], before["versionRef"])
+            self.assertEqual(diff["files"], dict(added=[other+".txt"], removed=[label+".txt"],
+                                                changed=["SKILL.md", "commands/explain.md"]))
+            self.assertEqual(diff["notices"], dict(added=[], removed=[], changed=["LICENSE"]))
+            self.assertIn(label, diff["instructions"])
+            self.assertIn(other, info["instructions"])
+            self.assertNotIn("private content", str(diff))
+            self.assertTrue(diff["actionsChanged"])
+            self.assertIn(label, diff["previousActions"]["commands"][0]["template"])
+            self.assertIn(other, diff["incomingActions"]["commands"][0]["template"])
+            self.assertEqual(before, site.current())
+            install = dict(data, confirmed=True, licenses=["MIT"], review=info["review"])
+            self.assertTrue(site.post("install", install)["staged"])
+            self.assertEqual(site.current()["versions"], before["versions"] + [diff["incoming"]])
+            self.assertEqual(site.current()["versionRef"], before["versionRef"])
+            self.assertEqual(local, site.pack_bytes(site.installed_reviews()))
+            # Switch only by explicit selection. Neither direction carries
+            # activation or grant state, including after a cold registry read.
+            def select(target):
+                fresh = SkillRegistry(site.config.state_dir / "skills")
+                row = fresh.detail(site.owner, "study-sample", workspace="personal")
+                return fresh.manage(site.owner, "personal", row["skillId"],
+                    installation_id=row["installationId"], expected_revision=row["revision"],
+                    scope_revision=row["enablementRevision"], action="switch", target=target)
+            old_review = site.installed_reviews()
+            proposed = select(diff["incoming"])
+            self.assertFalse(proposed["enabled"])
+            site.post("export-pack", dict(selections=old_review), 409)
+            self.assertEqual(incoming, site.pack_bytes(site.installed_reviews()))
+            restored = select(diff["current"])
+            self.assertNotEqual(proposed["installationId"], restored["installationId"])
+            self.assertFalse(restored["enabled"])
+            self.assertEqual(local, site.pack_bytes(site.installed_reviews()))
+
+    def test_pack_comparison_accounts_for_wrapper_and_inactive_files(self):
+        archive = self.pack_bytes(self.pack_selections())
+        with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+            files = {path: bundle.read(path) for path in bundle.namelist()}
+        def details():
+            return self.post("details", self.preview({"archive": encode(packed(files))}))
+        self.assertTrue(details()["comparison"]["repacked"])
+        files["pack-study-sample/book/run.py"] = b"# dormant contents"
+        info = details()
+        self.assertNotIn("dormant contents", str(info))
+        self.assertEqual(info["comparison"]["files"]["added"], ["run.py"])
+        self.assertFalse(info["comparison"]["repacked"])
+        self.assertFalse(any(info["comparison"]["notices"].values()))
+        self.assertNotIn("instructions", info["comparison"])
+        self.assertNotIn("comparison", self.post("details", self.preview()))
+
     def test_pack_changes_compete_per_leaf_and_preserve_unselected_work(self):
         archive = self.pack_bytes(self.pack_selections())
         other = self.registry.detail(self.owner,"other",workspace="personal")
@@ -688,18 +761,32 @@ class ImportTests(unittest.TestCase):
             return next(row["availability"] for row in inventory["skills"] if row["id"]=="installed:study-sample")
 
         self.assertEqual(destinations(), {"tutor": "available", "classroom": "available"})
+        def issues():
+            inventory = self.client.get(base[:-1]+"?dt_workspace=").json()
+            return next(row.get("destinationIssues", {}) for row in inventory["skills"]
+                        if row["id"] == "installed:study-sample")
+
+        self.assertEqual(issues(), {})
+        with patch.dict("os.environ", {"CAMUS_CLASSROOM_SKILLS_KEY": ""}):
+            self.assertEqual(issues(), {"classroom": "unconfigured"})
         self.fail = "classroom"
+        self.assertEqual(issues(), {"classroom": "unavailable"})
         self.assertEqual(options("classroom"), [])
         self.assertEqual(destinations(), {"tutor": "available"})
         self.fail = None
         self.allow = []
         self.assertEqual(options("tutor"), [])
         self.assertEqual(destinations(), {"classroom": "available"})
+        self.assertEqual(issues(), {"tutor": "restricted"})
         self.allow = None
         self.classroom.append(dict(id="local", name=tutor["id"], source="user"))
         self.assertEqual(options("classroom"), [])
         self.assertEqual(destinations(), {"tutor": "available"})
+        self.assertEqual(issues(), {"classroom": "name-conflict"})
         self.classroom.pop()
+        from skill_guidance import available
+        with patch("skill_guidance.available", side_effect=[[tutor], []]):
+            self.assertEqual(options("tutor/actions"), [])
 
         def read(engine, key, owner, status, row=tutor):
             result = self.client.post("/internal/skills/instructions/"+engine,

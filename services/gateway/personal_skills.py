@@ -406,7 +406,8 @@ async def select(library, principal, data, check):
         result.update(versionRef=version, review="personal-instructions")
         if retained or len(bound) != 1 or pin(row, version) != bound[0]["versionRef"]:
             # Selecting one copy does not relink two independent versions.
-            choice = fingerprint(principal.session_hash, state["revision"], workspace, row["id"], version)
+            choice = fingerprint(principal.session_hash, state["revision"], workspace, row["id"], version,
+                                 limits.get("historyContext"))
             result["review"] = "changed" if bound else "independent"
             if confirm != choice:
                 result["confirm"] = choice
@@ -428,6 +429,15 @@ async def select(library, principal, data, check):
                 raise HTTPException(503, "Chat could not verify this skill. Reopen Skills and try again.") from None
         check()
         result["versionRef"] = version
+    if workspace and result["versionRef"]:
+        # A native version read can overlap a registration edit, revocation
+        # or a different copy taking precedence in the same workspace.
+        latest = {}
+        current = await library.tutor(principal, workspace, latest)
+        check()
+        if (not latest.get("historyContext") or latest["historyContext"] != limits.get("historyContext")
+                or not any(r["id"] == row["id"] and r["availability"][engine] == "available" for r in current)):
+            raise HTTPException(409, CONFLICT)
     if confirm and result["review"] not in ("changed", "independent"):
         raise HTTPException(409, CONFLICT)
     return result

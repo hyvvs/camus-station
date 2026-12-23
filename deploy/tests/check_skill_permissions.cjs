@@ -36,8 +36,8 @@ async function run(base,out,sid){
         await panel.locator(":scope > summary").click();
         await status(panel,"Blocked here");
       }
-      const controls=panel.locator(name==="version-actions"?"pre:visible,code:visible":"summary:visible,button:visible");
-      const target=name==="pins"?panel.getByText("a".repeat(40),{exact:true}):name==="search"?panel.getByLabel("Public GitHub search"):
+      const controls=panel.locator(["version-actions","incoming"].includes(name)?"pre:visible,code:visible":"summary:visible,button:visible");
+      const target=name==="incoming"?panel.getByText("Installed",{exact:true}):name==="pins"?panel.getByText("a".repeat(40),{exact:true}):name==="search"?panel.getByLabel("Public GitHub search"):
         name==="inactive-files"?panel.getByText("Python · 24 bytes",{exact:true}):controls.last();
       await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
       for(const field of await controls.all()){
@@ -158,6 +158,14 @@ async function run(base,out,sid){
       dataTransfer.items.add(new File([Uint8Array.from(atob(body),ch=>ch.charCodeAt(0))],"change.zip",{type:"application/zip"}));
       area.dispatchEvent(new DragEvent("drop",{dataTransfer,bubbles:true,cancelable:true}));
     },bytes);
+    await importer.getByText("Compare with installed version",{exact:true}).click();
+    const incoming=importer.getByRole("region",{name:"Incoming changes"});
+    assert.deepEqual((await incoming.locator("pre").allTextContents()).map(text=>text.split("\n").at(-1)),
+      ["Ask for a worked example.","Ask for a second example."]);
+    await status(incoming,"Practice");
+    await status(incoming,"Discuss");
+    assert.equal(await incoming.getByText("Contrast",{exact:true}).count(),0);
+    await checkLayout(incoming,"incoming");
     await importer.getByLabel("MIT",{exact:true}).check();
     await importer.getByLabel(/I verified the origin/).check();
     await button(importer,"Stage update");
@@ -202,6 +210,33 @@ async function run(base,out,sid){
     assert.equal(await entry.getByRole("button",{name:"Use in Classroom",exact:true}).count(),
       process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"?1:0);
     await entry.getByLabel("Start study-sample with").selectOption("review");
+    if(process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"){
+      const availability=base+"/gateway/engines/classroom/availability";
+      await page.route(availability,route=>route.fulfill({json:{agentRuntime:false}}));
+      try{
+        await button(entry,"Use in Classroom");
+        await status(entry,"Classroom needs the workbench and agent service. Check Settings.");
+        assert.equal(await entry.getByLabel("Start study-sample with").inputValue(),"review");
+        await button(page,"Refresh skills");
+        await status(entry,"Classroom · enable the workbench and agent service in Settings.");
+        assert.equal(await entry.getByRole("button",{name:"Use in Classroom",exact:true}).count(),0);
+        await entry.getByRole("button",{name:"Use in Chat",exact:true}).waitFor();
+        await checkLayout(entry,"one-destination");
+      }finally{await page.unroute(availability);}
+      await button(page,"Refresh skills");
+      await entry.getByRole("button",{name:"Use in Classroom",exact:true}).waitFor();
+      await entry.getByLabel("Start study-sample with").selectOption("review");
+      console.log("Agent outage kept Chat available and restored Classroom without a package change");
+    }
+    const pathBefore=page.url();
+    const actionsUrl=base+"/gateway/skill-library/guidance/tutor/actions";
+    await page.route(actionsUrl,route=>route.fulfill({json:[]}));
+    await button(entry,"Use in Chat");
+    await status(entry,"This skill or action changed. Refresh Skills to check the current version.");
+    assert.equal(page.url(),pathBefore);
+    assert.equal(await entry.getByLabel("Start study-sample with").inputValue(),"review");
+    await page.unroute(actionsUrl);
+    console.log("Destination change before navigation preserved the selected command");
     await button(entry,"Use in Chat");
     const invitation=page.locator('[data-camus-skill-offer="tutor"]:visible');
     const gate=()=>page.waitForResponse(r=>r.url()===base+"/gateway/skill-library/select");

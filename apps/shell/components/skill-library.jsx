@@ -5,14 +5,14 @@ import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, S
 import {StudyHomeContext} from "./frame-boundary.jsx";
 import {OriginalHistory} from "./skill-history.jsx";
 import {watchWorkspace} from "../lib/skill-history.mjs";
-import {GeneratedLinks} from "./skill-artifacts.jsx";
+import {GeneratedLinks,WorkspaceHistoryContext} from "./skill-artifacts.jsx";
 import {SaveCopy,SavedItems,downloadText,saveMarkdown} from "./saved-skills.jsx";
 import PackageImport,{PackExport,PackageActions} from "./skill-import.jsx";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
 import {SkillAccess} from "./skill-access.jsx";
-import {copyPairs,describeSkill,matchesSkill,purposes,skillOrigins} from "../lib/skill-discovery.mjs";
+import {copyPairs,describeSkill,matchesSkill,purposes,skillOrigins,withRuntime} from "../lib/skill-discovery.mjs";
 
 import {draftChats,draftMessages,draftExcerpt,exportReplies,readSkill,serializeSkill,versionDraft,nextVersionHandle} from "../lib/personal-skill-file.mjs";
 
@@ -615,7 +615,9 @@ function PersonalActions({row}){
   async function start(engine){
     warn("");work(true);
     try {await context.useInDraft(row,engine,command);}
-    catch {warn(engine==="classroom"?"Classroom needs the workbench and agent service. Check Settings.":"Reopen Skills in General to continue.");}
+    catch(e){warn(e.message==="runtime"?"Classroom needs the workbench and agent service. Check Settings.":
+      e.message==="changed"?"This skill or action changed. Refresh Skills to check the current version.":
+      "Couldn’t check "+destinations[engine]+". Try again.");}
     finally {work(false);}
   }
   const [error,warn]=useState(""),[busy,work]=useState(false);
@@ -641,6 +643,14 @@ function PersonalActions({row}){
   </div>;
 }
 
+const issueText={
+  unavailable:"unavailable. Refresh to check again.",
+  unconfigured:"needs setup in Settings.",
+  restricted:"off in this workspace.",
+  "name-conflict":"another skill uses this name.",
+  runtime:"enable the workbench and agent service in Settings."
+};
+
 function Entry({row,peer,onChange,general}) {
   const {native, availability}=row;
   const target=native?.engine || "installed";
@@ -662,13 +672,16 @@ function Entry({row,peer,onChange,general}) {
         row.targets ? "Chat · Classroom" : destinations[target]}
       <small>{disabled && row.targets ? "Chat off here" : label}</small>
       {row.review==="personal-instructions" && <small title={row.versionRef}>Version {row.versionRef.slice(7,19)}</small>}
+      {Object.entries(row.destinationIssues || {}).map(([engine,issue])=>
+        <small key={engine}>{destinations[engine]} · {issueText[issue]}</small>)}
       {row.review==="changed" && <small>Edited separately</small>}
       {row.review==="independent-copy" && <small>Independent copy · No package permissions</small>}
       {row.review==="check-unavailable" && <small>Version unverified</small>}
     </div>
     {general && !disabled && !row.targets && row.canReviewCopy &&
       <CopyReview key={peer?.id} row={row} peer={peer} onChange={onChange}/>}
-    {general && !disabled && row.review==="personal-instructions" && <PersonalActions row={row}/>}
+    {general && (!disabled || availability.classroom==="available") &&
+      row.review==="personal-instructions" && <PersonalActions row={row}/>}
     {canLaunch && <PersonalActions row={{...row,review:"package-instructions"}}/>}
     {row.package && <PackageControls row={row} onChange={onChange}/>}
   </li>;
@@ -683,6 +696,7 @@ export function SkillLibrary({learningHref,classroomHref}) {
 }
 
 function Collection({scope,learningHref,classroomHref}) {
+  const workbench=useContext(StudyHomeContext)?.workbench;
   const [inventory,show]=useState(null);
   const [query,search]=useState("");
   const [target,select]=useState("");
@@ -715,7 +729,16 @@ function Collection({scope,learningHref,classroomHref}) {
         if(!current())return;
         if(value.scope?.id!==scope || value.scope.engine!=="tutor" || value.scope.kind!=="workspace")
           throw Error("Scope changed");
-        const rows=value.skills.map(row=>describeSkill({...row,description:skillDescription({
+        let classroom="ready";
+        if(!scope && value.skills.some(row=>(row.package?.guidance?.id || row.review==="personal-instructions") &&
+          row.availability?.classroom==="available")){
+          try{
+            if(workbench===false || !(await gatewayGet("/engines/classroom/availability",signal)).agentRuntime)
+              classroom="runtime";
+          }catch{classroom="unavailable";}
+          if(!current())return;
+        }
+        const rows=value.skills.map(row=>describeSkill({...withRuntime(row,classroom),description:skillDescription({
           source:row.native?.layer,description:row.description || row.package?.guidance?.description || ""})}));
         const unavailable=value.engines.classroom?.httpStatus===404;
         const missing=Object.entries(value.engines)
@@ -746,7 +769,7 @@ function Collection({scope,learningHref,classroomHref}) {
       window.removeEventListener("online",resume);
       window.removeEventListener("pageshow",resume);
     };
-  },[scope,attempt]);
+  },[scope,attempt,workbench]);
 
   const pairs=copyPairs(scope===""?inventory?.rows || []:[]);
   const filtered=Boolean(query.trim() || target || source || purpose);
@@ -803,7 +826,9 @@ function Collection({scope,learningHref,classroomHref}) {
           resetFilters(name);confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
           add(again);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/></div>}
-      {scope && inventory && !inventory.error && !inventory.missing.includes(sources.tutor) && <OriginalHistory key={JSON.stringify([scope,inventory.historyContext])} scope={scope}/>}
+      {scope && inventory && !inventory.error && !inventory.missing.includes(sources.tutor) && <WorkspaceHistoryContext.Provider value={inventory.historyContext || ""} key={JSON.stringify([scope,inventory.historyContext])}>
+        <OriginalHistory scope={scope}/>
+      </WorkspaceHistoryContext.Provider>}
       {scope==="" && <PersonalSkill key={formKey} history={history} update={update} visible={adding}
         add={add} inventory={inventory} onDone={finished} onRefresh={refresh}/>}
 

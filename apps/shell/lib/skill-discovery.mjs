@@ -13,6 +13,31 @@ const methods={
 };
 export const purposes=[...Object.keys(methods),"Other"];
 
+// A destination is an intersection of native access, the exact approved
+// package and the actions the current picker can actually offer.
+export function draftChoice(row,engine,command,options){
+  if(row.availability?.[engine]!=="available")return null;
+  const guidance=row.package?.guidance;
+  if(!guidance){
+    const target=row.targets?.[engine] || row.native;
+    return !command && target?.engine===engine && row.review==="personal-instructions" ?
+      {...target,versionRef:row.versionRef} : null;
+  }
+  const exact=options.filter(item=>item.id===guidance.id && item.versionRef===guidance.versionRef);
+  if(!guidance.id || !guidance.versionRef || exact.length!==1)return null;
+  const {id,versionRef,launcher}=exact[0];
+  if(command && !launcher?.commands.some(action=>action.name===command))return null;
+  return {id,versionRef,launcher,layer:"package",engine};
+}
+
+export function withRuntime(row,classroom){
+  if((!row.package?.guidance?.id && row.review!=="personal-instructions") ||
+     row.availability?.classroom!=="available" || classroom==="ready")return row;
+  const availability={...row.availability};
+  delete availability.classroom;
+  return {...row,availability,destinationIssues:{...row.destinationIssues,classroom}};
+}
+
 export function describeSkill(row){
   const origin=row.package?.origin;
   const layer=row.native?.layer;

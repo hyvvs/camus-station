@@ -17,7 +17,7 @@ const source=`
   import {createRoot} from "react-dom/client";
   import {OriginalHistory} from "./components/skill-history.jsx";
   import {SavedItems} from "./components/saved-skills.jsx";
-  import {ArtifactViewer} from "./components/skill-artifacts.jsx";
+  import {ArtifactViewer,WorkspaceHistoryContext} from "./components/skill-artifacts.jsx";
   import {artifacts} from "./lib/skill-artifacts.mjs";
   import {draftMessages} from "./lib/personal-skill-file.mjs";
   const draft=${JSON.stringify(draft)},scope=draft.content_workspace_id;
@@ -25,7 +25,9 @@ const source=`
     const item={kind:record.kind,sourceId:draft.id,scope,artifactId:record.artifactId};
     createRoot(document.getElementById("root")).render(
       window.historyMode==="saved" ? <SavedItems/> :
-      window.historyMode ? <OriginalHistory scope={scope}/> : <ArtifactViewer history item={item}/>);
+      window.historyMode ? <WorkspaceHistoryContext.Provider value="original">
+        <OriginalHistory scope={scope}/>
+      </WorkspaceHistoryContext.Provider> : <ArtifactViewer history item={item}/>);
 
   });`;
 const build=esbuild.buildSync({stdin:{contents:source,resolveDir:root,loader:"jsx"},jsx:"automatic",
@@ -49,6 +51,11 @@ async function viewer(browser,width,history=false){
         const sessions=fixture.removed?[]:[{id,content_workspace_id:scope,title:fixture.title || "Seminar chat",message_count:2}];
         return route.fulfill(fixture.allow?{json:{sessions}}:{status:403});
       }
+      if(history && target==="/gateway/skill-library"+query){
+        return route.fulfill(fixture.denyScope?{status:403}:{json:{
+          scope:{id:scope,historyContext:fixture.changed?"replaced":"original"},engines:{tutor:{status:"ready"}}
+        }});
+      }
       if(history && target==="/native/tutor/api/notebooks"+query){
         return route.fulfill(fixture.allow?{json:{notebooks:[]}}:{status:403});
       }
@@ -62,6 +69,7 @@ async function viewer(browser,width,history=false){
           return route.fulfill({status:fixture.allow && !fixture.unpublished?200:403});
         }
         fixture.files++;
+        if(fixture.changeDuringTransfer)fixture.changed=true;
         if(!fixture.allow || fixture.unpublished)return route.fulfill({status:403});
         if(fixture.withdrawOnFile)fixture.allow=false;
         if(fixture.unpublishOnFile)fixture.unpublished=true;
@@ -136,6 +144,23 @@ async function main(){
     await savedChannels(browser);
     const [left,right]=await Promise.all([viewer(browser,320),viewer(browser,1440)]);
     const click=(view,name)=>view.page.getByRole("button",{name,exact:true}).click();
+    for(const action of ["Copy source","Download page source"]){
+      const view=await viewer(browser,390,true);
+      view.changeDuringTransfer=true;
+      await click(view,action);
+      await view.page.getByRole("alert").waitFor();
+      assert.equal(view.files,2);
+      assert.equal(await view.page.getByText("Seminar exercise",{exact:true}).count(),0);
+      assert.deepEqual(view.copies,[]);
+      view.changed=false;
+      view.denyScope=true;
+      await click(view,"Check again");
+      await view.page.getByRole("alert").waitFor();
+      assert.equal(await view.page.getByText("Seminar exercise",{exact:true}).count(),0);
+      assert.deepEqual(view.unexpected,[]);
+      await view.page.close();
+    }
+    console.log("Registration replacement during transfer and subsequent denial released no copy or download");
     left.withdrawOnFile=true;
     await Promise.all([left,right].map(actor=>click(actor,"Copy source")));
     await left.page.getByRole("alert").waitFor();

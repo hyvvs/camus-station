@@ -373,6 +373,25 @@ class PersonalSkills(unittest.TestCase):
         self.assertEqual(len(self.rows()), 2)
         self.assertEqual(self.created, ["tutor", "classroom"])
 
+    def test_workspace_confirmation_tracks_grants_and_rechecks_after_version_lookup(self):
+        self.install()
+        self.saved["tutor"] = self.saved["tutor"] + "Independent edit"
+        first = self.choose(workspace="study")
+        self.allow = ["my-review"]
+        again = self.choose(workspace="study", confirm=first["confirm"])
+        self.assertNotEqual(again["confirm"], first["confirm"])
+        self.assertNotIn("confirm", self.choose(workspace="study", confirm=again["confirm"]))
+        self.allow = None
+        def withdraw(request):
+            reply = self.native(request)
+            if request.url.path in ("/internal/camus/skill-choice", "/api/skills/my-review"):
+                self.allow = []
+            return reply
+        self.app.state.skill_library.transport = httpx.MockTransport(withdraw)
+        self.choose(workspace="study", code=409)
+        self.allow = None
+        self.choose(workspace="study", layer="workspace", id="shared", code=409)
+
     def test_selection_obeys_workspace_limits_runtime_precedence_and_removed_destinations(self):
         self.install()
         self.allow = []

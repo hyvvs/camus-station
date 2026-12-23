@@ -401,7 +401,11 @@ def register_guidance(app, config, current):
                         raise
                     rows = []
                 else:
-                    rows = [r for r in rows if fits(r["id"], engine, native, limits)]
+                    # Native reads can overlap an update or withdrawal. Only
+                    # return actions that still belong to this exact activation.
+                    rows = [r for r in available(config, principal.owner_id, engine,
+                            [row["id"] for row in rows], actions=request.url.path.endswith("/actions"))
+                            if fits(r["id"], engine, native, limits)]
             if current(request).session_hash != principal.session_hash:
                 raise HTTPException(401, "Session changed.")
             return [public(row) for row in rows]

@@ -905,6 +905,42 @@ async function run(base, out) {
             await second.getByText("Session and output history",{exact:true}).waitFor();
             await shared.getByText("Published exercise",{exact:true}).waitFor();
             console.log("A replacement viewer reset open history without changing the other client");
+            await second.unroute(inventory);
+            // Change the real, disposable registration from the second session.
+            // Keep the publication accessible and restore the exact resource list.
+            const registration="/native/tutor/api/settings/workspace/registrations";
+            const resources=await second.evaluate(async ({registration,scope})=>{
+              const data=await (await fetch(registration)).json();
+              return data.workspaces.find(row=>row.workspace_id===scope).resources;
+            },{registration,scope});
+            const update=resources=>second.evaluate(async ({registration,scope,resources})=>{
+              for(let attempt=0;;attempt++){
+                const reply=await fetch(registration+"/"+scope,{method:"PATCH",headers:{"Content-Type":"application/json"},
+                  body:JSON.stringify({resources})});
+                if(reply.status!==400 || attempt===5 || !(await reply.text()).includes("Workspace data is busy."))
+                  return reply.status;
+                await new Promise(done=>setTimeout(done,200));
+              }
+            },{registration,scope,resources});
+            const previous=await tab.evaluate(async url=>(await (await fetch(url)).json()).scope.historyContext,inventory);
+            assert.equal(await update({...resources,skills:resources?.skills?.length===0?null:[]}),200);
+            try{
+              const edited=await second.evaluate(async url=>(await (await fetch(url)).json()).scope.historyContext,inventory);
+              assert.match(edited,/^[a-f0-9]{64}$/);
+              assert.notEqual(edited,previous);
+              await tab.evaluate(()=>window.dispatchEvent(new Event("focus")));
+              await shared.waitFor({state:"detached"});
+            }finally{assert.equal(await update(resources),200);}
+            const label=tab.getByText("Session and output history",{exact:true});
+            const beforeRestore=await label.elementHandle();
+            await tab.evaluate(()=>window.dispatchEvent(new Event("online")));
+            await beforeRestore.waitForElementState("hidden");
+            await label.click();
+            await shared.getByRole("button",{name:/^Seminar results/}).click();
+            await shared.getByText(/^Answer 1/).click();
+            await shared.getByRole("button",{name:"Preview Exercise.md"}).click();
+            await shared.getByText("Published exercise",{exact:true}).waitFor();
+            console.log("Named registration edits on a second client reset history and restored the original");
           }finally{await second.close();}
           // Model access being withdrawn on a second device after the successful preview.
           await tab.route(seen[0].href,route=>route.fulfill({status:403}));

@@ -73,6 +73,43 @@ export function PackageActions({form}){
   </div>);
 }
 
+function ChangedActions({form,other}){
+  if(!form)return <PackageActions form={form}/>;
+  const commands=form.commands.filter(action=>!other?.commands?.some(entry=>
+    entry.name===action.name && JSON.stringify(entry)===JSON.stringify(action)));
+  return commands.length ? <PackageActions form={{commands}}/> : <p>No new or edited actions.</p>;
+}
+
+function IncomingChanges({item}){
+  const diff=item.comparison;
+  if(!diff)return null;
+  const labels={added:"Added",removed:"Removed",changed:"Changed"};
+  return <details>
+    <summary>Compare with installed version</summary>
+    <section aria-label="Incoming changes">
+      {diff.repacked && <p>Same files and notices in a different package folder.</p>}
+      {["files","notices"].map(key=>
+        Object.entries(labels).map(([change,label])=>{
+          const paths=diff[key][change];
+          return paths.length>0 && <div key={key+change}>
+            <strong>{label} {key} ({paths.length})</strong>
+            {paths.map(path=><code key={path}><bdi>{path}</bdi></code>)}
+          </div>;
+        }))}
+      <div className={css.compare}>
+        {[["Installed",diff.current,diff.instructions,diff.previousActions,diff.incomingActions],
+          ["Incoming",diff.incoming,item.instructions,diff.incomingActions,diff.previousActions]]
+          .map(([label,version,text,actions,other])=><div key={label}>
+            <strong>{label}</strong>
+            <code dir="ltr">{version}</code>
+            {diff.instructions!==undefined && <pre dir="auto">{text}</pre>}
+            {diff.actionsChanged && <ChangedActions form={actions} other={other}/>}
+          </div>)}
+      </div>
+    </section>
+  </details>;
+}
+
 function Contents({item,selection}){
   const [notice,announce]=useState("");
   async function copy(){
@@ -87,6 +124,7 @@ function Contents({item,selection}){
     {item.limitations?.map(reason=><p key={reason}>{reason}</p>)}
     <code dir="ltr">{item.source}</code>
     <code dir="ltr">Archive SHA-256 · {item.digest}</code>
+    <IncomingChanges item={item}/>
     {!!item.inactiveFiles?.length && <details>
       <summary>{item.localTrial?"Script details":"Inactive files"} ({item.inactiveFiles.length})</summary>
       {!item.localTrial && <p>These files are stored for review. Camus does not run them. File types are based on names.</p>}

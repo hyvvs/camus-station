@@ -442,6 +442,40 @@ def installed(registry, owner, selection):
                                 row["executableCandidates"], prefix)
 
 
+def compare_import(registry, owner, row, incoming, notices, prefix, version):
+    """Compare only this reviewed leaf. Never transplant its grants or trust."""
+    from skill_guidance import launcher
+
+    name, current = row["skillId"], row["versionRef"]
+    active = registry.verified_package(owner, name, current)
+    old_prefix = row["selectedSkillFile"][:-8]
+    baseline = {path: active[path[len(old_prefix):]] if path.startswith(old_prefix) else
+                registry.read(owner, name, path, inherited_notice=True, version_ref=current)
+                for path in row["reviewedLicenseFiles"]}
+
+    def relative(files, root):
+        # The portable pack envelope scopes inherited licenses. Keep the
+        # exact paths for the version hash and compare the scoped names here.
+        wrapper = "pack-" + name + "/"
+        trim = len(wrapper) if root.startswith(wrapper) and all(k.startswith(wrapper) for k in files) else 0
+        return {key[trim:]: value for key, value in files.items()}
+
+    def changes(before, after):
+        return dict(added=sorted(after.keys() - before.keys()), removed=sorted(before.keys() - after.keys()),
+                    changed=sorted(k for k in before.keys() & after.keys() if before[k] != after[k]))
+
+    files = changes(active, incoming)
+    terms = changes(relative(baseline, old_prefix), relative(notices, prefix))
+    result = dict(current=current, incoming=version, files=files, notices=terms,
+                  repacked=not any(files.values()) and not any(terms.values()) and current != version)
+    if "SKILL.md" in files["changed"]:
+        result["instructions"] = active["SKILL.md"].decode("utf-8-sig").replace("\r\n", "\n")
+    previous, proposed = launcher(active), launcher(incoming)
+    if previous != proposed:
+        result.update(actionsChanged=True, previousActions=previous, incomingActions=proposed)
+    return result
+
+
 def details(registry, owner, ticket, token, selected):
     require(isinstance(selected, str) and selected in ticket.paths, "Select a skill from this review.")
     audit, origin = ticket.audit, ticket.origin
@@ -492,6 +526,8 @@ def details(registry, owner, ticket, token, selected):
             or re.search(r"(?i)\b(?:[AL]?GPL|GNU|MPL|SSPL|BUSL|proprietary|noncommercial|unknown|unlicensed)\b",
                          terms + "\n" + declared_license)):
         blocked = "Missing or restricted license evidence. A separate review is required."
+    if existing and not blocked:
+        result["comparison"] = compare_import(registry, owner, existing, payload, notices, prefix, version)
     return dict(result, selected=selected, staged=bool(existing), choices=sorted(_PERMISSIVE_LICENSES),
                 blocked=blocked, required=sorted(identifiers),
                 review=digest([token, ticket.session, selected, version, existing, audit.sha256]))

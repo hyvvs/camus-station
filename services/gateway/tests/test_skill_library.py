@@ -143,6 +143,59 @@ class SkillLibraryTests(unittest.TestCase):
         self.assertFalse(any(row["origin"]=="tutor" for row in interrupted["skills"]))
         self.assertTrue(any(row["origin"]=="classroom" for row in interrupted["skills"]))
 
+    def test_named_view_tracks_registration_and_grants_without_exposing_private_details(self):
+        meta = {"created_at": "version-one", "path": "hidden-folder"}
+        def response(request):
+            reply = self.native(request)
+            if request.url.path.endswith("/registrations"):
+                data = reply.json()
+                data["workspaces"][-1].update(meta)
+                return httpx.Response(200, json=data)
+            return reply
+        self.app.state.skill_library.transport = httpx.MockTransport(response)
+        def view():
+            reply = self.catalog("study")
+            self.assertNotIn("hidden-folder", reply.text)
+            return reply.json()["scope"]["historyContext"]
+        unrestricted = view()
+        self.allow = []
+        denied = view()
+        self.allow = ["shared", "assigned"]
+        limited = view()
+        self.assertEqual(len({unrestricted, denied, limited}), 3)
+        self.allow.reverse()
+        meta.update(display_name="renamed")
+        self.assertEqual(view(), limited)
+        meta.update(created_at="version-two")
+        renewed = view()
+        self.assertNotEqual(renewed, limited)
+        meta.update(archived=True)
+        self.assertNotEqual(view(), renewed)
+
+    def test_change_during_named_read_drops_only_affected_inventory(self):
+        for change in ("withdraw", "remove", "duplicate"):
+            self.allow = None
+            def response(request):
+                reply = self.native(request)
+                if request.url.path.endswith("/resources"):
+                    self.allow = []
+                if request.url.path.endswith("/registrations") and self.allow == []:
+                    data = reply.json()
+                    if change == "remove":
+                        data["workspaces"].pop()
+                    if change == "duplicate":
+                        data["workspaces"].append(data["workspaces"][-1])
+                    return httpx.Response(200, json=data)
+                return reply
+            self.app.state.skill_library.transport = httpx.MockTransport(response)
+            result = self.catalog("study").json()
+            self.assertNotIn("historyContext", result["scope"])
+            self.assertEqual(result["engines"]["tutor"]["httpStatus"], 409)
+            self.assertEqual([row["origin"] for row in result["skills"]], ["classroom"])
+        self.app.state.skill_library.transport = httpx.MockTransport(self.native)
+        self.allow = None
+        self.assertTrue(self.catalog("study").json()["complete"])
+
     def test_workspace_shadowing_and_native_runtime_ceiling_are_preserved(self):
         self.allow = ["shared"]
         rows = self.catalog("study").json()["skills"]

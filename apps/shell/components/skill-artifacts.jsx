@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {createContext,useContext,useEffect,useRef,useState} from "react";
 import {artifacts,checkArtifactAccess,openArtifact} from "../lib/skill-artifacts.mjs";
 import {watchWorkspace} from "../lib/skill-history.mjs";
 import {InteractivePage} from "./interactive-page.jsx";
@@ -81,7 +81,24 @@ function download(source){
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
 
+export const WorkspaceHistoryContext=createContext(null);
+
+async function checkedOriginal(item,signal,viewer){
+  const source=await openArtifact(item,signal);
+  // Check again after the transfer. Native publication access alone does
+  // not establish that the same workspace view is still open.
+  if(item.scope && viewer!==null){
+    const response=await fetch("/gateway/skill-library?dt_workspace="+encodeURIComponent(item.scope),
+      {cache:"no-store",redirect:"error",signal});
+    const current=response.ok && await response.json();
+    if(!viewer || current.scope?.id!==item.scope || current.engines?.tutor?.status!=="ready" ||
+        current.scope?.historyContext!==viewer)throw Error("Workspace access changed");
+  }
+  return source;
+}
+
 export function ArtifactViewer({item,compact=false,history=false}){
+  const viewer=useContext(WorkspaceHistoryContext);
   const [result,show]=useState(null), [attempt,reload]=useState(0);
   const [notice,announce]=useState("");
   const transfer=useRef(null);
@@ -91,7 +108,7 @@ export function ArtifactViewer({item,compact=false,history=false}){
     const update=value=>{if(!controller.signal.aborted)show({item,attempt,...value});};
     show(null);announce("");setChecking(false);
     const timeout=setTimeout(()=>{update({error:"The original took too long to open."});controller.abort();},20000);
-    openArtifact(item,controller.signal).then(source=>{
+    checkedOriginal(item,controller.signal,viewer).then(source=>{
       const preview=item.kind==="page"?pageText(source.text):source.text;
       update({source,preview});
     }).catch(error=>update({error:error instanceof RangeError ?
@@ -101,7 +118,7 @@ export function ArtifactViewer({item,compact=false,history=false}){
       transfer.current?.abort();
       transfer.current=null;
     };
-  },[item,attempt]);
+  },[item,attempt,viewer]);
   useEffect(()=>{
     if(!item.scope || !result?.source || result.item!==item || result.attempt!==attempt)return;
     function unavailable(){
@@ -131,7 +148,7 @@ export function ArtifactViewer({item,compact=false,history=false}){
       // preview. Check both the reply and the published bytes on this click.
       if(item.scope || source.digest){
         setChecking(true);announce("Checking access…");
-        active=await openArtifact(item,controller.signal);
+        active=await checkedOriginal(item,controller.signal,viewer);
       }
       if(controller.signal.aborted)throw Error();
       announce("");
