@@ -100,6 +100,12 @@ Place everything under a **Skills** section of the unified shell, plus entry poi
 7. **Runs and outputs.** A history of skill runs with their outputs (pages, notes, files) and the ability to reopen or delete them.
 8. **Settings > Skills.** Default permissions, update checks (off by default), telemetry (none), per-workspace enablement, and the model/tier each skill should use, with a "works with your current model" hint.
 
+### Recovering a launch and reviewing a saved update
+
+In the local General workspace, open **Skills** in the original Chat or return to the Classroom composer in the same tab. Choose **Resume skill draft**. Select the unfinished question if more than one exists. Review the fields before adding them to the composer. If the exact version or access is unavailable, the original text remains available to copy. **Discard** clears that unfinished entry. Closing the tab may lose the question.
+
+In Skills, **Resume update review** reopens the most recent comparison for that installation on the same device. Camus reads both versions again. **Forget review** clears the bookmark and keeps every stored version. A rollback creates a new activation and needs fresh access. Earlier conversations and unfinished work stay separate. See [Recovering skill drafts and reopening version reviews](adr/0090-recover-skill-launch-and-review.md) for the 24-hour recovery window, capacity and storage limits.
+
 ## 3b. Skill chats: a chat that runs a skill continuously
 
 Requirement (owner): a chat can exist with a specific skill running in that specific chat **continuously, if the user wants it**. Make it comfortable.

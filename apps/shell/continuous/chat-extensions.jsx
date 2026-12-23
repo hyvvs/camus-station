@@ -1,5 +1,5 @@
 "use client";
-import {createContext, useContext, useLayoutEffect, useRef} from 'react';
+import {cloneElement, createContext, useContext, useLayoutEffect, useRef} from 'react';
 import {createPortal} from 'react-dom';
 
 export const ChatExtensionsContext = createContext(null);
@@ -43,7 +43,7 @@ export function ConversationSkillPicker({count, children, fallback, proposal}) {
   const slot = chat?.skillSlot;
   if (!primary || !slot || slot.route !== chat.key) return fallback;
   return <>
-    {!slot.open && slot.offer && createPortal(proposal,slot.offer)}
+    {slot.offer && proposal && createPortal(cloneElement(proposal,{tray:slot}),slot.open ? slot.body : slot.offer)}
     {count > 0 && createPortal(<small>{count}</small>, slot.badge)}
     {slot.open && createPortal(children(slot.close), slot.body)}
   </>;

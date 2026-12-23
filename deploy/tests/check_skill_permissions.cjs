@@ -9,7 +9,8 @@ async function run(base,out,sid){
     args:["--no-proxy-server","--disable-background-networking","--host-resolver-rules=MAP shell.localhost 127.0.0.1"]});
   // Request interception otherwise leaves Accept-Language unset. Classroom
   // correctly falls back to its native default when no locale is supplied.
-  const page=await browser.newPage({serviceWorkers:"block",locale:"en-US",viewport:{width:1440,height:900}});
+  const context=await browser.newContext({serviceWorkers:"block",locale:"en-US",viewport:{width:1440,height:900}});
+  const page=await context.newPage();
   page.setDefaultTimeout(12500);
   await page.route("**/*",route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
   const messages=[],events=[];
@@ -24,9 +25,17 @@ async function run(base,out,sid){
   const go=url=>page.goto(base+url,{waitUntil:"domcontentloaded"});
   const button=(panel,name)=>panel.getByRole("button",{name,exact:true}).click();
   const status=(panel,text)=>panel.getByText(text,{exact:true}).waitFor();
+  async function showRecovery(client){
+    const indicator=client.getByTitle("Unfinished skill draft",{exact:true});
+    const form=client.locator("[data-camus-recovery]:visible");
+    await indicator.or(form).first().waitFor();
+    if(await indicator.isVisible())await indicator.click();
+    await form.waitFor();
+  }
   async function checkLayout(panel,name){
     for(const width of [1440,390,320]){
       await page.setViewportSize({width,height:900});
+      if(name==="resume")await showRecovery(page);
       if(name==="chat"){
         // The native layout mounts a different toolbar at the phone breakpoint.
         await page.reload({waitUntil:"domcontentloaded"});
@@ -170,8 +179,9 @@ async function run(base,out,sid){
     await importer.getByLabel(/I verified the origin/).check();
     await button(importer,"Stage update");
     await status(page,"study-sample · Update staged for review.");
+    const entry=page.getByRole("listitem").filter({has:page.getByRole("heading",{name:"study-sample",exact:true})});
     const open=async()=>{
-      const toggle=page.getByText(/^Package · Off in General/);
+      const toggle=entry.getByText(/^Package · Off in General/);
       await toggle.waitFor();
       if(!await toggle.evaluate(summary=>summary.parentElement.open))await toggle.click();
     };
@@ -224,6 +234,25 @@ async function run(base,out,sid){
     assert.deepEqual((await comparison.locator("pre").allTextContents()).map(text=>text.split("\n").at(-1)),
       ["Ask for a second example.","Use a contrasting example."]);
     await checkLayout(comparison,"competing");
+    const chosenBase=await baseline.inputValue();
+    const another=await page.context().newPage();
+    await another.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    await another.goto(base+"/skills",{waitUntil:"domcontentloaded"});
+    await button(another,"Resume update review");
+    const freshReview=another.getByRole("region",{name:"Version history"});
+    await status(freshReview,"Saved version");
+    assert.equal(await freshReview.getByLabel("Compare with").inputValue(),chosenBase);
+    await another.close();
+    console.log("New tab reconstructed the staged comparison without a form or approval");
+    await page.reload({waitUntil:"domcontentloaded"});
+    const rechecked=page.waitForResponse(r=>r.url()===base+"/gateway/skill-library/packages/compare");
+    await button(page,"Resume update review");
+    assert.equal((await rechecked).status(),200);
+    await status(comparison,"Saved version");
+    assert.equal(await baseline.inputValue(),chosenBase);
+    assert.deepEqual((await comparison.locator("pre").allTextContents()).map(text=>text.split("\n").at(-1)),
+      ["Ask for a second example.","Use a contrasting example."]);
+    console.log("Tab restored comparison references and re-read both staged versions");
     await baseline.selectOption({index:0});
     await button(comparison,"Compare instructions");
     await status(comparison,"Current version");
@@ -237,10 +266,45 @@ async function run(base,out,sid){
     await general.locator(":scope > summary").click();
     await button(general,"Allow instructions");
     await button(general,"Confirm");
-    const entry=page.getByRole("listitem").filter({has:page.getByRole("heading",{name:"study-sample",exact:true})});
     await entry.getByRole("button",{name:"Use in Chat",exact:true}).waitFor();
     assert.equal(await entry.getByRole("button",{name:"Use in Classroom",exact:true}).count(),
       process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"?1:0);
+    const earlier=await browser.newPage({serviceWorkers:"block",locale:"en-US"});
+    earlier.setDefaultTimeout(15000);
+    await earlier.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    await earlier.goto(base+"/skills",{waitUntil:"domcontentloaded"});
+    const priorEntry=earlier.getByRole("listitem").filter({has:earlier.getByRole("heading",{name:"study-sample",exact:true})});
+    const oldActions=earlier.waitForResponse(r=>r.url()===base+"/gateway/skill-library/guidance/tutor/actions");
+    await button(priorEntry,"Use in Chat");
+    const oldPin=(await (await oldActions).json()).find(r=>r.title==="study-sample");
+    assert(oldPin);
+    const oldForm=earlier.locator('[data-camus-skill-offer="tutor"]:visible');
+    const oldText="Keep this unfinished question in its original tab";
+    await oldForm.getByLabel("Study topic").fill(oldText);
+    await entry.getByText(/^Package · On in General/).click();
+    await reviews.first().click();
+    await button(page,"Apply update");
+    await status(page,"study-sample · Version changed. Enable it when you’re ready.");
+    await open();
+    const rollback=entry.getByRole("button",{name:/^Review rollback · /});
+    const restoredRef=(await rollback.innerText()).split(" · ").at(-1);
+    await rollback.click();
+    const rollbackList=page.waitForResponse(r=>r.request().method()==="GET" && r.url().includes("/skill-library?"));
+    await button(page,"Roll back");
+    await rollbackList;
+    await status(entry,"Package · Off in General · "+restoredRef);
+    await open();
+    await button(entry,"Enable in General");
+    await status(page,"study-sample · Enabled in General.");
+    if(!await general.evaluate(p=>p.open))await general.locator(":scope > summary").click();
+    await button(general,"Allow instructions");
+    await button(general,"Confirm");
+    await entry.getByRole("button",{name:"Use in Chat",exact:true}).waitFor();
+    await earlier.evaluate(()=>window.dispatchEvent(new Event("focus")));
+    await status(oldForm,"This skill changed or is unavailable. Your draft is kept here.");
+    assert(!await oldForm.getByRole("button",{name:"Add to draft"}).isEnabled());
+    assert.equal(await oldForm.getByLabel("Study topic").inputValue(),oldText);
+    console.log("Rollback and fresh approval left older invitation intact and inactive");
     await entry.getByLabel("Start study-sample with").selectOption("review");
     if(process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"){
       const availability=base+"/gateway/engines/classroom/availability";
@@ -279,6 +343,24 @@ async function run(base,out,sid){
     await invitation.getByLabel(/^Argument 2/).fill("a second idea");
     const rendered="Contrast a first idea with a second idea.";
     await invitation.getByText(rendered,{exact:true}).waitFor();
+    await page.reload({waitUntil:"domcontentloaded"});
+    const recovery=page.locator("[data-camus-recovery]:visible");
+    await page.getByTitle("Unfinished skill draft",{exact:true}).waitFor();
+    assert.equal(await recovery.count(),0);
+    await checkLayout(recovery,"resume");
+    await showRecovery(page);
+    await page.route(actionsUrl,route=>route.fulfill({json:[]}));
+    await button(recovery,"Resume skill draft");
+    await recovery.getByRole("alert").waitFor();
+    assert.equal(await invitation.count(),0);
+    assert.equal(messages.length,0);
+    await page.unroute(actionsUrl);
+    await button(recovery,"Resume skill draft");
+    await invitation.getByText(rendered,{exact:true}).waitFor();
+    assert.equal(await action.inputValue(),"contrast");
+    assert.equal(await invitation.getByLabel(/^Argument 2/).inputValue(),"a second idea");
+    assert.equal(messages.length,0);
+    console.log("Recovered interrupted command fields without sending");
     async function changedWhileEditing(form,engine,preview,label){
       const url=base+"/gateway/skill-library/guidance/"+engine+"/actions";
       const changed=form.getByText("This skill changed or is unavailable. Your draft is kept here.",{exact:true});
@@ -331,6 +413,10 @@ async function run(base,out,sid){
     await button(invitation,"Add to draft");
     const original=await (await invited).json();
     assert.equal(original.review,"package-instructions");
+    assert.notEqual(original.versionRef,oldPin.versionRef);
+    assert.notEqual(original.id,oldPin.id);
+    assert.equal(await oldForm.getByLabel("Study topic").inputValue(),oldText);
+    assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).filter(key=>key.startsWith("camus.skills.tab.v1.")).length),0);
     await invitation.waitFor({state:"hidden"});
     assert((await page.locator("textarea:visible").first().inputValue()).includes(prompt));
     const choices=page.locator(".camus-skill-menu:visible");
@@ -402,6 +488,13 @@ async function run(base,out,sid){
       const offer=page.locator('[data-camus-skill-offer="classroom"]:visible');
       await offer.getByLabel("Study topic").fill('/contrast "a first idea" "a second idea"');
       await offer.getByText(rendered,{exact:true}).waitFor();
+      const tour=page.getByTestId("workspace-tour-skip");
+      await page.addLocatorHandler(tour,async skip=>skip.click());
+      await page.reload({waitUntil:"domcontentloaded"});
+      await button(recovery,"Resume skill draft");
+      await offer.getByText(rendered,{exact:true}).waitFor();
+      assert.equal(await draft.locator('[data-chip="skill"]').count(),0);
+      console.log("Recovered Classroom question without changing the native prompt");
       await offer.getByLabel("Study topic").fill("/connect 'a first idea' 'Example book'");
       assert.equal(await offer.getByLabel("Draft preview").textContent(),connected);
       await offer.getByLabel("Study topic").fill('/book/check_notes "a first idea" --source_book Example book');
@@ -433,6 +526,27 @@ async function run(base,out,sid){
       console.log("Imported instructions reached Classroom admission at the Chat version");
       await go("/skills");
     }
+    // Keep the earlier, inactive draft through actual admission of new jobs.
+    assert.equal(await oldForm.getByLabel("Study topic").inputValue(),oldText);
+    assert(!await oldForm.getByRole("button",{name:"Add to draft"}).isEnabled());
+    await earlier.reload({waitUntil:"domcontentloaded"});
+    const oldRecovery=earlier.locator("[data-camus-recovery]:visible");
+    await showRecovery(earlier);
+    await button(oldRecovery,"Resume skill draft");
+    await status(oldRecovery,oldText);
+    assert.equal(await oldForm.count(),0);
+    for(const width of [390,320]){
+      await earlier.setViewportSize({width,height:800});
+      await showRecovery(earlier);
+      await status(oldRecovery,oldText);
+      await oldRecovery.scrollIntoViewIfNeeded();
+      assert(await oldRecovery.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+      await earlier.screenshot({path:path.join(out,"draft-recovery-"+width+".png")});
+    }
+    await button(oldRecovery,"Discard");
+    await oldRecovery.waitFor({state:"detached"});
+    await earlier.close();
+    console.log("Fresh launch used a new activation and preserved the old tab’s text through reload");
     await general.locator(":scope > summary").click();
     const card=general.locator("div").filter({has:page.getByText("study-sample",{exact:true})})
       .filter({has:page.getByRole("button",{name:"Revoke access",exact:true})}).last();

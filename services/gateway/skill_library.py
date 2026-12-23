@@ -288,6 +288,21 @@ def register_skill_library(app, config, session_dependency):
     register_access(app, config, require_gateway_csrf, require_gateway_session)
     register_personal_skills(app, library, require_gateway_csrf, require_gateway_session)
 
+    def draft_context(principal):
+        if not config.local_workspace:
+            return None
+        context = json.dumps(["skills-tab-v1", principal.owner_id]).encode()
+        return hmac.new(config.session_secret, context, hashlib.sha256).hexdigest()
+
+    @app.get("/gateway/skill-library/draft-context")
+    async def tab_context(request: Request, response: Response, principal=Depends(require_gateway_session)):
+        response.headers["Cache-Control"] = "private, no-store"
+        if not config.continuous_frontend:
+            raise HTTPException(404, "Not found")
+        if principal.origin != config.authority_origin or request.query_params:
+            raise HTTPException(403, "Use Skills in General.")
+        return {"draftContext": draft_context(principal)}
+
     @app.post("/gateway/skill-library/packages/compare")
     async def compare(request: Request, response: Response, principal=Depends(require_gateway_csrf)):
         from personal_skills import instructions
@@ -380,6 +395,8 @@ def register_skill_library(app, config, session_dependency):
         if len(query) != 1 or query[0][0] != "dt_workspace" or len(query[0][1]) > 4096:
             raise HTTPException(400, "Use one explicit native workspace selection")
         result = await library.catalog(principal, query[0][1])
+        if not query[0][1] and config.local_workspace:
+            result["draftContext"] = draft_context(principal)
         def check():
             if require_gateway_session(request).session_hash != principal.session_hash:
                 raise HTTPException(401, "Application session expired")

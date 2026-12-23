@@ -1,4 +1,6 @@
 "use client";
+import {createPortal} from "react-dom";
+import {drafts,keepDraft,forgetDraft,resolveDraft} from "../lib/skill-recovery.mjs";
 import {watchWorkspace} from "../lib/skill-history.mjs";
 import {createContext,useContext,useLayoutEffect,useRef,useState} from "react";
 import {CommandOptions,StudyOptions} from "../components/study-options.jsx";
@@ -11,19 +13,121 @@ import css from "./hub-proposal.module.css";
 
 const HubContext=createContext(null);
 
-// The desktop popover and narrow toolbar use different portal targets. Keep
-// edits with this tab's invitation so a remount cannot drop a question or
-// carry it to the next offer. Selection and in-flight requests stay local.
-export function HubProvider({offer,children}){
-  const [form,setForm]=useState(null);
-  useLayoutEffect(()=>{setForm(null);},[offer]);
-  const draft=form?.offer===offer ? form : null;
+function useShelf(path){
+  const [shelf,set]=useState(null);
+  useLayoutEffect(()=>{
+    set(null);
+    if(!path)return;
+    const controller=new AbortController();
+    const {signal}=controller;
+    async function open(){
+      try{
+        const {draftContext:scope}=await gatewayGet("/skill-library/draft-context",signal);
+        if(!signal.aborted && scope && location.pathname===path && activeWorkspaceId()==="")
+          set({scope,path,items:drafts(scope,path)});
+      }catch{
+        if(signal.aborted)return;
+        set({path,failed:true});
+        window.addEventListener("online",open,{once:true,signal});
+      }
+    }
+    void open();
+    return ()=>controller.abort();
+  },[path]);
+  return shelf?.path===path ? shelf : null;
+}
+
+// Keep forms above the portal so a toolbar remount never drops edits.
+// Nested picker forms share only the route and owner of the outer provider.
+export function HubProvider({offer:incoming,children,path=null}){
+  const parent=useContext(HubContext);
+  const own=useShelf(path);
+  const shelf=parent?.shelf || own;
+  const [resumed,resume]=useState(null), [form,setForm]=useState(null);
+  const [recovery,notice]=useState(null);
+  const [failure,failed]=useState(false), [removed,hide]=useState([]);
+  const offer=incoming || (resumed?.shelf===shelf ? resumed : null);
+  const draft=form?.offer===offer ? form : offer?.saved;
+  useLayoutEffect(()=>{resume(null);notice(null);hide([]);},[incoming,path]);
+  useLayoutEffect(()=>{setForm(null);failed(false);},[offer]);
   function change(patch){
-    setForm(previous=>({...(previous?.offer===offer ? previous : {}),offer,...patch}));
+    const record=draft?.record || Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+    setForm(previous=>({...(previous?.offer===offer ? previous : offer.saved),record,offer,...patch}));
   }
-  return <HubContext.Provider value={offer?{offer,draft,change}:null}>
+  useLayoutEffect(()=>{
+    if(!shelf?.scope || !offer || offer.reply || form?.offer!==offer)return;
+    if(location.pathname!==shelf.path || activeWorkspaceId()!=="")return;
+    try{keepDraft(shelf.scope,shelf.path,offer,form.record,form);failed(false);}
+    catch{failed(true);}
+  },[shelf,offer,form]);
+  function discard(record){
+    if(record && shelf?.scope){
+      try{forgetDraft(shelf.scope,record);}
+      catch{failed(true);return false;}
+      hide(ids=>[...ids,record]);
+    }
+    return true;
+  }
+  function dismiss(){
+    discard(draft?.record);
+    if(incoming)incoming.dismiss();
+    else resume(null);
+  }
+  const items=shelf?.items?.filter(item=>!removed.includes(item.record)) || [];
+  return <HubContext.Provider value={{offer,draft,change,dismiss,shelf,items,discard,resume,recovery,notice,failure:failure || shelf?.failed}}>
     {children}
   </HubContext.Provider>;
+}
+
+function Recovery({hub,tray}){
+  const {shelf,items,discard,resume,recovery,notice}=hub;
+  const [busy,working]=useState(false);
+  const item=items.find(v=>v.record===recovery?.record) || items[0];
+  const error=recovery?.record===item.record ? recovery.error : "";
+  const warn=error=>notice({record:item.record,error});
+  const ticket=useRef(null);
+  useLayoutEffect(()=>{
+    working(false);
+    return ()=>ticket.current?.abort();
+  },[item,shelf]);
+  async function restore(){
+    const controller=new AbortController();
+    ticket.current=controller;
+    const {signal}=controller;
+    const {id,engine,layer,path,versionRef}=item;
+    working(true);warn("");
+    try{
+      const catalog=await gatewayGet("/skill-library?dt_workspace=",signal);
+      const actions=layer==="package" ? await gatewayGet("/skill-library/guidance/"+engine+"/actions",signal) : [];
+      const target=resolveDraft(item,shelf.scope,catalog,actions);
+      if(!target)throw Error();
+      if(engine==="classroom" && !(await gatewayGet("/engines/classroom/availability",signal)).agentRuntime)throw Error();
+      const decision=await gatewayPost("/skill-library/select",{engine,id,layer,workspace:"",confirm:null},false,signal);
+      if(signal.aborted)return;
+      if(location.pathname!==path || activeWorkspaceId()!=="" || decision.confirm ||
+         decision.id!==id || decision.versionRef!==versionRef ||
+         decision.review!==(layer==="package"?"package-instructions":"personal-instructions"))throw Error();
+      resume({...target,path,shelf,saved:item});
+      tray?.close();
+    }catch{
+      if(!signal.aborted)warn("Can’t verify this version and access. Copy your text or try again.");
+    }finally{if(!signal.aborted)working(false);}
+  }
+  // Keep the composer and its conversation unobstructed until Skills opens.
+  if(tray && !tray.open)return createPortal(<small title="Unfinished skill draft">Draft</small>,tray.badge);
+  return <div className={css.offer} data-camus-recovery="">
+    {items.length===1 && <span>Unfinished · {item.command?"/"+item.command+" · ":""}{item.versionRef.slice(7,19)}</span>}
+    {items.length>1 && <select aria-label="Unfinished skill drafts" disabled={busy} value={items.indexOf(item)}
+      onChange={event=>notice({record:items[Number(event.target.value)].record})}>
+      {items.map((v,i)=><option key={v.record} value={i}>{i+1} · {v.topic.slice(0,32) || v.command || v.id} · {v.versionRef.slice(7,19)}</option>)}
+    </select>}
+    <div>
+      <button type="button" disabled={busy} onClick={restore}>{busy?"Checking…":"Resume skill draft"}</button>
+      <button type="button" disabled={busy} onClick={()=>{if(!discard(item.record))warn("Couldn’t remove this tab’s copy.");}}>Discard</button>
+    </div>
+    {error && <><span role="alert">{error}</span>
+      <output dir="auto" className={css.preview}>{[item.topic,...Object.values(item.values),...Object.values(item.fields)].filter(Boolean).join("\n")}</output></>}
+  </div>;
 }
 
 // Resolve duplicate command names within the explicitly chosen skill. Keep
@@ -64,7 +168,7 @@ function PickerOffer({engine,row,command,onAdd,dismiss,available}){
 
 // This is an invitation in the current tab, never an authorization. The
 // native picker still owns the draft and the worker still verifies the pin.
-export function HubProposal({engine,options,selected=[],onAdd,available}){
+export function HubProposal({engine,options,selected=[],onAdd,available,tray}){
   const hub=useContext(HubContext), intent=hub?.offer;
   const writeTopic=useTopicWriter();
   const {topic="",fields={},expanded=false}=hub?.draft || {};
@@ -76,7 +180,7 @@ export function HubProposal({engine,options,selected=[],onAdd,available}){
   const pick=intent?.engine===engine ? intent : null;
   const [unavailable,mark]=useState(null);
   const stale=available===false || (!!pick && pick===unavailable);
-  const match=pick && (pick.layer==="package" ? {...pick,source:"package",name:engine==="tutor"?pick.name:pick.id} : engine==="tutor" ? options?.find(item=>item.id===pick.id && item.source===pick.layer) : pick);
+  const match=pick && (pick.layer==="package" ? {...pick,source:"package",name:engine==="tutor"?pick.name:pick.id} : engine==="tutor" ? options?.find(item=>item.id===pick.id && item.source===pick.layer) : {...pick,name:pick.handle || pick.name});
   // Classroom writes a slash handle, which can differ from a personal skill's ID.
   const existing=pick && selected.includes(engine==="tutor"?pick.id:"/"+match.name);
   useLayoutEffect(()=>{
@@ -100,7 +204,8 @@ export function HubProposal({engine,options,selected=[],onAdd,available}){
     warn("");working(false);
     return ()=>{request.current?.abort();request.current=null;};
   },[pick]);
-  if(!pick)return null;
+  if(!pick)return !intent && hub?.items[0]?.engine===engine ? <Recovery hub={hub} tray={tray}/> : null;
+  if(tray?.open)return null;
   if(pick.reply)return <div className={css.offer} data-camus-page-reply="">
     <strong>Page reply</strong>
     <output dir="auto" className={css.preview}>{pick.reply}</output>
@@ -133,7 +238,7 @@ export function HubProposal({engine,options,selected=[],onAdd,available}){
          data.review!==(pick.layer==="package"?"package-instructions":"personal-instructions") || data.confirm ||
          data.versionRef!==pick.versionRef || data.id!==pick.id)throw Error();
       apply.current(data,text);
-      pick.dismiss();
+      hub.dismiss();
     }catch{
       if(!controller.signal.aborted)warn("The skill or draft changed. Reopen Skills to choose again.");
     }finally{
@@ -156,8 +261,9 @@ export function HubProposal({engine,options,selected=[],onAdd,available}){
       change={value=>{hub.change({fields:value});warn("");}}/>}
     <div>
       {!existing && <button type="button" onClick={add} disabled={busy || stale || !match || !!specific?.help}>{busy?"Checking…":"Add to draft"}</button>}
-      <button type="button" onClick={pick.dismiss}>Dismiss</button>
+      <button type="button" onClick={hub.dismiss}>Dismiss</button>
     </div>
+    {hub.failure && <span role="status">Can’t save edits in this tab. Keep this form open.</span>}
     {error && <span role="alert">{error}</span>}
   </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import {keepReview,savedReview} from "../lib/skill-recovery.mjs";
 import {useContext, useEffect, useRef, useState} from "react";
 import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, Search, Shapes} from "lucide-react";
 import {StudyHomeContext} from "./frame-boundary.jsx";
@@ -442,21 +443,25 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
 
 const shortRef=value=>value.replace(/^sha256:/,"").slice(0,12);
 
-function CompareVersions({row,target}){
-  const [against,base]=useState(""),[allActions,expand]=useState(false);
+function compareFiles(row,target,against){
+  const {skillId,installationId,revision}=row.package;
+  return gatewayPost("/skill-library/packages/compare",{
+    skillId,installationId,revision,versionRef:row.versionRef,target,...(against?{against}:{})
+  });
+}
+
+function CompareVersions({row,target,initial,remember}){
+  const [against,base]=useState(initial?.against || ""),[allActions,expand]=useState(false);
   const alternatives=row.package.versions.filter(version=>version.versionRef!==target);
-  const [detail,show]=useState(null), [error,warn]=useState(""), [busy,work]=useState(false);
+  const [detail,show]=useState(initial?.detail || null), [error,warn]=useState(""), [busy,work]=useState(false);
   async function compare(){
-    const {skillId,installationId,revision}=row.package;
     work(true);warn("");
-    try{show(await gatewayPost("/skill-library/packages/compare",{
-      skillId,installationId,revision,versionRef:row.versionRef,target,...(against?{against}:{})
-    }));}catch(e){warn(e.status?e.message:"Couldn’t check these versions. Try again.");}
+    try{show(await compareFiles(row,target,against));}catch(e){warn(e.status?e.message:"Couldn’t check these versions. Try again.");}
     finally{work(false);}
   }
   return <section aria-label="Version history">
     {!!alternatives.length && <label className={css.baseline}>Compare with
-      <select value={against} disabled={busy} onChange={event=>{base(event.target.value);show(null);warn("");expand(false);}}>
+      <select value={against} disabled={busy} onChange={event=>{base(event.target.value);remember(target,event.target.value);show(null);warn("");expand(false);}}>
         <option value="">Active · {shortRef(row.versionRef)}</option>
         {alternatives.map(v=><option key={v.versionRef} value={v.versionRef}>Saved · {shortRef(v.versionRef)}</option>)}
       </select>
@@ -483,10 +488,32 @@ function CompareVersions({row,target}){
   </section>;
 }
 
-function PackageControls({row,onChange}) {
+function PackageControls({row,onChange,draftContext}) {
   const {skillId,installationId,revision,scopeRevision,enabled,versions,guidance}=row.package;
   const [pending,review]=useState(null), [busy,work]=useState(false), [error,warn]=useState("");
   const ref=shortRef;
+  const panel=useRef(null);
+  const [bookmark,mark]=useState(()=>savedReview(draftContext,row));
+  const lastReview=useRef(bookmark);
+  function remember(target,against=""){
+    try{
+      keepReview(draftContext,row,target,against,lastReview.current);
+      lastReview.current=target?{target,against}:null;
+      mark(null);
+    }catch{warn("Couldn’t save the review on this device. The saved versions are still in Skills.");}
+  }
+  async function resume(){
+    const {target,against}=bookmark;
+    work(true);warn("");
+    try{
+      const detail=await compareFiles(row,target,against);
+      if(!panel.current)return;
+      review({...versions.find(v=>v.versionRef===target),initial:{against,detail}});
+      mark(null);
+      panel.current.open=true;
+    }catch(e){warn(e.status ? e.message : "Couldn’t refresh this comparison. Try again.");}
+    finally{work(false);}
+  }
   async function apply(action,target=null) {
     work(true);
     warn("");
@@ -494,6 +521,7 @@ function PackageControls({row,onChange}) {
       const result=await gatewayPost("/skill-library/packages/manage",{
         action,target,skillId,installationId,revision,scopeRevision
       });
+      remember(null);
       window.dispatchEvent(new Event("camus:skills-changed"));
       const message={enable:"Enabled in General.",disable:"Disabled in General.",
         switch:"Version changed. Enable it when you’re ready.",
@@ -504,7 +532,18 @@ function PackageControls({row,onChange}) {
       warn(e.status ? e.message : "Refresh Skills to check what was saved.");
     } finally { work(false); }
   }
-  return <details className={css.package} onToggle={e=>{if(!e.currentTarget.open)review(null);}}>
+  return <>
+    {bookmark && !pending && <div className={css.actions}>
+      <button disabled={busy} onClick={resume}>Resume update review</button>
+      <span>{ref(bookmark.target)}</span>
+      <button disabled={busy} onClick={()=>remember(null)}>Forget review</button>
+    </div>}
+    <details ref={panel} className={css.package} onToggle={e=>{
+      if(e.target===e.currentTarget && !e.currentTarget.open && pending){
+        if(pending.kind!=="remove")mark(savedReview(draftContext,row));
+        review(null);
+      }
+    }}>
     <summary>Package · {enabled ? "On" : "Off"} in General · {ref(row.versionRef)}</summary>
     {guidance && enabled && !guidance.id && <button onClick={()=>{
       const panel=document.getElementById("skill-permissions");
@@ -520,7 +559,7 @@ function PackageControls({row,onChange}) {
       </div>
       {versions.map(v=><div key={v.versionRef} className={css.version}>
         <span title={v.versionRef}>{ref(v.versionRef)} · {v.licenses.join(", ")}</span>
-        <button disabled={busy} onClick={()=>review(v)}>Review {v.kind}{versions.length>1 && " · "+ref(v.versionRef)}</button>
+        <button disabled={busy} onClick={()=>{review(v);remember(v.versionRef);}}>Review {v.kind}{versions.length>1 && " · "+ref(v.versionRef)}</button>
       </div>)}
     </> : <>
       {pending.kind==="remove" ? <p>Remove all saved versions? Chats using this package will need a new selection.</p> :
@@ -530,17 +569,18 @@ function PackageControls({row,onChange}) {
           <p>Files{versions.length>1 && " vs active "+ref(row.versionRef)} · {pending.added} added · {pending.modified} changed · {pending.removed} removed
             {pending.noticesChanged && " · License notices changed"}
             {pending.executables>0 && " · Executable files blocked ("+pending.executables+")"}</p>
-          <CompareVersions key={row.package.installationId+pending.versionRef} row={row} target={pending.versionRef}/>
+          <CompareVersions key={row.package.installationId+pending.versionRef} row={row} target={pending.versionRef} initial={pending.initial} remember={remember}/>
         </>}
       <div className={css.actions}>
-        <button disabled={busy} onClick={()=>review(null)}>Cancel</button>
+        <button disabled={busy} onClick={()=>{if(pending.kind!=="remove")remember(null);review(null);}}>Cancel</button>
         <button disabled={busy} onClick={()=>pending.kind==="remove" ? apply("remove") : apply("switch",pending.versionRef)}>
           {pending.kind==="remove"?"Confirm removal":pending.kind==="update"?"Apply update":"Roll back"}
         </button>
       </div>
     </>}
+    </details>
     {error && <p role="alert">{error}</p>}
-  </details>;
+  </>;
 }
 
 function CompareCopy({engine,copy,other,keep,busy}){
@@ -666,7 +706,7 @@ const issueText={
   runtime:"enable the workbench and agent service in Settings."
 };
 
-function Entry({row,peer,onChange,general}) {
+function Entry({row,peer,onChange,general,draftContext}) {
   const {native, availability}=row;
   const target=native?.engine || "installed";
   const Icon=target==="tutor" ? MessageCircle : target==="classroom" ? Presentation : Shapes;
@@ -698,7 +738,7 @@ function Entry({row,peer,onChange,general}) {
     {general && (!disabled || availability.classroom==="available") &&
       row.review==="personal-instructions" && <PersonalActions row={row}/>}
     {canLaunch && <PersonalActions row={{...row,review:"package-instructions"}}/>}
-    {row.package && <PackageControls key={[row.package.installationId,row.package.revision,row.package.scopeRevision].join("/")} row={row} onChange={onChange}/>}
+    {row.package && <PackageControls draftContext={draftContext} key={[row.package.installationId,row.package.revision,row.package.scopeRevision].join("/")} row={row} onChange={onChange}/>}
   </li>;
 }
 
@@ -761,7 +801,7 @@ function Collection({scope,learningHref,classroomHref}) {
           .map(([id])=>sources[id]);
         if(scope && value.engines.tutor?.status!=="ready" && !missing.includes(sources.tutor))
           missing.push(sources.tutor);
-        show({rows,missing,unavailable,historyContext:value.scope.historyContext});
+        show({rows,missing,unavailable,historyContext:value.scope.historyContext,draftContext:value.draftContext});
       } catch {
         if(current())show({rows:[],error:true,missing:[]});
       }
@@ -866,7 +906,7 @@ function Collection({scope,learningHref,classroomHref}) {
         Some skills couldn’t load ({inventory.missing.join(", ")}). Refresh to try again.
       </p>}
       {rows.length>0 ? <ul aria-label="Skills" className={css.list}>
-        {rows.map(row=><Entry key={JSON.stringify([row.id,row.package?.installationId,row.package?.revision,row.package?.scopeRevision,row.versionRef])} row={row} peer={pairs.get(row.id)} general={scope===""} onChange={message=>{confirm(message); refresh();}}/>)}
+        {rows.map(row=><Entry draftContext={inventory.draftContext} key={JSON.stringify([inventory.draftContext,row.id,row.package?.installationId,row.package?.revision,row.package?.scopeRevision,row.versionRef])} row={row} peer={pairs.get(row.id)} general={scope===""} onChange={message=>{confirm(message); refresh();}}/>)}
       </ul> : inventory && !inventory.error && !inventory.missing.length &&
         <p className={css.note}>{filtered ? "No skills match this search." : "No skills in this workspace yet."}</p>}
     </div>

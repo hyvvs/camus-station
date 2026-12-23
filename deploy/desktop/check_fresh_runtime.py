@@ -349,7 +349,11 @@ for(const key of keys){
         status,body=browser_request('GET','/api/health');assert status==200
         checks.append('The configured loopback session reaches both real native transports without a separate sign-in')
         if packages:
+            import re
             from check_skill_packages import verify_starter
+            status,body=browser_request('GET','/gateway/skill-library/draft-context')
+            tab_owner=json.loads(body)['draftContext']
+            assert status==200 and re.fullmatch(r'[a-f0-9]{64}',tab_owner)
             def check_permissions(sid):
                 import zipfile
                 for name,prompt in (("sample","Ask for a worked example."),("change","Ask for a second example."),
@@ -866,6 +870,8 @@ asyncio.run(verify())
                 assert status==200
                 headers={'X-CSRF-Token':json.loads(body)['csrfToken']}
                 if packages:
+                    status,body=browser_request('GET','/gateway/skill-library/draft-context')
+                    assert status==200 and json.loads(body)['draftContext']==tab_owner
                     restored_starter(headers)
                     if args.upgrade_skills:
                         checks.append("Legacy owner configuration preserved, separate Classroom reader enabled on cold restore")
@@ -884,7 +890,20 @@ asyncio.run(verify())
                         status,_=browser_request('POST','/gateway/skill-library/packages/manage',
                             json.dumps(dict(data,action=action,target=target)),headers)
                         assert status==expected, status
+                    # Only the version references cross the service restart.
+                    # Compare the restored files again before any switch.
+                    comparison = {key:row['package'][key] for key in ('skillId','installationId','revision')}
+                    comparison.update(versionRef=row['versionRef'], target=previous['versionRef'])
+                    def compare_after_restart():
+                        return browser_request('POST','/gateway/skill-library/packages/compare',
+                            json.dumps(comparison),headers)
+                    status,body=compare_after_restart()
+                    assert status == 200 and 'A revised exercise' in json.loads(body)['current']
+                    assert json.loads(body)['current'] != json.loads(body)['proposed']
+                    assert package() == [row]
                     change(row,'switch',previous['versionRef'])
+                    status,body=compare_after_restart()
+                    assert status == 409 and 'A revised exercise' not in str(body)
                     change(row,'remove',expected=409)
                     old,=package()
                     assert old['versionRef']==previous['versionRef'] and not old['package']['enabled']

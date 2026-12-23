@@ -85,6 +85,29 @@ class SkillLibraryTests(unittest.TestCase):
         registry.install(owner or self.config.local_subject, payload, review)
         return source, notice
 
+    def test_tab_context_belongs_to_the_local_owner_in_general_only(self):
+        path = "/gateway/skill-library/draft-context"
+        self.assertIsNone(self.client.get(path).json()["draftContext"])
+        self.assertNotIn("draftContext", self.catalog().json())
+        self.config = replace(self.config, local_workspace=True)
+        self.app = create_app(self.config)
+        self.app.state.skill_library.transport = httpx.MockTransport(self.native)
+        self.app.state.native_context_resolver.transport = httpx.MockTransport(self.native)
+        self.client = TestClient(self.app, base_url=self.config.authority_origin)
+        self.addCleanup(self.client.close)
+        token, _ = self.app.state.gateway_sessions.issue(self.config.authority_origin, "synthetic.native.session")
+        self.client.cookies.set(self.config.session_cookie, token)
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response.headers["cache-control"])
+        marker = response.json()["draftContext"]
+        self.assertRegex(marker, r"^[a-f0-9]{64}$")
+        self.assertEqual(self.catalog().json()["draftContext"], marker)
+        self.assertNotIn("draftContext", self.catalog("study").json())
+        self.assertEqual(self.client.get(path, params={"dt_workspace":"study"}).status_code, 403)
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get(path).status_code, 401)
+
     def test_native_inventories_share_one_flat_collection_without_private_fields(self):
         response = self.catalog(); self.assertEqual(response.status_code, 200, response.text)
         value = response.json(); self.assertTrue(value["complete"])

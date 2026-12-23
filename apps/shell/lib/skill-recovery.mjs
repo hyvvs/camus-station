@@ -1,0 +1,112 @@
+import {draftChoice} from "./skill-discovery.mjs";
+
+// Drafts live only in their tab. The browser may keep a review bookmark.
+// Never persist a launcher, grant, decision,
+// import ticket, generated answer or the contents of a comparison.
+const lifetime=24*60*60*1000;
+const token=value=>typeof value==="string" && /^[a-f0-9]{64}$/u.test(value);
+const string=(value,n)=>typeof value==="string" && value.length<=n;
+function boundedMap(map,keys){
+  if(!map || typeof map!=="object" || Array.isArray(map))return null;
+  const entries=Object.entries(map);
+  if(entries.length>20 || entries.some(([key,v])=>!string(key,128) || !string(v,320) ||
+    (keys && !keys.includes(key))))return null;
+  return Object.fromEntries(entries);
+}
+
+function form(data){
+  if(!data || !string(data.record,64) || !data.record || !string(data.id,256) || !data.id ||
+      !string(data.path,300) || !string(data.versionRef,160) || !data.versionRef ||
+      !string(data.topic,1500) || !string(data.command,128))return null;
+  const {engine,path,id,layer,versionRef,record,time,topic,command,expanded}=data;
+  if(engine==="tutor" ? !/^\/chat(?:\/[a-zA-Z0-9_-]+)?$/u.test(path) :
+      engine!=="classroom" || path!=="/workspace")return null;
+  if(layer!=="package" && layer!==(engine==="tutor"?"account":"user"))return null;
+  const fields=boundedMap(data.fields,["mode","with","count","level","format"]);
+  const values=boundedMap(data.values);
+  return fields && values ? {engine,path,id,layer,versionRef,record,time,topic,command,
+    expanded:expanded===true,fields,values} : null;
+}
+
+function storage(scope,kind){
+  return kind==="forms" ? [window.sessionStorage,"camus.skills.tab.v1."+scope] :
+    [window.localStorage,"camus.skills.review.v1."+scope];
+}
+
+function read(scope,kind){
+  if(!token(scope))return [];
+  const [store,key]=storage(scope,kind);
+  const raw=store.getItem(key);
+  if(!raw)return [];
+  const list=JSON.parse(raw);
+  if(!Array.isArray(list) || list.length>20)throw Error();
+  const now=Date.now();
+  const live=list.filter(item=>Number.isSafeInteger(item?.time) && item.time<=now && now-item.time<lifetime);
+  if(live.length!==list.length)write(scope,kind,live);
+  return live;
+}
+function write(scope,kind,rows){
+  if(!token(scope) || rows.length>20)throw Error();
+  const [store,key]=storage(scope,kind);
+  if(rows.length)store.setItem(key,JSON.stringify(rows));
+  else store.removeItem(key);
+}
+
+export function drafts(scope,path){
+  return read(scope,"forms").map(form).filter(item=>item && item.path===path);
+}
+export function keepDraft(scope,path,offer,record,patch){
+  const {engine,id,layer,versionRef}=offer;
+  const item=form({engine,path,id,layer,versionRef,record,time:Date.now(),
+    command:patch.command ?? offer.command ?? "",topic:patch.topic ?? "",
+    fields:patch.fields ?? {},values:patch.values ?? {},expanded:patch.expanded});
+  if(offer.reply || !item)throw Error();
+  const rest=read(scope,"forms").filter(entry=>entry.record!==record);
+  write(scope,"forms",[item,...rest]);
+}
+export function forgetDraft(scope,record){
+  write(scope,"forms",read(scope,"forms").filter(item=>item.record!==record));
+}
+
+export function resolveDraft(saved,scope,catalog,actions){
+  if(!token(scope) || scope!==catalog.draftContext || catalog.scope?.id!=="" ||
+     catalog.scope?.engine!=="tutor" || catalog.scope?.kind!=="workspace")return null;
+  const {engine,id,layer,versionRef,command}=saved;
+  const matches=[];
+  for(const row of catalog.skills){
+    const target=draftChoice(row,engine,command,actions);
+    if(target && target.id===id && target.layer===layer && target.versionRef===versionRef)
+      matches.push({...target,name:row.name,handle:row.handle,command});
+  }
+  return matches.length===1 ? matches[0] : null;
+}
+
+// A review is a bookmark in the list of staged versions. A new activation,
+// revision or installation invalidates it even if the package bytes match.
+function same(item,row){
+  return item.installationId===row.package.installationId;
+}
+export function savedReview(scope,row){
+  try{
+    const item=read(scope,"reviews").find(entry=>same(entry,row));
+    if(!item || item.revision!==row.package.revision || item.scopeRevision!==row.package.scopeRevision ||
+       item.versionRef!==row.versionRef)return null;
+    const available=ref=>row.package.versions.some(v=>v.versionRef===ref);
+    if(!available(item.target) || (item.against!=="" && (!available(item.against) || item.against===item.target)))return null;
+    return {target:item.target,against:item.against};
+  }catch{return null;}
+}
+export function keepReview(scope,row,target,against="",previous=null){
+  if(!scope)return;
+  const {installationId,revision,scopeRevision}=row.package;
+  const entries=read(scope,"reviews");
+  const existing=entries.find(item=>same(item,row));
+  // Closing an earlier review must not forget a different comparison
+  // opened since then in a second window.
+  if(!target && existing && (!previous || previous.target!==existing.target ||
+      previous.against!==existing.against || revision!==existing.revision ||
+      scopeRevision!==existing.scopeRevision || row.versionRef!==existing.versionRef))return;
+  const rest=entries.filter(item=>!same(item,row));
+  if(target)rest.unshift({installationId,revision,scopeRevision,versionRef:row.versionRef,target,against,time:Date.now()});
+  write(scope,"reviews",rest);
+}

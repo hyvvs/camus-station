@@ -71,6 +71,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
  useEffect(()=>{
   if(!offer)return;
   if((pathname!=="/skills" && pathname!==offer.path) || workspace!==""){propose(null);return;}
+  if(!offer.reply)return;
   const timeout=setTimeout(()=>propose(null),120000);
   return ()=>clearTimeout(timeout);
  },[offer,pathname,workspace]);
@@ -92,7 +93,7 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   if(location.pathname!=="/skills" || activeWorkspaceId()!=="")return;
   const url=engine==="tutor" ? (resumeChat || localHref("/chat")) : "/workspace";
   const path=new URL(url,location.href).pathname;
-  propose({engine,path,id:destination.id,layer:destination.layer,name:row.name,versionRef:destination.versionRef,launcher:destination.launcher,command,dismiss:()=>propose(null)});
+  propose({engine,path,id:destination.id,layer:destination.layer,name:row.name,handle:row.handle,versionRef:destination.versionRef,launcher:destination.launcher,command,dismiss:()=>propose(null)});
   router.push(url);
  };
  const styleReady=useCallback(value=>setStyled(value),[]);
@@ -186,7 +187,8 @@ export function ContinuousRoot({navigation,routeOwners,children,tutor,classroom,
   </div>
   <div id="merge-native-content" hidden={owner==='shell'||!ready||styled!==owner}>
    <ClassroomGuidance.Provider value={guidance}>
-   <HubProvider offer={offer?.path===pathname && workspace===""?offer:null}>
+   <HubProvider path={ready && workspace==="" && ((chatMatch && !chatUnavailable) || pathname==="/workspace") ? pathname : null}
+     offer={offer?.path===pathname && workspace===""?offer:null}>
    <ChatLayout key={chatExtension?.key||'inactive'} enabled={!!chatMatch&&ready&&styled===owner}/>
    {ready&&<ChatExtensionsContext.Provider value={chatExtension}><NativeProviders engine={owner} tutor={retainedTutor} classroom={classroom} locale={locale} resources={resources} initialMobileLayout={initialMobileLayout} tutorRoute={tutorRoute} classroomRoute={classroomRoute}/></ChatExtensionsContext.Provider>}
    </HubProvider>
