@@ -170,14 +170,15 @@ export async function openArtifact(item,signal,request=fetch){
   const response=await request(ref.path+query,options(signal));
   if(!response.ok || response.status!==200)throw Error();
   const blob=await bodyBytes(response);
-  if(ref.digest && await digest(await blob.arrayBuffer())!==ref.digest)throw Error();
+  const contentHash=await digest(await blob.arrayBuffer());
+  if(ref.digest && contentHash!==ref.digest)throw Error();
   const text=["md","txt","csv","html","htm"].includes(ref.ext) ? await blob.text() : null;
   // A publication can disappear from the conversation while bytes are in flight.
   // Never release a file from a hidden reply or previous workspace.
   // A shared publication can be withdrawn independently of the transcript
   // while a response is streaming. Recheck both before releasing any bytes.
   if(scope)await checkArtifactAccess(item,signal,request);
-  else if(ref.digest)await currentReference(item,signal,request);
+  else await currentReference(item,signal,request);
   if(signal.aborted)throw Error();
-  return {...ref,text,blob};
+  return {...ref,text,blob,contentHash};
 }

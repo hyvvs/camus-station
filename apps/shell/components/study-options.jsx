@@ -46,10 +46,13 @@ export function StudyOptions({fields,change,prompt,busy,expanded,expand}) {
   const update=(key,value)=>change({...fields,[key]:value,
     ...(key==="mode"?{with:"",count:""}:{})});
   return <section className={css.options} onKeyDown={event=>event.stopPropagation()}>
-    <details open={expanded} onToggle={event=>{
-      if(expand && event.currentTarget.open!==expanded)expand(event.currentTarget.open);
-    }}>
-      <summary>Study options</summary>
+    <details open={expanded}>
+      {/* In a recoverable draft, save the disclosure on activation. A queued
+          native toggle can arrive after the next field edit or a reload. */}
+      <summary onClick={expand ? event=>{
+        event.preventDefault();
+        expand(!expanded);
+      } : undefined}>Study options</summary>
       <fieldset disabled={busy}>
         {Object.entries(studyChoices).map(([key,choices])=><label key={key}>
           {{mode:"Activity",level:"Current level",format:"Response format"}[key]}

@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from "react";
 import {ArtifactViewer} from "./skill-artifacts.jsx";
 import {RefreshCw} from "lucide-react";
 import {gatewayPost} from "../lib/gateway.mjs";
-import {originals} from "../lib/skill-history.mjs";
+import {originals,watchWorkspace} from "../lib/skill-history.mjs";
 import {serializeSkill} from "../lib/personal-skill-file.mjs";
 import {InteractivePage} from "./interactive-page.jsx";
 import css from "./skill-library.module.css";
@@ -62,27 +62,29 @@ const catalogs={lessons:"Lessons",notes:"Notebooks",skills:"Skill chats",session
 // Keep only an ID. Resolve names and destinations through the same live,
 // scoped inventories as Home, including after a rename or withdrawal.
 function useCatalog(kind,active,revision,selection){
-  const [values,set]=useState(null);
+  const [values,set]=useState(null), [attempt,reload]=useState(0);
   const inspect=selection?.kind===kind ? selection.id : null;
   useEffect(()=>{
-    if(!active){set(null);return;}
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),12000);
-    let live=true;
     set(null);
-    (async()=>{
-      try{
-        const {rows:choices}=await originals(kind,0,controller.signal);
-        if(live)set({revision,inspect,data:new Map(choices.map(row=>[row.id,row]))});
-      }catch{if(live)set({revision,inspect,data:false});}
-      finally{clearTimeout(timeout);}
-    })();
-    return ()=>{live=false;controller.abort();clearTimeout(timeout);};
-  },[active,kind,revision,inspect]);
-  return values?.revision===revision && values.inspect===inspect ? values.data : null;
+    if(!active)return;
+    const update=data=>set({revision,inspect,attempt,data});
+    return watchWorkspace(async signal=>{
+      const {rows}=await originals(kind,0,signal);
+      if(signal.aborted)return;
+      const choices=new Map();
+      for(const row of rows){
+        // A duplicate ID must never resolve to the last row by accident.
+        choices.set(row.id,choices.has(row.id)?null:row);
+      }
+      for(const [id,row] of choices)if(!row)choices.delete(id);
+      update(choices);
+    },()=>update(false),{shared:true});
+  },[active,kind,revision,inspect,attempt]);
+  const current=active && values?.revision===revision && values.inspect===inspect && values.attempt===attempt;
+  return {data:current?values.data:null,retry:()=>reload(n=>n+1)};
 }
 
-function LinkPicker({kind,choose,available,rows}){
+function LinkPicker({kind,choose,available,retry,rows}){
   const [query,search]=useState("");
   const items=available && [...available.values()].filter(row=>
     row.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
@@ -93,7 +95,10 @@ function LinkPicker({kind,choose,available,rows}){
         <button type="button" key={key} aria-pressed={kind===key}
           onClick={()=>{choose(key);search("");}}>{title}</button>)}
     </div>
-    {!available ? <p role="status">{available===false?"This list is unavailable. Try refreshing.":"Checking access…"}</p> :
+    {!available ? <div className={css.tools}>
+      <span role="status">{available===false?"List unavailable.":"Checking access…"}</span>
+      {available===false && <button type="button" onClick={retry}>Check again</button>}
+    </div> :
       <>
         <label className={css.search}><input type="search" aria-label="Find original" placeholder="Find original"
           value={query} onChange={event=>search(event.target.value)}/></label>
@@ -155,7 +160,7 @@ export function SavedItems({restore,disabled}){
     if(row.kind==="trial")return "Full trial · "+(row.engine==="tutor"?"Chat":"Classroom");
     if(row.kind==="version")return row.handle;
     if(generated(row.kind))return (row.label?row.label+" · ":"")+savedLabels[row.kind];
-    if(Object.hasOwn(catalogs,row.kind))return links[row.kind]?.get?.(row.sourceId)?.title || catalogs[row.kind];
+    if(Object.hasOwn(catalogs,row.kind))return links[row.kind].data?.get?.(row.sourceId)?.title || catalogs[row.kind];
     return answerLabels[row.channel] || savedLabels[row.kind];
   }
   async function earlier(){
@@ -176,7 +181,7 @@ export function SavedItems({restore,disabled}){
     }catch{if(ticket===request.current)warn("History changed. Refresh to try again.");}
     finally{if(ticket===request.current)work(false);}
   }
-  const filtered=rows.filter(r=>(filter==="generated" ? generated(r.kind) :
+  const filtered=rows.filter(r=>item?.id===r.id || (filter==="generated" ? generated(r.kind) :
     !filter || (filter==="version")===(r.kind==="version")) &&
     title(r)?.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <details className={css.excerpt+" "+css.saved} open={open}
@@ -202,7 +207,7 @@ export function SavedItems({restore,disabled}){
       {more && <div className={css.tools}>
         <button type="button" disabled={busy} onClick={earlier}>Load all earlier items</button>
       </div>}
-      {picker && <LinkPicker kind={picker} choose={choose} available={links[picker]} rows={rows}/>}
+      {picker && <LinkPicker kind={picker} choose={choose} available={links[picker].data} retry={links[picker].retry} rows={rows}/>}
       {busy && <p role="status">Updating saved items…</p>}
       {error && <p role="alert">{error}</p>}
       {!busy && !error && !filtered.length && <p>{more?"No matches here. Load earlier items to continue.":
@@ -212,7 +217,7 @@ export function SavedItems({restore,disabled}){
         const {id,revision,kind,handle,savedAt,sourceId}=row;
         const artifact=generated(kind);
         const linked=artifact || Object.hasOwn(catalogs,kind);
-        const original=linked && links[kind] && links[kind].get(sourceId);
+        const original=linked && links[kind]?.data?.get?.(sourceId);
         const active=item?.id===id, version=kind==="version";
         return <div key={id} className={css.savedRow}>
           <button type="button" aria-expanded={active} disabled={busy} onClick={()=>{
@@ -229,7 +234,10 @@ export function SavedItems({restore,disabled}){
               <strong dir="auto">{item.question}</strong>
             </>}
             {kind==="card" ? <><InteractivePage item={item} card source={item.text}/><details><summary>Answer text</summary><pre dir="auto" tabIndex={0}>{item.text}</pre></details></> : artifact ? <ArtifactViewer item={item}/> : linked ? (original ? <a href={original.href}>Open original · {original.kind}</a> :
-              <p>{links[kind]===null?"Checking access…":"Original unavailable. Refresh to check access."}</p>) :
+              <div className={css.tools}>
+                <span role="status">{links[kind].data===null?"Checking access…":"Original unavailable. Your link is still saved."}</span>
+                {links[kind].data!==null && <button type="button" disabled={busy} onClick={links[kind].retry}>Check again</button>}
+              </div>) :
               <pre dir="auto" tabIndex={0}>{version?item.instructions:item.text}</pre>}
             <div className={css.tools}>
               {version && <button type="button" disabled={busy || disabled} onClick={()=>{

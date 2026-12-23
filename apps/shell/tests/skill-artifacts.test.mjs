@@ -127,6 +127,13 @@ test("recheck the visible reply and authenticated original every time",async()=>
     assert.equal(calls,1);
   }
   assert.equal(downloads,2);
+  let received=false;
+  await assert.rejects(openArtifact(item,signal,async url=>{
+    if(url.includes("/api/sessions/"))return Response.json(received?{...session,messages:[]}:session);
+    received=true;
+    return new Response("No longer visible");
+  }));
+  assert(received);
 });
 test("retain only generated attachments in visible General assistant replies",async()=>{
   const base={role:"assistant",content:"",attachments:[

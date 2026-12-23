@@ -387,6 +387,75 @@ class ImportTests(unittest.TestCase):
         self.post("installed", old_handle, 409)
         self.assertEqual(self.current()["versions"], previous["versions"])
 
+    def test_collection_rebuilds_progress_after_expiry_without_carrying_over_decisions(self):
+        def progress(body):
+            rows = self.post("preview", body)["labels"]
+            return {r["path"]: r["registered"] for r in rows if "registered" in r}
+
+        payload = {"archive": encode(packed(self.files))}
+        first, competing = self.review(payload), self.review(payload)
+        left = self.post("install", dict(first, continueCollection=True))["remaining"]
+        before = self.current()
+        self.post("install", competing, 409)
+        self.assertEqual(self.current(), before)
+        with patch("skill_imports.time") as clock:
+            clock.monotonic.return_value = float("inf")
+            self.post("resume", {"previewRef": left["previewRef"]}, 409)
+        self.assertEqual(progress(payload), {"book/SKILL.md": "installed"})
+        self.assertEqual(progress({"archive": encode(packed({**self.files, "other/SKILL.md": "Changed"}))}), {})
+        fresh = self.post("preview", payload)
+        self.post("install", dict(first, token=fresh["token"], selected="other/SKILL.md"), 409)
+        self.assertEqual(self.current(), before)
+        self.files["book/notes.txt"] = "work in progress"
+        changed = {"archive": encode(packed(self.files))}
+        self.assertEqual(progress(changed), {})
+        self.post("install", self.review(changed))
+        self.assertEqual(progress(changed), {"book/SKILL.md": "saved"})
+        self.assertEqual(progress(payload), {"book/SKILL.md": "installed"})
+        self.assertEqual(self.current()["versionRef"], before["versionRef"])
+        self.registry.remove(self.owner, before["skillId"], expected_revision=self.current()["revision"])
+        self.assertEqual(progress(changed), {})
+        self.assertEqual(progress(payload), {})
+
+    def test_same_bytes_require_the_original_source_and_unacknowledged_writes_do_not_repeat(self):
+        from skill_imports import local
+        folder = {"folder": [dict(name="example/"+key, content=encode(value.encode()))
+                             for key, value in self.files.items()]}
+        data, _ = local(folder)
+        other = {"archive": encode(data)}
+        ticket = self.post("preview", folder)
+        selection = dict(token=ticket["token"], selected="example/book/SKILL.md")
+        decision = dict(selection, confirmed=True, licenses=["MIT"], continueCollection=True,
+                        review=self.post("details", selection)["review"])
+        # Discard the successful response. Only the original locator survived.
+        self.post("install", decision)
+        record = self.current()
+        resumed = self.post("resume", {"previewRef": ticket["previewRef"]})
+        self.assertEqual(resumed["paths"], ["example/other/SKILL.md"])
+        self.assertNotEqual(resumed["token"], ticket["token"])
+        self.post("install", decision, 409)
+        self.assertTrue(all("registered" not in row for row in self.post("preview", other)["labels"]))
+        rows = self.post("preview", folder)["labels"]
+        self.assertEqual([r["path"] for r in rows if r.get("registered")], [selection["selected"]])
+        self.assertEqual(self.current(), record)
+
+    def test_unavailable_remote_preserves_installed_review_and_export(self):
+        self.post("install", self.review({"source": "https://github.com/demo/test"}))
+        ref = self.selection()
+        previous = self.current()
+        def offline(request):
+            raise httpx.ConnectError("unavailable", request=request)
+        self.app.state.skill_library.import_transport = httpx.MockTransport(offline)
+        self.post("preview", {"update": ref}, 502)
+        info = self.post("installed", ref)
+        response = self.client.post(self.url+"export", json={"package":ref, "review":info["exportReview"]},
+                                    headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+            path, = [p for p in archive.namelist() if p.endswith("notes.txt")]
+            self.assertEqual(archive.read(path), b"reference")
+        self.assertEqual(self.current(), previous)
+
     def test_active_remote_source_follows_version_without_moving_trust(self):
         self.post("install", self.review({"source": "https://github.com/demo/test"}))
         ref = self.selection()

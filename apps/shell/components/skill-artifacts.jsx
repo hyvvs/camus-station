@@ -144,11 +144,14 @@ export function ArtifactViewer({item,compact=false,history=false}){
     let active=source;
     const timeout=setTimeout(()=>controller.abort(),20000);
     try{
-      // Named workspaces and verified publications may change access after
-      // preview. Check both the reply and the published bytes on this click.
-      if(item.scope || source.digest){
-        setChecking(true);announce("Checking access…");
-        active=await checkedOriginal(item,controller.signal,viewer);
+      // General also contains mutable legacy paths. Never download replacement
+      // bytes that the learner has not seen. Inline pages are content-addressed.
+      setChecking(true);announce("Checking access…");
+      active=await checkedOriginal(item,controller.signal,viewer);
+      if(active.contentHash!==source.contentHash){
+        if(!controller.signal.aborted)show({item,attempt,error:"This file changed. Check again to review the new version."});
+        announce("");
+        return;
       }
       if(controller.signal.aborted)throw Error();
       announce("");

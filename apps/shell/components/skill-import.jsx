@@ -297,20 +297,31 @@ function PackageChoices({bundle,item,busy,reset,choose}){
   const [query,filter]=useState(""), [limit,more]=useState(12);
   const terms=query.trim().toLowerCase().split(/\s+/);
   const all=bundle.labels?.length?bundle.labels:bundle.paths.map(path=>({path}));
-  const matches=all.filter(row=>terms.every(t=>[row.name,row.description,row.path]
+  const [includeSaved,include]=useState(false);
+  const completed=all.filter(row=>row.registered).length;
+  const left=all.filter(row=>!row.collection && !row.registered);
+  const visible=completed && left.length && !includeSaved ? left : all;
+  const matches=visible.filter(row=>terms.every(t=>[row.name,row.description,row.path]
     .some(field=>field?.toLowerCase().includes(t))));
   return <>
     <code dir="ltr">{bundle.source}</code>
+    {completed>0 && <div className={css.row}>
+      <span role="status">{left.length ? left.length+" remaining" : "All entries saved"} · {completed} in Skills</span>
+      {left.length>0 && <button type="button" disabled={busy} onClick={()=>{
+        include(!includeSaved);filter("");more(12);reset();
+      }}>{includeSaved?"Show remaining":"Show all entries"}</button>}
+    </div>}
     <label>Filter by name, purpose or path
       <input type="search" autoComplete="off" value={query} disabled={busy}
         onChange={e=>{filter(e.target.value);more(12);reset();}}/>
     </label>
-    <p role="status">{matches.length?"Choose a skill to review · "+matches.length+" of "+all.length:"No matching skills in this package."}</p>
+    {(!completed || query) && <p role="status">{matches.length?"Choose a skill to review · "+matches.length+" of "+visible.length:"No matching skills in this package."}</p>}
     <div className={css.results}>
-      {matches.slice(0,limit).map(({path,name,description,collection})=>
+      {matches.slice(0,limit).map(({path,name,description,collection,registered})=>
         <button type="button" disabled={busy || collection} key={path} aria-pressed={path===item?.selected} onClick={()=>choose(path)}>
           {name && <strong dir="auto">{name}</strong>}
           {description && <span dir="auto">{description}</span>}
+          {registered && <span>{registered==="installed"?"Installed":"Saved version"}</span>}
           {collection && <span>Collection · Choose a skill inside this folder</span>}
           <code dir="ltr">{path}</code>
         </button>)}
@@ -348,17 +359,30 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
   async function choose(ticket,selected){
     clear();
     remember(ticket,selected);
-    if(selected)select(await post("details",{token:ticket.token,selected}));
+    if(!selected)return;
+    try{select(await post("details",{token:ticket.token,selected}));}
+    catch(error){
+      if(error.status===409)show(null);
+      throw error;
+    }
   }
   async function inspect(ticket){
     const previous=previousSelection(saved,ticket);
     show(ticket);
-    const selected=previous || (!ticket.continued && ticket.paths.length===1 ? ticket.paths[0] : null);
+    const finished=ticket.labels?.some(row=>row.path===previous && row.registered);
+    const selected=finished ? null : previous || (!ticket.continued && ticket.paths.length===1 ? ticket.paths[0] : null);
     await choose(ticket,selected);
   }
   const preview=body=>perform(async()=>{
     clear();show(null);
-    await inspect(await post("preview",await body()));
+    try{await inspect(await post("preview",await body()));}
+    catch(error){
+      if(installed && (!error.status || error.status===502)){
+        warn("Update source unavailable. You can still review the installed files.");
+        return;
+      }
+      throw error;
+    }
   });
   const resume=()=>perform(async()=>{
     clear();
@@ -370,8 +394,20 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
     if(files.length)preview(()=>upload(files,folder));
   };
   const save=again=>perform(async()=>{
-    const result=await post("install",{token:bundle.token,selected:item.selected,review:item.review,licenses,confirmed,
-      ...(again?{continueCollection:true}:{})});
+    let result;
+    try{
+      result=await post("install",{token:bundle.token,selected:item.selected,review:item.review,licenses,confirmed,
+        ...(again?{continueCollection:true}:{})});
+    }catch(error){
+      // A lost response can mean a committed install. Never retry a write or
+      // carry the old consent into a second attempt.
+      clear();show(null);
+      window.dispatchEvent(new Event("camus:skills-refresh"));
+      const reason=error.status===409 ? "This review is out of date." :
+        error.status ? error.message : "Couldn’t confirm the installation.";
+      warn(reason+(saved?" Resume the import or choose the source again.":" Check Skills before reviewing again."));
+      return;
+    }
     clear();change("");
     const next=result.remaining;
     remember(next);
@@ -392,6 +428,7 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
     if(event.currentTarget===event.target)onOpen?.(event.currentTarget.open);
   }}>
     <summary>{installed?"Package contents and origin":"Install a skill package"}</summary>
+    {error && !bundle && !item && <p role="alert">{error}</p>}
     {saved && !bundle && <div className={css.row}>
       <button disabled={busy} onClick={resume}>Resume import</button>
       <button disabled={busy} onClick={()=>{remember(null);warn("");}}>Forget import</button>
@@ -448,13 +485,13 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
       <p>{item.staged?"Your current version stays active until you switch.":"Starts disabled in General."} Installation grants no permissions and creates no native copy.</p>
       <div className={css.row}>
         <button disabled={busy || !confirmed || !licenses.length || item.required.some(name=>!licenses.includes(name))} onClick={()=>save(false)}>{item.staged?"Stage update":"Install package"}</button>
-        {bundle.labels?.some(row=>!row.collection && row.path!==item.selected) &&
+        {bundle.labels?.some(row=>!row.collection && !row.registered && row.path!==item.selected) &&
           <button disabled={busy || !confirmed || !licenses.length || item.required.some(name=>!licenses.includes(name))}
             onClick={()=>save(true)}>{item.staged?"Stage and review another":"Install and review another"}</button>}
       </div>
     </>)}
     {busy && <p role="status">Checking package…</p>}
-    {error && <p role="alert">{error}</p>}
+    {error && (bundle || item) && <p role="alert">{error}</p>}
     {(bundle || item) && <button disabled={busy} onClick={()=>{clear();show(null);remember(null);}}>Close review</button>}
   </details>;
 }

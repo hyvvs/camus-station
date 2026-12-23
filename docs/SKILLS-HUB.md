@@ -106,7 +106,9 @@ In **Skills → Add skill** the original tab can recover a personal draft for up
 
 If an installation stops, choose **Review skill** again. Check which destinations say **Reuse matching instructions** and which say **Add** before confirming. An independently changed copy needs a separate decision.
 
-Under **Install a skill package**, choose **Resume import** to reopen a live preview. After ten minutes or a service restart, choose the original file, folder or link again. Matching contents can restore the selected entry. Review the files and licenses again. **Forget import** clears the bookmark. Removing an installed package leaves saved outputs in place. File and page links still need access to the original.
+Under **Install a skill package**, choose **Resume import** to reopen a live preview. After ten minutes or a service restart, choose the original file, folder or link again. Camus checks which entries from that exact package are already in Skills. Choose from the remaining entries or use **Show all entries** to inspect saved versions. After a conflict or lost response, check Skills and review the files and licenses again. **Forget import** clears the bookmark. When GitHub is unavailable, **Review installed files** still opens the local version.
+
+Removing an installed package leaves saved outputs in place. Under **Saved versions and outputs**, **Check again** retries an unavailable original without resetting your search. A changed file needs a fresh preview before download. Independent copies remain readable even when the original is gone.
 
 On a phone, **Filters** opens destination, purpose and source. **More** expands a long description. In **Skill permissions**, choose a messaging channel to review its access, answer saving and cards. Changing channels keeps unsent text. It cancels any pending confirmation.
 

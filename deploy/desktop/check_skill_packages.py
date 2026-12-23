@@ -110,13 +110,22 @@ else:
             with zipfile.ZipFile(data, "w") as archive:
                 archive.writestr("demo/SKILL.md", "---\nname: " + name + "\n---\nUse an illustrated example.")
                 archive.writestr("LICENSE", "SPDX-License-Identifier: MIT")
+                if name == "pending-method" and not upgrade:
+                    archive.writestr("unfinished/SKILL.md", "---\nname: unfinished-method\n---\nAsk another question.")
             payload = {"archive": base64.b64encode(data.getvalue()).decode()}
             if name == "saved-method":
                 saved_payload = payload
             ticket = hub("imports/preview", payload, before_headers)
             package = dict(token=ticket["token"], selected="demo/SKILL.md")
             review = hub("imports/details", package, before_headers)
-            hub("imports/install", dict(package, confirmed=True, licenses=["MIT"], review=review["review"]), before_headers)
+            decision = dict(package, confirmed=True, licenses=["MIT"], review=review["review"])
+            if name == "pending-method" and not upgrade:
+                pending_payload = payload
+                left = hub("imports/install", dict(decision, continueCollection=True), before_headers)["remaining"]
+                pending_ref = left["previewRef"]
+                assert left["paths"] == ["unfinished/SKILL.md"]
+            else:
+                hub("imports/install", decision, before_headers)
             status, body = request("GET", "/gateway/skill-library?dt_workspace=")
             assert status == 200
             row, = [r["package"] for r in json.loads(body)["skills"] if r["id"]=="installed:"+name]
@@ -237,6 +246,14 @@ fetch("http://gateway:8000/internal/skills/instructions/classroom",{
                 grants.update(restored)
                 readers(grants, True, save=False)
                 print("Paused twenty-four writers across restart and refused retired grants after resume", flush=True)
+                hub("imports/resume", dict(previewRef=pending_ref), headers, 409)
+                again = hub("imports/preview", pending_payload, headers)
+                assert {r["path"]: r.get("registered") for r in again["labels"]} == {
+                    "demo/SKILL.md": "installed", "unfinished/SKILL.md": None}
+                unfinished = hub("imports/details", dict(token=again["token"], selected="unfinished/SKILL.md"), headers)
+                assert not unfinished["blocked"] and not unfinished["staged"]
+                assert "unfinished-method" not in packages(headers)[0]
+                print("Recovered one remaining entry after replacing the service without applying any decision", flush=True)
             else:
                 readers(grants, True)
             for ref, data in copies:

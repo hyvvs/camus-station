@@ -15,7 +15,7 @@ from fastapi import Depends, HTTPException, Request, Response
 import httpx
 
 from skill_archives import executable_name, inspect_zip, tar_to_zip, ArchivePreview, MAX_ARCHIVE_BYTES, MAX_EXPANDED_BYTES, MAX_FILES
-from skill_registry import (SkillRegistry, SkillNotFound, ReviewedImport, _LOCK,
+from skill_registry import (AlreadyInstalled, RegistryConflict, SkillRegistry, SkillNotFound, ReviewedImport, _LOCK,
                             _canonical_id, _applicable_license_files, _selected_files,
                             _PERMISSIVE_LICENSES, _content_digest)
 from skill_sources import parse_skill_source
@@ -55,6 +55,10 @@ def origin_for(registry, owner, row):
     # Only the gateway creates this receipt. Never use a package URL, README,
     # skill name, author declaration or a local content digest as a Git pin.
     meta = registry._version_metadata(owner, row["skillId"], row["versionRef"])
+    return receipt_origin(owner, meta)
+
+
+def receipt_origin(owner, meta):
     review = meta["review"]
     ref = review["decisionRef"]
     if not re.fullmatch(r"hub/(?:github/[1-9]\d{0,19}\.[1-9]\d{0,19}/[a-f0-9]{40}|(?:zip|folder)//)/[0-9a-f]{24}", ref):
@@ -196,12 +200,38 @@ class Ticket:
     continued: bool = False
 
 
-def preview_fields(key, ticket):
+def collection_progress(registry, ticket):
+    """Report exact current and staged receipts, never infer approval from names."""
+    if not ticket.labels:
+        return {}
+    owner = ticket.session[0]
+    available = set(ticket.paths)
+    matches = {}
+    # Rebuild from installed versions, including after process replacement.
+    # An unrelated unreadable record must not prevent preview or invalidate a save.
+    try:
+        with _LOCK:
+            for row in registry.list(owner):
+                for version in row["versions"]:
+                    meta = registry._version_metadata(owner, row["skillId"], version)
+                    path = meta["selectedSkillFile"]
+                    if (path in available and meta["archiveSha256"] == ticket.audit.sha256
+                            and receipt_origin(owner, meta) == ticket.origin):
+                        matches[path] = "installed" if version == row["versionRef"] else "saved"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, SkillNotFound):
+        return {}
+    return matches
+
+
+def preview_fields(key, ticket, registry):
     # The tab holds only the locator and opaque fingerprints. Resume
     # requires the original live session and never extends the deadline.
     paths = set(ticket.paths)
+    registered = collection_progress(registry, ticket)
+    labels = [dict(row, registered=registered[row["path"]]) if row["path"] in registered else row
+              for row in ticket.labels if row["path"] in paths]
     result = dict(token=key, paths=ticket.paths, source=ticket.origin.label(),
-                  labels=[row for row in ticket.labels if row["path"] in paths],
+                  labels=labels,
                   previewRef=ticket.preview_ref,
                   archiveRef=digest([ticket.audit.sha256, ticket.origin.label()]),
                   entries=[digest(path) for path in ticket.paths])
@@ -598,7 +628,7 @@ def register_imports(app, library, csrf, current):
                     key, ticket = match
                     if ticket.pin_token:
                         require(trusted(ticket.pin_token) == ticket.origin, "Review the trusted version again.", 409)
-                    return preview_fields(key, ticket)
+                    return preview_fields(key, ticket, registry)
                 if operation in {"export", "export-pack"}:
                     if operation == "export-pack":
                         require(set(body) == {"selections"}, "Review the selected packages first.", 409)
@@ -655,7 +685,7 @@ def register_imports(app, library, csrf, current):
                     token = secrets.token_urlsafe(24)
                     tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update,
                                             pin_token, secrets.token_hex(32), tuple(labels), "tar" in body)
-                    return preview_fields(token, tickets[token])
+                    return preview_fields(token, tickets[token], registry)
                 with _LOCK, policy_lock:
                     if operation == "installed":
                         row, _, info = installed(registry, owner, body)
@@ -715,10 +745,12 @@ def register_imports(app, library, csrf, current):
                         # Consume the current token even when the archive is reused.
                         next_token = secrets.token_urlsafe(24)
                         tickets[next_token] = replace(ticket, paths=remaining, continued=True)
-                        result["remaining"] = preview_fields(next_token, tickets[next_token])
+                        result["remaining"] = preview_fields(next_token, tickets[next_token], registry)
                     return result
         except (httpx.HTTPError, TimeoutError):
             raise HTTPException(502, "Could not reach GitHub. Try again or review a local ZIP.") from None
+        except (AlreadyInstalled, RegistryConflict):
+            raise HTTPException(409, "The installation changed. Review the current version again.") from None
         except (OSError, SkillNotFound):
             raise HTTPException(409, "Check available storage and refresh Skills.") from None
         except (ValueError, KeyError, TypeError, IndexError, AttributeError, RecursionError, zipfile.BadZipFile):

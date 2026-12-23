@@ -98,6 +98,8 @@ async function savedChannels(browser){
   const rows=Object.keys(labels).flatMap(channel=>["partner","card"].map(kind=>({channel,kind})))
     .map((row,i)=>({...row,id:String(i).padStart(64,"0"),revision:1,savedAt:"2026-01-02T03:04:05Z"}));
   const cursors=[],unexpected=[];
+  const lesson={id:"lesson",name:"Optics",sceneCount:1};
+  let stages=null;
   page.setDefaultTimeout(7500);
   page.on("pageerror",error=>unexpected.push(error.message));
   await page.route("**/*",route=>{
@@ -108,6 +110,7 @@ async function savedChannels(browser){
       if(url.pathname==="/gateway/auth/mode")return route.fulfill({json:{mode:"local-workspace"}});
       if(url.pathname==="/gateway/auth/csrf")return route.fulfill({json:{csrfToken:"fixture"}});
       if(url.pathname==="/gateway/workspace/open")return route.fulfill({json:{refreshAfter:Date.now()/1000+120}});
+      if(url.pathname==="/api/stages")return route.fulfill(stages?{json:{stages}}:{status:503});
       if(url.pathname==="/gateway/skill-library/saved/list"){
         const {before}=route.request().postDataJSON();
         cursors.push(before);
@@ -132,8 +135,26 @@ async function savedChannels(browser){
     await page.getByText(label+" answer",{exact:true}).waitFor();
     await page.getByText("Review card · "+label+(id==="partner"?"":" answer"),{exact:true}).waitFor();
   }
+  await page.getByRole("button",{name:"Link original"}).click();
+  await page.getByText("List unavailable.").waitFor();
+  stages=[lesson,{...lesson,name:"Other title"},{...lesson,id:"stable",name:"Physics"}];
+  await page.getByRole("button",{name:"Check again"}).click();
+  await page.getByText("Physics",{exact:true}).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Link",exact:true}).count(),1);
+  const find=page.getByLabel("Find original");
+  await find.fill("Optics");
+  await page.getByText("No matching items.").waitFor();
+  await page.evaluate(()=>window.dispatchEvent(new Event("offline")));
+  await page.getByText("List unavailable.").waitFor();
+  stages=[lesson];
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await page.getByText("Optics",{exact:true}).waitFor();
+  assert.equal(await find.inputValue(),"Optics");
+  assert.deepEqual(cursors,[undefined,rows[19].id]);
+  await page.getByText("DingTalk answer",{exact:true}).waitFor();
   assert.deepEqual(unexpected,[]);
   await page.close();
+  console.log("Original picker recovered after outage and reconnect, ambiguous identity skipped and search retained");
   console.log("All 24 private answer and card labels passed across two pages with the active search retained");
 }
 
