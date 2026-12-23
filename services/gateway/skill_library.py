@@ -6,6 +6,7 @@ Catalogue availability is advisory; execution must revalidate the original
 resource, exact reviewed version and runner permission at the point of use.
 """
 import hashlib
+import hmac
 import json
 
 import httpx
@@ -51,7 +52,7 @@ class SkillLibrary:
 
     async def tutor(self, principal, scope, limits=None):
         # Reuse the native account/scope proof; never accept an owner or URL.
-        _, proof = await self.app.state.native_context_resolver.resolve(
+        actor, proof = await self.app.state.native_context_resolver.resolve(
             principal, NativeReference("tutor", "workspace", scope), None)
         token = self.app.state.gateway_sessions.native_token_for_session(principal)
         try:
@@ -79,6 +80,15 @@ class SkillLibrary:
             # native catalog as the composer, including workspace precedence.
             catalog = items(await self.read_native(client, "/api/settings/workspace/resources",
                 params={"workspace_id": scope, "dt_workspace": scope}), wrapped=True)
+            if scope and limits is not None:
+                # A session or native account change must invalidate the old
+                # output tree, even if the workspace and chat IDs are reused.
+                current = await self.app.state.native_context_resolver.verify_owner(client, principal)
+                if actor != current:
+                    raise HTTPException(409, "Workspace access changed. Reopen Skills.")
+                context = json.dumps(["skills-history-v1", principal.session_hash, actor.gateway_subject,
+                                      actor.native_id, canonical]).encode()
+                limits["historyContext"] = hmac.new(self.config.session_secret, context, hashlib.sha256).hexdigest()
         selected = {}
         for row in catalog:
             name = text(row.get("id"), required=True)
@@ -142,15 +152,11 @@ class SkillLibrary:
             origin = origin_for(registry, principal.owner_id, row)
             guidance = None
             if origin and self.config.local_workspace:
-                from skill_guidance import public, project, launcher
+                from skill_guidance import public, project
                 policy = SkillPermissions(self.config.state_dir / "skill-permissions")
-                entry = project(registry, policy, principal.owner_id, row)
+                entry = project(registry, policy, principal.owner_id, row, actions=True)
                 if entry:
                     guidance = public(entry)
-                    if entry.get("id") and any(path == "skill.ui.json" or path.startswith("commands/") for path in row["files"]):
-                        form = launcher(registry.verified_package(principal.owner_id, row["skillId"], row["versionRef"]))
-                        if form:
-                            guidance["launcher"] = form
             active = row["versions"].index(row["versionRef"])
             versions = [dict(registry.changes(principal.owner_id, row["skillId"], ref),
                              kind="rollback" if index < active else "update")
@@ -238,7 +244,10 @@ class SkillLibrary:
             result = await self.link_starter(principal, result)
         except HTTPException as error:
             states["starterBinding"] = {"status": "unavailable", "httpStatus": error.status_code}
-        return {"scope": {"engine": "tutor", "kind": "workspace", "id": scope},
+        workspace = {"engine": "tutor", "kind": "workspace", "id": scope}
+        if scope and states["tutor"]["status"] == "ready" and "historyContext" in limits:
+            workspace["historyContext"] = limits["historyContext"]
+        return {"scope": workspace,
                 "skills": result, "engines": states,
                 "complete": all(row["status"] == "ready" for row in states.values())}
 

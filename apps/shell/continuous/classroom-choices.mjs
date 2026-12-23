@@ -1,3 +1,12 @@
+// Keep the native slash replacement, caret and surrounding draft intact.
+export function insertCommandTopic(inserted,option) {
+  if(!option.camusPackage || !option.camusTopic)return inserted;
+  const before=inserted.draft.slice(0,inserted.caret);
+  const after=inserted.draft.slice(inserted.caret);
+  const prefix=before+(/\s$/.test(before)?"":" ")+option.camusTopic;
+  return {draft:prefix+after,caret:prefix.length};
+}
+
 // One instance per native composer. The command carries only IDs and digests.
 // The server matches them against its own tokenizer and owner catalog.
 export function classroomChoices() {

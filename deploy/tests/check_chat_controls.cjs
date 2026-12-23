@@ -893,6 +893,18 @@ async function run(base, out) {
             await other.getByRole("button",{name:/^Seminar results/}).waitFor();
             assert(!await other.getByText("Published exercise",{exact:true}).count());
             console.log("A denied inventory closed just that client's history and a fresh check restored the list");
+            // Keep the same workspace and conversation IDs while the verified
+            // viewer changes. The other tab should keep its own preview.
+            const inventoryCopy=await second.evaluate(async url=>
+              (await fetch(url,{cache:"no-store",redirect:"error"})).json(),inventory);
+            assert.match(inventoryCopy.scope.historyContext,/^[0-9a-f]{64}$/);
+            inventoryCopy.scope.historyContext="f".repeat(64);
+            await second.route(inventory,route=>route.fulfill({json:inventoryCopy}));
+            await second.evaluate(()=>window.dispatchEvent(new Event("focus")));
+            await other.waitFor({state:"detached"});
+            await second.getByText("Session and output history",{exact:true}).waitFor();
+            await shared.getByText("Published exercise",{exact:true}).waitFor();
+            console.log("A replacement viewer reset open history without changing the other client");
           }finally{await second.close();}
           // Model access being withdrawn on a second device after the successful preview.
           await tab.route(seen[0].href,route=>route.fulfill({status:403}));

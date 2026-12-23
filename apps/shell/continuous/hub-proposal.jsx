@@ -2,10 +2,10 @@
 import {createContext,useContext,useLayoutEffect,useRef,useState} from "react";
 import {CommandOptions,StudyOptions} from "../components/study-options.jsx";
 import {plainReply} from "../lib/study-page.mjs";
-import {commandPrompt,studyPrompt} from "../lib/skill-launch.mjs";
+import {commandPrompt,pickerActions,studyPrompt} from "../lib/skill-launch.mjs";
 import {gatewayPost} from "../lib/gateway.mjs";
 import {activeWorkspaceId} from "./tutor-workspace-scope";
-import {useTopicWriter} from "./chat-extensions.jsx";
+import {useMainComposer,useTopicWriter} from "./chat-extensions.jsx";
 import css from "./hub-proposal.module.css";
 
 const HubContext=createContext(null);
@@ -23,6 +23,39 @@ export function HubProvider({offer,children}){
   return <HubContext.Provider value={offer?{offer,draft,change}:null}>
     {children}
   </HubContext.Provider>;
+}
+
+// Resolve duplicate command names within the explicitly chosen skill. Keep
+// this form local to the picker, including its draft and pending version check.
+export function PickerCommands({engine,choices,filter,onAdd}){
+  const primary=useMainComposer();
+  const [selection,select]=useState(null);
+  if(engine==="tutor" && !primary)return null;
+  const pick=choices.find(row=>row.id===selection?.id);
+  const hits=pickerActions(choices,filter);
+  const needle=filter.trim().toLocaleLowerCase();
+  const packages=choices.filter(row=>row.title.toLocaleLowerCase().includes(needle));
+  if(!hits.length && !packages.length)return null;
+  return <div data-camus-commands="" className={css.commands}>
+    {pick ? <PickerOffer key={pick.versionRef} engine={engine} row={pick} command={selection.command}
+      onAdd={onAdd} dismiss={()=>select(null)}/> :
+      <details open={hits.length>0}>
+        <summary>Skill commands</summary>
+        {hits.length ? hits.map(({row,action})=><button type="button" key={row.id+"/"+action.name}
+          onClick={()=>select({id:row.id,command:action.name})}>
+          /{action.name} · <bdi>{row.title}</bdi>
+        </button>) : packages.map(row=><button type="button" key={row.id} onClick={()=>select({id:row.id})}>
+          <bdi>{row.title}</bdi> · {row.launcher.commands.map(c=>"/"+c.name).join(" · ")}
+        </button>)}
+      </details>}
+  </div>;
+}
+
+function PickerOffer({engine,row,command,onAdd,dismiss}){
+  const [offer]=useState(()=>({...row,engine,command,name:row.title,layer:"package",dismiss}));
+  return <HubProvider offer={offer}>
+    <HubProposal engine={engine} onAdd={onAdd}/>
+  </HubProvider>;
 }
 
 // This is an invitation in the current tab, never an authorization. The

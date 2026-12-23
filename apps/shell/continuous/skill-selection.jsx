@@ -1,6 +1,7 @@
 "use client";
 import {createContext,useContext,useLayoutEffect,useRef,useState} from "react";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
+import {PickerCommands} from "./hub-proposal.jsx";
 import {activeWorkspaceId} from "./tutor-workspace-scope";
 
 // The menu and all Classroom chips share one in-memory catalog. Never add
@@ -18,7 +19,7 @@ export function usePackageCatalog(engine) {
     async function read(){
       const ticket=++generation;
       try {
-        const rows=await gatewayGet("/skill-library/guidance/"+engine);
+        const rows=await gatewayGet("/skill-library/guidance/"+engine+"/actions");
         if(ticket===generation && Array.isArray(rows))setGuidance(rows.map(row=>({
           ...row,name:engine==="tutor"?row.title:row.id,source:engine==="tutor"?"account":"user",
           description:"Camus · "+(row.description || "Reviewed instructions"),camusPackage:true,hasConstraints:false
@@ -91,5 +92,13 @@ export function useSkillSelection(engine, context, onPick) {
     }
     return merged;
   };
-  return {choose,extend,notice:notice ? <div role="status" style={{fontSize:13,padding:"6px 12px",overflowWrap:"anywhere"}}>{notice}</div> : null};
+  function commands(visible,filter,selected=[],close){
+    const choices=visible.filter(row=>row.camusPackage && row.launcher?.commands?.length && !selected.includes(row.id));
+    if(!choices.length)return null;
+    return <PickerCommands key={filter} engine={engine} filter={filter} choices={choices} onAdd={(row,decision,text)=>{
+      if(engine==="tutor"){latest.current(row,decision);close?.();}
+      else latest.current({...row,camusVersion:decision.versionRef,camusTopic:text});
+    }}/>;
+  }
+  return {choose,extend,commands,notice:notice ? <div role="status" style={{fontSize:13,padding:"6px 12px",overflowWrap:"anywhere"}}>{notice}</div> : null};
 }

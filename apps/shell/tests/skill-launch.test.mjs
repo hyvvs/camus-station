@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {commandExample,commandPrompt,commandSuggestions,studyPrompt} from "../lib/skill-launch.mjs";
+import {commandExample,commandPrompt,commandSuggestions,pickerActions,studyPrompt} from "../lib/skill-launch.mjs";
+
+test("picker searches keep identical commands scoped to their respective packages",()=>{
+  const launcher={commands:[{name:"book:check_notes",label:"Compare notes"},{name:"review",label:"Review chapter"}]};
+  const choices=["a","b"].map(id=>({id,launcher}));
+  for(const query of ["/book/check","CHECK_NOTES","compare notes","book:check_"]){
+    const hits=pickerActions(choices,query);
+    assert.deepEqual(hits.map(hit=>[hit.row.id,hit.action.name]),[["a","book:check_notes"],["b","book:check_notes"]]);
+  }
+  for(const query of ["/","", "nonsense","/review --help"])assert.deepEqual(pickerActions(choices,query),[]);
+});
 
 test("package actions preserve quoted topics, flags and escaped quotes as inert draft text",()=>{
   const item={name:"compare",label:"Compare",fields:[

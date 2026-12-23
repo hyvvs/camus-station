@@ -69,6 +69,18 @@ test('Classroom worker receipts isolate owners, fail closed on partial writes an
   assert.deepEqual(await open().restore([edited]),[edited]);
 });
 
+test('Classroom command topics preserve text on either side of the native insertion',async()=>{
+  const {insertCommandTopic}=await import('../continuous/classroom-choices.mjs');
+  const end={draft:"Topic /read ",caret:12};
+  assert.equal(insertCommandTopic(end,{camusTopic:"untrusted"}),end);
+  assert.equal(insertCommandTopic(end,{camusPackage:true,camusTopic:""}),end);
+  const option={camusPackage:true,camusTopic:"Book\nChapter six"};
+  const expected="Topic /read Book\nChapter six";
+  assert.deepEqual(insertCommandTopic(end,option),{draft:expected,caret:expected.length});
+  assert.deepEqual(insertCommandTopic({draft:"Topic /read with notes",caret:11},option),
+    {draft:expected+" with notes",caret:expected.length});
+});
+
 test('Classroom keeps choices inside one draft, prunes removed handles and preserves explicitly renewed versions',async()=>{
   const {classroomChoices}=await import('../continuous/classroom-choices.mjs');
   const first=classroomChoices(),second=classroomChoices();

@@ -386,6 +386,17 @@ for(const key of keys){
                     assert record["ok"] and record["cleanupVerified"]
                     assert original_file.stat().st_size < 16384
                     (out/"transferred.skill").write_bytes(original_file.read_bytes())
+                    pack = prior_dir/"camus-skills.zip"
+                    assert pack.resolve().parent == prior_dir and pack.stat().st_size < 32768
+                    (out/"transferred.zip").write_bytes(pack.read_bytes())
+                def verify_pack(filename):
+                    with zipfile.ZipFile(out/"sample.zip") as source, zipfile.ZipFile(out/filename) as exported:
+                        expected = {"pack-"+name+"/"+key:key for name,folder in (("study-sample","demo"),("alternate","other"))
+                                    for key in source.namelist() if key.startswith(folder+"/") or key=="LICENSE"}
+                        assert len(exported.infolist()) == len(expected) and set(exported.namelist()) == set(expected)
+                        for key, original in expected.items():
+                            assert exported.getinfo(key).file_size == source.getinfo(original).file_size
+                            assert exported.read(key) == source.read(original)
                 def verify_portable(filename):
                     with zipfile.ZipFile(out/"sample.zip") as source, zipfile.ZipFile(out/filename) as exported:
                         expected={p for p in source.namelist() if p.startswith("demo/") or p=="LICENSE"}
@@ -395,10 +406,12 @@ for(const key of keys){
                             assert exported.read(path)==source.read(path)
                 if prior_fixture:
                     verify_portable("transferred.skill")
+                    verify_pack("transferred.zip")
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=170,check=True,
                                 env=dict(os.environ,CAMUS_TEST_PACKAGE_CLASSROOM="1" if args.paired_skills and not args.upgrade_skills else "0"))
                 verify_portable("study-sample.skill")
+                verify_pack("camus-skills.zip")
                 print("Verified exported package files and notices without unselected siblings",flush=True)
             restored_starter=verify_starter(project,compose,browser_request,csrf,
                                             check_permissions if args.chat_controls else None,

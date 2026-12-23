@@ -62,6 +62,16 @@ function commandArgs(line,fields=[]){
   return {topic,inputs};
 }
 
+// Native pickers search action names and labels too. Return each match
+// with its own package, never infer authority from a command name.
+export function pickerActions(choices,filter){
+  const needle=filter.trim().toLocaleLowerCase().replace(/^\//,"").replaceAll("/",":");
+  if(!needle)return [];
+  return choices.flatMap(row=>row.launcher.commands
+    .filter(action=>action.name.includes(needle) || action.label.toLocaleLowerCase().includes(needle))
+    .map(action=>({row,action})));
+}
+
 export function commandSuggestions(topic,launcher){
   if(!/^\/[a-z0-9_:/-]*$/u.test(topic.trim()))return [];
   const query=topic.trim().slice(1).replaceAll("/",":");

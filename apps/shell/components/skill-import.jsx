@@ -1,6 +1,6 @@
 "use client";
 
-import {useState} from "react";
+import {useLayoutEffect,useRef,useState} from "react";
 import {downloadFile} from "./saved-skills.jsx";
 import LocalSkillTrial from "./local-skill-trial.jsx";
 import {gatewayPost} from "../lib/gateway.mjs";
@@ -109,6 +109,80 @@ function Contents({item,selection}){
     {item.warnings.map(value=><p key={value}>{value}</p>)}
     {selection && item.localTrial && <LocalSkillTrial {...item.localTrial} selection={selection}/>}
   </>;
+}
+
+export function PackExport({rows}){
+  const packages=rows.filter(row=>row.package?.origin);
+  if(packages.length<2)return null;
+  return <PackReview packages={packages}/>;
+}
+
+function PackReview({packages}){
+  const [picked,choose]=useState([]),[review,show]=useState(null);
+  const [busy,working]=useState(false),[error,warn]=useState("");
+  const request=useRef(null);
+  function reset(){
+    request.current?.abort();
+    request.current=null;
+    working(false);show(null);warn("");
+  }
+  useLayoutEffect(()=>()=>request.current?.abort(),[]);
+  async function prepare(){
+    if(request.current || picked.length<2 || picked.length>8)return;
+    const controller=new AbortController();
+    const {signal}=controller;
+    request.current=controller;
+    working(true);warn("");
+    try{
+      if(!review){
+        const items=[];
+        for(const entry of picked){
+          const item=await gatewayPost("/skill-library/imports/installed",entry,false,signal);
+          if(signal.aborted)return;
+          items.push({item,entry});
+        }
+        show(items);
+      }else{
+        const selections=review.map(({item,entry})=>({package:entry,review:item.exportReview}));
+        const response=await gatewayPost("/skill-library/imports/export-pack",{selections},true,signal);
+        const file=await response.blob();
+        if(signal.aborted)return;
+        if(file.type!=="application/zip" || !file.size || file.size>limit)throw Error();
+        downloadFile(file,"camus-skills.zip");
+      }
+    }catch(e){
+      if(!signal.aborted){
+        show(null);
+        warn(e.status===400?"Check file sizes or choose fewer packages.":"Refresh Skills and review the current versions again.");
+      }
+    }finally{
+      if(request.current===controller){request.current=null;working(false);}
+    }
+  }
+  return <details className={css.box} onToggle={event=>{
+    if(event.target===event.currentTarget && !event.currentTarget.open){reset();choose([]);}
+  }}>
+    <summary>Export a skill pack</summary>
+    <p>Choose 2–8 installed packages. The ZIP includes their files, inactive scripts and notices. Check that you can share them. Permissions stay here.</p>
+    <fieldset disabled={busy}>
+      {packages.map(({package:{origin},name})=>{
+        const checked=picked.includes(origin);
+        return <label key={origin.skillId}>
+          <input type="checkbox" checked={checked} disabled={!checked && picked.length===8}
+            onChange={()=>{reset();choose(checked?picked.filter(value=>value!==origin):[...picked,origin]);}}/>
+          <bdi>{name}</bdi> · {origin.versionRef.slice(7,19)}
+        </label>;
+      })}
+    </fieldset>
+    {review?.map(({entry,item})=><details key={entry.skillId}>
+      <summary>Review <bdi>{entry.skillId}</bdi> · {item.files.length} files</summary>
+      <Contents item={item}/>
+    </details>)}
+    <button type="button" disabled={busy || picked.length<2} onClick={prepare}>
+      {busy?"Preparing…":review?"Download pack":"Review selected packages"}
+    </button>
+    {error && <p role="alert">{error}</p>}
+  </details>;
 }
 
 function TrustedVersions({busy,perform,preview}){

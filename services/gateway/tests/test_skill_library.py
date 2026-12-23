@@ -112,6 +112,37 @@ class SkillLibraryTests(unittest.TestCase):
         self.assertFalse(result["complete"])
         self.assertEqual(result["engines"]["tutor"]["status"],"ready")
 
+    def test_named_history_changes_with_native_identity_or_session_and_never_grants_access(self):
+        first = self.catalog("study").json()["scope"]["historyContext"]
+        self.assertRegex(first, r"^[a-f0-9]{64}$")
+        self.assertEqual(self.catalog("study").json()["scope"]["historyContext"],first)
+        self.assertNotIn("historyContext",self.catalog().json()["scope"])
+        self.assertNotIn("historyContext",self.catalog("foreign").json()["scope"])
+        token,_ = self.app.state.gateway_sessions.issue(self.config.authority_origin,"synthetic.native.session")
+        with TestClient(self.app,base_url=self.config.authority_origin) as second:
+            second.cookies.set(self.config.session_cookie,token)
+            other = second.get("/gateway/skill-library?dt_workspace=study").json()
+            self.assertNotEqual(other["scope"]["historyContext"],first)
+        def identity_sequence(*ids):
+            users = iter(ids)
+            def responder(request):
+                if request.url.path == "/api/auth/status":
+                    return httpx.Response(200,json=dict(enabled=True,authenticated=True,
+                        username=self.config.local_username,user_id=next(users)))
+                return self.native(request)
+            transport = httpx.MockTransport(responder)
+            self.app.state.native_context_resolver.transport = self.app.state.skill_library.transport = transport
+        identity_sequence("new-native-id","new-native-id")
+        changed = self.catalog("study")
+        self.assertNotIn("new-native-id",changed.text)
+        self.assertNotEqual(changed.json()["scope"]["historyContext"],first)
+        identity_sequence("native-owner","new-native-id")
+        interrupted = self.catalog("study").json()
+        self.assertNotIn("historyContext",interrupted["scope"])
+        self.assertEqual(interrupted["engines"]["tutor"]["httpStatus"],409)
+        self.assertFalse(any(row["origin"]=="tutor" for row in interrupted["skills"]))
+        self.assertTrue(any(row["origin"]=="classroom" for row in interrupted["skills"]))
+
     def test_workspace_shadowing_and_native_runtime_ceiling_are_preserved(self):
         self.allow = ["shared"]
         rows = self.catalog("study").json()["skills"]

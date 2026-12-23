@@ -213,6 +213,11 @@ def parse(payload):
 
 
 def reviewed(registry, owner, row):
+    found = _review(registry, owner, row)
+    return found[:2] if found else None
+
+
+def _review(registry, owner, row):
     origin = origin_for(registry, owner, row)
     if not origin or row["executableCandidates"] or row["skillId"] == "socratic-tutor":
         return None
@@ -221,26 +226,27 @@ def reviewed(registry, owner, row):
         return None
     payload = registry.verified_package(owner, row["skillId"], row["versionRef"])
     instructions = parse(payload)
-    if not instructions or launcher(payload) is False:
+    form = launcher(payload)
+    if not instructions or form is False:
         return None
     activation = stamp(row["versionRef"], row["installationId"], row["enablementRevision"])
     if any(_COMMAND.fullmatch(path) for path in payload):
         # A newly supported command package always requires its own instruction grant.
         activation = stamp("plain-command-v1", activation)
     grant = ReviewedSkill(row["skillId"], "sha256:" + activation, frozenset(), verified_source=origin.pin())
-    return grant, instructions
+    return grant, instructions, form
 
 
 def ready(engine):
     return engine == "tutor" or (engine == "classroom" and len(os.getenv("CAMUS_CLASSROOM_SKILLS_KEY", "")) >= 32)
 
 
-def project(registry, policy, owner, row):
+def project(registry, policy, owner, row, *, actions=False):
     """No implicit trust. An explicit decision authorizes this activation only."""
-    found = reviewed(registry, owner, row)
+    found = _review(registry, owner, row)
     if not found:
         return None
-    grant, (description, body) = found
+    grant, (description, body), form = found
     state, _ = policy.review_state(owner, SPACE)
     if not row["enabled"] or state["workspace"].get(grant.key()) is not True:
         return {"eligible": True}
@@ -249,7 +255,7 @@ def project(registry, policy, owner, row):
     slug = re.sub("[^a-z0-9]+", "-", row["skillId"])[:28].strip("-")
     alias = "cs-" + slug + "-" + pin[:20]
     return dict(eligible=True, id=alias, title=row["displayName"], description=description,
-                versionRef="sha256:" + pin, body=body)
+                versionRef="sha256:" + pin, body=body, **({"launcher": form} if actions and form else {}))
 
 
 def public(row):
@@ -330,7 +336,7 @@ def worker_projection(registry, policy, owner, record, worker, ids):
                 body=body, versionRef=offer["versionRef"])
 
 
-def available(config, owner, engine, ids=None):
+def available(config, owner, engine, ids=None, *, actions=False):
     private_turn = engine == "partner" and ids is not None and len(ids) == 1
     if (not (private_turn or ready(engine)) or not config.local_workspace
             or config.local_subject != owner or not config.continuous_frontend):
@@ -352,7 +358,7 @@ def available(config, owner, engine, ids=None):
             elif engine == "partner":
                 continue
             else:
-                row = project(registry, policy, owner, record)
+                row = project(registry, policy, owner, record, actions=actions)
             if row and row.get("id") and (ids is None or row["id"] in ids):
                 rows.append(row)
         return rows
@@ -375,13 +381,15 @@ def select(config, principal, engine, workspace, name, confirm, native, limits):
 
 
 def register_guidance(app, config, current):
+    @app.get("/gateway/skill-library/guidance/{engine}/actions")
     @app.get("/gateway/skill-library/guidance/{engine}")
     async def options(engine: str, request: Request, response: Response, principal=Depends(current)):
         response.headers["Cache-Control"] = "private, no-store"
         if principal.origin != config.authority_origin or request.query_params:
             raise HTTPException(403, "Use Skills in General.")
         try:
-            rows = available(config, principal.owner_id, engine)
+            rows = available(config, principal.owner_id, engine,
+                             actions=request.url.path.endswith("/actions"))
             if rows:
                 # The engine may be disabled even with a valid package grant.
                 library, limits = app.state.skill_library, {}

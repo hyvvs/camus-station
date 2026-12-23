@@ -7,7 +7,7 @@ import {OriginalHistory} from "./skill-history.jsx";
 import {watchWorkspace} from "../lib/skill-history.mjs";
 import {GeneratedLinks} from "./skill-artifacts.jsx";
 import {SaveCopy,SavedItems,downloadText,saveMarkdown} from "./saved-skills.jsx";
-import PackageImport,{PackageActions} from "./skill-import.jsx";
+import PackageImport,{PackExport,PackageActions} from "./skill-import.jsx";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
@@ -723,7 +723,7 @@ function Collection({scope,learningHref,classroomHref}) {
           .map(([id])=>sources[id]);
         if(scope && value.engines.tutor?.status!=="ready" && !missing.includes(sources.tutor))
           missing.push(sources.tutor);
-        show({rows,missing,unavailable});
+        show({rows,missing,unavailable,historyContext:value.scope.historyContext});
       } catch {
         if(current())show({rows:[],error:true,missing:[]});
       }
@@ -797,12 +797,13 @@ function Collection({scope,learningHref,classroomHref}) {
         <button type="button" title="Refresh skills" aria-label="Refresh skills"
           disabled={!inventory} onClick={()=>retry(n=>n+1)}><RefreshCw size={16}/><span className={css.refreshLabel}>Refresh</span></button>
       </div>
+      {scope==="" && inventory?.rows && <PackExport rows={inventory.rows}/>}
       {scope==="" && <div hidden={!adding}>
         <PackageImport onDone={(name,staged,again)=>{
           resetFilters(name);confirm(name+(staged?" · Update staged for review.":" · Installed off in General."));
           add(again);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/></div>}
-      {scope && inventory && !inventory.error && !inventory.missing.includes(sources.tutor) && <OriginalHistory key={scope} scope={scope}/>}
+      {scope && inventory && !inventory.error && !inventory.missing.includes(sources.tutor) && <OriginalHistory key={JSON.stringify([scope,inventory.historyContext])} scope={scope}/>}
       {scope==="" && <PersonalSkill key={formKey} history={history} update={update} visible={adding}
         add={add} inventory={inventory} onDone={finished} onRefresh={refresh}/>}
 

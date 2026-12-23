@@ -14,7 +14,7 @@ import zipfile
 from fastapi import Depends, HTTPException, Request, Response
 import httpx
 
-from skill_archives import executable_name, inspect_zip, tar_to_zip, ArchivePreview, MAX_ARCHIVE_BYTES, MAX_FILES
+from skill_archives import executable_name, inspect_zip, tar_to_zip, ArchivePreview, MAX_ARCHIVE_BYTES, MAX_EXPANDED_BYTES, MAX_FILES
 from skill_registry import (SkillRegistry, SkillNotFound, ReviewedImport, _LOCK,
                             _canonical_id, _applicable_license_files, _selected_files,
                             _PERMISSIVE_LICENSES, _content_digest)
@@ -336,7 +336,8 @@ def selected_package(registry, owner, selection):
 
 
 def export_review(session, row):
-    return digest(["export", session, row["installationId"], row["versionRef"], row["revision"]])
+    return digest(["export", session, row["installationId"], row["versionRef"], row["revision"],
+                   row["enablementRevision"]])
 
 
 def portable(registry, session, selection):
@@ -379,6 +380,55 @@ def portable(registry, session, selection):
             set(audit.executable_candidates).intersection(_selected_files(audit, selected)) == flagged,
             "The reviewed files could not be preserved in this package.", 409)
     return data, row
+
+
+def portable_pack(registry, session, selections):
+    """Combine independent reviewed leaves in the existing collection format."""
+    require(isinstance(selections, list) and 2 <= len(selections) <= 8,
+            "Choose two to eight installed packages.")
+    for item in selections:
+        require(isinstance(item, dict) and set(item) == {"package", "review"}
+                and isinstance(item["package"], dict) and isinstance(item["package"].get("skillId"), str),
+                "Review every installed package first.", 409)
+    names = [item["package"]["skillId"] for item in selections]
+    require(len(set(names)) == len(names), "Choose each package only once.")
+    output = io.BytesIO()
+    receipts, leaves = [], {}
+    expanded = count = 0
+    with zipfile.ZipFile(output, "w") as archive:
+        for item in sorted(selections, key=lambda selection: selection["package"]["skillId"]):
+            data, row = portable(registry, session, item)
+            receipts.append((item, row))
+            audit = inspect_zip(data)
+            expanded += audit.expanded_bytes
+            count += len(audit.files)
+            require(expanded <= MAX_EXPANDED_BYTES and count <= MAX_FILES, "Choose fewer or smaller packages.")
+            selected, = audit.skill_files
+            # Isolate inherited notices. Repacking the same leaf must not
+            # accumulate wrapper directories or change its paths again.
+            root = "pack-" + row["skillId"] + "/"
+            if all(name.startswith(root) for name in audit.files):
+                root = ""
+            leaves[root + selected] = (
+                {root + path for path in _selected_files(audit, selected)},
+                {root + path for path in _applicable_license_files(audit, selected)},
+                {root + path for path in audit.executable_candidates})
+            with zipfile.ZipFile(io.BytesIO(data)) as source:
+                for original in source.infolist():
+                    entry = zipfile.ZipInfo(root + original.filename)
+                    entry.create_system = original.create_system
+                    entry.external_attr = original.external_attr
+                    archive.writestr(entry, source.read(original), compress_type=zipfile.ZIP_DEFLATED)
+                    require(output.tell() <= MAX_ARCHIVE_BYTES, "The skill pack exceeds 16 MiB.")
+    data = output.getvalue()
+    audit = inspect_zip(data)
+    require(set(audit.skill_files) == set(leaves), "Check the selected skill folders.", 409)
+    for selected, (files, notices, scripts) in leaves.items():
+        require(set(_selected_files(audit, selected)) == files and
+                set(_applicable_license_files(audit, selected)) == notices and
+                set(audit.executable_candidates).intersection(files) == scripts,
+                "The collection could not preserve the reviewed package.", 409)
+    return data, receipts
 
 
 def installed(registry, owner, selection):
@@ -455,7 +505,7 @@ def register_imports(app, library, csrf, current):
     @app.post("/gateway/skill-library/imports/{operation}")
     async def imports(operation: str, request: Request, response: Response, principal=Depends(csrf)):
         response.headers["Cache-Control"] = "private, no-store"
-        require(config.continuous_frontend and operation in {"pins", "search", "preview", "details", "installed", "install", "export"},
+        require(config.continuous_frontend and operation in {"pins", "search", "preview", "details", "installed", "install", "export", "export-pack"},
                 "Not found", 404)
         require(principal.origin == config.authority_origin and not request.query_params, "Use Skills in General.", 403)
         owner = principal.owner_id
@@ -482,16 +532,23 @@ def register_imports(app, library, csrf, current):
             async with slots:
                 body = await instructions(request, 24 * 1024**2 if operation == "preview" else 16 * 1024)
                 active()
-                if operation == "export":
-                    require(set(body) == {"package", "review"}, "Review the installed package first.", 409)
-                    data, row = await asyncio.to_thread(portable, registry, session, body)
+                if operation in {"export", "export-pack"}:
+                    if operation == "export-pack":
+                        require(set(body) == {"selections"}, "Review the selected packages first.", 409)
+                        data, receipts = await asyncio.to_thread(portable_pack, registry, session, body["selections"])
+                        filename = "camus-skills.zip"
+                    else:
+                        require(set(body) == {"package", "review"}, "Review the installed package first.", 409)
+                        data, row = await asyncio.to_thread(portable, registry, session, body)
+                        receipts, filename = [(body, row)], row["skillId"] + ".skill"
                     active()
                     with _LOCK:
-                        latest, _ = selected_package(registry, owner, body["package"])
-                        require(latest == row, "Package changed. Review the current version.", 409)
+                        for item, row in receipts:
+                            latest, _ = selected_package(registry, owner, item["package"])
+                            require(latest == row, "Package changed. Review the current version.", 409)
                     return Response(data, media_type="application/zip", headers={
                         "Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff",
-                        "Content-Disposition":'attachment; filename="' + row["skillId"] + '.skill"'})
+                        "Content-Disposition":'attachment; filename="' + filename + '"'})
                 if operation == "pins":
                     require(body == {}, "Refresh trusted versions.")
                     return [dict(token=key, repo=pin.repo, commit=pin.commit, identity=pin.ids)

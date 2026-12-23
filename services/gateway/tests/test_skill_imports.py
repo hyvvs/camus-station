@@ -373,6 +373,110 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(result.headers["content-disposition"],'attachment; filename="'+selection["skillId"]+'.skill"')
         return result.content
 
+    def pack_selections(self):
+        self.files.update({"other/run.py": "# synthetic", "unselected/SKILL.md": "Excluded"})
+        self.post("install", self.review())
+        ticket = self.post("preview", {"archive":encode(packed(self.files))})
+        choice = dict(token=ticket["token"],selected="other/SKILL.md")
+        info = self.post("details",choice)
+        self.post("install",dict(choice,confirmed=True,licenses=["MIT"],review=info["review"]))
+        return self.installed_reviews()
+
+    def installed_reviews(self):
+        rows = self.client.get("/gateway/skill-library?dt_workspace=").json()["skills"]
+        return [dict(package=origin,review=self.post("installed", origin)["exportReview"])
+                for origin in (row["package"]["origin"] for row in rows if row.get("package"))]
+
+    def pack_bytes(self, items):
+        response = self.client.post(self.url+"export-pack",headers=self.headers,json={"selections":items})
+        self.assertEqual(response.status_code,200,response.content[:160])
+        self.assertIn("no-store",response.headers["cache-control"])
+        self.assertIn("camus-skills.zip",response.headers["content-disposition"])
+        return response.content
+
+    def test_two_independent_installations_share_files_only_and_repack_stably(self):
+        from dataclasses import replace
+        self.pack_selections()
+        self.registry.set_enabled(self.owner,"personal","study-sample",True,expected_revision=0)
+        items = self.installed_reviews()
+        archive = self.pack_bytes(items)
+        self.assertEqual(archive,self.pack_bytes(items[::-1]))
+        with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+            expected = {"pack-"+name+"/"+key:key for name,folder in (("study-sample","book"),("other","other"))
+                        for key in self.files if key.startswith(folder+"/") or key=="LICENSE"}
+            self.assertEqual(set(bundle.namelist()),set(expected))
+            for path,key in expected.items():
+                self.assertEqual(bundle.read(path),self.files[key].encode())
+        recipient = ImportTests()
+        self.addCleanup(recipient.doCleanups)
+        recipient.setUp()
+        recipient.owner = "recipient-002"
+        recipient.config = replace(recipient.config,local_subject=recipient.owner,local_username="recipient")
+        recipient.app = library.create_app(recipient.config)
+        recipient.app.state.skill_library.transport = httpx.MockTransport(recipient.native)
+        recipient.app.state.native_context_resolver.transport = httpx.MockTransport(recipient.native)
+        origin = recipient.config.authority_origin
+        with TestClient(recipient.app,base_url=origin) as recipient.client:
+            token,_ = recipient.app.state.gateway_sessions.issue(origin, "synthetic.native.session")
+            recipient.client.cookies.set(recipient.config.session_cookie, token)
+            recipient.headers = {"Origin":origin,"X-CSRF-Token":recipient.client.get("/gateway/auth/csrf").json()["csrfToken"]}
+            recipient.post("export-pack",dict(selections=items),409)
+            ticket = recipient.post("preview",dict(archive=encode(archive)))
+            self.assertEqual(len(ticket["paths"]),2)
+            for index,path in enumerate(ticket["paths"]):
+                choice = dict(token=ticket["token"],selected=path)
+                info = recipient.post("details",choice)
+                self.assertEqual(bool(info.get("inactiveFiles")),info["name"]=="other")
+                self.assertEqual(len(info["notices"]),2 if info["name"]=="other" else 1)
+                result = recipient.post("install",dict(choice,confirmed=True,licenses=["MIT"],
+                                        review=info["review"],**({"continueCollection":True} if index==0 else {})))
+                ticket = result.get("remaining")
+            self.assertFalse(recipient.current()["enabled"])
+            self.assertTrue(self.current()["enabled"])
+            self.assertNotEqual(self.current()["installationId"],recipient.current()["installationId"])
+            recipient.post("export-pack",dict(selections=items),409)
+            self.assertEqual(archive,recipient.pack_bytes(recipient.installed_reviews()))
+
+    def test_pack_changes_compete_per_leaf_and_preserve_unselected_work(self):
+        archive = self.pack_bytes(self.pack_selections())
+        other = self.registry.detail(self.owner,"other",workspace="personal")
+        original = self.current()
+        with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+            files = {path:bundle.read(path) for path in bundle.namelist()}
+        def review(text):
+            files["pack-study-sample/book/notes.txt"] = text
+            return self.review({"archive":encode(packed(files))})
+        left = review("A different example")
+        right = review("Independently edited example")
+        self.assertTrue(self.post("install",left)["staged"])
+        self.post("install",right,409)
+        self.assertEqual(self.current()["versionRef"],original["versionRef"])
+        self.assertEqual(self.current()["enabled"],original["enabled"])
+        self.assertEqual(len(self.current()["versions"]),2)
+        self.assertEqual(self.registry.detail(self.owner,"other",workspace="personal"),other)
+        # Reopening an already staged leaf cannot stage the same bytes twice.
+        info = self.post("details",self.preview({"archive":encode(packed({
+            **files,"pack-study-sample/book/notes.txt":"A different example"}))}))
+        self.assertIn("already",info["blocked"])
+
+    def test_pack_refuses_stale_duplicate_or_partial_reviews(self):
+        import skill_imports
+        items = self.pack_selections()
+        for bad in ([],items[:1],items*5,items[:1]*2,{},None):
+            self.post("export-pack",dict(selections=bad),400)
+        for bad in (items+[{}],items+[None],[items[0],dict(items[1],review=items[0]["review"])]):
+            self.post("export-pack",dict(selections=bad),409)
+        with patch("skill_imports.MAX_FILES",2):
+            self.post("export-pack",dict(selections=items),400)
+        pack = skill_imports.portable_pack
+        def changed(*args):
+            result = pack(*args)
+            self.registry.set_enabled(self.owner,"personal","other",True,expected_revision=0)
+            return result
+        with patch("skill_imports.portable_pack",side_effect=changed):
+            self.post("export-pack",dict(selections=items),409)
+        self.post("export-pack",dict(selections=items),409)
+
     def test_portable_export_is_scoped_deterministic_and_preserves_notices(self):
         self.files.update({"book/NOTICE":"Local attribution","book/data.txt":b"\x00\xff","book/scripts/example.py":"# example",
                            "other/personal.txt":"unrelated"})
@@ -577,6 +681,8 @@ class ImportTests(unittest.TestCase):
             action, = row["package"]["guidance"]["launcher"]["commands"]
             self.assertEqual(action["template"],"Compare $1 to $2.")
             self.assertNotIn("launcher", tutor)
+            for engine in ("tutor", "classroom"):
+                self.assertEqual(options(engine+"/actions"), [{**tutor, "launcher": {"commands":[action]}}])
         def destinations():
             inventory = self.client.get(base[:-1]+"?dt_workspace=").json()
             return next(row["availability"] for row in inventory["skills"] if row["id"]=="installed:study-sample")
