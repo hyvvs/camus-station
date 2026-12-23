@@ -298,7 +298,7 @@ def register_skill_library(app, config, session_dependency):
         if principal.origin != config.authority_origin or request.query_params:
             raise HTTPException(403, "Use Skills in General.")
         data = await instructions(request, limit=4096)
-        if (set(data) != {"skillId","installationId","revision","versionRef","target"}
+        if (set(data) - {"against"} != {"skillId","installationId","revision","versionRef","target"}
                 or type(data["revision"]) is not int or any(not isinstance(v,str) for k,v in data.items() if k != "revision")):
             raise HTTPException(400, "Choose an installed version in Skills.")
         owner, name = principal.owner_id, data["skillId"]
@@ -316,16 +316,22 @@ def register_skill_library(app, config, session_dependency):
                     if len(raw) > 160*1024:
                         raise HTTPException(413, "These instructions are too large to compare here.")
                     return raw.decode("utf-8-sig"), launcher(package)
-                (old, before), (new, after) = read(row["versionRef"]), read(data["target"])
+                # The active pin and revision still guard the entire comparison.
+                # A second stored reference only changes the left-hand side.
+                baseline = data.get("against", row["versionRef"])
+                changes = registry.changes(owner, name, data["target"], against=data.get("against"))
+                (old, before), (new, after) = read(baseline), read(data["target"])
                 from skill_imports import origin_for
                 pins = {}
-                for key, ref in [("current",row["versionRef"]), ("proposed",data["target"])]:
+                for key, ref in [("current",baseline), ("proposed",data["target"])]:
                     origin = origin_for(registry, owner, dict(row, versionRef=ref))
                     if origin and origin.pin():
                         pins[key] = origin.pin()
             if require_gateway_session(request).session_hash != principal.session_hash:
                 raise HTTPException(401, "Session changed. Reopen Skills.")
             result = {"current":old,"proposed":new}
+            if "against" in data:
+                result["comparison"] = dict(changes, against=baseline)
             if pins:
                 result["sources"] = pins
             if before is not None or after is not None:

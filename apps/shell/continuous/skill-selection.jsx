@@ -1,4 +1,5 @@
 "use client";
+import {watchWorkspace} from "../lib/skill-history.mjs";
 import {createContext,useContext,useLayoutEffect,useRef,useState} from "react";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {PickerCommands} from "./hub-proposal.jsx";
@@ -13,23 +14,15 @@ export function usePackageCatalog(engine) {
   const [guidance,setGuidance]=useState([]);
   const workspace=activeWorkspaceId();
   useLayoutEffect(()=>{
-    let generation=0;
     setGuidance([]);
     if(!engine || workspace!=="")return;
-    async function read(){
-      const ticket=++generation;
-      try {
-        const rows=await gatewayGet("/skill-library/guidance/"+engine+"/actions");
-        if(ticket===generation && Array.isArray(rows))setGuidance(rows.map(row=>({
-          ...row,name:engine==="tutor"?row.title:row.id,source:engine==="tutor"?"account":"user",
-          description:"Camus · "+(row.description || "Reviewed instructions"),camusPackage:true,hasConstraints:false
-        })));
-      } catch {if(ticket===generation)setGuidance([]);}
-    }
-    void read();
-    const events=["camus:skills-changed","camus:skills-refresh","focus","online"];
-    events.forEach(key=>window.addEventListener(key,read));
-    return ()=>{generation++;events.forEach(key=>window.removeEventListener(key,read));};
+    return watchWorkspace(async signal=>{
+      const rows=await gatewayGet("/skill-library/guidance/"+engine+"/actions",signal);
+      if(!signal.aborted)setGuidance(rows.map(row=>({
+        ...row,name:engine==="tutor"?row.title:row.id,source:engine==="tutor"?"account":"user",
+        description:"Camus · "+(row.description || "Reviewed instructions"),camusPackage:true,hasConstraints:false
+      })));
+    },()=>setGuidance([]),{shared:true,skills:true});
   },[engine,workspace]);
   return guidance;
 }
@@ -94,7 +87,6 @@ export function useSkillSelection(engine, context, onPick) {
   };
   function commands(visible,filter,selected=[],close){
     const choices=visible.filter(row=>row.camusPackage && row.launcher?.commands?.length && !selected.includes(row.id));
-    if(!choices.length)return null;
     return <PickerCommands key={filter} engine={engine} filter={filter} choices={choices} onAdd={(row,decision,text)=>{
       if(engine==="tutor"){latest.current(row,decision);close?.();}
       else latest.current({...row,camusVersion:decision.versionRef,camusTopic:text});

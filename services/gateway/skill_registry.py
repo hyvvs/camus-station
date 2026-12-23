@@ -674,13 +674,16 @@ class SkillRegistry:
                 raise
             return self.detail(owner, key)
 
-    def changes(self, owner, skill_id, target):
+    def changes(self, owner, skill_id, target, *, against=None):
         """Describe registered versions without serving their private contents."""
         with _LOCK:
             row = self._read_record(owner, skill_id)
             if target not in row["versions"] or target == row["activeVersionRef"]:
                 raise RegistryConflict("choose another registered version")
-            current = self._version_metadata(owner, skill_id, row["activeVersionRef"])
+            if against is not None and (against == target or against == row["activeVersionRef"]
+                                        or against not in row["versions"]):
+                raise RegistryConflict("choose another saved comparison version")
+            current = self._version_metadata(owner, skill_id, against or row["activeVersionRef"])
             proposed = self._version_metadata(owner, skill_id, target)
             old, new = current["files"], proposed["files"]
             def licenses(meta):

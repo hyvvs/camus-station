@@ -36,7 +36,7 @@ async function run(base,out,sid){
         await panel.locator(":scope > summary").click();
         await status(panel,"Blocked here");
       }
-      const controls=panel.locator(["version-actions","incoming"].includes(name)?"pre:visible,code:visible":"summary:visible,button:visible");
+      const controls=panel.locator(["version-actions","incoming","competing"].includes(name)?"pre:visible,code:visible,select:visible":"summary:visible,button:visible");
       const target=name==="incoming"?panel.getByText("Installed",{exact:true}):name==="pins"?panel.getByText("a".repeat(40),{exact:true}):name==="search"?panel.getByLabel("Public GitHub search"):
         name==="inactive-files"?panel.getByText("Python · 24 bytes",{exact:true}):controls.last();
       await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
@@ -199,6 +199,38 @@ async function run(base,out,sid){
     await open();
     await button(page,"Review update");
     await button(page,"Cancel");
+    await button(page,"Add skill");
+    if(!await importer.evaluate(n=>n.open))await importer.locator(":scope > summary").click();
+    await archive.setInputFiles(path.join(out,"alternate-update.zip"));
+    await importer.getByLabel("MIT",{exact:true}).check();
+    await importer.getByLabel(/I verified the origin/).check();
+    const staged=page.waitForResponse(r=>r.request().method()==="GET" && r.url().includes("/skill-library?"));
+    await button(importer,"Stage update");
+    await staged;
+    await status(page,"study-sample · Update staged for review.");
+    await open();
+    const reviews=page.getByRole("button",{name:/^Review update · /});
+    await reviews.nth(1).waitFor();
+    assert.equal(new Set(await reviews.allTextContents()).size,2);
+    await reviews.nth(1).click();
+    const baseline=comparison.getByRole("combobox",{name:"Compare with"});
+    await baseline.selectOption({index:1});
+    await button(comparison,"Compare instructions");
+    await status(comparison,"Saved version");
+    assert.equal(await comparison.getByText("Contrast",{exact:true}).count(),0);
+    await button(comparison,"Show all actions");
+    assert.equal(await comparison.getByText("Contrast",{exact:true}).count(),2);
+    await button(comparison,"Hide unchanged actions");
+    assert.deepEqual((await comparison.locator("pre").allTextContents()).map(text=>text.split("\n").at(-1)),
+      ["Ask for a second example.","Use a contrasting example."]);
+    await checkLayout(comparison,"competing");
+    await baseline.selectOption({index:0});
+    await button(comparison,"Compare instructions");
+    await status(comparison,"Current version");
+    assert.deepEqual((await comparison.locator("pre").allTextContents()).map(text=>text.split("\n").at(-1)),
+      ["Ask for a worked example.","Use a contrasting example."]);
+    await button(page,"Cancel");
+    console.log("Compared two staged alternatives and the active copy without switching");
     await button(page,"Enable in General");
     await status(page,"study-sample · Enabled in General.");
     const general=page.locator("#skill-permissions:visible");
@@ -247,6 +279,29 @@ async function run(base,out,sid){
     await invitation.getByLabel(/^Argument 2/).fill("a second idea");
     const rendered="Contrast a first idea with a second idea.";
     await invitation.getByText(rendered,{exact:true}).waitFor();
+    async function changedWhileEditing(form,engine,preview,label){
+      const url=base+"/gateway/skill-library/guidance/"+engine+"/actions";
+      const changed=form.getByText("This skill changed or is unavailable. Your draft is kept here.",{exact:true});
+      const refresh=()=>page.evaluate(()=>window.dispatchEvent(new Event("camus:skills-refresh")));
+      const rows=await page.evaluate(async url=>(await fetch(url)).json(),url);
+      assert(rows.length>0);
+      // Test both a changed pin and a real withdrawal from the catalogue.
+      await page.route(url,route=>route.fulfill({json:label==="invitation"?
+        rows.map(row=>({...row,versionRef:"sha256:"+"e".repeat(64)})):[]}));
+      try{
+        await refresh();
+        await changed.waitFor();
+        assert(!await form.getByRole("button",{name:"Add to draft"}).isEnabled());
+        await status(form,preview);
+        await page.screenshot({path:path.join(out,"changed-"+label+".png")});
+      }finally{await page.unroute(url);}
+      await refresh();
+      await changed.waitFor({state:"detached"});
+      await status(form,preview);
+      assert(await form.getByRole("button",{name:"Add to draft"}).isEnabled());
+      console.log("Draft retained during replacement and recovery",label);
+    }
+    await changedWhileEditing(invitation,"tutor",rendered,"invitation");
     await action.selectOption("");
     await invitation.getByLabel("Study topic").fill("/book:check_notes --help");
     await invitation.getByText("--source_book",{exact:true}).waitFor();
@@ -302,6 +357,7 @@ async function run(base,out,sid){
       const bounds=await action.boundingBox();
       assert(bounds && bounds.y>=0 && bounds.y+bounds.height<=900);
       const engine=await commands.locator("[data-camus-skill-offer]").getAttribute("data-camus-skill-offer");
+      await changedWhileEditing(commands,engine,grouped,engine);
       console.log("Direct picker locale",engine,await page.locator("html").getAttribute("lang"));
       await page.screenshot({path:path.join(out,"direct-"+engine+".png")});
       const approval=gate();
@@ -571,6 +627,16 @@ async function run(base,out,sid){
     await status(access,"Blocked here");
     await status(menu.locator(":scope > summary"),"Blocked");
     await checkLayout(access,"chat");
+    const saved=await page.evaluate(async id=>(await (await fetch("/gateway/skill-chats/native/"+id)).json()).chat,sid);
+    assert.equal(saved.blocked,true);
+    await go("/skill-chat?id="+encodeURIComponent(saved.chatId));
+    await button(page,"View saved conversation");
+    const badge=menu.locator(":scope > summary");
+    await status(badge,"Blocked");
+    assert.equal(new URL(page.url()).pathname,"/chat/"+sid);
+    await badge.click();
+    await access.locator(":scope > summary").click();
+    await status(access,"Blocked here");
     await button(access,"Allow");
     await status(access,"Allowed here");
     await page.reload({waitUntil:"domcontentloaded"});
@@ -578,6 +644,28 @@ async function run(base,out,sid){
     await menu.locator(":scope > summary").click();
     await access.locator(":scope > summary").click();
     await status(access,"Allowed here");
+    const second=await browser.newPage({serviceWorkers:"block",locale:"en-US"});
+    await second.route("**/*",route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+    try{
+      await second.goto(base+"/chat/"+sid+"?dt_workspace=",{waitUntil:"domcontentloaded"});
+      const other=second.locator(".camus-skill-menu:visible");
+      await status(other.locator(":scope > summary"),"Socratic tutor");
+      await other.locator(":scope > summary").click();
+      const grants=other.locator("details").filter({has:second.getByText("Skill permissions",{exact:true})});
+      await grants.locator(":scope > summary").click();
+      await button(grants,"Block in this chat");
+      await status(grants,"Blocked here");
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true})));
+      await status(badge,"Blocked");
+      await status(access,"Blocked here");
+      await page.screenshot({path:path.join(out,"reopened-permissions.png")});
+      await button(grants,"Allow");
+      await status(grants,"Allowed here");
+      await page.evaluate(()=>window.dispatchEvent(new Event("focus")));
+      await status(access,"Allowed here");
+      await badge.getByText("Blocked",{exact:true}).waitFor({state:"detached"});
+    }finally{await second.close();}
+    console.log("Verified reopening a blocked conversation and refreshing after another session changed access");
     console.log("Verified Skills, Settings and Chat grants, withdrawal, cancellation and reload at three widths");
   }catch(error){
     await page.screenshot({path:path.join(out,"permissions-failure.png")}).catch(()=>{});

@@ -119,6 +119,121 @@ class ImportTests(unittest.TestCase):
                 self.assertEqual(change.status_code, 200, change.text)
                 previous = new
 
+    def test_competing_updates_compare_in_both_directions_without_changing_activation(self):
+        self.post("install", self.review())
+        active = self.current()["versionRef"]
+        self.files["book/SKILL.md"] += "\nFirst candidate"
+        first_text = self.files["book/SKILL.md"]
+        first = self.review()
+        self.files["book/SKILL.md"] = first_text.replace("First", "Second")
+        self.files["LICENSE"] += "\nUpdated notice"
+        self.files["book/extra.txt"] = "Private reference. Do not send."
+        second = self.review()
+        self.post("install", first)
+        self.post("install", second, 409)
+        self.assertEqual(len(self.current()["versions"]), 2)
+        self.post("install", self.review())
+        now = self.current()
+        self.assertEqual(now["versionRef"], active)
+        a, b = now["versions"][-2:]
+        endpoint = "/gateway/skill-library/packages/"
+        guard = {k:now[k] for k in ("skillId","installationId","versionRef","revision")}
+        def compare(before, after, code=200):
+            result = self.client.post(endpoint+"compare", headers=self.headers,
+                                      json=dict(guard, against=before, target=after))
+            self.assertEqual(result.status_code, code, result.text[:160])
+            self.assertNotIn("Private reference", result.text)
+            if code != 200:
+                self.assertNotIn("candidate", result.text)
+            return result.json()
+        for bad in [active, b, "missing"]:
+            compare(bad, b, 409)
+        compare(None, b, 400)
+        forward, reverse = compare(a, b), compare(b, a)
+        self.assertEqual(forward["current"], first_text)
+        self.assertEqual(forward["proposed"], reverse["current"])
+        self.assertEqual(reverse["proposed"], first_text)
+        self.assertTrue(forward["comparison"]["noticesChanged"])
+        self.assertEqual(forward["comparison"]["modified"], 1)
+        self.assertEqual(forward["comparison"]["added"], 1)
+        self.assertEqual(reverse["comparison"]["removed"], 1)
+        self.assertEqual(self.current(), now)
+        def switch(target):
+            return self.client.post(endpoint+"manage", headers=self.headers, json=dict(
+                action="switch", target=target, skillId=now["skillId"], installationId=now["installationId"],
+                revision=now["revision"], scopeRevision=now["enablementRevision"]))
+        self.assertEqual(switch(a).status_code, 200)
+        compare(a, b, 409)
+        self.assertEqual(switch(b).status_code, 409)
+        self.assertEqual(self.current()["versionRef"], a)
+        self.assertEqual(self.current()["versions"], now["versions"])
+
+    def test_independent_pack_updates_racing_to_switch_keep_every_saved_copy(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from skill_registry import RegistryConflict
+
+        original = self.pack_bytes(self.pack_selections())
+        active = self.current()["versionRef"]
+        candidates = {}
+        for direction in ("North", "South"):
+            peer = ImportTests()
+            peer.setUp()
+            self.addCleanup(peer.doCleanups)
+            peer.files["book/SKILL.md"] += "\n" + direction
+            archive = peer.pack_bytes(peer.pack_selections())
+            self.assertTrue(self.post("install", self.review({"archive": encode(archive)}))["staged"])
+            candidates[self.current()["versions"][-1]] = archive
+        row = self.current()
+        self.assertEqual(len(candidates), 2)
+        self.assertEqual(original, self.pack_bytes(self.installed_reviews()))
+        a, b = candidates
+        compare = {k:row[k] for k in ("skillId","installationId","versionRef","revision")}
+        # A fresh gateway over the saved app directory can reconstruct the
+        # comparison without the browser's import tickets or the first session.
+        origin = self.config.authority_origin
+        def reopened():
+            app = library.create_app(self.config)
+            app.state.skill_library.transport = httpx.MockTransport(self.native)
+            app.state.native_context_resolver.transport = httpx.MockTransport(self.native)
+            with TestClient(app, base_url=origin) as client:
+                session, _ = app.state.gateway_sessions.issue(origin, "synthetic.native.session")
+                client.cookies.set(self.config.session_cookie, session)
+                csrf = client.get("/gateway/auth/csrf").json()["csrfToken"]
+                return client.post("/gateway/skill-library/packages/compare",
+                                   headers={"Origin":origin,"X-CSRF-Token":csrf},
+                                   json=dict(compare, against=a, target=b))
+        compared = reopened()
+        self.assertEqual(compared.status_code, 200)
+        self.assertIn("North", compared.json()["current"])
+        self.assertIn("South", compared.json()["proposed"])
+        ready = Barrier(2, timeout=10)
+        def switch(snapshot, target):
+            store = SkillRegistry(self.config.state_dir / "skills")
+            return store.manage(self.owner, "personal", snapshot["skillId"], action="switch", target=target,
+                                installation_id=snapshot["installationId"], expected_revision=snapshot["revision"],
+                                scope_revision=snapshot["enablementRevision"])
+        def compete(target):
+            ready.wait()
+            try:
+                return switch(row, target)["versionRef"]
+            except RegistryConflict:
+                return None
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(compete, candidates))
+        self.assertEqual(outcomes.count(None), 1)
+        winner = self.current()["versionRef"]
+        self.assertIn(winner, outcomes)
+        self.assertEqual(reopened().status_code, 409)
+        self.assertEqual(candidates[winner], self.pack_bytes(self.installed_reviews()))
+        # The losing choice must still be reviewable and recoverable from disk.
+        other = b if winner == a else a
+        for ref, archive in ((other, candidates[other]), (active, original)):
+            restored = switch(self.current(), ref)
+            self.assertFalse(restored["enabled"])
+            self.assertEqual(restored["versions"], row["versions"])
+            self.assertEqual(archive, self.pack_bytes(self.installed_reviews()))
+
     def test_installed_text_comparison_never_switches_versions(self):
         self.post("install", self.review())
         old = self.current()

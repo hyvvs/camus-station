@@ -352,7 +352,8 @@ for(const key of keys){
             from check_skill_packages import verify_starter
             def check_permissions(sid):
                 import zipfile
-                for name,prompt in (("sample","Ask for a worked example."),("change","Ask for a second example.")):
+                for name,prompt in (("sample","Ask for a worked example."),("change","Ask for a second example."),
+                                    ("alternate-update","Use a contrasting example.")):
                     with zipfile.ZipFile(out/(name+".zip"),"w") as archive:
                         if name == "sample":
                             archive.writestr("other/run.py", "INACTIVE_FIXTURE_CONTENT")

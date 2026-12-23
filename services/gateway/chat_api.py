@@ -149,14 +149,18 @@ def make_chat_router(require_session, require_csrf):
         return origin+"/gateway/auth/sso/start?target=tutor&dest="+quote("chat/"+sid,safe="")
 
     def projected(registry,owner,row,policy):
-        result=[]
+        result, receipts = [], []
         for binding in row["bindings"]:
             if binding["skillId"]!=SKILL:raise HTTPException(409,"This conversation skill needs its native adapter")
             if binding["status"] == "active":
                 current = registry.detail(owner, SKILL, workspace=WORKSPACE)
                 if not current["enabled"] or current["versionRef"] != binding["versionRef"]:
                     raise HTTPException(409, "This conversation’s skill is no longer enabled at its saved version.")
-                check_launch(policy, owner, row["chatId"], binding["versionRef"])
+                skill = ReviewedSkill(SKILL, binding["versionRef"], frozenset(), starter_pack=True)
+                decision, stamps = policy.job_decision(owner, WORKSPACE, row["chatId"], skill)
+                if decision.status != "approved":
+                    raise HTTPException(409, "Socratic tutor is blocked. Review skill permissions to continue.")
+                receipts.append((current["installationId"], current["enablementRevision"], stamps))
                 body=verified(registry,owner,binding["versionRef"])
             else:
                 # A paused projection never loads a body. Keep pause and detach
@@ -164,16 +168,35 @@ def make_chat_router(require_session, require_csrf):
                 body=""
             from deeptutor_client import SOCRATIC_NATIVE
             result.append({**binding,"nativeName":SOCRATIC_NATIVE,"bodySha256":hashlib.sha256(body.encode()).hexdigest()})
-        return result
+        return result, receipts
 
-    async def project(request,principal,row):
+    async def project(request,principal,row,previous=None):
         registry,chats,policy,_=stores(request)
         tutor=native(request,principal)
+        secret = request.app.state.gateway_config.internal_secret
+        def snapshot():
+            if require_session(request).session_hash != principal.session_hash:
+                raise HTTPException(401, "Session changed. Reopen the conversation.")
+            try:
+                return projected(registry, principal.owner_id, row, policy)
+            except (SkillNotFound, OSError, ValueError):
+                raise HTTPException(409, "Review the installed skill in Skills. Your conversation is saved.") from None
+
+        bindings, receipts = snapshot()
+        sid = await tutor.open_native(row, bindings, secret)
         try:
-            bindings = projected(registry, principal.owner_id, row, policy)
-        except (SkillNotFound, OSError, ValueError):
-            raise HTTPException(409, "Review the installed skill in Skills. Your conversation is saved.") from None
-        sid=await tutor.open_native(row,bindings,request.app.state.gateway_config.internal_secret)
+            # Reapproval during the native call must not revive the older
+            # request. Compare withdrawal stamps and activation, not just IDs.
+            if snapshot() != (bindings, receipts):
+                raise HTTPException(409, "Skill access changed. Reopen this conversation.")
+        except HTTPException as error:
+            if (error.status_code == 409 and previous and previous.get("nativeSessionId") == sid
+                    and all(item["status"] == "paused" for item in previous["bindings"])):
+                # A failed resume/attach must not leave the native projection
+                # active while the original saved selection is still inactive.
+                passive, _ = projected(registry, principal.owner_id, previous, policy)
+                await tutor.open_native(previous, passive, secret)
+            raise
         chats.bind_upstream_session(principal.owner_id,WORKSPACE,row["chatId"],sid)
         return {**row_public(chats.get(principal.owner_id,WORKSPACE,row["chatId"])),"href":href(request,sid)}
 
@@ -216,13 +239,21 @@ def make_chat_router(require_session, require_csrf):
     @router.get("/native/{session_id}")
     def native_binding(session_id:str,request:Request,principal=Depends(require_session)):
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,160}",session_id):raise HTTPException(400,"Invalid conversation")
-        _,chats,policy,_=stores(request)
+        registry,chats,policy,_=stores(request)
         rows=[row for row in chats.list(principal.owner_id,WORKSPACE) if row.get("nativeSessionId")==session_id]
         if not rows:
             return {"chat":None}
         result = row_public(rows[0])
         for item in rows[0]["bindings"]:
             if item["skillId"] == SKILL:
+                try:
+                    active = registry.detail(principal.owner_id, SKILL, workspace=WORKSPACE)
+                    if not active["enabled"] or active["versionRef"] != item["versionRef"]:
+                        raise ValueError
+                    verified(registry, principal.owner_id, item["versionRef"])
+                except (SkillNotFound, HTTPException, OSError, ValueError):
+                    result.update(blocked=True, unavailable=True)
+                    continue
                 try:
                     check_launch(policy, principal.owner_id, result["chatId"], item["versionRef"])
                 except (HTTPException, OSError, ValueError):
@@ -250,7 +281,7 @@ def make_chat_router(require_session, require_csrf):
                 # Project first, then commit the canonical revision under the
                 # same per-chat lock used by legacy sends/opening. No transcript
                 # mutation or duplicate model turn is involved.
-                await project(request,principal,proposed)
+                await project(request,principal,proposed,previous=row)
                 changed=chats.change(owner,WORKSPACE,chat_id,revision=row["revision"],action=value.action,skill_id=SKILL,
                     version_ref=proposed["bindings"][0]["versionRef"] if value.action=="attach" else None)
                 return row_public(changed)

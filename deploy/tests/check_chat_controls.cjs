@@ -1074,6 +1074,15 @@ async function run(base, out) {
     const available=await (await ready).json();
     assert(available.skills.some(r=>r.name===handle),"Second session missing the installed skill");
     const candidate=second.getByRole("listitem").filter({has:second.getByRole("heading",{name:handle,exact:true})});
+    const nativeEdit=async (description,client=second)=>{
+      const status=await client.evaluate(async ({handle,description})=>{
+        const res=await fetch("/native/tutor/api/skills/"+handle+"?dt_workspace=",{
+          method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({description})
+        });
+        return res.status;
+      },{handle,description});
+      assert.equal(status,200);
+    };
     second.setDefaultTimeout(14000);
     try {
       await candidate.getByRole("button",{name:"Use in Chat"}).click();
@@ -1106,6 +1115,20 @@ async function run(base, out) {
         }
         await second.setViewportSize({width:1280,height:720});
       }
+      // Edit the real disposable copy in the first session while the second
+      // still has a question and study options. No submission is needed.
+      const blocked=offer.getByText("This skill changed or is unavailable. Your draft is kept here.",{exact:true});
+      const refreshOffer=()=>second.evaluate(()=>window.dispatchEvent(new Event("focus")));
+      await nativeEdit("Another session changed this skill.",page);
+      await refreshOffer();
+      await blocked.waitFor();
+      assert(!await offer.getByRole("button",{name:"Add to draft"}).isEnabled());
+      assert.equal(await input.inputValue(),"Keep existing text");
+      assert.equal(await offer.getByLabel("Compare with").inputValue(),"oil");
+      await nativeEdit("Compare observations and examples.",page);
+      await refreshOffer();
+      await blocked.waitFor({state:"detached"});
+      console.log("A native edit from another session paused the personal invitation and kept both drafts");
       await checkOffer(offer,"chat");
       assert.equal(await offer.getByLabel("Compare with").inputValue(),"oil");
       assert.equal(await offer.getByRole("combobox",{name:"Current level",exact:true}).inputValue(),"beginner");
@@ -1123,8 +1146,11 @@ async function run(base, out) {
         await candidate.getByRole("button",{name:"Use in Classroom"}).click();
         await second.getByTestId("workspace-tour-skip").click();
         const draft=second.getByTestId("pro-launch-prompt");
-        await draft.fill("Keep my question");
         const confirm=second.locator('[data-camus-skill-offer="classroom"]:visible');
+        await draft.fill("Keep my question /"+handle+" ");
+        await confirm.getByText("Already in this draft",{exact:true}).waitFor();
+        assert.equal(await confirm.getByRole("button",{name:"Add to draft"}).count(),0);
+        await draft.fill("Keep my question");
         await confirm.getByLabel("Study topic").fill("What makes ice expand? --mode quiz --count 3");
         await confirm.getByLabel("Draft preview").waitFor();
         await checkOffer(confirm,"classroom");
@@ -1147,15 +1173,6 @@ async function run(base, out) {
       await second.screenshot({path:path.join(out,"handoff-failure.png")}).catch(()=>{});
       throw error;
     }
-    const nativeEdit=async description=>{
-      const status=await second.evaluate(async ({handle,description})=>{
-        const res=await fetch("/native/tutor/api/skills/"+handle+"?dt_workspace=",{
-          method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({description})
-        });
-        return res.status;
-      },{handle,description});
-      assert.equal(status,200);
-    };
     await nativeEdit("Temporary native description.");
     await option.click();
     const useEdit=menu.getByRole("button",{name:/^Use this edit/});

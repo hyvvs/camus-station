@@ -1,4 +1,5 @@
 "use client";
+import {watchWorkspace} from "../lib/skill-history.mjs";
 
 import {useEffect, useRef, useState} from "react";
 import {ShieldCheck} from "lucide-react";
@@ -88,7 +89,7 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
   const [open,setOpen]=useState(expanded),[attempt,reload]=useState(0);
   const [review,show]=useState(null),[pending,confirm]=useState(null);
   const [busy,working]=useState(false),[error,warn]=useState(""),[note,announce]=useState("");
-  const generation=useRef(0);
+  const generation=useRef(0),writing=useRef(false),shown=useRef(null);
 
   useEffect(()=>{
     if(inline) return;
@@ -104,27 +105,20 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
 
   useEffect(()=>{
     if(!open)return;
-    const controller=new AbortController();
-    async function read(event){
-      if(document.hidden || event?.detail===panel.current)return;
+    confirm(null);warn("");show(null);shown.current=null;
+    const stop=watchWorkspace(async signal=>{
+      if(writing.current)return;
       const ticket=++generation.current;
-      confirm(null);warn("");show(null);
-      try {
-        const value=await gatewayPost("/skill-library/permissions/review",{chatId},false,controller.signal);
-        if(ticket===generation.current)show(value);
-      } catch {
-        if(ticket===generation.current)warn("Couldn’t load skill permissions.");
-      }
-    }
-    void read();
-    const events=["camus:skills-refresh","camus:permissions-changed","pageshow","online"];
-    events.forEach(event=>window.addEventListener(event,read));
-    document.addEventListener("visibilitychange",read);
-    return ()=>{
-      generation.current++;controller.abort();
-      events.forEach(event=>window.removeEventListener(event,read));
-      document.removeEventListener("visibilitychange",read);
-    };
+      const value=await gatewayPost("/skill-library/permissions/review",{chatId},false,signal);
+      if(signal.aborted || ticket!==generation.current)return;
+      if(shown.current!==value.review){confirm(null);announce("");}
+      shown.current=value.review;
+      show(value);warn("");
+    },()=>{
+      generation.current++;
+      shown.current=null;confirm(null);announce("");show(null);warn("Couldn’t load skill permissions.");
+    },{shared:true,skills:true});
+    return ()=>{generation.current++;stop();};
   },[open,attempt,chatId,revision]);
 
   async function save(decision,skillId=null) {
@@ -133,13 +127,13 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
       confirm({decision,skillId});announce("");return;
     }
     const ticket=++generation.current;
-    confirm(null);warn("");announce("");working(true);
+    writing.current=true;confirm(null);warn("");announce("");working(true);
     try {
       const updated=await gatewayPost("/skill-library/permissions/decide",{
         chatId,skillId:skillId==="" ? null : skillId,decision:({"worker-allow":"always-allow","card-allow":"always-allow","save-allow":"always-allow","channel-allow":"always-allow","channel-save":"always-allow","worker-revoke":"revoke","allow-guidance":"always-allow","agent-always":"always-allow","agent-block":"revoke"})[decision] || decision,review:review.review
       });
       if(ticket===generation.current){
-        show(updated);announce("Permission saved.");onSaved?.(updated);
+        shown.current=updated.review;show(updated);announce("Permission saved.");onSaved?.(updated);
       }
       window.dispatchEvent(new Event("camus:skills-changed"));
       window.dispatchEvent(new CustomEvent("camus:permissions-changed",{detail:panel.current}));
@@ -148,7 +142,7 @@ export function SkillAccess({chatId=null, inline=false, expanded=false, onSaved,
         show(null);
         warn(e.status===409?"Access or the installed version changed. Review it again.":"Couldn’t confirm the change. Check the saved permissions.");
       }
-    } finally {working(false);}
+    } finally {writing.current=false;working(false);}
   }
   const action=(id,label,skillId=null)=><button type="button" disabled={busy}
     onClick={()=>save(id,skillId)}>{label}</button>;

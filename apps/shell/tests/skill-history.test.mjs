@@ -1,7 +1,57 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {conversationOutputs,originals,outputMessages,runPage,timeline} from "../lib/skill-history.mjs";
+import {conversationOutputs,originals,outputMessages,runPage,timeline,watchWorkspace} from "../lib/skill-history.mjs";
 import {pageRequest,plainReply,studyDocument} from "../lib/study-page.mjs";
+
+test("Skill changes supersede open reads and only visible connected sessions poll",async t=>{
+  const win=new EventTarget(),doc=new EventTarget(),timers=new Map();
+  globalThis.window=win;
+  globalThis.document=doc;
+  t.mock.method(globalThis,"setTimeout",(fn,ms)=>{timers.set(fn,ms);return fn;});
+  t.mock.method(globalThis,"clearTimeout",fn=>timers.delete(fn));
+  const idle=()=>new Promise(resolve=>setImmediate(resolve));
+  const calls=[],shown=[];
+  const unsubscribe=watchWorkspace(signal=>new Promise(resolve=>{
+    const value=calls.length;
+    calls.push({signal,finish(){if(!signal.aborted)shown.push(value);resolve();}});
+  }),()=>shown.push(null),{shared:true,skills:true});
+  t.after(()=>{unsubscribe();delete globalThis.window;delete globalThis.document;});
+  await idle();
+  win.dispatchEvent(new Event("camus:skills-changed"));
+  await idle();
+  assert(calls[0].signal.aborted);
+  calls[1].finish();
+  calls[0].finish();
+  await idle();
+  assert.deepEqual(shown,[1]);
+  assert.deepEqual([...timers.values()],[15000]);
+  [...timers.keys()][0]();
+  await idle();
+  assert.equal(calls.length,3);
+  win.dispatchEvent(new Event("offline"));
+  calls[2].finish();
+  win.dispatchEvent(new Event("focus"));
+  win.dispatchEvent(new Event("camus:skills-refresh"));
+  await idle();
+  assert.deepEqual(shown,[1,null]);
+  assert.equal(timers.size,0);
+  doc.hidden=true;
+  win.dispatchEvent(new Event("online"));
+  await idle();
+  assert.equal(calls.length,3);
+  doc.hidden=false;
+  doc.dispatchEvent(new Event("visibilitychange"));
+  await idle();
+  assert.equal(calls.length,4);
+  calls[3].finish();
+  await idle();
+  assert.deepEqual(shown,[1,null,3]);
+  unsubscribe();
+  win.dispatchEvent(new Event("pageshow"));
+  await idle();
+  assert.equal(calls.length,4);
+  assert.equal(timers.size,0);
+});
 
 test("Cross-chat pages read distinct scoped originals with bounded concurrency and isolate denials",async t=>{
   const scope="ws_a",signal=new AbortController().signal;

@@ -73,7 +73,7 @@ export function PackageActions({form}){
   </div>);
 }
 
-function ChangedActions({form,other}){
+export function ChangedActions({form,other}){
   if(!form)return <PackageActions form={form}/>;
   const commands=form.commands.filter(action=>!other?.commands?.some(entry=>
     entry.name===action.name && JSON.stringify(entry)===JSON.stringify(action)));

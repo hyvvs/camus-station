@@ -373,6 +373,27 @@ class PersonalSkills(unittest.TestCase):
         self.assertEqual(len(self.rows()), 2)
         self.assertEqual(self.created, ["tutor", "classroom"])
 
+    def test_simultaneous_native_edits_preserve_both_copies_and_require_fresh_selection(self):
+        self.install()
+        for engine in ("tutor", "classroom"):
+            path = "/api/skills/my-review" if engine == "tutor" else "/api/agent/skills/usk_personal"
+            for independent in (False, True):
+                options = {}
+                if independent:
+                    options["confirm"] = self.choose(engine)["confirm"]
+                changed = self.saved[engine] + "\nSecond editor"
+                def edit(request):
+                    reply = self.native(request)
+                    if request.url.path == path:
+                        self.saved[engine] = changed
+                    return reply
+                self.app.state.skill_library.transport = httpx.MockTransport(edit)
+                self.choose(engine, code=409, **options)
+                self.app.state.skill_library.transport = httpx.MockTransport(self.native)
+                self.assertEqual(self.saved[engine], changed)
+                self.assertEqual(self.choose(engine)["review"], "changed")
+        self.assertEqual(self.created, ["tutor", "classroom"])
+
     def test_workspace_confirmation_tracks_grants_and_rechecks_after_version_lookup(self):
         self.install()
         self.saved["tutor"] = self.saved["tutor"] + "Independent edit"

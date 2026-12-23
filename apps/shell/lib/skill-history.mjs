@@ -61,7 +61,7 @@ async function current(url,signal){
 
 // Only keep a subscription for a visible, open named workspace. Each new
 // check supersedes any previous in-flight read, even if its fetch ignores abort.
-export function watchWorkspace(read,deny,{initial=true,shared=false}={}){
+export function watchWorkspace(read,deny,{initial=true,shared=false,skills=false}={}){
   let pending=null, timer, deadline, closed=false, disconnected=false;
   function stop(){
     clearTimeout(deadline);
@@ -107,6 +107,7 @@ export function watchWorkspace(read,deny,{initial=true,shared=false}={}){
   function online(){disconnected=false;refresh();}
   const events={focus:refresh,pageshow:refresh,online,offline,pagehide:suspend,
     "camus:skills-refresh":refresh};
+  if(skills)events["camus:skills-changed"]=refresh;
   for(const [key,fn] of Object.entries(events))window.addEventListener(key,fn);
   document.addEventListener("visibilitychange",visible);
   if(initial)refresh();

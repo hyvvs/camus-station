@@ -7,7 +7,7 @@ import {OriginalHistory} from "./skill-history.jsx";
 import {watchWorkspace} from "../lib/skill-history.mjs";
 import {GeneratedLinks,WorkspaceHistoryContext} from "./skill-artifacts.jsx";
 import {SaveCopy,SavedItems,downloadText,saveMarkdown} from "./saved-skills.jsx";
-import PackageImport,{PackExport,PackageActions} from "./skill-import.jsx";
+import PackageImport,{PackExport,PackageActions,ChangedActions} from "./skill-import.jsx";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
@@ -440,26 +440,41 @@ function PersonalSkill({inventory,onDone,onRefresh,visible,history,update,add}) 
   </form></>;
 }
 
+const shortRef=value=>value.replace(/^sha256:/,"").slice(0,12);
+
 function CompareVersions({row,target}){
+  const [against,base]=useState(""),[allActions,expand]=useState(false);
+  const alternatives=row.package.versions.filter(version=>version.versionRef!==target);
   const [detail,show]=useState(null), [error,warn]=useState(""), [busy,work]=useState(false);
   async function compare(){
     const {skillId,installationId,revision}=row.package;
     work(true);warn("");
     try{show(await gatewayPost("/skill-library/packages/compare",{
-      skillId,installationId,revision,versionRef:row.versionRef,target
+      skillId,installationId,revision,versionRef:row.versionRef,target,...(against?{against}:{})
     }));}catch(e){warn(e.status?e.message:"Couldn’t check these versions. Try again.");}
     finally{work(false);}
   }
   return <section aria-label="Version history">
+    {!!alternatives.length && <label className={css.baseline}>Compare with
+      <select value={against} disabled={busy} onChange={event=>{base(event.target.value);show(null);warn("");expand(false);}}>
+        <option value="">Active · {shortRef(row.versionRef)}</option>
+        {alternatives.map(v=><option key={v.versionRef} value={v.versionRef}>Saved · {shortRef(v.versionRef)}</option>)}
+      </select>
+    </label>}
+    {detail?.comparison && <p>Compared with {shortRef(detail.comparison.against)} · {detail.comparison.added} added · {detail.comparison.modified} changed · {detail.comparison.removed} removed
+      {detail.comparison.noticesChanged && " · License notices changed"}</p>}
     {!detail ? <button type="button" disabled={busy} onClick={compare}>{busy?"Checking…":"Compare instructions"}</button> :
       <>
       {detail.actions && <p>{detail.actions.changed?"Package actions changed.":detail.actions.current===false?"Both action definitions are unsupported.":"Package actions match."}</p>}
+      {detail.actions && (detail.actions.current || detail.actions.proposed) && <button type="button" aria-expanded={allActions}
+        onClick={()=>expand(value=>!value)}>{allActions?"Hide unchanged actions":"Show all actions"}</button>}
       {detail.current===detail.proposed && <p>The instruction files match.</p>}
-      {(detail.current!==detail.proposed || detail.actions || detail.sources) && <div className={css.comparison}>
+      {(detail.current!==detail.proposed || detail.actions?.changed || allActions || detail.sources) && <div className={css.comparison}>
         {["current","proposed"].map(key=><div key={key}>
-          <strong>{key==="current"?"Current version":"Selected version"}</strong>
+          <strong>{key==="current"?(against?"Saved version":"Current version"):"Selected version"}</strong>
           {detail.sources?.[key] && <p><code dir="ltr">{detail.sources[key]}</code></p>}
-          {detail.actions && <PackageActions form={detail.actions[key]}/>}
+          {detail.actions && (allActions ? <PackageActions form={detail.actions[key]}/> : detail.actions.changed &&
+            <ChangedActions form={detail.actions[key]} other={detail.actions[key==="current"?"proposed":"current"]}/>)}
           {detail.current!==detail.proposed && <pre className={css.instructions} tabIndex={0} dir="auto">{detail[key]}</pre>}
         </div>)}
       </div>}
@@ -471,7 +486,7 @@ function CompareVersions({row,target}){
 function PackageControls({row,onChange}) {
   const {skillId,installationId,revision,scopeRevision,enabled,versions,guidance}=row.package;
   const [pending,review]=useState(null), [busy,work]=useState(false), [error,warn]=useState("");
-  const ref=value=>value.replace(/^sha256:/,"").slice(0,12);
+  const ref=shortRef;
   async function apply(action,target=null) {
     work(true);
     warn("");
@@ -505,14 +520,14 @@ function PackageControls({row,onChange}) {
       </div>
       {versions.map(v=><div key={v.versionRef} className={css.version}>
         <span title={v.versionRef}>{ref(v.versionRef)} · {v.licenses.join(", ")}</span>
-        <button disabled={busy} onClick={()=>review(v)}>Review {v.kind}</button>
+        <button disabled={busy} onClick={()=>review(v)}>Review {v.kind}{versions.length>1 && " · "+ref(v.versionRef)}</button>
       </div>)}
     </> : <>
       {pending.kind==="remove" ? <p>Remove all saved versions? Chats using this package will need a new selection.</p> :
         <>
           <p>Switch to {ref(pending.versionRef)} ({pending.licenses.join(", ")})? Existing chats keep their saved version.
             Enable the package again in each workspace where you want to use it.</p>
-          <p>Files · {pending.added} added · {pending.modified} changed · {pending.removed} removed
+          <p>Files{versions.length>1 && " vs active "+ref(row.versionRef)} · {pending.added} added · {pending.modified} changed · {pending.removed} removed
             {pending.noticesChanged && " · License notices changed"}
             {pending.executables>0 && " · Executable files blocked ("+pending.executables+")"}</p>
           <CompareVersions key={row.package.installationId+pending.versionRef} row={row} target={pending.versionRef}/>
@@ -683,7 +698,7 @@ function Entry({row,peer,onChange,general}) {
     {general && (!disabled || availability.classroom==="available") &&
       row.review==="personal-instructions" && <PersonalActions row={row}/>}
     {canLaunch && <PersonalActions row={{...row,review:"package-instructions"}}/>}
-    {row.package && <PackageControls row={row} onChange={onChange}/>}
+    {row.package && <PackageControls key={[row.package.installationId,row.package.revision,row.package.scopeRevision].join("/")} row={row} onChange={onChange}/>}
   </li>;
 }
 

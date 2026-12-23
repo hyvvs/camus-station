@@ -438,6 +438,15 @@ async def select(library, principal, data, check):
         if (not latest.get("historyContext") or latest["historyContext"] != limits.get("historyContext")
                 or not any(r["id"] == row["id"] and r["availability"][engine] == "available" for r in current)):
             raise HTTPException(409, CONFLICT)
+    if (individual(row) or retained) and (confirm or result["review"] == "personal-instructions"):
+        # A concurrent native editor can change the selected text independently
+        # of the preference revision. Verify again before accepting a choice.
+        async with client_for(library, principal, engine) as client:
+            latest_version = await version_of(library, client, row)
+        check()
+        if (latest_version != version or
+                personal_state(store, principal.owner_id)["revision"] != state["revision"]):
+            raise HTTPException(409, CONFLICT)
     if confirm and result["review"] not in ("changed", "independent"):
         raise HTTPException(409, CONFLICT)
     return result
