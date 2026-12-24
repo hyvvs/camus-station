@@ -37,8 +37,31 @@ export function retainSkillChoices(previous, next) {
   return copy;
 }
 
-export function skillTurnCommand(command, selected) {
-  const choices = decisions.get(selected);
+// A lost acknowledgement must use the exact native submission again. Only
+// a rejected message can be revised, and only with the learner's consent.
+// Keep saved decisions after a reload when the WeakMap is empty.
+function savedPicks(snapshot){
+  return (snapshot?.replacementRequest ?? snapshot?.submissionRequest)?.config?._camus_skill_choices;
+}
+
+export function retryWithoutUnavailable(snapshot, catalog){
+  const selection=snapshot.resourceSelection;
+  const pins=savedPicks(snapshot) ?? decisions.get(selection.skills) ?? [];
+  const packages=selection.skills.filter(id=>isPackageId(id) &&
+    !pins.some(pin=>pin.id===id && pin.layer!=="package"));
+  const missing=unavailablePackages(packages,catalog);
+  if(!missing.length)return null;
+  const skills=selection.skills.filter(id=>!missing.includes(id));
+  decisions.set(skills,pins.filter(pin=>skills.includes(pin.id)));
+  const next={...snapshot,resourceSelection:{...selection,skills}};
+  delete next.submissionRequest;
+  delete next.replacementRequest;
+  delete next.replacesSubmissionId;
+  return {next,names:missing.map(packageLabel)};
+}
+
+export function skillTurnCommand(command, selected, snapshot) {
+  const choices = decisions.get(selected) ?? savedPicks(snapshot)?.filter(pin=>selected.includes(pin.id));
   if (!choices?.length) return command;
   return {...command, config: {...command.config, _camus_skill_choices: choices}};
 }

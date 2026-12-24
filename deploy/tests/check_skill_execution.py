@@ -76,7 +76,8 @@ else:
         return path, service, sources
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("mode", ["reopen", "queued", "paused", "reopen-replaced", "paused-replaced", "wrong-pin", "no-choice"])
+    @pytest.mark.parametrize("mode", ["reopen", "queued", "paused", "reopen-replaced", "paused-replaced", "wrong-pin", "no-choice",
+                                      "lost-ack", "refused", "interrupted"])
     async def test_imported_guidance(partners_root, fake_orchestrator, library, tmp_path, monkeypatch, mode):
         import httpx
         alias = "cs-short-study-" + "7"*20
@@ -135,6 +136,47 @@ else:
             choice["versionRef"] = version[:-1] + "8"
         command = {"type": "start_turn", "content": "Study", "skills": [alias], "language": "en",
                    "config": {"_camus_skill_choices": [] if mode == "no-choice" else [choice]}}
+        if mode in {"lost-ack", "refused", "interrupted"}:
+            from deeptutor.app.service import TurnApplicationService
+            def service(db, worker):
+                return TurnApplicationService(SimpleNamespace(get=lambda: db),
+                    SimpleNamespace(get=lambda _: worker), None)
+
+            app = service(store, runtime)
+            wire = {key: value for key, value in command.items() if key != "type"}
+            wire.update(client_submission_id="first-attempt", attachments=[{
+                "filename": "lesson.txt", "type": "file", "mime_type": "text/plain", "base64": "bGVzc29u"
+            }])
+            if mode != "lost-ack":
+                current = False
+                with pytest.raises(RuntimeError, match="A selected skill changed"):
+                    await app.start_turn(wire)
+                assert checks and not seen
+            if mode == "refused":
+                # A confirmed removal uses the native replacement fence. The
+                # delayed original cannot overtake the replacement.
+                edit = dict(wire, client_submission_id="explicit-edit", skills=[], config={})
+                receipt = await app.replace_submission("first-attempt", edit, start=True)
+                with pytest.raises(RuntimeError, match="superseded"):
+                    await app.start_turn(wire)
+                wire = edit
+                session_id, job = receipt["session_id"], receipt["turn"]
+            else:
+                current = True
+                session, job = await app.start_turn(wire)
+                session_id = session["id"]
+            async for _ in runtime.subscribe_turn(job["id"], after_seq=0):
+                pass
+            current = False
+            restored = SQLiteSessionStore(store.db_path)
+            restarted = service(restored, TurnRuntimeManager(restored))
+            recovered, same = await restarted.start_turn(wire)
+            assert (recovered["id"], same["id"]) == (session_id, job["id"])
+            assert len(seen) == 1 and (BODY in str(seen)) == (mode != "refused")
+            users = [row for row in await restored.get_messages(session_id) if row["role"] == "user"]
+            assert len(users) == 1 and [a["filename"] for a in users[0]["attachments"]] == ["lesson.txt"]
+            assert len(await restored.list_sessions()) == 1
+            return
         if mode in {"wrong-pin", "no-choice"}:
             with pytest.raises(RuntimeError, match="A selected skill changed"):
                 await runtime.start_turn(command)

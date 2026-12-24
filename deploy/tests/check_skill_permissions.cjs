@@ -493,8 +493,96 @@ async function run(base,out,sid){
     await oldForm.getByLabel("Study topic").fill(oldText);
     // Same owner in separate tabs. Keep real composer selections and their text
     // open while the managing tab replaces, withdraws and reinstalls this skill.
-    async function heldDraft(engine){
-      const client=await context.newPage();
+    const upload={name:"lesson.txt",mimeType:"text/plain",buffer:Buffer.from("A small lesson on evidence.")};
+    async function holdSend(client,chat,input,body,notice){
+      const files=chat?client.locator('input[type=file][accept*="image/*"][multiple]').first():
+        client.getByTestId("pro-launch-panel").locator('input[type=file]').first();
+      await files.setInputFiles(upload);
+      await client.getByText(upload.name,{exact:false}).first().waitFor();
+      await client.evaluate(chat=>{
+        // Pause the final native wire write after the picker has approved it.
+        // The real service makes the decision after a second tab changes it.
+        if(chat){
+          const send=WebSocket.prototype.send;
+          WebSocket.prototype.send=function(data){
+            if(typeof data==="string" && data.includes("_camus_skill_choices") && !window.releasePost){
+              window.first=JSON.parse(data);
+              window.releasePost=()=>send.call(this,data);
+              return;
+            }
+            return send.call(this,data);
+          };
+        }else{
+          const send=window.fetch;
+          window.fetch=async (url,init)=>{
+            if(url==="/api/agent/sessions" && init?.method==="POST" && !window.releasePost){
+              window.first=JSON.parse(init.body);
+              await new Promise(resolve=>window.releasePost=resolve);
+            }
+            return send(url,init);
+          };
+        }
+      },chat);
+      if(chat)await input.press("Enter");
+      else await client.getByTestId("pro-launch-start").click();
+      await client.waitForFunction(()=>!!window.releasePost);
+      const first=await client.evaluate(()=>window.first);
+      if(chat){
+        assert(first.client_submission_id);
+        assert.equal(first.attachments?.[0]?.filename,upload.name);
+      }else assert.equal(first.materialIds?.length,1);
+      console.log("Paused attached "+(chat?"Chat":"Classroom")+" send before admission");
+      return async()=>{
+        const result=chat?null:client.waitForResponse(r=>r.request().method()==="POST" && r.url()===base+"/api/agent/sessions");
+        await client.evaluate(()=>{window.releasePost();});
+        if(chat){
+          const failed=client.locator('[data-unsent=true]').last();
+          await failed.waitFor();
+          await client.getByText(upload.name,{exact:false}).first().waitFor();
+          client.on("response",response=>{
+            if(response.request().method()==="POST" && response.url().includes("submission-replacement"))
+              console.log("Native replacement status",response.status());
+          });
+          for(const approve of [false,true]){
+            const dialog=client.waitForEvent("dialog");
+            const receipt=approve && client.waitForResponse(r=>r.request().method()==="POST" && new URL(r.url()).pathname.endsWith("/sessions/submission-replacement"));
+            const click=button(failed,"Retry");
+            const review=await dialog;
+            const copy=review.message();
+            if(approve)await review.accept();else await review.dismiss();
+            await click;
+            assert(copy.includes("study-sample") && !copy.includes(oldPin.id),copy);
+            if(!approve){
+              assert(await failed.isVisible());
+              continue;
+            }
+            const accepted=await receipt;
+            const data=accepted.request().postDataJSON();
+            assert.equal(data.original_submission_id,first.client_submission_id);
+            assert.notEqual(data.request.client_submission_id,first.client_submission_id);
+            assert.deepEqual(data.request.attachments,first.attachments);
+            assert.deepEqual(data.request.skills,[]);
+            assert(!data.request.config?._camus_skill_choices);
+            assert(accepted.ok(),"Chat replacement "+accepted.status());
+            await failed.waitFor({state:"hidden"});
+          }
+          console.log("Rejected Chat send preserved attachment through cancel and confirmed replacement");
+        }else{
+          assert.equal((await result).status(),409);
+          await notice.waitFor();
+          assert((await input.innerText()).includes(body));
+          await input.locator('[data-chip="skill"]').waitFor();
+          await client.getByText(upload.name,{exact:false}).first().waitFor();
+          console.log("Refused Classroom send kept text, chip and attachment");
+        }
+        await client.close();
+      };
+    }
+    async function heldDraft(engine,submit=false){
+      // A new Chat tab shares its local draft. Give the submitted copies
+      // independent browser storage so the original editors stay open.
+      const client=submit?await browser.newPage({serviceWorkers:"block",locale:"en-US",viewport:{width:1440,height:900}}):
+        await context.newPage();
       client.setDefaultTimeout(15000);
       await client.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
       let sends=0;
@@ -526,6 +614,10 @@ async function run(base,out,sid){
       assert((await text()).includes(body));
       await notice.waitFor({state:"hidden"});
       if(!chat)assert(await client.getByTestId("pro-launch-start").isEnabled());
+      if(submit){
+        console.log("Independent draft ready in "+engine);
+        return holdSend(client,chat,input,body,notice);
+      }
       // Exercise the visibility watcher with a transient connection loss.
       // Recovery of the exact activation should not force a new selection.
       await client.evaluate(()=>window.dispatchEvent(new Event("offline")));
@@ -575,7 +667,8 @@ async function run(base,out,sid){
       };
     }
     const destinations=process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"?["tutor","classroom"]:["tutor"];
-    const heldDrafts=await Promise.all(destinations.map(heldDraft));
+    const heldDrafts=await Promise.all(destinations.map(engine=>heldDraft(engine)));
+    const waiting=await Promise.all(destinations.map(engine=>heldDraft(engine,true)));
     const libraryPost=(action,data,expected=200)=>page.evaluate(async ({action,data,expected})=>{
       const {csrfToken}=await (await fetch("/gateway/auth/csrf",{cache:"no-store"})).json();
       const r=await fetch("/gateway/skill-library/"+action,{method:"POST",
@@ -604,6 +697,7 @@ async function run(base,out,sid){
     await reviews.first().click();
     await button(page,"Apply update");
     await status(page,"study-sample · Version changed. Enable it when you’re ready.");
+    for(const release of waiting)await release();
     await checkpoint("update");
     await open();
     const rollback=entry.getByRole("button",{name:/^Review rollback · /});
@@ -841,11 +935,54 @@ async function run(base,out,sid){
       assert((await draft.innerText()).includes(grouped));
       assert(!(await draft.innerText()).includes("/check"));
       console.log("Direct Classroom command kept the chip, prior text and Chat preview");
-      const submit=page.waitForResponse(r=>r.request().method()==="POST" && r.url()===base+"/api/agent/sessions");
-      await page.getByTestId("pro-launch-start").click();
+      const start=page.getByTestId("pro-launch-start");
+      const submitted=()=>page.waitForResponse(r=>r.request().method()==="POST" && r.url()===base+"/api/agent/sessions");
+      await page.getByTestId("pro-launch-panel").locator("input[type=file]").first().setInputFiles(upload);
+      await page.getByText(upload.name,{exact:false}).first().waitFor();
+      await page.evaluate(()=>{
+        const send=window.fetch;
+        window.fetch=async (url,init)=>{
+          const response=await send(url,init);
+          if(url==="/api/agent/sessions" && init?.method==="POST" && !window.lostSession && response.ok){
+            window.lostSession=(await response.json()).id;
+            throw new TypeError("Simulated lost reply");
+          }
+          return response;
+        };
+      });
+      const lost=submitted();
+      await start.click();
+      const originalJob=await lost;
+      assert.equal(originalJob.status(),202);
+      await page.waitForFunction(()=>!!window.lostSession);
+      await chip.waitFor();
+      assert((await draft.innerText()).includes(grouped));
+      await page.getByText(upload.name,{exact:false}).first().waitFor();
+      const submit=submitted();
+      await start.click();
       const created=await submit;
+      const body=created.request().postDataJSON();
+      assert.equal(body.materialIds?.length,1);
+      assert.match(body.camusAttempt,/^[0-9a-f-]{36}$/);
+      assert.deepEqual(body,originalJob.request().postDataJSON());
+      assert.equal(created.status(),202);
+      assert.equal((await created.json()).id,await page.evaluate(()=>window.lostSession));
+      console.log("Lost Classroom reply recovered the same session and material on explicit retry");
       assert.deepEqual(created.request().postDataJSON().camusSkillChoices,[{id:decision.id,versionRef:decision.versionRef}]);
       assert.equal(created.status(),202);
+      const posted=await page.evaluate(async body=>{
+        const url="/api/agent/sessions/"+encodeURIComponent(window.lostSession)+"/messages";
+        const again={camusAttempt:crypto.randomUUID(),text:body.prompt,materialIds:body.materialIds,
+          camusSkillChoices:body.camusSkillChoices};
+        async function send(fields){
+          const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(fields)});
+          return [res.status,(await res.json().catch(()=>({}))).errorCode];
+        }
+        return [await send(again),await send(again),await send({...again,materialIds:[]})];
+      },body);
+      assert.deepEqual(posted.map(row=>row[0]),[202,202,409]);
+      assert.equal(posted[2][1],"CAMUS_UNCONFIRMED");
+      console.log("Follow-up recovered without changing the material set");
       console.log("Imported instructions reached Classroom admission at the Chat version");
       await go("/skills");
     }

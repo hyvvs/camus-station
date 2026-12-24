@@ -173,6 +173,8 @@ Extend the existing encrypted provider service and lossless adapters from chat d
 
 ### Stage 5 - Complete one centralized Skills system
 
+[Retrying a skill message](adr/0098-retrying-skill-messages.md) covers changes after Send, explicit retry after a refusal, lost acknowledgements and attachment identity in both engines.
+
 [Skill changes in open drafts](adr/0097-open-skill-drafts.md) covers the time between adding a skill and sending. Keep both editors usable when the selection expires, require a fresh selection for the replacement and preserve saved copies.
 
 [Concurrent skill updates and switch recovery](adr/0096-skill-switch-recovery.md) binds each switch to the exact version, session and permissions. Serialize competing saves and recover a lost response by reading the active version. Keep prior versions and offline rollback available.

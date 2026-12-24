@@ -81,6 +81,207 @@ test('Classroom command topics preserve text on either side of the native insert
     {draft:expected+" with notes",caret:expected.length});
 });
 
+test("Exclusive Classroom send claims survive restart and reject changed materials or destination",async t=>{
+  const fs=await import("node:fs/promises");
+  const dir=await fs.mkdtemp((await import("node:os")).tmpdir()+"/camus-submit-");
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const text=readFileSync(new URL("../continuous/classroom-skill-receipts.ts",import.meta.url),"utf8");
+  const js=ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022,
+    module:ts.ModuleKind.CommonJS}}).outputText;
+  function reopen(){
+    const api={};
+    new Function("exports","require","process",js)(api,createRequire(import.meta.url),{cwd:()=>dir});
+    return api.claimSkillSend;
+  }
+  const body={camusAttempt:crypto.randomUUID(),prompt:"private question",materialIds:["private file"]};
+  const claim=()=>reopen()("owner",null,body);
+  const claims=await Promise.all([claim(),claim(),claim()]);
+  assert.deepEqual(claims.map(c=>c.kind).sort(),["start","uncertain","uncertain"]);
+  await claims.find(c=>c.kind==="start").complete("my session");
+  const saved=await claim();
+  assert.ok(saved.matches("my session") && !saved.matches("other"));
+  assert.equal((await reopen()("owner","session",body)).kind,"uncertain");
+  assert.equal((await reopen()("owner",null,{...body,materialIds:["other"]})).kind,"uncertain");
+  assert.equal((await reopen()("owner",null,{...body,camusAttempt:"bad"})).kind,"uncertain");
+  assert.equal((await reopen()("other",null,body)).kind,"start");
+  const base=dir+"/data/.camus-skill-jobs/";
+  for(const scope of await fs.readdir(base)){
+    for(const name of await fs.readdir(base+scope)){
+      for(const value of [scope,name,await fs.readFile(base+scope+"/"+name,"utf8")])assert.match(value,/^[a-f0-9]{64}$/);
+    }
+  }
+});
+
+test("Classroom retries preserve exact materials and pins across tab reload and acknowledgement loss",async t=>{
+  const {classroomSender}=await import("../continuous/classroom-choices.mjs");
+  const data=new Map(), posts=[];
+  const old=Object.getOwnPropertyDescriptor(globalThis,"sessionStorage");
+  Object.defineProperty(globalThis,"sessionStorage",{configurable:true,value:{
+    getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)
+  }});
+  t.after(()=>{if(old)Object.defineProperty(globalThis,"sessionStorage",old);else delete globalThis.sessionStorage;});
+  let scope="mine", status=0, refresh=0;
+  const make=()=>classroomSender({context:async()=>({draftContext:scope}),changed:()=>refresh++,
+    transport:async(url,init)=>{
+      posts.push(JSON.parse(init.body));
+      if(!status)throw Error("lost");
+      if(status===200)return new Response("broken");
+      return Response.json({id:"lesson"},{status});
+    }});
+  const body={text:"private",materialIds:["ref"],camusSkillChoices:[{id:"alias",versionRef:"exact"}]};
+  const post=()=>make()("/messages",{body:JSON.stringify(body)});
+  await assert.rejects(post(),/unconfirmed/);
+  const token=posts[0].camusAttempt;
+  assert.ok(token);
+  for(const [key,value] of data){assert.match(key,/^camus\.send\.[0-9a-f]{64}$/);assert.equal(value,token);}
+  status=409;
+  assert.equal((await post()).status,409);
+  assert.equal(refresh,1);
+  status=200;
+  await assert.rejects(post(),/unconfirmed/);
+  scope="someone else";
+  status=202;
+  await post();
+  assert.notEqual(posts.pop().camusAttempt,token);
+  scope="mine";
+  await post();
+  assert.equal(data.size,0);
+  assert.deepEqual(posts,Array(4).fill({...body,camusAttempt:token}));
+  await post();
+  assert.notEqual(posts.at(-1).camusAttempt,token);
+  await make()("/messages",{body:'{"text":"ordinary"}'});
+  assert.deepEqual(posts.at(-1),{text:"ordinary"});
+});
+
+test("A course-bound skill draft reuses its idle session until the first message succeeds",async()=>{
+  const {classroomSender}=await import("../continuous/classroom-choices.mjs");
+  const messages=[];
+  let release;
+  const send=classroomSender({context:async()=>({draftContext:null}),
+    transport:async(url,init)=>{
+      messages.push(JSON.parse(init.body).camusAttempt);
+      if(messages.length===2)await new Promise(resolve=>release=resolve);
+      return Response.json({id:"same-session"},{status:202});
+    }});
+  const topic="/cs-a-"+"7".repeat(20);
+  const open=()=>send("/sessions",{body:JSON.stringify({prompt:topic,existingCourse:true})});
+  const post=()=>send("/messages",{body:JSON.stringify({text:topic})});
+  await open();
+  const first=post();
+  while(!release)await new Promise(resolve=>setImmediate(resolve));
+  await assert.rejects(post(),/already sending/);
+  await open();
+  assert.equal(messages[0],messages[2]);
+  release();
+  await first;
+  await open();
+  assert.notEqual(messages[0],messages.at(-1));
+});
+
+test("Confirmed retry removes only unavailable packages and rehydrates surviving decisions after reload",async()=>{
+  const {retryWithoutUnavailable}=await import("../continuous/skill-choices.mjs");
+  const gone="cs-old-"+"1".repeat(20), live="cs-other-"+"2".repeat(20);
+  const pins=[{id:gone,layer:"package",versionRef:"retired"},{id:live,layer:"package",versionRef:"current"},
+    {id:"personal",layer:"account",versionRef:"approved"}];
+  const snapshot={resourceSelection:{skills:[gone,live,"personal"],mcp:["native"]},
+    attachments:[{filename:"lesson.txt",base64:"bGVzc29u"}],readingReferences:["book"],
+    submissionRequest:{client_submission_id:"original",config:{_camus_skill_choices:pins}}};
+  const before=structuredClone(snapshot);
+  assert.equal(retryWithoutUnavailable(snapshot,[{id:live},{id:gone}]),null);
+  const {names,next}=retryWithoutUnavailable(snapshot,[{id:live}]);
+  assert.deepEqual(names,["old"]);
+  assert.deepEqual(next.resourceSelection,{skills:[live,"personal"],mcp:["native"]});
+  assert.deepEqual(next.attachments,snapshot.attachments);
+  assert.deepEqual(next.readingReferences,snapshot.readingReferences);
+  assert.equal(next.submissionRequest,undefined);
+  assert.deepEqual(skillTurnCommand({},next.resourceSelection.skills).config._camus_skill_choices,pins.slice(1));
+  assert.deepEqual(skillTurnCommand({},snapshot.resourceSelection.skills,snapshot).config._camus_skill_choices,pins);
+  assert.deepEqual(snapshot,before);
+});
+
+test("Workbench settles only its submitted skill draft, preserving newer typing, picks and staged files",async()=>{
+  const {classroomChoices,skillMessage}=await import("../continuous/classroom-choices.mjs");
+  const path="components/workbench/WorkbenchChat.tsx";
+  const original=readFileSync(new URL("../../../upstream/openmaic/"+path,import.meta.url),"utf8");
+  const source=adapt.call({resourcePath:path},original);
+  const a=source.indexOf("  async function send() {");
+  const b=source.indexOf("\n  }\n",a);
+  assert.ok(a>0 && b>a);
+  const js=ts.transpileModule(source.slice(a,b+4),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  for(const [accepted,newer,superseded] of [[false,false,false],[false,true,false],[true,true,false],
+      [true,false,false],[false,true,true],[true,true,true]]){
+    const ownerSessionId="original", draft="/example Explain this";
+    const pickedSkills=classroomChoices(), latestDraft={current:draft};
+    pickedSkills.remember({name:"example",id:"my-example",camusVersion:"approved"});
+    const sent={materialId:"first"}, next={materialId:"second"};
+    const materials={materials:[sent],removeSent(items){this.materials=this.materials.filter(m=>!items.includes(m));}};
+    const refs={getState:()=>({ownerSessionId,refs:[]})};
+    let resume,cleared=false;
+    const noop=()=>{};
+    const params={camusDraft:{blocked:false},draft,inlineMentions:{mentions:[],reset:()=>{cleared=true;}},
+      expandMentions:v=>v,stripMentions:v=>v,materials,busy:false,canSend:true,awaitingMaterial:false,
+      openMenu:null,sessionId:"current",composerOwnerId:ownerSessionId,useElementRefsStore:refs,
+      useCourseRefsStore:refs,skillMessage,pickedSkills,latestDraft,
+      replaceDraft:value=>{latestDraft.current=value;},setSlashDismissed:noop,setMentionDismissed:noop,
+      setMentionOpen:noop,setOpeningMessage:noop,settleSentCourseRefs:noop,settleSentElementRefs:noop,
+      submit:(text,attached)=>new Promise(resolve=>{
+        assert.equal(text,draft);
+        assert.deepEqual(attached,[sent]);
+        resume=()=>resolve({accepted,superseded});
+      })};
+    const pending=new Function(...Object.keys(params),js+";return send();")(...Object.values(params));
+    assert.equal(latestDraft.current,draft);
+    if(newer)latestDraft.current="Another question";
+    materials.materials=[sent,next];
+    resume();
+    await pending;
+    const settled=accepted && !superseded;
+    assert.equal(latestDraft.current,newer?"Another question":settled?"":draft);
+    assert.deepEqual(materials.materials,settled?[next]:[sent,next]);
+    assert.equal(cleared,settled && !newer);
+    if(!newer && !accepted)assert.equal(pickedSkills.forMessage(latestDraft.current).camusSkillChoices[0].versionRef,"approved");
+  }
+});
+
+test("Reload keeps full Chat attachments in the original tab when only text fits across tabs",()=>{
+  const text=readFileSync(new URL("lib/failed-submissions.ts",native),"utf8");
+  const js=ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022,
+    module:ts.ModuleKind.CommonJS}}).outputText;
+  const local=new Map(),session=new Map();
+  function open(owner,tab){
+    const areas={local,session:tab};
+    const browserStorage={
+      listRaw:(scope,prefix)=>[...areas[scope]].filter(([k])=>k.startsWith(prefix)),
+      readRaw:(scope,key)=>areas[scope].get(key)??null,
+      removeRaw:(scope,key)=>areas[scope].delete(key),
+      writeRaw(scope,key,value){
+        if(scope==="local" && value.length>1024)return false;
+        areas[scope].set(key,value);
+        return true;
+      }
+    };
+    const api={};
+    new Function("exports","require",js)(api,()=>({browserStorage,recoveryPrincipal:()=>owner}));
+    return api;
+  }
+  const id="cs-a-"+"7".repeat(20), pin={id,layer:"package",versionRef:"sha256:"+"7".repeat(64)};
+  const attachments=[{filename:"example.txt",type:"file",base64:"Ym9vaw==".padStart(4096,"Y")}];
+  const wire={client_submission_id:"a",config:{_camus_skill_choices:[pin]},attachments,skills:[id]};
+  const snapshot={resourceSelection:{skills:[id],mcp:[]},attachments,submissionRequest:wire};
+  const first=open("one",session);
+  assert.equal(first.storeFailedSubmission("draft",{content:"Question",requestSnapshot:snapshot,submissionId:"a"}),"a");
+  const recovered=open("one",session).readFailedSubmission("draft");
+  assert.deepEqual(recovered.requestSnapshot,snapshot);
+  assert.deepEqual(skillTurnCommand({},[id],recovered.requestSnapshot).config,wire.config);
+  const remote=open("one",new Map()).readFailedSubmission("draft");
+  assert.ok(remote.retryRequiresReview);
+  assert.equal(remote.requestSnapshot.attachments,undefined);
+  assert.equal(open("another",session).readFailedSubmission("draft"),null);
+  assert.equal(first.storeFailedSubmission("draft",{content:"",requestSnapshot:snapshot,submissionId:"b"}),"b");
+  assert.equal(open("one",new Map()).readFailedSubmissions("draft").length,1);
+  assert.deepEqual(open("one",session).readFailedSubmissions("draft").map(x=>x.requestSnapshot.attachments),[attachments,attachments]);
+});
+
 test('Classroom keeps choices inside one draft, prunes removed handles and preserves explicitly renewed versions',async()=>{
   const {classroomChoices}=await import('../continuous/classroom-choices.mjs');
   const first=classroomChoices(),second=classroomChoices();
@@ -244,7 +445,7 @@ test('each draft sends only its own surviving decisions, including on replay',()
     _camus_skill_choices:[{id:'my-one',layer:'account',versionRef:'v1'}]});
 });
 for (const [file, markers] of Object.entries({
-  'features/chat/ChatStateAdapter':['retainSkillChoices(session.resourceSelection.skills', 'skillTurnCommand(command, effectiveResources.skills)', 'originalRequest?.client_submission_id'],
+  'features/chat/ChatStateAdapter':['retainSkillChoices(session.resourceSelection.skills', 'skillTurnCommand(command, effectiveResources.skills, replaySnapshot)', 'retryWithoutUnavailable(message.requestSnapshot, catalog)', 'retrySkillRow.current(liveLastUser.id)', 'originalRequest?.client_submission_id'],
   'features/chat/components/ChatWorkspace':['<MainComposer>', 'focusInputRef={focusComposerRef}', 'queueWhileStreaming', 'inputPlaceholderCompletion={askHint}'],
   'components/chat/home/ComposerResources':['data-camus-materials', 't("Materials")','onOpenChange(true)', 'selectedCount'],
   'components/chat/home/ChatComposer':['useDraftInput(inputHandleRef)','handleInputChange','collectDraft'],

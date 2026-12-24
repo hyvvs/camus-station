@@ -49,9 +49,26 @@ export async function listSkills(ownerId?: string)`],
       error:'A personal skill changed. Review it in Skills and select it again.'
     }, {status:409, headers:responseHeaders});
 `;
+    // Keep source, owner, permission and model checks ahead of all writes.
+    const claim = `    const attempt = await claimSkillSend(ownerId, ${opening?"null":"id"}, body);
+    if (attempt.kind !== 'start') {
+      if (attempt.kind === 'accepted') {
+${opening ? `        const prior = (await store.listSessionsByOwner(ownerId)).find(row => attempt.matches(row.id));
+        if (prior) return NextResponse.json({
+          id: prior.id, stageId: prior.stageId, status: prior.status,
+          ...(decodedCourseRefs.refs.length ? { courseRefs: decodedCourseRefs.refs } : {}),
+        }, {status:202,headers:responseHeaders});` :
+`        if (attempt.matches(id)) return NextResponse.json({
+          id, elementRefsAccepted:decodedElementRefs.refs.length>0, courseRefsAccepted:decodedCourseRefs.refs.length>0,
+        }, {status:202,headers:responseHeaders});`}
+      }
+      return NextResponse.json({error:'Check the conversation before sending again.',errorCode:'CAMUS_UNCONFIRMED'},
+        {status:409,headers:responseHeaders});
+    }
+`;
     const imp = "import { passageAdmission }";
     const edits = [
-      [imp, "import { admitSkills } from '@/lib/camus-skill-admission';\n"+imp],
+      [imp, "import { claimSkillSend } from '@/lib/camus-skill-receipts';\nimport { admitSkills } from '@/lib/camus-skill-admission';\n"+imp],
       [start, refusal+start],
       [post, 'await decision.run(() => store.postUserMessage('],
       ['        { expectedOwnerId: ownerId },\n      );','        { expectedOwnerId: ownerId },\n      ));'],
@@ -60,6 +77,16 @@ export async function listSkills(ownerId?: string)`],
       ['meta = await store.createSession({','meta = await decision.run(() => store.createSession({'],
       ['      });\n    } catch (error) {\n      const claimed', '      }));\n    } catch (error) {\n      const claimed'],
     );
+    if(opening)edits.push(
+      [start,claim+start],
+      ['    if (!hasOpeningContext) {','    if (!hasOpeningContext) {\n      await attempt.complete(meta.id);'],
+      ['      if (openingText) scheduleConversationTitle', '      await attempt.complete(meta.id);\n      if (openingText) scheduleConversationTitle'],
+    );
+    else {
+      const binding='    try {\n      const materials = materialIds.length';
+      edits.push([binding,claim+binding],
+        ['      if (text) scheduleConversationTitle','      await attempt.complete(id);\n      if (text) scheduleConversationTitle']);
+    }
     edit(file, null, edits);
   }
 };

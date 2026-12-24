@@ -126,6 +126,12 @@ Choose **Check GitHub for updates** on an installed package. If its folder moved
 
 Camus checks that the original GitHub account and repository still match. If they changed or several folders could be the same skill, Camus leaves your installation alone. If GitHub is offline, you can still inspect installed files, export them or review a local package.
 
+### When a message doesn’t go through
+
+In Chat, choose **Retry** on the unsent message. If a skill is unavailable after a rejection, Camus asks before retrying without it. Cancel to leave the message and attachments as they are.
+
+In Classroom, if delivery is unconfirmed, retry the same message in the same tab with the same files. If Camus asks you to check the conversation, look for the earlier message before starting a new one. Changing the text or files creates a separate request.
+
 ### When a skill changes while you write
 
 If Chat or Classroom says a skill is unavailable, you can keep editing. If you lost the connection, reconnect and let Camus check access again. To continue without that skill, choose **Remove from draft**. Your text and other selections stay in place. To use a replacement, select it in Skills after reviewing the version. Saved copies remain available separately.
