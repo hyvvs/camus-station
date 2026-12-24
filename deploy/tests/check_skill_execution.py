@@ -76,7 +76,7 @@ else:
         return path, service, sources
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("mode", ["reopen", "queued", "paused", "wrong-pin", "no-choice"])
+    @pytest.mark.parametrize("mode", ["reopen", "queued", "paused", "reopen-replaced", "paused-replaced", "wrong-pin", "no-choice"])
     async def test_imported_guidance(partners_root, fake_orchestrator, library, tmp_path, monkeypatch, mode):
         import httpx
         alias = "cs-short-study-" + "7"*20
@@ -93,6 +93,11 @@ else:
             assert request.headers["X-Camus-Reader"] == "synthetic-only"
             assert json.loads(request.content) == {"owner": local_admin_user().username, "ids": [alias]}
             assert request.url.path == "/internal/skills/instructions/tutor"
+            if not current and mode.endswith("-replaced"):
+                # The same publisher, name and instructions with a new activation
+                # cannot inherit an open turn, even if a reader returned the new row.
+                return httpx.Response(200, json=[dict(id="cs-short-study-" + "8"*20,
+                    title="Short study", body=BODY, versionRef="sha256:" + "8"*64)])
             if not current:
                 return httpx.Response(409)
             return httpx.Response(200, json=[dict(id=alias, title="Short study", body=BODY, versionRef=version)])
@@ -111,7 +116,7 @@ else:
 
         async def handle(self, context):
             seen.append(context.skills_manifest)
-            if mode == "paused":
+            if mode.startswith("paused"):
                 await asyncio.wait_for(context.runtime.wait_for_user_reply(), 4)
                 seen.append("continued")
             for event in finish("Done"):
@@ -136,7 +141,7 @@ else:
             assert checks and not seen
             return
         session, turn = await runtime.start_turn(command)
-        if mode == "paused":
+        if mode.startswith("paused"):
             for _ in range(300):
                 if runtime._executions[turn["id"]].awaiting_user_reply:
                     break
@@ -147,7 +152,7 @@ else:
         preferences = (await store.get_session(session["id"]))["preferences"]
         assert BODY not in repr(preferences) and preferences["skills"] == [alias]
         assert len(checks) >= 2
-        if mode == "reopen":
+        if mode.startswith("reopen"):
             reopened = TurnRuntimeManager(store)
             follow = dict(session_id=session["id"], content="Continue", language="en")
             _, job = await reopened.start_turn(follow)
@@ -158,7 +163,7 @@ else:
             with pytest.raises(RuntimeError, match="A selected skill changed"):
                 await reopened.start_turn(follow)
         else:
-            assert len(seen) == int(mode == "paused")
+            assert len(seen) == int(mode.startswith("paused"))
             assert "A selected skill changed" in str(events)
 
     @pytest.mark.asyncio

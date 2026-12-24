@@ -65,7 +65,14 @@ module.exports = function chatControls(source) {
         'const inserted = insertSkillHandle(current, '+option+'.name, at ?? current.length);\n' +
         '      const next = insertCommandTopic(inserted, '+option+');');
       edit("'use client';", "'use client';\nimport {insertCommandTopic} from '@camus/continuous/classroom-choices.mjs';");
+      edit("'use client';", "'use client';\nimport {useClassroomDraftSkills} from '@camus/continuous/skill-selection.jsx';\nimport {useAgentSkills as useComposerSkills} from '@/lib/workbench/agent-skills';");
+      const replace = launch ? 'replacePrompt' : 'replaceDraft';
+      edit(marker, '  const camusDraft = useClassroomDraftSkills('+text+', useComposerSkills().skills, (value:string) => {\n' +
+        '    '+replace+'(value);\n    inlineMentions.afterEdit(value);\n  });\n' + marker);
+      edit("{openMenu === 'skill' && slash !== null ? (", "{camusDraft.notice}\n        {openMenu === 'skill' && slash !== null ? (");
       if (launch) {
+        edit('hasWords && !submitting && !materials.busy', '!camusDraft.blocked && hasWords && !submitting && !materials.busy');
+        edit('if (!ready || sending.current', 'if ((!seededText && camusDraft.blocked) || !ready || sending.current');
         edit("'use client';", "'use client';\nimport {HubProposal} from '@camus/continuous/hub-proposal.jsx';");
         edit("{openMenu === 'skill' && slash !== null ? (",
           '<HubProposal engine="classroom" selected={prompt.split(/\\s+/)} onAdd={(option: any, decision: any, topic: string) => {\n' +
@@ -75,6 +82,9 @@ module.exports = function chatControls(source) {
           '        }} />\n        {openMenu === \'skill\' && slash !== null ? (');
         edit('const session = await createWorkbenchSession({', 'const session = await createWorkbenchSession({\n        ...pickedSkills.forMessage(text),');
       } else {
+        edit('  async function send() {', '  async function send() {\n    if (camusDraft.blocked) return;');
+        edit('                        (!stripMentions(draft, inlineMentions.mentions) &&',
+          '                        camusDraft.blocked ||\n                        (!stripMentions(draft, inlineMentions.mentions) &&');
         edit('postWorkbenchMessage(sessionId, text, attachments, refs, courses)',
           'postWorkbenchMessage(sessionId, text, attachments, refs, courses, pickedSkills.forMessage(text))');
         edit('await draftConversation!.start({','await draftConversation!.start({\n              ...pickedSkills.forMessage(text),');
@@ -95,6 +105,13 @@ module.exports = function chatControls(source) {
         '  courseRefs: readonly CourseRef[] = [],\n  picked?: {camusSkillChoices?: unknown},\n): Promise<{ elementRefsAccepted:');
       edit('      text,\n      ...(materials.length', '      text,\n      ...(picked?.camusSkillChoices ? {camusSkillChoices: picked.camusSkillChoices} : {}),\n      ...(materials.length');
       break;
+    case 'composer-doc.ts':
+      edit('const shown = text.startsWith(\'/\') ? source.skills.get(text.slice(1)) : undefined;',
+        'const shown = text.startsWith(\'/\') ? source.skills.get(text.slice(1)) ?? packageLabel(text.slice(1)) : undefined;');
+      // Formatting a prior handle must never register it in the live menu.
+      edit('segmentSkillHandles(line, names)', 'segmentSkillHandles(line, [...names, ...packageHandles(line)])');
+      result = "import {packageHandles,packageLabel} from '@camus/continuous/skill-choices.mjs';\n" + result;
+      break;
     case 'use-skill-chip-names.ts':
       edit("'use client';", "'use client';\nimport {useClassroomGuidance} from '@camus/continuous/skill-selection.jsx';");
       edit('  const answered =', '  const guidance = useClassroomGuidance() as readonly {id:string;title:string}[];\n  const answered =');
@@ -111,6 +128,13 @@ module.exports = function chatControls(source) {
       break;
     case 'ChatComposer.tsx':
       use("useDraftInput");
+      edit('"use client";', '"use client";\nimport {useChatDraftSkills} from "@camus/continuous/skill-selection.jsx";');
+      edit('  const doSend = useCallback(', '  const camusDraft = useChatDraftSkills(resourceSelection, resourceCatalog?.skills, onResourceSelectionChange);\n  const doSend = useCallback(');
+      edit('      onSend(content);', '      if (camusDraft.blocked) return false;\n      onSend(content);');
+      edit('      cancelDraftSave, enqueueDraftWrite, focusTextarea,', '      camusDraft.blocked, cancelDraftSave, enqueueDraftWrite, focusTextarea,');
+      edit('    : !hasIntent\n', '    : !hasIntent || camusDraft.blocked\n');
+      edit('?.skills.find((option) => option.id === id)?.name || id,', '?.skills.find((option) => option.id === id)?.name || camusDraft.label(id) || id,');
+      edit('          <SelectedResources items={contextTreeItems}/>', '          {camusDraft.notice}\n          <SelectedResources items={contextTreeItems}/>');
       edit("  const inputHandleRef = useRef<ComposerInputHandle>(null);",
         "  const inputHandleRef = useRef<ComposerInputHandle>(null);\n  useDraftInput(inputHandleRef);");
       break;

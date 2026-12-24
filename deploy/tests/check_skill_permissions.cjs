@@ -491,10 +491,120 @@ async function run(base,out,sid){
     const oldForm=earlier.locator('[data-camus-skill-offer="tutor"]:visible');
     const oldText="Keep this unfinished question in its original tab";
     await oldForm.getByLabel("Study topic").fill(oldText);
+    // Same owner in separate tabs. Keep real composer selections and their text
+    // open while the managing tab replaces, withdraws and reinstalls this skill.
+    async function heldDraft(engine){
+      const client=await context.newPage();
+      client.setDefaultTimeout(15000);
+      await client.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+      let sends=0;
+      client.on("websocket",socket=>socket.on("framesent",({payload})=>{
+        if(typeof payload==="string" && payload.includes("start_turn"))sends++;
+      }));
+      client.on("request",r=>{
+        if(r.method()==="POST" && r.url()===base+"/api/agent/sessions")sends++;
+      });
+      const chat=engine==="tutor";
+      await client.goto(base+"/skills",{waitUntil:"domcontentloaded"});
+      const item=client.getByRole("listitem").filter({has:client.getByRole("heading",{name:"study-sample",exact:true})});
+      if(!chat)await client.addLocatorHandler(client.getByTestId("workspace-tour-skip"),async skip=>skip.click());
+      await button(item,chat?"Use in Chat":"Use in Classroom");
+      const form=client.locator('[data-camus-skill-offer="'+engine+'"]:visible');
+      const body="Keep this "+engine+" draft and its line breaks.";
+      await form.getByLabel("Study topic").fill(body);
+      const request=client.waitForResponse(r=>r.url()===base+"/gateway/skill-library/select");
+      await button(form,"Add to draft");
+      const receipt=await (await request).json();
+      assert.equal(receipt.id,oldPin.id);
+      assert.equal(receipt.versionRef,oldPin.versionRef);
+      await form.waitFor({state:"hidden"});
+      const input=chat?client.locator("textarea:visible").first():client.getByTestId("pro-launch-prompt");
+      const text=()=>chat?input.inputValue():input.innerText();
+      const notice=client.locator("[data-camus-draft-access]:visible");
+      await input.waitFor();
+      if(!chat)await input.locator('[data-chip="skill"]').waitFor();
+      assert((await text()).includes(body));
+      await notice.waitFor({state:"hidden"});
+      if(!chat)assert(await client.getByTestId("pro-launch-start").isEnabled());
+      // Exercise the visibility watcher with a transient connection loss.
+      // Recovery of the exact activation should not force a new selection.
+      await client.evaluate(()=>window.dispatchEvent(new Event("offline")));
+      await status(notice,"Can’t check skill access. Reconnect to send.");
+      assert((await text()).includes(body));
+      if(!chat)assert(!await client.getByTestId("pro-launch-start").isEnabled());
+      await client.evaluate(()=>window.dispatchEvent(new Event("online")));
+      await notice.waitFor({state:"hidden"});
+      assert((await text()).includes(body));
+      if(!chat)assert(await client.getByTestId("pro-launch-start").isEnabled());
+      console.log("Same activation recovered after offline event in "+engine);
+      return async phase=>{
+        await status(notice,"study-sample is unavailable.");
+        assert((await text()).includes(body));
+        assert(!(await text()).includes(oldPin.id),engine+" raw skill handle after "+phase);
+        if(!chat)assert(!await client.getByTestId("pro-launch-start").isEnabled());
+        if(phase==="update"){
+          await input.press("Enter");
+          assert((await text()).includes(body));
+        }
+        if(phase==="reinstall"){
+          for(const width of [1440,390,320]){
+            await client.setViewportSize({width,height:900});
+            await status(notice,"study-sample is unavailable.");
+            await notice.scrollIntoViewIfNeeded();
+            if(chat && width===320){
+              const title=client.locator('.dt-chat-head [class~="group/title"]:visible');
+              const bounds=await title.boundingBox();
+              assert(bounds && bounds.width>=95 && bounds.x>=0 && bounds.x+bounds.width<=width+1,
+                "Chat title squeezed by skill count "+JSON.stringify(bounds));
+            }
+            const action=notice.getByRole("button",{name:"Remove from draft",exact:true});
+            const box=await action.boundingBox();
+            assert(box && box.x>=-1 && box.x+box.width<=width+1 && box.y>=0 && box.y+box.height<=901,engine+" "+width+" "+JSON.stringify(box));
+            await client.screenshot({path:path.join(out,"draft-"+engine+"-"+width+".png")});
+          }
+          await button(notice,"Remove from draft");
+          await notice.waitFor({state:"hidden"});
+          assert((await text()).includes(body));
+          if(!chat){
+            assert.equal(await input.locator('[data-chip="skill"]').count(),0);
+            assert(await client.getByTestId("pro-launch-start").isEnabled());
+          }
+          await client.close();
+        }
+        assert.equal(sends,0);
+      };
+    }
+    const destinations=process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"?["tutor","classroom"]:["tutor"];
+    const heldDrafts=await Promise.all(destinations.map(heldDraft));
+    const libraryPost=(action,data,expected=200)=>page.evaluate(async ({action,data,expected})=>{
+      const {csrfToken}=await (await fetch("/gateway/auth/csrf",{cache:"no-store"})).json();
+      const r=await fetch("/gateway/skill-library/"+action,{method:"POST",
+        headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify(data)});
+      if(r.status!==expected)throw Error(action+" "+r.status);
+      return r.json();
+    },{action,data,expected});
+    const receipts=[];
+    for(const kind of destinations){
+      const saved={kind,text:"A private "+kind+" example\nFrom the first activation."};
+      const {id,revision}=await libraryPost("saved/save",saved);
+      receipts.push({saved,ref:{id,revision}});
+    }
+    async function checkpoint(phase){
+      for(const check of heldDrafts)await check(phase);
+      for(const {ref,saved} of receipts){
+        const copy=await libraryPost("saved/open",ref);
+        assert.equal(copy.text,saved.text);
+        assert.equal(copy.kind,saved.kind);
+        await libraryPost("select",{engine:saved.kind,id:oldPin.id,layer:"package",workspace:"",confirm:null},409);
+        if(phase==="reinstall")await libraryPost("saved/remove",ref);
+      }
+      console.log("Drafts intact, stale picks refused and saved copies matched at "+phase);
+    }
     await entry.getByText(/^Package · On in General/).click();
     await reviews.first().click();
     await button(page,"Apply update");
     await status(page,"study-sample · Version changed. Enable it when you’re ready.");
+    await checkpoint("update");
     await open();
     const rollback=entry.getByRole("button",{name:/^Review rollback · /});
     const restoredRef=(await rollback.innerText()).split(" · ").at(-1);
@@ -510,6 +620,7 @@ async function run(base,out,sid){
     await button(general,"Allow instructions");
     await button(general,"Confirm");
     await entry.getByRole("button",{name:"Use in Chat",exact:true}).waitFor();
+    await checkpoint("rollback");
     await earlier.evaluate(()=>window.dispatchEvent(new Event("focus")));
     await status(oldForm,"This skill changed or is unavailable. Your draft is kept here.");
     assert(!await oldForm.getByRole("button",{name:"Add to draft"}).isEnabled());
@@ -696,13 +807,12 @@ async function run(base,out,sid){
     await go("/skills");
     if(process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"){
       await button(entry,"Use in Classroom");
-      await page.getByTestId("workspace-tour-skip").click();
+      const tour=page.getByTestId("workspace-tour-skip");
+      await page.addLocatorHandler(tour,async skip=>skip.click());
       const draft=page.getByTestId("pro-launch-prompt");
       const offer=page.locator('[data-camus-skill-offer="classroom"]:visible');
       await offer.getByLabel("Study topic").fill('/contrast "a first idea" "a second idea"');
       await offer.getByText(rendered,{exact:true}).waitFor();
-      const tour=page.getByTestId("workspace-tour-skip");
-      await page.addLocatorHandler(tour,async skip=>skip.click());
       await page.reload({waitUntil:"domcontentloaded"});
       await button(recovery,"Resume skill draft");
       await offer.getByText(rendered,{exact:true}).waitFor();
@@ -769,10 +879,12 @@ async function run(base,out,sid){
     await entry.waitFor();
     assert(!await entry.getByRole("button",{name:"Use in Chat"}).count());
     await entry.getByText(/^Package · On in General/).click();
+    await checkpoint("withdrawal");
     console.log("Reviewed package picked in Chat, revoked and removed from launch choices");
     await button(entry,"Remove package");
     await button(page,"Confirm removal");
     await status(page,"study-sample · Package removed.");
+    await checkpoint("removal");
     console.log("Package inspection, selection, staged drop, rollback and removal verified");
     await go("/skills");
     await button(page,"Add skill");
@@ -785,6 +897,7 @@ async function run(base,out,sid){
     await importer.getByLabel(/I verified the origin/).check();
     await button(importer,"Install package");
     await status(page,"study-sample · Installed off in General.");
+    await checkpoint("reinstall");
     await button(page,"Add skill");
     const toggleImport=importer.locator(":scope > summary");
     if(!await importer.evaluate(n=>n.open))await toggleImport.click();

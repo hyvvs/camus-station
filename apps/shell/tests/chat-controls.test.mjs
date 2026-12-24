@@ -150,7 +150,82 @@ test('Classroom pointer and keyboard selection share review and preserve the ori
   assert.deepEqual(result.diagnostics.map(item=>ts.flattenDiagnosticMessageText(item.messageText,' ')),[]);
   assert.throws(()=>adapt.call({resourcePath},original+original),/Review changed/);
 });
-import {addSkillSelection, retainSkillChoices, skillTurnCommand} from '../continuous/skill-choices.mjs';
+import {addSkillSelection, retainSkillChoices, skillTurnCommand, packageHandles,
+  packageLabel, unavailablePackages, removePackageHandles} from '../continuous/skill-choices.mjs';
+
+test("A new activation never replaces a retired pick, including rollback with the same title",()=>{
+  const retired="cs-example-"+"b".repeat(20);
+  const current="cs-example-"+"a".repeat(20);
+  const rows=[{id:current,title:"Example"}];
+  assert.equal(packageLabel(retired),"example");
+  assert.deepEqual(unavailablePackages([current,retired,"practice",retired],rows),[retired]);
+  for(const key of ["name","id"])assert.deepEqual(unavailablePackages([retired],rows,[{[key]:retired}]),[]);
+  const before=addSkillSelection([], {id:retired,source:"package"},{versionRef:"previous"});
+  const both=addSkillSelection(before,{id:current,source:"package"},{versionRef:"today"});
+  const clean=retainSkillChoices(both,both.filter(id=>!unavailablePackages(both,rows).includes(id)));
+  assert.equal(skillTurnCommand({},clean).config._camus_skill_choices[0].versionRef,"today");
+  assert.equal(skillTurnCommand({},before).config._camus_skill_choices[0].versionRef,"previous");
+});
+
+test("Classroom detaches only complete withdrawn handles and keeps all other text",()=>{
+  const old="cs-lesson-"+"0".repeat(20), live="cs-lesson-"+"1".repeat(20);
+  const rest="@Unit1  /"+old+".\n\t/"+live+" /my-notes a/"+old+" /"+old+"-x";
+  const draft="/"+old+"  "+rest+"\n/"+old;
+  assert.deepEqual(packageHandles(draft),[old,live,old]);
+  assert.equal(removePackageHandles(draft,[old,"my-notes"]),"  "+rest+"\n");
+  assert.equal(removePackageHandles(rest,[old]),rest);
+});
+
+test("A stale skill blocks both send paths without disabling native stop or editing",()=>{
+  for(const [engine,file,marker] of [
+    ["deeptutor/web","components/chat/home/ChatComposer.tsx","if (camusDraft.blocked) return false;"],
+    ["openmaic","components/workbench/ProLaunchPanel.tsx","!seededText && camusDraft.blocked"],
+    ["openmaic","components/workbench/WorkbenchChat.tsx","if (camusDraft.blocked) return;"]]){
+    const src=readFileSync(new URL("../../../upstream/"+engine+"/"+file,import.meta.url),"utf8");
+    const result=adapt.call({resourcePath:file},src);
+    assert.ok(result.includes(marker));
+    assert.ok(result.includes("{camusDraft.notice}"));
+    assert.ok(result.match(/camusDraft\.blocked/g).length>=2);
+  }
+});
+
+test("Classroom keeps a readable chip when access ends and round-trips the exact original text",()=>{
+  const base=new URL("../../../upstream/openmaic/",import.meta.url);
+  const modules=new Map([["@camus/continuous/skill-choices.mjs",{packageHandles,packageLabel}]]);
+  function local(name){
+    if(modules.has(name))return modules.get(name);
+    assert.ok(name.startsWith("./"));
+    const resourcePath="lib/workbench/"+name.slice(2)+".ts";
+    const source=readFileSync(new URL(resourcePath,base),"utf8");
+    let code=source;
+    if(name==="./composer-doc"){
+      // Run the real text renderer in compiler-only CI. Browser acceptance
+      // exercises the editable ProseMirror document with the same renderer.
+      const doc=ts.createSourceFile(resourcePath,adapt.call({resourcePath},source),ts.ScriptTarget.Latest);
+      const names=["composerTextRuns","composerChipAttrs","runsOfLine","namesOf","labelsOf"];
+      const imports=["@camus/continuous/skill-choices.mjs","./composer-skills","./composer-mentions"];
+      code=doc.statements.filter(node=>ts.isFunctionDeclaration(node)?names.includes(node.name.text):
+        ts.isImportDeclaration(node) && imports.includes(node.moduleSpecifier.text)
+      ).map(node=>node.getText(doc)).join("\n");
+    }
+    const api={};
+    modules.set(name,api);
+    const js=ts.transpileModule(code,{compilerOptions:{
+      target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+    new Function("exports","require",js)(api,local);
+    return api;
+  }
+  const doc=local("./composer-doc");
+  const id="cs-my-study-"+"e".repeat(20);
+  const text="Study /"+id+" with me.\nSecond line";
+  const source={skills:new Map([[id,"Current package"]]),mentions:new Map()};
+  const empty={...source,skills:new Map()};
+  const runs=doc.composerTextRuns(text,empty);
+  assert.equal(runs.map(run=>run.text).join(""),text);
+  assert.equal(runs.find(run=>run.chip).chip.label,"my-study");
+  assert.equal(doc.composerTextRuns(text,source).find(run=>run.chip).chip.label,"Current package");
+  assert.equal(empty.skills.size,0);
+});
 test('each draft sends only its own surviving decisions, including on replay',()=>{
   const pick=(ids,id,versionRef)=>addSkillSelection(ids,{id,source:'account'},{versionRef});
   const first=pick([], 'my-one', 'v1');

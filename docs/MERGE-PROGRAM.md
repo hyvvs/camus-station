@@ -173,6 +173,8 @@ Extend the existing encrypted provider service and lossless adapters from chat d
 
 ### Stage 5 - Complete one centralized Skills system
 
+[Skill changes in open drafts](adr/0097-open-skill-drafts.md) covers the time between adding a skill and sending. Keep both editors usable when the selection expires, require a fresh selection for the replacement and preserve saved copies.
+
 [Concurrent skill updates and switch recovery](adr/0096-skill-switch-recovery.md) binds each switch to the exact version, session and permissions. Serialize competing saves and recover a lost response by reading the active version. Keep prior versions and offline rollback available.
 
 [Reviewed GitHub updates and folder moves](adr/0095-reviewed-github-updates.md) identifies installed, staged and earlier versions in Skills. Verify the original publisher and require a unique match before presenting a moved folder for review. Keep switching explicit and preserve rollback and local access.

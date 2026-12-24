@@ -63,7 +63,7 @@ describe("Camus dispatch guard",()=>{
       expect(await admitSkills(method.ownerId,prompt,{camusSkillChoices:[pick]})).toBeNull();
     } finally {vi.unstubAllEnvs();}
   });
-  for (const change of ["same","withdrawn","disabled"]) {
+  for (const change of ["same","withdrawn","disabled","reinstalled"]) {
     it("uses the reviewed package in a disconnected Classroom worker: "+change, async()=>{
       vi.stubEnv("MERGE_DESKTOP","1");
       vi.stubEnv("CAMUS_CLASSROOM_SKILLS_KEY","q".repeat(48));
@@ -75,13 +75,16 @@ describe("Camus dispatch guard",()=>{
         expect(url).toBe("http://gateway:8000/internal/skills/instructions/classroom");
         expect(JSON.parse(String(init.body))).toEqual({owner:ownerId,ids:[id]});
         expect(new Headers(init.headers).get("x-camus-reader")).toBe("q".repeat(48));
+        if(!current && change==="reinstalled")return Response.json([{id:"cs-short-study-"+"8".repeat(20),
+          title:"Short study",description:"A prompt",versionRef:"sha256:"+"8".repeat(64),
+          body:"Explain using a blue triangle."}]);
         return current?Response.json([{...pick,title:"Short study",description:"A prompt",
           body:"Explain using a blue triangle."}]):new Response("",{status:409});
       });
       vi.stubGlobal("fetch",read);
       try {
         const {admitSkills,recordAdmission,packageScope}=await import("@/lib/camus-skill-admission");
-        const seq=71+["same","withdrawn","disabled"].indexOf(change);
+        const seq=71+["same","withdrawn","disabled","reinstalled"].indexOf(change);
         const prompt="Check /"+id, choices={camusSkillChoices:[pick]};
         const events=[{id:seq,ts:1,attempt:0,type:"user_message" as const,data:{text:prompt}}];
         mocks.listUserSkills.mockResolvedValue([]);
@@ -102,7 +105,7 @@ describe("Camus dispatch guard",()=>{
           expect(read.mock.calls.length).toBeGreaterThan(4);
           return;
         }
-        if(change==="withdrawn")current=false;
+        if(change==="withdrawn" || change==="reinstalled")current=false;
         else vi.stubEnv("CAMUS_CLASSROOM_SKILLS_KEY","");
         expect(await admitSkills(ownerId,prompt,choices)).toBeNull();
         const session=await makeEntryTree();

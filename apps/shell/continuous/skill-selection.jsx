@@ -3,28 +3,61 @@ import {watchWorkspace} from "../lib/skill-history.mjs";
 import {createContext,useContext,useLayoutEffect,useRef,useState} from "react";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {PickerCommands} from "./hub-proposal.jsx";
+import {isPackageId,packageHandles,packageLabel,removePackageHandles,unavailablePackages} from "./skill-choices.mjs";
+import css from "./hub-proposal.module.css";
 import {activeWorkspaceId} from "./tutor-workspace-scope";
 
 // The menu and all Classroom chips share one in-memory catalog. Never add
 // owner-specific package titles to the native remembered-skills cache.
-export const ClassroomGuidance=createContext([]);
+const checking=Object.freeze([]);
+const offline=Object.freeze([]);
+export const ClassroomGuidance=createContext(checking);
 export const useClassroomGuidance=()=>useContext(ClassroomGuidance);
 
 export function usePackageCatalog(engine) {
-  const [guidance,setGuidance]=useState([]);
+  const [guidance,setGuidance]=useState(checking);
   const workspace=activeWorkspaceId();
   useLayoutEffect(()=>{
-    setGuidance([]);
-    if(!engine || workspace!=="")return;
+    if(!engine || workspace!==""){setGuidance([]);return;}
+    setGuidance(checking);
     return watchWorkspace(async signal=>{
       const rows=await gatewayGet("/skill-library/guidance/"+engine+"/actions",signal);
       if(!signal.aborted)setGuidance(rows.map(row=>({
         ...row,name:engine==="tutor"?row.title:row.id,source:engine==="tutor"?"account":"user",
         description:"Camus · "+(row.description || "Reviewed instructions"),camusPackage:true,hasConstraints:false
       })));
-    },()=>setGuidance([]),{shared:true,skills:true});
+    },()=>setGuidance(offline),{shared:true,skills:true});
   },[engine,workspace]);
-  return guidance;
+  return engine && workspace==="" ? guidance : [];
+}
+
+// Advisory preflight only. The native workers still check the real grant.
+// A hidden tab or network failure is not proof of withdrawal.
+function draftState(ids,rows,native,remove){
+  const missing=unavailablePackages(ids,rows,native);
+  const blocked=missing.length>0;
+  const label=id=>rows.find(row=>row.id===id)?.title || packageLabel(id);
+  const notice=blocked && <div role="status" data-camus-draft-access="" className={css.access}>
+    <span>{rows===checking ? "Checking skill access…" : rows===offline ? "Can’t check skill access. Reconnect to send." :
+      missing.length===1 ? label(missing[0])+" is unavailable." : missing.length+" skills are unavailable."}</span>
+    {rows!==checking && remove && <button type="button" onClick={()=>remove(missing)}>
+      {missing.length===1?"Remove from draft":"Remove unavailable skills"}
+    </button>}
+  </div>;
+  return {blocked,label,notice};
+}
+
+export function useChatDraftSkills(selection,native,onChange){
+  const ids=selection?.skills || [];
+  const rows=usePackageCatalog(ids.some(isPackageId) ? "tutor" : null);
+  return draftState(ids,rows,native,onChange && (missing=>onChange({...selection,
+    skills:ids.filter(id=>!missing.includes(id))})));
+}
+
+export function useClassroomDraftSkills(text,native,edit){
+  const rows=useClassroomGuidance();
+  return draftState(packageHandles(text),rows,native,
+    missing=>edit(removePackageHandles(text,missing)));
 }
 
 // Shared by the native Chat multi-select and Classroom slash menu. Keep the
@@ -80,7 +113,7 @@ export function useSkillSelection(engine, context, onPick) {
     const merged=[...options];
     const missing=id=>!merged.some(row=>row.id===id || row.name===id);
     for(const row of guidance)if(missing(row.id))merged.push(row);
-    for(const id of selected)if(/^cs-[a-z0-9-]{1,28}-[0-9a-f]{20}$/.test(id) && missing(id)){
+    for(const id of selected)if(isPackageId(id) && missing(id)){
       merged.push({id,name:"Unavailable · "+id.slice(3,-21),description:"Deselect and review in Skills",source:"account"});
     }
     return merged;
