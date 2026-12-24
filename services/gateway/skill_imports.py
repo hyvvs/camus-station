@@ -198,6 +198,45 @@ class Ticket:
     labels: tuple = ()
     converted: bool = False
     continued: bool = False
+    pack_files: dict | None = None
+
+
+def pack_entries(archive, audit, paths):
+    """Fingerprint each complete portable directory independently, off the event loop."""
+    roots = {path.partition("/")[0] for path in paths}
+    if not 2 <= len(paths) <= 8 or len(roots) != len(paths) or not all(r.startswith("pack-") for r in roots):
+        return None
+    # Extra parent notices or an ambiguous sibling must force ordinary review.
+    leaves = {root: {} for root in roots}
+    flagged = set(audit.executable_candidates)
+    for path in audit.files:
+        root, _, relative = path.partition("/")
+        if root not in roots or not relative:
+            return None
+        leaves[root][relative] = (hashlib.sha256(archive.read(path)).hexdigest(), path in flagged)
+    return leaves
+
+
+def matching_leaf(ticket, meta):
+    """Mirror the export envelope without inferring ancestry or copying trust."""
+    root = "pack-" + meta["skillId"]
+    leaf = ticket.pack_files.get(root)
+    if not leaf:
+        return None
+    prefix = meta["selectedSkillFile"][:-8]
+    flags = set(meta["executableCandidates"])
+    expected = {prefix + name: (sha, name in flags) for name, sha in meta["files"].items()}
+    expected.update({name: (sha, False) for name, sha in meta["inheritedNotices"].items()})
+    if all(name.startswith(root + "/") for name in expected):
+        expected = {name[len(root)+1:]: value for name, value in expected.items()}
+        prefix = prefix[len(root)+1:]
+    if not prefix and not meta["inheritedNotices"] and meta["skillId"]+"/SKILL.md" in leaf:
+        # A nameless single-file root gets its installed ID as a folder.
+        prefix = meta["skillId"] + "/"
+        expected = {prefix + name: value for name, value in expected.items()}
+    if expected == leaf:
+        return root + "/" + prefix + "SKILL.md"
+    return None
 
 
 def collection_progress(registry, ticket):
@@ -215,9 +254,18 @@ def collection_progress(registry, ticket):
                 for version in row["versions"]:
                     meta = registry._version_metadata(owner, row["skillId"], version)
                     path = meta["selectedSkillFile"]
-                    if (path in available and meta["archiveSha256"] == ticket.audit.sha256
-                            and receipt_origin(owner, meta) == ticket.origin):
-                        matches[path] = "installed" if version == row["versionRef"] else "saved"
+                    exact = path in available and meta["archiveSha256"] == ticket.audit.sha256
+                    if not exact and not ticket.pack_files:
+                        continue
+                    if receipt_origin(owner, meta) != ticket.origin:
+                        continue
+                    if not exact:
+                        path = matching_leaf(ticket, meta)
+                    if path in available:
+                        if version == row["versionRef"]:
+                            matches[path] = "installed" if exact else "same-files"
+                        else:
+                            matches.setdefault(path, "saved" if exact else "saved-files")
     except (OSError, ValueError, KeyError, TypeError, AttributeError, SkillNotFound):
         return {}
     return matches
@@ -298,17 +346,19 @@ def candidates(data, origin, source, update):
                     return declared(text, "name") == source.skill
                 paths = tuple(name for name in paths if match(name))
     require(paths, "No matching SKILL.md found. Check the selected folder and source.")
-    labels = []
+    labels, pack_files = [], None
     if len(paths) > 1:
         parents = collection_roots(audit)
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            if origin.kind == "zip" and not parents:
+                pack_files = pack_entries(archive, audit, paths)
             for path in paths:
                 # Read only a bounded header. Descriptions never enter the manifest resolver.
                 with archive.open(path) as file:
                     header = file.read(8192).decode("utf-8-sig", "replace").replace("\r\n", "\n")
                 labels.append(dict(path=path, collection=path in parents, name=label(declared(header, "name"), 100),
                                    description=label(declared(header, "description"), 160)))
-    return audit, paths, labels
+    return audit, paths, labels, pack_files
 
 
 def label(text, limit):
@@ -432,16 +482,20 @@ def portable(registry, session, selection):
     return data, row
 
 
-def portable_pack(registry, session, selections):
-    """Combine independent reviewed leaves in the existing collection format."""
-    require(isinstance(selections, list) and 2 <= len(selections) <= 8,
-            "Choose two to eight installed packages.")
+def validate_selections(selections, minimum):
+    require(isinstance(selections, list) and minimum <= len(selections) <= 8,
+            "Check how many packages are selected.")
     for item in selections:
         require(isinstance(item, dict) and set(item) == {"package", "review"}
                 and isinstance(item["package"], dict) and isinstance(item["package"].get("skillId"), str),
                 "Review every installed package first.", 409)
     names = [item["package"]["skillId"] for item in selections]
     require(len(set(names)) == len(names), "Choose each package only once.")
+
+
+def portable_pack(registry, session, selections):
+    """Combine independent reviewed leaves in the existing collection format."""
+    validate_selections(selections, 2)
     output = io.BytesIO()
     receipts, leaves = [], {}
     expanded = count = 0
@@ -492,7 +546,7 @@ def installed(registry, owner, selection):
                                 row["executableCandidates"], prefix)
 
 
-def compare_import(registry, owner, row, incoming, notices, prefix, version):
+def compare_import(registry, owner, row, incoming, notices, prefix, version, scripts):
     """Compare only this reviewed leaf. Never transplant its grants or trust."""
     from skill_guidance import launcher
 
@@ -516,8 +570,9 @@ def compare_import(registry, owner, row, incoming, notices, prefix, version):
 
     files = changes(active, incoming)
     terms = changes(relative(baseline, old_prefix), relative(notices, prefix))
-    result = dict(current=current, incoming=version, files=files, notices=terms,
-                  repacked=not any(files.values()) and not any(terms.values()) and current != version)
+    flags = sorted(set(row["executableCandidates"]) ^ set(scripts))
+    result = dict(current=current, incoming=version, files=files, notices=terms, scriptChanges=flags,
+                  repacked=not flags and not any(files.values()) and not any(terms.values()) and current != version)
     if "SKILL.md" in files["changed"]:
         result["instructions"] = active["SKILL.md"].decode("utf-8-sig").replace("\r\n", "\n")
     previous, proposed = launcher(active), launcher(incoming)
@@ -526,7 +581,7 @@ def compare_import(registry, owner, row, incoming, notices, prefix, version):
     return result
 
 
-def details(registry, owner, ticket, token, selected):
+def details(registry, owner, ticket, token, selected, comparison=None):
     require(isinstance(selected, str) and selected in ticket.paths, "Select a skill from this review.")
     audit, origin = ticket.audit, ticket.origin
     require(selected not in collection_roots(audit), "This folder contains nested skills. Open the collection and choose a child skill.")
@@ -576,11 +631,35 @@ def details(registry, owner, ticket, token, selected):
             or re.search(r"(?i)\b(?:[AL]?GPL|GNU|MPL|SSPL|BUSL|proprietary|noncommercial|unknown|unlicensed)\b",
                          terms + "\n" + declared_license)):
         blocked = "Missing or restricted license evidence. A separate review is required."
+    review = digest([token, ticket.session, selected, version, existing, audit.sha256])
+    if comparison is not None:
+        require(existing and not blocked and comparison["review"] == review and
+                isinstance(comparison["against"], str) and comparison["against"] in existing["versions"],
+                "The installed versions changed. Review the package again.", 409)
     if existing and not blocked:
-        result["comparison"] = compare_import(registry, owner, existing, payload, notices, prefix, version)
+        base = existing
+        current = existing["versionRef"]
+        alternatives = [ref for ref in reversed(existing["versions"]) if ref != current]
+        if alternatives:
+            result["compareVersions"] = [current, *alternatives]
+        if comparison and comparison["against"] != current:
+            base = registry._version_metadata(owner, name, comparison["against"])
+            prior = receipt_origin(owner, base)
+            require(prior and (prior.kind, prior.ids, prior.repo) == (origin.kind, origin.ids, origin.repo),
+                    "This saved version has a different source.", 409)
+        diff = compare_import(registry, owner, base, payload, notices, prefix, version, scripts)
+        if base is not existing:
+            # The user selected a reference, not necessarily a common ancestor.
+            # Highlight independent edits without prescribing a merge.
+            reference = registry.verified_package(owner, name, base["versionRef"])
+            active = registry.verified_package(owner, name, current)
+            diff["divergent"] = sorted(path for path in reference.keys() | active.keys() | payload.keys()
+                                       if reference.get(path) != active.get(path)
+                                       and reference.get(path) != payload.get(path)
+                                       and active.get(path) != payload.get(path))
+        result["comparison"] = diff
     return dict(result, selected=selected, staged=bool(existing), choices=sorted(_PERMISSIVE_LICENSES),
-                blocked=blocked, required=sorted(identifiers),
-                review=digest([token, ticket.session, selected, version, existing, audit.sha256]))
+                blocked=blocked, required=sorted(identifiers), review=review)
 
 
 def register_imports(app, library, csrf, current):
@@ -591,7 +670,7 @@ def register_imports(app, library, csrf, current):
     @app.post("/gateway/skill-library/imports/{operation}")
     async def imports(operation: str, request: Request, response: Response, principal=Depends(csrf)):
         response.headers["Cache-Control"] = "private, no-store"
-        require(config.continuous_frontend and operation in {"pins", "search", "preview", "resume", "details", "installed", "install", "export", "export-pack"},
+        require(config.continuous_frontend and operation in {"pins", "search", "preview", "resume", "details", "installed", "install", "export", "export-pack", "confirm-export"},
                 "Not found", 404)
         require(principal.origin == config.authority_origin and not request.query_params, "Use Skills in General.", 403)
         owner = principal.owner_id
@@ -629,6 +708,18 @@ def register_imports(app, library, csrf, current):
                     if ticket.pin_token:
                         require(trusted(ticket.pin_token) == ticket.origin, "Review the trusted version again.", 409)
                     return preview_fields(key, ticket, registry)
+                if operation == "confirm-export":
+                    # The client has received the bytes. A package may have
+                    # changed or disappeared during transfer.
+                    require(set(body) == {"selections"}, "Review the selected packages first.", 409)
+                    validate_selections(body["selections"], 1)
+                    with _LOCK:
+                        for item in body["selections"]:
+                            latest, _ = selected_package(registry, owner, item["package"])
+                            require(item["review"] == export_review(session, latest),
+                                    "Package changed. Review the current version.", 409)
+                    active()
+                    return {"current": True}
                 if operation in {"export", "export-pack"}:
                     if operation == "export-pack":
                         require(set(body) == {"selections"}, "Review the selected packages first.", 409)
@@ -645,6 +736,7 @@ def register_imports(app, library, csrf, current):
                             require(latest == row, "Package changed. Review the current version.", 409)
                     return Response(data, media_type="application/zip", headers={
                         "Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff",
+                        "X-Camus-Archive-SHA256": hashlib.sha256(data).hexdigest(),
                         "Content-Disposition":'attachment; filename="' + filename + '"'})
                 if operation == "pins":
                     require(body == {}, "Refresh trusted versions.")
@@ -676,7 +768,7 @@ def register_imports(app, library, csrf, current):
                             remote(source, getattr(library, "import_transport", None), expected, identity_hint), timeout=40)
                     else:
                         data, origin = await asyncio.to_thread(local, body)
-                    audit, paths, labels = await asyncio.to_thread(candidates, data, origin, source, update)
+                    audit, paths, labels, pack_files = await asyncio.to_thread(candidates, data, origin, source, update)
                     active()
                     if pin_token:
                         require(trusted(pin_token) == origin, "This download does not match the approved version.", 409)
@@ -684,7 +776,8 @@ def register_imports(app, library, csrf, current):
                         tickets.pop(next(iter(tickets)))
                     token = secrets.token_urlsafe(24)
                     tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update,
-                                            pin_token, secrets.token_hex(32), tuple(labels), "tar" in body)
+                                            pin_token, secrets.token_hex(32), tuple(labels), "tar" in body,
+                                            pack_files=pack_files)
                     return preview_fields(token, tickets[token], registry)
                 with _LOCK, policy_lock:
                     if operation == "installed":
@@ -700,6 +793,9 @@ def register_imports(app, library, csrf, current):
                                 info["limitations"] = ["Isolated text processing only. No Chat or Classroom execution."]
                         return info
                     fields = {"token", "selected"}
+                    compare = operation == "details" and "against" in body
+                    if compare:
+                        fields.update(("against", "review"))
                     if operation == "install":
                         fields.update(("licenses", "review", "confirmed"))
                         if "continueCollection" in body:
@@ -711,7 +807,7 @@ def register_imports(app, library, csrf, current):
                     require(ticket and ticket.session == session, "Preview expired. Choose the source again.", 409)
                     if ticket.pin_token:
                         require(trusted(ticket.pin_token) == ticket.origin, "Review the trusted version again.", 409)
-                    info = details(registry, owner, ticket, token, body["selected"])
+                    info = details(registry, owner, ticket, token, body["selected"], body if compare else None)
                     if operation == "details":
                         return info
                     require(info["review"] == body["review"] and not info["blocked"],

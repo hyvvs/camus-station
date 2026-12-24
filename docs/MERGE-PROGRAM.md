@@ -173,6 +173,8 @@ Extend the existing encrypted provider service and lossless adapters from chat d
 
 ### Stage 5 - Complete one centralized Skills system
 
+[Recovering exports and comparing portable skills](adr/0093-portable-skill-recovery.md) covers interrupted single and group exports, matching each skill on reimport and comparing incoming edits with retained versions. Preserve grants, inactive files and notices on the original installation. Require new review at the destination.
+
 [Resuming a collection and checking linked work](adr/0092-resuming-skill-collections.md) requires explicit review for each unfinished entry, withdrawal of stale confirmations, access to installed files during a source outage and in-place recovery of original links. Keep independent copies available.
 
 [Recovering skill creation and package imports](adr/0091-skill-creation-and-import-recovery.md) records how to recover incomplete creation, recheck native destinations and preserve independent outputs across reinstall. Keep the common actions visible on small screens and reveal secondary controls in place.

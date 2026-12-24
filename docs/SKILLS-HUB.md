@@ -112,6 +112,12 @@ Removing an installed package leaves saved outputs in place. Under **Saved versi
 
 On a phone, **Filters** opens destination, purpose and source. **More** expands a long description. In **Skill permissions**, choose a messaging channel to review its access, answer saving and cards. Changing channels keeps unsent text. It cancels any pending confirmation.
 
+### Exporting and returning a skill pack
+
+In General, open **Export a skill pack** and select two to eight packages. Check their files and notices before downloading. If the transfer stops, reopen the panel in the same tab. Camus can remember unchanged selections for up to 24 hours. Review them again before downloading. **Clear selection** forgets the list. For a single package, use **Review installed files** and try **Download .skill** again.
+
+Open the exported ZIP in **Install a skill package**. Camus checks the files of each package separately. **Show all entries** lets you inspect matches when only some entries have changed. For an incoming edit, open **Compare with installed version**. If you have other saved versions, select one as a reference to see which files were edited differently. Changing the comparison clears confirmation. Staging keeps the active copy in place until you choose to switch.
+
 ### Recovering a launch and reviewing a saved update
 
 In the local General workspace, open **Skills** in the original Chat or return to the Classroom composer in the same tab. Choose **Resume skill draft**. Select the unfinished question if more than one exists. Review the fields before adding them to the composer. If the exact version or access is unavailable, the original text remains available to copy. **Discard** clears that unfinished entry. Closing the tab may lose the question.

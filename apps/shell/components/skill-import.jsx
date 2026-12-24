@@ -3,7 +3,7 @@
 import {useLayoutEffect,useRef,useState} from "react";
 import {downloadFile} from "./saved-skills.jsx";
 import LocalSkillTrial from "./local-skill-trial.jsx";
-import {keepImport,savedImport,previousSelection} from "../lib/skill-recovery.mjs";
+import {keepImport,savedImport,previousSelection,keepPack,savedPack,packageKey} from "../lib/skill-recovery.mjs";
 import {gatewayPost} from "../lib/gateway.mjs";
 import css from "./skill-import.module.css";
 
@@ -81,28 +81,48 @@ export function ChangedActions({form,other}){
   return commands.length ? <PackageActions form={{commands}}/> : <p>No new or edited actions.</p>;
 }
 
-function IncomingChanges({item}){
+function IncomingChanges({item,compare,busy}){
   const diff=item.comparison;
   if(!diff)return null;
   const labels={added:"Added",removed:"Removed",changed:"Changed"};
+  const saved=item.compareVersions && item.compareVersions[0]!==diff.current;
+  const conflicts=new Set(diff.divergent);
   return <details>
-    <summary>Compare with installed version</summary>
+    <summary>{saved?"Compare with saved version":"Compare with installed version"}</summary>
     <section aria-label="Incoming changes">
+      {item.compareVersions && <label className={css.reference}>Compare incoming with
+        <select value={diff.current} disabled={busy} onChange={event=>compare(event.target.value)}>
+          {item.compareVersions.map((ref,index)=><option key={ref} value={ref}>
+            {index?"Saved":"Installed"} · {ref.slice(7,19)}
+          </option>)}
+        </select>
+      </label>}
+      {conflicts.size>0 && <div>
+        <strong>Edited differently in both copies</strong>
+        {Object.entries(labels).map(([change,label])=>diff.files[change].filter(path=>conflicts.has(path))
+          .map(path=><code key={path}>{label} · <bdi>{path}</bdi></code>))}
+      </div>}
+      {!!diff.scriptChanges?.length && <div>
+        <strong>Script classification changed</strong>
+        {diff.scriptChanges.map(path=><code key={path}><bdi>{path}</bdi></code>)}
+      </div>}
       {diff.repacked && <p>Same files and notices in a different package folder.</p>}
       {["files","notices"].map(key=>
         Object.entries(labels).map(([change,label])=>{
-          const paths=diff[key][change];
+          const paths=diff[key][change].filter(path=>key!=="files" || !conflicts.has(path));
           return paths.length>0 && <div key={key+change}>
             <strong>{label} {key} ({paths.length})</strong>
             {paths.map(path=><code key={path}><bdi>{path}</bdi></code>)}
           </div>;
         }))}
       <div className={css.compare}>
-        {[["Installed",diff.current,diff.instructions,diff.previousActions,diff.incomingActions],
+        {[[saved?"Saved":"Installed",diff.current,diff.instructions,diff.previousActions,diff.incomingActions],
           ["Incoming",diff.incoming,item.instructions,diff.incomingActions,diff.previousActions]]
           .map(([label,version,text,actions,other])=><div key={label}>
-            <strong>{label}</strong>
-            <code dir="ltr">{version}</code>
+            <details className={css.version}>
+              <summary><strong>{label}</strong> · <bdi>{version.slice(7,19)}</bdi></summary>
+              <code dir="ltr">{version}</code>
+            </details>
             {diff.instructions!==undefined && <pre dir="auto">{text}</pre>}
             {diff.actionsChanged && <ChangedActions form={actions} other={other}/>}
           </div>)}
@@ -111,7 +131,7 @@ function IncomingChanges({item}){
   </details>;
 }
 
-function Contents({item,selection}){
+function Contents({item,selection,compare,busy}){
   const [notice,announce]=useState("");
   async function copy(){
     try {
@@ -125,7 +145,7 @@ function Contents({item,selection}){
     {item.limitations?.map(reason=><p key={reason}>{reason}</p>)}
     <code dir="ltr">{item.source}</code>
     <code dir="ltr">Archive SHA-256 · {item.digest}</code>
-    <IncomingChanges item={item}/>
+    <IncomingChanges item={item} compare={compare} busy={busy}/>
     {!!item.inactiveFiles?.length && <details>
       <summary>{item.localTrial?"Script details":"Inactive files"} ({item.inactiveFiles.length})</summary>
       {!item.localTrial && <p>These files are stored for review. Camus does not run them. File types are based on names.</p>}
@@ -150,76 +170,115 @@ function Contents({item,selection}){
   </>;
 }
 
-export function PackExport({rows}){
-  const packages=rows.filter(row=>row.package?.origin);
-  if(packages.length<2)return null;
-  return <PackReview packages={packages}/>;
+// Only hand a complete, verified archive to the browser. Do not retry
+// automatically or persist the bytes, tickets or confirmation on failure.
+async function downloadArchive(selections,signal){
+  const single=selections.length===1;
+  const response=await gatewayPost("/skill-library/imports/"+(single?"export":"export-pack"),
+    single?selections[0]:{selections},true,signal);
+  const expected=response.headers.get("X-Camus-Archive-SHA256");
+  if(!/^[a-f0-9]{64}$/u.test(expected) || Number(response.headers.get("content-length"))>limit)throw Error();
+  const file=await response.blob();
+  if(signal.aborted || file.type!=="application/zip" || !file.size || file.size>limit)throw Error();
+  const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",await file.arrayBuffer()));
+  if(signal.aborted || Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")!==expected)throw Error();
+  const result=await gatewayPost("/skill-library/imports/confirm-export",{selections},false,signal);
+  if(!result.current || signal.aborted)throw Error();
+  downloadFile(file,single?selections[0].package.skillId+".skill":"camus-skills.zip");
 }
 
-function PackReview({packages}){
+function exportError(error){
+  if(error.status===400)return "Check file sizes or choose fewer packages.";
+  if(error.status===409)return "A package changed. Refresh Skills and review the current versions.";
+  return "Export interrupted. Review the files again to retry.";
+}
+
+export function PackExport({rows,scope}){
+  const packages=rows.filter(row=>row.package?.origin);
+  if(packages.length<2)return null;
+  return <PackReview packages={packages} scope={scope}/>;
+}
+
+function PackReview({packages,scope}){
   const [picked,choose]=useState([]),[review,show]=useState(null);
   const [busy,working]=useState(false),[error,warn]=useState("");
+  const [storageError,failed]=useState(false);
   const request=useRef(null);
+  const selected=packages.filter(row=>picked.includes(packageKey(row.package)));
+  const keys=selected.map(row=>packageKey(row.package));
+  const changed=selected.length!==picked.length;
   function reset(){
     request.current?.abort();
     request.current=null;
     working(false);show(null);warn("");
   }
-  useLayoutEffect(()=>()=>request.current?.abort(),[]);
+  useLayoutEffect(()=>{
+    try{choose(savedPack(scope));}catch{failed(true);}
+    return ()=>request.current?.abort();
+  },[scope]);
+  useLayoutEffect(()=>{if(changed)reset();},[changed]);
+  function update(keys){
+    reset();choose(keys);
+    try{keepPack(scope,keys);failed(false);}catch{failed(true);}
+  }
   async function prepare(){
-    if(request.current || picked.length<2 || picked.length>8)return;
+    if(request.current || changed || picked.length<2 || picked.length>8)return;
     const controller=new AbortController();
     const {signal}=controller;
     request.current=controller;
+    const timeout=setTimeout(()=>controller.abort(),60000);
     working(true);warn("");
     try{
       if(!review){
         const items=[];
-        for(const entry of picked){
+        for(const row of selected){
+          const entry=row.package.origin;
           const item=await gatewayPost("/skill-library/imports/installed",entry,false,signal);
-          if(signal.aborted)return;
+          signal.throwIfAborted();
           items.push({item,entry});
         }
         show(items);
       }else{
-        const selections=review.map(({item,entry})=>({package:entry,review:item.exportReview}));
-        const response=await gatewayPost("/skill-library/imports/export-pack",{selections},true,signal);
-        const file=await response.blob();
-        if(signal.aborted)return;
-        if(file.type!=="application/zip" || !file.size || file.size>limit)throw Error();
-        downloadFile(file,"camus-skills.zip");
+        await downloadArchive(review.map(({item,entry})=>({package:entry,review:item.exportReview})),signal);
+        // Keep the live choices for another download. Only unfinished work
+        // needs to reappear in the next visit to this tab.
+        try{keepPack(scope,[]);failed(false);}catch{failed(true);}
       }
     }catch(e){
-      if(!signal.aborted){
-        show(null);
-        warn(e.status===400?"Check file sizes or choose fewer packages.":"Refresh Skills and review the current versions again.");
-      }
+      if(request.current===controller){show(null);warn(exportError(e));}
     }finally{
+      clearTimeout(timeout);
       if(request.current===controller){request.current=null;working(false);}
     }
   }
   return <details className={css.box} onToggle={event=>{
-    if(event.target===event.currentTarget && !event.currentTarget.open){reset();choose([]);}
+    if(event.target===event.currentTarget && !event.currentTarget.open)reset();
   }}>
     <summary>Export a skill pack</summary>
     <p>Choose 2–8 installed packages. The ZIP includes their files, inactive scripts and notices. Check that you can share them. Permissions stay here.</p>
-    <fieldset disabled={busy}>
-      {packages.map(({package:{origin},name})=>{
-        const checked=picked.includes(origin);
-        return <label key={origin.skillId}>
-          <input type="checkbox" checked={checked} disabled={!checked && picked.length===8}
-            onChange={()=>{reset();choose(checked?picked.filter(value=>value!==origin):[...picked,origin]);}}/>
-          <bdi>{name}</bdi> · {origin.versionRef.slice(7,19)}
+    <fieldset className={css.pack} disabled={busy}>
+      {packages.map(({package:pkg,name})=>{
+        const key=packageKey(pkg),checked=picked.includes(key);
+        return <label key={key}>
+          <input type="checkbox" checked={checked} disabled={!checked && selected.length===8}
+            onChange={()=>update(checked?keys.filter(k=>k!==key):[...keys,key])}/>
+          <bdi>{name}</bdi> · {pkg.origin.versionRef.slice(7,19)}
         </label>;
       })}
     </fieldset>
-    {review?.map(({entry,item})=><details key={entry.skillId}>
+    {changed && <p role="status">Some selections changed or are unavailable. Check your choices again.</p>}
+    {storageError && <p role="status">Can’t save this selection in this tab.</p>}
+    {!changed && review?.map(({entry,item})=><details key={entry.skillId}>
       <summary>Review <bdi>{entry.skillId}</bdi> · {item.files.length} files</summary>
       <Contents item={item}/>
     </details>)}
-    <button type="button" disabled={busy || picked.length<2} onClick={prepare}>
-      {busy?"Preparing…":review?"Download pack":"Review selected packages"}
-    </button>
+    <div className={css.row}>
+      <button type="button" disabled={busy || changed || picked.length<2} onClick={prepare}>
+        {busy?"Preparing…":review?"Download pack":"Review selected packages"}
+      </button>
+      {busy ? <button type="button" onClick={reset}>Cancel</button> :
+        !!picked.length && <button type="button" onClick={()=>update([])}>Clear selection</button>}
+    </div>
     {error && <p role="alert">{error}</p>}
   </details>;
 }
@@ -306,7 +365,7 @@ function PackageChoices({bundle,item,busy,reset,choose}){
   return <>
     <code dir="ltr">{bundle.source}</code>
     {completed>0 && <div className={css.row}>
-      <span role="status">{left.length ? left.length+" remaining" : "All entries saved"} · {completed} in Skills</span>
+      <span role="status">{left.length ? left.length+" remaining" : "All entries match"} · {completed} in Skills</span>
       {left.length>0 && <button type="button" disabled={busy} onClick={()=>{
         include(!includeSaved);filter("");more(12);reset();
       }}>{includeSaved?"Show remaining":"Show all entries"}</button>}
@@ -321,7 +380,7 @@ function PackageChoices({bundle,item,busy,reset,choose}){
         <button type="button" disabled={busy || collection} key={path} aria-pressed={path===item?.selected} onClick={()=>choose(path)}>
           {name && <strong dir="auto">{name}</strong>}
           {description && <span dir="auto">{description}</span>}
-          {registered && <span>{registered==="installed"?"Installed":"Saved version"}</span>}
+          {registered && <span>{{installed:"Installed",saved:"Saved version","same-files":"Matches installed files","saved-files":"Matches saved files"}[registered]}</span>}
           {collection && <span>Collection · Choose a skill inside this folder</span>}
           <code dir="ltr">{path}</code>
         </button>)}
@@ -366,6 +425,15 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
       throw error;
     }
   }
+  const compare=against=>perform(async()=>{
+    set([]);check(false);
+    try{
+      select(await post("details",{token:bundle.token,selected:item.selected,review:item.review,against}));
+    }catch(error){
+      clear();show(null);
+      throw error;
+    }
+  });
   async function inspect(ticket){
     const previous=previousSelection(saved,ticket);
     show(ticket);
@@ -414,18 +482,28 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
     show(next || null);
     onDone(result.name,result.staged,!!next);
   });
+  const transfer=useRef(null);
+  useLayoutEffect(()=>()=>{transfer.current?.abort();transfer.current=null;},[]);
   const exportPackage=()=>perform(async()=>{
-    const response=await gatewayPost("/skill-library/imports/export",{package:installed,review:item.exportReview},true);
-    const file=await response.blob();
-    if(file.type!=="application/zip" || !file.size || file.size>limit)throw Error("Check this package and try again.");
-    downloadFile(file,installed.skillId+".skill");
+    const controller=new AbortController();
+    transfer.current=controller;
+    const timeout=setTimeout(()=>controller.abort(),60000);
+    try{
+      await downloadArchive([{package:installed,review:item.exportReview}],controller.signal);
+    }catch(error){
+      if(transfer.current===controller){clear();warn(exportError(error));}
+    }finally{clearTimeout(timeout);transfer.current=null;}
   });
   const reopen=()=>perform(async()=>{
     clear();show(null);
     select(await post("installed",installed));
   });
   return <details ref={panel} className={css.box} onToggle={event=>{
-    if(event.currentTarget===event.target)onOpen?.(event.currentTarget.open);
+    if(event.currentTarget!==event.target)return;
+    if(!event.currentTarget.open && transfer.current){
+      transfer.current.abort();transfer.current=null;clear();
+    }
+    onOpen?.(event.currentTarget.open);
   }}>
     <summary>{installed?"Package contents and origin":"Install a skill package"}</summary>
     {error && !bundle && !item && <p role="alert">{error}</p>}
@@ -470,7 +548,7 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
       {bundle.paths.length===1 && !bundle.continued && !item && !busy &&
         <button type="button" onClick={()=>perform(()=>choose(bundle,bundle.paths[0]))}>Retry file review</button>}
     </>}
-    {item && <Contents key={item.digest+item.name} item={item} selection={installed}/>}
+    {item && <Contents key={item.digest+item.name} item={item} selection={installed} compare={compare} busy={busy}/>}
     {item && installed && !bundle && <>
       <p>Take this version and its notices to another installation. The copy needs a new review. Access and settings stay here.</p>
       {item.inactiveFiles?.length>0 && <p>The archive includes the script files listed above. Review them before sharing.</p>}

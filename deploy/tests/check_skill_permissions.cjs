@@ -45,8 +45,9 @@ async function run(base,out,sid){
         await panel.locator(":scope > summary").click();
         await status(panel,"Blocked here");
       }
-      const controls=panel.locator(["version-actions","incoming","competing"].includes(name)?"pre:visible,code:visible,select:visible":name==="workers"?"summary:visible,button:visible,select:visible,input:visible":"summary:visible,button:visible");
+      const controls=panel.locator(["version-actions","incoming","competing","independent"].includes(name)?"pre:visible,code:visible,select:visible":name==="workers"?"summary:visible,button:visible,select:visible,input:visible":"summary:visible,button:visible");
       const target=name==="workers"?panel.getByRole("combobox",{name:"Messaging channels"}):
+        name==="independent"?panel.getByText("Saved",{exact:true}):
         name==="incoming"?panel.getByText("Installed",{exact:true}):name==="pins"?panel.getByText("a".repeat(40),{exact:true}):name==="search"?panel.getByLabel("Public GitHub search"):
         name==="inactive-files"?panel.getByText("Python · 24 bytes",{exact:true}):controls.last();
       await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
@@ -203,6 +204,22 @@ async function run(base,out,sid){
     await button(page,"Review installed files");
     await status(page,"Local ZIP");
     await checkLayout(page.locator("details").filter({has:page.getByText("Package contents and origin",{exact:true})}).last(),"portable");
+    const staleFiles=[];
+    const watchFile=file=>staleFiles.push(file.suggestedFilename());
+    page.on("download",watchFile);
+    await page.route("**/gateway/skill-library/imports/export",async route=>{
+      const zip=require("node:fs").readFileSync(path.join(out,"sample.zip"));
+      const digest=require("node:crypto").createHash("sha256").update(zip).digest("hex");
+      await route.fulfill({contentType:"application/zip",headers:{"X-Camus-Archive-SHA256":digest},
+        body:zip.subarray(0,zip.length-3)});
+    },{times:1});
+    await button(page,"Download .skill");
+    await status(page,"Export interrupted. Review the files again to retry.");
+    assert.equal(await page.getByRole("button",{name:"Download .skill"}).count(),0);
+    await button(page,"Review installed files");
+    await status(page,"Local ZIP");
+    page.off("download",watchFile);
+    assert.deepEqual(staleFiles,[]);
     const download=page.waitForEvent("download");
     await button(page,"Download .skill");
     const copy=await download;
@@ -262,6 +279,28 @@ async function run(base,out,sid){
     await archive.setInputFiles(path.join(out,"alternate-update.zip"));
     await importer.getByLabel("MIT",{exact:true}).check();
     await importer.getByLabel(/I verified the origin/).check();
+    await importer.getByText("Compare with installed version",{exact:true}).click();
+    const reference=importer.getByRole("combobox",{name:"Compare incoming with"});
+    await reference.selectOption({index:1});
+    await status(incoming,"Edited differently in both copies");
+    await status(incoming,"Saved");
+    assert.equal(await incoming.locator("code").filter({hasText:"SKILL.md"}).count(),1);
+    const savedRef=await reference.inputValue();
+    const versionLabel=incoming.locator("summary").filter({hasText:"Saved"});
+    await versionLabel.click();
+    await status(incoming,savedRef);
+    await versionLabel.click();
+    await incoming.getByText(savedRef,{exact:true}).waitFor({state:"hidden"});
+    assert.deepEqual((await incoming.locator("pre").allTextContents()).map(text=>text.split("\n").at(-1)),
+      ["Ask for a second example.","Use a contrasting example."]);
+    assert(!await importer.getByLabel("MIT",{exact:true}).isChecked());
+    assert(!await importer.getByLabel(/I verified the origin/).isChecked());
+    await checkLayout(incoming,"independent");
+    await reference.selectOption({index:0});
+    await status(incoming,"Installed");
+    await importer.getByLabel("MIT",{exact:true}).check();
+    await importer.getByLabel(/I verified the origin/).check();
+    console.log("Compared incoming edits to a saved version and the active copy with a fresh confirmation");
     const staged=page.waitForResponse(r=>r.request().method()==="GET" && r.url().includes("/skill-library?"));
     await button(importer,"Stage update");
     await staged;
@@ -641,16 +680,67 @@ async function run(base,out,sid){
     await pack.getByText(/^Review alternate/).first().click();
     await pack.getByText("Inactive files (1)",{exact:true}).waitFor();
     await checkLayout(pack,"pack");
+    page.on("download",watchFile);
+    const packRoute="**/gateway/skill-library/imports/export-pack";
+    let intercept;
+    const held=new Promise(resolve=>{intercept=resolve;});
+    await page.route(packRoute,route=>intercept(route),{times:1});
+    await button(pack,"Download pack");
+    const paused=await held;
+    await button(pack,"Cancel");
+    await paused.abort();
+    await button(pack,"Review selected packages");
+    await page.route(packRoute,route=>route.abort(),{times:1});
+    await button(pack,"Download pack");
+    await status(pack,"Export interrupted. Review the files again to retry.");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await pack.locator(":scope > summary").click();
+    assert(await pack.getByLabel(/^alternate/).isChecked());
+    assert(await pack.getByLabel(/^study-sample/).isChecked());
+    assert.equal(await pack.getByRole("button",{name:"Download pack"}).count(),0);
+    await button(pack,"Review selected packages");
+    await page.route("**/gateway/skill-library/imports/confirm-export",route=>route.fulfill({
+      status:409,json:{detail:"Edited on second client."}
+    }),{times:1});
+    await button(pack,"Download pack");
+    await status(pack,"A package changed. Refresh Skills and review the current versions.");
+    assert.deepEqual(staleFiles,[]);
+    page.off("download",watchFile);
+    await button(pack,"Review selected packages");
     const packDownload=page.waitForEvent("download");
     await button(pack,"Download pack");
     const bundle=await packDownload;
     assert.equal(bundle.suggestedFilename(),"camus-skills.zip");
     await bundle.saveAs(path.join(out,"camus-skills.zip"));
+    console.log("Interrupted individual and pack exports withheld partial downloads, resumed exact selections and renewed review");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await pack.locator(":scope > summary").click();
+    assert.equal(await pack.getByRole("checkbox",{checked:true}).count(),0);
+    await pack.locator(":scope > summary").click();
+    await button(page,"Add skill");
+    if(!await importer.evaluate(n=>n.open))await toggleImport.click();
+    await archive.setInputFiles(path.join(out,"camus-skills.zip"));
+    await status(importer,"All entries match · 2 in Skills");
+    assert.equal(await importer.getByText("Matches installed files",{exact:true}).count(),2);
+    assert.equal(await importer.getByLabel(/I verified the origin/).count(),0);
+    await checkLayout(importer,"reimport");
+    await button(importer,"Close review");
+    await button(page,"Close form");
+    console.log("Reimport identified both unchanged packages without applying a duplicate update");
     const alternate=page.getByRole("listitem").filter({has:page.getByRole("heading",{name:"alternate",exact:true})});
     await alternate.getByText(/^Package · Off in General/).click();
     await button(alternate,"Remove package");
     await button(page,"Confirm removal");
     await status(page,"alternate · Package removed.");
+    await button(page,"Add skill");
+    if(!await importer.evaluate(n=>n.open))await toggleImport.click();
+    await archive.setInputFiles(path.join(out,"camus-skills.zip"));
+    await status(importer,"1 remaining · 1 in Skills");
+    await importer.getByRole("button",{name:/alternate/}).waitFor();
+    assert.equal(await importer.getByRole("button",{name:/study-sample/}).count(),0);
+    await button(importer,"Close review");
+    await button(page,"Close form");
+    console.log("Reopened pack offered only the removed member and retained its installed sibling");
     await page.getByLabel("Search skills",{exact:true}).fill("study-sample");
     await entry.getByText(/^Package · Off in General/).click();
     assert.equal(await entry.getByRole("button",{name:"Use in Chat"}).count(),0);

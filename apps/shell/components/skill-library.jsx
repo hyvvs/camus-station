@@ -940,7 +940,7 @@ function Collection({scope,learningHref,classroomHref}) {
           add(again);refresh();window.dispatchEvent(new Event("camus:skills-changed"));
         }}/></div>}
       <div className={css.utilities}>
-      {scope==="" && inventory?.rows && <PackExport rows={inventory.rows}/>}
+      {scope==="" && inventory?.rows && <PackExport key={inventory.draftContext} scope={inventory.draftContext} rows={inventory.rows}/>}
       {scope && inventory && !inventory.error && !inventory.missing.includes(sources.tutor) && <WorkspaceHistoryContext.Provider value={inventory.historyContext || ""} key={JSON.stringify([scope,inventory.historyContext])}>
         <OriginalHistory scope={scope}/>
       </WorkspaceHistoryContext.Provider>}

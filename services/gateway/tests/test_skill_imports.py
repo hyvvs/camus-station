@@ -741,6 +741,100 @@ class ImportTests(unittest.TestCase):
             **files,"pack-study-sample/book/notes.txt":"A different example"}))}))
         self.assertIn("already",info["blocked"])
 
+    def test_confirm_after_export_requires_all_reviewed_versions_in_this_session(self):
+        import hashlib
+        items = self.pack_selections()
+        body = dict(selections=items)
+        for route, data in [("export", items[0]), ("export-pack", body)]:
+            response = self.client.post(self.url+route, headers=self.headers, json=data)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["X-Camus-Archive-SHA256"], hashlib.sha256(response.content).hexdigest())
+        self.assertEqual(self.post("confirm-export", body), {"current": True})
+        self.post("confirm-export", dict(selections=items[:1]))
+        self.post("confirm-export", dict(selections=[]), 400)
+        self.post("confirm-export", dict(selections=items[:1]*2), 400)
+        self.post("confirm-export", dict(selections=[dict(items[0],review=items[1]["review"])]), 409)
+        origin = self.config.authority_origin
+        with TestClient(self.app, base_url=origin) as peer:
+            token,_ = self.app.state.gateway_sessions.issue(origin, "synthetic.alternate")
+            peer.cookies.set(self.config.session_cookie, token)
+            headers = {"Origin":origin,"X-CSRF-Token":peer.get("/gateway/auth/csrf").json()["csrfToken"]}
+            self.assertEqual(peer.post(self.url+"confirm-export",json=body,headers=headers).status_code,409)
+        self.registry.set_enabled(self.owner,"personal","other",True,expected_revision=0)
+        self.post("confirm-export", body, 409)
+        self.post("confirm-export", dict(selections=self.installed_reviews()))
+
+    def test_reimport_handles_independent_changes_per_pack_directory(self):
+        archive = self.pack_bytes(self.pack_selections())
+        initial = self.current()
+        with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+            files = {path:bundle.read(path) for path in bundle.namelist()}
+        def progress(data):
+            ticket = self.post("preview", {"archive":encode(data)})
+            return {r["path"].split("/")[0]: r.get("registered") for r in ticket["labels"]}
+        both = {"pack-study-sample":"same-files", "pack-other":"same-files"}
+        self.assertEqual(progress(archive), both)
+        self.assertEqual(progress(packed(dict(reversed(list(files.items()))))), both)
+        for change in ({"pack-other/LICENSE":b"new terms"}, {"pack-other/other/run.py":b"edited"},
+                       {"pack-other/other/new.txt":b"new"}):
+            self.assertEqual(progress(packed({**files,**change})), dict(both, **{"pack-other":None}))
+        self.assertEqual(progress(packed({**files, "LICENSE":b"new parent"})), dict.fromkeys(both))
+        flagged = io.BytesIO()
+        with zipfile.ZipFile(flagged,"w") as bundle:
+            for path, data in files.items():
+                entry = zipfile.ZipInfo(path)
+                entry.create_system = 3
+                entry.external_attr = (0o100755 if path.endswith("notes.txt") else 0o100644) << 16
+                bundle.writestr(entry,data)
+        self.assertEqual(progress(flagged.getvalue()), dict(both, **{"pack-study-sample":None}))
+        changed = packed({**files, "pack-study-sample/book/notes.txt":b"new"})
+        self.post("install", self.review({"archive":encode(changed)}))
+        self.assertEqual(progress(changed), dict(both, **{"pack-study-sample":"saved"}))
+        self.assertEqual(progress(packed({**files,"pack-study-sample/book/notes.txt":b"new",
+                                         "pack-other/other/run.py":b"changed"})),
+                         {"pack-study-sample":"saved-files", "pack-other":None})
+        self.assertEqual(self.current()["versionRef"],initial["versionRef"])
+        self.assertEqual(self.pack_bytes(self.installed_reviews()),archive)
+
+    def test_incoming_can_compare_to_an_earlier_saved_version_without_switching(self):
+        self.post("install", self.review())
+        first = self.current()["versionRef"]
+        self.files["book/SKILL.md"] += "\nNorth"
+        self.files["book/notes.txt"] = "North notes"
+        self.files["book/added.txt"] = "North only"
+        self.files["book/common.txt"] = "Same addition"
+        self.post("install", self.review())
+        row = self.current()
+        second = row["versions"][-1]
+        self.registry.manage(self.owner,"personal",row["skillId"],installation_id=row["installationId"],
+                             expected_revision=row["revision"],scope_revision=row["enablementRevision"],
+                             action="switch",target=second)
+        before = self.current()
+        self.files["book/SKILL.md"] = self.files["book/SKILL.md"].replace("North","South")
+        del self.files["book/notes.txt"]
+        self.files["book/added.txt"] = "South only"
+        self.files["book/incoming.txt"] = "New in the incoming copy"
+        target = self.preview()
+        info = self.post("details",target)
+        self.assertEqual(info["compareVersions"], [second,first])
+        against = dict(target,against=first,review=info["review"])
+        compared = self.post("details",against)
+        self.assertEqual(compared["comparison"]["current"],first)
+        self.assertEqual(compared["comparison"]["divergent"],["SKILL.md","added.txt","notes.txt"])
+        self.assertEqual(compared["comparison"]["files"]["removed"],["notes.txt"])
+        self.assertEqual(compared["comparison"]["files"]["added"],["added.txt","common.txt","incoming.txt"])
+        self.assertIn("South",compared["instructions"])
+        self.assertNotIn("North",compared["comparison"]["instructions"])
+        self.assertEqual(self.current(),before)
+        self.post("details",dict(against,against="sha256:"+"a"*64),409)
+        self.post("details",dict(against,review="stale"),409)
+        self.post("install",dict(against,confirmed=True,licenses=["MIT"]),400)
+        self.files["book/SKILL.md"] += "\nWest"
+        self.post("install",self.review())
+        self.post("details",against,409)
+        self.assertEqual(self.current()["versionRef"],second)
+        self.assertEqual(len(self.current()["versions"]),3)
+
     def test_pack_refuses_stale_duplicate_or_partial_reviews(self):
         import skill_imports
         items = self.pack_selections()

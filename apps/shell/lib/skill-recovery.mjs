@@ -29,7 +29,7 @@ function form(data){
 }
 
 function storage(scope,kind){
-  if(kind==="creation" || kind==="import")return [window.sessionStorage,"camus.skills."+kind+".v1."+scope];
+  if(kind==="creation" || kind==="import" || kind==="pack")return [window.sessionStorage,"camus.skills."+kind+".v1."+scope];
   return kind==="forms" ? [window.sessionStorage,"camus.skills.tab.v1."+scope] :
     [window.localStorage,"camus.skills.review.v1."+scope];
 }
@@ -74,6 +74,27 @@ export function savedCreation(scope){
   const [item]=read(scope,"creation");
   const values=creation(item);
   return values ? {values,installing:item.installing===true} : null;
+}
+
+// A recoverable selection identifies a precise installation and its state.
+// Keep names, instructions, package data and session reviews out of storage.
+export function packageKey({installationId,origin,revision,scopeRevision}){
+  return [installationId,origin.versionRef,revision,scopeRevision].join("/");
+}
+const packagePattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/sha256:[a-f0-9]{64}\/\d{1,16}\/\d{1,16}$/u;
+function validSelection(keys){
+  return Array.isArray(keys) && keys.length<=8 && new Set(keys).size===keys.length &&
+    keys.every(key=>typeof key==="string" && packagePattern.test(key));
+}
+export function keepPack(scope,keys){
+  if(!validSelection(keys))throw Error();
+  write(scope,"pack",keys.length?[{keys,time:Date.now()}]:[]);
+}
+export function savedPack(scope){
+  const [entry]=read(scope,"pack");
+  if(!entry)return [];
+  if(!validSelection(entry.keys))throw Error();
+  return entry.keys;
 }
 
 // A locator for an unexpired server preview. Never cache archive bytes,

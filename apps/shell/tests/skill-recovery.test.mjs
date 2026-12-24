@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {keepCreation,savedCreation,keepImport,savedImport,previousSelection} from "../lib/skill-recovery.mjs";
+import {keepPack,savedPack,packageKey,keepCreation,savedCreation,keepImport,savedImport,previousSelection} from "../lib/skill-recovery.mjs";
 import {drafts,keepDraft,forgetDraft,resolveDraft,savedReview,keepReview} from "../lib/skill-recovery.mjs";
 
 const scope="a".repeat(64),path="/chat/sample";
@@ -15,6 +15,29 @@ function tab(t){
   t.after(()=>delete globalThis.window);
   return map;
 }
+
+test("interrupted pack selections retain exact versions and no contents or consent",t=>{
+  const map=tab(t);
+  const pkg={installationId:"16c0495e-d428-4cce-9f48-58ea6c52d010",revision:2,scopeRevision:0,
+    origin:{skillId:"private name",versionRef:"sha256:"+"3".repeat(64)},review:"private grant"};
+  const key=packageKey(pkg);
+  keepPack(scope,[key]);
+  assert.deepEqual(savedPack(scope),[key]);
+  assert.deepEqual(savedPack("b".repeat(64)),[]);
+  assert(!JSON.stringify([...map.values()]).includes("private"));
+  for(const change of [{revision:3},{scopeRevision:1},{installationId:"replacement"},{origin:{versionRef:"other"}}])
+    assert.notEqual(packageKey({...pkg,...change}),key);
+  assert.throws(()=>keepPack(scope,[key,key]));
+  assert.throws(()=>keepPack(scope,["unrecognized"]));
+  assert.throws(()=>keepPack(scope,Array.from({length:9},(_,i)=>packageKey({...pkg,revision:i}))));
+  const [name,body]=[...map][0], data=JSON.parse(body);
+  data[0].time-=86400000;
+  map.set(name,JSON.stringify(data));
+  assert.deepEqual(savedPack(scope),[]);
+  assert.equal(map.size,0);
+  keepPack(scope,[key]); keepPack(scope,[]);
+  assert.equal(map.size,0);
+});
 
 test("interrupted creation preserves fields and destinations without decisions",t=>{
   const map=tab(t);

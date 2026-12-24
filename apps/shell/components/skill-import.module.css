@@ -21,10 +21,13 @@
   margin-block: 12px;
 }
 .compare > div { min-width: 0; padding: 14px; border-radius: 12px; border: 1px solid var(--rim); }
-.compare > div > code { color: var(--desktop-muted,var(--text)); margin-block: 6px; }
+.box .version > summary { padding: 4px 0; color: var(--desktop-muted,var(--text)); font-weight: 400; }
+.version strong { color: var(--text); }
+.box .reference select { width: min(100%,20rem); }
 .box summary { padding: 10px 0; cursor: pointer; font-weight: 580; }
 .box p { margin: 6px 0; color: var(--desktop-muted,var(--text)); }
 .box label { display: block; min-width: 0; font-size: 13px; margin-block: 6px; }
+.pack { max-height: min(36vh,16rem); overflow: auto; overflow-wrap: anywhere; }
 .box fieldset { border: 0; padding: 6px 0; margin: 0; min-width: 0; }
 .box code,.box pre { font-size: 12px; display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .box pre { padding: 10px; background: var(--quiet); max-height: 14rem; overflow: auto; border-radius: 10px; }
