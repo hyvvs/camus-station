@@ -45,10 +45,10 @@ async function run(base,out,sid){
         await panel.locator(":scope > summary").click();
         await status(panel,"Blocked here");
       }
-      const controls=panel.locator(["version-actions","incoming","competing","independent"].includes(name)?"pre:visible,code:visible,select:visible":name==="workers"?"summary:visible,button:visible,select:visible,input:visible":"summary:visible,button:visible");
+      const controls=panel.locator(["version-actions","incoming","competing","independent"].includes(name)?"pre:visible,code:visible,select:visible":["workers","catalog","partial-search"].includes(name)?"summary:visible,button:visible,select:visible,input:visible":"summary:visible,button:visible");
       const target=name==="workers"?panel.getByRole("combobox",{name:"Messaging channels"}):
         name==="independent"?panel.getByText("Saved",{exact:true}):
-        name==="incoming"?panel.getByText("Installed",{exact:true}):name==="pins"?panel.getByText("a".repeat(40),{exact:true}):name==="search"?panel.getByLabel("Public GitHub search"):
+        name==="incoming"?panel.getByText("Installed",{exact:true}):name==="pins"?panel.getByText("a".repeat(40),{exact:true}):["search","catalog","partial-search"].includes(name)?panel.getByLabel("Skill search"):
         name==="inactive-files"?panel.getByText("Python · 24 bytes",{exact:true}):controls.last();
       await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
       for(const field of await controls.all()){
@@ -89,8 +89,8 @@ async function run(base,out,sid){
     await button(importer,"Refresh trusted versions");
     await status(importer,"No trusted GitHub versions in General.");
     await pinned.click();
-    await importer.getByText("Find skills on GitHub",{exact:true}).click();
-    const search=importer.getByLabel("Public GitHub search");
+    await importer.getByText("Find skills online",{exact:true}).click();
+    const search=importer.getByLabel("Skill search");
     const api="**/gateway/skill-library/imports/search";
     let searches=0;
     await page.route(api,route=>{
@@ -106,10 +106,76 @@ async function run(base,out,sid){
     assert.equal(searches,1);
     await checkLayout(importer,"search");
     await page.unroute(api);
+    const sourcePicker=importer.getByRole("combobox",{name:"Search source"});
+    const listed={name:"spaced-practice",source:"https://skills.sh/demo/practice/spaced-practice"};
+    await sourcePicker.selectOption("both");
+    assert.equal(await importer.getByText("demo/practice",{exact:true}).count(),0);
+    let watchChoice;
+    await page.route(api,route=>{
+      assert.deepEqual(route.request().postDataJSON(),{directory:"both",query:"spaced practice"});
+      searches++;
+      return route.fulfill({json:{results:[
+        {repo:"demo/practice",source:"https://github.com/demo/practice",identity:"12.24",skills:[listed]},
+        {repo:"another/repo",skills:[{...listed,source:"https://skills.sh/another/repo/spaced-practice"}]}
+      ],partial:false}});
+    });
+    assert.equal(searches,1);
+    await button(importer,"Search");
+    const findRow=importer.getByRole("group",{name:"demo/practice",exact:true});
+    await findRow.waitFor();
+    assert.equal(await importer.getByText("spaced-practice",{exact:true}).count(),2);
+    await checkLayout(importer,"catalog");
+    await page.route(previewUrl,route=>{
+      watchChoice=route.request().postDataJSON();
+      return route.fulfill({status:409,json:{detail:"This search result changed. Search again."}});
+    });
+    await button(findRow,"Review spaced-practice from demo/practice");
+    await status(importer,"This search result changed. Search again.");
+    assert.deepEqual(watchChoice,{source:listed.source,identity:"12.24"});
+    await page.unroute(previewUrl);
+    await page.unroute(api);
+    await page.route(api,route=>route.fulfill({json:{results:[{repo:"demo/practice",skills:[listed]}],
+      partial:true,unavailable:["github"]}}));
+    await search.press("Enter");
+    await importer.getByText(/^GitHub search unavailable/).waitFor();
+    assert.equal(await importer.getByText("spaced-practice",{exact:true}).count(),1);
+    await checkLayout(importer,"partial-search");
+    let heldPreview;
+    const slowPreview=new Promise(resolve=>{heldPreview=resolve;});
+    await page.route(previewUrl,route=>{heldPreview(route);});
+    await button(findRow,"Review spaced-practice from demo/practice");
+    const interruptedPreview=await slowPreview;
+    assert.deepEqual(interruptedPreview.request().postDataJSON(),{source:listed.source});
+    await button(importer,"Cancel preview");
+    await interruptedPreview.abort().catch(()=>{});
+    await page.unroute(previewUrl);
+    await page.unroute(api);
+    await sourcePicker.selectOption("skills.sh");
+    await search.fill("");
+    assert(await importer.getByRole("button",{name:"Search",exact:true}).isDisabled());
+    await search.fill("practice");
+    await page.route(api,route=>{
+      assert.deepEqual(route.request().postDataJSON(),{directory:"skills.sh",query:"practice"});
+      return route.fulfill({status:502,json:{detail:"skills.sh search is unavailable. Try again or open a local package."}});
+    });
+    await search.press("Enter");
+    await status(importer,"skills.sh search is unavailable. Try again or open a local package.");
+    await page.unroute(api);
+    console.log("Explicit directories, grouped duplicates, changed publisher and partial search preserved local controls");
+    let heldLookup;
+    const stalled=new Promise(resolve=>{heldLookup=resolve;});
+    await page.route(api,route=>{heldLookup(route);});
+    await button(importer,"Search");
+    const interruptedSearch=await stalled;
     const archive=importer.locator("input[accept^='.zip']");
     assert((await archive.getAttribute("accept")).includes(".skill"));
+    assert(await archive.isEnabled());
     await archive.setInputFiles(path.join(out,"sample.tgz"));
     await importer.getByText(/^Converted from TAR/).waitFor();
+    await interruptedSearch.fulfill({json:{results:[{repo:"late/result"}]}}).catch(()=>{});
+    await page.unroute(api);
+    assert.equal(await importer.getByText("late/result",{exact:true}).count(),0);
+    console.log("Local archive review succeeded during a stalled directory request with late results ignored");
     await importer.getByRole("button",{name:/study-sample/}).click();
     await importer.getByLabel("MIT",{exact:true}).check();
     await importer.getByLabel(/I verified the origin/).check();

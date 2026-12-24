@@ -45,7 +45,7 @@ def _name(value: str) -> str:
 def _url(value: str) -> SkillSource:
     url = urlsplit(value)
     if (
-        url.scheme != "https" or url.netloc not in ("github.com", "skills.sh")
+        url.scheme != "https" or url.netloc not in ("github.com", "skills.sh", "www.skills.sh")
         or url.query or url.fragment
     ):
         raise ValueError("use an HTTPS github.com or skills.sh skill URL without query or fragment")
@@ -56,7 +56,7 @@ def _url(value: str) -> SkillSource:
     if len(parts) < 2 or any(not _SEGMENT.fullmatch(part) or part in (".", "..") for part in parts):
         raise ValueError("invalid repository URL path")
     owner, repo = _repo(*parts[:2])
-    if url.netloc == "skills.sh":
+    if url.netloc in ("skills.sh", "www.skills.sh"):
         if len(parts) != 3:
             raise ValueError("skills.sh URL must identify an owner, repository and skill")
         return SkillSource(owner, repo, skill=_name(parts[2]))

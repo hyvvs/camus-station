@@ -22,6 +22,11 @@ class SourceTests(unittest.TestCase):
             SkillSource("sanyuan0704", "sanyuan-skills", skill="book-study"),
         )
 
+        self.assertEqual(parse_skill_source("https://www.skills.sh/Owner/Repo/sample"),
+                         SkillSource("owner", "repo", skill="sample"))
+        with self.assertRaises(ValueError):
+            parse_skill_source("https://www.skills.sh.example/o/r/sample")
+
     def test_pasted_installer_is_only_parsed(self):
         for repo in ("o/r", '"https://github.com/o/r"'):
             self.assertEqual(

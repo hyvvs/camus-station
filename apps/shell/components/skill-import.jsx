@@ -305,30 +305,72 @@ function TrustedVersions({busy,perform,preview}){
   </details>;
 }
 
-function FindPackage({busy,perform,preview}){
+function FindPackage({busy,preview,clearError}){
   const [query,write]=useState(""), [page,show]=useState(null);
-  const search=()=>perform(async()=>{
-    show(null);
-    show(await post("search",{query:query.trim()}));
-  });
-  return <details>
-    <summary>Find skills on GitHub</summary>
-    <p>Search public repositories tagged agent-skill. Only the terms below go to GitHub when you search.</p>
+  const [directory,choose]=useState("github"), [loading,wait]=useState(false), [error,warn]=useState("");
+  const request=useRef(null);
+  const term=query.trim(), github=directory==="github";
+  const provider=github?"GitHub":directory==="both"?"GitHub and skills.sh":"skills.sh";
+  const valid=term.length>=2 || (github && !term);
+  function cancel(){
+    request.current?.abort();request.current=null;wait(false);
+  }
+  function reset(){
+    cancel();show(null);warn("");clearError();
+  }
+  useLayoutEffect(()=>()=>request.current?.abort(),[]);
+  useLayoutEffect(()=>{if(busy)cancel();},[busy]);
+  async function search(){
+    if(!valid || busy || request.current)return;
+    reset();
+    const controller=new AbortController();
+    request.current=controller;wait(true);
+    try{
+      const data=await gatewayPost("/skill-library/imports/search",github?{query:term}:{query:term,directory},
+        false,controller.signal);
+      if(!controller.signal.aborted)show(data);
+    }catch(e){
+      if(!controller.signal.aborted)warn(e.status?e.message:"Search unavailable. Try again or open a local package.");
+    }finally{
+      if(request.current===controller){request.current=null;wait(false);}
+    }
+  }
+  return <details onToggle={event=>{if(!event.currentTarget.open)cancel();}}>
+    <summary>Find skills online</summary>
+    <p>Search sends your terms to {provider}. Previews check the files on GitHub.</p>
     <div className={css.find}>
-      <input type="search" aria-label="Public GitHub search" value={query} maxLength={96}
-        autoComplete="off" disabled={busy} placeholder="Topic or keyword" onChange={e=>{write(e.target.value);show(null);}}
+      <input type="search" aria-label="Skill search" value={query} maxLength={96}
+        autoComplete="off" disabled={busy} placeholder={github?"Topic or keyword":"At least two characters"}
+        onChange={e=>{reset();write(e.target.value);}}
         onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing){e.preventDefault();search();}}}/>
-      <button type="button" disabled={busy} onClick={search}>{query.trim()?"Search GitHub":"Browse GitHub"}</button>
+      <select aria-label="Search source" value={directory} disabled={busy}
+        onChange={e=>{reset();choose(e.target.value);}}>
+        <option value="github">GitHub</option>
+        <option value="skills.sh">skills.sh</option>
+        <option value="both">Both</option>
+      </select>
+      {loading?<button type="button" onClick={cancel}>Cancel</button>:
+        <button type="button" disabled={busy || !valid} onClick={search}>{github && !term?"Browse":"Search"}</button>}
     </div>
+    {error && <p role="alert">{error}</p>}
     {page && <>
-      <p role="status">{page.results.length?
-        (page.partial?"Partial results. ":"")+"Choose a repository to check its current version and files.":
-        "No matches. Try another term or paste a repository link."}</p>
+      <p role="status">{page.unavailable?.length?
+        (page.unavailable[0]==="github"?"GitHub":"skills.sh")+" search unavailable. ":
+        page.partial?"Some results were unavailable. ":""}
+        {page.results.length?"Choose a result to review.":page.partial?"Try again or open a local package.":
+          "No matches. Try another term or paste a link."}</p>
       <div className={css.results}>
-        {page.results.map(({repo,source,identity,description})=><button type="button" key={repo}
-          disabled={busy} onClick={()=>preview(()=>({source,identity}))}>
-          <strong dir="ltr">{repo}</strong>{description && <span dir="auto">{description}</span>}
-        </button>)}
+        {page.results.map(({repo,source,identity,description,skills})=>
+          <div className={css.result} key={repo} role="group" aria-label={repo}>
+            {source?<button type="button" disabled={busy} onClick={()=>preview(()=>({source,identity}))}>
+              <strong dir="ltr">{repo}</strong>{description && <span dir="auto">{description}</span>}
+            </button>:<strong dir="ltr">{repo}</strong>}
+            {skills?.map(skill=><button type="button" key={skill.name}
+              disabled={busy} aria-label={"Review "+skill.name+" from "+repo}
+              onClick={()=>preview(()=>identity?{source:skill.source,identity}:{source:skill.source})}>
+              <bdi>{skill.name}</bdi>
+            </button>)}
+          </div>)}
       </div>
     </>}
   </details>;
@@ -441,16 +483,26 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
     const selected=finished ? null : previous || (!ticket.continued && ticket.paths.length===1 ? ticket.paths[0] : null);
     await choose(ticket,selected);
   }
+  const [pending,track]=useState(null);
+  useLayoutEffect(()=>()=>pending?.abort(),[pending]);
   const preview=body=>perform(async()=>{
     clear();show(null);
-    try{await inspect(await post("preview",await body()));}
-    catch(error){
-      if(installed && (!error.status || error.status===502)){
+    const controller=new AbortController();
+    try{
+      const data=await body();
+      if(data.source || data.pin || data.update)track(controller);
+      const ticket=await gatewayPost("/skill-library/imports/preview",data,false,controller.signal);
+      if(controller.signal.aborted)return;
+      track(null);
+      await inspect(ticket);
+    }catch(error){
+      if(error.name==="AbortError" && controller.signal.aborted)return;
+      if(installed && (!error.status || error.status===502 || error.status===429)){
         warn("Update source unavailable. You can still review the installed files.");
         return;
       }
       throw error;
-    }
+    }finally{track(null);}
   });
   const resume=()=>perform(async()=>{
     clear();
@@ -507,6 +559,7 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
   }}>
     <summary>{installed?"Package contents and origin":"Install a skill package"}</summary>
     {error && !bundle && !item && <p role="alert">{error}</p>}
+    {pending && <button type="button" onClick={()=>pending.abort()}>Cancel preview</button>}
     {saved && !bundle && <div className={css.row}>
       <button disabled={busy} onClick={resume}>Resume import</button>
       <button disabled={busy} onClick={()=>{remember(null);warn("");}}>Forget import</button>
@@ -516,11 +569,9 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
       <button disabled={busy} onClick={reopen}>Review installed files</button>
       {installed.remote && <button disabled={busy} onClick={()=>preview(()=>({update:installed}))}>Check GitHub for updates</button>}
     </div> : <>
-      {!bundle && <>
-        <TrustedVersions busy={busy} perform={perform} preview={preview}/>
-        <FindPackage busy={busy} perform={perform} preview={preview}/>
-      </>}
       <div hidden={!!bundle}>
+      {!bundle && <TrustedVersions busy={busy} perform={perform} preview={preview}/>}
+      <FindPackage busy={busy} preview={preview} clearError={()=>warn("")}/>
       <p className={css.drop} onDragOver={e=>e.preventDefault()} onDrop={e=>{
         e.preventDefault();
         const files=Array.from(e.dataTransfer.files);

@@ -48,7 +48,12 @@
 .box button:enabled:hover { border-color: currentColor; }
 .box input[type=checkbox] { vertical-align: middle; margin-right: 6px; }
 .find { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
-.find input { flex: 1 1 13rem; min-width: 0; }
+.find input { flex: 1 1 15rem; min-width: 0; }
+.box .find select { flex: 0 1 auto; width: auto; }
+.result { min-width: 0; padding: 5px 0; }
+.result + .result { border-top: 1px solid var(--rim); }
+.result > strong { display: block; padding-block: 4px; }
+.box .result button:first-child { width: 100%; margin-right: 0; }
 .results { display: grid; grid-template-columns: minmax(0,1fr); max-height: min(42vh,21rem); overflow: auto; }
 .results button { text-align: start; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .results button[aria-pressed=true] { border-color: currentColor; }

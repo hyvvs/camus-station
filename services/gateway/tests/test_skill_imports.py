@@ -1308,6 +1308,140 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(len(preview["labels"]), 2)
         self.assertFalse(self.registry.list(self.owner))
 
+    def test_explicit_catalog_grouping_and_exact_skill_preview(self):
+        requests = []
+        def lookup(request):
+            self.assertNotIn("cookie", request.headers)
+            self.assertNotIn("authorization", request.headers)
+            requests.append(request.url.host)
+            if request.url.host == "skills.sh":
+                self.assertEqual(request.url.path, "/api/search")
+                self.assertEqual(dict(request.url.params), {"q":"book study", "limit":"12"})
+                entry = dict(id="Demo/Test/book", source="demo/test", name="not a trusted slug",
+                             url="https://invalid.example/download")
+                return httpx.Response(200, json=dict(skills=[
+                    entry, dict(entry, id="demo/test/book"), dict(id="demo/test/other"),
+                    dict(id="another/publisher/book"), dict(entry, source="different/owner"),
+                    dict(id="demo/test/../nested"), dict(id="demo/test/book%2Fchild"), None]))
+            if request.url.path == "/search/repositories":
+                hit = dict(private=False, full_name="Demo/Test", owner={"id":100}, id=200)
+                return httpx.Response(200, json=dict(items=[hit,dict(hit,full_name="demo/test")]))
+            return self.remote(request)
+
+        self.app.state.skill_library.import_transport = httpx.MockTransport(lookup)
+        query = {"query":"book    study","directory":"skills.sh"}
+        for extra in [dict(query=""),dict(query="a"),dict(directory="other"),dict(directory=[]),
+                      dict(query="owner/private"),dict(credentials="never")]:
+            self.post("search",{**query,**extra},400)
+        self.assertEqual(requests,[])
+        single = self.post("search",query)
+        self.assertEqual(requests,["skills.sh"])
+        self.assertNotIn("identity", single["results"][0])
+        self.assertNotIn("invalid.example", str(single))
+        self.assertEqual(len(single["results"]),2)
+        both = self.post("search",dict(query,directory="both"))
+        self.assertCountEqual(requests[1:],["skills.sh","api.github.com"])
+        self.assertFalse(both["partial"])
+        row, other = both["results"]
+        self.assertEqual(other["repo"],"another/publisher")
+        self.assertEqual(row["identity"],"100.200")
+        self.assertEqual(row["source"],"https://github.com/demo/test")
+        self.assertEqual(row["skills"],[dict(name=k,source="https://skills.sh/demo/test/"+k)
+                                        for k in ("book","other")])
+        data = dict(source=row["skills"][0]["source"],identity=row["identity"])
+        self.publisher += 1
+        self.post("preview",data,409)
+        self.publisher -= 1
+        ticket = self.post("preview",data)
+        self.assertEqual(ticket["paths"],["test-"+self.pin+"/book/SKILL.md"])
+        self.assertFalse(self.registry.list(self.owner))
+        self.assertEqual(requests.count("skills.sh"),2)
+
+    def test_directory_conflicts_never_choose_a_publisher_by_result_order(self):
+        item = dict(private=False, full_name="demo/test", owner={"id":100}, id=200)
+        for conflict in [dict(item,owner={"id":101}),dict(item,id=201),dict(item,full_name="demo/renamed")]:
+            for items in [[item,conflict],[conflict,item]]:
+                def lookup(request):
+                    if request.url.host == "skills.sh":
+                        return httpx.Response(200,json=dict(skills=[dict(id="demo/test/book")]))
+                    return httpx.Response(200,json=dict(items=items))
+                self.app.state.skill_library.import_transport = httpx.MockTransport(lookup)
+                result = self.post("search",dict(query="study",directory="both"))
+                self.assertEqual(result,dict(results=[],partial=True))
+
+    def test_directory_outages_keep_good_results_and_local_files(self):
+        def lookup(request):
+            if request.url.host == failed:
+                return response()
+            return httpx.Response(200,json=dict(skills=[dict(id="demo/test/book")],
+                items=[dict(private=False,full_name="demo/test",owner={"id":100},id=200)]))
+
+        self.app.state.skill_library.import_transport = httpx.MockTransport(lookup)
+        for failed, directory in [("skills.sh","skills.sh"),("api.github.com","github")]:
+            for response, code in [(lambda:httpx.Response(429),429),
+                    (lambda:httpx.Response(302,headers={"Location":"https://invalid.example"}),502),
+                    (lambda:httpx.Response(200,json={}),502),(lambda:httpx.Response(200,content=b"bad"),502),
+                    (lambda:httpx.Response(200,content=b"x"*(512*1024+1)),413)]:
+                query = dict(query="practice",directory=directory)
+                self.post("search",query,code)
+                result = self.post("search",dict(query,directory="both"))
+                self.assertEqual(result["unavailable"],[directory])
+                self.assertTrue(result["partial"])
+                row, = result["results"]
+                self.assertEqual(row["repo"],"demo/test")
+                self.assertEqual("skills" in row, directory=="github")
+
+        def offline(request):
+            self.calls.append(request.url.host)
+            raise httpx.ConnectError("offline")
+        self.app.state.skill_library.import_transport = httpx.MockTransport(offline)
+        self.post("search",dict(query="practice",directory="both"),502)
+        self.post("preview",dict(source="https://www.skills.sh/demo/test/book"),502)
+        self.assertCountEqual(self.calls,["skills.sh","api.github.com","api.github.com"])
+        self.calls.clear()
+        self.post("install",self.review())
+        first = self.current()
+        self.assertIn("already",self.post("details",self.preview())["blocked"])
+        self.assertEqual(self.current(),first)
+        self.assertFalse(self.calls)
+
+    def test_stalled_searches_and_previews_leave_local_install_and_export_available(self):
+        import asyncio
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        release = threading.Event()
+        started = threading.Semaphore(0)
+
+        async def hold(request):
+            started.release()
+            await asyncio.to_thread(release.wait, 10)
+            raise httpx.ConnectError("offline")
+
+        self.app.state.skill_library.import_transport = httpx.MockTransport(hold)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            try:
+                calls = [
+                    ("search",dict(query="book")), ("search",dict(query="skill",directory="skills.sh")),
+                    ("preview",dict(source="https://github.com/demo/test")),
+                    ("preview",dict(source="https://skills.sh/demo/test/book"))]
+                jobs = [pool.submit(self.post,action,body,502) for action,body in calls]
+                for _ in jobs:
+                    self.assertTrue(started.acquire(timeout=5))
+                self.post("search",dict(query="practice"),429)
+                self.post("install",self.review())
+                entry = self.selection()
+                item = self.post("installed",entry)
+                export = self.client.post(self.url+"export",headers=self.headers,
+                    json=dict(package=entry,review=item["exportReview"]))
+                self.assertEqual(export.status_code,200)
+                self.assertTrue(zipfile.is_zipfile(io.BytesIO(export.content)))
+                self.assertFalse(any(job.done() for job in jobs))
+            finally:
+                release.set()
+            for job in jobs:
+                job.result()
+
     def test_search_limits_and_unavailable_source_leave_local_review_working(self):
         for status, expected in ((429, 429), (302, 502), (500, 502)):
             self.app.state.skill_library.import_transport = httpx.MockTransport(lambda req: httpx.Response(status))

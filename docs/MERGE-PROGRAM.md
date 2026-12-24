@@ -173,6 +173,8 @@ Extend the existing encrypted provider service and lossless adapters from chat d
 
 ### Stage 5 - Complete one centralized Skills system
 
+[Source selection and offline skill installation](adr/0094-skill-directory-discovery.md) groups GitHub and skills.sh matches by publisher and repository. Keep source selection explicit, recheck the selected package and keep local installation available during search outages.
+
 [Recovering exports and comparing portable skills](adr/0093-portable-skill-recovery.md) covers interrupted single and group exports, matching each skill on reimport and comparing incoming edits with retained versions. Preserve grants, inactive files and notices on the original installation. Require new review at the destination.
 
 [Resuming a collection and checking linked work](adr/0092-resuming-skill-collections.md) requires explicit review for each unfinished entry, withdrawal of stale confirmations, access to installed files during a source outage and in-place recovery of original links. Keep independent copies available.

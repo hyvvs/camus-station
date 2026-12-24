@@ -1,4 +1,4 @@
-"""Private, expiring package review. Network access only for explicit GitHub requests."""
+"""Private, expiring package review. Network access only for explicit public search and source requests."""
 import asyncio
 import base64
 from dataclasses import dataclass, replace
@@ -78,52 +78,127 @@ def handle(row, origin):
                 installationId=row["installationId"], remote=bool(origin.repo))
 
 
-async def fetch(client, url, maximum):
+async def fetch(client, url, maximum, provider="GitHub"):
     async with client.stream("GET", url, headers={"Accept-Encoding": "identity"}) as response:
         require(response.status_code != 429 and not (response.status_code == 403
                 and response.headers.get("x-ratelimit-remaining") == "0"),
-                "GitHub is limiting requests. Try later or open a local ZIP.", 429)
+                f"{provider} is limiting requests. Try later or open a local ZIP.", 429)
         require(response.status_code == 200 and response.headers.get("content-encoding", "identity") == "identity",
-                "GitHub could not verify this public source. Check the URL or try again later.", 502)
+                f"{provider} could not verify this public source. Check the URL or try again later.", 502)
         result = bytearray()
         async for part in response.aiter_bytes(65536):
-            require(len(result) + len(part) <= maximum, "This GitHub source is too large.", 413)
+            require(len(result) + len(part) <= maximum, f"This {provider} source is too large.", 413)
             result.extend(part)
         return bytes(result)
 
 
-async def discover(body, transport):
-    """Only explicit public topic searches. Never forward a session, draft or source URL."""
-    query = body.get("query")
-    require(set(body) == {"query"} and isinstance(query, str) and len(query) <= 96
-            and re.fullmatch(r"[\w +.#-]*", query) and (not query.strip() or len(query.strip()) >= 2),
-            "Search by topic or leave the field blank to browse.")
-    query = " ".join(query.split())
-    url = "https://api.github.com/search/repositories?q=" + quote(
-        (query + " topic:agent-skill archived:false").strip(), safe="") + "&per_page=12"
-    async with httpx.AsyncClient(transport=transport, follow_redirects=False, trust_env=False,
-                                 timeout=12) as client:
-        result = json.loads(await fetch(client, url, 512 * 1024))
-    require(isinstance(result, dict) and isinstance(result.get("items"), list),
-            "GitHub returned an incomplete search. Try again.", 502)
-    matches = {}
-    for item in result["items"][:12]:
+def github_matches(items):
+    """Do not resolve conflicting repository or publisher IDs by list order."""
+    matches, names, ambiguous = {}, {}, set()
+    for item in items:
         try:
             if item["private"] is not False or item.get("archived") or item.get("disabled"):
                 continue
             repo = item["full_name"]
             candidate = parse_skill_source("https://github.com/" + repo)
-            if repo.lower() != candidate.owner + "/" + candidate.repo:
+            key = candidate.owner + "/" + candidate.repo
+            if repo.lower() != key:
                 continue
-            ids = (item["owner"]["id"], item["id"])
-            if not all(type(i) is int and 0 < i < 10**20 for i in ids):
+            owner, number = item["owner"]["id"], item["id"]
+            if not all(type(i) is int and 0 < i < 10**20 for i in (owner, number)):
                 continue
+            identity = f"{owner}.{number}"
+            if number in names and names[number] != key:
+                ambiguous.update((key, names[number]))
+            if key in matches and matches[key]["identity"] != identity:
+                ambiguous.add(key)
+            names[number] = key
             description = item.get("description")
-            matches[repo.lower()] = dict(source=candidate.repository_url, repo=repo, identity=".".join(map(str, ids)),
-                description=label(description, 160) if isinstance(description, str) else "")
+            matches.setdefault(key, dict(source=candidate.repository_url, repo=repo, identity=identity,
+                description=label(description, 160) if isinstance(description, str) else ""))
         except (KeyError, ValueError, TypeError):
             continue
-    return dict(results=list(matches.values()), partial=result.get("incomplete_results") is True)
+    for key in ambiguous:
+        matches.pop(key, None)
+    return matches, ambiguous
+
+
+def catalog_matches(items):
+    """The public CLI catalog supplies hints only. Never fetch a result-provided URL."""
+    matches = {}
+    for item in items:
+        try:
+            slug = item["id"]
+            candidate = parse_skill_source("https://skills.sh/" + slug)
+            repo = candidate.owner + "/" + candidate.repo
+            name = candidate.skill
+            if (not name or slug.rpartition("/")[0].lower() != repo or slug.rpartition("/")[2] != name
+                    or item.get("source", repo).lower() != repo):
+                continue
+            matches.setdefault(repo, {}).setdefault(name, dict(name=name, source=f"https://skills.sh/{repo}/{name}"))
+        except (AttributeError, KeyError, ValueError, TypeError):
+            continue
+    return matches
+
+
+async def search_page(directory, query, transport):
+    github = directory == "github"
+    provider = "GitHub" if github else "skills.sh"
+    if github:
+        url = "https://api.github.com/search/repositories?q=" + quote(
+            (query + " topic:agent-skill archived:false").strip(), safe="") + "&per_page=12"
+    else:
+        url = "https://skills.sh/api/search?q=" + quote(query, safe="") + "&limit=12"
+    try:
+        async with asyncio.timeout(12), httpx.AsyncClient(
+                transport=transport, follow_redirects=False, trust_env=False, timeout=10) as client:
+            result = json.loads(await fetch(client, url, 512 * 1024, provider))
+        items = result.get("items" if github else "skills")
+        if not isinstance(items, list):
+            raise ValueError()
+        return items[:12], result.get("incomplete_results") is True or len(items) > 12
+    except HTTPException as error:
+        return error
+    except (httpx.HTTPError, TimeoutError, ValueError, RecursionError, AttributeError):
+        return HTTPException(502, f"{provider} search is unavailable. Try again or open a local package.")
+
+
+async def discover(body, transport):
+    """Send only an explicit public query to the selected directories."""
+    query = body.get("query")
+    directory = body.get("directory", "github")
+    require(set(body) <= {"query", "directory"} and directory in ("github", "skills.sh", "both")
+            and isinstance(query, str) and len(query) <= 96 and re.fullmatch(r"[\w +.#-]*", query)
+            and (len(query.strip()) >= 2 or (directory == "github" and not query.strip())),
+            "Enter at least two characters or browse GitHub.")
+    query = " ".join(query.split())
+    sources = ("github", "skills.sh") if directory == "both" else (directory,)
+    pages = await asyncio.gather(*(search_page(key, query, transport) for key in sources))
+    failed = [key for key, page in zip(sources, pages) if isinstance(page, HTTPException)]
+    if len(failed) == len(sources):
+        if len(pages) == 1:
+            raise pages[0]
+        raise HTTPException(502, "Both searches are unavailable. Try again or open a local package.")
+    partial = False
+    matches, ambiguous, catalog = {}, set(), {}
+    for key, page in zip(sources, pages):
+        if key in failed:
+            continue
+        items, truncated = page
+        if key == "github":
+            matches, ambiguous = github_matches(items)
+            empty = not matches
+        else:
+            catalog = catalog_matches(items)
+            empty = not catalog
+        partial |= truncated or bool(items and empty)
+    for repo, entries in catalog.items():
+        if repo not in ambiguous:
+            matches.setdefault(repo, dict(repo=repo))["skills"] = list(entries.values())
+    result = dict(results=list(matches.values()), partial=partial or bool(ambiguous or failed))
+    if failed:
+        result["unavailable"] = failed
+    return result
 
 
 async def remote(source, transport, expected=None, identity_hint=None):
@@ -666,6 +741,8 @@ def register_imports(app, library, csrf, current):
     from personal_skills import instructions
     config, tickets = library.config, {}
     slots = asyncio.Semaphore(2)
+    searches = asyncio.Semaphore(2)
+    downloads = asyncio.Semaphore(2)
 
     @app.post("/gateway/skill-library/imports/{operation}")
     async def imports(operation: str, request: Request, response: Response, principal=Depends(csrf)):
@@ -693,9 +770,18 @@ def register_imports(app, library, csrf, current):
                     tickets.pop(key)
 
         try:
+            # Bound incoming bodies first. A stalled directory or GitHub download
+            # must not tie up the local review, install or export slots.
             require(not slots.locked(), "Another package review is in progress. Try again shortly.", 429)
             async with slots:
                 body = await instructions(request, 24 * 1024**2 if operation == "preview" else 16 * 1024)
+            capacity = slots
+            if operation == "search":
+                capacity = searches
+            elif operation == "preview" and {"source", "update", "pin"}.intersection(body):
+                capacity = downloads
+            require(not capacity.locked(), "Another package review is in progress. Try again shortly.", 429)
+            async with capacity:
                 active()
                 if operation == "resume":
                     require(set(body) == {"previewRef"} and isinstance(body["previewRef"], str)

@@ -112,6 +112,12 @@ Removing an installed package leaves saved outputs in place. Under **Saved versi
 
 On a phone, **Filters** opens destination, purpose and source. **More** expands a long description. In **Skill permissions**, choose a messaging channel to review its access, answer saving and cards. Changing channels keeps unsent text. It cancels any pending confirmation.
 
+### Finding a skill or installing offline
+
+In General, open **Add skill** and **Install a skill package**. In **Find skills online**, choose **GitHub**, **skills.sh** or **Both**. Type a topic and press Enter. Only GitHub supports browsing without a search term. Selecting a result previews its public GitHub files. Check the owner, files, version and notices before installing. Skills with the same name can come from different publishers.
+
+If a directory is unavailable, you can still review the other directory’s results. GitHub must be reachable to preview online packages. For offline installation, open a local archive or folder directly. This works while a search is pending. Use **Cancel preview** to leave a slow online preview. Your installed copies remain available.
+
 ### Exporting and returning a skill pack
 
 In General, open **Export a skill pack** and select two to eight packages. Check their files and notices before downloading. If the transfer stops, reopen the panel in the same tab. Camus can remember unchanged selections for up to 24 hours. Review them again before downloading. **Clear selection** forgets the list. For a single package, use **Review installed files** and try **Download .skill** again.
