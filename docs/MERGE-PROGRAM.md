@@ -173,6 +173,8 @@ Extend the existing encrypted provider service and lossless adapters from chat d
 
 ### Stage 5 - Complete one centralized Skills system
 
+[Reopening interrupted skill messages](adr/0099-reopening-skill-messages.md) covers stale retries, delivery confirmation in another tab, workspace separation and recovery with missing files.
+
 [Retrying a skill message](adr/0098-retrying-skill-messages.md) covers changes after Send, explicit retry after a refusal, lost acknowledgements and attachment identity in both engines.
 
 [Skill changes in open drafts](adr/0097-open-skill-drafts.md) covers the time between adding a skill and sending. Keep both editors usable when the selection expires, require a fresh selection for the replacement and preserve saved copies.

@@ -130,7 +130,11 @@ Camus checks that the original GitHub account and repository still match. If the
 
 In Chat, choose **Retry** on the unsent message. If a skill is unavailable after a rejection, Camus asks before retrying without it. Cancel to leave the message and attachments as they are.
 
-In Classroom, if delivery is unconfirmed, retry the same message in the same tab with the same files. If Camus asks you to check the conversation, look for the earlier message before starting a new one. Changing the text or files creates a separate request.
+If you’ve already handled the message in another tab, reopen Chat to see the latest version. If a file is unavailable, keep the draft while you reattach the file in a new message.
+
+In Classroom, choose **Check delivery** after an interruption. If Camus finds the conversation, you can open it from an empty composer. If delivery is still uncertain, check the conversation before sending again.
+
+After a reload, the original tab may offer **Restore draft**. If an attachment has expired, **Restore without missing files** keeps the question and available files for review. Reattach anything you need before sending. Changing the text or files creates a separate request. **Dismiss** clears the reminder without cancelling a job.
 
 ### When a skill changes while you write
 

@@ -37,6 +37,47 @@ export function retainSkillChoices(previous, next) {
   return copy;
 }
 
+// A failed row can outlive the workspace, tab and selection that created
+// it. Read the native owner-scoped records again before every retry.
+export function belongsToWorkspace(snapshot,workspace){
+  const wire=snapshot?.replacementRequest ?? snapshot?.submissionRequest;
+  return (!Object.hasOwn(snapshot??{},"workspaceId") || (snapshot.workspaceId??"")===workspace) &&
+    (!Object.hasOwn(wire??{},"workspace_id") || (wire.workspace_id??"")===workspace);
+}
+
+export function currentSubmission(row,records,workspace){
+  if(!belongsToWorkspace(row.requestSnapshot,workspace))return false;
+  const saved=records.find(item=>item.submissionId===row.failedSubmissionId);
+  if(!saved)return row.failedSubmissionNotSaved===true;
+  if(saved.retryRequiresReview || saved.content!==row.content || !belongsToWorkspace(saved.requestSnapshot,workspace))return false;
+  const command=s=>s?.replacementRequest ?? s?.submissionRequest;
+  return JSON.stringify(command(row.requestSnapshot))===JSON.stringify(command(saved.requestSnapshot));
+}
+
+// Uploaded Chat files normally travel inline. Only probe native attachment
+// links that lack their own bytes. Never fetch a user-provided external URL.
+export async function checkChatFiles(snapshot,read){
+  const original=snapshot?.replacementRequest ?? snapshot?.submissionRequest;
+  const files=original?.attachments ?? snapshot?.attachments ?? [];
+  if(!Array.isArray(files) || files.length!==(snapshot?.attachments??[]).length)return "review";
+  for(const file of files){
+    if(file?.base64)continue;
+    if(!file?.url || /^blob:/i.test(file.url))return "missing";
+    if(!file.url.startsWith("/files/attachments/"))continue;
+    const match=/^\/files\/attachments\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\/([^/?#]+)$/.exec(file.url);
+    if(!match)return "review";
+    try{
+      const name=decodeURIComponent(match[1]);
+      if(!name || name==="." || name===".." || /[\\/\0]/.test(name))return "review";
+      const result=await read(file.url,{cache:"no-store",redirect:"error",headers:{Range:"bytes=0-0"}});
+      await result.body?.cancel();
+      if([403,404,410].includes(result.status))return "missing";
+      if(!result.ok)return "offline";
+    }catch{return "offline";}
+  }
+  return "ready";
+}
+
 // A lost acknowledgement must use the exact native submission again. Only
 // a rejected message can be revised, and only with the learner's consent.
 // Keep saved decisions after a reload when the WeakMap is empty.

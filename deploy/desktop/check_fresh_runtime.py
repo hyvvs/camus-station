@@ -414,7 +414,8 @@ for(const key of keys){
                     verify_pack("transferred.zip")
                 subprocess.run(['node',str(ROOT/'deploy/tests/check_skill_permissions.cjs'),
                                 f'http://{runtime_host}:{PORT}',str(out),sid],cwd=ROOT,timeout=235,check=True,
-                                env=dict(os.environ,CAMUS_TEST_PACKAGE_CLASSROOM="1" if args.paired_skills and not args.upgrade_skills else "0"))
+                                env=dict(os.environ, CAMUS_TEST_SEND_WORKSPACE=history_scope,
+                                         CAMUS_TEST_PACKAGE_CLASSROOM="1" if args.paired_skills and not args.upgrade_skills else "0"))
                 verify_portable("study-sample.skill")
                 verify_pack("camus-skills.zip")
                 print("Verified exported package files and notices without unselected siblings",flush=True)

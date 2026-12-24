@@ -91,13 +91,18 @@ test("Exclusive Classroom send claims survive restart and reject changed materia
   function reopen(){
     const api={};
     new Function("exports","require","process",js)(api,createRequire(import.meta.url),{cwd:()=>dir});
-    return api.claimSkillSend;
+    return Object.assign(api.claimSkillSend,{locate:api.locateSkillSend});
   }
   const body={camusAttempt:crypto.randomUUID(),prompt:"private question",materialIds:["private file"]};
   const claim=()=>reopen()("owner",null,body);
   const claims=await Promise.all([claim(),claim(),claim()]);
   assert.deepEqual(claims.map(c=>c.kind).sort(),["start","uncertain","uncertain"]);
+  const locate=(owner,ids)=>reopen().locate(owner,body.camusAttempt,ids.map(id=>({id})));
+  assert.deepEqual(await locate("owner",["my session"]),{state:"unconfirmed"});
   await claims.find(c=>c.kind==="start").complete("my session");
+  assert.deepEqual(await locate("owner",["other"]),{state:"unconfirmed"});
+  assert.deepEqual(await locate("other",["my session"]),{state:"missing"});
+  assert.deepEqual(await locate("owner",["other","my session"]),{state:"accepted",id:"my session"});
   const saved=await claim();
   assert.ok(saved.matches("my session") && !saved.matches("other"));
   assert.equal((await reopen()("owner","session",body)).kind,"uncertain");
@@ -280,6 +285,159 @@ test("Reload keeps full Chat attachments in the original tab when only text fits
   assert.equal(first.storeFailedSubmission("draft",{content:"",requestSnapshot:snapshot,submissionId:"b"}),"b");
   assert.equal(open("one",new Map()).readFailedSubmissions("draft").length,1);
   assert.deepEqual(open("one",session).readFailedSubmissions("draft").map(x=>x.requestSnapshot.attachments),[attachments,attachments]);
+});
+
+test("Reopened Chat checks the live workspace, replacement and the latest owner record before retry",async()=>{
+  const {belongsToWorkspace,currentSubmission}=await import("../continuous/skill-choices.mjs");
+  const original={workspace_id:"one",client_submission_id:"a",attachments:[{base64:"Ym9vaw=="}]};
+  const snapshot={workspaceId:"one",submissionRequest:original};
+  const record={submissionId:"a",content:"Question",requestSnapshot:snapshot};
+  const row={...record,failedSubmissionId:"a"};
+  assert(currentSubmission(row,[structuredClone(record)],"one"));
+  assert(!currentSubmission(row,[record],"two"));
+  assert(!belongsToWorkspace({...snapshot,workspaceId:"two"},"two"));
+  assert(!belongsToWorkspace({submissionRequest:{workspace_id:null}},"one"));
+  assert(!currentSubmission(row,[],"one"));
+  assert(!currentSubmission(row,[{...record,content:"Another question"}],"one"));
+  assert(!currentSubmission(row,[{...record,retryRequiresReview:true}],"one"));
+  assert(!currentSubmission(row,[{...record,requestSnapshot:{...snapshot,
+    replacementRequest:{...original,client_submission_id:"b"}}}],"one"));
+  assert(currentSubmission({...row,failedSubmissionNotSaved:true},[],"one"));
+});
+
+test("Chat checks only local attachment references and preserves bytes on expiry or interruption",async()=>{
+  const {checkChatFiles}=await import("../continuous/skill-choices.mjs");
+  const path="/files/attachments/session/id/lesson%20one.pdf";
+  const urls=[];
+  const validate=(file,status=206)=>{
+    const attachments=[file];
+    return checkChatFiles({attachments,submissionRequest:{attachments}},async(url,init)=>{
+      urls.push(url);
+      assert.equal(init.headers.Range,"bytes=0-0");
+      assert.equal(init.redirect,"error");
+      if(!status)throw Error("offline");
+      return new Response("a",{status});
+    });
+  };
+  assert.equal(await validate({url:path,base64:"Ym9vaw=="}),"ready");
+  assert.equal(await validate({url:"https://example.invalid/private"}),"ready");
+  assert.equal(await validate({url:"blob:expired"}),"missing");
+  assert.equal(await validate({url:path+"/../other"}),"review");
+  assert.equal(await validate({url:path.replace("lesson%20one.pdf","%2E%2E")}),"review");
+  assert.equal(urls.length,0);
+  assert.equal(await validate({url:path}),"ready");
+  for(const status of [403,404,410])assert.equal(await validate({url:path},status),"missing");
+  for(const status of [0,503])assert.equal(await validate({url:path},status),"offline");
+  assert.deepEqual(urls,Array(6).fill(path));
+});
+
+test("Classroom keeps recovery scoped to owner, workspace and destination with no cross-tab file or text copy",async t=>{
+  const {classroomSender,deliveryQueue}=await import("../continuous/classroom-choices.mjs");
+  const store=()=>Object.create({getItem(k){return this[k]??null;},removeItem(k){delete this[k];},setItem(k,v){this[k]=v;}});
+  for(const key of ["sessionStorage","localStorage"]){
+    const original=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{configurable:true,writable:true,value:store()});
+    t.after(()=>original ? Object.defineProperty(globalThis,key,original) : delete globalThis[key]);
+  }
+  const context=async()=>({draftContext:"mine"});
+  const url="/api/agent/sessions";
+  const body={prompt:"/alias private",materialIds:["original"],camusSkillChoices:[{id:"name",versionRef:"v1"}]};
+  const init={body:JSON.stringify(body)};
+  const posts=[];
+  const transport=async(path,args)=>{
+    posts.push(JSON.parse(args.body));
+    if(posts.length===1)throw Error("lost");
+    return Response.json({id:"lesson",stageId:"stage"},{status:202});
+  };
+  const submit=()=>classroomSender({context,transport})(url,init,"first");
+  await assert.rejects(submit(),/unconfirmed/);
+  const queue=await deliveryQueue("mine","first",url);
+  const pending=queue.newest();
+  assert.equal(pending.attempt,posts[0].camusAttempt);
+  assert.deepEqual(await queue.draft(pending),body);
+  for(const args of [["other","first",url],["mine","second",url],["mine","",url],["mine","first",url+"/session/messages"]]){
+    assert(!(await deliveryQueue(...args)).newest());
+  }
+  assert.equal(await deliveryQueue(null,"first",url),null);
+  for(const [key,value] of Object.entries(localStorage)){
+    assert.match(key,/^camus\.delivery\.camus\.send\.[0-9a-f]{64}\.camus\.send\.[0-9a-f]{64}$/);
+    assert.match(value,/^[0-9a-f-]{36}\/\d+$/);
+  }
+  const original=sessionStorage;
+  globalThis.sessionStorage=store();
+  const next=await deliveryQueue("mine","first",url);
+  assert.deepEqual(next.newest(),pending);
+  assert.equal(await next.draft(pending),null);
+  assert.equal((await submit()).status,202);
+  assert.deepEqual(posts[0],posts[1]);
+  globalThis.sessionStorage=original;
+  assert.equal(Object.keys(localStorage).length,0);
+  assert.equal(queue.newest().attempt,pending.attempt);
+  assert.deepEqual(await queue.draft(pending),body);
+  await submit();
+  assert.deepEqual(posts[0],posts[2]);
+  assert(!queue.newest());
+  assert.equal(Object.keys(original).length,0);
+  queue.save(pending.key,pending.attempt,init.body+" ");
+  assert.equal(await queue.draft(pending),null);
+  for(const area of [sessionStorage,localStorage])area.setItem(queue.prefix+pending.key,pending.attempt+"/1");
+  assert(!queue.newest());
+  assert.equal(Object.keys(original).length,0);
+  assert.equal(Object.keys(localStorage).length,0);
+});
+
+test("Classroom keeps uncertain attempts separate across workspaces and handles blocked storage",async t=>{
+  const {classroomSender,deliveryQueue}=await import("../continuous/classroom-choices.mjs");
+  const url="/api/agent/sessions/chat/messages";
+  const init={body:JSON.stringify({text:"/skill private",camusSkillChoices:[{id:"s",versionRef:"v"}]})};
+  const items=Object.create({getItem(k){return this[k]??null;},removeItem(k){delete this[k];},setItem(k,v){this[k]=v;}});
+  const denied=()=>{throw Error("blocked");};
+  for(const key of ["sessionStorage","localStorage"]){
+    const original=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{configurable:true,get:key==="sessionStorage"?denied:()=>items});
+    t.after(()=>original ? Object.defineProperty(globalThis,key,original) : delete globalThis[key]);
+  }
+  let owner="one";
+  const context=async()=>({draftContext:owner});
+  const ids=[];
+  const send=classroomSender({context,changed:()=>{},transport:async(_,init)=>{
+    ids.push(JSON.parse(init.body).camusAttempt);
+    return Response.json({errorCode:"CAMUS_UNCONFIRMED"},{status:409});
+  }});
+  const submit=async workspace=>assert.equal((await send(url,init,workspace)).status,409);
+  await submit("");
+  await submit("other");
+  owner="two";
+  await submit("");
+  owner="one";
+  await submit("");
+  assert.equal(new Set(ids).size,3);
+  assert.equal(ids[0],ids[3]);
+  const queue=await deliveryQueue(owner,"",url);
+  const row=queue.newest();
+  assert.equal(row.attempt,ids[0]);
+  assert.equal(await queue.draft(row),null);
+  assert.equal(Object.keys(items).length,3);
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,get:denied});
+  await submit("memory only");
+  await submit("memory only");
+  assert.equal(ids[4],ids[5]);
+  assert.notEqual(ids[4],ids[0]);
+  assert(!queue.newest());
+});
+
+test("An unavailable Classroom attachment needs a separate choice and a connection error never omits a file",async()=>{
+  const {recoverMaterials}=await import("../continuous/classroom-choices.mjs");
+  const read=async url=>{
+    const id=url.split("/").pop();
+    if(id==="kept")return Response.json({material:{materialId:id,originalName:"lesson",bytes:3,mime:"text/plain"}});
+    return new Response(null,{status:Number(id)});
+  };
+  const ids=["404","kept","410"];
+  await assert.rejects(recoverMaterials(ids,read),{code:"missing-file"});
+  assert.deepEqual(await recoverMaterials(ids,read,true),[{materialId:"kept",name:"lesson",bytes:3,mimeType:"text/plain"}]);
+  for(const id of ["503","403","../kept"])await assert.rejects(recoverMaterials([id],read,true));
+  assert.deepEqual(ids,["404","kept","410"]);
 });
 
 test('Classroom keeps choices inside one draft, prunes removed handles and preserves explicitly renewed versions',async()=>{

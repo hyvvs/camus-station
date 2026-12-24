@@ -68,7 +68,7 @@ ${opening ? `        const prior = (await store.listSessionsByOwner(ownerId)).fi
 `;
     const imp = "import { passageAdmission }";
     const edits = [
-      [imp, "import { claimSkillSend } from '@/lib/camus-skill-receipts';\nimport { admitSkills } from '@/lib/camus-skill-admission';\n"+imp],
+      [imp, "import { claimSkillSend, locateSkillSend } from '@/lib/camus-skill-receipts';\nimport { admitSkills } from '@/lib/camus-skill-admission';\n"+imp],
       [start, refusal+start],
       [post, 'await decision.run(() => store.postUserMessage('],
       ['        { expectedOwnerId: ownerId },\n      );','        { expectedOwnerId: ownerId },\n      ));'],
@@ -77,7 +77,21 @@ ${opening ? `        const prior = (await store.listSessionsByOwner(ownerId)).fi
       ['meta = await store.createSession({','meta = await decision.run(() => store.createSession({'],
       ['      });\n    } catch (error) {\n      const claimed', '      }));\n    } catch (error) {\n      const claimed'],
     );
+    const missing = '      if (error instanceof SessionMaterialBindingError) {';
+    edits.push([missing, missing + `
+        if (Reflect.has(body, 'camusAttempt')) return NextResponse.json({
+          errorCode:'CAMUS_MATERIAL_MISSING',
+          error:'An attachment is no longer available. Replace it or remove it before sending.'
+        }, {status:410,headers:responseHeaders});`]);
     if(opening)edits.push(
+      ['    const sessions = await store.listSessionsByOwner(ownerId);',`    const sessions = await store.listSessionsByOwner(ownerId);
+    const attemptId = req.headers.get('x-camus-delivery');
+    if (attemptId !== null) {
+      const result = await locateSkillSend(ownerId, attemptId, sessions.filter(row => !isPBLRoleSession(row.id)));
+      const headers = new Headers(responseHeaders);
+      headers.set('Cache-Control', 'private, no-store');
+      return NextResponse.json(result, {headers});
+    }`],
       [start,claim+start],
       ['    if (!hasOpeningContext) {','    if (!hasOpeningContext) {\n      await attempt.complete(meta.id);'],
       ['      if (openingText) scheduleConversationTitle', '      await attempt.complete(meta.id);\n      if (openingText) scheduleConversationTitle'],

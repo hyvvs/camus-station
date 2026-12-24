@@ -15,7 +15,7 @@ module.exports = function chatControls(source) {
   }
   switch (name) {
     case 'ChatStateAdapter.tsx':
-      edit('"use client";', '"use client";\nimport {retainSkillChoices,skillTurnCommand,isPackageId,retryWithoutUnavailable} from "@camus/continuous/skill-choices.mjs";\nimport {gatewayGet} from "@camus/lib/gateway.mjs";');
+      edit('"use client";', '"use client";\nimport {scopedUrl} from "@/lib/workspace-scope";\nimport {retainSkillChoices,skillTurnCommand,isPackageId,retryWithoutUnavailable,belongsToWorkspace,currentSubmission,checkChatFiles} from "@camus/continuous/skill-choices.mjs";\nimport {gatewayGet} from "@camus/lib/gateway.mjs";');
       edit('resourceSelection: action.selection,',
         'resourceSelection: {...action.selection, skills:retainSkillChoices(session.resourceSelection.skills,action.selection.skills)},');
       edit('resourceSelection: {skills:[...effectiveResources.skills],mcp:',
@@ -25,15 +25,48 @@ module.exports = function chatControls(source) {
       edit('  const resendLastMessage = useCallback(async () => {',
         '  const retrySkillRow = useRef<(id:number)=>Promise<boolean>>(async () => false);\n  const resendLastMessage = useCallback(async () => {');
       edit('      const lastMessage =\n        liveSession.messages[liveSession.messages.length - 1];',
-        '      if (liveLastUser.failedSubmission && liveLastUser.requestSnapshot.resourceSelection?.skills?.some(isPackageId)) {\n' +
+        '      if (liveLastUser.failedSubmission) {\n' +
         '        void retrySkillRow.current(liveLastUser.id);\n        return;\n      }\n' +
         '      const lastMessage =\n        liveSession.messages[liveSession.messages.length - 1];');
+      edit('failedRecords: readFailedSubmissions(draftFailedSubmissionKey())',
+        'failedRecords: readFailedSubmissions(draftFailedSubmissionKey()).filter(row => belongsToWorkspace(row.requestSnapshot,activeWorkspaceId()))',3);
+      edit('const pendingRecords = readFailedSubmissions(key).filter(record => {',
+        'const pendingRecords = readFailedSubmissions(key).filter(record => {\n        if (!belongsToWorkspace(record.requestSnapshot, session.preferences?.workspace_id ?? "")) return false;');
+      edit('  const discardFailedSubmission = useCallback(', `  // Validate the live row and the native recovery store again after any
+  // async permission, file or replacement check.
+  const canRecover = (key:string, row:MessageItem) => {
+    const session = stateRef.current.sessions[key];
+    if (!session || stateRef.current.selectedKey !== key || session.isStreaming ||
+        !session.messages.includes(row) || !recoveryPrincipal() ||
+        recoveryPrincipal() !== principalRef.current) return false;
+    const workspace = activeWorkspaceId();
+    if ((session.workspaceId ?? "") !== workspace ||
+        !currentSubmission(row,readFailedSubmissions(session.sessionId ?? draftFailedSubmissionKey()),workspace)) {
+      notify("This draft changed or moved. Reopen the conversation to check it.", {tone:"info"});
+      return false;
+    }
+    return true;
+  };
+  const reviewSend = async (key:string, row:MessageItem) => {
+    if (!canRecover(key,row)) return false;
+    const files = await checkChatFiles(row.requestSnapshot,
+      (url:string,options:RequestInit)=>fetch(scopedUrl(url),options));
+    if (!canRecover(key,row)) return false;
+    if (files === "ready") return true;
+    notify(files === "offline" ? "Couldn’t check your files. Reconnect and retry." :
+      "An attachment is unavailable. Keep this draft and reattach the file in a new message.", {tone:"error"});
+    return false;
+  };
+  const discardFailedSubmission = useCallback(`);
+      edit('        const rootId = local.requestSnapshot.replacementRootSubmissionId',
+        '        if (!(await reviewSend(key,local))) return false;\n        const rootId = local.requestSnapshot.replacementRootSubmissionId');
+      edit('        const snapshot = { ...(sameEdit ?', '        if (!canRecover(key,local)) return false;\n        const snapshot = { ...(sameEdit ?');
+      edit('    const rootId = message.requestSnapshot.replacementRootSubmissionId',
+        '    if (!(await reviewSend(key,message))) return false;\n    const rootId = message.requestSnapshot.replacementRootSubmissionId');
       edit('    // Older recovery records did not retain', `    // Never edit a possibly delivered message. An exact native replay
     // recovers its receipt even if the package has since been retired.
     if (message.failedSubmissionMessage && message.requestSnapshot.resourceSelection?.skills?.some(isPackageId)) {
-      const currentRow = () => stateRef.current.selectedKey === key &&
-        !stateRef.current.sessions[key]?.isStreaming &&
-        stateRef.current.sessions[key]?.messages.includes(message);
+      const currentRow = () => canRecover(key,message);
       let catalog;
       try {
         catalog = await gatewayGet("/skill-library/guidance/tutor/actions");
@@ -103,11 +136,14 @@ module.exports = function chatControls(source) {
         'const inserted = insertSkillHandle(current, '+option+'.name, at ?? current.length);\n' +
         '      const next = insertCommandTopic(inserted, '+option+');');
       edit("'use client';", "'use client';\nimport {insertCommandTopic} from '@camus/continuous/classroom-choices.mjs';");
-      edit("'use client';", "'use client';\nimport {useClassroomDraftSkills} from '@camus/continuous/skill-selection.jsx';\nimport {useAgentSkills as useComposerSkills} from '@/lib/workbench/agent-skills';");
+      edit("'use client';", "'use client';\nimport {useClassroomDraftSkills,DeliveryNotice} from '@camus/continuous/skill-selection.jsx';\nimport {useAgentSkills as useComposerSkills} from '@/lib/workbench/agent-skills';");
       const replace = launch ? 'replacePrompt' : 'replaceDraft';
-      edit(marker, '  const camusDraft = useClassroomDraftSkills('+text+', useComposerSkills().skills, (value:string) => {\n' +
+      edit(marker, '  const camusNative = useComposerSkills().skills;\n  const camusDraft = useClassroomDraftSkills('+text+', camusNative, (value:string) => {\n' +
         '    '+replace+'(value);\n    inlineMentions.afterEdit(value);\n  });\n' + marker);
-      edit("{openMenu === 'skill' && slash !== null ? (", "{camusDraft.notice}\n        {openMenu === 'skill' && slash !== null ? (");
+      const destination=launch ? 'open={onSessionCreated}' : 'sessionId={sessionId}';
+      edit("{openMenu === 'skill' && slash !== null ? (",
+        '{camusDraft.notice}\n        <DeliveryNotice '+destination+' native={camusNative} text={'+text+'} replace={'+replace+'} picks={pickedSkills} materials={materials} />\n'+
+        "        {openMenu === 'skill' && slash !== null ? (");
       if (launch) {
         edit('hasWords && !submitting && !materials.busy', '!camusDraft.blocked && hasWords && !submitting && !materials.busy');
         edit('if (!ready || sending.current', 'if ((!seededText && camusDraft.blocked) || !ready || sending.current');
@@ -150,7 +186,10 @@ module.exports = function chatControls(source) {
       edit('    input.courseRefs ?? [],\n  );', '    input.courseRefs ?? [],\n    ...(input.camusSkillChoices ? [{camusSkillChoices: input.camusSkillChoices}] : []) as [{camusSkillChoices: unknown}?],\n  );');
       break;
     case 'session-store.ts':
-      edit("'use client';", "'use client';\nimport {sendClassroomSkill} from '@camus/continuous/classroom-choices.mjs';");
+      edit("'use client';", `'use client';
+import {sendClassroomSkill as sendScoped} from '@camus/continuous/classroom-choices.mjs';
+import {activeWorkspaceId} from '@camus/continuous/tutor-workspace-scope';
+const sendClassroomSkill=(url:string, init:RequestInit)=>sendScoped(url,init,activeWorkspaceId());`);
       for(const path of ["'/api/agent/sessions'",'`/api/agent/sessions/${encodeURIComponent(sessionId)}/messages`']){
         const call = "fetch("+path+", {\n    method: 'POST',";
         edit(call,call.replace("fetch(", "sendClassroomSkill("));

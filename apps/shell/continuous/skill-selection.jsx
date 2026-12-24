@@ -4,8 +4,101 @@ import {createContext,useContext,useLayoutEffect,useRef,useState} from "react";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {PickerCommands} from "./hub-proposal.jsx";
 import {isPackageId,packageHandles,packageLabel,removePackageHandles,unavailablePackages} from "./skill-choices.mjs";
+import {deliveryQueue,recoverMaterials} from "./classroom-choices.mjs";
 import css from "./hub-proposal.module.css";
 import {activeWorkspaceId} from "./tutor-workspace-scope";
+
+// Only unresolved requests have a control. Checking one is read-only and
+// cannot replace whatever the learner is now writing in this composer.
+export function DeliveryNotice({sessionId,open,text,replace,picks,materials,native}){
+  const workspace=activeWorkspaceId();
+  const url="/api/agent/sessions"+(sessionId?"/"+encodeURIComponent(sessionId)+"/messages":"");
+  const [delivery,set]=useState(null), [busy,working]=useState(false);
+  const latest=useRef(null);
+  useLayoutEffect(()=>{
+    latest.current={text,materials,delivery,native};
+    return ()=>{latest.current=null;};
+  });
+  useLayoutEffect(()=>{
+    let generation=0;
+    const update=async event=>{
+      if(event?.type==="storage" && event.key && !event.key.startsWith("camus.delivery."))return;
+      const n=++generation;
+      try{
+        const pending=read=>{
+          try{return Object.keys(read()).some(k=>k.startsWith("camus.delivery."));}catch{return false;}
+        };
+        if(!pending(()=>localStorage) && !pending(()=>sessionStorage)){
+          set(null);return;
+        }
+        const {draftContext:scope}=await gatewayGet("/skill-library/draft-context");
+        const queue=await deliveryQueue(scope,workspace,url);
+        const row=queue?.newest();
+        if(n===generation)set(old=>!row ? null : old?.row.attempt===row.attempt ? old :
+          {scope,queue,row,workspace,url});
+      }catch{if(n===generation)set(null);}
+    };
+    void update();
+    const events=["storage","camus:delivery","online","focus"];
+    events.forEach(name=>window.addEventListener(name,update));
+    return ()=>{generation++;events.forEach(name=>window.removeEventListener(name,update));};
+  },[workspace,url]);
+  if(!delivery || delivery.workspace!==workspace || delivery.url!==url)return null;
+  const {queue,row,scope,id,message,restore}=delivery;
+  const current=()=>latest.current?.delivery===delivery && activeWorkspaceId()===workspace &&
+    queue.get(row.key)?.attempt===row.attempt;
+  const empty=()=>current() && !latest.current.text && !latest.current.materials.busy && !latest.current.materials.materials.length;
+  const forget=()=>{queue.done(row.key,row.attempt);};
+  async function check(){
+    working(true);
+    try{
+      if((await gatewayGet("/skill-library/draft-context")).draftContext!==scope || !current())return;
+      const res=await fetch("/api/agent/sessions",{headers:{"X-Camus-Delivery":row.attempt},cache:"no-store"});
+      if(!res.ok)throw Error();
+      const result=await res.json();
+      if(!current())return;
+      if(result.state==="accepted" && result.id && (!sessionId || result.id===sessionId)){
+        if(id===result.id && open && empty()){forget();open(id);return;}
+        set({...delivery,id:result.id,message:"Delivered."});
+      }else if(result.state==="missing"){
+        const draft=await queue.draft(row);
+        if(!current())return;
+        if(!draft || !empty()){
+          set({...delivery,message:"No receipt yet. Check the original draft."});return;
+        }
+        if(!restore){set({...delivery,restore:true,message:"No receipt. Your draft is available."});return;}
+        const files=await recoverMaterials(draft.materialIds,fetch,delivery.omitMissing);
+        if(!empty())return;
+        const choices=(draft.camusSkillChoices??[]).map(({id,versionRef})=>({
+          id,camusVersion:versionRef,name:isPackageId(id)?id:latest.current.native.find(skill=>skill.id===id)?.name
+        }));
+        const words=(draft.prompt??draft.text).split(/\s+/);
+        if(choices.some(choice=>!choice.name || !words.includes("/"+choice.name))){
+          set({...delivery,message:"Check the original skill selection before restoring."});return;
+        }
+        for(const file of files){
+          const outcome=latest.current.materials.addExisting(file);
+          if(outcome!=="staged" && outcome!=="already")throw Error();
+        }
+        for(const choice of choices)picks.remember(choice);
+        replace(draft.prompt??draft.text);
+        set({...delivery,restore:false,restored:true,message:files.length<(draft.materialIds?.length??0) ?
+          "Draft restored. Reattach missing files before sending." : "Draft restored. Review before sending."});
+      }else set({...delivery,message:"Check the conversation before sending again."});
+    }catch(error){
+      if(current())set(error?.code==="missing-file" ? {...delivery,omitMissing:true,message:error.message} :
+        {...delivery,message:"Couldn’t check delivery. Try again."});
+    }finally{if(latest.current)working(false);}
+  }
+  const action=delivery.restored && text ? null : id ? (open && !text && !materials.materials.length ? "Open conversation" : null) :
+    restore && !text && !materials.materials.length ?
+      (delivery.omitMissing ? "Restore without missing files" : "Restore draft") : "Check delivery";
+  return <div role="status" data-camus-delivery="" className={css.access}>
+    <span>{message||"Delivery unconfirmed."}</span>
+    {action && <button type="button" disabled={busy} onClick={check}>{action}</button>}
+    <button type="button" disabled={busy} onClick={forget}>Dismiss</button>
+  </div>;
+}
 
 // The menu and all Classroom chips share one in-memory catalog. Never add
 // owner-specific package titles to the native remembered-skills cache.

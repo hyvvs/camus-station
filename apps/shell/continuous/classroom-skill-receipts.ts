@@ -12,6 +12,32 @@ function fingerprint(skill: LoadedSkill) {
     skill.filePath, skill.virtualFileContent);
 }
 
+const attemptId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+function sendPaths(owner:string,token:string) {
+  const key=hash("skill-send",owner,token);
+  const dir=join(process.cwd(),"data",".camus-skill-jobs",key);
+  return {key,dir,claim:join(dir,hash(key,"claim")),receipt:join(dir,hash(key,"accepted"))};
+}
+
+// Look up an existing receipt only. Never claim, authorize or repeat a send.
+// The supplied list is already scoped to visible sessions of the current owner.
+export async function locateSkillSend(owner:string,token:string,sessions:readonly {id:string}[]) {
+  const uncertain={state:"unconfirmed"} as const;
+  if(!attemptId.test(token))return uncertain;
+  const {key,claim,receipt}=sendPaths(owner,token);
+  let request;
+  try { request=await readFile(claim,"utf8"); }
+  catch(error){
+    return (error as NodeJS.ErrnoException).code==="ENOENT" ? {state:"missing"} as const : uncertain;
+  }
+  if(!/^[a-f0-9]{64}$/.test(request))return uncertain;
+  try {
+    const saved=await readFile(receipt,"utf8");
+    const match=sessions.find(session=>hash(key,request,session.id)===saved);
+    return match ? {state:"accepted",id:match.id} as const : uncertain;
+  }catch{return uncertain;}
+}
+
 // Same private volume and digest-only receipt format as worker decisions.
 // The claim precedes every side effect. A crash without a completion receipt
 // leaves the attempt uncertain, never permission to enqueue it twice.
@@ -19,12 +45,9 @@ export async function claimSkillSend(owner:string, destination:string | null, bo
   const token=Reflect.get(body,"camusAttempt");
   if(token===undefined)return {kind:"start",complete:async (_id:string)=>{}} as const;
   const uncertain={kind:"uncertain"} as const;
-  if(typeof token!=="string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(token))return uncertain;
-  const key=hash("skill-send",owner,token);
-  const dir=join(process.cwd(),"data",".camus-skill-jobs",key);
+  if(typeof token!=="string" || !attemptId.test(token))return uncertain;
+  const {key,dir,receipt,claim}=sendPaths(owner,token);
   const request=hash(key,"request",destination,body);
-  const receipt=join(dir,hash(key,"accepted"));
-  const claim=join(dir,hash(key,"claim"));
   const digest=(id:string)=>hash(key,request,id);
   try{
     await mkdir(dir,{recursive:true,mode:0o700});

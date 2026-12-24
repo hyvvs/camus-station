@@ -539,6 +539,31 @@ async function run(base,out,sid){
           const failed=client.locator('[data-unsent=true]').last();
           await failed.waitFor();
           await client.getByText(upload.name,{exact:false}).first().waitFor();
+          const sibling=await client.context().newPage();
+          sibling.setDefaultTimeout(12500);
+          let replays=0;
+          await sibling.route("**/*",route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+          sibling.on("websocket",socket=>socket.on("framesent",({payload})=>{
+            if(typeof payload==="string" && payload.includes("client_submission_id"))replays++;
+          }));
+          sibling.on("request",r=>{if(r.method()==="POST" && r.url().includes("submission-replacement"))replays++;});
+          const stale=sibling.locator('[data-unsent=true]').last();
+          const workspace=process.env.CAMUS_TEST_SEND_WORKSPACE;
+          if(workspace){
+            assert.match(workspace,/^ws_[a-f0-9]{32}$/);
+            await sibling.goto(base+"/chat?dt_workspace="+workspace,{waitUntil:"domcontentloaded"});
+            await sibling.locator("textarea:visible").first().waitFor();
+            assert.equal(new URL(sibling.url()).searchParams.get("dt_workspace"),workspace);
+            assert.equal(await stale.count(),0);
+            assert.equal(await sibling.getByText(upload.name,{exact:false}).count(),0);
+            console.log("Named workspace kept the interrupted General Chat and file out of view");
+          }
+          const originalUrl=new URL(client.url());
+          originalUrl.searchParams.set("dt_workspace","");
+          await sibling.goto(originalUrl.href,{waitUntil:"domcontentloaded"});
+          await stale.waitFor();
+          await sibling.getByText(upload.name,{exact:false}).first().waitFor();
+          console.log("Reopened Chat tab retained the interrupted draft and original file");
           client.on("response",response=>{
             if(response.request().method()==="POST" && response.url().includes("submission-replacement"))
               console.log("Native replacement status",response.status());
@@ -566,6 +591,13 @@ async function run(base,out,sid){
             assert(accepted.ok(),"Chat replacement "+accepted.status());
             await failed.waitFor({state:"hidden"});
           }
+          if(await stale.isVisible()){
+            await button(stale,"Retry");
+            await sibling.getByText("This draft changed or moved. Reopen the conversation to check it.",{exact:true}).waitFor();
+          }
+          assert.equal(replays,0);
+          await sibling.close();
+          console.log("Stale Chat tab could not resend a replacement accepted elsewhere");
           console.log("Rejected Chat send preserved attachment through cancel and confirmed replacement");
         }else{
           assert.equal((await result).status(),409);
@@ -575,13 +607,13 @@ async function run(base,out,sid){
           await client.getByText(upload.name,{exact:false}).first().waitFor();
           console.log("Refused Classroom send kept text, chip and attachment");
         }
-        await client.close();
+        await client.context().close();
       };
     }
     async function heldDraft(engine,submit=false){
       // A new Chat tab shares its local draft. Give the submitted copies
       // independent browser storage so the original editors stay open.
-      const client=submit?await browser.newPage({serviceWorkers:"block",locale:"en-US",viewport:{width:1440,height:900}}):
+      const client=submit?await (await browser.newContext({serviceWorkers:"block",locale:"en-US",viewport:{width:1440,height:900}})).newPage():
         await context.newPage();
       client.setDefaultTimeout(15000);
       await client.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
@@ -939,6 +971,57 @@ async function run(base,out,sid){
       const submitted=()=>page.waitForResponse(r=>r.request().method()==="POST" && r.url()===base+"/api/agent/sessions");
       await page.getByTestId("pro-launch-panel").locator("input[type=file]").first().setInputFiles(upload);
       await page.getByText(upload.name,{exact:false}).first().waitFor();
+      const disposable={...upload,name:"temporary.txt",buffer:Buffer.from("A separate disposable file.")};
+      await page.getByTestId("pro-launch-panel").locator("input[type=file]").first().setInputFiles(disposable);
+      await page.getByText(disposable.name,{exact:false}).first().waitFor();
+      await page.evaluate(()=>{
+        const send=window.fetch;
+        window.fetch=async (url,init)=>{
+          if(url==="/api/agent/sessions" && init?.method==="POST"){
+            window.beforeAdmission=JSON.parse(init.body);
+            throw new TypeError("Simulated interruption before delivery");
+          }
+          return send(url,init);
+        };
+      });
+      const notice=page.locator("[data-camus-delivery]:visible").first();
+      await start.click();
+      await notice.waitFor();
+      const interrupted=await page.evaluate(()=>window.beforeAdmission);
+      assert.equal(interrupted.materialIds.length,2);
+      await page.reload({waitUntil:"domcontentloaded"});
+      await draft.waitFor();
+      await button(notice,"Check delivery");
+      const removed=await page.evaluate(async body=>{
+        // Only expire the fresh, uniquely named synthetic upload.
+        for(const id of body.materialIds){
+          const url="/api/materials/"+encodeURIComponent(id);
+          const file=await (await fetch(url)).json();
+          if(file.material.originalName!=="temporary.txt")continue;
+          const deleted=await fetch(url,{method:"DELETE"});
+          const response=await fetch("/api/agent/sessions",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({...body,camusAttempt:crypto.randomUUID()})});
+          return [deleted.status,response.status,(await response.json()).errorCode];
+        }
+      },interrupted);
+      assert.deepEqual(removed,[204,410,"CAMUS_MATERIAL_MISSING"]);
+      await button(notice,"Restore draft");
+      await status(notice,"An attachment expired or was removed.");
+      assert.equal(await chip.count(),0);
+      await page.setViewportSize({width:320,height:800});
+      await notice.scrollIntoViewIfNeeded();
+      assert(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await page.screenshot({path:path.join(out,"delivery-review-320.png")});
+      await button(notice,"Restore without missing files");
+      await page.setViewportSize({width:1440,height:900});
+      await chip.waitFor();
+      await status(notice,"Draft restored. Reattach missing files before sending.");
+      assert((await draft.innerText()).includes(grouped));
+      await page.getByText(upload.name,{exact:false}).first().waitFor();
+      await page.screenshot({path:path.join(out,"delivery-expired.png")});
+      await button(notice,"Dismiss");
+      await notice.waitFor({state:"hidden"});
+      console.log("Reopened Classroom kept the prompt, version and surviving file after explicit expired-file review");
       await page.evaluate(()=>{
         const send=window.fetch;
         window.fetch=async (url,init)=>{
@@ -958,6 +1041,37 @@ async function run(base,out,sid){
       await chip.waitFor();
       assert((await draft.innerText()).includes(grouped));
       await page.getByText(upload.name,{exact:false}).first().waitFor();
+      const reopened=await context.newPage();
+      reopened.setDefaultTimeout(12500);
+      await reopened.route("**/*",route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+      let writes=0;
+      reopened.on("request",r=>{if(r.method()==="POST" && r.url()===base+"/api/agent/sessions")writes++;});
+      await reopened.addLocatorHandler(reopened.getByTestId("workspace-tour-skip"),async skip=>skip.click());
+      const review=reopened.locator("[data-camus-delivery]:visible").first();
+      const classroomUrl=new URL(page.url());
+      const workspace=process.env.CAMUS_TEST_SEND_WORKSPACE;
+      if(workspace){
+        classroomUrl.searchParams.set("dt_workspace",workspace);
+        const checked=reopened.waitForResponse(r=>new URL(r.url()).pathname==="/gateway/skill-library/draft-context");
+        await reopened.goto(classroomUrl.href,{waitUntil:"domcontentloaded"});
+        await reopened.getByTestId("pro-launch-prompt").waitFor();
+        await (await checked).finished();
+        assert.equal(new URL(reopened.url()).searchParams.get("dt_workspace"),workspace);
+        assert.equal(await review.count(),0);
+        console.log("Named workspace hid the General Classroom delivery reminder");
+      }
+      classroomUrl.searchParams.set("dt_workspace","");
+      await reopened.goto(classroomUrl.href,{waitUntil:"domcontentloaded"});
+      await button(review,"Check delivery");
+      await status(review,"Delivered.");
+      assert(!(await reopened.getByTestId("pro-launch-prompt").innerText()).includes(grouped));
+      await reopened.screenshot({path:path.join(out,"delivery-reopened.png")});
+      await button(review,"Open conversation");
+      await reopened.getByTestId("workbench-chat-composer").waitFor();
+      assert.equal(writes,0);
+      await notice.waitFor();
+      await reopened.close();
+      console.log("Second Classroom tab confirmed delivery without sharing draft text or resending");
       const submit=submitted();
       await start.click();
       const created=await submit;
