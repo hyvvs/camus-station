@@ -106,7 +106,7 @@ function IncomingChanges({item,compare,busy}){
         <strong>Script classification changed</strong>
         {diff.scriptChanges.map(path=><code key={path}><bdi>{path}</bdi></code>)}
       </div>}
-      {diff.repacked && <p>Same files and notices in a different package folder.</p>}
+      {diff.repacked && <p>{item.publisherVerified?"The files and notices match this version.":"Same files and notices in a different package folder."}</p>}
       {["files","notices"].map(key=>
         Object.entries(labels).map(([change,label])=>{
           const paths=diff[key][change].filter(path=>key!=="files" || !conflicts.has(path));
@@ -131,6 +131,17 @@ function IncomingChanges({item,compare,busy}){
   </details>;
 }
 
+const packageStatus={
+  installed:"Installed", staged:"Staged update", saved:"Saved version",
+  "same-files":"Matches installed files", "saved-files":"Matches saved files",
+  "matches-installed":"Matches installed files", "matches-staged":"Matches staged files",
+  "matches-saved":"Matches saved files"
+};
+
+export function FolderChange({move}){
+  return move?<p>Folder changed · <bdi dir="ltr">{move.previous}</bdi> → <bdi dir="ltr">{move.incoming}</bdi></p>:null;
+}
+
 function Contents({item,selection,compare,busy}){
   const [notice,announce]=useState("");
   async function copy(){
@@ -144,6 +155,9 @@ function Contents({item,selection,compare,busy}){
     {item.description && <p dir="auto">{item.description}</p>}
     {item.limitations?.map(reason=><p key={reason}>{reason}</p>)}
     <code dir="ltr">{item.source}</code>
+    {item.publisherVerified && <p role="status">Original GitHub publisher verified
+      {item.registered && <> · {packageStatus[item.registered]}</>}</p>}
+    <FolderChange move={item.folderChange}/>
     <code dir="ltr">Archive SHA-256 · {item.digest}</code>
     <IncomingChanges item={item} compare={compare} busy={busy}/>
     {!!item.inactiveFiles?.length && <details>
@@ -360,10 +374,13 @@ function FindPackage({busy,preview,clearError}){
         {page.results.length?"Choose a result to review.":page.partial?"Try again or open a local package.":
           "No matches. Try another term or paste a link."}</p>
       <div className={css.results}>
-        {page.results.map(({repo,source,identity,description,skills})=>
+        {page.results.map(({repo,source,identity,description,skills,installed,staged,publisherChanged})=>
           <div className={css.result} key={repo} role="group" aria-label={repo}>
             {source?<button type="button" disabled={busy} onClick={()=>preview(()=>({source,identity}))}>
-              <strong dir="ltr">{repo}</strong>{description && <span dir="auto">{description}</span>}
+              <strong dir="ltr">{repo}</strong>
+              {publisherChanged?<span>Publisher or repository changed</span>:!!installed &&
+                <span>{installed} installed{staged>0 && " · "+staged+" staged"}</span>}
+              {description && <span dir="auto">{description}</span>}
             </button>:<strong dir="ltr">{repo}</strong>}
             {skills?.map(skill=><button type="button" key={skill.name}
               disabled={busy} aria-label={"Review "+skill.name+" from "+repo}
@@ -422,7 +439,7 @@ function PackageChoices({bundle,item,busy,reset,choose}){
         <button type="button" disabled={busy || collection} key={path} aria-pressed={path===item?.selected} onClick={()=>choose(path)}>
           {name && <strong dir="auto">{name}</strong>}
           {description && <span dir="auto">{description}</span>}
-          {registered && <span>{{installed:"Installed",saved:"Saved version","same-files":"Matches installed files","saved-files":"Matches saved files"}[registered]}</span>}
+          {registered && <span>{packageStatus[registered]}</span>}
           {collection && <span>Collection · Choose a skill inside this folder</span>}
           <code dir="ltr">{path}</code>
         </button>)}
@@ -523,7 +540,8 @@ export default function PackageImport({onDone,installed,draftContext,onOpen,pane
       // carry the old consent into a second attempt.
       clear();show(null);
       window.dispatchEvent(new Event("camus:skills-refresh"));
-      const reason=error.status===409 ? "This review is out of date." :
+      const reason=error.status===409 && !error.message.startsWith("Publisher or repository changed") ?
+        "This review is out of date." :
         error.status ? error.message : "Couldn’t confirm the installation.";
       warn(reason+(saved?" Resume the import or choose the source again.":" Check Skills before reviewing again."));
       return;

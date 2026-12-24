@@ -8,7 +8,7 @@ import {OriginalHistory} from "./skill-history.jsx";
 import {watchWorkspace} from "../lib/skill-history.mjs";
 import {GeneratedLinks,WorkspaceHistoryContext} from "./skill-artifacts.jsx";
 import {SaveCopy,SavedItems,downloadText,saveMarkdown} from "./saved-skills.jsx";
-import PackageImport,{PackExport,PackageActions,ChangedActions} from "./skill-import.jsx";
+import PackageImport,{PackExport,PackageActions,ChangedActions,FolderChange} from "./skill-import.jsx";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {skillDescription} from "../continuous/brand-prose.cjs";
 import css from "./skill-library.module.css";
@@ -513,6 +513,7 @@ function CompareVersions({row,target,initial,remember}){
     </label>}
     {detail?.comparison && <p>Compared with {shortRef(detail.comparison.against)} · {detail.comparison.added} added · {detail.comparison.modified} changed · {detail.comparison.removed} removed
       {detail.comparison.noticesChanged && " · License notices changed"}</p>}
+    <FolderChange move={detail?.comparison?.folderChange}/>
     {!detail ? <button type="button" disabled={busy} onClick={compare}>{busy?"Checking…":"Compare instructions"}</button> :
       <>
       {detail.actions && <p>{detail.actions.changed?"Package actions changed.":detail.actions.current===false?"Both action definitions are unsupported.":"Package actions match."}</p>}
@@ -614,6 +615,7 @@ function PackageControls({row,onChange,draftContext}) {
           <p>Files{versions.length>1 && " vs active "+ref(row.versionRef)} · {pending.added} added · {pending.modified} changed · {pending.removed} removed
             {pending.noticesChanged && " · License notices changed"}
             {pending.executables>0 && " · Executable files blocked ("+pending.executables+")"}</p>
+          <FolderChange move={pending.folderChange}/>
           <CompareVersions key={row.package.installationId+pending.versionRef} row={row} target={pending.versionRef} initial={pending.initial} remember={remember}/>
         </>}
       <div className={css.actions}>

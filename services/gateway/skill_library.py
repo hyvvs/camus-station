@@ -160,7 +160,7 @@ class SkillLibrary:
                 policy = SkillPermissions(self.config.state_dir / "skill-permissions")
                 blocked = policy.is_revoked(principal.owner_id, "personal",
                     ReviewedSkill(row["skillId"], row["versionRef"], frozenset(), starter_pack=True))
-            from skill_imports import origin_for, handle
+            from skill_imports import origin_for, handle, version_changes
             origin = origin_for(registry, principal.owner_id, row)
             guidance = None
             if origin and self.config.local_workspace:
@@ -170,7 +170,7 @@ class SkillLibrary:
                 if entry:
                     guidance = public(entry)
             active = row["versions"].index(row["versionRef"])
-            versions = [dict(registry.changes(principal.owner_id, row["skillId"], ref),
+            versions = [dict(version_changes(registry, principal.owner_id, row["skillId"], ref),
                              kind="rollback" if index < active else "update")
                         for index, ref in enumerate(row["versions"]) if index != active]
             return {"package": dict(skillId=row["skillId"], installationId=row["installationId"],
@@ -334,9 +334,9 @@ def register_skill_library(app, config, session_dependency):
                 # The active pin and revision still guard the entire comparison.
                 # A second stored reference only changes the left-hand side.
                 baseline = data.get("against", row["versionRef"])
-                changes = registry.changes(owner, name, data["target"], against=data.get("against"))
+                from skill_imports import origin_for, version_changes
+                changes = version_changes(registry, owner, name, data["target"], against=data.get("against"))
                 (old, before), (new, after) = read(baseline), read(data["target"])
-                from skill_imports import origin_for
                 pins = {}
                 for key, ref in [("current",baseline), ("proposed",data["target"])]:
                     origin = origin_for(registry, owner, dict(row, versionRef=ref))

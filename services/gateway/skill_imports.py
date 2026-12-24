@@ -17,7 +17,7 @@ import httpx
 from skill_archives import executable_name, inspect_zip, tar_to_zip, ArchivePreview, MAX_ARCHIVE_BYTES, MAX_EXPANDED_BYTES, MAX_FILES
 from skill_registry import (AlreadyInstalled, RegistryConflict, SkillRegistry, SkillNotFound, ReviewedImport, _LOCK,
                             _canonical_id, _applicable_license_files, _selected_files,
-                            _PERMISSIVE_LICENSES, _content_digest)
+                            _PERMISSIVE_LICENSES, _NOTICE_PREFIXES, _content_digest)
 from skill_sources import parse_skill_source
 from skill_permissions import SkillPermissions, _LOCK as policy_lock
 
@@ -201,20 +201,90 @@ async def discover(body, transport):
     return result
 
 
+def same_publisher(left, right):
+    return bool(left and right and (left.kind, left.repo, left.ids) == (right.kind, right.repo, right.ids))
+
+
+def original_publisher(registry, owner, row, origin):
+    first = origin_for(registry, owner, dict(row, versionRef=row["versions"][0]))
+    return same_publisher(first, origin) and same_publisher(origin_for(registry, owner, row), origin)
+
+
+def version_changes(registry, owner, name, target, *, against=None):
+    """Compare GitHub notice paths inside the repository, without its commit wrapper."""
+    with _LOCK:
+        result = registry.changes(owner, name, target, against=against)
+        current = against or registry.detail(owner, name)["versionRef"]
+        old, new = (registry._version_metadata(owner, name, ref) for ref in (current, target))
+        origin = receipt_origin(owner, old)
+        if not origin or not origin.repo or not same_publisher(origin, receipt_origin(owner, new)):
+            return result
+        previous, incoming = (meta["selectedSkillFile"].partition("/")[2] for meta in (old, new))
+        if previous != incoming:
+            result["folderChange"] = dict(previous=previous, incoming=incoming)
+
+        def notices(meta):
+            prefix = meta["selectedSkillFile"][:-8]
+            return {path.partition("/")[2]: (meta["files"][path[len(prefix):]] if path.startswith(prefix)
+                                            else meta["inheritedNotices"][path])
+                    for path in meta["reviewedLicenseFiles"]}
+        result["noticesChanged"] = notices(old) != notices(new)
+        return result
+
+
+def mark_installed(registry, owner, results):
+    """Report repository totals only for a matching numeric GitHub identity."""
+    by_repo = {row["repo"].lower(): row for row in results["results"] if "identity" in row}
+    if not by_repo:
+        return
+    try:
+        with _LOCK:
+            for row in registry.list(owner):
+                current = origin_for(registry, owner, row)
+                result = current and by_repo.get(current.repo)
+                if not result or not original_publisher(registry, owner, row, current):
+                    continue
+                if current.ids != result["identity"]:
+                    result["publisherChanged"] = True
+                    continue
+                active = row["versions"].index(row["versionRef"])
+                staged = sum(same_publisher(current, origin_for(registry, owner, dict(row, versionRef=ref)))
+                             for ref in row["versions"][active + 1:])
+                result["installed"] = result.get("installed", 0) + 1
+                result["staged"] = result.get("staged", 0) + staged
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, SkillNotFound):
+        # Never present a partial count as complete. Preview verifies the receipt again.
+        for result in by_repo.values():
+            result.pop("installed", None)
+            result.pop("staged", None)
+
+
+async def repository_identity(client, repo):
+    info = json.loads(await fetch(client, "https://api.github.com/repos/" + repo, 512 * 1024))
+    ids = (info["owner"]["id"], info["id"])
+    require(info["full_name"].lower() == repo and info["private"] is False
+            and not info.get("disabled") and all(type(i) is int and 0 < i < 10**20 for i in ids),
+            "The public GitHub repository identity changed.", 409)
+    return ".".join(map(str, ids)), info["default_branch"]
+
+
+async def confirm_publisher(origin, transport):
+    """A transfer after preview invalidates the decision. Never follow a redirect."""
+    try:
+        async with asyncio.timeout(12), httpx.AsyncClient(
+                transport=transport, follow_redirects=False, trust_env=False, timeout=10) as client:
+            ids, _ = await repository_identity(client, origin.repo)
+    except (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        raise HTTPException(502, "Couldn’t verify the GitHub publisher. Try again when online.") from None
+    require(ids == origin.ids, "Publisher or repository changed. Review the source again.", 409)
+
+
 async def remote(source, transport, expected=None, identity_hint=None):
     repo = source.owner + "/" + source.repo
     api = "https://api.github.com/repos/" + repo
     async with httpx.AsyncClient(transport=transport, follow_redirects=False, trust_env=False,
                                  timeout=12) as client:
-        async def identity():
-            info = json.loads(await fetch(client, api, 512 * 1024))
-            ids = (info["owner"]["id"], info["id"])
-            require(info["full_name"].lower() == repo and info["private"] is False
-                    and all(type(i) is int and 0 < i < 10**20 for i in ids),
-                    "The public GitHub repository identity changed.", 409)
-            return ".".join(map(str, ids)), info["default_branch"]
-
-        ids, branch = await identity()
+        ids, branch = await repository_identity(client, repo)
         require(identity_hint is None or identity_hint == ids, "This search result changed. Search again.", 409)
         require(not expected or expected.ids == ids, "Publisher or repository changed. Update stopped.", 409)
         ref = source.ref or branch
@@ -226,7 +296,7 @@ async def remote(source, transport, expected=None, identity_hint=None):
         data = await fetch(client, "https://codeload.github.com/" + repo + "/zip/" + commit, MAX_ARCHIVE_BYTES)
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             require(archive.comment == commit.encode(), "The archive does not match the GitHub commit.", 409)
-        require((ids, branch) == await identity(), "The repository changed during review.", 409)
+        require((ids, branch) == await repository_identity(client, repo), "The repository changed during review.", 409)
         return data, Origin("github", repo, ids, commit)
 
 
@@ -274,6 +344,8 @@ class Ticket:
     converted: bool = False
     continued: bool = False
     pack_files: dict | None = None
+    declarations: dict | None = None
+    signatures: dict | None = None
 
 
 def pack_entries(archive, audit, paths):
@@ -320,12 +392,16 @@ def collection_progress(registry, ticket):
         return {}
     owner = ticket.session[0]
     available = set(ticket.paths)
+    relative = {name.partition("/")[2]: name for name in available} if ticket.origin.repo else {}
     matches = {}
     # Rebuild from installed versions, including after process replacement.
     # An unrelated unreadable record must not prevent preview or invalidate a save.
     try:
         with _LOCK:
             for row in registry.list(owner):
+                if ticket.origin.repo:
+                    github_progress(registry, owner, ticket, row, relative, matches)
+                    continue
                 for version in row["versions"]:
                     meta = registry._version_metadata(owner, row["skillId"], version)
                     path = meta["selectedSkillFile"]
@@ -394,18 +470,111 @@ def collection_roots(audit):
     return {path for path in audit.skill_files if path[:-8] in parents}
 
 
+def move_name(raw):
+    """Only one simple, explicit name can identify a possible folder move."""
+    text = raw[:8192].decode("utf-8-sig", "replace").replace("\r\n", "\n")
+    header = text[4:].partition("\n---")[0]
+    value = declared(text, "name")
+    if len(re.findall(r"(?m)^name:", header)) == 1 and re.fullmatch(r"[a-zA-Z0-9._-]+", value):
+        return value
+    return ""
+
+
+def moved_path(names, skill_id):
+    hits = [path for path, name in names.items() if name.casefold() == skill_id]
+    return hits[0] if len(hits) == 1 else None
+
+
+def reviewed_move(registry, owner, row, ticket, selected):
+    """Resolve the same declared skill only after the old leaf disappears."""
+    old = row["selectedSkillFile"].partition("/")[2]
+    new = selected.partition("/")[2]
+    if (any(path.partition("/")[2] == old for path in ticket.audit.skill_files)
+            or moved_path(ticket.declarations, row["skillId"]) != selected):
+        return None
+    for ref in {row["versions"][0], row["versionRef"]}:
+        original = registry.read(owner, row["skillId"], version_ref=ref)
+        if move_name(original) != ticket.declarations[selected]:
+            return None
+    return dict(previous=old, incoming=new)
+
+
+def github_signatures(archive, audit, paths, parents):
+    """Ignore just the GitHub archive root. Never change a stored content ID."""
+    leaves = {path[:-8]: {} for path in paths if path not in parents}
+    inherited = {}
+    scripts = set(audit.executable_candidates)
+    notices = set(audit.license_files)
+    for path in audit.files:
+        directory, _, filename = path.rpartition("/")
+        if path in notices or filename.casefold().startswith(_NOTICE_PREFIXES):
+            inherited.setdefault(directory, {})[path.partition("/")[2]] = hashlib.sha256(archive.read(path)).hexdigest()
+        while directory:
+            prefix = directory + "/"
+            if prefix in leaves:
+                leaves[prefix][path[len(prefix):]] = hashlib.sha256(archive.read(path)).hexdigest()
+                break
+            directory = directory.rpartition("/")[0]
+    signatures = {}
+    for prefix, payload in leaves.items():
+        flags = sorted(name for name in payload if prefix + name in scripts)
+        terms = {}
+        parent = prefix.rstrip("/").rpartition("/")[0]
+        while parent:
+            terms.update(inherited.get(parent, {}))
+            parent = parent.rpartition("/")[0]
+        signatures[prefix + "SKILL.md"] = digest([payload, flags, terms])
+    return signatures
+
+
+def github_status(row, ref):
+    if row["versionRef"] == ref:
+        return "installed"
+    return "staged" if row["versions"].index(ref) > row["versions"].index(row["versionRef"]) else "saved"
+
+
+def github_progress(registry, owner, ticket, row, paths, matches):
+    if not original_publisher(registry, owner, row, ticket.origin):
+        return
+    for ref in row["versions"]:
+        meta = registry._version_metadata(owner, row["skillId"], ref)
+        origin = receipt_origin(owner, meta)
+        path = paths.get(meta["selectedSkillFile"].partition("/")[2])
+        if not path or path not in ticket.signatures or not same_publisher(origin, ticket.origin):
+            continue
+        notices = {name.partition("/")[2]: sha for name, sha in meta["inheritedNotices"].items()}
+        if digest([meta["files"], meta["executableCandidates"], notices]) != ticket.signatures[path]:
+            continue
+        state = github_status(row, ref)
+        if origin != ticket.origin:
+            state = "matches-" + state
+        rank = ("installed", "staged", "saved", "matches-installed", "matches-staged", "matches-saved")
+        if path not in matches or rank.index(state) < rank.index(matches[path]):
+            matches[path] = state
+
+
 def candidates(data, origin, source, update):
     audit = inspect_zip(data)
     for name in audit.files:
         clean(name)
     paths = audit.skill_files
+    declarations, signatures = {}, {}
     if origin.repo:
         root = source.repo + "-" + origin.commit + "/"
         require(all(name.lower().startswith(root) for name in audit.files),
                 "Unexpected repository archive root.")
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for path in paths:
+                with archive.open(path) as file:
+                    declarations[path] = move_name(file.read(8192))
         if update:
             relative = update["selectedSkillFile"].partition("/")[2]
             paths = tuple(name for name in paths if name[len(root):] == relative)
+            if not paths:
+                moved = moved_path(declarations, update["skillId"])
+                require(moved and moved not in collection_roots(audit),
+                        "The original folder is missing. Couldn’t verify a unique replacement.", 409)
+                paths = (moved,)
         elif source.exact_file:
             target = (source.path + "/" if source.path else "") + "SKILL.md"
             paths = tuple(name for name in paths if name[len(root):] == target)
@@ -419,21 +588,31 @@ def candidates(data, origin, source, update):
                         return relative.split("/")[-2] == source.skill
                     text = archive.read(name).decode("utf-8-sig").replace("\r\n", "\n")
                     return declared(text, "name") == source.skill
-                paths = tuple(name for name in paths if match(name))
+                scoped = paths
+                paths = tuple(name for name in scoped if match(name))
+                if not paths:
+                    moved = moved_path({path: declarations[path] for path in scoped}, source.skill.casefold())
+                    if moved and moved not in collection_roots(audit):
+                        paths = (moved,)
     require(paths, "No matching SKILL.md found. Check the selected folder and source.")
     labels, pack_files = [], None
+    if len(paths) == 1 and origin.repo:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            signatures = github_signatures(archive, audit, paths, collection_roots(audit))
     if len(paths) > 1:
         parents = collection_roots(audit)
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             if origin.kind == "zip" and not parents:
                 pack_files = pack_entries(archive, audit, paths)
+            if origin.repo:
+                signatures = github_signatures(archive, audit, paths, parents)
             for path in paths:
                 # Read only a bounded header. Descriptions never enter the manifest resolver.
                 with archive.open(path) as file:
                     header = file.read(8192).decode("utf-8-sig", "replace").replace("\r\n", "\n")
                 labels.append(dict(path=path, collection=path in parents, name=label(declared(header, "name"), 100),
                                    description=label(declared(header, "description"), 160)))
-    return audit, paths, labels, pack_files
+    return audit, paths, labels, pack_files, declarations, signatures
 
 
 def label(text, limit):
@@ -635,6 +814,8 @@ def compare_import(registry, owner, row, incoming, notices, prefix, version, scr
     def relative(files, root):
         # The portable pack envelope scopes inherited licenses. Keep the
         # exact paths for the version hash and compare the scoped names here.
+        if origin and origin.repo:
+            return {key.partition("/")[2]: value for key, value in files.items()}
         wrapper = "pack-" + name + "/"
         trim = len(wrapper) if root.startswith(wrapper) and all(k.startswith(wrapper) for k in files) else 0
         return {key[trim:]: value for key, value in files.items()}
@@ -643,6 +824,7 @@ def compare_import(registry, owner, row, incoming, notices, prefix, version, scr
         return dict(added=sorted(after.keys() - before.keys()), removed=sorted(before.keys() - after.keys()),
                     changed=sorted(k for k in before.keys() & after.keys() if before[k] != after[k]))
 
+    origin = origin_for(registry, owner, row)
     files = changes(active, incoming)
     terms = changes(relative(baseline, old_prefix), relative(notices, prefix))
     flags = sorted(set(row["executableCandidates"]) ^ set(scripts))
@@ -687,11 +869,25 @@ def details(registry, owner, ticket, token, selected, comparison=None):
     if ticket.update:
         require(existing and existing == ticket.update, "The installation changed. Check again.", 409)
     if existing:
-        current = origin_for(registry, owner, existing)
-        if (not current or (origin.kind, origin.ids, origin.repo) != (current.kind, current.ids, current.repo)
-                or (origin.repo and selected.partition("/")[2] != existing["selectedSkillFile"].partition("/")[2])):
+        if not original_publisher(registry, owner, existing, origin):
             blocked = "This name belongs to a different source. No changes were made."
-        elif version in existing["versions"]:
+        elif origin.repo:
+            previous = existing["selectedSkillFile"].partition("/")[2]
+            relative = selected.partition("/")[2]
+            if relative != previous:
+                move = reviewed_move(registry, owner, existing, ticket, selected)
+                if move:
+                    result["folderChange"] = move
+                else:
+                    blocked = "Couldn’t verify a unique folder move. The installed skill is unchanged."
+            if not blocked:
+                matches = {}
+                github_progress(registry, owner, ticket, existing,
+                                {relative: selected, previous: selected}, matches)
+                if selected in matches:
+                    result["registered"] = matches[selected]
+                result["publisherVerified"] = True
+        if not blocked and version in existing["versions"]:
             blocked = "This version is already in Skills."
     if name == "socratic-tutor":
         blocked = "Use the built-in Socratic tutor controls for this package."
@@ -776,6 +972,12 @@ def register_imports(app, library, csrf, current):
             async with slots:
                 body = await instructions(request, 24 * 1024**2 if operation == "preview" else 16 * 1024)
             capacity = slots
+            confirmation = None
+            if operation == "install" and isinstance(body.get("token"), str):
+                ticket = tickets.get(body["token"])
+                if ticket and ticket.session == session and ticket.origin.repo:
+                    confirmation = ticket
+                    capacity = downloads
             if operation == "search":
                 capacity = searches
             elif operation == "preview" and {"source", "update", "pin"}.intersection(body):
@@ -783,6 +985,21 @@ def register_imports(app, library, csrf, current):
             require(not capacity.locked(), "Another package review is in progress. Try again shortly.", 429)
             async with capacity:
                 active()
+                if confirmation:
+                    require(tickets.get(body["token"]) is confirmation and body.get("confirmed") is True
+                            and isinstance(body.get("review"), str) and body.get("selected") in confirmation.paths,
+                            "Review the selected GitHub skill again.", 409)
+                    if confirmation.pin_token:
+                        require(trusted(confirmation.pin_token) == confirmation.origin, "Review the trusted version again.", 409)
+                    # No registry or policy lock across I/O. Recheck the live session,
+                    # ticket, pin, version, revision and approvals below before writing.
+                    try:
+                        await confirm_publisher(confirmation.origin, getattr(library, "import_transport", None))
+                    except HTTPException as error:
+                        if error.status_code == 409:
+                            tickets.pop(body["token"], None)
+                        raise
+                    active()
                 if operation == "resume":
                     require(set(body) == {"previewRef"} and isinstance(body["previewRef"], str)
                             and re.fullmatch(r"[a-f0-9]{64}", body["previewRef"]), "Choose a package again.")
@@ -831,6 +1048,8 @@ def register_imports(app, library, csrf, current):
                 if operation == "search":
                     results = await asyncio.wait_for(discover(body, getattr(library, "import_transport", None)), timeout=15)
                     active()
+                    await asyncio.to_thread(mark_installed, registry, owner, results)
+                    active()
                     return results
                 if operation == "preview":
                     source = expected = update = identity_hint = pin_token = None
@@ -841,6 +1060,8 @@ def register_imports(app, library, csrf, current):
                     elif set(body) == {"update"}:
                         with _LOCK:
                             update, expected, _ = installed(registry, owner, body["update"])
+                            require(original_publisher(registry, owner, update, expected),
+                                    "The original publisher could not be verified.", 409)
                         require(expected.repo, "Review a local update from Add skill.")
                         source = parse_skill_source("https://github.com/" + expected.repo)
                     elif set(body) in ({"source"}, {"source", "identity"}):
@@ -854,7 +1075,8 @@ def register_imports(app, library, csrf, current):
                             remote(source, getattr(library, "import_transport", None), expected, identity_hint), timeout=40)
                     else:
                         data, origin = await asyncio.to_thread(local, body)
-                    audit, paths, labels, pack_files = await asyncio.to_thread(candidates, data, origin, source, update)
+                    audit, paths, labels, pack_files, declarations, signatures = await asyncio.to_thread(
+                        candidates, data, origin, source, update)
                     active()
                     if pin_token:
                         require(trusted(pin_token) == origin, "This download does not match the approved version.", 409)
@@ -863,7 +1085,7 @@ def register_imports(app, library, csrf, current):
                     token = secrets.token_urlsafe(24)
                     tickets[token] = Ticket(session, time.monotonic() + 600, origin, data, audit, paths, update,
                                             pin_token, secrets.token_hex(32), tuple(labels), "tar" in body,
-                                            pack_files=pack_files)
+                                            pack_files=pack_files, declarations=declarations, signatures=signatures)
                     return preview_fields(token, tickets[token], registry)
                 with _LOCK, policy_lock:
                     if operation == "installed":

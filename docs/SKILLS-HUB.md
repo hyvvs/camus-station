@@ -118,6 +118,14 @@ In General, open **Add skill** and **Install a skill package**. In **Find skills
 
 If a directory is unavailable, you can still review the other directory’s results. GitHub must be reachable to preview online packages. For offline installation, open a local archive or folder directly. This works while a search is pending. Use **Cancel preview** to leave a slow online preview. Your installed copies remain available.
 
+### Checking an installed skill for updates
+
+GitHub search results show installed and staged counts when Camus can match the original repository. Open a result to see which version matches. **Matches installed files** means the same files were found at another commit. **Staged update** means you already saved that version and can review it in Skills.
+
+Choose **Check GitHub for updates** on an installed package. If its folder moved, compare the two paths and review the files and notices. **Stage update** keeps your current version active. Switch or roll back separately in the skill's version controls.
+
+Camus checks that the original GitHub account and repository still match. If they changed or several folders could be the same skill, Camus leaves your installation alone. If GitHub is offline, you can still inspect installed files, export them or review a local package.
+
 ### Exporting and returning a skill pack
 
 In General, open **Export a skill pack** and select two to eight packages. Check their files and notices before downloading. If the transfer stops, reopen the panel in the same tab. Camus can remember unchanged selections for up to 24 hours. Review them again before downloading. **Clear selection** forgets the list. For a single package, use **Review installed files** and try **Download .skill** again.

@@ -48,6 +48,7 @@ async function run(base,out,sid){
       const controls=panel.locator(["version-actions","incoming","competing","independent"].includes(name)?"pre:visible,code:visible,select:visible":["workers","catalog","partial-search"].includes(name)?"summary:visible,button:visible,select:visible,input:visible":"summary:visible,button:visible");
       const target=name==="workers"?panel.getByRole("combobox",{name:"Messaging channels"}):
         name==="independent"?panel.getByText("Saved",{exact:true}):
+        name==="publisher"?panel.getByText(/^Original GitHub publisher verified/):
         name==="incoming"?panel.getByText("Installed",{exact:true}):name==="pins"?panel.getByText("a".repeat(40),{exact:true}):["search","catalog","partial-search"].includes(name)?panel.getByLabel("Skill search"):
         name==="inactive-files"?panel.getByText("Python · 24 bytes",{exact:true}):controls.last();
       await target.evaluate(button=>button.scrollIntoView({block:"center",behavior:"instant"}));
@@ -115,7 +116,7 @@ async function run(base,out,sid){
       assert.deepEqual(route.request().postDataJSON(),{directory:"both",query:"spaced practice"});
       searches++;
       return route.fulfill({json:{results:[
-        {repo:"demo/practice",source:"https://github.com/demo/practice",identity:"12.24",skills:[listed]},
+        {repo:"demo/practice",source:"https://github.com/demo/practice",identity:"12.24",installed:1,staged:1,skills:[listed]},
         {repo:"another/repo",skills:[{...listed,source:"https://skills.sh/another/repo/spaced-practice"}]}
       ],partial:false}});
     });
@@ -124,6 +125,7 @@ async function run(base,out,sid){
     const findRow=importer.getByRole("group",{name:"demo/practice",exact:true});
     await findRow.waitFor();
     assert.equal(await importer.getByText("spaced-practice",{exact:true}).count(),2);
+    await status(findRow,"1 installed · 1 staged");
     await checkLayout(importer,"catalog");
     await page.route(previewUrl,route=>{
       watchChoice=route.request().postDataJSON();
@@ -133,6 +135,24 @@ async function run(base,out,sid){
     await status(importer,"This search result changed. Search again.");
     assert.deepEqual(watchChoice,{source:listed.source,identity:"12.24"});
     await page.unroute(previewUrl);
+    const detailRoute="**/gateway/skill-library/imports/details";
+    const moved="practice-"+"a".repeat(40)+"/guides/practice/SKILL.md";
+    const movedSource="github.com/demo/practice#12.24@"+"a".repeat(40);
+    await page.route(previewUrl,route=>route.fulfill({json:{token:"b".repeat(32),paths:[moved],
+      source:movedSource,labels:[],entries:["e".repeat(64)],archiveRef:"c".repeat(64),previewRef:"d".repeat(64)}}));
+    await page.route(detailRoute,route=>route.fulfill({json:{name:listed.name,selected:moved,
+      publisherVerified:true,registered:"staged",folderChange:{previous:"practice/SKILL.md",incoming:"guides/practice/SKILL.md"},
+      compatibility:"Instructions only",source:movedSource,digest:"c".repeat(64),instructions:"Practice.",
+      files:["SKILL.md"],warnings:[],notices:[],staged:true,blocked:"This version is already in Skills."}}));
+    await button(findRow,"Review spaced-practice from demo/practice");
+    await status(importer,"Original GitHub publisher verified · Staged update");
+    await status(importer,"guides/practice/SKILL.md");
+    assert.equal(await importer.getByRole("button",{name:"Stage update"}).count(),0);
+    await checkLayout(importer,"publisher");
+    await button(importer,"Close review");
+    await page.unroute(detailRoute);
+    await page.unroute(previewUrl);
+    console.log("Publisher, staged version and renamed folder review passed");
     await page.unroute(api);
     await page.route(api,route=>route.fulfill({json:{results:[{repo:"demo/practice",skills:[listed]}],
       partial:true,unavailable:["github"]}}));

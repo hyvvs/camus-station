@@ -1247,6 +1247,258 @@ class ImportTests(unittest.TestCase):
         self.post("preview",selected,409)
         self.assertEqual(self.registry.list(self.owner),[])
 
+    def switch_reviewed(self, target):
+        row = self.current()
+        self.registry.manage(self.owner, "personal", row["skillId"],
+            installation_id=row["installationId"], expected_revision=row["revision"],
+            scope_revision=row["enablementRevision"], action="switch", target=target)
+
+    def test_repository_counts_and_exact_or_equivalent_version_labels(self):
+        def directory(request):
+            if request.url.path != "/search/repositories":
+                return self.remote(request)
+            item = dict(full_name="Demo/Test", owner={"id": self.publisher}, id=200, private=False)
+            return httpx.Response(200, json=dict(incomplete_results=False, items=[item]))
+
+        def result():
+            return self.post("search", {"query": "study"})["results"][0]
+
+        def label():
+            ticket = self.post("preview", source)
+            return next(row.get("registered") for row in ticket["labels"] if row["path"].endswith("/book/SKILL.md"))
+
+        self.app.state.skill_library.import_transport = httpx.MockTransport(directory)
+        source = {"source": "https://github.com/demo/test"}
+        self.assertNotIn("installed", result())
+        self.post("install", self.review(source))
+        self.assertEqual(label(), "installed")
+        self.assertEqual(result()["staged"], 0)
+        self.pin = "2"*40
+        self.files["other/NOTICE"] = "Unrelated"
+        self.assertEqual(label(), "matches-installed")
+        self.files["LICENSE"] += "\nAdditional notice"
+        self.assertIsNone(label())
+        info = self.post("details", self.preview(source))
+        self.assertEqual(info["comparison"]["notices"]["changed"], ["LICENSE"])
+        self.files["book/notes.txt"] = "changed"
+        self.post("install", self.review({"update": self.selection()}))
+        self.assertEqual(label(), "staged")
+        found = result()
+        self.assertEqual((found["installed"], found["staged"]), (1, 1))
+        self.pin = "3"*40
+        self.assertEqual(label(), "matches-staged")
+        self.switch_reviewed(self.current()["versions"][-1])
+        self.assertEqual(result()["staged"], 0)
+        self.files["LICENSE"] = "SPDX-License-Identifier: MIT"
+        self.files["book/notes.txt"] = "reference"
+        self.assertEqual(label(), "matches-saved")
+        self.pin = "1"*40
+        self.assertEqual(label(), "saved")
+        self.publisher += 1
+        found = result()
+        self.assertTrue(found["publisherChanged"])
+        self.assertNotIn("installed", found)
+        self.assertIsNone(label())
+        self.assertIn("different source", self.post("details", self.preview(source))["blocked"])
+
+    def test_renamed_folder_review_stage_switch_and_rollback(self):
+        self.post("install", self.review({"source":"https://github.com/demo/test"}))
+        first = self.current()["versionRef"]
+        original = self.files.pop("book/SKILL.md")
+        self.files["guides/new/SKILL.md"] = original + "\nRevision"
+        self.files["guides/new/notes.txt"] = self.files.pop("book/notes.txt")
+        self.pin = "2"*40
+        change = dict(previous="book/SKILL.md", incoming="guides/new/SKILL.md")
+        def preview(body):
+            ticket = self.post("preview", body)
+            path, = ticket["paths"]
+            self.assertTrue(path.endswith("/guides/new/SKILL.md"))
+            args = dict(token=ticket["token"], selected=path)
+            return args, self.post("details", args)
+        request = {"update":self.selection()}
+        args, info = preview(request)
+        self.assertEqual(info["folderChange"], change)
+        self.assertTrue(info["publisherVerified"])
+        self.assertFalse(any(info["comparison"]["notices"].values()))
+        self.assertEqual(info["comparison"]["files"]["changed"], ["SKILL.md"])
+        second, other = preview(request)
+        self.post("install", dict(args, confirmed=True, licenses=["MIT"], review=info["review"]))
+        self.post("install", dict(second, confirmed=True, licenses=["MIT"], review=other["review"]), 409)
+        _, duplicate = preview({"source":"https://skills.sh/demo/test/study-sample"})
+        self.assertEqual(duplicate["registered"], "staged")
+        self.assertIn("already", duplicate["blocked"])
+        row = self.current()
+        self.assertEqual(row["versionRef"], first)
+        listing = self.client.get("/gateway/skill-library?dt_workspace=").json()
+        staged, = next(r["package"]["versions"] for r in listing["skills"] if r.get("package"))
+        self.assertEqual(staged["folderChange"], change)
+        self.assertFalse(staged["noticesChanged"])
+        self.switch_reviewed(row["versions"][-1])
+        self.assertEqual(preview({"update":self.selection()})[1]["registered"], "installed")
+        self.switch_reviewed(first)
+        self.assertEqual(self.registry.read(self.owner, "study-sample"), original.encode())
+        self.assertEqual(self.current()["versions"], row["versions"])
+
+    def test_ambiguous_moved_names_and_still_present_original_are_not_updates(self):
+        self.post("install", self.review({"source":"https://github.com/demo/test"}))
+        before = self.current()
+        self.pin = "2"*40
+        original = self.files["book/SKILL.md"]
+        self.files["new/SKILL.md"] = original
+        def blocked():
+            ticket = self.post("preview", {"source":"https://github.com/demo/test/tree/"+self.pin+"/new"})
+            info = self.post("details", dict(token=ticket["token"], selected=ticket["paths"][0]))
+            self.assertIn("unique folder move", info["blocked"])
+            self.assertNotIn("publisherVerified", info)
+        blocked()
+        del self.files["book/SKILL.md"]
+        self.files["another/SKILL.md"] = original.replace("study-sample","Study-Sample")
+        self.post("preview", {"update":self.selection()}, 409)
+        blocked()
+        del self.files["another/SKILL.md"]
+        self.files["new/SKILL.md"] = original.replace("name:", "name: duplicate\nname:")
+        self.post("preview", {"update":self.selection()}, 409)
+        self.files["new/SKILL.md"] = original
+        self.files["new/child/SKILL.md"] = "nested"
+        self.post("preview", {"update":self.selection()}, 409)
+        self.assertEqual(self.current(), before)
+
+    def test_publisher_or_repository_change_at_confirmation_revokes_preview(self):
+        source = {"source":"https://github.com/demo/test"}
+        for field in ("owner", "id", "disabled"):
+            self.app.state.skill_library.import_transport = httpx.MockTransport(self.remote)
+            save = self.review(source)
+            def transfer(request):
+                info = self.remote(request).json()
+                info[field] = {"owner":{"id":101}, "id":201, "disabled":True}[field]
+                return httpx.Response(200, json=info)
+            self.app.state.skill_library.import_transport = httpx.MockTransport(transfer)
+            self.post("install", save, 409)
+            self.app.state.skill_library.import_transport = httpx.MockTransport(self.remote)
+            self.post("install", save, 409)
+            self.assertFalse(self.registry.list(self.owner))
+        save = self.review(source)
+        self.bad = "redirect"
+        self.post("install", save, 502)
+        self.assertFalse(self.registry.list(self.owner))
+        count = len(self.calls)
+        self.post("install", self.review())
+        self.assertEqual(len(self.calls), count)
+
+    def test_change_during_final_publisher_check_invalidates_pending_update(self):
+        self.post("install", self.review({"source":"https://github.com/demo/test"}))
+        self.pin = "2"*40
+        self.files["book/notes.txt"] = "second"
+        save = self.review({"update":self.selection()})
+        before = self.current()
+        def edit(request):
+            self.registry.set_enabled(self.owner, "personal", "study-sample", True,
+                                      expected_revision=before["enablementRevision"])
+            return self.remote(request)
+        self.app.state.skill_library.import_transport = httpx.MockTransport(edit)
+        self.post("install", save, 409)
+        self.assertTrue(self.current()["enabled"])
+        self.assertEqual(self.current()["versions"], before["versions"])
+
+    def test_active_pin_alone_cannot_replace_the_first_publisher_receipt(self):
+        source = {"source":"https://github.com/demo/test"}
+        self.post("install", self.review(source))
+        self.pin = "2"*40
+        self.files["book/notes.txt"] = "second"
+        self.post("install", self.review({"update":self.selection()}))
+        first, second = self.current()["versions"]
+        self.switch_reviewed(second)
+        selection = self.selection()
+        meta = SkillRegistry._version_metadata
+        def different_initial(registry, owner, name, ref):
+            record = meta(registry, owner, name, ref)
+            if ref == first:
+                review = record["review"]
+                review["decisionRef"] = review["decisionRef"].replace("100.200", "101.200")
+            return record
+        with patch.object(SkillRegistry, "_version_metadata", different_initial):
+            count = len(self.calls)
+            self.post("preview", {"update":selection}, 409)
+            self.assertEqual(len(self.calls), count)
+            self.assertIn("different source", self.post("details", self.preview(source))["blocked"])
+        self.assertEqual(self.current()["versionRef"], second)
+
+    def test_two_remote_moves_remain_comparable_and_reversible_offline_after_restart(self):
+        from skill_permissions import SkillPermissions
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+        source = {"source":"https://github.com/demo/test"}
+        self.post("install", self.review(source))
+        request = {"update": self.selection()}
+        version = self.files.pop("book/SKILL.md")
+        self.files.pop("book/notes.txt")
+        for index, folder in enumerate(("math", "algebra"), 2):
+            self.pin = str(index)*40
+            self.files[folder+"/SKILL.md"] = version + "\n" + folder
+            ticket = self.post("preview", request)
+            target = dict(token=ticket["token"], selected=ticket["paths"][0])
+            review = self.post("details", target)
+            self.assertEqual(review["folderChange"]["incoming"], folder+"/SKILL.md")
+            self.post("install", dict(target, confirmed=True, licenses=["MIT"], review=review["review"]))
+            del self.files[folder+"/SKILL.md"]
+        row = self.current()
+        original, a, b = row["versions"]
+        pin = "github.com/demo/test#100.200@" + self.pin
+        policy.set_trusted_source(self.owner, "personal", pin, True)
+        policy.set_trusted_source(self.owner, "personal", pin, False)
+        # A second gateway can inspect retained versions without a directory
+        # request, an import ticket or a fresh grant from the other session.
+        def offline(request):
+            raise AssertionError("An offline version operation contacted the directory")
+        app = library.create_app(self.config)
+        app.state.skill_library.import_transport = httpx.MockTransport(offline)
+        base = "/gateway/skill-library/packages/"
+        origin = self.config.authority_origin
+        with TestClient(app, base_url=origin) as peer:
+            session, _ = app.state.gateway_sessions.issue(origin, "synthetic.native.session")
+            peer.cookies.set(self.config.session_cookie, session)
+            headers = dict(self.headers)
+            headers["X-CSRF-Token"] = peer.get("/gateway/auth/csrf").json()["csrfToken"]
+            payload = {key:row[key] for key in ("skillId","installationId","versionRef","revision")}
+            diff = peer.post(base+"compare", headers=headers, json=dict(payload,against=a,target=b))
+            self.assertEqual(diff.status_code, 200)
+            self.assertEqual(diff.json()["comparison"]["folderChange"],
+                             dict(previous="math/SKILL.md",incoming="algebra/SKILL.md"))
+            self.assertFalse(diff.json()["comparison"]["noticesChanged"])
+            def switch(client, csrf, snapshot, target):
+                return client.post(base+"manage", headers=csrf, json=dict(action="switch", target=target,
+                    skillId=snapshot["skillId"], installationId=snapshot["installationId"],
+                    revision=snapshot["revision"], scopeRevision=snapshot["enablementRevision"]))
+            self.assertEqual(switch(peer, headers, row, b).status_code, 200)
+            self.assertEqual(switch(self.client, self.headers, row, a).status_code, 409)
+            self.assertEqual(self.current()["versionRef"], b)
+            self.assertFalse(self.current()["enabled"])
+            self.assertEqual(peer.post(self.url+"pins", headers=headers, json={}).json(), [])
+            refreshed = self.current()
+            self.assertNotEqual(refreshed["installationId"], row["installationId"])
+            old_id = dict(refreshed, installationId=row["installationId"])
+            self.assertEqual(switch(peer, headers, old_id, original).status_code, 409)
+            self.assertEqual(switch(peer, headers, refreshed, original).status_code, 200)
+        self.assertEqual(self.current()["versions"], [original,a,b])
+        self.assertEqual(self.registry.read(self.owner, "study-sample"), version.encode())
+        self.assertFalse(self.current()["enabled"])
+
+    def test_revocation_during_final_publisher_read_rejects_even_reapproved_pin(self):
+        from skill_permissions import SkillPermissions
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+        source = "github.com/demo/test#100.200@" + self.pin
+        policy.set_trusted_source(self.owner, "personal", source, True)
+        pin, = self.post("pins", {})
+        pending = self.review({"pin":pin["token"]})
+        def revoke(request):
+            policy.set_trusted_source(self.owner, "personal", source, False)
+            policy.set_trusted_source(self.owner, "personal", source, True)
+            return self.remote(request)
+        self.app.state.skill_library.import_transport = httpx.MockTransport(revoke)
+        self.post("install", pending, 409)
+        self.assertFalse(self.registry.list(self.owner))
+        fresh, = self.post("pins", {})
+        self.assertNotEqual(fresh["token"], pin["token"])
+
     def test_explicit_repository_pin_update_and_source_withdrawal(self):
         self.post("install", self.review({"source": "npx skills add demo/test --skill book"}))
         ref = self.selection()
