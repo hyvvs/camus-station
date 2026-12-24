@@ -136,6 +136,10 @@ In Classroom, choose **Check delivery** after an interruption. If Camus finds th
 
 After a reload, the original tab may offer **Restore draft**. If an attachment has expired, **Restore without missing files** keeps the question and available files for review. Reattach anything you need before sending. Changing the text or files creates a separate request. **Dismiss** clears the reminder without cancelling a job.
 
+If you started from a course, reopen that course in the original tab. Camus checks course mentions and slide selections before restoring them. **Restore without references** keeps the question and available files so you can select the right targets again. Review everything before sending.
+
+If the browser runs out of storage, keep the tab open and copy your question before leaving. **Check delivery** can still find a saved message when the service stopped before replying.
+
 ### When a skill changes while you write
 
 If Chat or Classroom says a skill is unavailable, you can keep editing. If you lost the connection, reconnect and let Camus check access again. To continue without that skill, choose **Remove from draft**. Your text and other selections stay in place. To use a replacement, select it in Skills after reviewing the version. Saved copies remain available separately.

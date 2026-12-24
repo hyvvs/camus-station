@@ -63,16 +63,38 @@ export async function deliveryQueue(scope,workspace,url){
   }
   function save(key,attempt,serialized){
     const value=attempt+"/"+Date.now();
-    // If shared storage is unavailable, use the existing tab-only fallback.
+    // Each area has an independent quota. A full shared area must not
+    // prevent recovery from a tab that can still hold its own draft.
+    let stored=false;
     try{
       const shared=read(localStorage,key);
-      if(!shared || shared.attempt===attempt)localStorage.setItem(prefix+key,value);
-    }catch{return false;}
+      if(!shared || shared.attempt===attempt){
+        localStorage.setItem(prefix+key,value);
+        stored=true;
+      }
+    }catch{}
     try{
       sessionStorage.setItem(prefix+key,value);
-      if(serialized.length<=65536)sessionStorage.setItem(prefix+attempt,serialized);
+      stored=true;
+      if(serialized.length<=160000)sessionStorage.setItem(prefix+attempt,serialized);
     }catch{}
-    return true;
+    return stored;
+  }
+  // The native text limit is 100,000 characters, before JSON escaping and
+  // references. Under quota pressure try a smaller tab-local copy. Never evict
+  // another draft or spill question text into shared storage.
+  async function protect(key,attempt,serialized){
+    try{
+      if(get(key)?.attempt!==attempt || serialized.length>700000)return false;
+      if(sessionStorage.getItem(prefix+attempt)===serialized)return true;
+      const stream=new Blob([serialized]).stream().pipeThrough(new CompressionStream("gzip"));
+      const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+      let data="";
+      for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      if(get(key)?.attempt!==attempt)return false;
+      sessionStorage.setItem(prefix+attempt,"gzip:"+btoa(data));
+      return true;
+    }catch{return false;}
   }
   function done(key,attempt){
     for(const area of areas()){
@@ -87,13 +109,27 @@ export async function deliveryQueue(scope,workspace,url){
     if(get(key)?.attempt!==attempt)return null;
     let text;
     try{text=sessionStorage.getItem(prefix+attempt);}catch{return null;}
-    if(!text || await requestKey(scope,workspace,url,text)!==key)return null;
+    if(text?.startsWith("gzip:")){
+      try{
+        const data=Uint8Array.from(atob(text.slice(5)),x=>x.charCodeAt(0));
+        const reader=new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+        const decoder=new TextDecoder("utf-8",{fatal:true});
+        text="";
+        while(true){
+          const {value,done}=await reader.read();
+          if(done)break;
+          text+=decoder.decode(value,{stream:true});
+          if(text.length>700000){await reader.cancel();return null;}
+        }
+        text+=decoder.decode();
+      }catch{return null;}
+    }
+    if(!text || await requestKey(scope,workspace,url,text)!==key || get(key)?.attempt!==attempt)return null;
     const body=JSON.parse(text);
-    // Never reconstruct native course bindings or slide selections as plain text.
-    if(body.existingCourse || body.courseRefs?.length || body.elementRefs?.length || body.stageId || body.skill)return null;
+    if(body.existingCourse || body.skill || (body.stageId && url!==courseDestination(body.stageId)))return null;
     return body;
   }
-  return {get,newest,save,done,draft,prefix};
+  return {get,newest,save,protect,done,draft,prefix};
 }
 
 export async function recoverMaterials(ids=[],transport=fetch,skipMissing=false){
@@ -113,6 +149,69 @@ export async function recoverMaterials(ids=[],transport=fetch,skipMissing=false)
   return files;
 }
 
+// A course opens idle before the first POST. Keep the *message* attempt
+// with its original course, including the interval before the session exists.
+export const refreshDeliveries=notifyDelivery;
+export const courseDestination=id=>"/api/agent/sessions?course="+encodeURIComponent(id);
+const locked=(key,action)=>globalThis.navigator?.locks ? navigator.locks.request(key,action) : action();
+
+export async function beginCourseMessage(input,workspace,context=()=>gatewayGet("/skill-library/draft-context")){
+  if(!input.stageId || !skillMessage(input.text,input))return;
+  const scope=(await context()).draftContext;
+  if(!scope)return;
+  const url=courseDestination(input.stageId);
+  const serialized=JSON.stringify({
+    stageId:input.stageId,text:input.text,camusSkillChoices:input.camusSkillChoices,
+    materialIds:(input.materials??[]).map(file=>file.materialId),
+    courseRefs:input.courseRefs??[],elementRefs:input.elementRefs??[]
+  });
+  const queue=await deliveryQueue(scope,workspace,url);
+  const key=await requestKey(scope,workspace,url,serialized);
+  return locked(key,async()=>{
+    const attempt=queue.get(key)?.attempt ?? crypto.randomUUID();
+    if(!queue.save(key,attempt,serialized))return;
+    const saved=await queue.protect(key,attempt,serialized);
+    return {key,queue,attempt,scope,workspace,saved};
+  });
+}
+
+export async function recoverReferences(draft,snapshot,transport=fetch){
+  const courses=draft.courseRefs??[], elements=draft.elementRefs??[];
+  const documents=new Map(), mentions=[];
+  const stale=()=>{throw Object.assign(Error("A reference changed. Review the course or select the slide again."),{code:"reference"});};
+  if(!Array.isArray(courses) || !Array.isArray(elements) || courses.length>5 || elements.length>10)stale();
+  for(const id of new Set([...(draft.stageId?[draft.stageId]:[]),...courses.map(r=>r.stageId),...elements.map(r=>r.stageId)])){
+    if(typeof id!=="string" || !/^[a-zA-Z0-9_-]+$/.test(id))stale();
+    const response=await transport("/api/stages/"+id,{cache:"no-store",redirect:"error"});
+    if([403,404,410].includes(response.status))stale();
+    if(!response.ok)throw Error();
+    const doc=await response.json();
+    if(doc?.stage?.id!==id)stale();
+    documents.set(id,doc);
+  }
+  for(const ref of courses){
+    const doc=documents.get(ref.stageId);
+    const label="@"+ref.title;
+    if(ref.kind!=="course" || !ref.title || doc.stage.name!==ref.title ||
+        (draft.text??draft.prompt).split(label).length!==2 ||
+        mentions.some(m=>m.id===ref.stageId || m.label.includes(label) || label.includes(m.label)))stale();
+    mentions.push({label,kind:"course",id:ref.stageId,name:ref.title});
+  }
+  if(draft.stageId && !courses.some(r=>r.stageId===draft.stageId))stale();
+  const ids=new Set();
+  for(const ref of elements){
+    const scene=documents.get(ref.stageId).scenes?.find(s=>s.id===ref.sceneId);
+    const matches=scene?.content?.canvas?.elements?.filter(e=>e.id===ref.elementId);
+    // Interactive selectors cannot be authenticated from a saved slide.
+    if(ref.kind!=="slide-element" || matches?.length!==1 || scene.content.type!=="slide" ||
+        matches[0].type!==ref.elementType || snapshot(matches[0])!==(ref.snapshotText??""))stale();
+    const key=JSON.stringify([ref.stageId,ref.sceneId,ref.elementId]);
+    if(ids.has(key))stale();
+    ids.add(key);
+  }
+  return {courses,elements,mentions};
+}
+
 export function classroomSender({
   transport=(...args)=>fetch(...args),
   context=()=>gatewayGet("/skill-library/draft-context"),
@@ -130,7 +229,7 @@ export function classroomSender({
     pending.delete(key);
     try{sessionStorage.removeItem(key);}catch{}
   }
-  return async function send(url,init,workspace=""){
+  return async function send(url,init,workspace="",course){
     const body=JSON.parse(init.body);
     if(!skillMessage(body.text ?? body.prompt ?? "",body))return transport(url,init);
     let scope;
@@ -139,10 +238,15 @@ export function classroomSender({
     }
     // Shared account installations have no private tab context. Keep their
     // attempts in memory only, without persisting an unscoped tab key.
-    const key=await requestKey(scope,workspace,url,init.body);
-    const queue=scope && !body.existingCourse ? await deliveryQueue(scope,workspace,url) : null;
+    if(course && (course.scope!==scope || course.workspace!==workspace ||
+        course.queue.get(course.key)?.attempt!==course.attempt)){
+      throw Error("This draft changed. Reopen its course before sending.");
+    }
+    const key=course?.key ?? await requestKey(scope,workspace,url,init.body);
+    const queue=course?.queue ?? (scope && !body.existingCourse ? await deliveryQueue(scope,workspace,url) : null);
     if(active.has(key))throw Error("This message is already sending.");
     active.add(key);
+    let saved=course?.saved??false;
     try{
       // Serialize just the choice of attempt, never the network operation.
       const reserve=()=>{
@@ -156,8 +260,9 @@ export function classroomSender({
         else pending.set(key,id);
         return id;
       };
-      const attempt=queue && globalThis.navigator?.locks ?
-        await navigator.locks.request(key,reserve) : reserve();
+      const attempt=course?.attempt ?? (queue ? await locked(key,reserve) : reserve());
+      if(queue && !course)saved=await queue.protect(key,attempt,init.body);
+      if(course && queue.get(key)?.attempt!==attempt)throw Error();
       const response=await transport(url,{...init,body:JSON.stringify({...body,camusAttempt:attempt})});
       if(!response.ok){
         if(response.status===409 || response.status===403)changed();
@@ -189,7 +294,8 @@ export function classroomSender({
       }
       return response;
     }catch{
-      throw Error("Delivery unconfirmed. Retry the same message to check it.");
+      throw Error(saved?"Delivery unconfirmed. Retry the same message to check it." :
+        "Delivery unconfirmed. Keep this tab open. Copy your draft before leaving.");
     }finally{active.delete(key);if(queue)notifyDelivery();}
   };
 }

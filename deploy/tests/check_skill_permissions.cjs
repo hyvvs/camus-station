@@ -932,6 +932,12 @@ async function run(base,out,sid){
     console.log("Imported instructions admitted to ordinary Chat");
     await go("/skills");
     if(process.env.CAMUS_TEST_PACKAGE_CLASSROOM==="1"){
+      const course=await page.evaluate(async()=>{
+        const res=await fetch("/api/stages",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({name:"Recovery seminar"})});
+        if(res.status!==201)throw Error("Isolated course creation "+res.status);
+        return (await res.json()).stage;
+      });
       await button(entry,"Use in Classroom");
       const tour=page.getByTestId("workspace-tour-skip");
       await page.addLocatorHandler(tour,async skip=>skip.click());
@@ -971,10 +977,20 @@ async function run(base,out,sid){
       const submitted=()=>page.waitForResponse(r=>r.request().method()==="POST" && r.url()===base+"/api/agent/sessions");
       await page.getByTestId("pro-launch-panel").locator("input[type=file]").first().setInputFiles(upload);
       await page.getByText(upload.name,{exact:false}).first().waitFor();
+      await draft.press("Control+End");
+      await page.keyboard.type(" @Recovery");
+      await page.getByTestId("workbench-course-option-"+course.id).click();
+      assert((await draft.innerText()).includes(course.name));
       const disposable={...upload,name:"temporary.txt",buffer:Buffer.from("A separate disposable file.")};
       await page.getByTestId("pro-launch-panel").locator("input[type=file]").first().setInputFiles(disposable);
       await page.getByText(disposable.name,{exact:false}).first().waitFor();
       await page.evaluate(()=>{
+        const set=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value){
+          if(this===sessionStorage && key.startsWith("camus.delivery.") && value.startsWith("{"))
+            throw new DOMException("Test quota","QuotaExceededError");
+          return set.call(this,key,value);
+        };
         const send=window.fetch;
         window.fetch=async (url,init)=>{
           if(url==="/api/agent/sessions" && init?.method==="POST"){
@@ -989,6 +1005,9 @@ async function run(base,out,sid){
       await notice.waitFor();
       const interrupted=await page.evaluate(()=>window.beforeAdmission);
       assert.equal(interrupted.materialIds.length,2);
+      assert.equal(interrupted.courseRefs[0].stageId,course.id);
+      assert(await page.evaluate(()=>Object.keys(sessionStorage).some(k=>
+        k.startsWith("camus.delivery.") && sessionStorage.getItem(k)?.startsWith("gzip:"))));
       await page.reload({waitUntil:"domcontentloaded"});
       await draft.waitFor();
       await button(notice,"Check delivery");
@@ -1072,6 +1091,13 @@ async function run(base,out,sid){
       await notice.waitFor();
       await reopened.close();
       console.log("Second Classroom tab confirmed delivery without sharing draft text or resending");
+      const id=await page.evaluate(()=>window.lostSession);
+      const stage=(await originalJob.json()).stageId;
+      assert(stage);
+      const manifest=page.waitForResponse(r=>[course.id,stage].some(target=>
+        new URL(r.url()).pathname==="/api/stages/"+target+"/manifest"));
+      const ready=page.waitForResponse(r=>r.request().method()==="GET" &&
+        r.url()===base+"/api/agent/sessions/"+encodeURIComponent(id));
       const submit=submitted();
       await start.click();
       const created=await submit;
@@ -1079,26 +1105,56 @@ async function run(base,out,sid){
       assert.equal(body.materialIds?.length,1);
       assert.match(body.camusAttempt,/^[0-9a-f-]{36}$/);
       assert.deepEqual(body,originalJob.request().postDataJSON());
+      assert.deepEqual(body.courseRefs,interrupted.courseRefs);
+      assert.equal(body.prompt,interrupted.prompt);
+      console.log("Native course mention and prompt restored after tab quota pressure");
       assert.equal(created.status(),202);
       assert.equal((await created.json()).id,await page.evaluate(()=>window.lostSession));
       console.log("Lost Classroom reply recovered the same session and material on explicit retry");
       assert.deepEqual(created.request().postDataJSON().camusSkillChoices,[{id:decision.id,versionRef:decision.versionRef}]);
       assert.equal(created.status(),202);
-      const posted=await page.evaluate(async body=>{
-        const url="/api/agent/sessions/"+encodeURIComponent(window.lostSession)+"/messages";
+      // Finish the native route transition before probing follow-ups. The launch
+      // unmounts the composer and starts an event stream for the new session.
+      const session=await ready;
+      assert.equal(session.status(),200);
+      assert.equal(await session.finished(),null);
+      const composer=page.getByTestId("workbench-chat-composer");
+      await composer.waitFor();
+      await composer.click({trial:true});
+      console.log("The accepted Classroom session reopened in the original tab");
+      assert.equal((await session.json()).stageId,stage);
+      const loaded=await manifest;
+      assert(loaded.ok());
+      assert.equal(await loaded.finished(),null);
+      const count=await page.evaluate(async()=>{
+        const {held}=await navigator.locks.query();
+        return held.filter(lock=>lock.name.startsWith("camus.classroom.stream.")).length;
+      });
+      assert(count>0 && count<=4);
+      console.log("Course manifest loaded beside open drafts with "+count+" streams");
+      await page.screenshot({path:path.join(out,"delivery-running.png")});
+      const navigation=await page.goto(base+"/skills",{waitUntil:"commit"});
+      assert(navigation?.ok());
+      await page.waitForLoadState("domcontentloaded");
+      console.log("Skills reachable after reopening Classroom");
+      const {posted,attempts}=await page.evaluate(async ({body,id})=>{
+        const url="/api/agent/sessions/"+encodeURIComponent(id)+"/messages";
         const again={camusAttempt:crypto.randomUUID(),text:body.prompt,materialIds:body.materialIds,
           camusSkillChoices:body.camusSkillChoices};
         async function send(fields){
-          const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(fields)});
+          const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
+            signal:AbortSignal.timeout(15000),body:JSON.stringify(fields)});
           return [res.status,(await res.json().catch(()=>({}))).errorCode];
         }
-        return [await send(again),await send(again),await send({...again,materialIds:[]})];
-      },body);
+        const results=[await send(again),await send(again),await send({...again,materialIds:[]})];
+        return {posted:results,attempts:[body.camusAttempt,again.camusAttempt]};
+      },{body,id});
       assert.deepEqual(posted.map(row=>row[0]),[202,202,409]);
       assert.equal(posted[2][1],"CAMUS_UNCONFIRMED");
+      require("node:fs").writeFileSync(path.join(out,"delivery-fixture.private.json"),
+        JSON.stringify({id,attempts}),{flag:"wx"});
       console.log("Follow-up recovered without changing the material set");
       console.log("Imported instructions reached Classroom admission at the Chat version");
-      await go("/skills");
     }
     // Keep the earlier, inactive draft through actual admission of new jobs.
     assert.equal(await oldForm.getByLabel("Study topic").inputValue(),oldText);

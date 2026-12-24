@@ -173,6 +173,8 @@ Extend the existing encrypted provider service and lossless adapters from chat d
 
 ### Stage 5 - Complete one centralized Skills system
 
+[Recovering course and slide messages](adr/0100-course-message-recovery.md) covers existing-course sends, slide checks, compressed tab drafts and interrupted delivery receipts.
+
 [Reopening interrupted skill messages](adr/0099-reopening-skill-messages.md) covers stale retries, delivery confirmation in another tab, workspace separation and recovery with missing files.
 
 [Retrying a skill message](adr/0098-retrying-skill-messages.md) covers changes after Send, explicit retry after a refusal, lost acknowledgements and attachment identity in both engines.

@@ -122,7 +122,11 @@ test("Classroom retries preserve exact materials and pins across tab reload and 
   const data=new Map(), posts=[];
   const old=Object.getOwnPropertyDescriptor(globalThis,"sessionStorage");
   Object.defineProperty(globalThis,"sessionStorage",{configurable:true,value:{
-    getItem:key=>data.get(key),setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)
+    getItem:key=>data.get(key),setItem:(key,value)=>{
+      // Only a legacy opaque attempt fits this tab.
+      if(key.startsWith("camus.delivery."))throw Error("quota");
+      data.set(key,value);
+    },removeItem:key=>data.delete(key)
   }});
   t.after(()=>{if(old)Object.defineProperty(globalThis,"sessionStorage",old);else delete globalThis.sessionStorage;});
   let scope="mine", status=0, refresh=0;
@@ -438,6 +442,264 @@ test("An unavailable Classroom attachment needs a separate choice and a connecti
   assert.deepEqual(await recoverMaterials(ids,read,true),[{materialId:"kept",name:"lesson",bytes:3,mimeType:"text/plain"}]);
   for(const id of ["503","403","../kept"])await assert.rejects(recoverMaterials([id],read,true));
   assert.deepEqual(ids,["404","kept","410"]);
+});
+
+test("After a lost final receipt, only the matching committed session or native message resolves a send",async t=>{
+  const fs=await import("node:fs/promises");
+  const dir=await fs.mkdtemp((await import("node:os")).tmpdir()+"/camus-delivery-");
+  t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+  const text=readFileSync(new URL("../continuous/classroom-skill-receipts.ts",import.meta.url),"utf8");
+  const js=ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022,
+    module:ts.ModuleKind.CommonJS}}).outputText;
+  const host={};
+  function restart(){
+    const api={};
+    new Function("exports","require","process","globalThis",js)(api,createRequire(import.meta.url),{cwd:()=>dir},host);
+    return api;
+  }
+  const session={id:"owned",ownerId:"one"};
+  const events=[];
+  const store={listSessionsByOwner:async()=>[session],readEventsAfter:async(id,after,n)=>{
+    assert.equal(id,"owned");return events.slice(after,after+n);
+  }};
+  const body={prompt:"Private request",materialIds:["one"],camusAttempt:crypto.randomUUID()};
+  const attempt=await restart().claimSkillSend("one",null,body);
+  const check=()=>restart().locateSkillSend("one",body.camusAttempt,[session],store);
+  // Creating an idle session is insufficient when the opening message has files.
+  await attempt.run(()=>restart().recordSkillCommit(session));
+  assert.equal((await check()).state,"unconfirmed");
+  await attempt.run(()=>restart().recordSkillCommit(session,"native-message-id"));
+  assert.equal((await check()).state,"unconfirmed");
+  for(let id=1;id<=64;id++)events.push({id,type:"user_message",data:{clientRequestId:"other",text:body.prompt}});
+  assert.equal((await check()).state,"unconfirmed");
+  events.push({id:65,type:"user_message",data:{clientRequestId:"native-message-id"}});
+  assert.deepEqual(await check(),{state:"accepted",id:"owned"});
+  const found=await restart().claimSkillSend("one",null,body,store);
+  assert(found.matches("owned") && !found.matches("foreign"));
+  assert.equal((await restart().claimSkillSend("one",null,{...body,prompt:"edit"},store)).kind,"uncertain");
+  assert.equal((await restart().locateSkillSend("one",body.camusAttempt,[],store)).state,"unconfirmed");
+  const idle={existingCourse:true,stageId:"course",camusAttempt:crypto.randomUUID()};
+  const open=await restart().claimSkillSend("one",null,idle);
+  await open.run(()=>restart().recordSkillCommit(session));
+  assert.equal((await restart().locateSkillSend("one",idle.camusAttempt,[],store)).state,"unconfirmed");
+  assert.deepEqual(await restart().locateSkillSend("one",idle.camusAttempt,[session],store),{state:"accepted",id:"owned"});
+});
+
+test("Classroom rotates live HTTP streams through native reconnect and cancels queued reads",async t=>{
+  const module=await import("../continuous/classroom-streams.mjs");
+  const source=readFileSync(new URL("../../../upstream/openmaic/lib/utils/fetch-event-source.ts",import.meta.url),"utf8");
+  const patched=adapt.call({resourcePath:"fetch-event-source.ts"},source);
+  const api={}, timers=[], intervals=new Set(), calls=[], waiters=new Map();
+  const locks={
+    query:async()=>({pending:[...waiters].flatMap(([name,row])=>row.queue.map(()=>({name})))}),
+    async request(name,{signal},start){
+      signal.throwIfAborted();
+      const slot=waiters.get(name)??{busy:false,queue:[]};
+      waiters.set(name,slot);
+      if(slot.busy)await new Promise((resolve,reject)=>{
+        slot.queue.push(resolve);
+        signal.addEventListener("abort",()=>{
+          slot.queue=slot.queue.filter(x=>x!==resolve);
+          reject(signal.reason);
+        },{once:true});
+      });
+      slot.busy=true;
+      try{await start();}finally{
+        const next=slot.queue.shift();
+        if(next)next();else slot.busy=false;
+      }
+    },
+  };
+  const loader=ts.transpileModule(patched,{compilerOptions:{target:ts.ScriptTarget.ES2022,
+    module:ts.ModuleKind.CommonJS}}).outputText;
+  const mockFetch=async(url,{signal,headers})=>{
+    calls.push({url,signal,headers});
+    return new Response(new ReadableStream({start(stream){
+      stream.enqueue(new TextEncoder().encode("id: 42\ndata: event\n\n"));
+      signal.addEventListener("abort",()=>stream.close(),{once:true});
+    }}),{headers:{"Content-Type":"text/event-stream"}});
+  };
+  // Only the clock, locks and loopback transport are simulated. Exercise
+  // the original parser, Last-Event-ID and close logic on every read.
+  const events=new EventTarget();
+  for(const name of ["addEventListener","removeEventListener"]){
+    const original=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{value:events[name].bind(events),configurable:true});
+    t.after(()=>original ? Object.defineProperty(globalThis,name,original) : delete globalThis[name]);
+  }
+  const real=globalThis.setInterval,clear=globalThis.clearInterval;
+  globalThis.setInterval=fn=>{intervals.add(fn);return fn;};
+  globalThis.clearInterval=fn=>intervals.delete(fn);
+  t.after(()=>{globalThis.setInterval=real;globalThis.clearInterval=clear;});
+  new Function("exports","require","fetch","location","setTimeout",loader)(
+    api,()=>({withClassroomStream:(...args)=>module.withClassroomStream(...args,locks)}),
+    mockFetch,new URL("http://localhost/"),fn=>{timers.push(fn);return timers.length;});
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  const sources=Array.from({length:6},(_,i)=>new api.FetchEventSource("/"+i));
+  t.after(()=>sources.forEach(source=>source.close()));
+  await tick();
+  assert.equal(calls.length,4);
+  sources[5].close();
+  await [...intervals][0]();
+  await tick();
+  assert.equal(calls.length,5);
+  assert.equal(calls.filter(x=>!x.signal.aborted).length,4);
+  assert(calls[4].url.endsWith("/4"));
+  sources[4].close();
+  await tick();
+  timers.shift()();
+  await tick();
+  assert.equal(calls[5].headers["last-event-id"],"42");
+  events.dispatchEvent(new Event("beforeunload"));
+  await tick();
+  assert(calls.every(x=>x.signal.aborted));
+  assert.equal(intervals.size,0);
+  assert.equal(timers.length,4);
+  // A cancelled navigation remains on the original page.
+  for(const restart of timers.splice(0))restart();
+  await tick();
+  assert.equal(calls.length,10);
+  assert(calls.slice(6).every(x=>x.headers["last-event-id"]==="42"));
+  for(const s of sources)s.close();
+  await tick();
+  assert.equal(intervals.size,0);
+  assert(calls.every(x=>x.signal.aborted));
+  assert.deepEqual((await locks.query()).pending,[]);
+  for(const denied of [{},{query:()=>{},request:async()=>{throw Error();}}]){
+    let count=0;
+    await module.withClassroomStream(new AbortController().signal,async()=>count++,()=>assert.fail(),denied);
+    assert.equal(count,1);
+  }
+});
+
+test("Native course handoff resumes after idle creation and after the message reply is lost",async t=>{
+  const choices=await import("../continuous/classroom-choices.mjs");
+  const path="lib/workbench/first-message-session.ts";
+  const load=path=>adapt.call({resourcePath:path},readFileSync(new URL("../../../upstream/openmaic/"+path,import.meta.url),"utf8"));
+  const compile=source=>ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,
+    module:ts.ModuleKind.CommonJS}}).outputText;
+  const store=()=>Object.create({getItem(k){return this[k]??null;},removeItem(k){delete this[k];},setItem(k,v){this[k]=v;}});
+  for(const key of ["sessionStorage","localStorage"]){
+    const original=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{configurable:true,writable:true,value:store()});
+    t.after(()=>original ? Object.defineProperty(globalThis,key,original) : delete globalThis[key]);
+  }
+  const context=async()=>({draftContext:"mine"});
+  const input={text:"@Lesson /personal review",stageId:"abc",materials:[{materialId:"file",name:"lesson.txt"}],
+    elementRefs:[{stageId:"abc",sceneId:"s",elementId:"i",elementType:"text",kind:"slide-element",label:"Text"}],
+    courseRefs:[{stageId:"abc",title:"Lesson",kind:"course"}],camusSkillChoices:[{id:"usk_one",versionRef:"exact"}]};
+  const openings=[],posts=[];
+  const transport=async(path,init)=>{
+    assert(!Object.hasOwn(init,"recovery"));
+    const data=JSON.parse(init.body);
+    assert.deepEqual(data.camusSkillChoices,input.camusSkillChoices);
+    if(path==="/api/agent/sessions"){
+      openings.push(data);
+      assert(data.existingCourse && data.stageId==="abc");
+      if(openings.length===1)throw Error("lost idle response");
+      return Response.json({id:"durable",stageId:"abc"},{status:202});
+    }
+    assert.equal(path,"/api/agent/sessions/durable/messages");
+    posts.push(data);
+    assert.deepEqual(data.elementRefs,input.elementRefs);
+    assert.deepEqual(data.courseRefs,input.courseRefs);
+    assert.deepEqual(data.materialIds,["file"]);
+    if(posts.length===1)throw Error("lost post response");
+    return Response.json({id:"durable",elementRefsAccepted:true,courseRefsAccepted:true},{status:202});
+  };
+  function reload(){
+    const session=load("lib/workbench/session-store.ts");
+    const segment=name=>{
+      const i=session.indexOf("export async function "+name+"(");
+      assert(i>0);
+      return session.slice(i,session.indexOf("\n}\n",i)+2)+"\n";
+    };
+    const prepare=session.slice(session.indexOf("const sendClassroomSkill="),session.indexOf("\n};",session.indexOf("const sendClassroomSkill="))+3);
+    const api={};
+    const scope=()=>"";
+    new Function("exports","sendScoped","activeWorkspaceId","interfaceLocale",
+      compile(prepare+"\n"+segment("createWorkbenchSession")+segment("postWorkbenchMessage")))(
+      api,choices.classroomSender({context,transport}),scope,()=>({}));
+    const entry={};
+    new Function("exports","require",compile(load(path)))(entry,name=>{
+      if(name==="./session-store")return api;
+      if(name.endsWith("workspace-scope"))return {activeWorkspaceId:scope};
+      if(name.endsWith("classroom-choices.mjs"))return {...choices,beginCourseMessage:(input,w)=>choices.beginCourseMessage(input,w,context)};
+      if(name==="./existing-course")return {};
+      throw Error(name);
+    });
+    return entry.startConversationWithFirstMessage(input);
+  }
+  await assert.rejects(reload(),/unconfirmed/);
+  const queue=await choices.deliveryQueue("mine","",choices.courseDestination(input.stageId));
+  const pending=queue.newest();
+  assert.deepEqual((await queue.draft(pending)).elementRefs,input.elementRefs);
+  await assert.rejects(reload(),/unconfirmed/);
+  assert.equal(queue.newest().attempt,pending.attempt);
+  assert.deepEqual(await reload(),{sessionId:"durable",courseRefsAccepted:true,elementRefsAccepted:true});
+  assert.deepEqual(openings,[openings[0],openings[0],openings[0]]);
+  assert.deepEqual(posts,[posts[0],posts[0]]);
+  assert.equal(posts[0].camusAttempt,pending.attempt);
+  assert.notEqual(openings[0].camusAttempt,pending.attempt);
+  assert(!queue.newest());
+});
+
+test("An interrupted course restores its pins and current slide, never an edited target or interactive selector",async t=>{
+  const {recoverReferences,deliveryQueue,courseDestination,beginCourseMessage,classroomSender}=await import("../continuous/classroom-choices.mjs");
+  const store=()=>Object.create({getItem(k){return this[k]??null;},removeItem(k){delete this[k];},setItem(k,v){
+    if(v.length>2500)throw Error("quota");
+    this[k]=v;
+  }});
+  for(const key of ["sessionStorage","localStorage"]){
+    const original=Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{configurable:true,writable:true,value:store()});
+    t.after(()=>original ? Object.defineProperty(globalThis,key,original) : delete globalThis[key]);
+  }
+  sessionStorage.setItem("other","keep");
+  // No room left in shared storage. The compressed copy lives in this tab.
+  Object.defineProperty(localStorage,"setItem",{value(){throw Error("full");}});
+  const context=async()=>({draftContext:"mine"});
+  const course={kind:"course",stageId:"abc",title:"Lesson"};
+  const element={kind:"slide-element",stageId:"abc",sceneId:"a",elementId:"i",elementType:"text",snapshotText:"Old",label:"Text"};
+  const input={stageId:"abc",text:"@Lesson /skill "+"例📚".repeat(33000),materials:[{materialId:"file"}],
+    courseRefs:[course],elementRefs:[element],camusSkillChoices:[{id:"s",versionRef:"v1"}]};
+  const interrupted=await beginCourseMessage(input,"general",context);
+  assert(interrupted.saved);
+  assert(Object.values(sessionStorage).some(x=>x.startsWith("gzip:")));
+  assert(!JSON.stringify(localStorage).includes("Lesson"));
+  const reopen=await deliveryQueue("mine","general",courseDestination(input.stageId));
+  const draft=await reopen.draft(reopen.newest());
+  assert.equal(draft.text,input.text);
+  assert.deepEqual(draft.materialIds,["file"]);
+  assert.deepEqual(draft.camusSkillChoices,input.camusSkillChoices);
+  assert(!(await deliveryQueue("mine","general",courseDestination("other"))).newest());
+  let content="Old";
+  const get=async path=>{
+    assert.equal(path,"/api/stages/abc");
+    return Response.json({stage:{id:"abc",name:"Lesson"},scenes:[{id:"a",content:{type:"slide",
+      canvas:{elements:[{id:"i",type:"text",content}]}}}]});
+  };
+  const recover=(d=draft)=>recoverReferences(d,e=>e.content,get);
+  assert.deepEqual(await recover(),{courses:[course],elements:[element],mentions:[{kind:"course",id:"abc",name:"Lesson",label:"@Lesson"}]});
+  content="Edited";
+  await assert.rejects(recover(),{code:"reference"});
+  await assert.rejects(recover({...draft,elementRefs:[{...element,kind:"interactive-element"}]}),{code:"reference"});
+  await assert.rejects(recover({...draft,courseRefs:[{...course,title:"Renamed"}]}),{code:"reference"});
+  await assert.rejects(recoverReferences(draft,()=>"",async()=>new Response(null,{status:404})),{code:"reference"});
+  const restored=await beginCourseMessage(input,"general",context);
+  assert.equal(restored.attempt,interrupted.attempt);
+  const posts=[];
+  const send=classroomSender({context,transport:async(_,init)=>{
+    posts.push(JSON.parse(init.body));
+    return Response.json({id:"lesson"},{status:202});
+  }});
+  const submit=workspace=>send("/api/agent/sessions/lesson/messages",{body:JSON.stringify(draft)},workspace,restored);
+  await assert.rejects(submit("other"),/changed/);
+  assert.equal(posts.length,0);
+  await submit("general");
+  assert.equal(posts[0].camusAttempt,interrupted.attempt);
+  assert(!reopen.newest());
+  assert.deepEqual(Object.keys(sessionStorage),["other"]);
 });
 
 test('Classroom keeps choices inside one draft, prunes removed handles and preserves explicitly renewed versions',async()=>{

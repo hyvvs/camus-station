@@ -140,9 +140,29 @@ module.exports = function chatControls(source) {
       const replace = launch ? 'replacePrompt' : 'replaceDraft';
       edit(marker, '  const camusNative = useComposerSkills().skills;\n  const camusDraft = useClassroomDraftSkills('+text+', camusNative, (value:string) => {\n' +
         '    '+replace+'(value);\n    inlineMentions.afterEdit(value);\n  });\n' + marker);
-      const destination=launch ? 'open={onSessionCreated}' : 'sessionId={sessionId}';
+      edit("'use client';", "'use client';\nimport {elementSnapshotText as camusSnapshot} from '@/lib/workbench/element-refs';");
+      const destination=launch ?
+        'open={onSessionCreated} clearForRestore={()=>!prompt && !courseRefs.length} applyRefs={({courses,mentions}:any)=>{setCourseRefs(courses);inlineMentions.restore(mentions);}}' :
+        `sessionId={sessionId} stageId={!sessionId ? draftConversation?.course?.stageId : undefined}
+          clearForRestore={()=>{
+            const courses=useCourseRefsStore.getState();
+            const slides=useElementRefsStore.getState();
+            if(!composerOwnerId || courses.ownerSessionId!==composerOwnerId || slides.ownerSessionId!==composerOwnerId ||
+               slides.refs.length || !canSend || busy || awaitingMaterial)return false;
+            if(!draft && !courses.refs.length)return true;
+            const seed=seededCourse.current;
+            return !sessionId && !!seed && seed.text===draft && courses.refs.length===1 && courses.refs[0].stageId===seed.stageId;
+          }}
+          applyRefs={({courses,elements,mentions}:any)=>{
+            const store=useCourseRefsStore.getState();
+            // Only an untouched automatic course mention may still be present.
+            if(store.refs.length)store.clear();
+            for(const ref of courses)useCourseRefsStore.getState().add(ref);
+            useElementRefsStore.getState().addMany(elements);
+            inlineMentions.restore(mentions);
+          }}`;
       edit("{openMenu === 'skill' && slash !== null ? (",
-        '{camusDraft.notice}\n        <DeliveryNotice '+destination+' native={camusNative} text={'+text+'} replace={'+replace+'} picks={pickedSkills} materials={materials} />\n'+
+        '{camusDraft.notice}\n        <DeliveryNotice '+destination+' snapshot={camusSnapshot} native={camusNative} text={'+text+'} replace={'+replace+'} picks={pickedSkills} materials={materials} />\n'+
         "        {openMenu === 'skill' && slash !== null ? (");
       if (launch) {
         edit('hasWords && !submitting && !materials.busy', '!camusDraft.blocked && hasWords && !submitting && !materials.busy');
@@ -182,14 +202,38 @@ module.exports = function chatControls(source) {
     case 'first-message-session.ts':
       edit('export async function startConversationWithFirstMessage(\n  input: {',
         'export async function startConversationWithFirstMessage(\n  input: {\n    readonly camusSkillChoices?: unknown;');
+      edit("import { openWorkbenchForExistingCourse }", "import { beginCourseMessage, refreshDeliveries } from '@camus/continuous/classroom-choices.mjs';\nimport { activeWorkspaceId } from '@camus/continuous/tutor-workspace-scope';\nimport { openWorkbenchForExistingCourse }");
+      edit('  const create = deps.create ?? openWorkbenchForExistingCourse;',
+        '  const recovery = await beginCourseMessage(input,activeWorkspaceId());\n' +
+        '  const create = deps.create ?? (input.camusSkillChoices ? (args:{stageId:string;prompt:string}) => createWorkbenchSession({...args,existingCourse:true,camusSkillChoices:input.camusSkillChoices}) : openWorkbenchForExistingCourse);');
       edit('const session = await launch({', 'const session = await launch({\n      ...(input.camusSkillChoices ? {camusSkillChoices: input.camusSkillChoices} : {}),');
-      edit('    input.courseRefs ?? [],\n  );', '    input.courseRefs ?? [],\n    ...(input.camusSkillChoices ? [{camusSkillChoices: input.camusSkillChoices}] : []) as [{camusSkillChoices: unknown}?],\n  );');
+      edit('  const meta = await create({ stageId: input.stageId, prompt: input.text });',
+        '  const meta = await create({ stageId: input.stageId, prompt: input.text }).catch(error=>{\n    if(recovery)refreshDeliveries();\n    throw error;\n  });');
+      edit('    input.courseRefs ?? [],\n  );', '    input.courseRefs ?? [],\n    ...(input.camusSkillChoices || recovery ? [{camusSkillChoices: input.camusSkillChoices,recovery}] : []) as [{camusSkillChoices: unknown;recovery?:unknown}?],\n  );');
+      break;
+    case 'fetch-event-source.ts':
+      edit('export class FetchEventSource extends EventTarget {',
+        "import { withClassroomStream } from '@camus/continuous/classroom-streams.mjs';\nexport class FetchEventSource extends EventTarget {");
+      edit('    this.controller = controller;', `    this.controller = controller;
+    const run = () => this.consume(controller);
+    if (location.protocol !== 'http:') return run();
+    return withClassroomStream(controller.signal, run, () => {
+      if (this.controller !== controller || controller.signal.aborted) return;
+      this.stopConnection();
+      this.scheduleReconnect();
+    });
+  }
+
+  private async consume(controller: AbortController): Promise<void> {`);
       break;
     case 'session-store.ts':
       edit("'use client';", `'use client';
 import {sendClassroomSkill as sendScoped} from '@camus/continuous/classroom-choices.mjs';
 import {activeWorkspaceId} from '@camus/continuous/tutor-workspace-scope';
-const sendClassroomSkill=(url:string, init:RequestInit)=>sendScoped(url,init,activeWorkspaceId());`);
+const sendClassroomSkill=(url:string, init:RequestInit & {recovery?:unknown})=>{
+  const {recovery,...request}=init;
+  return sendScoped(url,request,activeWorkspaceId(),recovery);
+};`);
       for(const path of ["'/api/agent/sessions'",'`/api/agent/sessions/${encodeURIComponent(sessionId)}/messages`']){
         const call = "fetch("+path+", {\n    method: 'POST',";
         edit(call,call.replace("fetch(", "sendClassroomSkill("));
@@ -198,7 +242,9 @@ const sendClassroomSkill=(url:string, init:RequestInit)=>sendScoped(url,init,act
         'export async function createWorkbenchSession(input: {\n  camusSkillChoices?: unknown;');
       edit('      prompt: input.prompt,\n      ...(input.skill', '      prompt: input.prompt,\n      ...(input.camusSkillChoices ? {camusSkillChoices: input.camusSkillChoices} : {}),\n      ...(input.skill');
       edit('  courseRefs: readonly CourseRef[] = [],\n): Promise<{ elementRefsAccepted:',
-        '  courseRefs: readonly CourseRef[] = [],\n  picked?: {camusSkillChoices?: unknown},\n): Promise<{ elementRefsAccepted:');
+        '  courseRefs: readonly CourseRef[] = [],\n  picked?: {camusSkillChoices?: unknown; recovery?: unknown},\n): Promise<{ elementRefsAccepted:');
+      edit('sendClassroomSkill(`/api/agent/sessions/${encodeURIComponent(sessionId)}/messages`, {',
+        'sendClassroomSkill(`/api/agent/sessions/${encodeURIComponent(sessionId)}/messages`, {\n    recovery:picked?.recovery,');
       edit('      text,\n      ...(materials.length', '      text,\n      ...(picked?.camusSkillChoices ? {camusSkillChoices: picked.camusSkillChoices} : {}),\n      ...(materials.length');
       break;
     case 'composer-doc.ts':

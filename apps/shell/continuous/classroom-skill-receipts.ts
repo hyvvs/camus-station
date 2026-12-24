@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -19,12 +20,51 @@ function sendPaths(owner:string,token:string) {
   return {key,dir,claim:join(dir,hash(key,"claim")),receipt:join(dir,hash(key,"accepted"))};
 }
 
+// The native session and message IDs are generated inside the original
+// transaction. A file written by the hook is only a candidate, never proof
+// of delivery. It must match a committed row visible to the same owner.
+type EventReader = {
+  readEventsAfter:(id:string,after:number,limit:number)=>Promise<readonly {id:number;type:string;data:unknown}[]>;
+};
+type RecoveryStore = EventReader & {listSessionsByOwner:(owner:string)=>Promise<readonly {id:string}[]>};
+type Candidate = (session:{ownerId:string;id:string},message?:string)=>Promise<void>;
+const contextKey=Symbol.for("camus.classroom.delivery");
+const shared=globalThis as typeof globalThis & {[contextKey]?:AsyncLocalStorage<Candidate>};
+const current=shared[contextKey]??=new AsyncLocalStorage<Candidate>();
+
+export async function recordSkillCommit(session:{ownerId:string;id:string},message?:string){
+  await current.getStore()?.(session,message);
+}
+
+async function resolveCommit(key:string,dir:string,request:string,sessions:readonly {id:string}[],reader:EventReader){
+  const marker=await readFile(join(dir,hash(key,request,"candidate")),"utf8");
+  const created=sessions.find(row=>hash(key,request,"created",row.id)===marker);
+  if(created)return created.id;
+  const posted=sessions.find(row=>hash(key,request,"posted",row.id)===marker);
+  if(!posted)return;
+  const target=await readFile(join(dir,hash(key,request,"message")),"utf8");
+  let after=0;
+  // Only a missing final receipt needs this read. Page through the matching
+  // conversation and compare a random native request ID, never prompt text.
+  for(;;){
+    const events=await reader.readEventsAfter(posted.id,after,64);
+    for(const event of events){
+      if(event.type!=="user_message" || !event.data || typeof event.data!=="object")continue;
+      const id=Reflect.get(event.data,"clientRequestId");
+      if(typeof id==="string" && id && hash(key,request,posted.id,id)===target)return posted.id;
+    }
+    const last=events.at(-1)?.id;
+    if(events.length<64 || !last || last<=after)return;
+    after=last;
+  }
+}
+
 // Look up an existing receipt only. Never claim, authorize or repeat a send.
 // The supplied list is already scoped to visible sessions of the current owner.
-export async function locateSkillSend(owner:string,token:string,sessions:readonly {id:string}[]) {
+export async function locateSkillSend(owner:string,token:string,sessions:readonly {id:string}[],reader?:EventReader) {
   const uncertain={state:"unconfirmed"} as const;
   if(!attemptId.test(token))return uncertain;
-  const {key,claim,receipt}=sendPaths(owner,token);
+  const {key,dir,claim,receipt}=sendPaths(owner,token);
   let request;
   try { request=await readFile(claim,"utf8"); }
   catch(error){
@@ -34,16 +74,23 @@ export async function locateSkillSend(owner:string,token:string,sessions:readonl
   try {
     const saved=await readFile(receipt,"utf8");
     const match=sessions.find(session=>hash(key,request,session.id)===saved);
-    return match ? {state:"accepted",id:match.id} as const : uncertain;
-  }catch{return uncertain;}
+    if(match)return {state:"accepted",id:match.id} as const;
+  }catch{}
+  if(reader){
+    try{
+      const id=await resolveCommit(key,dir,request,sessions,reader);
+      if(id)return {state:"accepted",id} as const;
+    }catch{}
+  }
+  return uncertain;
 }
 
 // Same private volume and digest-only receipt format as worker decisions.
 // The claim precedes every side effect. A crash without a completion receipt
 // leaves the attempt uncertain, never permission to enqueue it twice.
-export async function claimSkillSend(owner:string, destination:string | null, body:object) {
+export async function claimSkillSend(owner:string, destination:string | null, body:object,store?:RecoveryStore) {
   const token=Reflect.get(body,"camusAttempt");
-  if(token===undefined)return {kind:"start",complete:async (_id:string)=>{}} as const;
+  if(token===undefined)return {kind:"start",run:<T>(fn:()=>T)=>fn(),complete:async (_id:string)=>{}} as const;
   const uncertain={kind:"uncertain"} as const;
   if(typeof token!=="string" || !attemptId.test(token))return uncertain;
   const {key,dir,receipt,claim}=sendPaths(owner,token);
@@ -55,11 +102,33 @@ export async function claimSkillSend(owner:string, destination:string | null, bo
       await writeFile(claim,request,{flag:"wx",mode:0o600});
     }catch(error){
       if((error as NodeJS.ErrnoException).code!=="EEXIST" || await readFile(claim,"utf8")!==request)return uncertain;
-      const saved=await readFile(receipt,"utf8");
-      return {kind:"accepted",matches:(id:string)=>digest(id)===saved} as const;
+      const saved=await readFile(receipt,"utf8").catch(()=>"");
+      if(/^[a-f0-9]{64}$/.test(saved))return {kind:"accepted",matches:(id:string)=>digest(id)===saved} as const;
+      if(store){
+        const id=await resolveCommit(key,dir,request,await store.listSessionsByOwner(owner),store);
+        if(id)return {kind:"accepted",matches:(other:string)=>other===id} as const;
+      }
+      return uncertain;
     }
   }catch{return uncertain;}
-  return {kind:"start",complete:async (id:string)=>{
+  const expectsPost=destination!==null || ["materialIds","courseRefs"].some(field=>{
+    const refs=Reflect.get(body,field);
+    return Array.isArray(refs) && refs.length>0;
+  });
+  const candidate:Candidate=async(session,message)=>{
+    if(session.ownerId!==owner || (destination!==null && session.id!==destination))return;
+    if(Boolean(message)!==expectsPost)return;
+    const save=(name:string,value:string)=>writeFile(join(dir,hash(key,request,name)),value,{flag:"wx",mode:0o600});
+    try{
+      if(message)await save("message",hash(key,request,session.id,message));
+      await save("candidate",hash(key,request,message?"posted":"created",session.id));
+    }catch{
+      // The final receipt can still confirm a successful send. If both writes
+      // fail, the claim remains exclusive and the UI reports uncertainty.
+    }
+  };
+  return {kind:"start",run:<T>(fn:()=>T)=>current.run(candidate,fn),complete:async (id:string)=>{
+
     // Never let a receipt write failure roll back an accepted native message.
     // The exclusive claim still prevents a replay.
     try{await writeFile(receipt,digest(id),{flag:"wx",mode:0o600});}catch{}

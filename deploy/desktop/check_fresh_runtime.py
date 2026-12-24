@@ -838,8 +838,46 @@ asyncio.run(verify())
             from check_method_recovery import prepare_review
             from functools import partial
             check_review=prepare_review(project,browser_request,compose,partial(browser_request,jar=SimpleCookie()))
+            delivery_fixture=out/'delivery-fixture.private.json'
+            def confirm_delivery():
+                data=json.loads(delivery_fixture.read_text(encoding="utf-8"))
+                assert len(set(data["attempts"]))==2
+                for attempt in data["attempts"]:
+                    status,body=browser_request('GET','/api/agent/sessions',extra={'X-Camus-Delivery':attempt})
+                    assert status==200 and json.loads(body)=={"state":"accepted","id":data["id"]}, "Missing durable delivery"
+                return data["id"]
+            if delivery_fixture.exists():
+                assert args.paired_skills and project.startswith("camus-runtime-smoke-")
+                session_id=confirm_delivery()
+                # Withhold only the two disposable final receipts, after native
+                # commit and before the independent ten-service restore. Keep
+                # the originals in the fixture under separate opaque names.
+                compose('exec','-T','classroom','node','-e',"""
+const fs=require("node:fs"),root="data/.camus-skill-jobs";
+const hash=(...values)=>require("node:crypto").createHash("sha256").update(JSON.stringify(values)).digest("hex");
+const selected=[];
+for(const key of fs.readdirSync(root)){
+  const dir=root+"/"+key+"/",file=dir+hash(key,"accepted");
+  if(!fs.existsSync(file))continue;
+  const request=fs.readFileSync(dir+hash(key,"claim"),"utf8");
+  if(fs.readFileSync(file,"utf8")!==hash(key,request,process.argv[1]))continue;
+  if(!fs.existsSync(dir+hash(key,request,"message")))throw Error("Missing native message witness");
+  selected.push([file,dir+hash(key,"withheld")]);
+}
+if(selected.length!==2)throw Error("Expected a disposable launch and follow-up");
+for(const [file,backup] of selected){
+  if(fs.existsSync(backup))throw Error("Fixture already used");
+  fs.renameSync(file,backup);
+}
+""",session_id)
+                confirm_delivery()
+                print("Verified both committed Classroom messages with the two final receipts withheld",flush=True)
             guard_local_desktop_storage()
             restore_volumes()
+            if delivery_fixture.exists():
+                confirm_delivery()
+                print("Recovered native Classroom launch and follow-up after cold restore without replay",flush=True)
+                checks.append("Two missing final receipts resolved from committed native Classroom message IDs")
             if check_pins:
                 check_classroom_receipts()
                 if args.paired_skills:

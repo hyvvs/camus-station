@@ -4,19 +4,19 @@ import {createContext,useContext,useLayoutEffect,useRef,useState} from "react";
 import {gatewayGet,gatewayPost} from "../lib/gateway.mjs";
 import {PickerCommands} from "./hub-proposal.jsx";
 import {isPackageId,packageHandles,packageLabel,removePackageHandles,unavailablePackages} from "./skill-choices.mjs";
-import {deliveryQueue,recoverMaterials} from "./classroom-choices.mjs";
+import {courseDestination,deliveryQueue,recoverMaterials,recoverReferences} from "./classroom-choices.mjs";
 import css from "./hub-proposal.module.css";
 import {activeWorkspaceId} from "./tutor-workspace-scope";
 
 // Only unresolved requests have a control. Checking one is read-only and
 // cannot replace whatever the learner is now writing in this composer.
-export function DeliveryNotice({sessionId,open,text,replace,picks,materials,native}){
+export function DeliveryNotice({sessionId,stageId,open,text,replace,picks,materials,native,snapshot,clearForRestore,applyRefs}){
   const workspace=activeWorkspaceId();
-  const url="/api/agent/sessions"+(sessionId?"/"+encodeURIComponent(sessionId)+"/messages":"");
+  const url=stageId ? courseDestination(stageId) : "/api/agent/sessions"+(sessionId?"/"+encodeURIComponent(sessionId)+"/messages":"");
   const [delivery,set]=useState(null), [busy,working]=useState(false);
   const latest=useRef(null);
   useLayoutEffect(()=>{
-    latest.current={text,materials,delivery,native};
+    latest.current={text,materials,delivery,native,clearForRestore,applyRefs};
     return ()=>{latest.current=null;};
   });
   useLayoutEffect(()=>{
@@ -47,7 +47,7 @@ export function DeliveryNotice({sessionId,open,text,replace,picks,materials,nati
   const {queue,row,scope,id,message,restore}=delivery;
   const current=()=>latest.current?.delivery===delivery && activeWorkspaceId()===workspace &&
     queue.get(row.key)?.attempt===row.attempt;
-  const empty=()=>current() && !latest.current.text && !latest.current.materials.busy && !latest.current.materials.materials.length;
+  const empty=()=>current() && latest.current.clearForRestore() && !latest.current.materials.busy && !latest.current.materials.materials.length;
   const forget=()=>{queue.done(row.key,row.attempt);};
   async function check(){
     working(true);
@@ -67,7 +67,11 @@ export function DeliveryNotice({sessionId,open,text,replace,picks,materials,nati
           set({...delivery,message:"No receipt yet. Check the original draft."});return;
         }
         if(!restore){set({...delivery,restore:true,message:"No receipt. Your draft is available."});return;}
+        const references=delivery.omitRefs ? {courses:[],elements:[],mentions:[]} :
+          await recoverReferences(draft,snapshot);
+        if(!empty())return;
         const files=await recoverMaterials(draft.materialIds,fetch,delivery.omitMissing);
+        if((await gatewayGet("/skill-library/draft-context")).draftContext!==scope)return;
         if(!empty())return;
         const choices=(draft.camusSkillChoices??[]).map(({id,versionRef})=>({
           id,camusVersion:versionRef,name:isPackageId(id)?id:latest.current.native.find(skill=>skill.id===id)?.name
@@ -80,19 +84,25 @@ export function DeliveryNotice({sessionId,open,text,replace,picks,materials,nati
           const outcome=latest.current.materials.addExisting(file);
           if(outcome!=="staged" && outcome!=="already")throw Error();
         }
+        latest.current.applyRefs(references);
         for(const choice of choices)picks.remember(choice);
         replace(draft.prompt??draft.text);
-        set({...delivery,restore:false,restored:true,message:files.length<(draft.materialIds?.length??0) ?
-          "Draft restored. Reattach missing files before sending." : "Draft restored. Review before sending."});
+        const missing=files.length<(draft.materialIds?.length??0);
+        const message=delivery.omitRefs ?
+          (missing?"Review files and reselect references before sending.":"Reselect course or slide references before sending.") :
+          (missing?"Draft restored. Reattach missing files before sending.":"Draft restored. Review before sending.");
+        set({...delivery,restore:false,restored:true,message});
       }else set({...delivery,message:"Check the conversation before sending again."});
     }catch(error){
-      if(current())set(error?.code==="missing-file" ? {...delivery,omitMissing:true,message:error.message} :
+      if(current())set(error?.code==="reference" ? {...delivery,omitRefs:true,message:error.message} :
+        error?.code==="missing-file" ? {...delivery,omitMissing:true,message:error.message} :
         {...delivery,message:"Couldn’t check delivery. Try again."});
     }finally{if(latest.current)working(false);}
   }
   const action=delivery.restored && text ? null : id ? (open && !text && !materials.materials.length ? "Open conversation" : null) :
-    restore && !text && !materials.materials.length ?
-      (delivery.omitMissing ? "Restore without missing files" : "Restore draft") : "Check delivery";
+    restore && clearForRestore() && !materials.materials.length ?
+      (delivery.omitRefs ? (delivery.omitMissing ? "Restore without references or missing files" : "Restore without references") :
+        delivery.omitMissing ? "Restore without missing files" : "Restore draft") : "Check delivery";
   return <div role="status" data-camus-delivery="" className={css.access}>
     <span>{message||"Delivery unconfirmed."}</span>
     {action && <button type="button" disabled={busy} onClick={check}>{action}</button>}

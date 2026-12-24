@@ -33,9 +33,9 @@ export async function listSkills(ownerId?: string)`],
   const created = '    onSessionCreated: async (transaction, meta): Promise<void> => {';
   const posted = '    onUserMessagePosted: async (transaction, input): Promise<void> => {';
   edit('lib/server/agent-runtime/store.ts', '740f73f67f703eb7a6a1e6816ef86aa628a3be69ec7569b1cd11ae2ebcdc12f7', [
-    ['import {\n  PgAgentSessionStore,', "import { recordAdmission } from '@/lib/camus-skill-admission';\nimport {\n  PgAgentSessionStore,"],
-    [created, created+'\n      await recordAdmission(meta, 0);'],
-    [posted, posted+'\n      await recordAdmission(input.session, input.seq);'],
+    ['import {\n  PgAgentSessionStore,', "import { recordSkillCommit } from '@/lib/camus-skill-receipts';\nimport { recordAdmission } from '@/lib/camus-skill-admission';\nimport {\n  PgAgentSessionStore,"],
+    [created, created+'\n      await recordAdmission(meta, 0);\n      await recordSkillCommit(meta);'],
+    [posted, posted+'\n      await recordAdmission(input.session, input.seq);\n      await recordSkillCommit(input.session, input.clientRequestId);'],
   ]);
   const post = 'await store.postUserMessage(';
   for (const opening of [true,false]) {
@@ -50,7 +50,7 @@ export async function listSkills(ownerId?: string)`],
     }, {status:409, headers:responseHeaders});
 `;
     // Keep source, owner, permission and model checks ahead of all writes.
-    const claim = `    const attempt = await claimSkillSend(ownerId, ${opening?"null":"id"}, body);
+    const claim = `    const attempt = await claimSkillSend(ownerId, ${opening?"null":"id"}, body, store);
     if (attempt.kind !== 'start') {
       if (attempt.kind === 'accepted') {
 ${opening ? `        const prior = (await store.listSessionsByOwner(ownerId)).find(row => attempt.matches(row.id));
@@ -70,12 +70,12 @@ ${opening ? `        const prior = (await store.listSessionsByOwner(ownerId)).fi
     const edits = [
       [imp, "import { claimSkillSend, locateSkillSend } from '@/lib/camus-skill-receipts';\nimport { admitSkills } from '@/lib/camus-skill-admission';\n"+imp],
       [start, refusal+start],
-      [post, 'await decision.run(() => store.postUserMessage('],
-      ['        { expectedOwnerId: ownerId },\n      );','        { expectedOwnerId: ownerId },\n      ));'],
+      [post, 'await attempt.run(() => decision.run(() => store.postUserMessage('],
+      ['        { expectedOwnerId: ownerId },\n      );','        { expectedOwnerId: ownerId },\n      )));'],
     ];
     if (opening) edits.push(
-      ['meta = await store.createSession({','meta = await decision.run(() => store.createSession({'],
-      ['      });\n    } catch (error) {\n      const claimed', '      }));\n    } catch (error) {\n      const claimed'],
+      ['meta = await store.createSession({','meta = await attempt.run(() => decision.run(() => store.createSession({'],
+      ['      });\n    } catch (error) {\n      const claimed', '      })));\n    } catch (error) {\n      const claimed'],
     );
     const missing = '      if (error instanceof SessionMaterialBindingError) {';
     edits.push([missing, missing + `
@@ -87,7 +87,7 @@ ${opening ? `        const prior = (await store.listSessionsByOwner(ownerId)).fi
       ['    const sessions = await store.listSessionsByOwner(ownerId);',`    const sessions = await store.listSessionsByOwner(ownerId);
     const attemptId = req.headers.get('x-camus-delivery');
     if (attemptId !== null) {
-      const result = await locateSkillSend(ownerId, attemptId, sessions.filter(row => !isPBLRoleSession(row.id)));
+      const result = await locateSkillSend(ownerId, attemptId, sessions.filter(row => !isPBLRoleSession(row.id)), store);
       const headers = new Headers(responseHeaders);
       headers.set('Cache-Control', 'private, no-store');
       return NextResponse.json(result, {headers});
