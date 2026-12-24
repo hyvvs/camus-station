@@ -1,6 +1,6 @@
 "use client";
 
-import {keepCreation,savedCreation,keepReview,savedReview} from "../lib/skill-recovery.mjs";
+import {keepCreation,savedCreation,keepReview,savedReview,beginSwitch,finishSwitch,switchResults} from "../lib/skill-recovery.mjs";
 import {useContext, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {ArrowUpRight, BookOpen, Brain, MessageCircle, Presentation, RefreshCw, Search, Shapes} from "lucide-react";
 import {StudyHomeContext} from "./frame-boundary.jsx";
@@ -563,10 +563,14 @@ function PackageControls({row,onChange,draftContext}) {
   async function apply(action,target=null) {
     work(true);
     warn("");
+    const switching=action==="switch";
+    const marker=switching && beginSwitch(draftContext,row,target);
     try {
       const result=await gatewayPost("/skill-library/packages/manage",{
-        action,target,skillId,installationId,revision,scopeRevision
+        action,target,skillId,installationId,revision,scopeRevision,
+        ...(switching ? {switchReview:pending.switchReview} : {})
       });
+      finishSwitch(marker,true);
       remember(null);
       window.dispatchEvent(new Event("camus:skills-changed"));
       const message={enable:"Enabled in General.",disable:"Disabled in General.",
@@ -575,7 +579,12 @@ function PackageControls({row,onChange,draftContext}) {
       onChange(row.name+" · "+message[action]);
     } catch (e) {
       review(null);
-      warn(e.status ? e.message : "Refresh Skills to check what was saved.");
+      if(switching){
+        const uncertain=!e.status || e.status>=500 || e.status===408;
+        finishSwitch(marker,!uncertain);
+        if(uncertain)window.dispatchEvent(new Event("camus:skills-changed"));
+        onChange(row.name+" · "+(uncertain?"Check the active version in Skills before trying again.":e.message));
+      }else warn(e.status ? e.message : "Refresh Skills to check what was saved.");
     } finally { work(false); }
   }
   return <>
@@ -620,7 +629,8 @@ function PackageControls({row,onChange,draftContext}) {
         </>}
       <div className={css.actions}>
         <button disabled={busy} onClick={()=>{if(pending.kind!=="remove")remember(null);review(null);}}>Cancel</button>
-        <button disabled={busy} onClick={()=>pending.kind==="remove" ? apply("remove") : apply("switch",pending.versionRef)}>
+        {pending.kind!=="remove" && !pending.switchReview && <span role="alert">Couldn’t verify this version. Refresh Skills.</span>}
+        <button disabled={busy || (pending.kind!=="remove" && !pending.switchReview)} onClick={()=>pending.kind==="remove" ? apply("remove") : apply("switch",pending.versionRef)}>
           {pending.kind==="remove"?"Confirm removal":pending.kind==="update"?"Apply update":"Roll back"}
         </button>
       </div>
@@ -860,6 +870,12 @@ function Collection({scope,learningHref,classroomHref}) {
           .map(([id])=>sources[id]);
         if(scope && value.engines.tutor?.status!=="ready" && !missing.includes(sources.tutor))
           missing.push(sources.tutor);
+        if(!scope){
+          const recovered=switchResults(value.draftContext,rows);
+          if(recovered.length)confirm(recovered.map(({name,version,matched})=>
+            name+" · "+(matched?"Selected version is active":"Switch unconfirmed. Current version")+" · "+shortRef(version)
+          ).join(" · "));
+        }
         show({rows,missing,unavailable,historyContext:value.scope.historyContext,draftContext:value.draftContext});
       } catch {
         if(current())show({rows:[],error:true,missing:[]});

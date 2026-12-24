@@ -246,6 +246,23 @@ class SkillPermissions:
             state["trustedSources"] = sorted(sources)
             self._save(state)
 
+    def publisher_changed(self, owner, workspace, repository):
+        """Retire pending reviews after a verified change, without editing grants."""
+        with _LOCK:
+            self._withdrawal(owner, workspace, "publisher-" + _digest(repository), rotate=True)
+
+    def package_review(self, owner, workspace, repository, pins, grant):
+        """Only changes relevant to this package should invalidate its review."""
+        with _LOCK:
+            state = self._load(owner, workspace)
+            def marker(key):
+                return self._withdrawal(owner, workspace, key)
+            return [state["trustAll"], marker("all"),
+                    marker("publisher-" + _digest(repository)) if repository else None,
+                    [[pin, pin in state["trustedSources"], marker("source-" + _digest(pin))]
+                     for pin in sorted(set(filter(None, pins)))],
+                    [grant.key(), state["workspace"].get(grant.key()), marker(grant.key())] if grant else None]
+
     def trusted_source_receipts(self, owner, workspace):
         """A removal permanently retires outstanding reviews, even after reapproval."""
         with _LOCK:

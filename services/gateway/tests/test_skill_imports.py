@@ -92,6 +92,12 @@ class ImportTests(unittest.TestCase):
         self.assertNotIn("sourceLabel", row["package"]["origin"])
         self.assertNotIn("body", row["package"].get("guidance", {}))
 
+    def switch_review(self, target, client=None):
+        response = (client or self.client).get("/gateway/skill-library?dt_workspace=")
+        self.assertEqual(response.status_code, 200)
+        package = next(r["package"] for r in response.json()["skills"] if r.get("package"))
+        return next(v["switchReview"] for v in package["versions"] if v["versionRef"] == target)
+
     def test_compare_input_changes_with_identical_instructions(self):
         import json
         self.post("install", self.review())
@@ -112,7 +118,7 @@ class ImportTests(unittest.TestCase):
             self.assertEqual(result["actions"], dict(current=previous, proposed=new if required is not None else False, changed=True))
             self.assertEqual(self.current(), now)
             if required is False:
-                body = dict(action="switch", target=target, skillId=now["skillId"],
+                body = dict(action="switch", target=target, skillId=now["skillId"], switchReview=self.switch_review(target),
                             installationId=now["installationId"],revision=now["revision"],
                             scopeRevision=now["enablementRevision"])
                 change = self.client.post("/gateway/skill-library/packages/manage", headers=self.headers, json=body)
@@ -158,9 +164,11 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(forward["comparison"]["added"], 1)
         self.assertEqual(reverse["comparison"]["removed"], 1)
         self.assertEqual(self.current(), now)
+        tokens = {target:self.switch_review(target) for target in (a, b)}
         def switch(target):
             return self.client.post(endpoint+"manage", headers=self.headers, json=dict(
-                action="switch", target=target, skillId=now["skillId"], installationId=now["installationId"],
+                action="switch", target=target, switchReview=tokens[target],
+                skillId=now["skillId"], installationId=now["installationId"],
                 revision=now["revision"], scopeRevision=now["enablementRevision"]))
         self.assertEqual(switch(a).status_code, 200)
         compare(a, b, 409)
@@ -1451,6 +1459,8 @@ class ImportTests(unittest.TestCase):
             raise AssertionError("An offline version operation contacted the directory")
         app = library.create_app(self.config)
         app.state.skill_library.import_transport = httpx.MockTransport(offline)
+        app.state.skill_library.transport = httpx.MockTransport(self.native)
+        app.state.native_context_resolver.transport = httpx.MockTransport(self.native)
         base = "/gateway/skill-library/packages/"
         origin = self.config.authority_origin
         with TestClient(app, base_url=origin) as peer:
@@ -1464,8 +1474,10 @@ class ImportTests(unittest.TestCase):
             self.assertEqual(diff.json()["comparison"]["folderChange"],
                              dict(previous="math/SKILL.md",incoming="algebra/SKILL.md"))
             self.assertFalse(diff.json()["comparison"]["noticesChanged"])
+            earlier = self.switch_review(a)
             def switch(client, csrf, snapshot, target):
-                return client.post(base+"manage", headers=csrf, json=dict(action="switch", target=target,
+                token = earlier if client is self.client else self.switch_review(target, client)
+                return client.post(base+"manage", headers=csrf, json=dict(action="switch", target=target, switchReview=token,
                     skillId=snapshot["skillId"], installationId=snapshot["installationId"],
                     revision=snapshot["revision"], scopeRevision=snapshot["enablementRevision"]))
             self.assertEqual(switch(peer, headers, row, b).status_code, 200)
@@ -1498,6 +1510,186 @@ class ImportTests(unittest.TestCase):
         self.assertFalse(self.registry.list(self.owner))
         fresh, = self.post("pins", {})
         self.assertNotEqual(fresh["token"], pin["token"])
+
+    def stage_remote(self):
+        self.post("install", self.review({"source":"https://github.com/demo/test"}))
+        self.pin = "2"*40
+        self.files["book/SKILL.md"] += "\nUse a second example."
+        self.post("install", self.review({"update":self.selection()}))
+        row = self.current()
+        target = row["versions"][-1]
+        return dict(action="switch", skillId=row["skillId"], installationId=row["installationId"],
+                    revision=row["revision"], scopeRevision=row["enablementRevision"],
+                    target=target, switchReview=self.switch_review(target))
+
+    def test_simultaneous_remote_confirmations_preserve_losing_candidate_for_new_review(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        self.post("install", self.review({"source":"https://github.com/demo/test"}))
+        original = self.current()
+        request = {"update":self.selection()}
+        self.pin = "2"*40
+        self.files["book/notes.txt"] = "First edit"
+        first = self.review(request)
+        origin = self.config.authority_origin
+        self.pin = "3"*40
+        self.files["book/notes.txt"] = "Second edit"
+        with TestClient(self.app, base_url=origin) as peer:
+            session, _ = self.app.state.gateway_sessions.issue(origin, "synthetic.native.session")
+            peer.cookies.set(self.config.session_cookie, session)
+            headers = dict(self.headers)
+            headers["X-CSRF-Token"] = peer.get("/gateway/auth/csrf").json()["csrfToken"]
+            def other(path, data):
+                return peer.post(self.url+path, headers=headers, json=data)
+            preview = other("preview", request).json()
+            choice = dict(token=preview["token"], selected=preview["paths"][0])
+            info = other("details", choice).json()
+            second = dict(choice, confirmed=True, licenses=["MIT"], review=info["review"])
+            # Both HTTP requests reach the publisher together. A local policy or
+            # registry lock held during either network call would deadlock here.
+            barrier = Barrier(2, timeout=10)
+            def same_publisher(req):
+                barrier.wait()
+                return self.remote(req)
+            self.app.state.skill_library.import_transport = httpx.MockTransport(same_publisher)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                a = pool.submit(self.client.post, self.url+"install", headers=self.headers, json=first)
+                b = pool.submit(other, "install", second)
+                results = [a.result().status_code,b.result().status_code]
+            self.assertCountEqual(results,[200,409])
+            self.app.state.skill_library.import_transport = httpx.MockTransport(self.remote)
+            now = self.current()
+            self.assertEqual(len(now["versions"]), 2)
+            self.assertEqual(now["versionRef"], original["versionRef"])
+            self.assertEqual(now["installationId"], original["installationId"])
+            if results[0] == 409:
+                self.post("install", first, 409)
+                self.pin = "2"*40
+                self.files["book/notes.txt"] = "First edit"
+            else:
+                self.assertEqual(other("install",second).status_code,409)
+            self.assertEqual(self.current(),now)
+            self.post("install", self.review(request))
+        row = self.current()
+        self.assertEqual(row["versionRef"],original["versionRef"])
+        self.assertCountEqual([self.registry.read(self.owner,"study-sample","notes.txt",version_ref=ref)
+                               for ref in row["versions"]], [b"reference",b"First edit",b"Second edit"])
+
+    def test_ordinary_update_withdrawal_during_confirmation_requires_new_decision(self):
+        from skill_permissions import SkillPermissions
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+        pin = "github.com/demo/test#100.200@" + self.pin
+        self.post("install", self.review({"source":"https://github.com/demo/test"}))
+        before = self.current()
+        policy.set_trusted_source(self.owner, "personal", pin, True)
+        self.pin = "3"*40
+        self.files["book/notes.txt"] = "changed"
+        request = {"update":self.selection()}
+        pending = self.review(request)
+        def withdraw(req):
+            policy.set_trusted_source(self.owner, "personal", pin, False)
+            policy.set_trusted_source(self.owner, "personal", pin, True)
+            return self.remote(req)
+        self.app.state.skill_library.import_transport = httpx.MockTransport(withdraw)
+        self.post("install", pending, 409)
+        self.assertEqual(self.current(),before)
+        self.app.state.skill_library.import_transport = httpx.MockTransport(self.remote)
+        self.post("install", pending, 409)
+        self.post("install", self.review(request))
+        self.assertEqual(self.current()["versionRef"], before["versionRef"])
+
+    def test_pending_switch_is_bound_to_session_target_and_relevant_access(self):
+        from skill_permissions import SkillPermissions
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+        approve = self.stage_remote()
+        before = self.current()
+        endpoint = "/gateway/skill-library/packages/manage"
+        def send(body, expected=409):
+            result = self.client.post(endpoint, headers=self.headers, json=body)
+            self.assertEqual(result.status_code,expected,result.text)
+        send({k:v for k,v in approve.items() if k!="switchReview"})
+        send(dict(approve,switchReview="0"*64))
+        origin = self.config.authority_origin
+        with TestClient(self.app, base_url=origin) as peer:
+            session,_ = self.app.state.gateway_sessions.issue(origin, "synthetic.native.session")
+            peer.cookies.set(self.config.session_cookie,session)
+            headers = dict(self.headers)
+            headers["X-CSRF-Token"] = peer.get("/gateway/auth/csrf").json()["csrfToken"]
+            self.assertEqual(peer.post(endpoint, headers=headers, json=approve).status_code,409)
+        for commit in ("1"*40,"2"*40):
+            pin = "github.com/demo/test#100.200@" + commit
+            policy.set_trusted_source(self.owner, "personal", pin, True)
+            approve["switchReview"] = self.switch_review(approve["target"])
+            policy.set_trusted_source(self.owner, "personal", pin, False)
+            policy.set_trusted_source(self.owner, "personal", pin, True)
+            send(approve)
+        policy.set_trust_all(self.owner,"personal",True)
+        approve["switchReview"] = self.switch_review(approve["target"])
+        policy.set_trust_all(self.owner,"personal",False)
+        policy.set_trust_all(self.owner,"personal",True)
+        send(approve)
+        self.assertEqual(self.current(),before)
+        approve["switchReview"] = self.switch_review(approve["target"])
+        policy.set_trusted_source(self.owner, "personal", "github.com/other/demo#123.456@"+"a"*40, True)
+        send(approve,200)
+        self.assertFalse(self.current()["enabled"])
+
+    def test_observed_publisher_transfer_retires_staged_switch_but_keeps_local_copies(self):
+        body = self.stage_remote()
+        before = self.current()
+        self.publisher += 1
+        self.post("preview", {"update":self.selection()}, 409)
+        endpoint = "/gateway/skill-library/packages/manage"
+        self.assertEqual(self.client.post(endpoint, headers=self.headers, json=body).status_code,409)
+        self.assertEqual(self.current(),before)
+        self.assertEqual(self.registry.read(self.owner, "study-sample",version_ref=body["target"]),
+                         self.files["book/SKILL.md"].encode())
+
+    def test_revoking_current_instructions_invalidates_old_switch_even_after_regrant(self):
+        from skill_permissions import SkillPermissions
+        from skill_guidance import reviewed
+        del self.files["book/notes.txt"]
+        body = self.stage_remote()
+        self.registry.set_enabled(self.owner,"personal","study-sample",True,expected_revision=0)
+        row = self.current()
+        grant,_ = reviewed(self.registry,self.owner,row)
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
+        policy.decide(self.owner,"personal",None,grant,"always-allow")
+        body.update(scopeRevision=row["enablementRevision"],switchReview=self.switch_review(body["target"]))
+        policy.revoke(self.owner,"personal",grant)
+        policy.decide(self.owner,"personal",None,grant,"always-allow")
+        endpoint = "/gateway/skill-library/packages/manage"
+        self.assertEqual(self.client.post(endpoint, headers=self.headers, json=body).status_code,409)
+        self.assertEqual(self.current(),row)
+
+    def test_interrupted_switch_before_and_after_atomic_replace_has_one_truth(self):
+        import os
+        body = self.stage_remote()
+        before = self.current()
+        endpoint = "/gateway/skill-library/packages/manage"
+        replace = os.replace
+        record = self.registry._registry_file(self.owner, "study-sample")
+        def fail_write(src,dst):
+            if dst == record:
+                if committed:
+                    replace(src,dst)
+                raise OSError("interrupted write")
+            replace(src,dst)
+        for committed in (False, True):
+            with patch("skill_registry.os.replace",side_effect=fail_write) as writer:
+                self.assertEqual(self.client.post(endpoint, headers=self.headers, json=body).status_code,
+                                 200 if committed else 503)
+                self.assertEqual(writer.call_count,1)
+            reopened = SkillRegistry(self.config.state_dir / "skills")
+            actual = reopened.detail(self.owner,"study-sample",workspace="personal")
+            self.assertEqual(actual["versions"],before["versions"])
+            self.assertEqual(actual["versionRef"],body["target"] if committed else before["versionRef"])
+            self.assertEqual(actual["revision"],before["revision"]+int(committed))
+            self.assertFalse(actual["enabled"])
+            for ref in actual["versions"]:
+                reopened.verified_package(self.owner,"study-sample",ref)
+        self.assertEqual(self.client.post(endpoint, headers=self.headers, json=body).status_code,409)
+        self.assertEqual(self.current(),actual)
 
     def test_explicit_repository_pin_update_and_source_withdrawal(self):
         self.post("install", self.review({"source": "npx skills add demo/test --skill book"}))

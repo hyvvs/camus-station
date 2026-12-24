@@ -887,6 +887,9 @@ asyncio.run(verify())
                     def change(row, action, target=None, expected=200):
                         data={key:row['package'][key] for key in ('skillId','installationId','revision','scopeRevision')}
                         assert data['skillId']=='study-package'
+                        if action == 'switch':
+                            data['switchReview'] = next(v['switchReview'] for v in row['package']['versions']
+                                                        if v['versionRef'] == target)
                         status,_=browser_request('POST','/gateway/skill-library/packages/manage',
                             json.dumps(dict(data,action=action,target=target)),headers)
                         assert status==expected, status

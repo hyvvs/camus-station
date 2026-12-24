@@ -126,6 +126,12 @@ Choose **Check GitHub for updates** on an installed package. If its folder moved
 
 Camus checks that the original GitHub account and repository still match. If they changed or several folders could be the same skill, Camus leaves your installation alone. If GitHub is offline, you can still inspect installed files, export them or review a local package.
 
+### If an update is interrupted
+
+If someone else stages an update first, review the new list before staging yours. You can keep both versions and choose which one to use. If access changes while a review is open, refresh Skills and check the version again.
+
+After a lost connection, open Skills to see which version is active. **Resume update review** reopens the comparison when it is still current. Camus never repeats a switch automatically. You can roll back to retained files while GitHub is offline. Enable the selected version when you are ready to use it.
+
 ### Exporting and returning a skill pack
 
 In General, open **Export a skill pack** and select two to eight packages. Check their files and notices before downloading. If the transfer stops, reopen the panel in the same tab. Camus can remember unchanged selections for up to 24 hours. Review them again before downloading. **Clear selection** forgets the list. For a single package, use **Review installed files** and try **Download .skill** again.

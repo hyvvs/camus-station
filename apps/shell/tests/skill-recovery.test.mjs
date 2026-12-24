@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {keepPack,savedPack,packageKey,keepCreation,savedCreation,keepImport,savedImport,previousSelection} from "../lib/skill-recovery.mjs";
-import {drafts,keepDraft,forgetDraft,resolveDraft,savedReview,keepReview} from "../lib/skill-recovery.mjs";
+import {drafts,keepDraft,forgetDraft,resolveDraft,savedReview,keepReview,beginSwitch,finishSwitch,switchResults} from "../lib/skill-recovery.mjs";
 
 const scope="a".repeat(64),path="/chat/sample";
 const pinned={engine:"tutor",id:"cs-demo",layer:"package",versionRef:"sha256:v1",command:"compare"};
@@ -15,6 +15,32 @@ function tab(t){
   t.after(()=>delete globalThis.window);
   return map;
 }
+
+test("interrupted switches report current state without retaining consent or replaying writes",async t=>{
+  const map=tab(t);
+  const pkg={historyKey:"b".repeat(64),versions:[{versionRef:"v2",switchReview:"grant"}]};
+  const active={name:"private",package:pkg,versionRef:"v1"};
+  const marker=beginSwitch(scope,active,"v2");
+  assert(marker);
+  assert(!JSON.stringify([...map]).includes("grant"));
+  assert(!JSON.stringify([...map]).includes("private"));
+  assert.deepEqual(switchResults(scope,[active]),[]);
+  const cold=await import("../lib/skill-recovery.mjs?restart");
+  assert.deepEqual(cold.switchResults("d".repeat(64),[active]),[]);
+  assert.deepEqual(cold.switchResults(scope,[{...active,package:{...pkg,historyKey:"c".repeat(64)}}]),[]);
+  const changed={...active,versionRef:"v2"};
+  assert.deepEqual(cold.switchResults(scope,[changed]),[{name:"private",version:"v2",matched:true}]);
+  assert.deepEqual(cold.switchResults(scope,[changed]),[]);
+  finishSwitch(marker,false);
+  const before=beginSwitch(scope,active,"v2");
+  const current=beginSwitch(scope,active,"v2");
+  finishSwitch(before,true);
+  finishSwitch(current,false);
+  assert.deepEqual(switchResults(scope,[active]),[{name:"private",version:"v1",matched:false}]);
+  finishSwitch(beginSwitch(scope,active,"v2"),true);
+  assert.deepEqual(switchResults(scope,[changed]),[]);
+  assert.equal(map.size,0);
+});
 
 test("interrupted pack selections retain exact versions and no contents or consent",t=>{
   const map=tab(t);

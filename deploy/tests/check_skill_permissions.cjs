@@ -46,7 +46,8 @@ async function run(base,out,sid){
         await status(panel,"Blocked here");
       }
       const controls=panel.locator(["version-actions","incoming","competing","independent"].includes(name)?"pre:visible,code:visible,select:visible":["workers","catalog","partial-search"].includes(name)?"summary:visible,button:visible,select:visible,input:visible":"summary:visible,button:visible");
-      const target=name==="workers"?panel.getByRole("combobox",{name:"Messaging channels"}):
+      const target=name==="switch-recovery"?page.getByText(/^study-sample · Selected version is active/):
+        name==="workers"?panel.getByRole("combobox",{name:"Messaging channels"}):
         name==="independent"?panel.getByText("Saved",{exact:true}):
         name==="publisher"?panel.getByText(/^Original GitHub publisher verified/):
         name==="incoming"?panel.getByText("Installed",{exact:true}):name==="pins"?panel.getByText("a".repeat(40),{exact:true}):["search","catalog","partial-search"].includes(name)?panel.getByLabel("Skill search"):
@@ -346,8 +347,44 @@ async function run(base,out,sid){
     await comparison.getByText("Package actions changed.",{exact:true}).waitFor();
     assert.deepEqual((await comparison.locator("bdi").allTextContents()).filter(v=>["Practice","Discuss"].includes(v)),["Practice","Discuss"]);
     await checkLayout(comparison,"version-actions");
+    // Discard the first request before it reaches the gateway. A fresh read
+    // should restore the review, never submit the switch on the user's behalf.
+    const switchPath="**/gateway/skill-library/packages/manage";
+    let switchSubmissions=0;
+    await page.route(switchPath,route=>{
+      assert.equal(route.request().postDataJSON().action,"switch");
+      switchSubmissions++;
+      return route.abort("connectionreset");
+    });
     await button(page,"Apply update");
-    await status(page,"study-sample · Version changed. Enable it when you’re ready.");
+    await page.getByText(/^study-sample · Switch unconfirmed. Current version/).waitFor();
+    assert.equal(switchSubmissions,1);
+    await button(entry,"Resume update review");
+    await comparison.getByText("Selected version",{exact:true}).waitFor();
+    await page.unroute(switchPath);
+    // Let the real atomic write commit, then replace the document before
+    // its acknowledgement reaches the submitting tab.
+    await page.route(switchPath,route=>{switchSubmissions++;return route.continue();});
+    await page.evaluate(()=>{
+      // Keep the request on the browser's own loopback resolver. Only delay
+      // delivery to this document, leaving the server response observable.
+      const send=window.fetch.bind(window);
+      window.fetch=async (...args)=>{
+        const reply=await send(...args);
+        return new URL(reply.url).pathname==="/gateway/skill-library/packages/manage"
+          ? new Promise(()=>{}) : reply;
+      };
+    });
+    const switchCommit=page.waitForResponse(r=>r.url()===base+"/gateway/skill-library/packages/manage");
+    await button(page,"Apply update");
+    assert.equal((await switchCommit).status(),200);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.getByText(/^study-sample · Selected version is active/).waitFor();
+    assert.equal(switchSubmissions,2);
+    assert.equal(await entry.getByRole("button",{name:"Resume update review"}).count(),0);
+    await checkLayout(entry,"switch-recovery");
+    await page.unroute(switchPath);
+    console.log("Lost switch before submission and after commit recovered without replay");
     await open();
     await button(page,"Review rollback");
     await button(page,"Compare instructions");

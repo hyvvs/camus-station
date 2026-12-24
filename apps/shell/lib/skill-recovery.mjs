@@ -29,7 +29,7 @@ function form(data){
 }
 
 function storage(scope,kind){
-  if(kind==="creation" || kind==="import" || kind==="pack")return [window.sessionStorage,"camus.skills."+kind+".v1."+scope];
+  if(kind==="creation" || kind==="import" || kind==="pack" || kind==="switch")return [window.sessionStorage,"camus.skills."+kind+".v1."+scope];
   return kind==="forms" ? [window.sessionStorage,"camus.skills.tab.v1."+scope] :
     [window.localStorage,"camus.skills.review.v1."+scope];
 }
@@ -143,6 +143,47 @@ export function resolveDraft(saved,scope,catalog,actions){
       matches.push({...target,name:row.name,handle:row.handle,command});
   }
   return matches.length===1 ? matches[0] : null;
+}
+
+// A lost response must never replay a switch. Store only opaque references
+// in the submitting tab, then report what a fresh inventory actually shows.
+const sending=new Set();
+export function beginSwitch(scope,row,target){
+  const key=row.package?.historyKey;
+  if(!token(scope) || !token(key) || !row.package.versions.some(v=>v.versionRef===target))return;
+  try{
+    const id=crypto.randomUUID();
+    const others=read(scope,"switch").filter(item=>item.key!==key);
+    write(scope,"switch",[{id,key,target,time:Date.now()},...others]);
+    sending.add(id);
+    return {scope,id};
+  }catch{return;}
+}
+export function finishSwitch(marker,confirmed){
+  if(!marker)return;
+  sending.delete(marker.id);
+  if(!confirmed)return;
+  try{
+    const {scope,id}=marker;
+    write(scope,"switch",read(scope,"switch").filter(item=>item.id!==id));
+  }catch{}
+}
+
+export function switchResults(scope,rows){
+  const results=[];
+  try{
+    const items=read(scope,"switch");
+    const keep=items.filter(item=>{
+      if(sending.has(item.id))return true;
+      if(!token(item.key) || !string(item.target,80))return false;
+      const row=rows.find(r=>r.package?.historyKey===item.key);
+      if(!row)return true;
+      results.push({name:row.name,version:row.versionRef,matched:row.versionRef===item.target});
+      return false;
+    });
+    if(keep.length!==items.length)write(scope,"switch",keep);
+  }catch{}
+  return results;
 }
 
 // A review is a bookmark in the list of staged versions. A new activation,

@@ -259,12 +259,17 @@ def mark_installed(registry, owner, results):
             result.pop("staged", None)
 
 
+class PublisherChanged(HTTPException):
+    def __init__(self):
+        super().__init__(409, "Publisher or repository changed. Review the source again.")
+
+
 async def repository_identity(client, repo):
     info = json.loads(await fetch(client, "https://api.github.com/repos/" + repo, 512 * 1024))
     ids = (info["owner"]["id"], info["id"])
-    require(info["full_name"].lower() == repo and info["private"] is False
-            and not info.get("disabled") and all(type(i) is int and 0 < i < 10**20 for i in ids),
-            "The public GitHub repository identity changed.", 409)
+    if (info["full_name"].lower() != repo or info["private"] is not False
+            or info.get("disabled") or not all(type(i) is int and 0 < i < 10**20 for i in ids)):
+        raise PublisherChanged()
     return ".".join(map(str, ids)), info["default_branch"]
 
 
@@ -276,7 +281,8 @@ async def confirm_publisher(origin, transport):
             ids, _ = await repository_identity(client, origin.repo)
     except (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
         raise HTTPException(502, "Couldn’t verify the GitHub publisher. Try again when online.") from None
-    require(ids == origin.ids, "Publisher or repository changed. Review the source again.", 409)
+    if ids != origin.ids:
+        raise PublisherChanged()
 
 
 async def remote(source, transport, expected=None, identity_hint=None):
@@ -286,7 +292,8 @@ async def remote(source, transport, expected=None, identity_hint=None):
                                  timeout=12) as client:
         ids, branch = await repository_identity(client, repo)
         require(identity_hint is None or identity_hint == ids, "This search result changed. Search again.", 409)
-        require(not expected or expected.ids == ids, "Publisher or repository changed. Update stopped.", 409)
+        if expected and expected.ids != ids:
+            raise PublisherChanged()
         ref = source.ref or branch
         exact = re.fullmatch("[0-9a-fA-F]{40}", ref)
         require(exact or ref == branch, "Use a repository URL or a link with the full commit ID.")
@@ -296,7 +303,10 @@ async def remote(source, transport, expected=None, identity_hint=None):
         data = await fetch(client, "https://codeload.github.com/" + repo + "/zip/" + commit, MAX_ARCHIVE_BYTES)
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             require(archive.comment == commit.encode(), "The archive does not match the GitHub commit.", 409)
-        require((ids, branch) == await repository_identity(client, repo), "The repository changed during review.", 409)
+        latest_ids, latest_branch = await repository_identity(client, repo)
+        if latest_ids != ids:
+            raise PublisherChanged()
+        require(branch == latest_branch, "The repository changed during review.", 409)
         return data, Origin("github", repo, ids, commit)
 
 
@@ -838,7 +848,21 @@ def compare_import(registry, owner, row, incoming, notices, prefix, version, scr
     return result
 
 
-def details(registry, owner, ticket, token, selected, comparison=None):
+def active_grant(registry, owner, row):
+    from skill_guidance import reviewed
+    instructions = reviewed(registry, owner, row) if row and row["enabled"] else None
+    return instructions[0] if instructions else None
+
+
+def package_boundary(registry, policy, owner, row, incoming, grant):
+    # The caller holds the registry lock then the permission lock. Do not bind
+    # a review to unrelated chat, other skill or workspace permission changes.
+    active = origin_for(registry, owner, row) if row else None
+    return policy.package_review(owner, "personal", incoming.repo if incoming else "",
+                                 [active and active.pin(), incoming and incoming.pin()], grant)
+
+
+def details(registry, owner, ticket, token, selected, comparison=None, *, policy):
     require(isinstance(selected, str) and selected in ticket.paths, "Select a skill from this review.")
     audit, origin = ticket.audit, ticket.origin
     require(selected not in collection_roots(audit), "This folder contains nested skills. Open the collection and choose a child skill.")
@@ -902,7 +926,10 @@ def details(registry, owner, ticket, token, selected, comparison=None):
             or re.search(r"(?i)\b(?:[AL]?GPL|GNU|MPL|SSPL|BUSL|proprietary|noncommercial|unknown|unlicensed)\b",
                          terms + "\n" + declared_license)):
         blocked = "Missing or restricted license evidence. A separate review is required."
-    review = digest([token, ticket.session, selected, version, existing, audit.sha256])
+    boundary = None
+    if origin.repo and not blocked:
+        boundary = package_boundary(registry, policy, owner, existing, origin, active_grant(registry, owner, existing))
+    review = digest([token, ticket.session, selected, version, existing, audit.sha256, boundary])
     if comparison is not None:
         require(existing and not blocked and comparison["review"] == review and
                 isinstance(comparison["against"], str) and comparison["against"] in existing["versions"],
@@ -995,9 +1022,10 @@ def register_imports(app, library, csrf, current):
                     # ticket, pin, version, revision and approvals below before writing.
                     try:
                         await confirm_publisher(confirmation.origin, getattr(library, "import_transport", None))
-                    except HTTPException as error:
-                        if error.status_code == 409:
+                    except PublisherChanged:
+                        with _LOCK, policy_lock:
                             tickets.pop(body["token"], None)
+                            policy.publisher_changed(owner, "personal", confirmation.origin.repo)
                         raise
                     active()
                 if operation == "resume":
@@ -1071,8 +1099,13 @@ def register_imports(app, library, csrf, current):
                             require(isinstance(identity_hint, str) and re.fullmatch(r"[0-9]{1,20}\.[0-9]{1,20}", identity_hint),
                                     "Choose a search result again.")
                     if source:
-                        data, origin = await asyncio.wait_for(
-                            remote(source, getattr(library, "import_transport", None), expected, identity_hint), timeout=40)
+                        try:
+                            data, origin = await asyncio.wait_for(
+                                remote(source, getattr(library, "import_transport", None), expected, identity_hint), timeout=40)
+                        except PublisherChanged:
+                            if expected:
+                                policy.publisher_changed(owner, "personal", expected.repo)
+                            raise
                     else:
                         data, origin = await asyncio.to_thread(local, body)
                     audit, paths, labels, pack_files, declarations, signatures = await asyncio.to_thread(
@@ -1115,7 +1148,8 @@ def register_imports(app, library, csrf, current):
                     require(ticket and ticket.session == session, "Preview expired. Choose the source again.", 409)
                     if ticket.pin_token:
                         require(trusted(ticket.pin_token) == ticket.origin, "Review the trusted version again.", 409)
-                    info = details(registry, owner, ticket, token, body["selected"], body if compare else None)
+                    info = details(registry, owner, ticket, token, body["selected"], body if compare else None,
+                                   policy=policy)
                     if operation == "details":
                         return info
                     require(info["review"] == body["review"] and not info["blocked"],

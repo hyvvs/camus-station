@@ -35,6 +35,26 @@ def text(value, *, required=False):
     return value
 
 
+def switch_context(config, principal, registry, policy, row, target, grant):
+    """Bind the pending switch to this session, activation, target and applicable grants."""
+    from skill_imports import original_publisher, receipt_origin, package_boundary
+    owner, name = principal.owner_id, row["skillId"]
+    if target not in row["versions"] or target == row["versionRef"]:
+        raise ValueError("choose a retained alternative")
+    candidate = registry._version_metadata(owner, name, target)
+    source = receipt_origin(owner, candidate)
+    first = registry._version_metadata(owner, name, row["versions"][0])
+    original = receipt_origin(owner, first)
+    if (source and source.repo or original and original.repo) and not original_publisher(
+            registry, owner, row, source):
+        return None
+    boundary = package_boundary(registry, policy, owner, row, source, grant)
+    review = ["skill-switch-v1", owner, principal.session_hash, name, row["installationId"],
+              row["revision"], row["enablementRevision"], row["versionRef"], first["review"],
+              row["review"], target, candidate["review"], boundary]
+    return hmac.new(config.session_secret, json.dumps(review, sort_keys=True).encode(), hashlib.sha256).hexdigest()
+
+
 class SkillLibrary:
     def __init__(self, app, config):
         self.app, self.config, self.transport = app, config, None
@@ -150,38 +170,48 @@ class SkillLibrary:
         # The existing slice calls General 'personal'. Do not reinterpret it as
         # a native workspace ID or carry its enablement into another workspace.
         registry = SkillRegistry(self.config.state_dir / "skills")
-        rows = registry.list(principal.owner_id, workspace="personal" if scope == "" else None)
+        from skill_permissions import ReviewedSkill, SkillPermissions, _LOCK as policy_lock
+        from skill_registry import _LOCK
+        policy = SkillPermissions(self.config.state_dir / "skill-permissions")
         def controls(row):
             if scope:
                 return {}
-            from skill_permissions import ReviewedSkill, SkillPermissions
             blocked = False
             if row["skillId"] == "socratic-tutor":
-                policy = SkillPermissions(self.config.state_dir / "skill-permissions")
                 blocked = policy.is_revoked(principal.owner_id, "personal",
                     ReviewedSkill(row["skillId"], row["versionRef"], frozenset(), starter_pack=True))
-            from skill_imports import origin_for, handle, version_changes
+            from skill_imports import origin_for, handle, version_changes, active_grant
             origin = origin_for(registry, principal.owner_id, row)
             guidance = None
             if origin and self.config.local_workspace:
                 from skill_guidance import public, project
-                policy = SkillPermissions(self.config.state_dir / "skill-permissions")
                 entry = project(registry, policy, principal.owner_id, row, actions=True)
                 if entry:
                     guidance = public(entry)
             active = row["versions"].index(row["versionRef"])
+            grant = active_grant(registry, principal.owner_id, row) if len(row["versions"]) > 1 else None
             versions = [dict(version_changes(registry, principal.owner_id, row["skillId"], ref),
+                             switchReview=switch_context(self.config, principal, registry, policy, row, ref, grant),
                              kind="rollback" if index < active else "update")
                         for index, ref in enumerate(row["versions"]) if index != active]
-            return {"package": dict(skillId=row["skillId"], installationId=row["installationId"],
+            recovery = {}
+            if versions:
+                # Match an interrupted switch across activation IDs but never across reinstalls.
+                original = registry._version_metadata(principal.owner_id, row["skillId"], row["versions"][0])
+                key = ["switch-history-v1", principal.owner_id, row["skillId"], original["review"]]
+                recovery["historyKey"] = hmac.new(self.config.session_secret, json.dumps(
+                    key, sort_keys=True).encode(), hashlib.sha256).hexdigest()
+            return {"package": dict(skillId=row["skillId"], installationId=row["installationId"], **recovery,
                                     revision=row["revision"], scopeRevision=row["enablementRevision"],
                                     enabled=row["enabled"], versions=versions, blocked=blocked,
                                     **({"guidance": guidance} if guidance else {}),
                                     **({"origin": handle(row, origin), "sourceLabel": origin.label()} if origin else {}))}
-        return [{**controls(row), "id": "installed:" + row["skillId"], "name": row["displayName"],
-            "description": "", "origin": "installed", "native": None,
-            "availability": {}, "versionRef": row["versionRef"], "review": "reviewed-metadata",
-            "enabledInLegacyGeneral": bool(row.get("enabled")), "licenseIds": row["licenseIds"]} for row in rows]
+        with _LOCK, policy_lock:
+            rows = registry.list(principal.owner_id, workspace="personal" if scope == "" else None)
+            return [{**controls(row), "id": "installed:" + row["skillId"], "name": row["displayName"],
+                "description": "", "origin": "installed", "native": None,
+                "availability": {}, "versionRef": row["versionRef"], "review": "reviewed-metadata",
+                "enabledInLegacyGeneral": bool(row.get("enabled")), "licenseIds": row["licenseIds"]} for row in rows]
 
     async def link_starter(self, principal, rows):
         canonical = next((row for row in rows if row["id"] == "installed:socratic-tutor"), None)
@@ -364,7 +394,9 @@ def register_skill_library(app, config, session_dependency):
         if principal.origin != config.authority_origin or request.query_params:
             raise HTTPException(403, "Use Skills in General.")
         data = await instructions(request)
-        if (set(data) != {"action", "target", "skillId", "revision", "scopeRevision", "installationId"}
+        switch = data.get("action") == "switch"
+        fields = set(data) - ({"switchReview"} if switch else set())
+        if (fields != {"action", "target", "skillId", "revision", "scopeRevision", "installationId"}
                 or data["action"] not in ("enable", "disable", "switch", "remove")
                 or not isinstance(data["skillId"], str)
                 or not isinstance(data["installationId"], str)
@@ -374,13 +406,31 @@ def register_skill_library(app, config, session_dependency):
         if require_gateway_session(request).session_hash != principal.session_hash:
             raise HTTPException(401, "Session changed. Reopen Skills.")
         try:
-            SkillRegistry(config.state_dir / "skills").manage(
-                principal.owner_id, "personal", data["skillId"], installation_id=data["installationId"],
-                expected_revision=data["revision"], scope_revision=data["scopeRevision"],
-                action=data["action"], target=data["target"])
+            from skill_registry import _LOCK
+            from skill_permissions import SkillPermissions, _LOCK as policy_lock
+            registry = SkillRegistry(config.state_dir / "skills")
+            with _LOCK, policy_lock:
+                if switch:
+                    policy = SkillPermissions(config.state_dir / "skill-permissions")
+                    row = registry.detail(principal.owner_id, data["skillId"], workspace="personal")
+                    from skill_imports import active_grant
+                    expected = switch_context(config, principal, registry, policy, row, data["target"],
+                                              active_grant(registry, principal.owner_id, row))
+                    provided = data.get("switchReview")
+                    if not expected or not isinstance(provided, str) or not hmac.compare_digest(
+                            expected.encode(), provided.encode()):
+                        raise HTTPException(409, "Access or version changed. Review the version again.")
+                if require_gateway_session(request).session_hash != principal.session_hash:
+                    raise HTTPException(401, "Session changed. Reopen Skills.")
+                registry.manage(
+                    principal.owner_id, "personal", data["skillId"], installation_id=data["installationId"],
+                    expected_revision=data["revision"], scope_revision=data["scopeRevision"],
+                    action=data["action"], target=data["target"])
         except RemovalCleanupPending:
             return {"cleanupPending": True}
-        except (ValueError, KeyError, TypeError, OSError, SkillNotFound):
+        except OSError:
+            raise HTTPException(503, "Couldn’t confirm the change. Check the current version in Skills.") from None
+        except (ValueError, KeyError, TypeError, SkillNotFound):
             raise HTTPException(409, "Couldn’t verify this package. Refresh Skills and review it again.") from None
         return {"cleanupPending": False}
 

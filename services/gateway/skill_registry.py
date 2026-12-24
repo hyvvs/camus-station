@@ -713,7 +713,14 @@ class SkillRegistry:
                 record.update(installationId=str(uuid.uuid4()), activeVersionRef=target,
                               revision=expected_revision + 1, displayName=meta["displayName"],
                               review=meta["review"])
-                self._atomic_json(self._registry_file(owner, skill_id), record)
+                try:
+                    self._atomic_json(self._registry_file(owner, skill_id), record)
+                except OSError:
+                    # An interrupted replace may have committed. Only our exact
+                    # record, including the new activation UUID, confirms it.
+                    # Never retry a write or infer success from the version alone.
+                    if self._read_record(owner, skill_id) != record:
+                        raise
             elif target is not None:
                 raise ValueError("unexpected version target")
             elif action in ("enable", "disable"):
