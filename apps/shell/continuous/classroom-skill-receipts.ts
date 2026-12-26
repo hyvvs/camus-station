@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { LoadedSkill } from './server/agent-runtime/skills';
 
@@ -59,6 +59,29 @@ async function resolveCommit(key:string,dir:string,request:string,sessions:reado
   }
 }
 
+// A new guarded attempt has a single-use ticket until its first possible
+// write. A missing, legacy, incomplete or already consumed ticket proves
+// nothing. Do not infer safety from a timeout or an empty session list.
+function ticket(key:string,dir:string,request:string){
+  const ready=join(dir,hash(key,"ready"));
+  const started=join(dir,hash(key,"started"));
+  const value=hash(key,request,"guarded");
+  return {
+    create:()=>writeFile(ready,value,{flag:"wx",mode:0o600}),
+    async available(){
+      if(await readFile(ready,"utf8").catch(()=>"")!==value)return false;
+      try{await readFile(started);return false;}
+      catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT";}
+    },
+    async consume(){
+      // Concurrent renames can all succeed on Windows. CREATE_NEW / O_EXCL
+      // admits one writer even if every contender read the ticket earlier.
+      await writeFile(started,value,{flag:"wx",mode:0o600});
+      await unlink(ready);
+    },
+  };
+}
+
 // Look up an existing receipt only. Never claim, authorize or repeat a send.
 // The supplied list is already scoped to visible sessions of the current owner.
 export async function locateSkillSend(owner:string,token:string,sessions:readonly {id:string}[],reader?:EventReader) {
@@ -77,6 +100,7 @@ export async function locateSkillSend(owner:string,token:string,sessions:readonl
     if(match)return {state:"accepted",id:match.id} as const;
   }catch{}
   if(reader){
+    if(await ticket(key,dir,request).available())return {state:"retryable"} as const;
     try{
       const id=await resolveCommit(key,dir,request,sessions,reader);
       if(id)return {state:"accepted",id} as const;
@@ -86,9 +110,10 @@ export async function locateSkillSend(owner:string,token:string,sessions:readonl
 }
 
 // Same private volume and digest-only receipt format as worker decisions.
-// The claim precedes every side effect. A crash without a completion receipt
-// leaves the attempt uncertain, never permission to enqueue it twice.
-export async function claimSkillSend(owner:string, destination:string | null, body:object,store?:RecoveryStore) {
+// Only a freshly authorized, byte-identical retry can race for a ticket.
+// The winner consumes it before binding materials or entering the native
+// transaction. Beyond that point only a durable receipt can confirm a send.
+export async function claimSkillSend(owner:string, destination:string | null, body:object,store?:RecoveryStore,guarded=false) {
   const token=Reflect.get(body,"camusAttempt");
   if(token===undefined)return {kind:"start",run:<T>(fn:()=>T)=>fn(),complete:async (_id:string)=>{}} as const;
   const uncertain={kind:"uncertain"} as const;
@@ -96,19 +121,23 @@ export async function claimSkillSend(owner:string, destination:string | null, bo
   const {key,dir,receipt,claim}=sendPaths(owner,token);
   const request=hash(key,"request",destination,body);
   const digest=(id:string)=>hash(key,request,id);
+  const gate=ticket(key,dir,request);
   try{
     await mkdir(dir,{recursive:true,mode:0o700});
     try{
       await writeFile(claim,request,{flag:"wx",mode:0o600});
+      if(guarded)await gate.create();
     }catch(error){
       if((error as NodeJS.ErrnoException).code!=="EEXIST" || await readFile(claim,"utf8")!==request)return uncertain;
       const saved=await readFile(receipt,"utf8").catch(()=>"");
       if(/^[a-f0-9]{64}$/.test(saved))return {kind:"accepted",matches:(id:string)=>digest(id)===saved} as const;
-      if(store){
-        const id=await resolveCommit(key,dir,request,await store.listSessionsByOwner(owner),store);
-        if(id)return {kind:"accepted",matches:(other:string)=>other===id} as const;
+      if(!guarded || !store || !await gate.available()){
+        if(store){
+          const id=await resolveCommit(key,dir,request,await store.listSessionsByOwner(owner),store);
+          if(id)return {kind:"accepted",matches:(other:string)=>other===id} as const;
+        }
+        return uncertain;
       }
-      return uncertain;
     }
   }catch{return uncertain;}
   const expectsPost=destination!==null || ["materialIds","courseRefs"].some(field=>{
@@ -127,8 +156,17 @@ export async function claimSkillSend(owner:string, destination:string | null, bo
       // fail, the claim remains exclusive and the UI reports uncertainty.
     }
   };
-  return {kind:"start",run:<T>(fn:()=>T)=>current.run(candidate,fn),complete:async (id:string)=>{
-
+  let started=!guarded;
+  return {kind:"start",run:async <T>(fn:()=>T)=>{
+    if(!started){
+      // Atomic across requests, server processes and restarts. A single
+      // request can span creation, binding and the first native message.
+      await gate.consume();
+      started=true;
+    }
+    return current.run(candidate,fn);
+  },complete:async (id:string)=>{
+    if(!started)return;
     // Never let a receipt write failure roll back an accepted native message.
     // The exclusive claim still prevents a replay.
     try{await writeFile(receipt,digest(id),{flag:"wx",mode:0o600});}catch{}

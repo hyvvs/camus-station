@@ -142,8 +142,8 @@ module.exports = function chatControls(source) {
         '    '+replace+'(value);\n    inlineMentions.afterEdit(value);\n  });\n' + marker);
       edit("'use client';", "'use client';\nimport {elementSnapshotText as camusSnapshot} from '@/lib/workbench/element-refs';");
       const destination=launch ?
-        'open={onSessionCreated} clearForRestore={()=>!prompt && !courseRefs.length} applyRefs={({courses,mentions}:any)=>{setCourseRefs(courses);inlineMentions.restore(mentions);}}' :
-        `sessionId={sessionId} stageId={!sessionId ? draftConversation?.course?.stageId : undefined}
+        'open={onSessionCreated} courses={courseRefs} clearForRestore={()=>!prompt && !courseRefs.length && !submitting && !awaitingMaterial} applyRefs={({courses,mentions}:any)=>{setCourseRefs(courses);inlineMentions.restore(mentions);}}' :
+        `sessionId={sessionId} courses={courseRefs} slides={elementRefs} stageId={!sessionId ? draftConversation?.course?.stageId : undefined}
           clearForRestore={()=>{
             const courses=useCourseRefsStore.getState();
             const slides=useElementRefsStore.getState();
@@ -179,15 +179,16 @@ module.exports = function chatControls(source) {
         // A failed send must not roll back a newer edit, lose a pin when the
         // picker prunes an empty draft, or remove a staged attachment.
         edit("'use client';", "'use client';\nimport {skillMessage} from '@camus/continuous/classroom-choices.mjs';");
-        edit('  async function send() {', '  const latestDraft = useRef(draft);\n' +
-          '  useLayoutEffect(() => { latestDraft.current = draft; }, [draft]);\n  async function send() {');
+        edit('  async function send() {', '  const latestDraft = useRef({text:draft});\n' +
+          '  useLayoutEffect(() => { latestDraft.current = {text:draft}; }, [draft]);\n  async function send() {\n    const sentDraft = latestDraft.current;');
         edit('    if (selectedCourses.length > 0) useCourseRefsStore.getState().clear();',
           '    const holdDraft = skillMessage(text, pickedSkills.forMessage(text));\n' +
           '    if (!holdDraft && selectedCourses.length > 0) useCourseRefsStore.getState().clear();');
         edit("    replaceDraft('');\n    inlineMentions.reset();\n    // Both dismissal",
           "    if (!holdDraft) { replaceDraft(''); inlineMentions.reset(); }\n    // Both dismissal");
         edit('      materials.removeSent(selectedMaterials);',
-          "      if (holdDraft && latestDraft.current === typed) { replaceDraft(''); inlineMentions.reset(); }\n" +
+          "      const sameCourses = useCourseRefsStore.getState().refs === coursesState.refs;\n" +
+          "      if (holdDraft && sameCourses && latestDraft.current === sentDraft && sentDraft.text === typed) { replaceDraft(''); inlineMentions.reset(); }\n" +
           "      materials.removeSent(selectedMaterials);");
         edit('      replaceDraft(typed);','      if (holdDraft) return;\n      replaceDraft(typed);');
         edit('  async function send() {', '  async function send() {\n    if (camusDraft.blocked) return;');

@@ -50,7 +50,7 @@ export async function listSkills(ownerId?: string)`],
     }, {status:409, headers:responseHeaders});
 `;
     // Keep source, owner, permission and model checks ahead of all writes.
-    const claim = `    const attempt = await claimSkillSend(ownerId, ${opening?"null":"id"}, body, store);
+    const claim = `    const attempt = await claimSkillSend(ownerId, ${opening?"null":"id"}, body, store, true);
     if (attempt.kind !== 'start') {
       if (attempt.kind === 'accepted') {
 ${opening ? `        const prior = (await store.listSessionsByOwner(ownerId)).find(row => attempt.matches(row.id));
@@ -99,6 +99,8 @@ ${opening ? `        const prior = (await store.listSessionsByOwner(ownerId)).fi
     else {
       const binding='    try {\n      const materials = materialIds.length';
       edits.push([binding,claim+binding],
+        ['await bindOwnerMaterialsToSession(id, ownerId, materialIds)',
+          'await attempt.run(() => bindOwnerMaterialsToSession(id, ownerId, materialIds))'],
         ['      if (text) scheduleConversationTitle','      await attempt.complete(id);\n      if (text) scheduleConversationTitle']);
     }
     edit(file, null, edits);

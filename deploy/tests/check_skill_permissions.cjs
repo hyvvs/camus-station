@@ -1031,6 +1031,36 @@ async function run(base,out,sid){
       await notice.scrollIntoViewIfNeeded();
       assert(await notice.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await page.screenshot({path:path.join(out,"delivery-review-320.png")});
+      // Interleave a type/erase with a delayed read. The empty composer at
+      // the end is a new edit, not permission to insert an old draft.
+      await page.evaluate(id=>{
+        const send=window.fetch;
+        let count=0;
+        window.fetch=async (url,init)=>{
+          const response=await send(url,init);
+          if(url!=="/api/stages/"+id || !response.ok)return response;
+          if(++count===1){
+            await new Promise(resolve=>{window.releaseCourse=resolve;});
+          }else if(count===2){
+            const doc=await response.json();
+            return Response.json({...doc,outline:{generationComplete:false,outlines:[{}]}});
+          }
+          return response;
+        };
+      },course.id);
+      await button(notice,"Restore without missing files");
+      await page.waitForFunction(()=>!!window.releaseCourse);
+      await draft.press("x");
+      assert((await draft.innerText()).includes("x"));
+      await draft.press("Backspace");
+      await page.evaluate(()=>window.releaseCourse());
+      await notice.locator("button:enabled").first().waitFor();
+      assert.equal(await chip.count(),0);
+      assert.equal((await draft.innerText()).trim(),"");
+      await button(notice,"Restore without missing files");
+      await status(notice,"Course save incomplete. Try again.");
+      assert.equal(await chip.count(),0);
+      assert.equal((await draft.innerText()).trim(),"");
       await button(notice,"Restore without missing files");
       await page.setViewportSize({width:1440,height:900});
       await chip.waitFor();
@@ -1038,6 +1068,41 @@ async function run(base,out,sid){
       assert((await draft.innerText()).includes(grouped));
       await page.getByText(upload.name,{exact:false}).first().waitFor();
       await page.screenshot({path:path.join(out,"delivery-expired.png")});
+      // A second client saves and restores the original title. Its edit
+      // remains visible through the monotonic revision alone. Use the same
+      // synthetic owner with independent storage and no tab-local draft.
+      const pin=await page.evaluate(token=>{
+        const name=Object.keys(sessionStorage).find(key=>key.endsWith("."+token+".revision"));
+        return name && sessionStorage.getItem(name);
+      },interrupted.camusAttempt);
+      assert.match(pin,/^camus\.send\.[0-9a-f]{64}$/);
+      const peer=await browser.newContext({serviceWorkers:"block",locale:"en-US",storageState:{cookies:await context.cookies(base),origins:[]}});
+      const {recoverReferences}=await import("../../apps/shell/continuous/classroom-choices.mjs");
+      const verify=()=>recoverReferences(interrupted,()=>"",async path=>{
+        const result=await page.evaluate(async path=>{
+          const res=await fetch(path,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8500)});
+          return [res.status,await res.text()];
+        },path);
+        return new Response(result[1],{status:result[0]});
+      },pin);
+      try{
+        assert.equal((await verify()).courses[0].stageId,course.id);
+        const editor=await peer.newPage();
+        await editor.route("**/*",route=>new URL(route.request().url()).origin===base ? route.continue() : route.abort());
+        await editor.goto(base+"/skills",{waitUntil:"domcontentloaded",timeout:12500});
+        for(const name of ["Parallel course edit",course.name]){
+          const result=await editor.evaluate(async ({name,id})=>{
+            const res=await fetch("/api/stages/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({name}),redirect:"error",signal:AbortSignal.timeout(8500)});
+            return res.status;
+          },{name,id:course.id});
+          assert.equal(result,200);
+        }
+        await assert.rejects(verify(),{code:"reference"});
+        assert((await draft.innerText()).includes(grouped));
+        await chip.waitFor();
+      }finally{await peer.close();}
+      console.log("Kept newer edits, retried an incomplete save and detected an independent client's rename and undo");
       await button(notice,"Dismiss");
       await notice.waitFor({state:"hidden"});
       console.log("Reopened Classroom kept the prompt, version and surviving file after explicit expired-file review");

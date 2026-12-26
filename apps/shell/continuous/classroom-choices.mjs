@@ -41,6 +41,7 @@ export async function deliveryQueue(scope,workspace,url){
       if(age<delayLimit)return {key,attempt,time:Number(time)};
       if(area.getItem(prefix+key)===value)area.removeItem(prefix+key);
       area.removeItem(prefix+attempt);
+      area.removeItem(prefix+attempt+".revision");
     }catch{}
     return null;
   }
@@ -52,14 +53,18 @@ export async function deliveryQueue(scope,workspace,url){
     return null;
   }
   function newest(){
-    const keys=new Set();
+    // A newer delivery in another tab must not hide this tab's editable copy.
     for(const area of areas()){
+      let latest;
       try{
-        for(const k of Object.keys(area))if(k.startsWith(prefix+"camus.send."))keys.add(k.slice(prefix.length));
+        for(const k of Object.keys(area)){
+          if(!k.startsWith(prefix+"camus.send."))continue;
+          const row=read(area,k.slice(prefix.length));
+          if(row && (!latest || latest.time<row.time))latest=row;
+        }
       }catch{}
+      if(latest)return latest;
     }
-    const rows=[...keys].map(get).filter(Boolean);
-    return rows.sort((a,b)=>b.time-a.time)[0];
   }
   function save(key,attempt,serialized){
     const value=attempt+"/"+Date.now();
@@ -101,6 +106,7 @@ export async function deliveryQueue(scope,workspace,url){
       try{
         if(read(area,key)?.attempt===attempt)area.removeItem(prefix+key);
         area.removeItem(prefix+attempt);
+        area.removeItem(prefix+attempt+".revision");
       }catch{}
     }
     notifyDelivery();
@@ -129,7 +135,20 @@ export async function deliveryQueue(scope,workspace,url){
     if(body.existingCourse || body.skill || (body.stageId && url!==courseDestination(body.stageId)))return null;
     return body;
   }
-  return {get,newest,save,protect,done,draft,prefix};
+  function revision({attempt}){
+    try{return sessionStorage.getItem(prefix+attempt+".revision");}catch{return null;}
+  }
+  async function pin(key,attempt,body,transport){
+    // Supplemental metadata only. An unavailable manifest or exhausted
+    // storage must never block normal submission or evict another draft.
+    try{
+      const ids=stageIds(body);
+      if(!ids.length || revision({attempt}))return;
+      const {stamp}=await revisions(ids,transport,AbortSignal.timeout(2500));
+      if(get(key)?.attempt===attempt && !revision({attempt}))sessionStorage.setItem(prefix+attempt+".revision",stamp);
+    }catch{}
+  }
+  return {get,newest,save,protect,done,draft,prefix,pin,revision};
 }
 
 export async function recoverMaterials(ids=[],transport=fetch,skipMissing=false){
@@ -155,7 +174,7 @@ export const refreshDeliveries=notifyDelivery;
 export const courseDestination=id=>"/api/agent/sessions?course="+encodeURIComponent(id);
 const locked=(key,action)=>globalThis.navigator?.locks ? navigator.locks.request(key,action) : action();
 
-export async function beginCourseMessage(input,workspace,context=()=>gatewayGet("/skill-library/draft-context")){
+export async function beginCourseMessage(input,workspace,context=()=>gatewayGet("/skill-library/draft-context"),transport=fetch){
   if(!input.stageId || !skillMessage(input.text,input))return;
   const scope=(await context()).draftContext;
   if(!scope)return;
@@ -167,28 +186,74 @@ export async function beginCourseMessage(input,workspace,context=()=>gatewayGet(
   });
   const queue=await deliveryQueue(scope,workspace,url);
   const key=await requestKey(scope,workspace,url,serialized);
-  return locked(key,async()=>{
+  const recovery=await locked(key,async()=>{
     const attempt=queue.get(key)?.attempt ?? crypto.randomUUID();
     if(!queue.save(key,attempt,serialized))return;
     const saved=await queue.protect(key,attempt,serialized);
     return {key,queue,attempt,scope,workspace,saved};
   });
+  if(recovery?.saved)await queue.pin(key,recovery.attempt,input,transport);
+  return recovery;
 }
 
-export async function recoverReferences(draft,snapshot,transport=fetch){
+const stale=()=>{throw Object.assign(Error("A reference changed. Review the course or select the slide again."),{code:"reference"});};
+const pendingSave=()=>{throw Object.assign(Error("Course save incomplete. Try again."),{code:"pending"});};
+const validRev=v=>Number.isSafeInteger(v) && v>=0;
+
+function stageIds(draft){
+  const courses=draft.courseRefs??[], elements=draft.elementRefs??[];
+  if(!Array.isArray(courses) || !Array.isArray(elements) || courses.length>5 || elements.length>10)stale();
+  const ids=new Set([...(draft.stageId?[draft.stageId]:[]),...[...courses,...elements].map(r=>r?.stageId)]);
+  for(const id of ids)if(typeof id!=="string" || !/^[a-zA-Z0-9_-]+$/.test(id))stale();
+  return [...ids].sort();
+}
+
+async function courseRead(path,transport,signal){
+  const response=await transport("/api/stages/"+path,{cache:"no-store",redirect:"error",signal});
+  if([403,404,410].includes(response.status))stale();
+  if(!response.ok)throw Error();
+  return response.json();
+}
+
+// A native revision changes even for a rename followed by an undo. Never
+// compare timestamps from two devices, or persist the document in the queue.
+async function revisions(ids,transport,signal){
+  const rows=await Promise.all(ids.map(async id=>{
+    const row=await courseRead(id+"/manifest",transport,signal);
+    if(!validRev(row?.rev) || !Array.isArray(row.scenes))pendingSave();
+    const seen=new Set();
+    const scenes=row.scenes.map(s=>{
+      if(!s?.id || typeof s.id!=="string" || seen.has(s.id) || !validRev(s.rev) || !Number.isFinite(s.order))pendingSave();
+      seen.add(s.id);
+      return [s.id,s.order,s.rev];
+    });
+    return [id,row.rev,scenes];
+  }));
+  return {rows,stamp:await digest(rows)};
+}
+
+export async function recoverReferences(draft,snapshot,transport=fetch,pin){
   const courses=draft.courseRefs??[], elements=draft.elementRefs??[];
   const documents=new Map(), mentions=[];
-  const stale=()=>{throw Object.assign(Error("A reference changed. Review the course or select the slide again."),{code:"reference"});};
-  if(!Array.isArray(courses) || !Array.isArray(elements) || courses.length>5 || elements.length>10)stale();
-  for(const id of new Set([...(draft.stageId?[draft.stageId]:[]),...courses.map(r=>r.stageId),...elements.map(r=>r.stageId)])){
-    if(typeof id!=="string" || !/^[a-zA-Z0-9_-]+$/.test(id))stale();
-    const response=await transport("/api/stages/"+id,{cache:"no-store",redirect:"error"});
-    if([403,404,410].includes(response.status))stale();
-    if(!response.ok)throw Error();
-    const doc=await response.json();
+  const idsToRead=stageIds(draft);
+  if(!idsToRead.length)return {courses,elements,mentions};
+  const before=await revisions(idsToRead,transport);
+  if(pin && pin!==before.stamp)stale();
+  await Promise.all(before.rows.map(async ([id,,scenes])=>{
+    const doc=await courseRead(id,transport);
     if(doc?.stage?.id!==id)stale();
+    // An empty newly created course has an empty, unfinished outline.
+    // Once generation has begun, don't bind a partially saved deck.
+    if(!Array.isArray(doc.scenes) || doc.scenes.length!==scenes.length ||
+        (doc.outline?.generationComplete===false && (doc.outline.outlines?.length || scenes.length)))pendingSave();
+    const order=new Map(scenes.map(([key,index])=>[key,index]));
+    for(const scene of doc.scenes){
+      if(!scene?.id || !order.has(scene.id) || order.get(scene.id)!==scene.order || !scene.content)pendingSave();
+      order.delete(scene.id);
+    }
     documents.set(id,doc);
-  }
+  }));
+  if((await revisions(idsToRead,transport)).stamp!==before.stamp)pendingSave();
   for(const ref of courses){
     const doc=documents.get(ref.stageId);
     const label="@"+ref.title;
@@ -261,7 +326,10 @@ export function classroomSender({
         return id;
       };
       const attempt=course?.attempt ?? (queue ? await locked(key,reserve) : reserve());
-      if(queue && !course)saved=await queue.protect(key,attempt,init.body);
+      if(queue && !course){
+        saved=await queue.protect(key,attempt,init.body);
+        if(saved)await queue.pin(key,attempt,body,transport);
+      }
       if(course && queue.get(key)?.attempt!==attempt)throw Error();
       const response=await transport(url,{...init,body:JSON.stringify({...body,camusAttempt:attempt})});
       if(!response.ok){

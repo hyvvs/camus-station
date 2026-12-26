@@ -173,6 +173,8 @@ Extend the existing encrypted provider service and lossless adapters from chat d
 
 ### Stage 5 - Complete one centralized Skills system
 
+[Concurrent draft recovery](adr/0101-concurrent-skill-recovery.md) covers edits during submission, partial saves, course revisions and competing retries. The owner requested a separate full redesign in [Work 6](EXECUTION-PLAN.md#6-complete-shared-discovery-and-the-final-interactionvisual-sweep).
+
 [Recovering course and slide messages](adr/0100-course-message-recovery.md) covers existing-course sends, slide checks, compressed tab drafts and interrupted delivery receipts.
 
 [Reopening interrupted skill messages](adr/0099-reopening-skill-messages.md) covers stale retries, delivery confirmation in another tab, workspace separation and recovery with missing files.

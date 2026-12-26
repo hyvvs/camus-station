@@ -218,20 +218,22 @@ test("Workbench settles only its submitted skill draft, preserving newer typing,
   assert.ok(a>0 && b>a);
   const js=ts.transpileModule(source.slice(a,b+4),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   for(const [accepted,newer,superseded] of [[false,false,false],[false,true,false],[true,true,false],
-      [true,false,false],[false,true,true],[true,true,true]]){
+      [true,false,false],[false,true,true],[true,true,true],[true,'course',false],[true,'retyped',false]]){
     const ownerSessionId="original", draft="/example Explain this";
-    const pickedSkills=classroomChoices(), latestDraft={current:draft};
+    const pickedSkills=classroomChoices(), latestDraft={current:{text:draft}};
     pickedSkills.remember({name:"example",id:"my-example",camusVersion:"approved"});
     const sent={materialId:"first"}, next={materialId:"second"};
     const materials={materials:[sent],removeSent(items){this.materials=this.materials.filter(m=>!items.includes(m));}};
-    const refs={getState:()=>({ownerSessionId,refs:[]})};
+    const staged={ownerSessionId,refs:[]};
+    const refs={getState:()=>staged};
+    const courses={getState:()=>({...staged})};
     let resume,cleared=false;
     const noop=()=>{};
     const params={camusDraft:{blocked:false},draft,inlineMentions:{mentions:[],reset:()=>{cleared=true;}},
       expandMentions:v=>v,stripMentions:v=>v,materials,busy:false,canSend:true,awaitingMaterial:false,
       openMenu:null,sessionId:"current",composerOwnerId:ownerSessionId,useElementRefsStore:refs,
-      useCourseRefsStore:refs,skillMessage,pickedSkills,latestDraft,
-      replaceDraft:value=>{latestDraft.current=value;},setSlashDismissed:noop,setMentionDismissed:noop,
+      useCourseRefsStore:courses,skillMessage,pickedSkills,latestDraft,
+      replaceDraft:value=>{latestDraft.current={text:value};},setSlashDismissed:noop,setMentionDismissed:noop,
       setMentionOpen:noop,setOpeningMessage:noop,settleSentCourseRefs:noop,settleSentElementRefs:noop,
       submit:(text,attached)=>new Promise(resolve=>{
         assert.equal(text,draft);
@@ -239,16 +241,17 @@ test("Workbench settles only its submitted skill draft, preserving newer typing,
         resume=()=>resolve({accepted,superseded});
       })};
     const pending=new Function(...Object.keys(params),js+";return send();")(...Object.values(params));
-    assert.equal(latestDraft.current,draft);
-    if(newer)latestDraft.current="Another question";
+    assert.equal(latestDraft.current.text,draft);
+    if(newer==="course")staged.refs=[{stageId:"later"}];
+    else if(newer)latestDraft.current={text:newer==="retyped"?draft:"Another question"};
     materials.materials=[sent,next];
     resume();
     await pending;
     const settled=accepted && !superseded;
-    assert.equal(latestDraft.current,newer?"Another question":settled?"":draft);
+    assert.equal(latestDraft.current.text,newer===true?"Another question":settled && !newer?"":draft);
     assert.deepEqual(materials.materials,settled?[next]:[sent,next]);
     assert.equal(cleared,settled && !newer);
-    if(!newer && !accepted)assert.equal(pickedSkills.forMessage(latestDraft.current).camusSkillChoices[0].versionRef,"approved");
+    if(!newer && !accepted)assert.equal(pickedSkills.forMessage(latestDraft.current.text).camusSkillChoices[0].versionRef,"approved");
   }
 });
 
@@ -372,6 +375,17 @@ test("Classroom keeps recovery scoped to owner, workspace and destination with n
   const next=await deliveryQueue("mine","first",url);
   assert.deepEqual(next.newest(),pending);
   assert.equal(await next.draft(pending),null);
+  const also=classroomSender({context,transport:async()=>{throw Error("offline");}});
+  await assert.rejects(also(url,{body:JSON.stringify({...body,prompt:"/alias newer"})},"first"));
+  const later=next.newest();
+  assert.notEqual(later.key,pending.key);
+  const secondary=sessionStorage;
+  globalThis.sessionStorage=original;
+  assert.deepEqual(queue.newest(),pending);
+  assert.equal(await queue.draft(later),null);
+  globalThis.sessionStorage=secondary;
+  next.done(later.key,later.attempt);
+  assert.deepEqual(next.newest(),pending);
   assert.equal((await submit()).status,202);
   assert.deepEqual(posts[0],posts[1]);
   globalThis.sessionStorage=original;
@@ -463,6 +477,38 @@ test("After a lost final receipt, only the matching committed session or native 
     assert.equal(id,"owned");return events.slice(after,after+n);
   }};
   const body={prompt:"Private request",materialIds:["one"],camusAttempt:crypto.randomUUID()};
+  // Crash after reservation, before opening a native transaction. Even
+  // an already running first request can race the explicit retry.
+  for(const destination of [null,session.id]){
+    const guarded={...body,camusAttempt:crypto.randomUUID()};
+    const claim=(input=guarded)=>restart().claimSkillSend("one",destination,input,store,true);
+    const lookup=()=>restart().locateSkillSend("one",guarded.camusAttempt,[session],store);
+    const initial=await claim();
+    assert.equal((await lookup()).state,"retryable");
+    assert.equal((await claim({...guarded,materialIds:["other"]})).kind,"uncertain");
+    assert.equal((await restart().locateSkillSend("two",guarded.camusAttempt,[session],store)).state,"missing");
+    assert.equal((await restart().claimSkillSend("one",destination,guarded,store)).kind,"uncertain");
+    const rivals=[initial,await claim(),await claim()];
+    let writes=0;
+    const racing=await Promise.allSettled(rivals.map(async request=>{
+      assert.equal(request.kind,"start");
+      await request.run(async()=>{
+        writes++;
+        await restart().recordSkillCommit(session,destination?"other-native-id":undefined);
+      });
+      return request;
+    }));
+    assert.equal(writes,1);
+    assert.equal(racing.filter(r=>r.status==="fulfilled").length,1);
+    assert.equal((await lookup()).state,"unconfirmed");
+    assert.equal((await claim()).kind,"uncertain");
+    const winner=racing.find(r=>r.status==="fulfilled").value;
+    if(!destination)await winner.run(()=>restart().recordSkillCommit(session,"other-native-id"));
+    assert.equal((await lookup()).state,"unconfirmed");
+    await winner.complete(session.id);
+    assert.deepEqual(await lookup(),{state:"accepted",id:"owned"});
+    assert.equal((await claim()).kind,"accepted");
+  }
   const attempt=await restart().claimSkillSend("one",null,body);
   const check=()=>restart().locateSkillSend("one",body.camusAttempt,[session],store);
   // Creating an idle session is insufficient when the opening message has files.
@@ -644,6 +690,31 @@ test("Native course handoff resumes after idle creation and after the message re
   assert(!queue.newest());
 });
 
+test("Recovery waits for all courses and refuses a late withdrawal without changing the saved request",async()=>{
+  const {recoverReferences}=await import("../continuous/classroom-choices.mjs");
+  const draft={text:"Compare @First and @Second",courseRefs:[
+    {stageId:"first",title:"First",kind:"course"},{stageId:"second",title:"Second",kind:"course"}
+  ]};
+  const original=structuredClone(draft);
+  for(const problem of ["partial","duplicate","withdrawn","unstable","ok"]){
+    let reads=0;
+    const recover=recoverReferences(draft,()=>"",async path=>{
+      const [, , ,id,view]=path.split("/");
+      const scene={id:"one",order:0.5,rev:4};
+      if(view==="manifest"){
+        if(id==="second" && ++reads===2 && problem==="withdrawn")return new Response(null,{status:403});
+        const rev=id==="second" && reads===2 && problem==="unstable" ? 6 : 5;
+        return Response.json({rev,scenes:id==="second" && problem==="duplicate"?[scene,scene]:[scene]});
+      }
+      const stage={id,name:draft.courseRefs.find(c=>c.stageId===id).title};
+      return Response.json({stage,scenes:id==="second" && problem==="partial"?[]:[{...scene,content:{type:"slide"}}]});
+    });
+    if(problem==="ok")assert.deepEqual((await recover).mentions.map(m=>m.id),["first","second"]);
+    else await assert.rejects(recover,{code:problem==="withdrawn"?"reference":"pending"});
+    assert.deepEqual(draft,original);
+  }
+});
+
 test("An interrupted course restores its pins and current slide, never an edited target or interactive selector",async t=>{
   const {recoverReferences,deliveryQueue,courseDestination,beginCourseMessage,classroomSender}=await import("../continuous/classroom-choices.mjs");
   const store=()=>Object.create({getItem(k){return this[k]??null;},removeItem(k){delete this[k];},setItem(k,v){
@@ -663,7 +734,9 @@ test("An interrupted course restores its pins and current slide, never an edited
   const element={kind:"slide-element",stageId:"abc",sceneId:"a",elementId:"i",elementType:"text",snapshotText:"Old",label:"Text"};
   const input={stageId:"abc",text:"@Lesson /skill "+"例📚".repeat(33000),materials:[{materialId:"file"}],
     courseRefs:[course],elementRefs:[element],camusSkillChoices:[{id:"s",versionRef:"v1"}]};
-  const interrupted=await beginCourseMessage(input,"general",context);
+  let rev=9;
+  const manifest=()=>Response.json({rev,scenes:[{id:"a",order:1,rev:4}]});
+  const interrupted=await beginCourseMessage(input,"general",context,manifest);
   assert(interrupted.saved);
   assert(Object.values(sessionStorage).some(x=>x.startsWith("gzip:")));
   assert(!JSON.stringify(localStorage).includes("Lesson"));
@@ -673,13 +746,32 @@ test("An interrupted course restores its pins and current slide, never an edited
   assert.deepEqual(draft.materialIds,["file"]);
   assert.deepEqual(draft.camusSkillChoices,input.camusSkillChoices);
   assert(!(await deliveryQueue("mine","general",courseDestination("other"))).newest());
-  let content="Old";
+  let content="Old",partial=false,changeDuringRead=false,order=1;
   const get=async path=>{
+    if(path==="/api/stages/abc/manifest")return manifest();
     assert.equal(path,"/api/stages/abc");
-    return Response.json({stage:{id:"abc",name:"Lesson"},scenes:[{id:"a",content:{type:"slide",
+    if(changeDuringRead)rev++;
+    return Response.json({stage:{id:"abc",name:"Lesson"},outline:{generationComplete:!partial},
+      scenes:[{id:"a",order,content:{type:"slide",
       canvas:{elements:[{id:"i",type:"text",content}]}}}]});
   };
-  const recover=(d=draft)=>recoverReferences(d,e=>e.content,get);
+  const pin=reopen.revision(reopen.newest());
+  assert.match(pin,/^camus\.send\.[0-9a-f]{64}$/);
+  const recover=(d=draft)=>recoverReferences(d,e=>e.content,get,pin);
+  partial=true;
+  await assert.rejects(recover(),{code:"pending"});
+  partial=false;
+  order=2;
+  await assert.rejects(recover(),{code:"pending"});
+  order=1;
+  changeDuringRead=true;
+  await assert.rejects(recover(),{code:"pending"});
+  changeDuringRead=false;
+  // Same title and slide text after a second device saved other edits.
+  await assert.rejects(recover(),{code:"reference"});
+  assert.deepEqual(await reopen.draft(reopen.newest()),draft);
+  assert.equal(reopen.revision(reopen.newest()),pin);
+  rev=9;
   assert.deepEqual(await recover(),{courses:[course],elements:[element],mentions:[{kind:"course",id:"abc",name:"Lesson",label:"@Lesson"}]});
   content="Edited";
   await assert.rejects(recover(),{code:"reference"});

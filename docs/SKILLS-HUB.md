@@ -136,7 +136,7 @@ In Classroom, choose **Check delivery** after an interruption. If Camus finds th
 
 After a reload, the original tab may offer **Restore draft**. If an attachment has expired, **Restore without missing files** keeps the question and available files for review. Reattach anything you need before sending. Changing the text or files creates a separate request. **Dismiss** clears the reminder without cancelling a job.
 
-If you started from a course, reopen that course in the original tab. Camus checks course mentions and slide selections before restoring them. **Restore without references** keeps the question and available files so you can select the right targets again. Review everything before sending.
+If you started from a course, reopen that course in the original tab. Camus checks course mentions and slide selections before restoring them. If a save is incomplete, wait for it to finish and try **Restore draft** again. Editing the composer during a check stops that restore. If someone changed the course, review it first. **Restore without references** keeps the question and available files so you can select the right targets again. Review everything before sending.
 
 If the browser runs out of storage, keep the tab open and copy your question before leaving. **Check delivery** can still find a saved message when the service stopped before replying.
 
