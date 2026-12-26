@@ -31,7 +31,7 @@ async function exerciseBrand(page,origins,out) {
   if(name==="classroom"){
    await page.locator('.home-footer [data-merge-slot="brand"] a').waitFor();
    assert.equal(await page.locator('.home-footer [data-merge-slot="brand"]').innerText(),brand.shortName || brand.name);
-   assert.ok((await page.locator('.home-footer [data-native-credit]').innerText()).includes("OpenMAIC"));
+   assert.ok((await page.locator('.home-footer [data-native-credit]').innerText()).includes("Your learning workspace"));
   }
   for(const [width,height] of [[1440,900],[1024,768],[768,1024],[390,844],[320,640]]){
    await page.setViewportSize({width,height});await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(250);

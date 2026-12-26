@@ -1,0 +1,548 @@
+[
+  {
+    "text": "Chat",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 14,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 169,
+        "y": 155.5,
+        "width": 29.21875,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Socratic tutor",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 14,
+    "fontWeight": "450",
+    "rects": [
+      {
+        "x": 228.6875,
+        "y": 155.5,
+        "width": 83.015625,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Chat",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1200.671875,
+        "y": 215,
+        "width": 21.328125,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "Help me understand fractions.",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 14,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1023.890625,
+        "y": 248,
+        "width": 186.109375,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Done",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 14,
+    "fontWeight": "600",
+    "rects": [
+      {
+        "x": 342,
+        "y": 349.5,
+        "width": 34.015625,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "1s",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 392.21875,
+        "y": 351.5,
+        "width": 11.84375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "What do you already know about fractions?",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 314,
+        "y": 384.5,
+        "width": 322.46875,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "text": "5.5K",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1033.0625,
+        "y": 428.5,
+        "width": 20.625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "tokens",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1057.6875,
+        "y": 428.5,
+        "width": 32.296875,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Cache hit rate",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1115.984375,
+        "y": 428.5,
+        "width": 67.015625,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "—",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 11,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1187,
+        "y": 428.5,
+        "width": 11,
+        "height": 15
+      }
+    ]
+  },
+  {
+    "text": "Resources",
+    "color": "rgba(203, 210, 217, 0)",
+    "fontSize": 14,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 352,
+        "y": 791.5,
+        "width": 63.46875,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "study-model",
+    "color": "rgba(203, 210, 217, 0)",
+    "fontSize": 14,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1053.6875,
+        "y": 791.5,
+        "width": 80.734375,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "58%",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 14,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1097.6875,
+        "y": 791.5,
+        "width": 27.3125,
+        "height": 19
+      }
+    ]
+  },
+  {
+    "text": "Mode",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 349,
+        "y": 833.625,
+        "width": 32.453125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Skills",
+    "color": "rgba(242, 244, 245, 0)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 429.453125,
+        "y": 833.625,
+        "width": 27.25,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "1 picked",
+    "color": "rgba(242, 244, 245, 0)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 429.453125,
+        "y": 833.625,
+        "width": 46.4375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Connectors",
+    "color": "rgba(242, 244, 245, 0)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 459.453125,
+        "y": 833.625,
+        "width": 62.734375,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Auto",
+    "color": "rgba(242, 244, 245, 0)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 459.453125,
+        "y": 833.625,
+        "width": 26.703125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Create",
+    "color": "rgba(242, 244, 245, 0)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 489.453125,
+        "y": 833.625,
+        "width": 35.765625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Partners",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 981.390625,
+        "y": 833.625,
+        "width": 44.78125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Preferences",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1082.171875,
+        "y": 833.625,
+        "width": 63.90625,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Default",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 12.5,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1152.078125,
+        "y": 833.625,
+        "width": 39.921875,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Camus Station",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 16,
+    "fontWeight": "650",
+    "rects": [
+      {
+        "x": 84,
+        "y": 27,
+        "width": 100.75,
+        "height": 21
+      }
+    ]
+  },
+  {
+    "text": "Workspace",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 314,
+        "y": 29.25,
+        "width": 62.8125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Chat",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "550",
+    "rects": [
+      {
+        "x": 416.8125,
+        "y": 29.25,
+        "width": 27.125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Search or jump to…",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 12,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1057.765625,
+        "y": 30,
+        "width": 103.3125,
+        "height": 16
+      }
+    ]
+  },
+  {
+    "text": "Ctrl",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1192.078125,
+        "y": 30.5,
+        "width": 15.484375,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "⇧ P",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1207.5625,
+        "y": 30.5,
+        "width": 17.015625,
+        "height": 14
+      }
+    ]
+  },
+  {
+    "text": "AI settings",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "500",
+    "rects": [
+      {
+        "x": 1325.578125,
+        "y": 29.25,
+        "width": 62.421875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Socratic tutor",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "700",
+    "rects": [
+      {
+        "x": 137,
+        "y": 99,
+        "width": 83.28125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Kept active",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 232.28125,
+        "y": 99,
+        "width": 62.984375,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Pause skill",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1092.046875,
+        "y": 99,
+        "width": 58.109375,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "End skill",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1180.15625,
+        "y": 99,
+        "width": 46.578125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Skill conversations",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1270.5,
+        "y": 99,
+        "width": 105.078125,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "(1)",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1375.578125,
+        "y": 99,
+        "width": 18.421875,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Socratic tutor",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1191,
+        "y": 150.1875,
+        "width": 80.65625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "1",
+    "color": "rgba(242, 244, 245, 1)",
+    "fontSize": 13,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1271.65625,
+        "y": 150.1875,
+        "width": 7.015625,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "text": "Open conversation",
+    "color": "rgba(203, 210, 217, 1)",
+    "fontSize": 10.4,
+    "fontWeight": "400",
+    "rects": [
+      {
+        "x": 1191,
+        "y": 171.375,
+        "width": 86.6875,
+        "height": 14
+      }
+    ]
+  }
+]

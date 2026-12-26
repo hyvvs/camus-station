@@ -100,6 +100,68 @@ Place everything under a **Skills** section of the unified shell, plus entry poi
 7. **Runs and outputs.** A history of skill runs with their outputs (pages, notes, files) and the ability to reopen or delete them.
 8. **Settings > Skills.** Default permissions, update checks (off by default), telemetry (none), per-workspace enablement, and the model/tier each skill should use, with a "works with your current model" hint.
 
+### Return to an unfinished skill
+
+In **Skills → Add skill** the original tab can recover a personal draft for up to 24 hours. Turn off **Keep draft in this tab** to remove its recovery copy. A chat excerpt, checkpoint or saved version starts with that option off. If a previous draft appears after you start typing offline, **Keep draft** keeps the new text. **Replace draft** restores the earlier text and destinations. Use **Download draft** or **Save version** for work you want to keep after closing the tab.
+
+If an installation stops, choose **Review skill** again. Check which destinations say **Reuse matching instructions** and which say **Add** before confirming. An independently changed copy needs a separate decision.
+
+Under **Install a skill package**, choose **Resume import** to reopen a live preview. After ten minutes or a service restart, choose the original file, folder or link again. Camus checks which entries from that exact package are already in Skills. Choose from the remaining entries or use **Show all entries** to inspect saved versions. After a conflict or lost response, check Skills and review the files and licenses again. **Forget import** clears the bookmark. When GitHub is unavailable, **Review installed files** still opens the local version.
+
+Removing an installed package leaves saved outputs in place. Under **Saved versions and outputs**, **Check again** retries an unavailable original without resetting your search. A changed file needs a fresh preview before download. Independent copies remain readable even when the original is gone.
+
+On a phone, **Filters** opens destination, purpose and source. **More** expands a long description. In **Skill permissions**, choose a messaging channel to review its access, answer saving and cards. Changing channels keeps unsent text. It cancels any pending confirmation.
+
+### Finding a skill or installing offline
+
+In General, open **Add skill** and **Install a skill package**. In **Find skills online**, choose **GitHub**, **skills.sh** or **Both**. Type a topic and press Enter. Only GitHub supports browsing without a search term. Selecting a result previews its public GitHub files. Check the owner, files, version and notices before installing. Skills with the same name can come from different publishers.
+
+If a directory is unavailable, you can still review the other directory’s results. GitHub must be reachable to preview online packages. For offline installation, open a local archive or folder directly. This works while a search is pending. Use **Cancel preview** to leave a slow online preview. Your installed copies remain available.
+
+### Checking an installed skill for updates
+
+GitHub search results show installed and staged counts when Camus can match the original repository. Open a result to see which version matches. **Matches installed files** means the same files were found at another commit. **Staged update** means you already saved that version and can review it in Skills.
+
+Choose **Check GitHub for updates** on an installed package. If its folder moved, compare the two paths and review the files and notices. **Stage update** keeps your current version active. Switch or roll back separately in the skill's version controls.
+
+Camus checks that the original GitHub account and repository still match. If they changed or several folders could be the same skill, Camus leaves your installation alone. If GitHub is offline, you can still inspect installed files, export them or review a local package.
+
+### When a message doesn’t go through
+
+In Chat, choose **Retry** on the unsent message. If a skill is unavailable after a rejection, Camus asks before retrying without it. Cancel to leave the message and attachments as they are.
+
+If you’ve already handled the message in another tab, reopen Chat to see the latest version. If a file is unavailable, keep the draft while you reattach the file in a new message.
+
+In Classroom, choose **Check delivery** after an interruption. If Camus finds the conversation, you can open it from an empty composer. If delivery is still uncertain, check the conversation before sending again.
+
+After a reload, the original tab may offer **Restore draft**. If an attachment has expired, **Restore without missing files** keeps the question and available files for review. Reattach anything you need before sending. Changing the text or files creates a separate request. **Dismiss** clears the reminder without cancelling a job.
+
+If you started from a course, reopen that course in the original tab. Camus checks course mentions and slide selections before restoring them. If a save is incomplete, wait for it to finish and try **Restore draft** again. Editing the composer during a check stops that restore. If someone changed the course, review it first. **Restore without references** keeps the question and available files so you can select the right targets again. Review everything before sending.
+
+If the browser runs out of storage, keep the tab open and copy your question before leaving. **Check delivery** can still find a saved message when the service stopped before replying.
+
+### When a skill changes while you write
+
+If Chat or Classroom says a skill is unavailable, you can keep editing. If you lost the connection, reconnect and let Camus check access again. To continue without that skill, choose **Remove from draft**. Your text and other selections stay in place. To use a replacement, select it in Skills after reviewing the version. Saved copies remain available separately.
+
+### If an update is interrupted
+
+If someone else stages an update first, review the new list before staging yours. You can keep both versions and choose which one to use. If access changes while a review is open, refresh Skills and check the version again.
+
+After a lost connection, open Skills to see which version is active. **Resume update review** reopens the comparison when it is still current. Camus never repeats a switch automatically. You can roll back to retained files while GitHub is offline. Enable the selected version when you are ready to use it.
+
+### Exporting and returning a skill pack
+
+In General, open **Export a skill pack** and select two to eight packages. Check their files and notices before downloading. If the transfer stops, reopen the panel in the same tab. Camus can remember unchanged selections for up to 24 hours. Review them again before downloading. **Clear selection** forgets the list. For a single package, use **Review installed files** and try **Download .skill** again.
+
+Open the exported ZIP in **Install a skill package**. Camus checks the files of each package separately. **Show all entries** lets you inspect matches when only some entries have changed. For an incoming edit, open **Compare with installed version**. If you have other saved versions, select one as a reference to see which files were edited differently. Changing the comparison clears confirmation. Staging keeps the active copy in place until you choose to switch.
+
+### Recovering a launch and reviewing a saved update
+
+In the local General workspace, open **Skills** in the original Chat or return to the Classroom composer in the same tab. Choose **Resume skill draft**. Select the unfinished question if more than one exists. Review the fields before adding them to the composer. If the exact version or access is unavailable, the original text remains available to copy. **Discard** clears that unfinished entry. Closing the tab may lose the question.
+
+In Skills, **Resume update review** reopens the most recent comparison for that installation on the same device. Camus reads both versions again. **Forget review** clears the bookmark and keeps every stored version. A rollback creates a new activation and needs fresh access. Earlier conversations and unfinished work stay separate. See [Recovering skill drafts and reopening version reviews](adr/0090-recover-skill-launch-and-review.md) for the 24-hour recovery window, capacity and storage limits.
+
 ## 3b. Skill chats: a chat that runs a skill continuously
 
 Requirement (owner): a chat can exist with a specific skill running in that specific chat **continuously, if the user wants it**. Make it comfortable.

@@ -1,0 +1,126 @@
+PASS combined Compose schema; explicit empty env-file and allowlisted process environment
+IMAGE shell: sha256:080d142df34ff4eb66b8bca27758504bf45d03ba191fd88d7c0f5b0c8182faac
+IMAGE caddy: sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+IMAGE gateway: sha256:9dbf7d88c7e781defc675871ce4db890b3e6c97cddf4ca9b7453977ea6342745
+IMAGE tutor-core-web: sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+IMAGE tutor: sha256:0b711539b9195b9a24de636d7a7bd2e051fe59192d5006d7d660ccafbb7d5f40
+IMAGE classroom: sha256:97809766f628e05dcca7bae3a4da4559b85fa269f508888d2ed46c9d75b60118
+IMAGE postgres: sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+PASS actual shell, FastAPI gateway, native tutor auth endpoint and OpenMAIC health ready
+ /chat/unified_1796115982007_751b61a5 / tutor
+PASS expired authority session: native access denied, ordinary Settings/Chat navigation recovers in place and retains draft
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/general / tutor
+PASS continuous Settings: cancel, original saved draft/return, discard and approved unsaved exit/re-entry
+PASS continuous Classroom Settings: one navigation, original preference change/restore, close and native focus access
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /chat / tutor
+PASS continuous workspace context: original switch UI, separate General/scoped drafts, retained selected href and draft across both engines
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /classroom / classroom
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/connections / shell
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+CONTINUOUS UI expecting /settings/general / tutor
+CONTINUOUS UI expecting /settings/appearance / tutor
+PASS continuous appearance: light themes, real persistence, independent blur, save guard, syntax theme, keyboard focus and 30 layouts
+Forced-dark state {"mode":"light","scheme":"light only","theme":"snow"}
+PASS forced-dark browser: selected light palette preserved; native pages protected; pixel error 0.0587
+PASS Daylight/Cream, wallpaper on/off, glass/solid, normal/increased contrast: 16 combinations
+PASS joined native UI: persistent frame, both drafts, Back/Forward, Settings guard, streamed native reply/reload, original native action; zero cross-engine document requests or SSO
+
+CONTRAST continuous-appearance-cream: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 70, "minimumRatio": 6.47, "failures": []}
+
+CONTRAST continuous-appearance-snow: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 64, "minimumRatio": 7.44, "failures": []}
+
+CONTRAST continuous-chat-cream: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 23, "minimumRatio": 6.47, "failures": []}
+
+CONTRAST continuous-chat-snow: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 23, "minimumRatio": 7.44, "failures": []}
+
+CONTRAST continuous-classroom-cream: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 18, "minimumRatio": 5.37, "failures": []}
+
+CONTRAST continuous-classroom-snow: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 18, "minimumRatio": 5.24, "failures": []}
+
+CONTRAST continuous-connections-cream: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 48, "minimumRatio": 5.1, "failures": []}
+
+CONTRAST continuous-connections-snow: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 48, "minimumRatio": 5.11, "failures": []}
+
+CONTRAST continuous-general-cream: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 39, "minimumRatio": 5.58, "failures": []}
+
+CONTRAST continuous-general-snow: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 38, "minimumRatio": 7.44, "failures": []}
+
+CONTRAST light-cream-default-glass-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-default-glass-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-default-solid-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-default-solid-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-none-glass-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-none-glass-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-none-solid-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-cream-none-solid-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.16, "failures": []}
+
+CONTRAST light-forced-chat: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 23, "minimumRatio": 7.44, "failures": []}
+
+CONTRAST light-forced-classroom: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 18, "minimumRatio": 5.24, "failures": []}
+
+CONTRAST light-snow-default-glass-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.12, "failures": []}
+
+CONTRAST light-snow-default-glass-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.12, "failures": []}
+
+CONTRAST light-snow-default-solid-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.12, "failures": []}
+
+CONTRAST light-snow-default-solid-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.12, "failures": []}
+
+CONTRAST light-snow-none-glass-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.37, "failures": []}
+
+CONTRAST light-snow-none-glass-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.37, "failures": []}
+
+CONTRAST light-snow-none-solid-more: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.37, "failures": []}
+
+CONTRAST light-snow-none-solid-no-preference: {"method": "Computed foreground vs 15 screenshot background samples per visible text rectangle", "textRuns": 69, "minimumRatio": 5.37, "failures": []}
+
+PASS Chromium acceptance exit 0; unique screenshots: .phase0-artifacts\merge-kit-combined-36c7d5d5b4
+PASS test-only containers, network and volume removed; all pre-existing container IDs and volume names retained; port closed
+NOT CLAIMED: native token invalidation outside Caddy, TLS, multi-user identity migration, model calls or full upstream parity

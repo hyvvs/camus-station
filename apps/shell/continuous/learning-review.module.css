@@ -1,0 +1,82 @@
+.review {
+  min-width:0;
+  color:inherit;
+  font-size:13px;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.review > button {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  max-width:100%;
+  min-height:32px;
+  padding:4px 6px;
+  font:inherit;
+  font-weight:550;
+  background:transparent;
+  color:inherit;
+  cursor:pointer;
+  border:none;
+  border-radius:8px;
+}
+.review > button:hover { background:color-mix(in srgb,currentColor 8%,transparent); }
+.review > button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.review > button[aria-expanded=true] svg { transform:rotate(90deg); }
+.review > div:not([hidden]) {
+  padding:6px 12px 10px;
+  border-inline-start:2px solid color-mix(in srgb,currentColor 24%,transparent);
+  margin:4px 8px;
+}
+.review dl, .review dd { margin:0; }
+.review dl > div {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:2px 12px;
+  padding-block:4px;
+}
+.review dd { font-variant-numeric:tabular-nums; font-weight:600; }
+.review p { margin:6px 0 0; font-size:12px; }
+.decision {margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.decision div {display:flex;gap:6px;flex-wrap:wrap}
+.decision .practice {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.decision .practice[hidden] {display:none}
+.decision p {margin:0}
+.decision p:empty {display:none}
+.decision label {display:grid;gap:3px;grid-template-columns:minmax(0,1fr)}
+.decision :is(button,select) {
+  max-width:100%; min-width:0; justify-self:start;
+  font:inherit; color:inherit; cursor:pointer;
+  border:1px solid color-mix(in srgb,currentColor 20%,transparent);
+  background:color-mix(in srgb,currentColor 6%,transparent);
+  padding:6px 10px; border-radius:9px; text-overflow:ellipsis;
+}
+.decision select {width:100%}
+.decision .preferences {gap:10px 12px;align-items:end}
+.preferences label {min-width:0;flex:1 1 11rem}
+.preferences select {min-height:36px}
+.decision textarea {
+  box-sizing:border-box; width:100%; min-width:0; resize:vertical;
+  background:color-mix(in srgb,currentColor 5%,transparent);
+  color:inherit; font:inherit; padding:8px;
+  border:1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius:9px;
+}
+.decision option {color:CanvasText;background:Canvas}
+.decision :disabled {opacity:.65}
+.decision :focus-visible {outline:2px solid currentColor;outline-offset:2px}
+.decision button:hover {border-color:currentColor}
+.method {
+  display:grid; gap:5px; min-width:0; justify-items:start; overflow-wrap:anywhere;
+  border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);
+  padding-block:8px;
+}
+.transfer {display:grid;min-width:0;gap:8px;overflow-wrap:anywhere;justify-items:start}
+.transfer label {width:100%;min-width:0}
+.transfer section {min-width:0;max-width:100%}
+.method dl {width:100%; max-width:32ch}
+.reports summary {cursor:pointer; padding-block:6px}
+.reports label {max-width:100%}
+.reports summary:focus-visible {outline:2px solid currentColor; outline-offset:2px}
+@media print { .review { display:none !important; } }

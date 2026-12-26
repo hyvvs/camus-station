@@ -1,0 +1,84 @@
+{
+  "baseImage": "sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c",
+  "expandedImage": "sha256:5d43b1cbd12d154c90fa0ee2ca0c45e00bc5f1af8fc7c7161ca7232c968a12c6",
+  "base": {
+    "Env": [
+      "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LANG=C.UTF-8",
+      "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+      "PYTHON_VERSION=3.11.18",
+      "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+      "PYTHONDONTWRITEBYTECODE=1",
+      "PYTHONUNBUFFERED=1",
+      "PYTHONIOENCODING=utf-8",
+      "PYTHONPATH=/app",
+      "TESSDATA_PREFIX=/usr/share/camus/parser-assets/tessdata"
+    ],
+    "Cmd": [
+      "python",
+      "-m",
+      "uvicorn",
+      "deeptutor.api.main:app",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8001",
+      "--workers",
+      "1",
+      "--no-access-log",
+      "--no-proxy-headers",
+      "--ws-max-size",
+      "16777216",
+      "--timeout-keep-alive",
+      "300"
+    ],
+    "Entrypoint": null,
+    "User": "deeptutor",
+    "WorkingDir": "/app",
+    "ExposedPorts": {
+      "8001/tcp": {}
+    }
+  },
+  "expanded": {
+    "Env": [
+      "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LANG=C.UTF-8",
+      "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+      "PYTHON_VERSION=3.11.18",
+      "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+      "PYTHONDONTWRITEBYTECODE=1",
+      "PYTHONUNBUFFERED=1",
+      "PYTHONIOENCODING=utf-8",
+      "PYTHONPATH=/app",
+      "TESSDATA_PREFIX=/usr/share/camus/parser-assets/tessdata",
+      "NEXT_TELEMETRY_DISABLED=1"
+    ],
+    "Cmd": [
+      "python",
+      "-m",
+      "uvicorn",
+      "deeptutor.api.main:app",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8001",
+      "--workers",
+      "1",
+      "--no-access-log",
+      "--no-proxy-headers",
+      "--ws-max-size",
+      "16777216",
+      "--timeout-keep-alive",
+      "300"
+    ],
+    "Entrypoint": null,
+    "User": "deeptutor",
+    "WorkingDir": "/app",
+    "ExposedPorts": {
+      "8001/tcp": {}
+    }
+  },
+  "onlyAddedEnvironment": "NEXT_TELEMETRY_DISABLED=1",
+  "allNativeCodeAndAll3548AssetsUnchangedFromFullUnitRuntime": true,
+  "fullUnitImage": "sha256:6ecbe12be3a6382e4a817d8741439d1fdcdd7ed78dc4733e8e09c594412ff4ca"
+}

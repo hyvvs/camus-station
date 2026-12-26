@@ -3,8 +3,16 @@ import { useEffect, useId, useState } from "react";
 import { Search, X, Settings2, Plug, Bot, BookOpen, SlidersHorizontal, ChevronDown, FolderOpen, AudioLines, Wrench } from "lucide-react";
 import { SETTINGS_ROUTES, settingsGroups, settingsHref } from "../lib/settings.mjs";
 const icons={General:Settings2,"AI connections":Plug,Learning:BookOpen,"Knowledge & files":FolderOpen,"Media & web":AudioLines,"Agents & tools":Wrench,"Agent connections":Bot,System:SlidersHorizontal};
-export function SettingsNavigation({ config, active, shell="", engine="shell", available, nativeSearch, notice, onNavigate }) {
+export function SettingsNavigation({ config, active:section, shell="", engine="shell", available, nativeSearch, notice, onNavigate }) {
   const [query,setQuery]=useState(""),[expanded,setExpanded]=useState(false);
+  const [anchor,setAnchor]=useState("");
+  useEffect(()=>{
+    const sync=()=>setAnchor(location.hash);
+    sync();
+    window.addEventListener("hashchange",sync);
+    return ()=>window.removeEventListener("hashchange",sync);
+  },[section]);
+  const active=section==="connections" && anchor==="#skill-permissions" ? "skill-permissions" : section;
   const sectionsId=useId();
   const groups=settingsGroups({query,engine,available,nativeSearch});
   const activeGroup=SETTINGS_ROUTES.find(row=>row.id===active)?.group;

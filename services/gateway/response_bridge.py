@@ -103,6 +103,14 @@ def response_body(raw):
             raise ConnectionError('unsupported_capability','This tool type requires another provider.')
     if functions and isinstance(result.get('input'),list):
         result['input']=[{**item,'namespace':'camus'} if item.get('type')=='function_call' and item.get('name') in seen and not item.get('namespace') else item for item in result['input']]
+    # Native explicit-cache markers are an optional optimization rejected by
+    # plan-usage models. Remove only protocol block metadata, never text,
+    # function arguments, schemas, reasoning items or original call IDs.
+    if isinstance(result.get('input'),list):
+        result['input']=[{**item,'content':[
+            {k:v for k,v in block.items() if k!='prompt_cache_breakpoint'} if isinstance(block,dict) else block
+            for block in item['content']]} if isinstance(item,dict) and isinstance(item.get('content'),list) else item
+            for item in result['input']]
     if 'parallel_tool_calls' in raw:result['parallel_tool_calls']=raw['parallel_tool_calls']
     result['include']=list(dict.fromkeys([*(result.get('include') or []),'reasoning.encrypted_content']))
     if functions:namespaces.append({'type':'namespace','name':'camus','description':'Tools belonging to this learning workspace','tools':functions})
@@ -117,11 +125,33 @@ def response_body(raw):
 
 
 def stream_error(event):
-    error=event.get('response',{}).get('error') or event.get('error') or event
+    response = event.get('response')
+    nested = response.get('error') if isinstance(response, dict) else None
+    error = nested or event.get('error') or event
     code=error.get('code') if isinstance(error,dict) else None
     if code in {'subscription_sharing_usage_limit_exceeded','subscription_sharing_usage_unavailable','rate_limit_exceeded','insufficient_quota'}:
         return ConnectionError('usage_limit','ChatGPT usage is unavailable or its limit was reached. Choose another provider or review usage in ChatGPT.',429)
     return ConnectionError('inference_failed','The model did not complete this response. Retry or choose another provider.',502)
+
+
+def validate_event(event):
+    """Check provider state before forwarding bytes or caching reasoning."""
+    if not isinstance(event, dict):
+        raise ConnectionError('invalid_stream', 'The model returned an invalid event.', 502)
+    kind = event.get('type')
+    if event.get('error') or kind in ('error', 'response.failed', 'response.incomplete',
+                                      'response.cancelled', 'response.canceled'):
+        raise stream_error(event)
+    if not isinstance(kind, str) or not NAME.fullmatch(kind):
+        raise ConnectionError('invalid_stream', 'The model returned an invalid event.', 502)
+    response = event.get('response')
+    if isinstance(response, dict) and (response.get('error') or response.get('status') in
+                                      ('failed', 'incomplete', 'cancelled', 'canceled')):
+        raise stream_error(event)
+    if kind == 'response.completed':
+        # Some compatible senders omit status but include the final output.
+        if not isinstance(response, dict) or not response or response.get('status', 'completed') != 'completed':
+            raise ConnectionError('interrupted_stream', 'The response ended before completion.', 502)
 
 
 class Completion:

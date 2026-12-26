@@ -1,0 +1,63 @@
+.box {
+  container-type: inline-size;
+  min-width: 0;
+  margin-block: .8rem;
+  padding: .8rem 1rem;
+  border: 1px solid color-mix(in srgb,currentColor 16%,transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb,currentColor 3%,transparent);
+  font-size: .9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.box summary {cursor:pointer; font-weight:550}
+.box > summary {display:flex; align-items:center; gap:.6rem; list-style:none; min-height:1.75rem}
+.box > summary::-webkit-details-marker {display:none}
+.box > summary svg:last-child {margin-inline-start:auto}
+.box[open] > summary svg:last-child {transform:rotate(180deg)}
+.body {display:grid; gap:.85rem; grid-template-columns:minmax(0,1fr); margin-top:1rem}
+.body p {margin:0; font-size:.86rem; opacity:.87}
+.body p:empty {display:none}
+.body label {display:grid; grid-template-columns:minmax(0,1fr); gap:.25rem; min-width:0; font-weight:500}
+.body :is(input, select, button) {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  padding:.48rem .7rem;
+  border:1px solid color-mix(in srgb,currentColor 21%,transparent);
+  background:color-mix(in srgb,currentColor 5%,transparent);
+  color:inherit;
+  font:inherit;
+  font-weight:400;
+  border-radius:.66rem;
+  text-overflow:ellipsis;
+}
+.body :is(input, select) {width:100%}
+.body option {background:Canvas;color:CanvasText}
+.body :is(button,select):enabled {cursor:pointer}
+.body :disabled {opacity:.62}
+.body :is(button:enabled:hover,.save,button[aria-checked=true]) {
+  border-color:currentColor;
+  background:color-mix(in srgb,var(--desktop-accent,#6396ec) 21%,transparent);
+}
+.body [role=switch] {min-width:4rem}
+.body [role=switch]::before {content:""; display:inline-block; width:.55rem; height:.55rem; border:1px solid; margin-right:.4rem; border-radius:50%}
+.body [aria-checked=true]::before {background:currentColor}
+.box :focus-visible {outline:2px solid currentColor; outline-offset:3px}
+.grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem}
+.line,.actions {display:flex; align-items:center; flex-wrap:wrap; gap:.65rem}
+.line {justify-content:space-between}
+.line > :is(label, select) {flex:1 1 11rem}
+.line:has(label) {align-items:end}
+.body details p,.confirm p {margin-block:.5rem}
+.body a {color:inherit; text-decoration:underline; text-underline-offset:.2em}
+@container (width < 27rem) {
+  .grid {grid-template-columns:minmax(0,1fr)}
+  .line > label {flex-basis:100%}
+}
+.history {margin:0; padding:0; list-style:none; max-height:19rem; overflow:auto}
+.history li {padding:.75rem .25rem; border-block-start:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.history li p {margin:.2rem 0}
+.history li button {margin-block-start:.4rem}
+@media print {.box {display:none}}

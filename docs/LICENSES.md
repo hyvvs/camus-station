@@ -6,6 +6,12 @@
 
 ## First-party source and bundled workspaces
 
+**Additional owner decision 2026-12-01:** python-telegram-bot 22.8 (LGPL-3.0-only) and edge-tts 7.4.2 (LGPL-3.0-only AND MIT) are approved for local development/personal use, unmodified with notices and replaceability retained. [Exact candidate and decision](execution/NATIVE-SERVICE-DEPENDENCIES.md). Do not ask again for this scope. Approval does not grant public distribution or new service/account access; existing document/PyMuPDF restrictions remain.
+
+### Owner decision — 2026-12-01 (native document dependencies)
+
+The owner explicitly approved the exact pending [native document dependency request](execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md): ReportLab 5.1.3's unmodified DarkGarden GPL font and NumPy 2.4.6 / FAISS CPU 1.16.0's unmodified shared GCC runtimes (GPL with GCC Runtime Library Exception; libquadmath LGPL), for local development and personal use. Retain original notices and replaceability. This resolves this dependency approval and must not be re-requested in later sessions. Public distribution and unrelated restricted/unknown integrations remain separately gated; existing PyMuPDF restrictions remain. The candidate is not yet installed or technically accepted.
+
 ### Owner decision — 2026-11-29 (supersedes earlier pending decisions)
 
 Development and builds we run ourselves are approved for Sharp/libvips (LGPL, unmodified, dynamically linked), mathml2omml (separate unmodified package), book-study (MIT), and the bundled answer-me-with-html dependencies, with notices maintained in THIRD_PARTY_LICENSES.md. These approvals unblock local installs and builds; they do not authorize public redistribution. Preserve source, notices and replaceability; audit the actual linking/bundle output before release. PyMuPDF (AGPL) is approved for development and personal use only, optional and off by default in our Compose profile, never bundled in a distributed artifact. Keep its upstream feature available via an explicitly selected local-only profile. A mandatory **license review** gate precedes any public release. Other unknown/restricted integrations, provider-account OAuth, video export, auto-update and telemetry remain separately gated. The historical findings below record the earlier state, not a renewed block on the approved local uses.
@@ -92,6 +98,28 @@ The Phase 0 goal here is to surface decisions and maintain parity while stopping
 
 ## Glass Home additions (2026-11-30)
 
+**2026-12-01 native document candidate, local-use approval recorded:** [Exact dependency review](execution/NATIVE-KNOWLEDGE-DEPENDENCIES.md) records the reviewed resolution/download, necessary setuptools constraint change and explicit owner approval for the listed ReportLab font/scientific GCC/LGPL runtimes. Notice closure, installation and runtime acceptance remain technical work; no blanket approval or completed installation is inferred. Existing PyMuPDF personal/development/default-off/non-distribution restrictions remain.
+
 Direct dependencies pinned in apps/shell/package-lock.json: motion 14.14.0 (MIT) and lucide-react 1.84.0 (ISC, plus MIT for Feather-derived icons). Full installed notices, including Motion transitive libraries, are retained in docs/licenses/ (relative to repository root). The lock records the complete resolved graph; do not infer all transitive rights from direct manifests. No new copyleft dependency was introduced.
 
 The moonlit-city JPEG is copied unchanged from the owner-authorized Wallpapers collection. Source, original hash and the owner's explicit permission are in apps/shell/public/backgrounds/NOTICE.md. No third-party author/title or independent license was inferred. The owner approved local use; asset provenance remains part of the existing human public-release review. Four Clack screenshots are design references only.
+
+## Complete local service profile approval - 2026-12-01
+
+The owner explicitly approved all 32 exact wheels in [the service candidate](execution/native-services-candidate.json), HTTPX 0.29.0 to 0.28.1 and existing Node 22.23.4 reuse, for local development/personal build and isolated testing. The WeCom MIT publisher notice gap was explicitly disclosed and acknowledged. Preserve notices and replaceability; public distribution remains gated, and no owner installation/account/credential changes are granted by this decision. [Full decision and automatic-review history](execution/NATIVE-SERVICE-DEPENDENCIES.md). Do not ask again for this exact scope.
+
+## Original test utility approval - 2026-12-01
+
+The owner explicitly approved procps and libproc2-0, Debian 2:4.0.4-9, unmodified for isolated local development/personal test-image use with all original GPL/LGPL notices retained. [Exact signed-package hashes and decision](execution/NATIVE-TEST-SYSTEM-DEPENDENCIES.md). Do not ask again for this scope. This does not change application images, owner data or public-distribution gates.
+
+## Original LiteParse, Office conversion and offline OCR (2026-12-02)
+
+The owner explicitly approved the exact unmodified LiteParse 2.14.2 profile and its disclosed publisher/PDFium correspondence gaps for local development/personal use; [wheel/source/notice record](execution/NATIVE-LITEPARSE-DEPENDENCIES.md). The owner then approved all 135 exact headless LibreOffice/Debian packages and pinned Apache-2.0 English tessdata_best file for isolated local development/personal use; [complete package/asset hashes and original notices](execution/NATIVE-OFFICE-DEPENDENCIES.md). This includes the runtime procps/libproc2 scope, GPL/LGPL/MPL components and original fonts. Preserve all original notices/replaceability. Both additions are explicitly opt-in and off by default; public distribution, owner installation and actual engine acceptance remain separate. Existing owner credentials/HOME/model defaults are unchanged. Do not ask again for these exact local approvals.
+
+## Original packaged Web mode (2026-12-02)
+
+The optional local Web profile reuses the already accepted immutable original Node 22.23.4/native npm dependency tree and its unchanged lock. No new dependency/version is introduced. All 1,115 original npm notices and pinned primary Geist/Lora SIL OFL 1.1 texts are retained under [licenses/native-web](licenses/native-web/notice-manifest.json). Every emitted font must byte-match the accepted native input. [Actual packaging/runtime evidence](qa/2026-12-02-native-web/REVIEW.md). Existing parent-image personal/default-off/non-distribution restrictions and human public-release review remain.
+
+## Remaining original engines: exact local profile approval (2026-12-02)
+
+[Exact remaining-engine dependency/model/video/system review](execution/NATIVE-FINAL-ENGINES-DEPENDENCIES.md) records the four remaining module families, two Python compatibility pins, full retained original notices and explicit PyMuPDF/Pycairo/GPL media/Remotion/custom/publisher-source questions. The owner explicitly approved this complete exact local development/personal profile in AGENTS 2.21, acknowledging its disclosed gaps. It is not yet built/enabled; all earlier exact approvals remain valid. No owner deployment/account/telemetry/public-distribution approval is inferred.

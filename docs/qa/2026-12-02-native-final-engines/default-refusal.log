@@ -1,0 +1,45 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.15kB done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/camus-native-web-personal-api:probe@sha256:5d43b1cbd12d154c90fa0ee2ca0c45e00bc5f1af8fc7c7161ca7232c968a12c6
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.1s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [builder 1/2] FROM docker.io/library/camus-native-web-personal-api:probe@sha256:5d43b1cbd12d154c90fa0ee2ca0c45e00bc5f1af8fc7c7161ca7232c968a12c6
+#5 resolve docker.io/library/camus-native-web-personal-api:probe@sha256:5d43b1cbd12d154c90fa0ee2ca0c45e00bc5f1af8fc7c7161ca7232c968a12c6 0.0s done
+#5 DONE 0.0s
+
+#4 [internal] load build context
+#4 ...
+
+#5 [builder 1/2] FROM docker.io/library/camus-native-web-personal-api:probe@sha256:5d43b1cbd12d154c90fa0ee2ca0c45e00bc5f1af8fc7c7161ca7232c968a12c6
+#5 DONE 1.6s
+
+#4 [internal] load build context
+#4 transferring context: 943.39MB 5.0s
+#4 transferring context: 1.69GB 7.5s done
+#4 DONE 7.6s
+
+#6 [builder 2/2] RUN --network=none --mount=type=bind,target=/engine-source,ro     test "0" = "1"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /engine-source/install_native_final_engines.py build
+#6 ERROR: process "/bin/sh -c test \"$CAMUS_PERSONAL_FINAL_ENGINES\" = \"1\"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /engine-source/install_native_final_engines.py build" did not complete successfully: exit code: 1
+------
+ > [builder 2/2] RUN --network=none --mount=type=bind,target=/engine-source,ro     test "0" = "1"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /engine-source/install_native_final_engines.py build:
+------
+Dockerfile:6
+--------------------
+   5 |     ARG CAMUS_PERSONAL_FINAL_ENGINES=0
+   6 | >>> RUN --network=none --mount=type=bind,target=/engine-source,ro \
+   7 | >>>     test "$CAMUS_PERSONAL_FINAL_ENGINES" = "1" \
+   8 | >>>     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /engine-source/install_native_final_engines.py build
+   9 |     FROM ${NATIVE_WEB_IMAGE}
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c test \"$CAMUS_PERSONAL_FINAL_ENGINES\" = \"1\"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /engine-source/install_native_final_engines.py build" did not complete successfully: exit code: 1

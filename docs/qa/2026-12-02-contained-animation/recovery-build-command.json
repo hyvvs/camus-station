@@ -1,0 +1,15 @@
+[
+  "docker",
+  "build",
+  "-f",
+  "A:\\merge-kit\\.phase0-artifacts\\continuous-context-13747e8cec\\Dockerfile",
+  "--build-arg",
+  "TUTOR_FRONTEND_BASE=camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9",
+  "--build-arg",
+  "CLASSROOM_BUILD_BASE=camus-continuous-classroom-build:probe@sha256:620943a061c5b14ab3cd7f932afb2e5169fe15bda7f12149a33366d04c627800",
+  "--build-arg",
+  "SHELL_BUILD_BASE=camus-continuous-input-shell:93fd1a68c1c4@sha256:93fd1a68c1c4024cc596dd8829f9753bda8c3b997941befbaaa7ce7f35d684a6",
+  "-t",
+  "camus-continuous-frontend:probe",
+  "A:\\merge-kit\\.phase0-artifacts\\continuous-context-13747e8cec"
+]

@@ -21,6 +21,7 @@ class SkillSource:
     skill: str | None = None
     ref: str | None = None
     path: str | None = None
+    exact_file: bool = False
 
     @property
     def repository_url(self) -> str:
@@ -44,7 +45,7 @@ def _name(value: str) -> str:
 def _url(value: str) -> SkillSource:
     url = urlsplit(value)
     if (
-        url.scheme != "https" or url.netloc not in ("github.com", "skills.sh")
+        url.scheme != "https" or url.netloc not in ("github.com", "skills.sh", "www.skills.sh")
         or url.query or url.fragment
     ):
         raise ValueError("use an HTTPS github.com or skills.sh skill URL without query or fragment")
@@ -55,7 +56,7 @@ def _url(value: str) -> SkillSource:
     if len(parts) < 2 or any(not _SEGMENT.fullmatch(part) or part in (".", "..") for part in parts):
         raise ValueError("invalid repository URL path")
     owner, repo = _repo(*parts[:2])
-    if url.netloc == "skills.sh":
+    if url.netloc in ("skills.sh", "www.skills.sh"):
         if len(parts) != 3:
             raise ValueError("skills.sh URL must identify an owner, repository and skill")
         return SkillSource(owner, repo, skill=_name(parts[2]))
@@ -71,7 +72,7 @@ def _url(value: str) -> SkillSource:
         tail = tail[:-1]
     # GitHub permits slash-containing refs. Resolving ref/path ambiguity is
     # the fetcher's responsibility, not a reason to guess a commit here.
-    return SkillSource(owner, repo, ref=ref, path="/".join(tail) or None)
+    return SkillSource(owner, repo, ref=ref, path="/".join(tail) or None, exact_file=parts[2] == "blob")
 
 
 def parse_skill_source(value: str) -> SkillSource:
@@ -93,14 +94,17 @@ def parse_skill_source(value: str) -> SkillSource:
         tokens = shlex.split(value, posix=True)
     except ValueError:
         raise ValueError("invalid install command quoting") from None
-    if len(tokens) != 6 or tokens[:3] != ["npx", "skills", "add"] or tokens[4] != "--skill":
+    if (len(tokens) not in (4, 6) or tokens[:3] != ["npx", "skills", "add"]
+            or (len(tokens) == 6 and tokens[4] != "--skill")):
         raise ValueError("use npx skills add <repo> --skill <name> (pasted text only)")
-    source, skill = tokens[3], _name(tokens[5])
+    source, skill = tokens[3], _name(tokens[5]) if len(tokens) == 6 else None
     if source.startswith("https://"):
         result = _url(source)
+        if skill is None:
+            return result
         if result.skill is not None and result.skill != skill:
             raise ValueError("conflicting skill names")
-        return SkillSource(result.owner, result.repo, skill, result.ref, result.path)
+        return SkillSource(result.owner, result.repo, skill, result.ref, result.path, result.exact_file)
     parts = source.split("/")
     if len(parts) != 2:
         raise ValueError("repository must be owner/repo or an HTTPS URL")

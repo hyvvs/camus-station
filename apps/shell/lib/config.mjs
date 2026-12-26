@@ -54,6 +54,7 @@ export function parseEndpoint(raw, name) {
 
 export function readConfig(env = process.env) {
   return Object.freeze({
+    continuousFrontend: env.CAMUS_CONTINUOUS_FRONTEND === "1",
     deeptutor: parseOrigin(env.SHELL_DEEPTUTOR_URL || DEFAULTS.deeptutor, 'SHELL_DEEPTUTOR_URL'),
     deeptutorApi: parseOrigin(
       env.SHELL_DEEPTUTOR_API_URL || DEFAULTS.deeptutorApi,

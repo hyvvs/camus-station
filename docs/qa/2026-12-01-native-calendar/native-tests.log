@@ -1,0 +1,31 @@
+........................................................................ [ 78%]
+..................FF                                                     [100%]
+=================================== FAILURES ===================================
+_______ TestExecutorRouting.test_partner_job_runs_and_publishes_outbound _______
+tests/services/cron/test_cron_tool.py:220: in test_partner_job_runs_and_publishes_outbound
+    status, error = await executor.execute_job(job)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/app/deeptutor/services/cron/executor.py:19: in execute_job
+    return await _execute_partner_job(job)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/app/deeptutor/services/cron/executor.py:81: in _execute_partner_job
+    require_module("partners")
+/app/deeptutor/modules/catalog.py:152: in require_module
+    raise ModuleUnavailable(
+E   deeptutor.modules.catalog.ModuleUnavailable: Module 'partners' is unavailable. Run `deeptutor module install partners` and `deeptutor module enable partners`.
+________ TestExecutorRouting.test_partner_job_skipped_when_not_running _________
+tests/services/cron/test_cron_tool.py:259: in test_partner_job_skipped_when_not_running
+    status, error = await executor.execute_job(job)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/app/deeptutor/services/cron/executor.py:19: in execute_job
+    return await _execute_partner_job(job)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/app/deeptutor/services/cron/executor.py:81: in _execute_partner_job
+    require_module("partners")
+/app/deeptutor/modules/catalog.py:152: in require_module
+    raise ModuleUnavailable(
+E   deeptutor.modules.catalog.ModuleUnavailable: Module 'partners' is unavailable. Run `deeptutor module install partners` and `deeptutor module enable partners`.
+=========================== short test summary info ============================
+FAILED tests/services/cron/test_cron_tool.py::TestExecutorRouting::test_partner_job_runs_and_publishes_outbound
+FAILED tests/services/cron/test_cron_tool.py::TestExecutorRouting::test_partner_job_skipped_when_not_running
+2 failed, 90 passed in 3.19s

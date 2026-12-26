@@ -1,10 +1,11 @@
 import io
 import stat
+import tarfile
 import unittest
 from unittest.mock import patch
 import zipfile
 
-from skill_archives import inspect_zip
+from skill_archives import inspect_zip, tar_to_zip
 
 
 def archive(entries):
@@ -16,6 +17,31 @@ def archive(entries):
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_portable_tar_preserves_regular_contents_and_uses_existing_limits(self):
+        def example(mode, mtime):
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode=mode) as writer:
+                directory = tarfile.TarInfo("./")
+                directory.type = tarfile.DIRTYPE
+                writer.addfile(directory)
+                for name, body in [("./SKILL.md", b"Question"), ("./LICENSE", b"Terms")]:
+                    item = tarfile.TarInfo(name)
+                    item.size = len(body)
+                    item.mtime = mtime
+                    writer.addfile(item, io.BytesIO(body))
+            return buffer.getvalue()
+
+        packed = example("w:gz", 15.5)
+        converted = tar_to_zip(packed)
+        self.assertEqual(converted, tar_to_zip(example("w", 42)))
+        self.assertEqual(inspect_zip(converted).files, ("LICENSE", "SKILL.md"))
+        with zipfile.ZipFile(io.BytesIO(converted)) as archive:
+            self.assertEqual(archive.read("SKILL.md"), b"Question")
+            self.assertEqual(archive.read("LICENSE"), b"Terms")
+        for field, cap in [("MAX_FILES", 1), ("MAX_ARCHIVE_BYTES", len(packed)-1), ("MAX_EXPANDED_BYTES", 12)]:
+            with self.subTest(field=field), patch("skill_archives."+field, cap), self.assertRaises(ValueError):
+                tar_to_zip(packed)
+
     def test_preview_multiple_packages_and_informational_scripts(self):
         data = archive([
             ("repo/LICENSE", "notice"),

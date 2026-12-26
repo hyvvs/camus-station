@@ -1,0 +1,141 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.76kB done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [stage-1 1/8] FROM docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#6 resolve docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c 0.1s done
+#6 DONE 0.1s
+
+#7 [assets 1/7] FROM docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#7 resolve docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#7 resolve docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9 0.1s done
+#7 CACHED
+
+#6 [stage-1 1/8] FROM docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#6 CACHED
+
+#8 [assets 2/7] WORKDIR /app/web
+#8 DONE 0.1s
+
+#5 [internal] load build context
+#5 ...
+
+#9 [assets 3/7] RUN sha256sum package-lock.json > /tmp/accepted-web-lock.sha256
+#9 DONE 0.2s
+
+#5 [internal] load build context
+#5 transferring context: 38.89MB 4.2s done
+#5 DONE 4.2s
+
+#10 [stage-1 2/8] COPY . /native-web-source/
+#10 ...
+
+#11 [assets 4/7] COPY web/ /app/web/
+#11 DONE 0.4s
+
+#10 [stage-1 2/8] COPY . /native-web-source/
+#10 DONE 0.4s
+
+#12 [assets 5/7] COPY deeptutor/__version__.py /app/deeptutor/__version__.py
+#12 DONE 0.1s
+
+#13 [assets 6/7] COPY collect_native_web_notices.cjs /tmp/collect_native_web_notices.cjs
+#13 DONE 0.1s
+
+#14 [assets 7/7] RUN --network=none sha256sum -c /tmp/accepted-web-lock.sha256     && node /tmp/collect_native_web_notices.cjs     && npm run build
+#14 0.139 package-lock.json: OK
+#14 1.738 PASS preserved 1115 original existing frontend notice files
+#14 1.861 
+#14 1.861 > opentutor-web@1.0.0 build
+#14 1.861 > node ./scripts/build.mjs
+#14 1.861 
+#14 2.239 ▲ Next.js 16.4.5 (webpack)
+#14 2.254 ✓ Running next.config.js took 15ms
+#14 3.183 - Experiments (use with caution):
+#14 3.183   · proxyClientMaxBodySize: 220200960
+#14 3.183   · proxyTimeout: 1800000
+#14 3.183 
+#14 3.207   Creating an optimized production build ...
+#14 3.407   Using tsconfig file: tsconfig.deeptutor-build-27.json
+#14 5.879 getaddrinfo EAI_AGAIN fonts.googleapis.com
+#14 5.879 
+#14 5.879 Retrying 1/3...
+#14 5.880 getaddrinfo EAI_AGAIN fonts.googleapis.com
+#14 5.880 
+#14 5.880 Retrying 1/3...
+#14 5.984 getaddrinfo EAI_AGAIN fonts.googleapis.com
+#14 5.984 
+#14 5.984 Retrying 2/3...
+#14 5.984 getaddrinfo EAI_AGAIN fonts.googleapis.com
+#14 5.984 
+#14 5.984 Retrying 2/3...
+#14 6.186 getaddrinfo EAI_AGAIN fonts.googleapis.com
+#14 6.186 
+#14 6.186 Retrying 3/3...
+#14 6.186 getaddrinfo EAI_AGAIN fonts.googleapis.com
+#14 6.186 
+#14 6.186 Retrying 3/3...
+#14 6.590 Error: getaddrinfo EAI_AGAIN fonts.googleapis.com
+#14 6.590     at ignore-listed frames {
+#14 6.590   errno: -3001,
+#14 6.590   code: 'EAI_AGAIN',
+#14 6.590   syscall: 'getaddrinfo',
+#14 6.590   hostname: 'fonts.googleapis.com'
+#14 6.590 }
+#14 6.591 Error: getaddrinfo EAI_AGAIN fonts.googleapis.com
+#14 6.591     at ignore-listed frames {
+#14 6.591   errno: -3001,
+#14 6.591   code: 'EAI_AGAIN',
+#14 6.591   syscall: 'getaddrinfo',
+#14 6.591   hostname: 'fonts.googleapis.com'
+#14 6.591 }
+#14 25.85 Failed to compile.
+#14 25.85 
+#14 25.85 app/layout.tsx
+#14 25.85 `next/font` error:
+#14 25.85 Failed to fetch `Geist` from Google Fonts.
+#14 25.85 
+#14 25.85 app/layout.tsx
+#14 25.85 `next/font` error:
+#14 25.85 Failed to fetch `Lora` from Google Fonts.
+#14 25.85 
+#14 25.85 
+#14 25.85 > Build failed because of webpack errors
+#14 ERROR: process "/bin/sh -c sha256sum -c /tmp/accepted-web-lock.sha256     && node /tmp/collect_native_web_notices.cjs     && npm run build" did not complete successfully: exit code: 1
+------
+ > [assets 7/7] RUN --network=none sha256sum -c /tmp/accepted-web-lock.sha256     && node /tmp/collect_native_web_notices.cjs     && npm run build:
+25.85 app/layout.tsx
+25.85 `next/font` error:
+25.85 Failed to fetch `Geist` from Google Fonts.
+25.85 
+25.85 app/layout.tsx
+25.85 `next/font` error:
+25.85 Failed to fetch `Lora` from Google Fonts.
+25.85 
+25.85 
+25.85 > Build failed because of webpack errors
+------
+Dockerfile:12
+--------------------
+  11 |     ENV MERGE_DESKTOP=0 NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_API_BASE=__NEXT_PUBLIC_API_BASE_PLACEHOLDER__ NEXT_PUBLIC_AUTH_ENABLED=__NEXT_PUBLIC_AUTH_ENABLED_PLACEHOLDER__
+  12 | >>> RUN --network=none sha256sum -c /tmp/accepted-web-lock.sha256 \
+  13 | >>>     && node /tmp/collect_native_web_notices.cjs \
+  14 | >>>     && npm run build
+  15 |     FROM ${NATIVE_OFFICE_IMAGE}
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c sha256sum -c /tmp/accepted-web-lock.sha256     && node /tmp/collect_native_web_notices.cjs     && npm run build" did not complete successfully: exit code: 1

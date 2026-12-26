@@ -1,0 +1,242 @@
+{
+  "version": "1",
+  "pip_version": "24.0",
+  "install": [
+    {
+      "download_info": {
+        "url": "https://files.pythonhosted.org/packages/96/62/0c1cf20fe158b0e623e78acbf5fb6de5f1410a408f65f727e4090497627b/meson_python-0.22.1-py3-none-any.whl",
+        "archive_info": {
+          "hash": "sha256=258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778",
+          "hashes": {
+            "sha256": "258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778"
+          }
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "meson-python",
+        "version": "0.22.1",
+        "summary": "The Python build backend for Meson projects",
+        "description": ".. SPDX-FileCopyrightText: 2021 The meson-python developers\n\n.. SPDX-License-Identifier: MIT\n\nmeson-python\n============\n\n``meson-python`` is a Python build back-end built on top of the Meson__\nbuild system. It enables using Meson for the configuration and build\nsteps of Python packages. Meson is an open source build system meant\nto be both extremely fast, and, even more importantly, as user\nfriendly as possible. ``meson-python`` is best suited for building\nPython packages containing extension modules implemented in languages\nsuch as C, C++, Cython, Fortran, Pythran, or Rust. Consult the\ndocumentation__ for more details.\n\nQuestions regarding the use of ``meson-python`` can be directed to the\ndiscussions__ space on GitHub. Bug reports and feature requests can be\nfiled as GitHub issues__.\n\n__ https://mesonbuild.com/\n__ https://mesonbuild.com/meson-python/\n__ https://github.com/mesonbuild/meson-python/discussions/\n__ https://github.com/mesonbuild/meson-python/issues/\n",
+        "description_content_type": "text/x-rst",
+        "keywords": [
+          "meson",
+          "build",
+          "backend",
+          "pep517",
+          "package"
+        ],
+        "maintainer_email": "Ralf Gommers <ralf.gommers@gmail.com>, Daniele Nicolodi <daniele@grinta.net>, Henry Schreiner <HenrySchreinerIII@gmail.com>",
+        "classifier": [
+          "Development Status :: 5 - Production/Stable",
+          "Programming Language :: Python",
+          "Topic :: Software Development :: Build Tools"
+        ],
+        "requires_dist": [
+          "meson>=0.64.0; python_version < \"3.12\"",
+          "meson>=1.2.3; python_version >= \"3.12\"",
+          "packaging>=23.2; sys_platform != \"ios\"",
+          "packaging>=24.2; sys_platform == \"ios\"",
+          "pyproject-metadata>=0.9.0",
+          "tomli>=1.0.0; python_version < \"3.11\""
+        ],
+        "requires_python": ">=3.10",
+        "project_url": [
+          "homepage, https://github.com/mesonbuild/meson-python",
+          "repository, https://github.com/mesonbuild/meson-python",
+          "documentation, https://mesonbuild.com/meson-python/",
+          "changelog, https://mesonbuild.com/meson-python/changelog.html"
+        ]
+      }
+    },
+    {
+      "download_info": {
+        "url": "https://files.pythonhosted.org/packages/6b/7f/c57791ba6a1c934b6f1ab51371e894e3b4bfde0bc35e50046c8754a9d215/Cython-3.0.12-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "archive_info": {
+          "hash": "sha256=563de1728c8e48869d2380a1b76bbc1b1b1d01aba948480d68c1d05e52d20c92",
+          "hashes": {
+            "sha256": "563de1728c8e48869d2380a1b76bbc1b1b1d01aba948480d68c1d05e52d20c92"
+          }
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": true,
+      "metadata": {
+        "metadata_version": "2.1",
+        "name": "Cython",
+        "version": "3.0.12",
+        "summary": "The Cython compiler for writing C extensions in the Python language.",
+        "description": "The Cython language makes writing C extensions for the Python language as\neasy as Python itself.  Cython is a source code translator based on Pyrex_,\nbut supports more cutting edge functionality and optimizations.\n\nThe Cython language is a superset of the Python language (almost all Python\ncode is also valid Cython code), but Cython additionally supports optional\nstatic typing to natively call C functions, operate with C++ classes and\ndeclare fast C types on variables and class attributes.  This allows the\ncompiler to generate very efficient C code from Cython code.\n\nThis makes Cython the ideal language for writing glue code for external\nC/C++ libraries, and for fast C modules that speed up the execution of\nPython code.\n\nNote that for one-time builds, e.g. for CI/testing, on platforms that are not\ncovered by one of the wheel packages provided on PyPI *and* the pure Python wheel\nthat we provide is not used, it is substantially faster than a full source build\nto install an uncompiled (slower) version of Cython with::\n\n    pip install Cython --install-option=\"--no-cython-compile\"\n\n.. _Pyrex: https://www.cosc.canterbury.ac.nz/greg.ewing/python/Pyrex/\n",
+        "home_page": "https://cython.org/",
+        "author": "Robert Bradshaw, Stefan Behnel, Dag Seljebotn, Greg Ewing, et al.",
+        "author_email": "cython-devel@python.org",
+        "license": "Apache-2.0",
+        "classifier": [
+          "Development Status :: 5 - Production/Stable",
+          "Intended Audience :: Developers",
+          "License :: OSI Approved :: Apache Software License",
+          "Operating System :: OS Independent",
+          "Programming Language :: Python",
+          "Programming Language :: Python :: 2",
+          "Programming Language :: Python :: 2.7",
+          "Programming Language :: Python :: 3",
+          "Programming Language :: Python :: 3.4",
+          "Programming Language :: Python :: 3.5",
+          "Programming Language :: Python :: 3.6",
+          "Programming Language :: Python :: 3.7",
+          "Programming Language :: Python :: 3.8",
+          "Programming Language :: Python :: 3.9",
+          "Programming Language :: Python :: 3.10",
+          "Programming Language :: Python :: 3.11",
+          "Programming Language :: Python :: 3.12",
+          "Programming Language :: Python :: 3.13",
+          "Programming Language :: Python :: Implementation :: CPython",
+          "Programming Language :: Python :: Implementation :: PyPy",
+          "Programming Language :: Python :: Implementation :: Stackless",
+          "Programming Language :: C",
+          "Programming Language :: C++",
+          "Programming Language :: Cython",
+          "Topic :: Software Development :: Code Generators",
+          "Topic :: Software Development :: Compilers",
+          "Topic :: Software Development :: Libraries :: Python Modules"
+        ],
+        "requires_python": ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*",
+        "project_url": [
+          "Documentation, https://cython.readthedocs.io/",
+          "Donate, https://cython.readthedocs.io/en/latest/src/donating.html",
+          "Source Code, https://github.com/cython/cython",
+          "Bug Tracker, https://github.com/cython/cython/issues",
+          "User Group, https://groups.google.com/g/cython-users"
+        ]
+      }
+    },
+    {
+      "download_info": {
+        "url": "https://files.pythonhosted.org/packages/57/99/36cd25f9598eef70db97577440a70a360af505f6f01c2338a18d1556079c/meson-1.12.1-py3-none-any.whl",
+        "archive_info": {
+          "hash": "sha256=930bc7542cbd9f57009e182fd014eba48cf1a0180a7b9006d2d32d8f168d8b02",
+          "hashes": {
+            "sha256": "930bc7542cbd9f57009e182fd014eba48cf1a0180a7b9006d2d32d8f168d8b02"
+          }
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": false,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "meson",
+        "version": "1.12.1",
+        "dynamic": [
+          "license-file"
+        ],
+        "summary": "A high performance build system",
+        "description": "Meson is a cross-platform build system designed to be both as fast and as user friendly as possible. It supports many languages and compilers, including GCC, Clang, PGI, Intel, and Visual Studio. Its build definitions are written in a simple non-Turing complete DSL.\n",
+        "keywords": [
+          "meson",
+          "mesonbuild",
+          "build system",
+          "cmake"
+        ],
+        "home_page": "https://mesonbuild.com",
+        "author": "Jussi Pakkanen",
+        "author_email": "jpakkane@gmail.com",
+        "license": "Apache License, Version 2.0",
+        "classifier": [
+          "Development Status :: 5 - Production/Stable",
+          "Environment :: Console",
+          "Intended Audience :: Developers",
+          "License :: OSI Approved :: Apache Software License",
+          "Natural Language :: English",
+          "Operating System :: MacOS :: MacOS X",
+          "Operating System :: Microsoft :: Windows",
+          "Operating System :: POSIX :: BSD",
+          "Operating System :: POSIX :: Linux",
+          "Programming Language :: Python :: 3 :: Only",
+          "Programming Language :: Python :: 3.10",
+          "Programming Language :: Python :: 3.11",
+          "Programming Language :: Python :: 3.12",
+          "Programming Language :: Python :: 3.13",
+          "Programming Language :: Python :: 3.14",
+          "Topic :: Software Development :: Build Tools"
+        ],
+        "requires_dist": [
+          "ninja>=1.8.2; extra == \"ninja\"",
+          "tqdm; extra == \"progress\"",
+          "mypy; extra == \"typing\"",
+          "typing_extensions; python_version < \"3.8\" and extra == \"typing\""
+        ],
+        "requires_python": ">=3.10",
+        "project_url": [
+          "Source, https://github.com/mesonbuild/meson"
+        ],
+        "provides_extra": [
+          "ninja",
+          "progress",
+          "typing"
+        ]
+      }
+    },
+    {
+      "download_info": {
+        "url": "https://files.pythonhosted.org/packages/b9/8e/d883718e872abc214ba053f60f7e6edc2abd5ffbd1544beb01a9c92ddd3c/pyproject_metadata-0.12.1-py3-none-any.whl",
+        "archive_info": {
+          "hash": "sha256=f7162d580a96386a8eb096da06215f981f547d1490f03055ef99e323bc2da427",
+          "hashes": {
+            "sha256": "f7162d580a96386a8eb096da06215f981f547d1490f03055ef99e323bc2da427"
+          }
+        }
+      },
+      "is_direct": false,
+      "is_yanked": false,
+      "requested": false,
+      "metadata": {
+        "metadata_version": "2.4",
+        "name": "pyproject-metadata",
+        "version": "0.12.1",
+        "summary": "PEP 621 metadata parsing",
+        "description": "# pyproject-metadata\n\n[![pre-commit.ci status][pre-commit-badge]][pre-commit-link]\n[![checks][gha-checks-badge]][gha-checks-link]\n[![tests][gha-tests-badge]][gha-tests-link]\n[![codecov][codecov-badge]][codecov-link]\n[![Documentation Status][rtd-badge]][rtd-link]\n[![PyPI version][pypi-version]][pypi-link]\n\n> Dataclass for pyproject.toml `[project]` metadata with support for \\[core >\n> metadata\\] generation\n\nThis project does not implement the parsing of `pyproject.toml` containing\npyproject.toml `[project]` metadata.\n\nInstead, given a Python data structure representing pyproject.toml `[project]`\nmetadata (already parsed), it will validate this input and generate a PEP\n643-compliant metadata file (e.g. `PKG-INFO`).\n\n## Usage\n\nAfter\n[installing `pyproject-metadata`](https://pypi.org/project/pyproject-metadata/),\nyou can use it as a library in your scripts and programs:\n\n```python\nfrom pyproject_metadata import StandardMetadata\n\nparsed_pyproject = {...}  # you can use parsers like `tomli` to obtain this dict\nmetadata = StandardMetadata.from_pyproject(parsed_pyproject, allow_extra_keys=False)\n# Same fields as defined in pyproject.toml [project] metadata\nprint(metadata.entrypoints)\n\npkg_info = metadata.as_rfc822()\nprint(str(pkg_info))  # core metadata\n```\n\n## SPDX licenses (METADATA 2.4+)\n\nIf `project.license` is a string or `project.license-files` is present, then\nMETADATA 2.4+ will be used. A user is expected to validate and normalize\n`metadata.license` with an SPDX validation tool, such as the one being added to\n`packaging`. Add something like this (requires packaging 24.2+):\n\n```python\nif isinstance(metadata.license, str):\n    metadata.license = packaging.licenses.canonicalize_license_expression(\n        metadata.license\n    )\n```\n\nA backend is also expected to copy entries from `project.license_files`, which\nare paths relative to the project directory, into the `dist-info/licenses`\nfolder, preserving the original source structure.\n\n## Dynamic Metadata (METADATA 2.2+)\n\nPyproject-metadata supports dynamic metadata. To use it, specify your METADATA\nfields in `dynamic_metadata`. If you want to convert `pyproject.toml` field\nnames to METADATA field(s), use\n`pyproject_metadata.pyproject_to_metadata(\"field-name\")`, which will return a\nfrozenset of metadata names that are touched by that field.\n\n## Adding extra fields\n\nYou can add extra fields to the Message returned by `to_rfc822()`, as long as\nthey are valid metadata entries.\n\n## Collecting multiple errors\n\nYou can use the `all_errors` argument to `from_pyproject` to show all errors in\nthe metadata parse at once, instead of raising an exception on the first one.\nThe exception type will be `pyproject_metadata.errors.ExceptionGroup` (which is\njust `ExceptionGroup` on Python 3.11+).\n\n## Validating extra fields\n\nBy default, a warning (`pyproject_metadata.errors.ExtraKeyWarning`) will be\nissued for extra fields at the project table. You can pass `allow_extra_keys=`\nto either avoid the check (`True`) or hard error (`False`). If you want to\ndetect extra keys, you can get them with `pyproject_metadata.extra_top_level`\nand `pyproject_metadata.extra_build_system`. It is recommended that build\nsystems only warn on failures with these extra keys.\n\n## Validating classifiers\n\nIf you want to validate classifiers, then install the `trove_classifiers`\nlibrary (the canonical source for classifiers), and run:\n\n```python\nimport trove_classifiers\n\nmetadata_classifieres = {\n    c for c in metadata.classifiers if not c.startswith(\"Private ::\")\n}\ninvalid_classifiers = set(metadata.classifiers) - trove_classifiers.classifiers\n\n# Also the deprecated dict if you want it\ndep_names = set(metadata.classifiers) & set(trove_classifiers.deprecated_classifiers)\ndeprecated_classifiers = {\n    k: trove_classifiers.deprecated_classifiers[k] for k in dep_names\n}\n```\n\nIf you are writing a build backend, you should not validate classifiers with a\n`Private ::` prefix; these are only restricted for upload to PyPI (such as\n`Private :: Do Not Upload`).\n\nSince classifiers are a moving target, it is probably best for build backends\n(which may be shipped by third party distributors like Debian or Fedora) to\neither ignore or have optional classifier validation.\n\n<!-- prettier-ignore-start -->\n[core metadata]:            https://packaging.python.org/specifications/core-metadata/\n[gha-checks-link]:          https://github.com/pypa/pyproject-metadata/actions/workflows/checks.yml\n[gha-checks-badge]:         https://github.com/pypa/pyproject-metadata/actions/workflows/checks.yml/badge.svg\n[gha-tests-link]:           https://github.com/pypa/pyproject-metadata/actions/workflows/tests.yml\n[gha-tests-badge]:          https://github.com/pypa/pyproject-metadata/actions/workflows/tests.yml/badge.svg\n[pre-commit-link]:          https://results.pre-commit.ci/latest/github/pypa/pyproject-metadata/main\n[pre-commit-badge]:         https://results.pre-commit.ci/badge/github/pypa/pyproject-metadata/main.svg\n[codecov-link]:             https://codecov.io/gh/pypa/pyproject-metadata\n[codecov-badge]:            https://codecov.io/gh/pypa/pyproject-metadata/branch/main/graph/badge.svg?token=9chBjS1lch\n[pypi-link]:                https://pypi.org/project/pyproject-metadata/\n[pypi-version]:             https://badge.fury.io/py/pyproject-metadata.svg\n[rtd-link]:                 https://pep621.readthedocs.io/en/latest/?badge=latest\n[rtd-badge]:                https://readthedocs.org/projects/pep621/badge/?version=latest\n<!-- prettier-ignore-end -->\n\n",
+        "description_content_type": "text/markdown",
+        "author_email": "Filipe Laíns <lains@riseup.net>",
+        "classifier": [
+          "Programming Language :: Python :: 3",
+          "Programming Language :: Python :: 3 :: Only",
+          "Programming Language :: Python :: 3.8",
+          "Programming Language :: Python :: 3.9",
+          "Programming Language :: Python :: 3.10",
+          "Programming Language :: Python :: 3.11",
+          "Programming Language :: Python :: 3.12",
+          "Programming Language :: Python :: 3.13",
+          "Programming Language :: Python :: 3.14",
+          "Programming Language :: Python :: 3.15"
+        ],
+        "requires_dist": [
+          "packaging>=23.2"
+        ],
+        "requires_python": ">=3.8",
+        "project_url": [
+          "changelog, https://pep621.readthedocs.io/en/stable/changelog.html",
+          "documentation, https://pep621.readthedocs.io/en/stable/",
+          "homepage, https://github.com/pypa/pyproject-metadata"
+        ]
+      }
+    }
+  ],
+  "environment": {
+    "implementation_name": "cpython",
+    "implementation_version": "3.11.18",
+    "os_name": "posix",
+    "platform_machine": "x86_64",
+    "platform_release": "6.6.87.2-microsoft-standard-WSL2",
+    "platform_system": "Linux",
+    "platform_version": "#1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025",
+    "python_full_version": "3.11.18",
+    "platform_python_implementation": "CPython",
+    "python_version": "3.11",
+    "sys_platform": "linux"
+  }
+}

@@ -1,0 +1,9 @@
+▲ Next.js 16.4.5
+- Local:         http://127.0.0.1:18123
+- Network:       http://127.0.0.1:18123
+✓ Ready in 305ms
+✓ Running next.config.js took 24ms
+⨯ internal image response failed for /brand/color-logo.png 404
+⨯ internal image response failed for /brand/color-word.png 404
+⨯ internal image response failed for /brand/color-logo.png 404
+⨯ internal image response failed for /brand/color-word.png 404

@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import secrets
 import threading
 
 
@@ -120,11 +121,112 @@ class SkillPermissions:
             if os.path.exists(name):
                 os.unlink(name)
 
+    def _withdrawal(self, owner, workspace, scope, *, rotate=False):
+        # A re-grant authorizes new work only. Keep an opaque cancellation
+        # marker separate from existing permission records and chat content.
+        path = self.root / "withdrawals" / _digest(owner) / _digest(workspace) / _digest(scope)
+        if path.resolve() != path:
+            raise ValueError("invalid withdrawal path")
+        if rotate:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fd, name = tempfile.mkstemp(dir=path.parent, prefix=".withdraw-")
+            try:
+                with os.fdopen(fd, "w", encoding="ascii") as stream:
+                    stream.write(secrets.token_hex(16))
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(name, path)
+            finally:
+                if os.path.exists(name):
+                    os.unlink(name)
+        try:
+            token = path.read_text(encoding="ascii")
+        except FileNotFoundError:
+            return None
+        if not re.fullmatch("[a-f0-9]{32}", token):
+            raise ValueError("invalid withdrawal record")
+        return token
+
+    def job_decision(self, owner, workspace, chat, skill, *, scheduled=False):
+        with _LOCK:
+            decision = self.evaluate(owner, workspace, chat, skill, scheduled=scheduled)
+            scopes = [skill.key(), _digest(chat) + skill.key()]
+            if decision.reason == "workspace trusts all installed skills":
+                scopes.append("all")
+            if decision.reason == "trusted verified source":
+                scopes.append("source-" + _digest(skill.verified_source))
+            return decision, [self._withdrawal(owner, workspace, scope) for scope in scopes]
+
+    @staticmethod
+    def _pause_key(operation):
+        if operation not in CAPABILITIES:
+            raise ValueError("unknown worker operation")
+        return _digest("camus:paused-worker-operation:" + operation)
+
+    def paused_operations(self, owner, workspace):
+        with _LOCK:
+            choices = self._load(owner, workspace)["workspace"]
+            return sorted(op for op in CAPABILITIES if choices.get(self._pause_key(op)) is False)
+
+    def set_worker_pause(self, owner, workspace, operation, paused):
+        """Apply a veto only. Restoring it cannot grant an operation."""
+        key = self._pause_key(operation)
+        with _LOCK:
+            state = self._load(owner, workspace)
+            if (state["workspace"].get(key) is False) == paused:
+                return
+            # Rotate first. Even a failed write cannot revive pending work.
+            self._withdrawal(owner, workspace, key, rotate=True)
+            if paused:
+                state["workspace"][key] = False
+            else:
+                state["workspace"].pop(key, None)
+            self._save(state)
+
+    def agent_decision(self, owner, workspace, chat, skill, path, *, scheduled):
+        """A delegated exception can narrow an existing grant or answer a prompt.
+
+        The original version block and chat refusal always win. Use a separate
+        policy key per engine, chain, activation and schedule. No new file schema.
+        """
+        with _LOCK:
+            base, stamps = self.job_decision(owner, workspace, chat, skill, scheduled=scheduled)
+            identity = hashlib.sha256(json.dumps(
+                [path, skill.verified_source, stamps[0], self._withdrawal(owner, workspace, "delegations")],
+                separators=(",", ":")).encode()).hexdigest()
+            scoped = ReviewedSkill("delegation-" + identity, skill.version, skill.capabilities)
+            state = self._load(owner, workspace)
+            for operation in sorted(skill.capabilities):
+                key = self._pause_key(operation)
+                if state["workspace"].get(key) is False:
+                    return Decision("denied", frozenset(), "worker operation paused"), stamps, scoped, True
+                marker = self._withdrawal(owner, workspace, key)
+                if marker is not None:
+                    stamps.append(marker)
+            here = self.chat_choice(state, chat, scoped)
+            global_choice = state["workspace"].get(scoped.key())
+            if base.status == "denied":
+                return base, stamps, scoped, True
+            choice, extra = self.job_decision(owner, workspace, chat, scoped, scheduled=scheduled)
+            if here is not False and global_choice is not False and (base.status == "approved" or
+                    (global_choice is None and here is None)):
+                return base, stamps + [v for v in extra if v is not None], scoped, False
+            # Ignore a chat-only grant for an unattended invocation.
+            if choice.status == "approved":
+                choice = Decision("approved", skill.capabilities, "agent " + choice.reason)
+            return choice, stamps + [identity] + extra, scoped, False
+
+    def reset_delegations(self, owner, workspace):
+        with _LOCK:
+            self._withdrawal(owner, workspace, "delegations", rotate=True)
+
     def set_trust_all(self, owner: str, workspace: str, enabled: bool) -> None:
         if type(enabled) is not bool:
             raise ValueError("trust setting must be boolean")
         with _LOCK:
             state = self._load(owner, workspace)
+            if state["trustAll"] and not enabled:
+                self._withdrawal(owner, workspace, "all", rotate=True)
             state["trustAll"] = enabled
             self._save(state)
 
@@ -138,27 +240,79 @@ class SkillPermissions:
             if enabled:
                 sources.add(source)
             else:
+                if source in sources:
+                    self._withdrawal(owner, workspace, "source-" + _digest(source), rotate=True)
                 sources.discard(source)
             state["trustedSources"] = sorted(sources)
             self._save(state)
 
+    def publisher_changed(self, owner, workspace, repository):
+        """Retire pending reviews after a verified change, without editing grants."""
+        with _LOCK:
+            self._withdrawal(owner, workspace, "publisher-" + _digest(repository), rotate=True)
+
+    def package_review(self, owner, workspace, repository, pins, grant):
+        """Only changes relevant to this package should invalidate its review."""
+        with _LOCK:
+            state = self._load(owner, workspace)
+            def marker(key):
+                return self._withdrawal(owner, workspace, key)
+            return [state["trustAll"], marker("all"),
+                    marker("publisher-" + _digest(repository)) if repository else None,
+                    [[pin, pin in state["trustedSources"], marker("source-" + _digest(pin))]
+                     for pin in sorted(set(filter(None, pins)))],
+                    [grant.key(), state["workspace"].get(grant.key()), marker(grant.key())] if grant else None]
+
+    def trusted_source_receipts(self, owner, workspace):
+        """A removal permanently retires outstanding reviews, even after reapproval."""
+        with _LOCK:
+            state = self._load(owner, workspace)
+            return [(source, self._withdrawal(owner, workspace, "source-" + _digest(source)))
+                    for source in state["trustedSources"]]
+
+    def review_state(self, owner, workspace):
+        with _LOCK:
+            return self._load(owner, workspace), self._withdrawal(owner, workspace, "review")
+
+    def rotate_review(self, owner, workspace):
+        with _LOCK:
+            self._withdrawal(owner, workspace, "review", rotate=True)
+
+    @staticmethod
+    def chat_choice(state, chat, skill):
+        return state["chats"].get(_digest(chat), {}).get(skill.key())
+
+    def is_revoked(self, owner, workspace, skill):
+        with _LOCK:
+            return self._load(owner, workspace)["workspace"].get(skill.key()) is False
+
+    def reset_workspace(self, owner, workspace, skill):
+        with _LOCK:
+            state = self._load(owner, workspace)
+            key = skill.key()
+            self._withdrawal(owner, workspace, key, rotate=True)
+            state["workspace"].pop(key, None)
+            self._save(state)
+
     def decide(
-        self, owner: str, workspace: str, chat: str, skill: ReviewedSkill, choice: str
+        self, owner: str, workspace: str, chat: str | None, skill: ReviewedSkill, choice: str
     ) -> None:
         """Record an explicit user interaction, never an implicit model choice."""
-        chat_key = _digest(chat)
+        chat_key = None if chat is None and choice == "always-allow" else _digest(chat)
         key = skill.key()
         if choice not in ("allow", "always-allow", "not-now"):
             raise ValueError("unknown permission choice")
         with _LOCK:
             state = self._load(owner, workspace)
-            chat_grants = state["chats"].setdefault(chat_key, {})
+            chat_grants = state["chats"].setdefault(chat_key, {}) if chat_key else {}
             if choice == "always-allow":
                 state["workspace"][key] = True
                 chat_grants.pop(key, None)
             else:
                 # A denial is remembered in this chat until the user explicitly
                 # reconsiders. It can override prior trust or a workspace grant.
+                if choice == "not-now":
+                    self._withdrawal(owner, workspace, chat_key + key, rotate=True)
                 chat_grants[key] = choice == "allow"
             self._save(state)
 
@@ -167,18 +321,17 @@ class SkillPermissions:
         with _LOCK:
             state = self._load(owner, workspace)
             key = skill.key()
+            self._withdrawal(owner, workspace, key, rotate=True)
             state["workspace"][key] = False
             for grants in state["chats"].values():
                 grants.pop(key, None)
             self._save(state)
 
     def evaluate(
-        self, owner: str, workspace: str, chat: str, skill: ReviewedSkill
+        self, owner: str, workspace: str, chat: str, skill: ReviewedSkill, *, scheduled=False
     ) -> Decision:
         chat_key = _digest(chat)
         key = skill.key()
-        if not skill.capabilities:
-            return Decision("approved", frozenset(), "no privileged capability requested")
         with _LOCK:
             state = self._load(owner, workspace)
             if state["workspace"].get(key) is False:
@@ -186,7 +339,9 @@ class SkillPermissions:
             chat_choice = state["chats"].get(chat_key, {}).get(key)
             if chat_choice is False:
                 return Decision("denied", frozenset(), "not now")
-            if chat_choice is True:
+            if not skill.capabilities:
+                return Decision("approved", frozenset(), "no privileged capability requested")
+            if chat_choice is True and not scheduled:
                 return Decision("approved", skill.capabilities, "chat approval")
             if state["workspace"].get(key) is True:
                 return Decision("approved", skill.capabilities, "workspace approval")

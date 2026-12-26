@@ -1,0 +1,50 @@
+{
+  "profile": "complete-original-default-pytest-paths-on-approved-service-dependencies",
+  "passed": 13750,
+  "failed": 0,
+  "skipped": 136,
+  "collectionErrors": 0,
+  "subtestsPassed": 31,
+  "exitCode": 0,
+  "failedTests": [],
+  "defaultTestPaths": [
+    "tests",
+    "deeptutor/learning/tests"
+  ],
+  "legacyLearningTestFiles": 31,
+  "noOriginalTestsAlteredOrFiltered": true,
+  "limits": "Complete original unit-suite run passes with 136 original conditional skips. Configured service/database/real-model/hardware acceptance and full parity remain separate; this does not establish all 25 runtime modules.",
+  "correctedHarnessTargetedChecks": {
+    "passed": 4,
+    "failed": 0,
+    "exitCode": 0,
+    "fixes": [
+      "git archive scoped core.autocrlf=false/core.eol=lf",
+      "explicit exec tmpfs in contained test runner"
+    ],
+    "upstreamSourceAndTestsModified": false
+  },
+  "historicalFullRun": {
+    "passed": 13745,
+    "failed": 5,
+    "skipped": 136,
+    "collectionErrors": 0,
+    "subtestsPassed": 31,
+    "exitCode": 1,
+    "failedTests": [
+      "tests/scripts/test_pre_commit_hook.py::test_hook_stops_when_repo_hygiene_fails",
+      "tests/services/parsing/test_mineru_local_failures.py::test_backend_maps_every_reason_to_a_distinct_error",
+      "tests/services/parsing/test_mineru_process_lifecycle.py::test_empty_member_snapshot_rechecks_group_existence[True-darwin]",
+      "tests/tools/test_mineru.py::test_local_cli_probe_configured_path_takes_precedence",
+      "tests/tools/test_mineru_models.py::test_resolver_prefers_configured_cli_sibling"
+    ]
+  },
+  "isolatedDevelopmentTestImage": "sha256:25c4bac9087278f417018485fb9307b171640a8a308aa06694a79f4c3b0650c3",
+  "realPsAndLibproc2": {
+    "version": "2:4.0.4-9",
+    "ownerApproved": true,
+    "exactSignedHashesVerified": true,
+    "maintenanceHooksNotExecuted": true,
+    "applicationImageChanged": false
+  }
+}

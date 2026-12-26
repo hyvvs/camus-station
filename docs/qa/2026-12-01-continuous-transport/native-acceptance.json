@@ -1,0 +1,16 @@
+{
+  "singleOrigin": "http://shell.localhost:18105",
+  "targetSessionsRequired": false,
+  "nativeOwnerApis": true,
+  "nativeWorkspaceWrite": true,
+  "originalBrowserAuthorizationReplaced": true,
+  "nativeWsSyntheticTurns": 2,
+  "nativeTranscriptReadback": true,
+  "independentWorkspaceScopes": true,
+  "wrongScopeStatus": 404,
+  "reload": true,
+  "ssoHandoffs": 0,
+  "nativeCredentialInBrowser": false,
+  "callerWsTokenDenied": true,
+  "limit": "Transport and native persistence acceptance; persistent shared UI, native styling/route guards, jobs and full feature parity remain unaccepted."
+}

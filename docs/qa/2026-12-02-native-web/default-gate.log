@@ -1,0 +1,76 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.75kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [assets 1/7] FROM docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9
+#5 resolve docker.io/library/camus-continuous-input-tutor:618ce8eb495f@sha256:618ce8eb495fc61d01c4092f408e258254d166baf4f8f5cd0d72a927fbb6d0e9 0.1s done
+#5 DONE 0.1s
+
+#6 [stage-1 1/8] FROM docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c
+#6 resolve docker.io/library/camus-native-office-personal-api:probe@sha256:fc1eb1a0b0589071e52856b0c636ccfaeaf14d45be2ad84b4fabccbecab8d50c 0.1s done
+#6 DONE 0.1s
+
+#7 [internal] load build context
+#7 transferring context: 215.43kB 0.1s done
+#7 DONE 0.1s
+
+#8 [assets 4/7] COPY web/ /app/web/
+#8 CACHED
+
+#9 [assets 6/7] COPY collect_native_web_notices.cjs /tmp/collect_native_web_notices.cjs
+#9 CACHED
+
+#10 [assets 7/7] RUN --network=default sha256sum -c /tmp/accepted-web-lock.sha256     && node /tmp/collect_native_web_notices.cjs     && npm run build     && node -e "const f=require('fs'),c=require('crypto'),a=JSON.parse(f.readFileSync('/tmp/accepted-fonts.json')),p='/app/web/.next/static/media/'; const b=f.readdirSync(p).filter(n=>/\\.woff2?$/.test(n)).map(n=>c.createHash('sha256').update(f.readFileSync(p+n)).digest('hex')).sort(); require('assert/strict').deepEqual(b,a); if(!b.length)throw Error('Missing original fonts'); f.copyFileSync('/tmp/accepted-fonts.json','/tmp/camus-web-notices/fonts.json'); console.log('PASS every original font byte matches the immutable accepted native build')"
+#10 CACHED
+
+#11 [stage-1 3/8] COPY --from=assets /app/web/.next/standalone /native-web-source/web/.next/standalone
+#11 CACHED
+
+#12 [stage-1 5/8] COPY --from=assets /app/web/public /native-web-source/web/public
+#12 CACHED
+
+#13 [assets 5/7] COPY deeptutor/__version__.py /app/deeptutor/__version__.py
+#13 CACHED
+
+#14 [stage-1 4/8] COPY --from=assets /app/web/.next/static /native-web-source/web/.next/static
+#14 CACHED
+
+#15 [assets 2/7] WORKDIR /app/web
+#15 CACHED
+
+#16 [assets 3/7] RUN sha256sum package-lock.json > /tmp/accepted-web-lock.sha256     && node -e "const f=require('fs'),c=require('crypto'),p='/app/web/.next/static/media/'; f.writeFileSync('/tmp/accepted-fonts.json',JSON.stringify(f.readdirSync(p).filter(n=>/\\.woff2?$/.test(n)).map(n=>c.createHash('sha256').update(f.readFileSync(p+n)).digest('hex')).sort()))"
+#16 CACHED
+
+#17 [stage-1 2/8] COPY . /native-web-source/
+#17 CACHED
+
+#18 [stage-1 6/8] COPY --from=assets /tmp/camus-web-notices /usr/share/licenses/camus-native-web
+#18 CACHED
+
+#19 [stage-1 7/8] RUN --network=none test "0" = "1"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/     && rm -rf /native-web-source /tmp/native-web-wheels
+#19 ERROR: process "/bin/sh -c test \"$CAMUS_PERSONAL_WEB\" = \"1\"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/     && rm -rf /native-web-source /tmp/native-web-wheels" did not complete successfully: exit code: 1
+------
+ > [stage-1 7/8] RUN --network=none test "0" = "1"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/     && rm -rf /native-web-source /tmp/native-web-wheels:
+------
+Dockerfile:27
+--------------------
+  26 |     COPY --from=assets /tmp/camus-web-notices /usr/share/licenses/camus-native-web
+  27 | >>> RUN --network=none test "$CAMUS_PERSONAL_WEB" = "1" \
+  28 | >>>     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py \
+  29 | >>>     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/ \
+  30 | >>>     && rm -rf /native-web-source /tmp/native-web-wheels
+  31 |     WORKDIR /app
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c test \"$CAMUS_PERSONAL_WEB\" = \"1\"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /native-web-source/install_native_web.py     && cp /native-web-source/LICENSE /native-web-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/camus-native-web/     && rm -rf /native-web-source /tmp/native-web-wheels" did not complete successfully: exit code: 1

@@ -107,6 +107,62 @@ class SkillChats:
             raise ValueError("invalid skill-chat storage record")
         return record
 
+    def _job_path(self, owner, workspace, chat_id, engine, job_id):
+        if engine not in ("tutor", "classroom") or not isinstance(job_id, str) or not job_id:
+            raise ValueError("invalid skill job")
+        self._read(owner, workspace, chat_id)
+        path = self._directory(owner, workspace) / "jobs" / chat_id / engine / _key(job_id, "job")
+        if path.resolve() != path:
+            raise ValueError("invalid skill job storage")
+        return path
+
+    def check_request(self, owner, workspace, chat_id, engine, job_id):
+        """Review cannot create a receipt or admit a cancelled job."""
+        with _LOCK:
+            path = self._job_path(owner, workspace, chat_id, engine, job_id)
+            cancelled = path.with_suffix(".cancelled")
+            if cancelled.is_symlink() or cancelled.exists():
+                raise RevisionConflict("skill job cancelled")
+            return path.exists()
+
+    def cancel_job(self, owner, workspace, chat_id, engine, job_id):
+        """Keep cancellation across worker restarts, including before first admission."""
+        with _LOCK:
+            path = self._job_path(owner, workspace, chat_id, engine, job_id)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with path.with_suffix(".cancelled").open("xb") as stream:
+                    os.fsync(stream.fileno())
+            except FileExistsError:
+                pass
+
+    def check_job(self, owner, workspace, chat_id, engine, job_id, pin, *, resume=False):
+        """Keep the original opaque pin even when a worker loses its in-memory state."""
+        if engine not in ("tutor", "classroom") or not re.fullmatch("[a-f0-9]{64}", pin):
+            raise ValueError("invalid skill job")
+        with _LOCK:
+            path = self._job_path(owner, workspace, chat_id, engine, job_id)
+            cancelled = path.with_suffix(".cancelled")
+            if cancelled.is_symlink() or cancelled.exists():
+                raise RevisionConflict("skill job cancelled")
+            if resume:
+                if not path.is_file() or path.read_text(encoding="ascii") != pin:
+                    raise RevisionConflict("missing or changed skill job")
+                return
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                # A torn checkpoint is deliberately unusable. Never overwrite an
+                # existing pin with the latest selection on worker recovery.
+                with path.open("x", encoding="ascii") as stream:
+                    stream.write(pin)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+            except FileExistsError:
+                if path.read_text(encoding="ascii") != pin:
+                    raise RevisionConflict("skill selection changed since this job started")
+            if cancelled.exists():
+                raise RevisionConflict("skill job cancelled")
+
     def _write(self, record: dict[str, Any]) -> None:
         path = self._path(record["ownerId"], record["workspaceId"], record["chatId"])
         path.parent.mkdir(parents=True, exist_ok=True)

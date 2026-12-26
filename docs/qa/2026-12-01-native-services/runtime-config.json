@@ -1,0 +1,12 @@
+{
+  "baseImage": "sha256:4e02ef48cd240e02bda310f0043c4e75aeee8fad872de1c8f0a1f12d69006bf5",
+  "serviceImage": "sha256:0a798eb319aea3187045805a1a03f74b1870c0682da599d97af36e0aa8a3bb09",
+  "runtimeConfigurationUnchanged": true,
+  "comparedFields": [
+    "Env",
+    "Cmd",
+    "Entrypoint",
+    "User",
+    "WorkingDir"
+  ]
+}

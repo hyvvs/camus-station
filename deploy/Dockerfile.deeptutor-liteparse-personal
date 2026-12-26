@@ -1,0 +1,14 @@
+# Explicit personal/development original parser profile, no default owner update.
+ARG NATIVE_SERVICE_IMAGE=camus-native-services-personal-api:probe@sha256:0a798eb319aea3187045805a1a03f74b1870c0682da599d97af36e0aa8a3bb09
+FROM ${NATIVE_SERVICE_IMAGE}
+ARG CAMUS_PERSONAL_LITEPARSE=0
+USER root
+COPY . /liteparse-source/
+RUN --network=none test "$CAMUS_PERSONAL_LITEPARSE" = "1" \
+    && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /liteparse-source/install_native_liteparse.py \
+    && mkdir -p /usr/share/licenses/camus-native-liteparse \
+    && cp -R /liteparse-source/notices/. /usr/share/licenses/camus-native-liteparse/ \
+    && cp /liteparse-source/dependency-inputs.json /usr/share/licenses/camus-native-liteparse/ \
+    && rm -rf /liteparse-source /tmp/native-liteparse-wheels
+WORKDIR /app
+USER deeptutor

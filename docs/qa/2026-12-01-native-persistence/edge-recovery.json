@@ -1,0 +1,13 @@
+{
+  "beforeRun": "cbdc669191",
+  "beforeReadStatus": 502,
+  "afterRun": "e0dd7d318e",
+  "afterExit": 0,
+  "readAndAuthAttemptsEachEngine": 3,
+  "receivedPostAttemptsEachEngine": 1,
+  "permanentReadFailureBoundSeconds": 3,
+  "featureOffAndOnPassed": true,
+  "queryBodyRangeDownloadSseWsPreserved": true,
+  "installedProxyReloaded": false,
+  "caddyfileSha256": "69923d9555096a07953343fbdeb9d5e267a40aac07aaad2f4861134ade2018c6"
+}

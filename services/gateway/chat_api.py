@@ -4,12 +4,14 @@ from __future__ import annotations
 import asyncio
 import copy
 import hashlib
+import hmac
 import re
 from urllib.parse import quote
 from typing import Literal
 import io
 import json
 import zipfile
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -24,9 +26,10 @@ from deeptutor_client import (
 from skill_archives import inspect_zip
 from skill_chats import ChatNotFound, RevisionConflict, SkillChats
 from skill_registry import ReviewedImport, SkillRegistry, SkillNotFound
+from skill_access import check_launch
 from skill_permissions import ReviewedSkill, SkillPermissions
 from skill_preferences import SkillPreferences
-from skill_turns import ReviewedManifest, SkillTurns, SelectionError
+from skill_turns import ReviewedManifest, SkillTurns, SelectionError, SkillDispatch
 
 WORKSPACE = "personal"
 SKILL = "socratic-tutor"
@@ -83,8 +86,9 @@ def make_chat_router(require_session, require_csrf):
             raise HTTPException(409, "The installed skill differs from its reviewed source.")
         return prompt_body(source.decode("utf-8"))
 
-    async def ensure_installed(registry, owner, tutor):
+    async def ensure_installed(registry, owner, tutor, policy, chat_id="workspace"):
         async with install_lock:
+            created = False
             try:
                 row = registry.detail(owner, SKILL, workspace=WORKSPACE)
             except SkillNotFound:
@@ -101,10 +105,17 @@ def make_chat_router(require_session, require_csrf):
                     reviewed_license_files=("LICENSE.md",), reviewed_by="owner-vertical-slice",
                     decision_ref="OWNER-2026-11-29-SOCRATIC", approved=True)
                 registry.install(owner, payload, review)
+                created = True
                 row = registry.detail(owner, SKILL, workspace=WORKSPACE)
             version = row["versionRef"]
+            if not created and not row["enabled"]:
+                raise HTTPException(409, "Enable Socratic tutor in Skills before starting a new session.")
             body = verified(registry, owner, version)
+            check_launch(policy, owner, chat_id, version)
             await tutor.ensure_starter(body)
+            check_launch(policy, owner, chat_id, version)
+            if registry.detail(owner, SKILL, workspace=WORKSPACE) != row:
+                raise HTTPException(409, "This installation changed. Review it in Skills.")
             if not row["enabled"]:
                 registry.set_enabled(owner, WORKSPACE, SKILL, True,
                                      expected_revision=row["enablementRevision"])
@@ -121,7 +132,7 @@ def make_chat_router(require_session, require_csrf):
         owner = principal.owner_id
         tutor = native(request, principal)
         try:
-            version = await ensure_installed(registry, owner, tutor)
+            version = await ensure_installed(registry, owner, tutor, permissions)
         except (httpx.HTTPError, TutorUnavailable, ValueError):
             raise HTTPException(503, "The tutor or reviewed starter is unavailable.") from None
         # A local archive digest identifies the stored exact bytes; the
@@ -132,22 +143,60 @@ def make_chat_router(require_session, require_csrf):
         return row_public(turns.create_chat(owner, WORKSPACE, skill_id=SKILL))
 
     def href(request,sid):
+        if request.app.state.gateway_config.continuous_frontend:
+            return "/chat/"+sid+"?dt_workspace="
         origin=request.app.state.gateway_config.target_origins["tutor"]
         return origin+"/gateway/auth/sso/start?target=tutor&dest="+quote("chat/"+sid,safe="")
 
-    def projected(registry,owner,row):
-        result=[]
+    def projected(registry,owner,row,policy):
+        result, receipts = [], []
         for binding in row["bindings"]:
             if binding["skillId"]!=SKILL:raise HTTPException(409,"This conversation skill needs its native adapter")
-            body=verified(registry,owner,binding["versionRef"])
+            if binding["status"] == "active":
+                current = registry.detail(owner, SKILL, workspace=WORKSPACE)
+                if not current["enabled"] or current["versionRef"] != binding["versionRef"]:
+                    raise HTTPException(409, "This conversation’s skill is no longer enabled at its saved version.")
+                skill = ReviewedSkill(SKILL, binding["versionRef"], frozenset(), starter_pack=True)
+                decision, stamps = policy.job_decision(owner, WORKSPACE, row["chatId"], skill)
+                if decision.status != "approved":
+                    raise HTTPException(409, "Socratic tutor is blocked. Review skill permissions to continue.")
+                receipts.append((current["installationId"], current["enablementRevision"], stamps))
+                body=verified(registry,owner,binding["versionRef"])
+            else:
+                # A paused projection never loads a body. Keep pause and detach
+                # available even after removal of the local package.
+                body=""
             from deeptutor_client import SOCRATIC_NATIVE
             result.append({**binding,"nativeName":SOCRATIC_NATIVE,"bodySha256":hashlib.sha256(body.encode()).hexdigest()})
-        return result
+        return result, receipts
 
-    async def project(request,principal,row):
-        registry,chats,_,_=stores(request)
+    async def project(request,principal,row,previous=None):
+        registry,chats,policy,_=stores(request)
         tutor=native(request,principal)
-        sid=await tutor.open_native(row,projected(registry,principal.owner_id,row),request.app.state.gateway_config.internal_secret)
+        secret = request.app.state.gateway_config.internal_secret
+        def snapshot():
+            if require_session(request).session_hash != principal.session_hash:
+                raise HTTPException(401, "Session changed. Reopen the conversation.")
+            try:
+                return projected(registry, principal.owner_id, row, policy)
+            except (SkillNotFound, OSError, ValueError):
+                raise HTTPException(409, "Review the installed skill in Skills. Your conversation is saved.") from None
+
+        bindings, receipts = snapshot()
+        sid = await tutor.open_native(row, bindings, secret)
+        try:
+            # Reapproval during the native call must not revive the older
+            # request. Compare withdrawal stamps and activation, not just IDs.
+            if snapshot() != (bindings, receipts):
+                raise HTTPException(409, "Skill access changed. Reopen this conversation.")
+        except HTTPException as error:
+            if (error.status_code == 409 and previous and previous.get("nativeSessionId") == sid
+                    and all(item["status"] == "paused" for item in previous["bindings"])):
+                # A failed resume/attach must not leave the native projection
+                # active while the original saved selection is still inactive.
+                passive, _ = projected(registry, principal.owner_id, previous, policy)
+                await tutor.open_native(previous, passive, secret)
+            raise
         chats.bind_upstream_session(principal.owner_id,WORKSPACE,row["chatId"],sid)
         return {**row_public(chats.get(principal.owner_id,WORKSPACE,row["chatId"])),"href":href(request,sid)}
 
@@ -163,7 +212,10 @@ def make_chat_router(require_session, require_csrf):
                 if value.nativeSessionId:
                     existing=next((row for row in chats.list(owner,WORKSPACE) if row.get("nativeSessionId")==value.nativeSessionId),None)
                     if existing:
-                        async with locks.setdefault((owner,existing["chatId"]),asyncio.Lock()):return await project(request,principal,existing)
+                        async with locks.setdefault((owner,existing["chatId"]),asyncio.Lock()):
+                            # A queued reopen must not undo a pause or removal
+                            # committed while another device held the lock.
+                            return await project(request,principal,chats.get(owner,WORKSPACE,existing["chatId"]))
                 tutor=native(request,principal)
                 # A browser cannot bind another account's session: native auth
                 # must first confirm this exact session via metadata-only GET.
@@ -187,13 +239,30 @@ def make_chat_router(require_session, require_csrf):
     @router.get("/native/{session_id}")
     def native_binding(session_id:str,request:Request,principal=Depends(require_session)):
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,160}",session_id):raise HTTPException(400,"Invalid conversation")
-        _,chats,_,_=stores(request)
+        registry,chats,policy,_=stores(request)
         rows=[row for row in chats.list(principal.owner_id,WORKSPACE) if row.get("nativeSessionId")==session_id]
-        return {"chat":row_public(rows[0]) if rows else None}
+        if not rows:
+            return {"chat":None}
+        result = row_public(rows[0])
+        for item in rows[0]["bindings"]:
+            if item["skillId"] == SKILL:
+                try:
+                    active = registry.detail(principal.owner_id, SKILL, workspace=WORKSPACE)
+                    if not active["enabled"] or active["versionRef"] != item["versionRef"]:
+                        raise ValueError
+                    verified(registry, principal.owner_id, item["versionRef"])
+                except (SkillNotFound, HTTPException, OSError, ValueError):
+                    result.update(blocked=True, unavailable=True)
+                    continue
+                try:
+                    check_launch(policy, principal.owner_id, result["chatId"], item["versionRef"])
+                except (HTTPException, OSError, ValueError):
+                    result["blocked"] = True
+        return {"chat":result}
 
     @router.post("/{chat_id}/binding")
     async def change_binding(chat_id:str,value:BindingChange,request:Request,principal=Depends(require_csrf)):
-        registry,chats,_,_=stores(request);owner=principal.owner_id
+        registry,chats,policy,_=stores(request);owner=principal.owner_id
         lock=locks.setdefault((owner,chat_id),asyncio.Lock())
         async with lock:
             try:
@@ -202,7 +271,7 @@ def make_chat_router(require_session, require_csrf):
                 proposed=copy.deepcopy(row)
                 if value.action=="attach":
                     if proposed["bindings"]:raise HTTPException(409,"A skill is already attached")
-                    version=await ensure_installed(registry,owner,native(request,principal))
+                    version=await ensure_installed(registry,owner,native(request,principal),policy,chat_id)
                     proposed["bindings"]=[{"skillId":SKILL,"versionRef":version,"status":"active"}]
                 else:
                     binding=next((b for b in proposed["bindings"] if b["skillId"]==SKILL),None)
@@ -212,7 +281,7 @@ def make_chat_router(require_session, require_csrf):
                 # Project first, then commit the canonical revision under the
                 # same per-chat lock used by legacy sends/opening. No transcript
                 # mutation or duplicate model turn is involved.
-                await project(request,principal,proposed)
+                await project(request,principal,proposed,previous=row)
                 changed=chats.change(owner,WORKSPACE,chat_id,revision=row["revision"],action=value.action,skill_id=SKILL,
                     version_ref=proposed["bindings"][0]["versionRef"] if value.action=="attach" else None)
                 return row_public(changed)
@@ -256,31 +325,63 @@ def make_chat_router(require_session, require_csrf):
                 raise HTTPException(409, "This conversation has no active Socratic skill.")
             version = active["versionRef"]
             body = verified(registry, owner, version)
+            skill = registry.detail(owner, SKILL, workspace=WORKSPACE)
+
+            def still_selected():
+                # This channel only sends an explicit skill. It must not
+                # inspect or depend on the learner profile.
+                try:
+                    latest = registry.detail(owner, SKILL, workspace=WORKSPACE)
+                    current = chats.get(owner, WORKSPACE, chat_id)
+                except (ChatNotFound, SkillNotFound, ValueError):
+                    return False
+                cookie = request.app.state.gateway_config.session_cookie
+                live = request.app.state.gateway_sessions.principal(request.cookies.get(cookie), principal.origin)
+                return (latest["enabled"] and latest["versionRef"] == version
+                        and latest["enablementRevision"] == skill["enablementRevision"]
+                        and current["revision"] == row["revision"]
+                        and live is not None and live.session_hash == principal.session_hash)
+
             resolver = lambda o, s, v: ReviewedManifest(MANIFEST, ReviewedSkill(s, v, frozenset(), starter_pack=True)) if (
                 o == owner and s == SKILL and v == version) else None
-            selection = SkillTurns(registry, chats, permissions, prefs, resolver).prepare_turn(
-                owner, WORKSPACE, chat_id, message.text)
-            if not any(s["skillId"] == SKILL and s["status"] == "approved" for s in selection["skills"]):
-                raise HTTPException(409, "This skill is not enabled for the conversation.")
+            turns = SkillTurns(registry, chats, permissions, prefs, resolver)
+            args = (owner, WORKSPACE, chat_id, message.text)
+            job = dict(engine="tutor", job_id=str(uuid.uuid4()))
+            try:
+                pin = turns.prepare_job(*args, **job)
+            except (SelectionError, SkillNotFound, ValueError, OSError):
+                raise HTTPException(409, "This skill needs review in Skills before continuing.") from None
             await tutor.ensure_starter(body)
+            if not still_selected():
+                raise HTTPException(409, "Conversation or skill changed. Reopen it before sending.")
         except HTTPException:
             lock.release()
             raise
-        except (httpx.HTTPError, TutorUnavailable, SelectionError, ValueError):
+        except (httpx.HTTPError, TutorUnavailable, SkillNotFound, SelectionError, ValueError):
             lock.release()
             raise HTTPException(503, "The tutor or reviewed skill is unavailable.") from None
         except BaseException:
             lock.release()
             raise
 
+        def before_send():
+            try:
+                turns.resume_job(*args, **job, pin=pin)
+            except (ChatNotFound, SkillNotFound, OSError, ValueError):
+                raise RevisionConflict("Skill changed before dispatch.") from None
+            if not still_selected():
+                raise RevisionConflict("Skill selection changed before dispatch.")
+
         async def events():
             try:
-                async for event in tutor.stream(text=message.text, active=True,
+                async for event in tutor.stream(text=message.text, active=True, before_send=before_send,
                                                 native_session_id=row.get("nativeSessionId")):
                     if event["type"] == "session":
                         chats.bind_upstream_session(owner, WORKSPACE, chat_id, event["sessionId"])
                     yield json.dumps(event, ensure_ascii=False) + "\n"
-            except (httpx.HTTPError, TutorUnavailable, WebSocketException, TimeoutError, ValueError, RevisionConflict):
+            except RevisionConflict:
+                yield json.dumps({"type": "error", "message": "Conversation or skill changed. Reopen it before sending."}) + "\n"
+            except (httpx.HTTPError, TutorUnavailable, WebSocketException, TimeoutError, ValueError):
                 yield json.dumps({"type": "error", "message": "The tutor connection ended. Check model settings and reload the conversation."}) + "\n"
             finally:
                 lock.release()
@@ -288,3 +389,84 @@ def make_chat_router(require_session, require_csrf):
                                  headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"})
 
     return router
+
+
+def register_skill_check(app):
+    """Private native worker check. Never expose a chat, a file or a grant."""
+    config = app.state.gateway_config
+    root = config.state_dir
+    registry = SkillRegistry(root / "skills")
+
+    def reviewed(owner, skill, version):
+        if (owner, skill) != (config.local_subject, SKILL):
+            return None
+        notice = registry.read(owner, SKILL, "LICENSE.md", version_ref=version, inherited_notice=True)
+        if (git_blob(registry.read(owner, SKILL, version_ref=version)) != SOCRATIC_BLOB
+                or git_blob(notice) != LICENSE_BLOB):
+            return None
+        return ReviewedManifest(MANIFEST, ReviewedSkill(SKILL, version, frozenset(), starter_pack=True))
+
+    app.state.skill_dispatch = SkillTurns(
+        registry, SkillChats(root / "skill-chats"), SkillPermissions(root / "skill-permissions"),
+        SkillPreferences(root / "skill-preferences"), reviewed, review_store=app.state.connection_vault)
+
+    @app.post("/internal/skills/check", include_in_schema=False)
+    def check(request: Request, value: dict):
+        config = request.app.state.gateway_config
+        secret = config.internal_secret
+        if not (config.local_workspace and len(secret) >= 32 and hmac.compare_digest(
+                secret.encode(), request.headers.get("x-gateway-internal-secret", "").encode())):
+            raise HTTPException(404, "Not found")
+        owner = config.local_subject
+        try:
+            schedule = value.get("schedule")
+            fields = {"chatId", "session", "bindings", "job", "pin"}
+            if schedule is not None:
+                if not isinstance(schedule, str) or not schedule.strip() or len(schedule) > 256:
+                    raise ValueError
+                fields.add("schedule")
+            if set(value) != fields:
+                raise ValueError
+            chat_id = value["chatId"]
+            sid = value["session"]
+            if not sid or not isinstance(value["job"], str) or not value["job"] or len(value["job"]) > 256:
+                raise ValueError
+            root = config.state_dir
+            chats = SkillChats(root / "skill-chats")
+            row = chats.get(owner, WORKSPACE, chat_id)
+            if row.get("nativeSessionId") != sid or len(row["bindings"]) != 1:
+                raise ValueError
+            binding, = row["bindings"]
+            if binding["skillId"] != SKILL or binding["status"] != "active":
+                raise ValueError
+            registry = SkillRegistry(root / "skills")
+            version = binding["versionRef"]
+            from deeptutor_client import SOCRATIC_NATIVE
+            body = prompt_body(registry.read(owner, SKILL, version_ref=version).decode())
+            notice = registry.read(owner, SKILL, "LICENSE.md", version_ref=version, inherited_notice=True)
+            expected = dict(binding, nativeName=SOCRATIC_NATIVE, bodySha256=hashlib.sha256(body.encode()).hexdigest())
+            if (value["bindings"] != [expected] or git_blob(notice) != LICENSE_BLOB or
+                    git_blob(registry.read(owner, SKILL, version_ref=version)) != SOCRATIC_BLOB):
+                raise ValueError
+
+            turns = app.state.skill_dispatch
+            # No learner message crosses the worker boundary. The canonical
+            # active binding, job and native session determine this selection.
+            scope = owner, WORKSPACE, chat_id
+            current = value["pin"]
+            if schedule is not None:
+                steps = (SkillDispatch(value["job"], "chat-reminder", SKILL, version, frozenset(), schedule),)
+                if current is None:
+                    current = turns.prepare_dispatch(*scope, engine="tutor", steps=steps)
+                else:
+                    turns.resume_dispatch(*scope, engine="tutor", steps=steps, pin=current)
+            elif current is None:
+                current = turns.prepare_job(*scope, "", engine="tutor", job_id=value["job"])
+            else:
+                turns.resume_job(*scope, "", engine="tutor", job_id=value["job"], pin=current)
+            if ((value["pin"] is not None and value["pin"] != current)
+                    or chats.get(owner, WORKSPACE, chat_id) != row):
+                raise ValueError
+        except (ChatNotFound, SkillNotFound, ValueError, TypeError, KeyError, OSError, TutorUnavailable):
+            raise HTTPException(409, "Skill access changed. Reopen Skills.") from None
+        return {"pin": current}

@@ -1,0 +1,18 @@
+Package: ninja-build
+Version: 1.12.1-1
+Installed-Size: 401
+Maintainer: Felix Geyer <fgeyer@debian.org>
+Architecture: amd64
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 13.1)
+Suggests: python3
+Description: small build system closest in spirit to Make
+Description-md5: 5ef1371c63de86fcf36c1ddc875d2f26
+Multi-Arch: foreign
+Homepage: https://ninja-build.org/
+Section: devel
+Priority: optional
+Filename: pool/main/n/ninja-build/ninja-build_1.12.1-1_amd64.deb
+Size: 142132
+MD5sum: d00406fa6137245b1b5d7af712fbe6d4
+SHA256: bc172ce9270bd6fcd6d5335a83ff9d3c7ba0d13ec624cfdfa1b5aa06901dc453
+

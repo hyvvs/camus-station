@@ -1,8 +1,17 @@
+import { SkillLibrary } from '../../components/skill-library.jsx';
+import { SETTINGS_ROUTES, settingsHref } from '../../lib/settings.mjs';
 import { Frame } from '../../components/frame.jsx';
 import { readConfig } from '../../lib/config.mjs';
 import { tutorLink } from '../../lib/navigation.mjs';
+export const dynamic = 'force-dynamic';
 export default function SkillsPage() {
   const config = readConfig();
+  if (config.continuousFrontend) {
+    const classroom = SETTINGS_ROUTES.find(row => row.id === "classroom-skills");
+    return <Frame config={config} active="skills">
+      <SkillLibrary classroomHref={settingsHref(classroom, config)} learningHref={tutorLink(config, "learning")}/>
+    </Frame>;
+  }
   return <Frame config={config} active="skills">
     <div className="page-heading"><p className="eyebrow">LEARNING TOOLS</p><h1>Skills</h1><p>Choose a learning method for your next conversation.</p></div>
     <div className="learning-grid">

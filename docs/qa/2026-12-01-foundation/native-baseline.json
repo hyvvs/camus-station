@@ -1,0 +1,48 @@
+{
+  "initial": {
+    "numTotalTests": 17308,
+    "numPassedTests": 16398,
+    "numFailedTests": 21,
+    "numPendingTests": 889,
+    "success": false
+  },
+  "focused": {
+    "numTotalTests": 28,
+    "numPassedTests": 28,
+    "numFailedTests": 0,
+    "numPendingTests": 0,
+    "success": true
+  },
+  "full": {
+    "numTotalTests": 17308,
+    "numPassedTests": 16419,
+    "numFailedTests": 0,
+    "numPendingTests": 889,
+    "success": true
+  },
+  "committedRunnerFocused": {
+    "numTotalTests": 28,
+    "numPassedTests": 28,
+    "numFailedTests": 0,
+    "numPendingTests": 0,
+    "success": true
+  },
+  "date": "2026-12-01",
+  "nativeSourceChanges": false,
+  "originalTimeoutsRetained": true,
+  "nativeLocalEnvLoaded": false,
+  "providerAndDatabaseCredentialsPassed": false,
+  "finalFullWorkers": 2,
+  "finalFocusedWorkers": 1,
+  "fullFileResults": {
+    "passed": 1265,
+    "skipped": 46,
+    "total": 1311
+  },
+  "classification": "Initial 16 script failures: Windows system Bash selected WSL shim and returned 127; remaining five failures were under full-suite concurrency, including timeout/cascaded material assertions. All 28 tests in those three files pass with Git Bash and one worker. Full suite passes with Git Bash and two workers. No engine/test behavior edited.",
+  "limits": [
+    "889 skips include database-dependent/integration cases; not full external-service, hardware, provider or all-feature acceptance.",
+    "DeepTutor frontend prior checkpoint: 1468 unit and 1407 Node tests plus typecheck passed; not rerun this checkpoint.",
+    "Full optional DeepTutor backend baseline remains incomplete."
+  ]
+}

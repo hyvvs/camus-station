@@ -1,0 +1,130 @@
+{
+  "status": "dependency-review-only-not-runtime-acceptance",
+  "files": [
+    {
+      "file": "final-resolution.json",
+      "sha256": "2c93d7daac940db220970e391f2b6ef85998a9c67588678e38f75f336cc5488e",
+      "bytes": 1340949
+    },
+    {
+      "file": "final-resolution-offline.log",
+      "sha256": "3eb6bbd268f969b7d7cfd3aeeffad0a049a035e64fa84d4e2dc977aa64d2fc7a",
+      "bytes": 31727
+    },
+    {
+      "file": "review-source-requirements.json",
+      "sha256": "63ac899402902b371cfe22f33568a09c6c928a96207a0ff322f02be43550f949",
+      "bytes": 351
+    },
+    {
+      "file": "final-wheel-requirements.txt",
+      "sha256": "fce5dfa89fa91419d4a51cdeed4357267a3d7cd95ed41b35fdcccfad4c13509f",
+      "bytes": 614
+    },
+    {
+      "file": "build-tool-resolution.json",
+      "sha256": "65a8006e38e9a79cd1ac67bb0530866292d04fa8426a259328d5f464b4f7c6b9",
+      "bytes": 17753
+    },
+    {
+      "file": "source-package-review.json",
+      "sha256": "6f080f37332ae81df25e4ac71c60a8c9602b5c63e942a919f2234e612703c3e4",
+      "bytes": 121009
+    },
+    {
+      "file": "system-package-metadata.txt",
+      "sha256": "2764a7ad5eba521b6f036ea7c435a777f8370326610c2ce446bc9dd7814b6812",
+      "bytes": 231477
+    },
+    {
+      "file": "system-metadata-update.log",
+      "sha256": "af43157e2958ff3631a4e6398858ec35c396196421de6771d7e64d37835a44c1",
+      "bytes": 587
+    },
+    {
+      "file": "system-runtime-simulation.log",
+      "sha256": "b69695d6f77e4e97c24cb7edbda781cfa894735921bd2f29a69670bbbc32d78e",
+      "bytes": 30470
+    },
+    {
+      "file": "system-build-simulation.log",
+      "sha256": "520aadd9f72ceb982a7eb52ece8fdfb8f837bf820c842594afae3704a5b933e8",
+      "bytes": 21815
+    },
+    {
+      "file": "system-maintainer-review.json",
+      "sha256": "f3e2b0b624f43d2d60e6db849d125a7dd81c9e283aaa1e472f6ca018fba8345d",
+      "bytes": 284
+    },
+    {
+      "file": "ninja-package-metadata.txt",
+      "sha256": "7df5c30599111e448501457f5077008a299a65e4ca5b53fa215cf047fd85742b",
+      "bytes": 600
+    },
+    {
+      "file": "ninja-metadata-update.log",
+      "sha256": "6c3d0ccf5f88c358849603014babbec5ca919098f73dba388012e802a30afa56",
+      "bytes": 587
+    },
+    {
+      "file": "ninja-simulation.log",
+      "sha256": "994f5331c2ff92eb46ccbd59ce26d6309ee312bcb3119ebe46aaf6e74e51874b",
+      "bytes": 557
+    },
+    {
+      "file": "pyav-binary-build-config.json",
+      "sha256": "e2937dd2c2e34e76dc262f1371c29fb624f3cef2ad54a1ce8c3c31cc01be427a",
+      "bytes": 643
+    },
+    {
+      "file": "pyav-bundled-libraries.json",
+      "sha256": "e90f65ebeee965d1ba229d2aff3d7f1f6ed30fcc2bbcf78516f81c9b9cd663d7",
+      "bytes": 6521
+    },
+    {
+      "file": "supplemental-primary-review.json",
+      "sha256": "e1f592f76bc8b001b18bdf9a5bf3890c6d4079de17c322d4721fa145fcbb10d6",
+      "bytes": 4524
+    },
+    {
+      "file": "supplemental-engine-model-notices.json",
+      "sha256": "83b0b271782b6522a9cca78e5e3fc6889823b69e0bcd151588af85b02aef5d25",
+      "bytes": 4522
+    },
+    {
+      "file": "cdla-license-supplement.json",
+      "sha256": "5ad2891c535d6e4245d6606efab486deb2c9c7a0f50a0b7d094be7cd9dfefe98",
+      "bytes": 209
+    },
+    {
+      "file": "docling-layout-heron-hf.json",
+      "sha256": "69331d3104ade3cf03b66628bc7bc89601148cc4b7430a793bd8af5ef5eeeed3",
+      "bytes": 2151
+    },
+    {
+      "file": "docling-models-hf.json",
+      "sha256": "bc41f5b297d5ff14efc880399ccebbdfe95f4738f2e9552cd24ae121202705d9",
+      "bytes": 2743
+    },
+    {
+      "file": "rapidocr-models-primary-tree.json",
+      "sha256": "58bb82e1bfe3f89ac9c810cc0fd2bb1141c2996b95feb381c5404a948693ec04",
+      "bytes": 115695
+    },
+    {
+      "file": "indexed-crlf-checks.log",
+      "sha256": "ef55cb501c901c7567a1ab70e426cadde9bfaa65ac1e81777e4056b511a4abf7",
+      "bytes": 121
+    },
+    {
+      "file": "indexed-lf-checks.log",
+      "sha256": "2fcfbd51c2da7c315ea2123dd719bb4220eca695ef867aa74638ececf1a4f094",
+      "bytes": 121
+    },
+    {
+      "file": "linux-offline-checks.log",
+      "sha256": "3484aa417c00c6cd52135a8ba9b0b3a08c82e4ca09cc5b8cbc610d14ca52e3df",
+      "bytes": 117
+    }
+  ]
+}

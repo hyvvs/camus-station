@@ -1,0 +1,34 @@
+{
+  "sourceBase": "09de0764b859999947ae0084368a8f3439bb445c",
+  "productionRun": "e94717a6db",
+  "productionExit": 0,
+  "documentImage": "sha256:4e02ef48cd240e02bda310f0043c4e75aeee8fad872de1c8f0a1f12d69006bf5",
+  "moduleCount": 13,
+  "installedOwnerModuleCount": 2,
+  "ownerInstallationChanged": false,
+  "defaultBuildRefusedWithoutExplicitOptIn": true,
+  "unitInputTests": 6,
+  "localPersonalUseOnly": true,
+  "fullBackendBaselineComplete": false,
+  "all118RequirementsRetained": true,
+  "evidenceHashes": {
+    "build.json": "079ca1d66935a947ba28a3d772f9a7fce6b12f9634591a1bafb9c0fcc301660c",
+    "calendar.json": "54ee7b7ed43643b50b8f8980b50ccab69281b111a0f83bf3da8d44e3ed508fff",
+    "continuous.json": "20434b870d5703a10cd27591151930197357c20dff7df6b3ca9603ca1c3ca95c",
+    "documents.json": "ad646e734819f29bf8a36e142667978b9aa0740db048fe053aa8ef67e5bed560",
+    "installed-baseline.json": "395a8ea5cfa52cae705513e271985caebac7913a028d0919793179d3b960a93e",
+    "modules.json": "01ed0c15a25e49945678f96635210b2d00e370adda1644d57f0a45f5ac0b0fa1",
+    "production.log": "63b005633edb101b2dd875b3208fb24362bc99719bf3d9bfb53b64bcdbcf2bfb",
+    "REVIEW.md": "9b669e657cebb5813048803bc878803cf03f159907d434aa2f50058f277ad4fc",
+    "runtime-config.json": "e0033f035be7c6abe1415ca4d29c9b83b92c3a032ea1edaa1efd1a2025d82f6b",
+    "source-baseline.json": "1964ca06871c65a905dc5be6f7f2b4907cebb9167ac878465d9831e4016b39be"
+  },
+  "sourceBaseline": {
+    "passed": 12793,
+    "failed": 67,
+    "skipped": 173,
+    "collectionErrors": 3,
+    "subtestsPassed": 31,
+    "exitCode": 1
+  }
+}

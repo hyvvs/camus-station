@@ -1,0 +1,392 @@
+{
+  "method": "Computed foreground vs 15 screenshot background samples per visible text rectangle",
+  "textRuns": 64,
+  "minimumRatio": 7.44,
+  "failures": [],
+  "results": [
+    {
+      "text": "Camus Station",
+      "minimumRatio": 7.44,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Workspace",
+      "minimumRatio": 10.37,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 11.98,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Search or jump to\u2026",
+      "minimumRatio": 9.99,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ctrl",
+      "minimumRatio": 9.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "\u21e7 P",
+      "minimumRatio": 9.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI settings",
+      "minimumRatio": 10.74,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Back to app",
+      "minimumRatio": 13.45,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Settings",
+      "minimumRatio": 13.44,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 12.15,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "General",
+      "minimumRatio": 11.02,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Appearance",
+      "minimumRatio": 11.29,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Classroom preferences",
+      "minimumRatio": 11.02,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "AI connections",
+      "minimumRatio": 11.04,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Learning",
+      "minimumRatio": 11.11,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Knowledge & files",
+      "minimumRatio": 10.94,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Media & web",
+      "minimumRatio": 10.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Agents & tools",
+      "minimumRatio": 10.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Agent connections",
+      "minimumRatio": 10.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "System",
+      "minimumRatio": 10.92,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Appearance",
+      "minimumRatio": 13.12,
+      "required": 3,
+      "pass": true
+    },
+    {
+      "text": "Customize the visual theme, learning text, and code blocks. Apply changes using ",
+      "minimumRatio": 10.76,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Themes",
+      "minimumRatio": 13.12,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "One palette across your workspace",
+      "minimumRatio": 10.76,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Create",
+      "minimumRatio": 12.9,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Import",
+      "minimumRatio": 12.89,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "System",
+      "minimumRatio": 13.1,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Follow your device",
+      "minimumRatio": 10.76,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Graphite",
+      "minimumRatio": 13.22,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Neutral charcoal",
+      "minimumRatio": 10.88,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Moonstone",
+      "minimumRatio": 13.24,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Midnight blue",
+      "minimumRatio": 10.86,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Ember",
+      "minimumRatio": 13.22,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Warm copper",
+      "minimumRatio": 10.94,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Glass",
+      "minimumRatio": 13.22,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Violet dusk",
+      "minimumRatio": 10.87,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Evergreen",
+      "minimumRatio": 13.22,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Forest glass",
+      "minimumRatio": 10.94,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Daylight",
+      "minimumRatio": 12.93,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Cool light glass",
+      "minimumRatio": 10.48,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Cream",
+      "minimumRatio": 12.89,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Warm light glass",
+      "minimumRatio": 10.61,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Customize theme",
+      "minimumRatio": 12.89,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Duplicate",
+      "minimumRatio": 12.89,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Export",
+      "minimumRatio": 13.0,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Glass and lighting",
+      "minimumRatio": 12.89,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Surface opacity",
+      "minimumRatio": 12.91,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "88",
+      "minimumRatio": 10.85,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "%",
+      "minimumRatio": 10.85,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Panel blur",
+      "minimumRatio": 13.24,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "1",
+      "minimumRatio": 10.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "px",
+      "minimumRatio": 10.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Navigation blur",
+      "minimumRatio": 13.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "2",
+      "minimumRatio": 10.56,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "px",
+      "minimumRatio": 10.58,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Dialog blur",
+      "minimumRatio": 13.0,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "4",
+      "minimumRatio": 10.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "px",
+      "minimumRatio": 10.68,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Background brightness",
+      "minimumRatio": 13.01,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "145",
+      "minimumRatio": 10.66,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "%",
+      "minimumRatio": 10.65,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "Background blur",
+      "minimumRatio": 12.91,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "0",
+      "minimumRatio": 10.75,
+      "required": 4.5,
+      "pass": true
+    },
+    {
+      "text": "px",
+      "minimumRatio": 10.73,
+      "required": 4.5,
+      "pass": true
+    }
+  ]
+}

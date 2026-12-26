@@ -1,0 +1,8 @@
+# Disposable acceptance only; first-party source/config are inside the images.
+# Test bootstrap remains an isolated synthetic mount, never owner/app data.
+services:
+  caddy:
+    image: ${COMBINED_PROXY_IMAGE:?}
+    volumes: !reset []
+  tutor:
+    volumes: !override ["./tests:/tests:ro"]

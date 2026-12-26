@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camus Station · Research review</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0 auto;padding:15px clamp(12px,3vw,60px);max-width:1800px;background:#181818;color:#e8e8e6;font:14px/1.4 system-ui,sans-serif}
+  header,nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+  header{margin-bottom:10px}
+  strong{font-size:16px;letter-spacing:-.4px;margin-right:8px}
+  small{font:12px monospace;color:#ccc;margin-right:auto}
+  button{font:inherit;background:transparent;color:#ccc;border:1px solid transparent;cursor:pointer;padding:7px 10px}
+  button:hover,header button{border-color:#555}
+  button[aria-pressed=true]{color:black;background:#fff}
+  :focus-visible{outline:2px solid white;outline-offset:1px}
+  figure{margin:12px 0;text-align:center}
+  figure img{display:block;width:auto;height:auto;max-height:max(63dvh,calc(100dvh - 166px));max-width:100%;margin:auto;border:1px solid #444}
+  figcaption{color:#bbb;margin:8px 0;font:12px monospace}
+</style>
+<header>
+  <strong>Camus Station</strong><small>Research / production screenshots</small>
+  <button aria-pressed="true" id="desktop">Desktop</button><button aria-pressed="false" id="phone">Phone</button>
+</header>
+<nav aria-label="Screen"></nav>
+<figure>
+  <a href="home-1440.png" aria-label="Open full-size capture"><img src="home-1440.png" alt="Camus Home"></a>
+  <figcaption aria-live="polite">Home · 1440 × 900</figcaption>
+</figure>
+<script>
+  const names={
+    home:'Home',connections:'Connections','tutor-connections':'Provider profiles',
+    'classroom-providers':'Classroom providers',chat:'Chat',skills:'Skills',library:'Library',
+    classroom:'Classroom',appearance:'Appearance',classic:'Classic',basin:'Basin'
+  };
+  const compact=new Set(['home','connections','tutor-connections','classroom-providers','chat','skills','library']);
+  const nav=document.querySelector('nav'), image=document.querySelector('img');
+  const desktop=document.getElementById('desktop'), phone=document.getElementById('phone');
+  let current='home', mobile=false;
+  for(const [key,label] of Object.entries(names)){
+    const button=document.createElement('button');
+    button.textContent=label;
+    button.dataset.key=key;
+    button.onclick=()=>show(key,mobile);
+    nav.append(button);
+  }
+  function show(key,small){
+    mobile=small;
+    current=small&&!compact.has(key)?'home':key;
+    desktop.setAttribute('aria-pressed',String(!mobile));
+    phone.setAttribute('aria-pressed',String(mobile));
+    for(const button of nav.children){
+      button.hidden=mobile&&!compact.has(button.dataset.key);
+      button.setAttribute('aria-pressed',String(button.dataset.key===current));
+    }
+    image.alt='Camus Station · '+names[current];
+    image.parentElement.href=image.src=current+(mobile?'-390.png':'-1440.png');
+    document.querySelector('figcaption').textContent=names[current]+(mobile?' · 390 × 844':' · 1440 × 900')+' · Open image for full size';
+  }
+  desktop.onclick=()=>show(current,false);
+  phone.onclick=()=>show(current,true);
+  show('home',false);
+</script>
+</html>

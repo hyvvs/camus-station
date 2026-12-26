@@ -2,4 +2,6 @@ node_modules/
 .next/
 .env*.local
 npm-debug.log*
-public/desktop/
+public/desktop/*
+!public/desktop/station.css
+!public/desktop/fonts/

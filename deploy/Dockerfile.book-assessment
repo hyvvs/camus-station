@@ -1,0 +1,20 @@
+# Build with the immutable local Tutor API input and an empty context.
+# Only this read of an optional legacy Book attribute differs from the pinned router.
+ARG TUTOR_API_BASE=camus-desktop-tutor-base:e73624c4cd3b796d
+FROM ${TUTOR_API_BASE}
+USER root
+RUN python -B - <<'PY'
+from hashlib import sha256
+from pathlib import Path
+router = Path("/app/deeptutor/api/routers/book.py")
+src = router.read_text(encoding="utf-8")
+if sha256(src.encode()).hexdigest() != "7ffbf95848337318b84b37c97cd9cd678323e3d280955291e3330ce7363bdac6":
+    raise ValueError("Book assessment router changed. Review the optional conversation fallback.")
+old = "                or book.chat_session_id\n"
+if src.count(old) != 1:
+    raise ValueError("Expected one legacy Book session lookup")
+updated = src.replace(old, '                or getattr(book, "chat_session_id", "")\n')
+compile(updated, str(router), "exec")
+router.write_text(updated, encoding="utf-8")
+PY
+USER deeptutor

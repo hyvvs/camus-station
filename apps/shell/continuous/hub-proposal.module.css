@@ -1,0 +1,62 @@
+.access {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px 10px;
+  min-width:0;
+  padding:6px 10px;
+  color:var(--text);
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+.access button { color:inherit; font:inherit; text-decoration:underline; cursor:pointer; }
+.access button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+/* Let the existing inline toolbar wrap as a group before its skill
+   badge squeezes the conversation title down to a single character. */
+@media (max-width:430px) {
+  :global(.dt-chat-head):has(.slot) > :global([class~="group/title"]) {
+    min-width:min(100%,96px);
+  }
+}
+.slot:is(:empty,[hidden]) { display:none; }
+.slot:global(.camus-skill-popover) { width:min(340px,calc(100vw - 40px)); }
+.slot > .offer { background:none; padding:2px; margin:0; border:none; }
+.offer {
+  display:flex;
+  align-items:center;
+  gap:4px 12px;
+  flex-wrap:wrap;
+  max-height:55dvh;
+  overflow:auto;
+  padding:10px;
+  margin:4px 0 8px;
+  color:var(--text);
+  font-size:13px;
+  overflow-wrap:anywhere;
+  border-radius:12px;
+  background:var(--quiet);
+  border:1px solid var(--rim);
+}
+.offer > div { display:flex; flex-wrap:wrap; gap:4px; }
+.offer > div > button { width:auto; padding:6px 10px; cursor:pointer; color:inherit; border-radius:8px; }
+.offer > div > button:first-child { background:var(--quiet); font-weight:550; }
+.offer > div > button:focus-visible { outline:2px solid currentColor; }
+.offer input { width:100%; min-width:0; flex:1 1 235px; color:inherit; font:inherit; box-sizing:border-box;
+  background:var(--quiet); padding:7px 9px; border:1px solid var(--rim); border-radius:8px; }
+.offer > select { max-width:100%; min-width:0; color:inherit; background:var(--quiet); font:inherit; }
+.offer input:focus-visible { outline:2px solid currentColor; }
+.preview { width:100%; min-width:0; max-height:8em; overflow:auto; white-space:pre-wrap; padding:8px; border-radius:8px; background:var(--quiet); }
+.offer button:disabled { opacity:.65; }
+.commands { font-size:13px; color:var(--text); overflow-wrap:anywhere; }
+.commands summary,.commands details button { display:block; padding:8px 12px; text-align:left; cursor:pointer; }
+.commands summary::after { content:" +"; }
+.commands details[open] summary::after { content:" −"; }
+.commands details button { width:100%; font-size:12px; }
+.commands details button:hover,.commands summary:hover { background:var(--quiet); }
+.commands details,.commands .offer { max-height:min(38dvh,310px); overflow:auto; overscroll-behavior:contain; }
+.commands:has(.offer) + :is(ul,[role="listbox"]) { display:none; }
+.commands .offer { background:var(--popover); margin-block:0; border:0; }
+.commands .offer > div > button:first-child { background:var(--quiet); font-weight:600; }
+.commands .offer > div > button:hover { color:var(--text); background:var(--rim); }
+.commands .offer input { scroll-margin-block:10px; }
+.commands details[open] { border-block:1px solid var(--rim); }

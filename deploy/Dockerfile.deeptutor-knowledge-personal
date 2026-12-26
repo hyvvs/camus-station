@@ -1,0 +1,15 @@
+# Explicit personal/development profile only; never publish this image.
+ARG DEEPTUTOR_DOCUMENT_IMAGE=camus-native-calendar-api:probe@sha256:69276ce5aa877ef3cc0c0812350939dc30dfe74983aac0331b07d6122426966f
+FROM ${DEEPTUTOR_DOCUMENT_IMAGE}
+ARG CAMUS_PERSONAL_DOCUMENTS=0
+LABEL org.camus.distribution="local-personal-development-only"
+USER root
+COPY . /document-source/
+RUN --network=none test "$CAMUS_PERSONAL_DOCUMENTS" = "1" \
+    && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /document-source/install_native_knowledge.py \
+    && mkdir -p /usr/share/licenses/camus-native-knowledge /usr/share/licenses/deeptutor \
+    && cp /document-source/NOTICES.txt /document-source/notice-inputs.json /usr/share/licenses/camus-native-knowledge/ \
+    && cp /document-source/LICENSE /document-source/THIRD_PARTY_NOTICES.md /usr/share/licenses/deeptutor/ \
+    && rm -rf /document-source /tmp/native-document-wheels
+WORKDIR /app
+USER deeptutor

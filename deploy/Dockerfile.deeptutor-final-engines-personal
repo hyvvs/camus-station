@@ -1,0 +1,20 @@
+# Explicit approved personal profile; neither build stage is enabled by default.
+ARG NATIVE_WEB_IMAGE=camus-native-web-personal-api:probe@sha256:5d43b1cbd12d154c90fa0ee2ca0c45e00bc5f1af8fc7c7161ca7232c968a12c6
+FROM ${NATIVE_WEB_IMAGE} AS builder
+USER root
+ARG CAMUS_PERSONAL_FINAL_ENGINES=0
+RUN --network=none --mount=type=bind,target=/engine-source,ro \
+    test "$CAMUS_PERSONAL_FINAL_ENGINES" = "1" \
+    && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /engine-source/install_native_final_engines.py build
+FROM ${NATIVE_WEB_IMAGE}
+USER root
+ARG CAMUS_PERSONAL_FINAL_ENGINES=0
+RUN --network=none --mount=type=bind,target=/engine-source,ro \
+    --mount=type=bind,from=builder,source=/tmp/camus-engine-wheels,target=/engine-built,ro \
+    test "$CAMUS_PERSONAL_FINAL_ENGINES" = "1" \
+    && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /engine-source/install_native_final_engines.py runtime
+ENV DOCLING_ARTIFACTS_PATH=/usr/share/camus/parser-assets/docling \
+    DEEPTUTOR_REMOTION_RUNTIME=/usr/share/camus/video-runtime/remotion \
+    HF_HUB_DISABLE_TELEMETRY=1
+WORKDIR /app
+USER deeptutor

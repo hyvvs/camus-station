@@ -1,0 +1,38 @@
+{
+  "sourceBase": "09de0764b859999947ae0084368a8f3439bb445c",
+  "productionRun": "5f7b1463ea",
+  "productionExit": 0,
+  "serviceImage": "sha256:0a798eb319aea3187045805a1a03f74b1870c0682da599d97af36e0aa8a3bb09",
+  "moduleCount": 19,
+  "installedOwnerModuleCount": 2,
+  "ownerInstallationChanged": false,
+  "defaultBuildRefusedWithoutExplicitOptIn": true,
+  "wheelInputTestsWindows": 6,
+  "wheelInputTestsLinux": 6,
+  "localPersonalUseOnly": true,
+  "fullBackendBaselineComplete": false,
+  "all118RequirementsRetained": true,
+  "evidenceHashes": {
+    "build.json": "ae046b656e703cb47bc447184d0af0bbd70be6219e6fd056e0471be6d1c59c2e",
+    "calendar.json": "54ee7b7ed43643b50b8f8980b50ccab69281b111a0f83bf3da8d44e3ed508fff",
+    "continuous.json": "4c3c3124891585474aab15a5bd2db33dd798d301fc2aae32c6d42e1d692692b7",
+    "corrected-harness-tests.log": "c1b78183c99c303d11614953ab5cbf6a271b8b02e9a62fde181df0e2440b8c39",
+    "documents.json": "ad646e734819f29bf8a36e142667978b9aa0740db048fe053aa8ef67e5bed560",
+    "modules.json": "6e8be16399d3bef9727dd4f1ab83c34c09ac36a564edbf3e8259ced948b96cdd",
+    "native-tests.log": "0314672265787b510d382d117e38db81fb6231a0381eb5a8e3a0a32daf5597a8",
+    "production.log": "c46f3a31c9382e3e6b423cb5813b1bff1c751dff677496af05c6609d3da2de48",
+    "REVIEW.md": "ab52def479580b04aef69c71b3b2e2b2f80d012edd07cf3b6e2ad8634fb171f6",
+    "runtime-config.json": "8c54ef750cb74b53804034be0b95da9f48c243a487c027f432e6c4f02ce4c836",
+    "services.json": "b717062df2efea8866b7df4e9597e049c494564cd7ecb8633e719bcd4713ca90",
+    "source-baseline.json": "0550beb26d396a8cd7b63389d4b4bc4556d8f2cfdc3c0f477526e38eb7737043"
+  },
+  "fullCollectedBackendUnitBaselinePassed": true,
+  "originalBackendUnitTests": {
+    "passed": 13750,
+    "failed": 0,
+    "skipped": 136,
+    "collectionErrors": 0,
+    "subtestsPassed": 31,
+    "exitCode": 0
+  }
+}

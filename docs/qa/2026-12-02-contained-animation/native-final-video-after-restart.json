@@ -1,0 +1,14 @@
+{
+  "mode": "video",
+  "originalEngines": {
+    "actualNativeQuickJsFrames": 25,
+    "actualSelfContainedPlayerBundle": true,
+    "originalHtmlOutput": true,
+    "providerTurns": 0
+  },
+  "externalNetwork": false,
+  "modelTurns": 0,
+  "limit": "Synthetic configured native operations only; complete original formats/modes, full workflows/providers and untrusted Manim containment remain required.",
+  "afterNativeAndGatewayRestart": true,
+  "commonTransportCatalogInstalledAndReady": true
+}

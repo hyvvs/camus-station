@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import gzip
 import hashlib
 import io
 import re
 import stat
+import tarfile
+import zlib
 import unicodedata
 import zipfile
 
@@ -45,6 +48,100 @@ def _parts(name: str) -> tuple[str, ...]:
 
 def _normalized(parts: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(unicodedata.normalize("NFC", part).casefold() for part in parts)
+
+
+def _pax_path(block: bytes, global_header: bool) -> str | None:
+    """Only path overrides and descriptive metadata, never size or sparse overrides."""
+    path = None
+    while block:
+        digits, _, _ = block.partition(b" ")
+        if not digits.isdigit() or len(digits) > 6:
+            raise ValueError("invalid tar metadata")
+        size = int(digits)
+        if size > len(block) or size <= len(digits)+3 or block[size-1] != 10:
+            raise ValueError("invalid tar metadata length")
+        key, sep, value = block[len(digits)+1:size-1].partition(b"=")
+        if not sep or b"\0" in value:
+            raise ValueError("invalid tar metadata value")
+        if key == b"path" and path is None and not global_header and value:
+            path = value.decode("utf-8")
+        elif key not in (b"mtime", b"atime", b"ctime", b"comment", b"uid", b"gid", b"uname", b"gname"):
+            raise ValueError("unsupported tar metadata")
+        block = block[size:]
+    return path
+
+
+def tar_to_zip(data: bytes) -> bytes:
+    """Adapt regular local files in memory. The resulting ZIP still requires inspect_zip."""
+    if not 0 < len(data) <= MAX_ARCHIVE_BYTES:
+        raise ValueError("tar input exceeds limit")
+    if data.startswith(b"\x1f\x8b"):
+        ceiling = MAX_EXPANDED_BYTES + 1024 * MAX_FILES + 10240
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+                data = stream.read(ceiling + 1)
+        except (EOFError, OSError, zlib.error) as error:
+            raise ValueError("invalid compressed tar") from error
+        if len(data) > ceiling:
+            raise ValueError("tar stream exceeds limit")
+    out = io.BytesIO()
+    seen = set()
+    offset = total = count = 0
+    pending = None
+    with zipfile.ZipFile(out, "w") as archive:
+        while offset+512 <= len(data):
+            block = data[offset:offset+512]
+            if block == bytes(512):
+                break
+            count += 1
+            if count > 2 * MAX_FILES:
+                raise ValueError("too many tar entries")
+            try:
+                entry = tarfile.TarInfo.frombuf(block, "utf-8", "strict")
+            except tarfile.HeaderError as error:
+                raise ValueError("invalid tar header") from error
+            start = offset + 512
+            offset = start + ((entry.size+511)//512)*512
+            if entry.size < 0 or offset > len(data):
+                raise ValueError("invalid tar size")
+            if entry.type in (tarfile.XHDTYPE, tarfile.XGLTYPE):
+                if pending is not None or entry.size > 8192:
+                    raise ValueError("unsupported tar metadata")
+                pending = _pax_path(data[start:start+entry.size], entry.type == tarfile.XGLTYPE)
+                continue
+            if entry.type not in (tarfile.REGTYPE, tarfile.AREGTYPE, tarfile.DIRTYPE) or entry.linkname:
+                raise ValueError("only regular tar entries are accepted")
+            name, pending = pending if pending is not None else entry.name, None
+            if entry.isdir() and entry.size:
+                raise ValueError("tar directory has data")
+            if entry.isdir() and name in (".", "./"):
+                continue
+            name = name.removeprefix("./")
+            if not entry.isdir() and name.endswith("/"):
+                raise ValueError("invalid tar file")
+            parts = _parts(name)
+            key = _normalized(parts)
+            total += entry.size
+            if key in seen or len(seen) >= MAX_FILES or total > MAX_EXPANDED_BYTES:
+                raise ValueError("duplicate or oversized tar contents")
+            seen.add(key)
+            target = zipfile.ZipInfo("/".join(parts) + ("/" if entry.isdir() else ""))
+            target.create_system = 3
+            mode = stat.S_IFDIR | 0o755 if entry.isdir() else stat.S_IFREG | 0o644 | (entry.mode & 0o111)
+            target.external_attr = mode << 16
+            target.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(target, memoryview(data)[start:start+entry.size])
+            if out.tell() > MAX_ARCHIVE_BYTES:
+                raise ValueError("normalized package exceeds limit")
+    if pending is not None or len(data)-offset < 1024 or len(data)%512 or any(memoryview(data)[offset:]):
+        raise ValueError("incomplete or concatenated tar")
+    return out.getvalue()
+
+
+def executable_name(name: str) -> bool:
+    parts = name.split("/")
+    return ("scripts" in (part.casefold() for part in parts[:-1])
+            or parts[-1].lower().endswith((".py", ".js", ".mjs", ".cjs", ".sh", ".ps1", ".bat", ".cmd", ".exe")))
 
 
 def inspect_zip(data: bytes) -> ArchivePreview:
@@ -127,11 +224,7 @@ def inspect_zip(data: bytes) -> ArchivePreview:
                     skills.append(name)
                 if parts[-1].upper().startswith(("LICENSE", "COPYING", "NOTICE")):
                     licenses.append(name)
-                if (
-                    "scripts" in (part.casefold() for part in parts[:-1])
-                    or parts[-1].lower().endswith((".py", ".js", ".mjs", ".cjs", ".sh", ".ps1", ".bat", ".cmd", ".exe"))
-                    or entry.external_attr >> 16 & 0o111
-                ):
+                if executable_name(name) or entry.external_attr >> 16 & 0o111:
                     executables.append(name)
     except (zipfile.BadZipFile, UnicodeError, NotImplementedError, RuntimeError, OSError) as exc:
         raise ValueError("invalid or unsupported ZIP package") from exc

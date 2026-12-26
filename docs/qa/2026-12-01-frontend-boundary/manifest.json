@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-01",
+  "kind": "Bounded disposable frontend experiment, not installed or full workflow acceptance",
+  "installedImplementation": "3d765b0",
+  "nativeSeam": "aa74833",
+  "nativeSourceChanges": false,
+  "dependencyChanges": false,
+  "typeProbe": {
+    "sourceFiles": 6486,
+    "diagnostics": 0,
+    "exit": 0,
+    "separateCompilerHostNotDefaultNextCheck": true
+  },
+  "mountProbe": {
+    "initialDocuments": 1,
+    "pageErrors": 0,
+    "authenticatedApisBlocked": true,
+    "nativeStateRetentionAccepted": false
+  },
+  "sourceFilesLfSha256": {
+    "deploy/inventory_frontend_transports.cjs": "9c1c2aff8173fd61eb0723f7fdfb618deb8e7131c6c95c3beee371b678c34fb9",
+    "docs/execution/frontend-transports.json": "02b94f099aa82eec3830e3232815a7ec3063730e8827828d6fd127ec384f2bc0"
+  },
+  "evidenceFiles": {
+    ".gitattributes": "a79691a93b46e49ce460c26ef22afcc03d6eca1e63bf2edbc20e96159510f6c9",
+    "layout.tsx.txt": "50a658753692006f26c2d7d69948619ec6a94328cf1108fe9e059040827bd7da",
+    "mount-probe.cjs.txt": "67cf122214070251ae8bac8f878ab26164b5be5bd4620275078d16c0ab7dbbf7",
+    "mount-result.json": "885e6d416b57b39e96328c4a7d997acf8b5a976370614e218b3a115869458471",
+    "mount-server.log": "14830ad9f4b250208dae89ccde50202bb4ed0385265f56d0975bfbfccb65c4f3",
+    "next.config.js.txt": "200d9ed1cecb9c99398215c703497d6159a3ec3642c9c258548aa25abbd10941",
+    "package.json.txt": "9cca41413f79bbaf9b17ef531cefd4e91fdba7e4d6de4c889bdfef5c455c1922",
+    "page.tsx.txt": "5b1fa3e2fb67e9d6c1788a50cc2e8036adcd1f707a33a71bd0aaa98c007fccc7",
+    "README.md": "4634001356eff26777f989e42ac1336c39eed091cbf1d9c98ffde9d5ee75d5f5",
+    "tsconfig.json.txt": "858ded27128ba910f06b96849112ee831ea0c9d2ff5ac4842f619368e6a75b55",
+    "type-check-receipt.json": "596fe9c751a885f0e5116186c439bd4210141033cffadc7546a591e56d595ca5",
+    "type-probe-result.json": "48d7e5bee0e717776ed47d44ab5351e2af33e986a654847ad46dc93b9e1706cb",
+    "type-probe.cjs.txt": "6fd9454f5f350c02b9b3b2e6c4cb0bd7ea74659e24cae5a155f8b593cad9f2e1"
+  }
+}

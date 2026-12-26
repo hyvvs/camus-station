@@ -1,0 +1,20 @@
+test_hidden_learning_material_is_valid (test_manim_contract.MaterialPaths.test_hidden_learning_material_is_valid) ... ok
+test_private_stores_and_escape_paths_cannot_be_materials (test_manim_contract.MaterialPaths.test_private_stores_and_escape_paths_cannot_be_materials) ... ok
+test_abrupt_exit_is_not_silently_retried (test_manim_contract.TransportBoundary.test_abrupt_exit_is_not_silently_retried) ... ok
+test_native_error_returns_for_original_repair (test_manim_contract.TransportBoundary.test_native_error_returns_for_original_repair) ... ok
+test_output_must_match_announced_size (test_manim_contract.TransportBoundary.test_output_must_match_announced_size) ... ok
+test_partial_output_is_not_accepted_as_success (test_manim_contract.TransportBoundary.test_partial_output_is_not_accepted_as_success) ... ok
+test_probe_none_and_no_auth_headers (test_manim_contract.TransportBoundary.test_probe_none_and_no_auth_headers) ... ok
+test_untrusted_output_cannot_escape_native_directories (test_manim_contract.TransportBoundary.test_untrusted_output_cannot_escape_native_directories) ... ok
+test_atomic_leaf_replaces_link_without_overwriting_target (test_manim_contract.WorkspaceBoundary.test_atomic_leaf_replaces_link_without_overwriting_target) ... skipped 'Linux container filesystem boundary'
+test_internal_links_cannot_reveal_private_application_files (test_manim_contract.WorkspaceBoundary.test_internal_links_cannot_reveal_private_application_files) ... skipped 'Linux container filesystem boundary'
+test_internal_material_links_are_copied_with_their_logical_paths (test_manim_contract.WorkspaceBoundary.test_internal_material_links_are_copied_with_their_logical_paths) ... skipped 'Linux container filesystem boundary'
+test_material_symlinks_cannot_read_other_workspace (test_manim_contract.WorkspaceBoundary.test_material_symlinks_cannot_read_other_workspace) ... skipped 'Linux container filesystem boundary'
+test_output_parent_link_cannot_write_into_other_workspace (test_manim_contract.WorkspaceBoundary.test_output_parent_link_cannot_write_into_other_workspace) ... skipped 'Linux container filesystem boundary'
+test_selected_materials_keep_hidden_learning_files_and_prior_outputs (test_manim_contract.WorkspaceBoundary.test_selected_materials_keep_hidden_learning_files_and_prior_outputs) ... skipped 'Linux container filesystem boundary'
+test_special_material_does_not_block_preparation (test_manim_contract.WorkspaceBoundary.test_special_material_does_not_block_preparation) ... skipped 'Linux container filesystem boundary'
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.067s
+
+OK (skipped=7)

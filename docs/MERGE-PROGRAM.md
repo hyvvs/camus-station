@@ -1,6 +1,12 @@
 # MERGE-PROGRAM: DeepTutor + OpenMAIC in one place
 
+**26 December 2026** · [Research](adr/0102-research-interface.md) is the owner's requested visual detour. It changes the default presentation in the candidate, preserves the original interface as Classic and retains the shared Settings, provider, draft, Skills and recovery contracts. The [execution plan](EXECUTION-PLAN.md) retains the Work 4 checkpoint during visual review.
+
 Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`), built so it can keep absorbing upstream improvements. Product name: Camus Station (ADR 0012); upstream names remain attribution and technical identifiers.
+
+## Required learning behavior agreed 2026-12-12
+
+[Library and personal teacher](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md) specifies how both engines use the existing knowledge, context, Skills, Memory, Mastery and planning requirements. Require upload-once Library reuse, grounded long-book and cross-book study, a per-conversation source boundary, an editable general and subject-specific learner profile, consent for sensitive or uncertain observations, easy opt-out, composable teaching methods and proactive review. Keep teaching manner optional. Ordinary-chat participation is undecided. [ADR 0023](adr/0023-learning-materials-and-personal-teaching.md) records the decision. Work orders 2–8 carry L1–L12 to acceptance without replacing any original parity requirement.
 
 ## 1. Facts about the two upstreams (verify at pinned tags in Phase 0)
 
@@ -14,7 +20,7 @@ Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`
 | Config | `data/user/settings/*.json` (Settings UI/CLI) | `openmaic.yml` + `.env.local` |
 | Run | `deeptutor start`, Docker image `ghcr.io/hkuds/deeptutor`, ports 3782 (web) / 8001 (API) | `pnpm dev`, `docker compose up`, port 3000; `pnpm db:up` for Postgres |
 | Auth | Optional multi-user, admin, grants, learner/guardian | Owner modes: single user, shared (ACCESS_CODE), anonymous, custom (documented signed-JWT gateway recipe) |
-| Release pace | Weekly (v1.6.15 at last check) | Frequent (v1.4.2 stable, v1.5.0-rc.1 at last check) |
+| Pinned release (local verified source; see INVENTORY/ADR0005) | v1.7.4 (341af371bf8143b2da3569084edf8e6cb46d7404) | v1.5.0 (98a57ebedc3e311e669de17366adb1c20129b7cc) |
 | Own agent rules | `AGENTS.md`, `SKILL.md` | `AGENTS.md`, `skills/openmaic/` |
 
 Overlaps needing one source of truth: provider/model config, identity, knowledge base, memory/learner data, quizzes/question banks, i18n, theme, skill library and workspace enablement.
@@ -127,7 +133,7 @@ Use [PROJECT-MAP.md](PROJECT-MAP.md) for canonical concern ownership and the cur
 
 ## 9. Seamless integration completion plan - 2026-12-01
 
-Execution proposal following the owner-requested app-wide audit. This orders the work already required by the original roadmap and all 118 parity rows. It adds completion criteria; it does not mark any implementation complete, remove scope, replace G2 or authorize unreviewed migrations/licenses/patches. The three learning journeys are equally required. The current request is for the plan, not an instruction to deploy the proposed changes.
+Owner-authorized execution plan following the 2026-12-01 instruction to implement the entire audit. [EXECUTION-PLAN.md](EXECUTION-PLAN.md) is the task/status/evidence register; requirements remain governed here and by PARITY-MATRIX. This orders the work already required by the original roadmap and all 118 parity rows. It adds completion criteria; it does not mark any implementation complete, remove scope, replace G2 or authorize unreviewed migrations/licenses/patches. The three learning journeys are equally required. The owner authorizes implementation and source collaboration at hyvvs/camus-station, with backup, no feature loss and no bloat; existing concrete safety/license/visual/release gates remain.
 
 ### Working method
 
@@ -135,7 +141,7 @@ Use the existing parity matrix as the completion ledger. For each requirement id
 
 Preserve the native engines, advanced controls, data and standalone behavior. Central shared services own shared concerns; lossless, versioned adapters integrate native capabilities. Preserve unknown native settings and original resource grants. Avoid parallel user-facing libraries or independent writable copies of the same concern. Prefer existing native stores/APIs as authoritative where suitable, with canonical IDs and references; new migrations require a concrete reversible plan under the existing gate.
 
-Deliver small tested checkpoints on the current suitable checkout/branch, isolated recorded upstream patches and reproducible production images. Keep the existing deployment usable and a rollback available. Checks run with each relevant change; the final stage adds complete journey/parity acceptance. No public push, merge or release is implied by this proposal.
+Deliver small tested checkpoints on the current suitable checkout/branch, isolated recorded upstream patches and reproducible production images. Keep the existing deployment usable and a rollback available. Checks run with each relevant change; the final stage adds complete journey/parity acceptance. The owner authorizes source pushes to the supplied GitHub repository; merges and packaged/public releases remain gated.
 
 ### Stage 1 - Stabilize the deployed foundation
 
@@ -168,6 +174,28 @@ Extend the existing encrypted provider service and lossless adapters from chat d
 **Pass condition:** every required native capability has an actual tested execution/configuration path; missing user-supplied credentials or optional services are identified before starting an incompatible action. Provider switching, permitted tool calls, refresh/expiry/limits/error paths and local-model acceptance have direct evidence. Exposing setup is not sufficient to mark a feature verified.
 
 ### Stage 5 - Complete one centralized Skills system
+
+[Concurrent draft recovery](adr/0101-concurrent-skill-recovery.md) covers edits during submission, partial saves, course revisions and competing retries. The owner requested a separate full redesign in [Work 6](EXECUTION-PLAN.md#6-complete-shared-discovery-and-the-final-interactionvisual-sweep).
+
+[Recovering course and slide messages](adr/0100-course-message-recovery.md) covers existing-course sends, slide checks, compressed tab drafts and interrupted delivery receipts.
+
+[Reopening interrupted skill messages](adr/0099-reopening-skill-messages.md) covers stale retries, delivery confirmation in another tab, workspace separation and recovery with missing files.
+
+[Retrying a skill message](adr/0098-retrying-skill-messages.md) covers changes after Send, explicit retry after a refusal, lost acknowledgements and attachment identity in both engines.
+
+[Skill changes in open drafts](adr/0097-open-skill-drafts.md) covers the time between adding a skill and sending. Keep both editors usable when the selection expires, require a fresh selection for the replacement and preserve saved copies.
+
+[Concurrent skill updates and switch recovery](adr/0096-skill-switch-recovery.md) binds each switch to the exact version, session and permissions. Serialize competing saves and recover a lost response by reading the active version. Keep prior versions and offline rollback available.
+
+[Reviewed GitHub updates and folder moves](adr/0095-reviewed-github-updates.md) identifies installed, staged and earlier versions in Skills. Verify the original publisher and require a unique match before presenting a moved folder for review. Keep switching explicit and preserve rollback and local access.
+
+[Source selection and offline skill installation](adr/0094-skill-directory-discovery.md) groups GitHub and skills.sh matches by publisher and repository. Keep source selection explicit, recheck the selected package and keep local installation available during search outages.
+
+[Recovering exports and comparing portable skills](adr/0093-portable-skill-recovery.md) covers interrupted single and group exports, matching each skill on reimport and comparing incoming edits with retained versions. Preserve grants, inactive files and notices on the original installation. Require new review at the destination.
+
+[Resuming a collection and checking linked work](adr/0092-resuming-skill-collections.md) requires explicit review for each unfinished entry, withdrawal of stale confirmations, access to installed files during a source outage and in-place recovery of original links. Keep independent copies available.
+
+[Recovering skill creation and package imports](adr/0091-skill-creation-and-import-recovery.md) records how to recover incomplete creation, recheck native destinations and preserve independent outputs across reinstall. Keep the common actions visible on small screens and reveal secondary controls in place.
 
 Use one canonical catalog/install/version/permission authority and common skill identities for built-ins, native user skills and imported packages. Integrate both native inventories through adapters, resolve name/version collisions, and reconcile account/workspace selection so the Hub, chat picker and Classroom reflect the same authorized availability. Show friendly names and useful capability requirements; never force duplicate installation or expose three separate collections.
 

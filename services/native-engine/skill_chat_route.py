@@ -6,6 +6,8 @@ No transcript copying, schema migration, execution permission or global always f
 import hashlib
 import hmac
 import os
+
+import httpx
 import re
 from html import escape
 from fastapi import Depends, HTTPException, Request
@@ -22,6 +24,12 @@ class Binding(BaseModel):
     versionRef: str
     status: str
     bodySha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+class NativeChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(min_length=1, max_length=512)
+    layer: str = Field(max_length=16)
+
 
 class Projection(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -66,6 +74,36 @@ async def kept_skill_manifest(store, session_id, original):
     return original+"\n\n[Conversation skill selection]\n"+state+"\n"+"\n".join(blocks)
 
 
+async def check_skill_job(store, session_id, turn_id, pin=None, *, schedule_id=None):
+    """Check the stored projection, never instructions supplied by a message."""
+    session = await store.get_session(session_id)
+    saved = ((session or {}).get("preferences") or {}).get(KEY)
+    bindings = saved.get("bindings", []) if saved else []
+    if not any(row.get("status") == "active" for row in bindings):
+        if pin is not None:
+            raise RuntimeError("The conversation skill was paused or ended.")
+        return None
+    for binding in bindings:
+        validate_binding(binding)
+    try:
+        async with httpx.AsyncClient(base_url="http://gateway:8000", timeout=10,
+                                     follow_redirects=False, trust_env=False) as client:
+            response = await client.post("/internal/skills/check",
+                headers={"X-Gateway-Internal-Secret": os.environ["GATEWAY_INTERNAL_SECRET"]},
+                json={"chatId": saved["chatId"], "session": session_id, "bindings": bindings,
+                      "job": turn_id, "pin": pin, **({"schedule": schedule_id} if schedule_id else {})})
+            if response.status_code == 200:
+                current = response.json().get("pin")
+                if isinstance(current, str) and re.fullmatch("[a-f0-9]{64}", current) and (
+                        pin is None or hmac.compare_digest(current, pin)):
+                    latest = await store.get_session(session_id)
+                    if ((latest or {}).get("preferences") or {}).get(KEY) == saved:
+                        return current
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    raise RuntimeError("Skill access changed or could not be verified. Reopen Skills before continuing.")
+
+
 def install_skill_chat_route(app, require_learning, auth_enabled):
     from deeptutor.services.session.turns.executor import TurnExecutor
     from deeptutor.services.session import get_session_store
@@ -76,6 +114,15 @@ def install_skill_chat_route(app, require_learning, auth_enabled):
         if (os.environ.get("CAMUS_LOCAL_WORKSPACE")!="1" or not auth_enabled() or len(secret)<32 or
             not hmac.compare_digest(secret.encode(),request.headers.get("x-gateway-internal-secret","").encode())):
             raise HTTPException(404,"Not found")
+
+    @app.post("/internal/camus/skill-choice", include_in_schema=False,
+              dependencies=[Depends(private), Depends(require_learning)])
+    def choice(value: NativeChoice):
+        from deeptutor.services.camus_skill_guard import choice_version
+        try:
+            return {"versionRef": choice_version(value.id, value.layer)}
+        except RuntimeError:
+            raise HTTPException(409, "Reopen Skills and select the current copy.") from None
 
     @app.post("/internal/camus/skill-chat",include_in_schema=False,dependencies=[Depends(private),Depends(require_learning)])
     async def project(value:Projection):
@@ -111,3 +158,4 @@ def install_skill_chat_route(app, require_learning, auth_enabled):
         import inspect
         if "skill_manifest_extension" not in inspect.getsource(TurnExecutor):raise RuntimeError("Pinned native conversation hook is missing")
         TurnExecutor.skill_manifest_extension=staticmethod(kept_skill_manifest)
+        TurnExecutor.camus_check_skill_job=staticmethod(check_skill_job)

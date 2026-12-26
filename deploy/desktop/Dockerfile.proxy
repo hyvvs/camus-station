@@ -1,0 +1,5 @@
+# Immutable first-party proxy configuration; no source checkout bind required.
+ARG CAMUS_PROXY_BASE
+FROM ${CAMUS_PROXY_BASE}
+COPY Caddyfile /etc/caddy/Caddyfile
+LABEL app.camus.runtime.scope="local-packaging-candidate"

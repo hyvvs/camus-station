@@ -4,16 +4,28 @@ import { DEFAULT_APPEARANCE, normalizeAppearance } from "./desktop.mjs";
 import { THEMES, resolveTheme, themeVariables, validateTheme } from "./themes.mjs";
 import { gatewayGet, gatewayPost } from "./gateway.mjs";
 const ANON = "merge-kit.desktop-anonymous.v2", CACHE = "merge-kit.desktop-paint.v2";
-const initial = { appearance: DEFAULT_APPEARANCE, themes: [], backgrounds: [], ready: false, owner: null, status: "", previewTheme: null, previewBackground: null };
+const initial = { appearance: DEFAULT_APPEARANCE, themes: [], backgrounds: [], backgroundLimits: null, ready: false, owner: null, status: "", previewTheme: null, previewBackground: null };
 let snapshot = initial, loading = null, timer = null, pending = null, writing = null, revision = 0, started = false, failed = false, generation = 0;
 const listeners = new Set();
 const emit = patch => { if (Object.hasOwn(patch, "appearance")) generation++; snapshot = { ...snapshot, ...patch }; apply(); for (const fn of listeners) fn(); };
+// Classic uses the original background by default. In Research an explicit
+// request for the bundled image is remembered per device like the layout.
+let builtIn;
+export function requestBuiltin(value) {
+  builtIn=value;
+  try {localStorage.setItem("camus.builtin.v1",String(value));}catch{}
+  apply();
+}
 function apply() {
   if (typeof document === "undefined") return;
   const result = themeVariables(snapshot.appearance, snapshot.themes, matchMedia("(prefers-color-scheme: dark)").matches, snapshot.previewTheme);
   const root = document.documentElement;
   for (const [name,value] of Object.entries(result.vars)) root.style.setProperty(name,value);
   if (snapshot.previewBackground) root.style.setProperty("--desktop-background", `url("${snapshot.previewBackground}")`);
+  if(builtIn===undefined)try{builtIn=localStorage.getItem("camus.builtin.v1")==="true";}catch{}
+  const background=snapshot.appearance.background;
+  root.dataset.wallpaper = snapshot.previewBackground || (background==="default" ? builtIn : background!=="none") ? "image" : background;
+  root.dataset.palette = snapshot.previewTheme ? "preview" : result.theme.id;
   root.dataset.themeMode = result.mode; root.dataset.desktopTheme = snapshot.appearance.theme;
   root.dataset.transparency = snapshot.appearance.reducedTransparency ? "reduced" : "full";
   root.style.colorScheme = "only " + result.mode;
@@ -33,7 +45,7 @@ async function load(force = false) {
     const data = await gatewayGet("/desktop");
     if (generation !== observed || pending || writing || (snapshot.owner === data.ownerId && data.revision < revision)) return;
     revision = data.revision;
-    emit({ appearance: normalizeAppearance(data.appearance || {}), themes: data.themes || [], backgrounds: data.backgrounds || [], owner: data.ownerId, ready: true, status: "Saved to your workspace" });
+    emit({ appearance: normalizeAppearance(data.appearance || {}), themes: data.themes || [], backgrounds: data.backgrounds || [], backgroundLimits: data.backgroundLimits || null, owner: data.ownerId, ready: true, status: "Saved to your workspace" });
   } catch {
     if (!snapshot.ready) {
       let local = {};
@@ -116,11 +128,12 @@ async function deleteTheme(theme) {
 }
 async function uploadBackground(file) {
   if (!snapshot.owner) throw new Error("Sign in to save a background to your workspace.");
+  if (!await flush()) throw new Error(snapshot.status);
   const { csrfToken } = await gatewayGet("/auth/csrf");
   const response = await fetch("/gateway/desktop/backgrounds", { method: "POST", credentials: "same-origin", headers: { "X-CSRF-Token": csrfToken, "X-File-Name": encodeURIComponent(file.name), "Content-Type": file.type }, body: file });
   if (!response.ok) { const error = await response.json(); throw new Error(error.detail || "Could not save the background."); }
   const asset = await response.json(); emit({ backgrounds: [asset, ...snapshot.backgrounds], previewBackground: null });
-  await change({ background: asset.id }); await flush(); return asset;
+  await change({ background: asset.id }); if (!await flush()) throw new Error(snapshot.status); return asset;
 }
 async function deleteBackground(id) {
   await flush(); const data = await gatewayPost("/desktop/backgrounds/delete", { id }); revision = data.revision; emit({ ...data, appearance: normalizeAppearance(data.appearance || {}) });

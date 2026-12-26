@@ -1,0 +1,5 @@
+PASS HTTP: host isolation, /gateway paths, private endpoints 404, internal secret stripped, auth denied/verified, classroom JWT copied
+PASS SSE tutor.localhost: first=0.000s, second=0.859s
+PASS SSE classroom.localhost: first=0.000s, second=0.859s
+PASS WS: unauthenticated upgrade denied by gateway
+PASS WS: 101 upgrade + masked text frame echo through Caddy

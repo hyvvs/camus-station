@@ -1,0 +1,449 @@
+{
+  "sourceCommit": "31a752b379965fdd758720354ae9f6f7b4513632",
+  "modules": [
+    "calendar"
+  ],
+  "buildInputs": {
+    "Dockerfile": "806820407e9f4cb3e46b6343be043180778189e6ceef9de7b895ea24f8061114",
+    "install_native_calendar.py": "21263b1fd63a16a8fc72f0ddee8329faffb244bd46451e9174f84084cacfdaf0",
+    "requirements.lock": "29dcdc879715305446699cd1b428a9eb33a1350bc738a5be09bf46f2a906ee82"
+  },
+  "dependencyWheels": {
+    "croniter": {
+      "version": "6.0.0",
+      "wheel": "croniter-6.0.0-py2.py3-none-any.whl",
+      "sha256": "2f878c3856f17896979b2a4379ba1f09c83e374931ea15cc835c5dd2eee9b368"
+    },
+    "python-dateutil": {
+      "version": "2.9.0.post0",
+      "wheel": "python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+      "sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427"
+    },
+    "six": {
+      "version": "1.17.0",
+      "wheel": "six-1.17.0-py2.py3-none-any.whl",
+      "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
+    },
+    "pytz": {
+      "version": "2026.6",
+      "wheel": "pytz-2026.6-py2.py3-none-any.whl",
+      "sha256": "7fed3fee8fd6bd4a2b7b75a8d56021d0624127bf69bd5691f115db929ac570b3"
+    }
+  },
+  "existingExternalVersionsUnchanged": true,
+  "newExternalDistributions": {
+    "croniter": "6.0.0",
+    "python-dateutil": "2.9.0.post0",
+    "pytz": "2026.6"
+  },
+  "pipCheckPassed": true,
+  "pymupdfAbsent": true,
+  "nativeStatuses": [
+    {
+      "id": "audio-overview",
+      "distribution": "deeptutor-audio-overview",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge"
+      ],
+      "requires": [
+        "knowledge"
+      ],
+      "navigation": [],
+      "capabilities": [
+        "audio_overview"
+      ],
+      "source": false
+    },
+    {
+      "id": "books",
+      "distribution": "deeptutor-books",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge",
+        "Required module unavailable: parsing",
+        "Required module unavailable: questions",
+        "Required module unavailable: mastery"
+      ],
+      "requires": [
+        "knowledge",
+        "parsing",
+        "questions",
+        "visualize",
+        "mastery"
+      ],
+      "navigation": [
+        "/books",
+        "/learning/books"
+      ],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "calendar",
+      "distribution": "deeptutor-calendar",
+      "installed": true,
+      "enabled": true,
+      "ready": true,
+      "issues": [],
+      "requires": [],
+      "navigation": [
+        "/calendar"
+      ],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "co-writer",
+      "distribution": "deeptutor-co-writer",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge"
+      ],
+      "requires": [
+        "knowledge"
+      ],
+      "navigation": [
+        "/co-writer"
+      ],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "core",
+      "distribution": "deeptutor",
+      "installed": true,
+      "enabled": true,
+      "ready": true,
+      "issues": [],
+      "requires": [],
+      "navigation": [],
+      "capabilities": [
+        "chat",
+        "ask_questions"
+      ],
+      "source": false
+    },
+    {
+      "id": "knowledge",
+      "distribution": "deeptutor-knowledge",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ],
+      "navigation": [
+        "/knowledge-bases"
+      ],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "mastery",
+      "distribution": "deeptutor-mastery",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge"
+      ],
+      "requires": [
+        "knowledge"
+      ],
+      "navigation": [
+        "/mastery",
+        "/learning/mastery"
+      ],
+      "capabilities": [
+        "mastery_path"
+      ],
+      "source": false
+    },
+    {
+      "id": "memory",
+      "distribution": "deeptutor-memory",
+      "installed": true,
+      "enabled": true,
+      "ready": true,
+      "issues": [],
+      "requires": [],
+      "navigation": [
+        "/memory"
+      ],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "notebook",
+      "distribution": "deeptutor-notebook",
+      "installed": true,
+      "enabled": true,
+      "ready": true,
+      "issues": [],
+      "requires": [],
+      "navigation": [
+        "/notebooks",
+        "/learning/practice"
+      ],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "parser-docling",
+      "distribution": "deeptutor-parser-docling",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ],
+      "navigation": [],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "parser-liteparse",
+      "distribution": "deeptutor-parser-liteparse",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ],
+      "navigation": [],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "parser-markitdown",
+      "distribution": "deeptutor-parser-markitdown",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ],
+      "navigation": [],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "parser-pymupdf4llm",
+      "distribution": "deeptutor-parser-pymupdf4llm",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ],
+      "navigation": [],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "parsing",
+      "distribution": "deeptutor-parsing",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": [],
+      "navigation": [],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "partners",
+      "distribution": "deeptutor-partners",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": [
+        "memory"
+      ],
+      "navigation": [
+        "/partners"
+      ],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "providers",
+      "distribution": "deeptutor-providers",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": [],
+      "navigation": [],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "questions",
+      "distribution": "deeptutor-questions",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: parsing"
+      ],
+      "requires": [
+        "parsing"
+      ],
+      "navigation": [],
+      "capabilities": [
+        "deep_question"
+      ],
+      "source": false
+    },
+    {
+      "id": "reading",
+      "distribution": "deeptutor-reading",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [
+        "Required module unavailable: knowledge",
+        "Required module unavailable: parsing",
+        "Required module unavailable: mastery"
+      ],
+      "requires": [
+        "knowledge",
+        "parsing",
+        "mastery",
+        "notebook"
+      ],
+      "navigation": [
+        "/reading",
+        "/learning/reading",
+        "/learning/watching"
+      ],
+      "capabilities": [
+        "immersive_reading"
+      ],
+      "source": false
+    },
+    {
+      "id": "renderer-manim",
+      "distribution": "deeptutor-renderer-manim",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": [],
+      "navigation": [],
+      "capabilities": [
+        "math_animator"
+      ],
+      "source": false
+    },
+    {
+      "id": "research",
+      "distribution": "deeptutor-research",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": [],
+      "navigation": [],
+      "capabilities": [
+        "deep_research"
+      ],
+      "source": false
+    },
+    {
+      "id": "server",
+      "distribution": "deeptutor-server",
+      "installed": true,
+      "enabled": true,
+      "ready": true,
+      "issues": [],
+      "requires": [],
+      "navigation": [],
+      "capabilities": [],
+      "source": false
+    },
+    {
+      "id": "solve",
+      "distribution": "deeptutor-solve",
+      "installed": true,
+      "enabled": true,
+      "ready": true,
+      "issues": [],
+      "requires": [],
+      "navigation": [],
+      "capabilities": [
+        "deep_solve"
+      ],
+      "source": false
+    },
+    {
+      "id": "video-lesson",
+      "distribution": "deeptutor-video-lesson",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": [],
+      "navigation": [],
+      "capabilities": [
+        "video_lesson"
+      ],
+      "source": false
+    },
+    {
+      "id": "visualize",
+      "distribution": "deeptutor-visualize",
+      "installed": true,
+      "enabled": true,
+      "ready": true,
+      "issues": [],
+      "requires": [],
+      "navigation": [],
+      "capabilities": [
+        "visualize"
+      ],
+      "source": false
+    },
+    {
+      "id": "web",
+      "distribution": "deeptutor-web",
+      "installed": false,
+      "enabled": false,
+      "ready": false,
+      "issues": [],
+      "requires": [
+        "server"
+      ],
+      "navigation": [],
+      "capabilities": [],
+      "source": false
+    }
+  ],
+  "nativeSourceFileCount": 1448,
+  "nativeSourceInventorySha256": "d314983255c3c2e922d64e9901a0d465d6060c6c1dd02338cfe07376bef0a29f"
+}

@@ -1,0 +1,16 @@
+{
+  "originalCatalogSize": 25,
+  "installedAndReady": 13,
+  "originalMemoryReadWriteRestore": true,
+  "originalNotebookCreateRecordRenameExportDelete": true,
+  "nativeRecordMetadataPreserved": true,
+  "wrongScopeNotebookDenied": true,
+  "originalVisualizerCatalog": true,
+  "crossEnginePersistence": true,
+  "nativeAndGatewayRestartReadback": true,
+  "restartReadinessStatusCounts": {
+    "401/503": 1
+  },
+  "solverCatalogReady": true,
+  "limit": "Eventual native feature readback after restart; transient edge/read recovery, full solve/visualization generation, resource subsets, remaining optional modules, running-job/crash recovery and complete parity remain."
+}

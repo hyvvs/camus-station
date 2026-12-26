@@ -14,29 +14,40 @@ from chatgpt import ConnectionError
 
 class LocalWorkspace:
     def __init__(self,app,config):self.app,self.config=app,config;self.transport=None
+    async def cached_session(self,client):
+        saved=self.app.state.connection_vault.get(self.config.local_subject,"runtime","native-workspace")
+        if saved and saved.get("expiresAt",0)>time.time()+120:
+            check=await client.get(self.config.deeptutor_api_origin+"/api/auth/status",headers={"Authorization":"Bearer "+saved["token"]})
+            if self.verified(check):return saved
+        return None
     async def native_session(self):
         vault=self.app.state.connection_vault;owner=self.config.local_subject
-        holder=secrets.token_hex(16);deadline=time.monotonic()+15
-        while not vault.acquire(owner,"workspace-native",holder,seconds=45):
-            if time.monotonic()>deadline:raise ConnectionError("workspace_busy","Your workspace is opening. Try again.",503)
-            await asyncio.sleep(.05)
         try:
-            saved=vault.get(owner,"runtime","native-workspace")
             async with httpx.AsyncClient(timeout=8,follow_redirects=False,trust_env=False,transport=self.transport) as client:
-                if saved and saved.get("expiresAt",0)>time.time()+120:
-                    check=await client.get(self.config.deeptutor_api_origin+"/api/auth/status",headers={"Authorization":"Bearer "+saved["token"]})
-                    if self.verified(check):return saved
-                response=await client.post(self.config.deeptutor_api_origin+"/internal/camus/workspace-session",headers={"X-Gateway-Internal-Secret":self.config.internal_secret})
-                if response.status_code!=200:raise ValueError("native session unavailable")
-                value=response.json()
-                if not isinstance(value,dict) or value.get("username")!=self.config.local_username or not isinstance(value.get("userId"),str) or not isinstance(value.get("expiresAt"),int) or value["expiresAt"]<=time.time()+120 or not isinstance(value.get("token"),str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,8192}",value["token"]):
-                    raise ValueError("native proof invalid")
-                check=await client.get(self.config.deeptutor_api_origin+"/api/auth/status",headers={"Authorization":"Bearer "+value["token"]})
-                if not self.verified(check):raise ValueError("native proof rejected")
-                return vault.put(owner,"runtime","native-workspace",value,saved["revision"] if saved else 0)
+                # Reusing a natively verified existing credential is read-only.
+                # A mint lease left by a stopped worker must not block it.
+                cached=await self.cached_session(client)
+                if cached:return cached
+                holder=secrets.token_hex(16);deadline=time.monotonic()+15
+                while not vault.acquire(owner,"workspace-native",holder,seconds=45):
+                    if time.monotonic()>deadline:raise ConnectionError("workspace_busy","Your workspace is opening. Try again.",503)
+                    await asyncio.sleep(.05)
+                try:
+                    # A concurrent issuer may have refreshed while we waited.
+                    cached=await self.cached_session(client)
+                    if cached:return cached
+                    saved=vault.get(owner,"runtime","native-workspace")
+                    response=await client.post(self.config.deeptutor_api_origin+"/internal/camus/workspace-session",headers={"X-Gateway-Internal-Secret":self.config.internal_secret})
+                    if response.status_code!=200:raise ValueError("native session unavailable")
+                    value=response.json()
+                    if not isinstance(value,dict) or value.get("username")!=self.config.local_username or not isinstance(value.get("userId"),str) or not isinstance(value.get("expiresAt"),int) or value["expiresAt"]<=time.time()+120 or not isinstance(value.get("token"),str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,8192}",value["token"]):
+                        raise ValueError("native proof invalid")
+                    check=await client.get(self.config.deeptutor_api_origin+"/api/auth/status",headers={"Authorization":"Bearer "+value["token"]})
+                    if not self.verified(check):raise ValueError("native proof rejected")
+                    return vault.put(owner,"runtime","native-workspace",value,saved["revision"] if saved else 0)
+                finally:vault.release(owner,"workspace-native",holder)
         except (httpx.HTTPError,ValueError,KeyError,TypeError):
             raise ConnectionError("workspace_unavailable","Your learning engine is not ready. Try opening the workspace again.",503) from None
-        finally:vault.release(owner,"workspace-native",holder)
     def verified(self,response):
         if response.status_code!=200:return False
         data=response.json()

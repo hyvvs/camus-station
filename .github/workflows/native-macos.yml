@@ -1,0 +1,42 @@
+name: Native macOS contracts
+
+on:
+  push:
+    paths:
+      - '.github/workflows/native-macos.yml'
+      - 'deploy/requirements.native-darwin-tests.lock'
+      - 'upstream/deeptutor/apps/desktop/**'
+      - 'upstream/deeptutor/deeptutor/services/parsing/**'
+      - 'upstream/deeptutor/tests/services/parsing/test_mineru_process_lifecycle.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-macos:
+    runs-on: macos-15
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, MIT
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            deploy/requirements.native-darwin-tests.lock
+            upstream/deeptutor/apps/desktop
+            upstream/deeptutor/deeptutor
+            upstream/deeptutor/tests/services/parsing
+          sparse-checkout-cone-mode: false
+      - name: Check desktop lifecycle using the native signing fixtures
+        working-directory: upstream/deeptutor/apps/desktop
+        run: node --test test/*.test.mjs
+      - name: Prepare isolated parser test dependencies
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/parser"
+          "$RUNNER_TEMP/parser/bin/python" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r deploy/requirements.native-darwin-tests.lock
+      - name: Exercise process cleanup on Darwin without a parser download
+        working-directory: upstream/deeptutor
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+        run: |
+          "$RUNNER_TEMP/parser/bin/python" -m pytest -q -rs --noconftest tests/services/parsing/test_mineru_process_lifecycle.py

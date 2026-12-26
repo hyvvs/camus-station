@@ -61,6 +61,20 @@ class CredentialVault:
         value = json.loads(self.cipher.decrypt(cipher[:12], cipher[12:], self.aad(owner, kind, id)))
         return {"id": id, "revision": revision, **value}
 
+    def revisions(self, owner, kind, ids):
+        """Read a related set of revision counters in one snapshot, without decrypting records."""
+        with self.connect() as db:
+            rows = dict(db.execute("SELECT id,revision FROM records WHERE owner=? AND kind=?",
+                                   (owner, kind)))
+        return tuple(rows.get(key, 0) for key in ids)
+
+    def revision(self, owner, kind, id):
+        """Check freshness without opening the encrypted settings."""
+        with self.connect() as db:
+            row = db.execute("SELECT revision FROM records WHERE owner=? AND kind=? AND id=?",
+                             (owner, kind, id)).fetchone()
+        return row[0] if row else 0
+
     def get(self, owner, kind, id):
         with self.connect() as db:
             row = db.execute("SELECT revision,cipher FROM records WHERE owner=? AND kind=? AND id=?", (owner, kind, id)).fetchone()
@@ -71,18 +85,60 @@ class CredentialVault:
             rows = db.execute("SELECT id,revision,cipher FROM records WHERE owner=? AND kind=? ORDER BY rowid", (owner, kind)).fetchall()
         return [self.decode(owner, kind, *row) for row in rows]
 
-    def put(self, owner, kind, id, value, expected):
-        value = {key: value for key, value in value.items() if key not in ("id", "revision")}
+    def creations(self, owner, kind, before=None):
+        """One newest-first page for create-only collections. Revisions > 1 are receipts."""
+        with self.connect() as db:
+            args = [owner, kind]
+            query = "SELECT id,revision,cipher FROM records WHERE owner=? AND kind=? AND revision=1"
+            if before is not None:
+                cursor = db.execute("SELECT rowid FROM records WHERE owner=? AND kind=? AND id=?",
+                                    (owner, kind, before)).fetchone()
+                if not cursor:
+                    raise RevisionConflict("Refresh the collection.")
+                query += " AND rowid < ?"
+                args.append(cursor[0])
+            rows = db.execute(query + " ORDER BY rowid DESC LIMIT 20", args).fetchall()
+        return [self.decode(owner, kind, *row) for row in rows]
+
+    def _encode(self, owner, kind, id, value):
         raw = json.dumps(value, separators=(",", ":")).encode()
         if len(raw) > 2 * 1024 * 1024:
             raise ValueError("Connection record is too large")
         nonce = os.urandom(12)
-        encrypted = nonce + self.cipher.encrypt(nonce, raw, self.aad(owner, kind, id))
+        return nonce + self.cipher.encrypt(nonce, raw, self.aad(owner, kind, id))
+
+    def put(self, owner, kind, id, value, expected, *, requires=None, companion=None):
+        value = {key: value for key, value in value.items() if key not in ("id", "revision")}
+        encrypted = self._encode(owner, kind, id, value)
         with self.connect() as db:
+            # A preference edit may depend on the state of a separate
+            # switch in this same owner namespace. Check both under one lock.
+            if requires is not None:
+                sibling, version = requires
+                row = db.execute("SELECT revision FROM records WHERE owner=? AND kind=? AND id=?",
+                                 (owner, kind, sibling)).fetchone()
+                if (row[0] if row else 0) != version:
+                    raise RevisionConflict("The linked setting changed.")
             current = db.execute("SELECT revision FROM records WHERE owner=? AND kind=? AND id=?", (owner, kind, id)).fetchone()
             if (current[0] if current else 0) != expected:
                 raise RevisionConflict("The connection changed. Reload before saving.")
-            db.execute("INSERT INTO records VALUES(?,?,?,?,?) ON CONFLICT(owner,kind,id) DO UPDATE SET revision=excluded.revision,cipher=excluded.cipher", (owner, kind, id, expected + 1, encrypted))
+            sql = ("INSERT INTO records VALUES(?,?,?,?,?) ON CONFLICT(owner,kind,id) "
+                   "DO UPDATE SET revision=excluded.revision,cipher=excluded.cipher")
+            db.execute(sql, (owner, kind, id, expected + 1, encrypted))
+            # Explicit preference corrections and their audit entry must
+            # commit together. Any exception here rolls back the first edit.
+            if companion is not None:
+                other, record = companion
+                if other == id:
+                    raise ValueError("A separate setting is required")
+                row = db.execute("SELECT revision FROM records WHERE owner=? AND kind=? AND id=?",
+                                 (owner, kind, other)).fetchone()
+                version = record["revision"]
+                if (row[0] if row else 0) != version:
+                    raise RevisionConflict("The related setting changed.")
+                payload = {k: v for k, v in record.items() if k not in ("id", "revision")}
+                encoded = self._encode(owner, kind, other, payload)
+                db.execute(sql, (owner, kind, other, version + 1, encoded))
         return {**value, "id": id, "revision": expected + 1}
 
     def delete(self, owner, kind, id, expected):

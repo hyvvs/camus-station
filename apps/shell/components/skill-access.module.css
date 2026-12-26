@@ -1,0 +1,60 @@
+.access {
+  scroll-margin-block: 96px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+.access:not(.inline) { margin-block: 10px 4px; border-block: 1px solid var(--rim); }
+.access summary { display: flex; align-items: center; gap: 8px; padding: 12px 4px; cursor: pointer; font-weight: 580; }
+.access summary::-webkit-details-marker { display:none; }
+.access summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); margin: -4px 6px 0 auto; }
+.access[open] > summary::after { transform: rotate(225deg); margin-top: 3px; }
+.access .content { padding: 0 4px 10px; }
+.access .content p { margin: 3px 0; color: var(--desktop-muted, var(--text)); font-size: 13px; line-height: 1.5; }
+.setting, .title, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.setting, .title { justify-content: space-between; }
+.setting > div:first-child { flex: 1 1 250px; }
+.entry, .setting { padding: 12px 0; }
+.entry { border-top: 1px solid var(--rim); }
+.title span { font-size: 13px; font-weight: 550; }
+.actions { margin-top: 9px; gap: 7px; }
+.access .content button, .access .content a {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 34px; padding: 6px 11px; font: inherit; font-size: 13px;
+  border: 1px solid var(--rim); border-radius: 10px; color: inherit;
+  background: var(--quiet); text-decoration: none; cursor: pointer;
+}
+.access .content button:hover, .access .content a:hover { border-color: currentColor; }
+.access :is(summary,button,a):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.access button:disabled { opacity: .58; cursor: wait; }
+.access .confirm { width: 100%; padding: 10px; margin-block: 8px; background: var(--quiet); border-radius: 12px; }
+.inline .content { padding-inline: 8px; }
+.inline .entry { padding: 8px 0; }
+.worker { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--rim); font-size: 13px; }
+.worker .setting { padding: 3px 0; max-width: 32rem; }
+.worker .start, .worker .confirm { max-width: 40rem; }
+.channels .setting { gap: 5px 8px; }
+.channels .setting button { min-width: 70px; }
+.access details[open] > summary::after { transform:rotate(225deg); margin-top:3px; }
+.channels { border-top: 1px solid var(--rim); padding-block: 12px 4px; margin-top: 10px; }
+.channels > label { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; font-size:13px; font-weight:550; }
+.channels select { color:inherit; background:var(--quiet); font:inherit; padding:9px; border:1px solid var(--rim);
+  border-radius:10px; max-width:100%; min-width:0; cursor:pointer; }
+.channels select:focus-visible { outline:2px solid currentColor; }
+.channels .worker { margin:4px 0 0; border-top:0; }
+.channels option { color:CanvasText; background:Canvas; }
+.start summary { padding: 7px 0; font-weight: 500; }
+.start label, .start code { display: block; margin-block: 9px; }
+.start code { user-select: all; overflow-wrap: anywhere; }
+.start input { display: block; box-sizing: border-box; width: 100%; margin-top: 5px; background: var(--quiet);
+  color: inherit; border: 1px solid var(--rim); padding: 9px; font: inherit; border-radius: 9px; }
+.start .actions label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+.start input[type=checkbox] { width:16px; height:16px; margin:0; accent-color:var(--desktop-accent); }
+.start :is(input,code):focus-visible { outline: 2px solid currentColor; }
+.advanced { margin-top: 6px; border-top: 1px solid var(--rim); }
+.advanced > summary { font-size: 13px; }
+.advanced > .entry { margin-top: 10px; font-size: 13px; }
+.access .version summary { width: fit-content; padding: 4px 0; font-size: 13px; font-weight: 450; }
+.access .version code { display: block; font-size: 12px; overflow-wrap: anywhere; user-select:text; }

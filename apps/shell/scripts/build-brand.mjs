@@ -13,6 +13,10 @@ for (const [name, size] of [["icon-192.png",192],["icon-512.png",512],["apple-to
   const png = await sharp(icon).resize(size,size).png().toBuffer();
   await writeFile(new URL(name, exportsDir),png); await writeFile(new URL(name,runtimeDir),png);
 }
+for (const kind of ["logo","wordmark"]) for (const [mode,light] of [["light",false],["dark",true]]) {
+  const png=await sharp(Buffer.from(brandSvg({wordmark:kind==="wordmark",light}))).resize(kind==="wordmark"?738:192).png().toBuffer();
+  for(const directory of [exportsDir,runtimeDir])await writeFile(new URL(`${kind}-${mode}.png`,directory),png);
+}
 const sizes=[16,32,48], pngs=await Promise.all(sizes.map(size=>sharp(icon).resize(size,size).png().toBuffer()));
 const header=Buffer.alloc(6+sizes.length*16); header.writeUInt16LE(1,2); header.writeUInt16LE(sizes.length,4);
 let offset=header.length;

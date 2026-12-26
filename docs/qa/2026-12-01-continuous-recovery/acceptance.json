@@ -1,0 +1,272 @@
+{
+  "visits": [
+    {
+      "route": "/chat",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/chat",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/chat",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/chat",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/chat/unified_1796115982007_751b61a5",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/chat/unified_1796115982007_751b61a5",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/chat/unified_1796115982007_751b61a5",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/chat",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/chat",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/classroom",
+      "engine": "classroom"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/connections",
+      "engine": "shell"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/general",
+      "engine": "tutor"
+    },
+    {
+      "route": "/settings/appearance",
+      "engine": "tutor"
+    }
+  ],
+  "documentRequests": [],
+  "ssoHandoffs": [],
+  "pageErrors": [],
+  "sharedFrameRetained": true,
+  "tutorDraftRetained": true,
+  "classroomDraftRetained": true,
+  "backForward": true,
+  "originalSettingsGuard": true,
+  "nativeStreamedSyntheticReply": true,
+  "replyAcrossEnginesAndReload": true,
+  "nativeActionOriginalResponse": true,
+  "limit": "Current isolated personal-workspace profile. Approved Settings discard/save, scopes, player/editor/Workbench/jobs, browser-origin data migration, expiry, full parity and owner visual approval remain unaccepted."
+}

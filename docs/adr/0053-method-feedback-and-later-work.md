@@ -1,0 +1,28 @@
+# 0053 · Teaching feedback and later work
+
+20 December 2026 · Work 3C decision for the private integration branch. Extends [0051](0051-subject-path-review.md) and [0052](0052-linked-objectives-and-quiz-revisions.md).
+
+## Decision
+
+Offer **Compare methods** inside the existing objective's **Review attempts**. Compare what the learner reported with later performance in that objective. Results can disagree for many reasons, including changes in difficulty. Keep competing evidence visible and leave grades, mastery, recommendations, practice settings and model instructions unchanged. No persistent inferred observation or new storage format.
+
+### Evidence and time
+
+1. Require both guided personalization and study recommendations. Review only the selected owner's resolved workspace, path and objective, after the most recent opt-in or resume. Use the original learning service's current path revision and progress aggregate. A path can contain observations even when its intake summary is empty.
+2. Require an objective-specific native learner report with evidence, session, turn, time and a recognized strategy. Use exact normalized labels for examples, worked examples, analogies, guiding questions, formal explanations, hints and step-by-step teaching. The original service requires literal learner evidence when recording a report. Camus does not re-read a transcript to classify it. A preference, click, model inference, borrowed quote or time spent cannot substitute for a graded check.
+3. Treat the current report update as the earliest possible boundary. Start after the teaching session's own graded work. Stop before the next report on that objective, even an excluded or unrecognized one. Require unambiguous dates and sessions. Avoid counting sessions that straddle the consent boundary or include multiple objectives. Repeated questions, inconsistent grades, unclear ordering or a missing current objective can make the review unavailable. A native void with its matching assessment removed leaves the other valid checks available.
+4. Use matched assessment and attempt records, up to 4,096 per objective and 12 current path notes. Collapse all matched tasks in a session. A miss or partial result takes precedence. An independent success requires every answer correct, independent flags and no recorded help. Keep assisted and uncertain cases separate. Track later checks at least 24 hours after the boundary. Flag the last check at 30 days for reassessment. These cutoffs are review prompts. Neither a delay nor a different question ID establishes a new skill.
+5. The native summary covers recent attempts and can be limited to 20 evidence rows. The comparison can include earlier sessions. Label the difference. Group only within the objective. Distinguish conflicting reports, mixed graded outcomes, and disagreement between a report and a later check. A new report with no subsequent check has no current result. The separate linked-objective review remains available. No method is credited with transfer to a different task or quiz.
+
+### Corrections and privacy
+
+- In **Review feedback**, the learner can preview a relabelled method or outcome and reset the preview. It lives in this React view only. For a permanent source correction the learner can correct the tutor in the original path. Recompute from the current keyed observation. An amendment starts a fresh period. The source retains no earlier versions for this review. A removed report disappears. Never rewrite a grade from a reaction.
+- **Exclude report** suppresses this version in the private comparison, including after a new grade or restart. **Restore report** reverses the selection. Both reuse the encrypted recommendation suppression map with a separate digest namespace bound to the workspace, path and report. This is a review decision only. The native path retains its own original record and teaching behavior. Previews never change a suppression.
+- Return only closed labels, counts, whole-day timing, result flags and a session-bound decision token. Return only a token and excluded flag for a hidden report. Do not copy quotations, original keys, answers or session IDs. Revalidate the actor, active session, settings and path after the native read. Check the original decision window, report token and expected settings revisions before a write. Recheck visible comparisons periodically and on return. Hide on connection loss and discard stale previews without sending them. A disconnected device cannot receive an immediate remote notification.
+- Test both discussion roles with a changed preference and undo. Refuse an in-flight reply after a correction. Inspect private drafts, resumed lessons, catalogue and typed or pinned skill inputs, including a reopened registry. The comparison has no path into prompts, outputs, skill arguments, shared exports or the planner.
+
+## Checks and boundaries
+
+Run the gateway path suite, shell session tests, native learning and isolated learner UI checks. Run `--method-recovery` on a separate fresh candidate using both private sites and the same isolated RAM volumes as the guided rehearsal. Create a fresh synthetic topic, check its real native service and mixed grades, exclude the report, replace all ten services and restore eight archives, reverse the exclusion, correct the source, reject the prior decision and turn the controls off. No owner session or volume participates.
+
+Unrecognized language, historical versions of overwritten observations, independent delivery confirmation, comparisons spanning different subjects or engines, live providers, physical devices, installed acceptance and any persistent observation mapping remain separate. Ordinary chats keep their existing behavior.

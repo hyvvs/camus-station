@@ -1,0 +1,11 @@
+# Exact, already approved personal/development engine profile; no new packages.
+ARG CAMUS_MANIM_BASE=camus-native-final-engines-personal-api:probe@sha256:e0f613df000f5460bda2a153c560164e599b8e1bf1a5ebbb19fbb74e434c29fa
+FROM ${CAMUS_MANIM_BASE}
+USER root
+COPY deploy/patch_manim_pillow13.py /opt/camus-patch-manim.py
+RUN --network=none python -B /opt/camus-patch-manim.py && python -m pip check
+COPY --chown=1000:1000 services/manim-worker/ /opt/camus-manim/
+COPY --chown=1000:1000 services/native-engine/manim_materials.py /opt/camus-manim/manim_materials.py
+WORKDIR /job
+USER 1000:1000
+ENTRYPOINT ["python", "-B", "/opt/camus-manim/worker.py"]

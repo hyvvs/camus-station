@@ -1,0 +1,16 @@
+# 0048 · Teaching preferences in the existing settings store
+
+20 December 2026 · Local implementation of explicit choices in Work 3C. Extends [0047](0047-learner-evidence-review.md) and [0023](0023-learning-materials-and-personal-teaching.md). The observation mapping and ordinary-chat decision remain open.
+
+## Decision and rollback
+
+Use the gateway's existing owner-scoped encrypted settings records for user controls. Add two setting keys in a separate teaching namespace. Reuse the current revision, encryption and storage format. No schema change, import, native profile conversion or rewrite of saved content. A previous build ignores both keys. Turning the feature off prevents automatic use. Clearing teaching choices removes settings content through a conditional replacement and keeps a revision to reject delayed edits. Leave native grades, Memory documents, path preferences, chats, lessons, citations, skill configuration and provider settings alone. Reverting the adapter restores the previous behavior without any data migration.
+
+- The access setting records the verified native owner, global enablement and the digests of paused destinations. The personal setting records explicit teaching choices, user-defined subject names and assignments to those digests. Check access before loading choices. Only a deliberate visit to the editor can inspect or change these choices while paused. Keep consent separate so a pause works without opening the personal setting.
+- Require the signed-in workspace owner and re-resolve native destinations. Bind each conversation to its canonical workspace and each lesson to its stage. Use opaque subject identities so renaming keeps assignments. A deleted subject falls back to general guidance. Never guess a subject from file names, text or a similar title.
+- Start off until enabled. A subject overrides individual choices and inherits the remainder. Show which choices are explicit. Validate revisions and reject concurrent saves without merging over a newer correction. A local pause survives a global pause and resume. Discard in-flight guided results if the effective settings change before completion. A request already delivered to a provider cannot be recalled.
+- Apply only fixed teaching instructions when choosing evidence or recall targets on supported source-bound learning turns. Keep access, evidence, output format, the learner's current request and tools under the existing rules. No subject labels, scope identifiers, raw settings, evidence history or arbitrary text in the prompt. No ordinary chat, general agent, export or shared artifact receives a profile. No observations are written.
+
+## Limits
+
+These are deliberate preference controls. Native path observations, assessment evidence and personal teaching settings have different authority. Never put inferred mastery or sensitive notes in this settings namespace. Any new persistent observation format requires review under AGENTS.md §5 before implementation. Subsequent work needs consent-aware event handling, corrections to inferred conclusions, rejection across replay, subject evidence, and a separate review of ordinary-chat behavior. Verify both private adapters before considering installed acceptance.

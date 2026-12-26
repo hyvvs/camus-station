@@ -1,0 +1,31 @@
+{
+  "initialCorrectedHostProbe": {
+    "sourceFiles": 6548,
+    "diagnostics": 23,
+    "groups": {
+      "<repo>/upstream/openmaic/components/audio/speech-button.tsx:2322": 1,
+      "<repo>/upstream/openmaic/lib/prosemirror/utils.ts:2345": 20,
+      "<repo>/upstream/openmaic/lib/prosemirror/utils.ts:2322": 1,
+      "<repo>/upstream/openmaic/lib/server/material-extraction/document-image-parser.ts:2345": 1
+    }
+  },
+  "finalProbe": {
+    "sourceFiles": 6486,
+    "diagnostics": 0,
+    "errors": []
+  },
+  "sharedTypeEnvironment": {
+    "typescript": "5.9.3",
+    "nodeTypes": "20.19.37",
+    "reactTypes": "19.2.7"
+  },
+  "preservedEditorModelVersions": {
+    "tutor": "1.25.12",
+    "classroom": "1.25.4"
+  },
+  "limits": [
+    "The Next build still skips its default semantic check; the separate captured compiler-host probe checks this entry graph.",
+    "Per-issuer aliases and package identities are resolved explicitly; no diagnostic filtering, any casts or native code changes are added.",
+    "This is not a full native root/bootstrap, all-route typecheck, authenticated runtime or feature parity result."
+  ]
+}

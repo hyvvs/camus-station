@@ -1,0 +1,55 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 858B done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/camus-native-services-personal-api:probe@sha256:0a798eb319aea3187045805a1a03f74b1870c0682da599d97af36e0aa8a3bb09
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.1s
+
+#4 [1/4] FROM docker.io/library/camus-native-services-personal-api:probe@sha256:0a798eb319aea3187045805a1a03f74b1870c0682da599d97af36e0aa8a3bb09
+#4 resolve docker.io/library/camus-native-services-personal-api:probe@sha256:0a798eb319aea3187045805a1a03f74b1870c0682da599d97af36e0aa8a3bb09 0.0s done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 30.04MB 1.9s done
+#5 DONE 1.9s
+
+#6 [2/4] COPY . /liteparse-source/
+#6 DONE 0.2s
+
+#7 [3/4] RUN --network=none test "1" = "1"     && PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 python /liteparse-source/install_native_liteparse.py     && mkdir -p /usr/share/licenses/camus-native-liteparse     && cp -R /liteparse-source/notices/. /usr/share/licenses/camus-native-liteparse/     && cp /liteparse-source/dependency-inputs.json /usr/share/licenses/camus-native-liteparse/     && rm -rf /liteparse-source /tmp/native-liteparse-wheels
+#7 1.843 Looking in links: /liteparse-source/wheels
+#7 1.850 Processing /liteparse-source/wheels/liteparse-2.14.2-cp310-abi3-manylinux_2_28_x86_64.whl (from -r /liteparse-source/requirements.lock (line 2))
+#7 1.868 Installing collected packages: liteparse
+#7 2.012 Successfully installed liteparse-2.14.2
+#7 2.012 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#7 3.829 deeptutor_parser_liteparse-1.7.4-py3-none-any.whl
+#7 4.651 Processing /tmp/native-liteparse-wheels/deeptutor_parser_liteparse-1.7.4-py3-none-any.whl
+#7 4.654 Installing collected packages: deeptutor-parser-liteparse
+#7 4.669 Successfully installed deeptutor-parser-liteparse-1.7.4
+#7 4.669 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#7 5.968 No broken requirements found.
+#7 6.226 10.9.9
+#7 6.260 PASS original LiteParse module installed offline; existing external versions unchanged; pip check; 20/25 ready; personal use only
+#7 DONE 6.4s
+
+#8 [4/4] WORKDIR /app
+#8 DONE 0.1s
+
+#9 exporting to image
+#9 exporting layers
+#9 exporting layers 0.9s done
+#9 exporting manifest sha256:6ce53dddfc7edc2fecd1f7c7adc51e449a49db568a400e9e187be644545d6283 0.0s done
+#9 exporting config sha256:5db0ab58097dfa0eb4b571e2eb48572728e5218c88be017d42dd71e0d2f83e51 0.0s done
+#9 exporting attestation manifest sha256:08dd20b89b584b0194756680eb3728c5cbef6a8345c63b5943cc37b2906b28e8 0.0s done
+#9 exporting manifest list sha256:4ad654915e59c8876b67ac5887a32eff08e1f258a375b20d35f601cd8410edce
+#9 exporting manifest list sha256:4ad654915e59c8876b67ac5887a32eff08e1f258a375b20d35f601cd8410edce 0.0s done
+#9 naming to docker.io/library/camus-native-liteparse-personal-api:probe done
+#9 unpacking to docker.io/library/camus-native-liteparse-personal-api:probe
+#9 unpacking to docker.io/library/camus-native-liteparse-personal-api:probe 0.5s done
+#9 DONE 1.7s

@@ -15,12 +15,17 @@ class SourceTests(unittest.TestCase):
     def test_blob_and_skills_sh(self):
         self.assertEqual(
             parse_skill_source("https://github.com/o/r/blob/main/skills/sample/SKILL.md"),
-            SkillSource("o", "r", ref="main", path="skills/sample"),
+            SkillSource("o", "r", ref="main", path="skills/sample", exact_file=True),
         )
         self.assertEqual(
             parse_skill_source("https://skills.sh/sanyuan0704/sanyuan-skills/book-study"),
             SkillSource("sanyuan0704", "sanyuan-skills", skill="book-study"),
         )
+
+        self.assertEqual(parse_skill_source("https://www.skills.sh/Owner/Repo/sample"),
+                         SkillSource("owner", "repo", skill="sample"))
+        with self.assertRaises(ValueError):
+            parse_skill_source("https://www.skills.sh.example/o/r/sample")
 
     def test_pasted_installer_is_only_parsed(self):
         for repo in ("o/r", '"https://github.com/o/r"'):

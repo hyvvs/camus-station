@@ -1,0 +1,14 @@
+{
+  "originalTutorInventory": true,
+  "originalTutorCreateUpdateDeleteReadback": true,
+  "originalWorkspaceShadowing": true,
+  "accountScopeRetained": true,
+  "wrongScopeDenied": true,
+  "originalClassroomInventory": false,
+  "originalClassroomUploadDeleteReadback": false,
+  "disabledClassroomExplicit": true,
+  "reviewedStarterPromptLinkedOnce": true,
+  "originalInstructionsNotCopied": true,
+  "modelTurnsSent": 0,
+  "limit": "Read-only combined inventory and known prompt projection only; common UI, canonical writes/enablement, native package pins/runner permissions, cross-engine use, full starters and corpus remain S5 work."
+}

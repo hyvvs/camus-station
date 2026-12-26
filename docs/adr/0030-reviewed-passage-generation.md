@@ -1,0 +1,20 @@
+# 0030 · Review one passage before model use
+
+**19 December 2026 · Private Work 3A candidate**
+
+## Context
+
+A selected passage in a saved conversation or lesson can be used to find an answer or practise recall. Opening a citation or a document does not imply consent to send it to a model. Ordinary conversation turns can add prior messages, other files, search and learner memory. Ordinary lesson creation can start research and follow-up generation. Neither pipeline can yet guarantee that every operation remains inside a selected range.
+
+## Decision
+
+- Offer **Study a passage** in the existing desktop dialog for a saved Chat conversation or Classroom lesson. Reuse the Library picker, range controls, index, sources and original links. Show the highlighted passage, question, target model and source mode before explicit submission. Selecting another result or range drops the old request. Closing the dialog, hiding the page or changing destinations clears the local result. Do not write to the lesson, conversation, skills, memory or saved selection.
+- Keep the [scoped reader](0029-scoped-study-evidence.md) independent. A reader grant cannot submit a model request. The saved-selection path can review one passage within that selection. The Library path explicitly selects a single source for this interaction. Bind them to separate intents. Neither path can import a private conversation selection into another conversation or a session-specific file into another session. A one-time Library submission can select a different authorized source from the current saved selection. It has no effect on future conversation turns.
+- Bind a single-use confirmation to the session, exact snapshot, destination, question, source, edition, digest, verified passage and locator, inclusive range, mode and model configuration. Keep fingerprints in the same bounded volatile map with a five-minute deadline. Reject stale, expired, concurrent or replayed confirmations. After a restart or failure, review again. Review performs native reads and never sends the passage to a chat model. Optional semantic indexing and search continue to have their own provider disclosure.
+- Require the managed learning model applied in Settings and matching active native configuration for that engine. Reuse its engine-specific capability and the existing model bridge. A missing, locked or changed route stops the operation. Send fixed instructions and one data object containing only the question and excerpt. Do not attach messages, tools, web requests, filenames, saved preferences, other documents or learner facts. Disable reasoning replay and retention on this path. Reject tool results and unsupported fields. Treat source text as untrusted data.
+- Recheck access after native work and immediately before model dispatch. While waiting, check the session, target, selection and model approximately every three seconds. Cancel on loss of authority or timeout. Reopen and verify the original again before returning the answer. Losing access suppresses delivery. Cancellation cannot recall data already sent to a provider or guarantee reversal of usage.
+- Chat can return a contiguous quotation. Classroom can remove one unique term from a verified excerpt for a recall exercise. Strict mode displays only source text or an insufficient-evidence state. Optional background is separate plain text. The model cannot supply its own link or page number. A quotation can be authentic yet irrelevant. This is no proof of entailment.
+
+## Consequences
+
+This operation is deliberately transient and uses the selected engine’s model route inside its existing view. It has no side effects on the native transcript, course structure or profile. Full native agent turns, multi-step lesson and course creation, durable per-conversation policies, approved tools and personalization require further work. Keep ordinary features available without describing them as restricted. Do not claim course-wide coverage from a single exercise. No new dependencies, storage format, engine patch, owner migration or installed deployment.

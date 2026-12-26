@@ -19,6 +19,32 @@ class PermissionTests(unittest.TestCase):
     def choose(self, choice, chat="chat"):
         self.policy.decide("owner", "workspace", chat, self.skill, choice)
 
+    def test_worker_pause_is_a_scoped_veto_and_invalidates_resumed_work(self):
+        for op in ("network", "workspace-write", "workspace-read", "exec", "mcp"):
+            target = ReviewedSkill("test", self.skill.version, frozenset({op}))
+            self.policy.set_trust_all("owner", "workspace", True)
+            def check(scheduled=True, skill=target):
+                return self.policy.agent_decision("owner", "workspace", "chat", skill,
+                                                  ["agent", "child"], scheduled=scheduled)
+            before, pin, scoped, _ = check()
+            self.assertEqual(before.status, "approved")
+            self.policy.set_worker_pause("owner", "workspace", op, True)
+            self.policy = SkillPermissions(self.root)
+            self.assertEqual(self.policy.paused_operations("owner", "workspace"), [op])
+            self.assertFalse(self.policy.paused_operations("other", "workspace"))
+            self.assertFalse(self.policy.paused_operations("owner", "other"))
+            for scheduled in (True, False):
+                self.assertEqual(check(scheduled)[0].status, "denied")
+            self.assertEqual(check(skill=ReviewedSkill("other", target.version, frozenset()))[0].status, "approved")
+            self.policy.set_worker_pause("owner", "workspace", op, False)
+            resumed, fresh, restored, _ = check()
+            self.assertEqual(resumed, before)
+            self.assertEqual(scoped, restored)
+            self.assertNotEqual(pin, fresh)
+            self.assertFalse(self.policy.paused_operations("owner", "workspace"))
+        self.policy.set_trust_all("owner", "workspace", False)
+        self.assertEqual(check()[0].status, "ask")
+
     def test_once_per_chat_survives_restart(self):
         self.assertEqual(self.evaluate().status, "ask")
         self.choose("allow")

@@ -1,0 +1,12 @@
+# Temporary local operator overlay. Same shell image/config; no native mounts.
+# Explicit loopback edge exposes four client-only files; native auth is retained.
+services:
+  shell:
+    image: ${CAMUS_BROWSER_BACKUP_SHELL_IMAGE:?Pin the current installed shell image}
+    build: !reset null
+    volumes:
+      - ./browser-backup:/app/public/desktop/maintenance:ro
+      - ./browser-backup:/repo/.phase0-artifacts/continuous-app/public/desktop/maintenance:ro
+  caddy:
+    environment:
+      CAMUS_BROWSER_BACKUP: "1"
