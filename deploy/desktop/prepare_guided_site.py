@@ -83,6 +83,20 @@ def inputs(mode, out):
                 "apps/shell/scripts/prepare-classroom-identity.cjs",
                 "apps/shell/scripts/classroom-skill-admission.cjs"}:
             continue
+        if path == "apps/shell/.gitignore":
+            continue
+        if path in {"apps/shell/public/desktop/station.css",
+                    "apps/shell/public/desktop/fonts/SpaceGrotesk.ttf",
+                    "apps/shell/public/desktop/fonts/IBMPlexMono-Regular.ttf",
+                    "apps/shell/public/desktop/fonts/SpaceGrotesk-OFL.txt",
+                    "apps/shell/public/desktop/fonts/IBMPlexMono-OFL.txt"}:
+            # The normal release process copies public/ at preparation time.
+            # Supply these files to the prebuilt private test tree as well.
+            file = source / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, file)
+            args.extend(bind(file, "/repo/.phase0-artifacts/continuous-app/" + path.removeprefix("apps/shell/")))
+            continue
         # The existing @shell/skills route re-exports this page. Its route
         # table is unchanged, so mount the implementation with its components.
         if path != "apps/shell/app/skills/page.jsx" and not path.startswith(

@@ -18,6 +18,7 @@ function SettingsSlot({slot}){
 const slotKeys=new WeakMap();let nextSlotKey=0;
 export function NativeSlots({engine,onSettingsChange}){
  const [slots,setSlots]=useState([]);
+ const [heading,setHeading]=useState(null);
  useEffect(()=>{
   let frame=0,pending=null,opened=false,hadSettings=false,closeRequested=false;
   const native=document.getElementById('merge-native-content');
@@ -36,12 +37,19 @@ export function NativeSlots({engine,onSettingsChange}){
    const classroom=engine==='classroom'?document.querySelector('[data-merge-slot="settings-navigation"][data-settings-engine="classroom"]'):null;
    if(closeRequested&&classroom&&classroom.dataset.settingsBusy!=='true'){const event=new CustomEvent('camus:settings-navigate',{cancelable:true,detail:{engine:'classroom',close:true}});if(!window.dispatchEvent(event))closeRequested=false;}
    onSettingsChange(!!classroom);
+   if(engine==='classroom')setHeading(native?.querySelector('[data-testid="pro-workspace-hero-lockup"]'));
    if(native)native.inert=!!classroom&&!native.contains(classroom);
    if(pending&&engine==='classroom'){
     if(classroom){let available=[];try{available=JSON.parse(classroom.dataset.settingsAvailable||'[]');}catch{}if(!available.includes(pending)){classroom.dataset.camusUnavailable=pending;pending=null;}else delete classroom.dataset.camusUnavailable;}
    }
    if(pending&&engine==='classroom'){
-    if(!classroom){const gear=document.querySelector('.home-desktop-settings button');if(gear&&!opened){opened=true;gear.click();}}
+    if(!classroom){
+     if(!opened){
+      const gear=document.querySelector('.home-desktop-settings button');
+      if(gear){opened=true;gear.click();}
+      else opened=!window.dispatchEvent(new CustomEvent('camus:open-workbench-settings',{cancelable:true}));
+     }
+    }
     else if(classroom.dataset.settingsBusy!=='true'){
      const event=new CustomEvent('camus:settings-navigate',{cancelable:true,detail:{engine:'classroom',section:pending}});
      if(!window.dispatchEvent(event)){history.replaceState(history.state,'',location.pathname+location.search+'#settings/'+pending);pending=null;}
@@ -60,8 +68,10 @@ export function NativeSlots({engine,onSettingsChange}){
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(scan);}
   const observer=new MutationObserver(schedule);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-settings-active','data-settings-available','data-settings-search','data-settings-busy','data-camus-unavailable','hidden']});
+  window.addEventListener('camus:workbench-settings-ready',schedule);
   readIntent();scan();window.addEventListener('hashchange',readIntent);window.addEventListener('popstate',readIntent);window.addEventListener('camus:route-intent',readIntent);
-  return()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('hashchange',readIntent);window.removeEventListener('popstate',readIntent);window.removeEventListener('camus:route-intent',readIntent);if(native)native.inert=false;onSettingsChange(false);};
+  return()=>{window.removeEventListener('camus:workbench-settings-ready',schedule);observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('hashchange',readIntent);window.removeEventListener('popstate',readIntent);window.removeEventListener('camus:route-intent',readIntent);if(native)native.inert=false;onSettingsChange(false);};
  },[engine,onSettingsChange]);
- return slots.map(({slot,key})=>createPortal(slot.dataset.mergeSlot==='settings-navigation'?<SettingsSlot slot={slot}/>:slot.dataset.mergeSlot==='appearance'?<AppearancePanel/>:<BrandSignature home="/"/>,slot,key));
+ return <>{engine==='classroom'&&heading&&createPortal(<h1 className="station-lesson-heading">Create a lesson.</h1>,heading)}
+  {slots.map(({slot,key})=>createPortal(slot.dataset.mergeSlot==='settings-navigation'?<SettingsSlot slot={slot}/>:slot.dataset.mergeSlot==='appearance'?<AppearancePanel/>:<BrandSignature home="/"/>,slot,key))}</>;
 }

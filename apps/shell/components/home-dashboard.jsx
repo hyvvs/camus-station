@@ -12,6 +12,8 @@ import { gatewayGet } from "../lib/gateway.mjs";
 import { StudyHomeContext } from "./frame-boundary.jsx";
 import { StudyLibrary, StudySessions, useStudyHome } from "./home-study.jsx";
 import { readPlan } from "../lib/desktop.mjs";
+import {useDesign} from "../lib/workspace-design.jsx";
+import {TerrainStudy} from "./terrain-study.jsx";
 import { homeGreeting } from "../lib/home-greeting.mjs";
 
 export function HomeDashboard({
@@ -21,6 +23,7 @@ export function HomeDashboard({
   settingsUrl,
   destinations,
 }) {
+  const research=useDesign()==="research";
   const [session, setSession] = useState(null);
   const context = useContext(StudyHomeContext);
   const [reload, retry] = useState(0);
@@ -172,15 +175,19 @@ export function HomeDashboard({
       data-chats-loaded={study.ready ? "true" : "false"}
     >
       <div className="home-heading">
+        {research && <TerrainStudy/>}
         <div>
           <p className="eyebrow">{date || "YOUR WORKSPACE"}</p>
           <h1>
             {homeGreeting(now)}{session?.displayName ? ", " + session.displayName : ""}
           </h1>
         </div>
+        <div className="home-actions">
         <a className="primary-action" aria-label="Start a chat" href={tutorUrl}>
           <Plus size={18} /> Start a chat
         </a>
+        {research && <a className="home-read" href={destinations.reading}>Open reading <span aria-hidden="true">↗</span></a>}
+        </div>
       </div>
       {offline && <div role="alert" className="study-notice glass">
         Workspace unavailable. <button className="text-button" onClick={()=>retry(n=>n+1)}>Try again</button>

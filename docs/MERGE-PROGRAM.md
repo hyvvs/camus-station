@@ -1,5 +1,7 @@
 # MERGE-PROGRAM: DeepTutor + OpenMAIC in one place
 
+**26 December 2026** · [Research](adr/0102-research-interface.md) is the owner's requested visual detour. It changes the default presentation in the candidate, preserves the original interface as Classic and retains the shared Settings, provider, draft, Skills and recovery contracts. The [execution plan](EXECUTION-PLAN.md) retains the Work 4 checkpoint during visual review.
+
 Goal: one product that does everything both upstreams do (see `PARITY-MATRIX.md`), built so it can keep absorbing upstream improvements. Product name: Camus Station (ADR 0012); upstream names remain attribution and technical identifiers.
 
 ## Required learning behavior agreed 2026-12-12

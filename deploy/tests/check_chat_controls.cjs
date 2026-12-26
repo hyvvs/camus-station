@@ -2,6 +2,21 @@
 const {chromium} = require(require.resolve("playwright", {paths: [__dirname, __dirname + "/../../upstream/deeptutor/web"]}));
 const assert = require("node:assert/strict");
 const path = require("node:path");
+async function assertClearOfNavigation(page, area, name) {
+  const {width,height}=page.viewportSize();
+  assert(area && area.width>0 && area.height>0 && area.x>=-1 && area.y>=-1 &&
+    area.x+area.width<=width+1 && area.y+area.height<=height+1,
+    name+" outside viewport at "+width+": "+JSON.stringify(area));
+  // Research splits the dock across the command bar and mobile footer.
+  // Its display:contents wrapper has no box. Check every rendered region.
+  const chrome=await page.locator("#merge-desktop-root :is(.desktop-dock,.desktop-dock nav,.dock-item,.desktop-header):visible")
+    .evaluateAll(nodes=>nodes.flatMap(node=>Array.from(node.getClientRects(),r=>({
+      left:r.left,right:r.right,top:r.top,bottom:r.bottom,nav:node.matches(".desktop-dock nav"),
+    }))));
+  assert(chrome.some(r=>r.nav),"Missing navigation");
+  for(const r of chrome)assert(area.y+area.height<=r.top+1 || area.x>=r.right-1 ||
+    area.y>=r.bottom-1 || area.x+area.width<=r.left+1,name+" intersects navigation at "+width+": "+JSON.stringify({area,r}));
+}
 async function run(base, out) {
   assert(["http://shell.localhost:18107", "http://localhost:18107"].includes(base));
   const browser = await chromium.launch({headless:true, executablePath:process.env.CAMUS_HEADLESS_BROWSER,
@@ -52,8 +67,7 @@ async function run(base, out) {
       await dialog.getByText("Attach files",{exact:true}).waitFor();
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('[role="dialog"][aria-label="Materials"]')).opacity==="1");
       const area=await dialog.boundingBox();
-      const dock=await page.locator("#merge-desktop-root .desktop-dock:visible").first().boundingBox();
-      assert(area && dock && (area.y+area.height<=dock.y+1 || area.x>=dock.x+dock.width-1), "Materials intersects dock");
+      await assertClearOfNavigation(page, area, "Materials");
       await page.screenshot({path:path.join(out,"chat-materials-"+width+".png")});
       await page.keyboard.press("Escape");
       await dialog.waitFor({state:"hidden"});
@@ -1277,8 +1291,7 @@ async function run(base, out) {
         await page.getByTestId("workbench-skill-menu").waitFor({state:"hidden"});
         assert(await prompt.evaluate(node=>node===document.activeElement));
         const frame=await page.locator("#merge-native-content .ws-root:visible").boundingBox();
-        assert(frame && frame.y>=70 && frame.y+frame.height<=900-(width<600?90:15)+1,
-          "Classroom is behind Camus controls: "+JSON.stringify(frame));
+        await assertClearOfNavigation(page, frame, "Classroom");
         const chip=await prompt.locator('[data-chip="skill"]').boundingBox();
         assert(chip && chip.y>frame.y && chip.y+chip.height<frame.y+frame.height);
         await page.screenshot({path:path.join(out,"classroom-skill-"+width+".png")});

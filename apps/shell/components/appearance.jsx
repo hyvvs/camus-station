@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, Copy, Download, FileUp, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
+import {requestBuiltin} from "../lib/use-appearance.jsx";
+import {chooseDesign,useDesign} from "../lib/workspace-design.jsx";
 import { useAppearance } from "../lib/use-appearance.jsx";
 import { DEFAULT_APPEARANCE } from "../lib/desktop.mjs";
 import { openBackground } from "../lib/background-file.mjs";
@@ -19,9 +21,13 @@ function Range({ field, label, min, max, suffix = "", appearance, change }) {
 export function AppearancePanel({ compact = false }) {
   const model = useAppearance(), { appearance, allThemes, change, ready } = model;
   const [error,setError] = useState(""), [busy,setBusy] = useState(false), [editor,setEditor] = useState(null), [file,setFile] = useState(null), [fileURL,setFileURL] = useState(null);
+  const design=useDesign();
   const [backgroundError,setBackgroundError] = useState(""), [busyLabel,setBusyLabel] = useState("Saving…");
   const themeImport = useRef(null), imageInput = useRef(null), previewURL = useRef(null), owner = useId();
-  const selected = resolveTheme(appearance.theme, model.themes, typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)").matches : true);
+  // Swatch, editor and exported copy must match the actual default inks.
+  const displayTheme=theme=>design==="research" && ["graphite","system"].includes(theme.id) ?
+    {...theme,colors:{surface:"#181818",text:"#e8e8e6",muted:"#a2a2a2",accent:"#ffffff",accentText:"#090909",backdrop:"#090909",tint:"#090909",border:"#929292"}} : theme;
+  const selected = displayTheme(resolveTheme(appearance.theme, model.themes, typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)").matches : true));
   const isCustom = appearance.theme.startsWith("custom-");
   useEffect(() => () => { if (previewURL.current) URL.revokeObjectURL(previewURL.current); model.clearPreview(owner); }, []);
   async function run(action, report = setError, label = "Saving…") { setBusyLabel(label); setBusy(true); report(""); try { await action(); } catch (e) { report(e.message); } finally { setBusy(false); } }
@@ -53,12 +59,18 @@ export function AppearancePanel({ compact = false }) {
   }
   const ratio = editor ? readableContrast(editor.colors.text, editor.colors.surface) : null;
   return <div className={"appearance-panel " + (compact ? "appearance-compact" : "")} data-appearance-panel>
+    <label className="interface-setting"><span>Interface on this device</span>
+      <select value={design} onChange={event=>chooseDesign(event.target.value)}>
+        <option value="research">Research</option>
+        <option value="classic">Classic</option>
+      </select>
+    </label>
     <fieldset disabled={!ready || busy} className="appearance-fieldset">
       <div className="appearance-section-heading"><div><h3>Themes</h3><p className="muted">One palette across your workspace</p></div>
         <div className="appearance-actions"><button type="button" className="secondary-action" onClick={() => edit({ ...selected, id: undefined, revision: undefined, name: "My theme" })}><Plus size={15}/>Create</button><button type="button" className="secondary-action" onClick={() => themeImport.current.click()}><FileUp size={15}/>Import</button></div></div>
       <input hidden ref={themeImport} type="file" accept="application/json,.json" aria-label="Import theme file" onChange={importTheme}/>
       <div className="theme-options">
-        {allThemes.map(theme => <button type="button" key={theme.id} className={"theme-card " + (appearance.theme===theme.id ? "chosen" : "")} aria-pressed={appearance.theme===theme.id} aria-label={theme.name + " " + (theme.detail || "Custom theme")} onClick={() => { cancelEdit(); model.selectTheme(theme.id); }}>
+        {allThemes.map(displayTheme).map(theme => <button type="button" key={theme.id} className={"theme-card " + (appearance.theme===theme.id ? "chosen" : "")} aria-pressed={appearance.theme===theme.id} aria-label={theme.name + " " + (theme.detail || "Custom theme")} onClick={() => { cancelEdit(); model.selectTheme(theme.id); }}>
           <span className="theme-palette" style={{ background: theme.colors.surface, color: theme.colors.text }}><span className="theme-palette-dock" style={{ background: theme.colors.muted + "33" }}/><span className="theme-palette-lines"><i style={{background:theme.colors.text}}/><i style={{background:theme.colors.muted}}/><i style={{background:theme.colors.accent}}/></span>{appearance.theme===theme.id && <Check size={14}/>}</span>
           <strong>{theme.name}</strong><small>{theme.detail || "Custom theme"}</small></button>)}
       </div>
@@ -87,7 +99,7 @@ export function AppearancePanel({ compact = false }) {
         <input hidden ref={imageInput} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose background file" onChange={chooseBackground}/>
         {backgroundError && <p role="alert" className="error-text">{backgroundError}</p>}
         {file && <div className="background-preview"><img src={fileURL} alt="Selected background"/><div><strong>{file.name}</strong><p className="muted">This image is applied here until you save or cancel.</p><div className="appearance-actions"><button type="button" className="primary-action" onClick={() => run(async () => { await model.uploadBackground(file); clearFile(); }, setBackgroundError)} disabled={!model.owner}>Apply background</button><button type="button" className="secondary-action" onClick={clearFile}>Cancel image</button></div>{!model.owner && <a href="/sign-in">Sign in to save the background</a>}</div></div>}
-        <div className="appearance-actions"><button type="button" className="text-button" onClick={() => { clearFile(); change({background:"default"}); }}>Use built-in image</button><button type="button" className="text-button" onClick={() => { clearFile(); change({background:"none"}); }}>Remove background</button></div>
+        <div className="appearance-actions"><button type="button" className="text-button" onClick={() => { clearFile(); requestBuiltin(true); change({background:"default"}); }}>Use built-in image</button><button type="button" className="text-button" onClick={() => { clearFile(); requestBuiltin(false); change({background:"none"}); }}>Remove background</button></div>
         <div className="appearance-controls">{[["backgroundOpacity","Image visibility",0,100,"%"],["backgroundX","Horizontal position",0,100,"%"],["backgroundY","Vertical position",0,100,"%"],["backgroundZoom","Image scale",50,200,"%"]].map(([field,label,min,max,suffix]) => <Range key={field} {...{field,label,min,max,suffix,appearance,change}}/>)}</div>
         <label className="form-field">Image fitting<select aria-label="Image fitting" value={appearance.backgroundScale} onChange={e => change({backgroundScale:e.target.value,backgroundZoom:100})}><option value="cover">Fill screen</option><option value="contain">Fit whole image</option></select></label>
         {model.backgrounds.length>0 && <div className="background-library" aria-label="Saved backgrounds">{model.backgrounds.map(bg => <div key={bg.id}><button type="button" aria-label={"Use background "+bg.name} className={appearance.background===bg.id ? "chosen" : ""} onClick={() => change({background:bg.id})}><img alt="" loading="lazy" decoding="async" src={"/gateway/desktop/backgrounds/"+bg.id}/><span>{bg.name}</span></button><button type="button" className="icon-button" aria-label={"Delete background "+bg.name} onClick={() => { if (window.confirm("Delete this saved background copy?")) run(() => model.deleteBackground(bg.id)); }}><Trash2 size={15}/></button></div>)}</div>}

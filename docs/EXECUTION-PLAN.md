@@ -24,7 +24,8 @@ The [detailed design and implementation sequence](execution/LEARNING-MATERIALS-A
 
 ## Current verified position
 
-- 2026-12-26 · **Active · Work 4, S5-01.** [Concurrent draft recovery](adr/0101-concurrent-skill-recovery.md) covers edits while sending or restoring, partial course saves, an independent client's revision and recovery before the first native write. The full UI redesign is recorded in Work 6.
+- 2026-12-26 · **Owner-requested detour · Work 6 during S5-01.** [Research interface and Settings geometry](adr/0102-research-interface.md) are ready for [visual review](qa/2026-12-26-research/REVIEW.md) before installation. The skill recovery checkpoint below remains the next implementation ticket.
+- 2026-12-26 · **Resume · Work 4, S5-01.** [Concurrent draft recovery](adr/0101-concurrent-skill-recovery.md) covers edits while sending or restoring, partial course saves, an independent client's revision and recovery before the first native write. The full UI redesign is recorded in Work 6.
 - 2026-12-24 · **Work 4, S5-01.** [Recovering course and slide messages](adr/0100-course-message-recovery.md) covers course and slide recovery, long drafts under storage pressure and confirmation after service interruption.
 - 2026-12-24 · **Work 4, S5-01.** [Reopening interrupted skill messages](adr/0099-reopening-skill-messages.md) covers stale retries, read-only delivery checks, workspace isolation and explicit recovery of remaining files.
 - 2026-12-24 · **Work 4, S5-01.** [Retrying a skill message](adr/0098-retrying-skill-messages.md) covers permissions at admission, interrupted sends, attachment recovery and explicit retry.
@@ -255,7 +256,9 @@ Include Teach as classroom and return links, original classroom agents/discussio
 
 ### 6. Complete shared discovery and the final interaction/visual sweep
 
-**Future UI redesign requested 26 December 2026.** Plan a completely new Camus interface as a separate design pass in Work 6. Keep the current layout usable through Work 4 and Work 5. Before replacing screens, map the three learning journeys, navigation, advanced controls, keyboard access, drafts, recovery and responsive states. Review the new direction with the owner on a representative journey before wider rollout. Keep skills, course access, permissions, saved work and recovery independent of the presentation. Reuse the same acceptance tests, verify existing installations and keep a reversible route back to the current interface. The visual direction is undecided.
+**Research interface moved forward by the owner on 26 December 2026.** This is an interlude during S5-01. The [design decision](adr/0102-research-interface.md) and [production review](qa/2026-12-26-research/REVIEW.md) supersede the glass-first defaults for this candidate. Keep Classic, including saved backgrounds, intact. Verify the three provider editors at identical widths with real native forms, the standard and compact command bars, composition of a lesson, course and chat navigation, the materials index, the Skills catalogue and both interface choices. Keep recovery and the data model independent of presentation. Leave the installed profile in place during review.
+
+Apply the same checks to the Socratic, Book and HTML study paths during journey acceptance, including citations, source restrictions, approval dialogs, editor recovery and saved outputs. Preserve content styling inside the reader, authored lessons and generated pages. Revisit conditional screens and accessibility with real content before closing S7-04. Resume S5-01 from the same concurrent-draft checkpoint.
 
 Include the Library, learner controls, citations and linked review actions in L12 discovery and visual checks.
 
@@ -350,6 +353,8 @@ Use the authorized native record for every entry. Verify the destination, return
 For visible changes, exercise a fresh workspace, an empty Library with many sessions and one task, and a populated Library with long titles and active work. Check wide and narrow layouts, keyboard access, bright backgrounds and both theme modes. Record what changed, what was tested and what remains open under UX14 and UX15. These are acceptance criteria for future work.
 
 ## Current next ticket: S5-01 — Work 4, one Skills authority
+
+**Current detour.** The owner brought the [Research interface](adr/0102-research-interface.md) forward from Work 6 for review. The next Skills ticket and all recovery obligations below stay in place.
 
 Continue [Work 4](execution/LEARNING-MATERIALS-AND-PERSONAL-TEACHING.md#work-4--apply-the-layers-in-both-engines) from [Concurrent draft recovery](adr/0101-concurrent-skill-recovery.md). S5-01 remains active. Require positive audience and submission evidence before extending private actions to Discord, Matrix, Mochat, Weixin or email. Keep ordinary messaging and existing reminders intact. Track connected account and physical-device withdrawal checks separately. Older bound Partner jobs may require fresh review and scheduling. The restricted program runner is approved for isolated local development and testing only. Next, run the S5-01 acceptance checks together. Compare identity, version, enablement and permissions for the same built-in, personal and imported skills in Skills, Settings, both native pickers, saved conversations and delegated work. Reconcile mismatches across offline edits, revocation and restored sessions. Keep private drafts isolated. Record the remaining Hub gaps for S5-02 before extending S5-03. Verify independent live identities and physical devices separately. Keep per-page network consent and complete starter workflows in S5-03 and S5-04. Requalify upgrade and independent clean host paths before any promotion. Keep C6, the Home-plan migration decision, ordinary-chat participation, live services, installed acceptance and G2 distinct.
 

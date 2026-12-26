@@ -8,5 +8,8 @@ export function routeSnapshot(route,pathname,search='') {
   if(match)params[match[1]]=decodeURIComponent(segments[i]);
   else if(pattern[i]!==segments[i])return null;
  }}catch{return null;}
+ // Keep the native navigation, save bar and return tracker on their own key.
+ if(route==='/settings/[section]' && pathname.replace(/\/$/,'')==='/settings/provider-profiles')
+  return {pathname:'/settings/connections',search,params:{section:'connections'}};
  return {pathname,search,params};
 }

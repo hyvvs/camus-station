@@ -302,6 +302,10 @@ async def seed():
 asyncio.run(seed())
 """)
                 history_scope = next(line[6:] for line in fixture.stdout.decode().splitlines() if line.startswith("SCOPE="))
+            if os.environ.get("CAMUS_CHECK_RESEARCH_UI") == "1":
+                subprocess.run(['node',str(ROOT/'deploy/tests/check_research_ui.cjs'),
+                                f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=140,check=True)
+                checks.append('Research design, three Settings editors and device-local rollback')
             subprocess.run(['node',str(ROOT/'deploy/tests/check_chat_controls.cjs'),
                             f'http://{runtime_host}:{PORT}',str(out)],cwd=ROOT,timeout=185,check=True,
                             env={**os.environ,"CAMUS_OUTPUT_HISTORY_SCOPE": history_scope})

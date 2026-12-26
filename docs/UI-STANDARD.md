@@ -1,6 +1,14 @@
 # Unified UI standard
 
-Owner requirements, accepted 2026-11-30. The [desktop addendum](DESKTOP-EXPERIENCE.md) and supplied Clack images are the primary material/customization reference. Preserve these eight rules, the interaction and evidence gates, and all upstream functionality.
+## Research · owner direction, 26 December 2026
+
+The [Research candidate](adr/0102-research-interface.md) follows the owner's newer brief. Use near-black work surfaces, a precise reading grid, quiet dividers, active white, Space Grotesk and IBM Plex Mono. Compose around a single subject, including real computational figures when they serve the page. Separate regions with space, lines and hierarchy. Avoid repeated containers, decorative readouts, novelty controls and saturated effects. Preserve colour inside genuine content and use status labels independent of colour. Keep both engine controls, custom palettes and image controls intact. The same Settings frame must hold the same position as editors change.
+
+Keep the interaction, content integrity, accessibility, production evidence and owner review requirements below. For Research, score the first five material criteria as depth and falloff, contrast of surfaces, separation through grid and lines, precise command bar, and navigation clarity. Keep the remaining five criteria and threshold. See [visual review](qa/2026-12-26-research/REVIEW.md).
+
+## Classic · original direction
+
+Owner requirements, accepted 2026-11-30. The [desktop addendum](DESKTOP-EXPERIENCE.md) and supplied Clack images remain the material and customization references for Classic.
 
 ## 7. UI STANDARD (the design files may be missing; this section is the authority)
 The owner wants the same style as a reference video "Glassy Dashboard V5": dark, layered **glass** panels floating over a rich, luminous photographic/painterly backdrop; floating pill top nav with round glass buttons at right; narrow icon-only left dock capsule with a solid white active disc and tooltips; many separate panels with visible gaps; dense real-looking data (stat cards with icon chip, label, big number, delta pill, sparkline; frosted bar chart with exactly one saturated blue bar; plan list with colored markers); tinted glass cards in a grid; chat with blue user bubbles and glass tutor bubbles; smooth Framer Motion (`motion`) animation: page content blurs in and rises, cards stagger, hover lift, shared-element dock indicator, count-up numbers, with reduced-motion fallbacks. **Not** the same layout as the reference; the same style and quality.

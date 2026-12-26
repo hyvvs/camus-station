@@ -3,6 +3,17 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SETTINGS_ROUTES, settingsGroups, settingsHref } from "../lib/settings.mjs";
 const config={deeptutor:"http://tutor.localhost:8081",openmaic:"http://classroom.localhost:8081",skillsGatewayEndpoint:true};
+test("continuous editors keep distinct addresses and native keys",async()=>{
+ const {routeSnapshot}=await import("../continuous/route-snapshot.mjs");
+ const href=id=>settingsHref(SETTINGS_ROUTES.find(row=>row.id===id),{continuousFrontend:true});
+ assert.equal(href("connections"),"/settings/connections");
+ assert.equal(href("classroom-providers"),"/classroom#settings/providers");
+ assert.equal(href("tutor-connections"),"/settings/provider-profiles");
+ assert.deepEqual(routeSnapshot("/settings/[section]",href("tutor-connections"),"dt_workspace=one"),{
+  pathname:"/settings/connections",search:"dt_workspace=one",params:{section:"connections"},
+ });
+});
+
 test("every native settings page and Classroom service remains in the shared registry",()=>{
  const nav=readFileSync(new URL("../../../upstream/deeptutor/web/features/settings/navigation/settings-nav.ts",import.meta.url),"utf8");
  const pages=readFileSync(new URL("../../../upstream/deeptutor/web/features/settings/navigation/settings-pages.ts",import.meta.url),"utf8");

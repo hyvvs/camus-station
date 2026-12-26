@@ -8,12 +8,24 @@ const initial = { appearance: DEFAULT_APPEARANCE, themes: [], backgrounds: [], b
 let snapshot = initial, loading = null, timer = null, pending = null, writing = null, revision = 0, started = false, failed = false, generation = 0;
 const listeners = new Set();
 const emit = patch => { if (Object.hasOwn(patch, "appearance")) generation++; snapshot = { ...snapshot, ...patch }; apply(); for (const fn of listeners) fn(); };
+// Classic uses the original background by default. In Research an explicit
+// request for the bundled image is remembered per device like the layout.
+let builtIn;
+export function requestBuiltin(value) {
+  builtIn=value;
+  try {localStorage.setItem("camus.builtin.v1",String(value));}catch{}
+  apply();
+}
 function apply() {
   if (typeof document === "undefined") return;
   const result = themeVariables(snapshot.appearance, snapshot.themes, matchMedia("(prefers-color-scheme: dark)").matches, snapshot.previewTheme);
   const root = document.documentElement;
   for (const [name,value] of Object.entries(result.vars)) root.style.setProperty(name,value);
   if (snapshot.previewBackground) root.style.setProperty("--desktop-background", `url("${snapshot.previewBackground}")`);
+  if(builtIn===undefined)try{builtIn=localStorage.getItem("camus.builtin.v1")==="true";}catch{}
+  const background=snapshot.appearance.background;
+  root.dataset.wallpaper = snapshot.previewBackground || (background==="default" ? builtIn : background!=="none") ? "image" : background;
+  root.dataset.palette = snapshot.previewTheme ? "preview" : result.theme.id;
   root.dataset.themeMode = result.mode; root.dataset.desktopTheme = snapshot.appearance.theme;
   root.dataset.transparency = snapshot.appearance.reducedTransparency ? "reduced" : "full";
   root.style.colorScheme = "only " + result.mode;

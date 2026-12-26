@@ -50,7 +50,10 @@ export function projectCatalog(key, body, scope) {
       key === "skills" ? source.chatId : key === "knowledge" ? knowledgeRef(source) :
       source.id ?? source.session_id);
     if (!id) continue;
-    const title = text(source.title) || text(source.name);
+    const rawTitle = text(source.title) || text(source.name);
+    // Title of the shipped guide only. Preserve user titles and original files.
+    const title = key === "lessons" && /^stage-guide-[0-9a-f]{16}$/.test(id) &&
+      rawTitle === "OpenMAIC in 5 Minutes" ? "Classroom in 5 minutes" : rawTitle;
     const updated = stamp(source.updated_at ?? source.updatedAt ?? source.created_at ?? source.createdAt);
     const add = (kind, href, detail, attrs = {}) => rows.push({
       key: key + "/" + id, group:key, id, kind, href, title: title || kind, updated, detail, ...attrs,

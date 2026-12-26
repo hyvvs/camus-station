@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, useEffect, useRef, useState } from "react";
+import { cloneElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -26,6 +26,7 @@ import {
   PanelLeftClose,
   Menu,
 } from "lucide-react";
+import {useDesign} from "../lib/workspace-design.jsx";
 import { BrandMark } from "./brand.jsx";
 import { BRAND } from "../lib/brand.mjs";
 import { Account } from "./account.jsx";
@@ -51,6 +52,12 @@ import { AppearancePanel } from "./appearance.jsx";
 const PRIMARY_DOCK_ITEMS = ["home", "chat", "skills", "classroom", "library"];
 
 export function Desktop({ active, pageTitle, links, tools, children, studyPanel = null, hasLessonSources = false, passageBound = false, sourceCount = 0, native = false }) {
+  const design=useDesign();
+  useLayoutEffect(()=>{
+    const root=document.documentElement;
+    root.dataset.camusDesign=design;
+    return ()=>{delete root.dataset.camusDesign;};
+  },[design]);
   const [overlay, setOverlay] = useState(null);
   const [query, setQuery] = useState("");
   const [dockVisible, setDockVisible] = useState(true);
@@ -209,12 +216,13 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
     );
   return (
     <>
+      <link rel="stylesheet" href="/desktop/station.css" precedence="station"/>
       <div className="desktop-backdrop" aria-hidden="true" />
       <div className="desktop-light" aria-hidden="true" />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div data-appearance-ready={ready ? "true" : "false"}
+      <div data-section={active} data-appearance-ready={ready ? "true" : "false"}
         className={"desktop " + (native ? "native-desktop " : "") + (!dockVisible ? "dock-hidden" : "")}>
         <header className="desktop-header">
           <a href={links.home} className="workspace-identity" aria-label={BRAND.name + " Home"} title={BRAND.name}>
@@ -297,6 +305,7 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
                           />
                         )}
                         <Icon size={21} />
+                        {design==="research" && <span className="station-label" aria-hidden="true">{label}</span>}
                         <span className="dock-tooltip">{label}</span>
                       </a>
                     );
@@ -324,7 +333,7 @@ export function Desktop({ active, pageTitle, links, tools, children, studyPanel 
                 <a
                   className="dock-item"
                   href={links.settings}
-                  aria-label="Settings"
+                  aria-label="Settings" aria-current={active==="settings"?"page":undefined}
                 >
                   <Settings2 size={21} />
                   <span className="dock-tooltip">Settings</span>

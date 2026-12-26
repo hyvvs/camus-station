@@ -22,6 +22,15 @@ module.exports.nativeImports = function nativeImports(config, {webpack}, root) {
     const base=context===t||context.startsWith(t+'/')?tutor:context===c||context.startsWith(c+'/')?classroom:null;
     if(!base)return;
     const local=resource.request.startsWith('@/')?path.join(base,resource.request.slice(2)):path.resolve(resource.context,resource.request);
+    if(base===tutor && resource.request==='@/components/settings/SettingsPageContent'){
+      resource.request=path.join(root,'apps/shell/continuous/tutor-settings-content.jsx');return;
+    }
+    // Bridge only the workbench's controlled dialog. The original component
+    // remains the sole owner of settings, provider drafts and saving.
+    if(base===classroom && normalize(resource.context)===normalize(path.join(classroom,'components/workbench/workspace')) &&
+       normalize(local)===normalize(path.join(classroom,'components/settings'))){
+      resource.request=path.join(root,'apps/shell/continuous/workbench-settings.jsx');return;
+    }
     if(base===tutor&&normalize(local).replace(/\.tsx?$/,'')===normalize(path.join(tutor,'components/settings/shared'))){resource.request=path.join(root,'apps/shell/continuous/tutor-settings-shared.jsx');return;}
     if(base===tutor&&normalize(local).replace(/\.tsx?$/,'')===normalize(path.join(tutor,'shared/ui/Tooltip'))){resource.request=path.join(root,'apps/shell/continuous/tutor-tooltip.jsx');return;}
     if(base===tutor&&normalize(local).replace(/\.tsx?$/,'')===normalize(path.join(tutor,'app/(workspace)/co-writer/sampleTemplate'))){resource.request=path.join(root,'apps/shell/continuous/brand-starter-template.mjs');return;}

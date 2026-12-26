@@ -2,6 +2,8 @@ import routes from "./settings-routes.json" with { type: "json" };
 export const SETTINGS_ROUTES = Object.freeze(routes.map(row => Object.freeze(row)));
 export function settingsHref(row, config, shell = "", engine = "shell") {
   if (row.engine === "shell") return shell + row.path + (row.id==="skill-permissions" ? "#skill-permissions" : "");
+  // The host and the native editor both own /settings/connections.
+  if (config.continuousFrontend && row.id === "tutor-connections") return "/settings/provider-profiles";
   if (config.continuousFrontend) return row.engine === "classroom" ? "/classroom" + row.path.slice(1) : row.path;
   const origin = row.engine === "tutor" ? config.deeptutor : config.openmaic;
   if (row.engine === engine || !config.skillsGatewayEndpoint) return new URL(row.path, origin).href;

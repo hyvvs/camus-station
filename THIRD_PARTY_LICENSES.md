@@ -1,5 +1,12 @@
 # Third-party licenses and attribution register
 
+## Research interface fonts · 26 December 2026
+
+Both typefaces ship unmodified in `apps/shell/public/desktop/fonts/` with their full SIL Open Font License 1.1 texts. Keep those notices with the binaries. The browser requests both from the application origin.
+
+- [Space Grotesk](https://github.com/google/fonts/tree/main/ofl/spacegrotesk), copyright 2020 The Space Grotesk Project Authors. Variable `SpaceGrotesk[wght].ttf` saved as `SpaceGrotesk.ttf`, SHA-256 `acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72`. [Notice](apps/shell/public/desktop/fonts/SpaceGrotesk-OFL.txt).
+- [IBM Plex Mono](https://github.com/google/fonts/tree/main/ofl/ibmplexmono), copyright © 2017 IBM Corp. with Reserved Font Name “Plex”. `IBMPlexMono-Regular.ttf`, SHA-256 `6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46`. [Notice](apps/shell/public/desktop/fonts/IBMPlexMono-OFL.txt).
+
 **Inventory date:** 2026-11-29. **Source pins:** DeepTutor **v1.7.4** and OpenMAIC **v1.5.0**, originally imported as unmodified subtrees. OpenMAIC has the isolated [gateway owner-auth patch](patches/openmaic/0001-gateway-owner-auth.md). **Status: local development approvals only; not release-cleared.** See [docs/LICENSES.md](docs/LICENSES.md) for obligations, integration gates and pending human decisions.
 
 This index records **license scopes, original notice locations and known gaps**. The linked upstream license/notice files must be kept with any redistribution; this index does not replace the full texts or fulfill all source, relinking, font, trademark, model/service or other conditions. The root Apache-2.0 and MIT licenses only grant rights to the respective original work, not everything installed under it.
